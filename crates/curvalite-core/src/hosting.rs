@@ -40,7 +40,7 @@ fn snap_to(
     door: &DoorSettings,
     snap: Option<f64>,
 ) -> Result<Option<Snap>> {
-    let most = snap.unwrap_or(rules::snap_distance(wall.style()?.thickness()));
+    let most = snap.unwrap_or(rules::snap_distance(wall.thickness()?));
     let from = sub(flat(point), wall.start);
     let at = dot(from, wall.direction());
     let distance = cross(wall.direction(), from).abs();
@@ -122,10 +122,10 @@ pub fn place(walls: &BTreeMap<Id, Wall>, door: &mut Door, point: [f64; 3], snap:
 
 /// Give a door in a wall its point and direction from that wall.
 pub fn follow_wall(wall: &Wall, door: &mut Door) {
-    let (Some(host), Ok(style)) = (&door.host, wall.style()) else {
+    let (Some(host), Ok(thickness)) = (&door.host, wall.thickness()) else {
         return;
     };
-    let middle = rules::middle_of_wall(&wall.settings, style.thickness());
+    let middle = rules::middle_of_wall(&wall.settings, thickness);
     let p = offset(wall.start, wall.direction(), host.at, middle);
     door.point = [p[0], p[1], wall.settings.elevation];
     door.direction = wall.direction();
@@ -210,6 +210,7 @@ mod tests {
             point: [0.0; 3],
             direction: [1.0, 0.0],
             host: None,
+            scale: 1.0,
             settings: DoorSettings::default(),
         }
     }

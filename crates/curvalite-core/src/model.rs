@@ -204,6 +204,14 @@ fn version() -> u32 {
     VERSION
 }
 
+fn one() -> f64 {
+    1.0
+}
+
+fn is_one(v: &f64) -> bool {
+    *v == 1.0
+}
+
 /// A straight wall as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Wall {
@@ -216,6 +224,10 @@ pub struct Wall {
     pub start: Point,
     /// End of the line as drawn.
     pub end: Point,
+    /// How many times larger it is than its style says. It is not 1 after the file got another
+    /// unit and kept its numbers.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub scale: f64,
     /// Settings.
     #[serde(default)]
     pub settings: WallSettings,
@@ -246,6 +258,10 @@ pub struct Door {
     /// The wall it is in, or `None` when it stands free.
     #[serde(default)]
     pub host: Option<Host>,
+    /// How many times larger it is than OPO makes a door of its size divided by this. It is not
+    /// 1 after the file got another unit and kept its numbers.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub scale: f64,
     /// Settings.
     #[serde(default)]
     pub settings: DoorSettings,
@@ -268,6 +284,7 @@ impl Wall {
             id,
             start,
             end,
+            scale: 1.0,
             settings: WallSettings::default(),
         }
     }
@@ -279,7 +296,18 @@ impl Wall {
 
     /// Its height: its own, or that of its style.
     pub fn height(&self) -> Result<f64> {
-        Ok(self.settings.height.unwrap_or(self.style()?.height))
+        let of_style = self.style()?.height * self.scale;
+        Ok(self.settings.height.unwrap_or(of_style))
+    }
+
+    /// Its thickness.
+    pub fn thickness(&self) -> Result<f64> {
+        Ok(self.style()?.thickness() * self.scale)
+    }
+
+    /// The shortest it can be.
+    pub fn shortest(&self) -> f64 {
+        SHORTEST_WALL * self.scale
     }
 
     /// The length of its line.
@@ -297,13 +325,14 @@ impl Wall {
         check_version(self.version)?;
         self.style()?;
         let s = &self.settings;
-        check_place(&self.start)?;
-        check_place(&self.end)?;
-        check_place(&[s.elevation, s.alignment_offset])?;
-        if self.length() < SHORTEST_WALL {
-            return Err(Error::new(
-                "The wall is too short. It needs to be at least 10 mm long.",
-            ));
+        check_scale(self.scale)?;
+        let places = [self.start, self.end, [s.elevation, s.alignment_offset]];
+        check_place_at(self.scale, places.as_flattened())?;
+        if self.length() < self.shortest() {
+            return Err(Error(format!(
+                "The wall is too short. It needs to be at least {} mm long.",
+                self.shortest() * 1e3
+            )));
         }
         check_size("The wall's height", s.height)?;
         check_not_negative("The cleanup radius", s.cleanup_radius)?;
@@ -322,10 +351,11 @@ impl Door {
                 s.style
             )));
         }
-        check_place(&self.point)?;
-        check_place(&[s.elevation, s.alignment_offset])?;
+        check_scale(self.scale)?;
+        check_place_at(self.scale, &self.point)?;
+        check_place_at(self.scale, &[s.elevation, s.alignment_offset])?;
         if let Some(h) = &self.host {
-            check_place(&[h.at])?;
+            check_place_at(self.scale, &[h.at])?;
         }
         if unit(self.direction).is_none() {
             return Err(Error::new("The door has no direction."));
@@ -335,6 +365,16 @@ impl Door {
         check_size("The cut depth", s.cut_depth)?;
         check_percent("The aperture", s.aperture)?;
         check_percent("The maximum aperture", s.maximum_aperture)
+    }
+
+    /// Give it another width and height. A size that the user gives must be one that OPO allows, so
+    /// the door is then made by OPO's own sizes again.
+    pub(crate) fn set_size(&mut self, (width, height): (f64, f64)) {
+        let same = |a: f64, b: f64| (a - b).abs() <= 1e-9 * a.abs().max(b.abs());
+        if !same(width, self.settings.width) || !same(height, self.settings.height) {
+            self.scale = 1.0;
+        }
+        (self.settings.width, self.settings.height) = (width, height);
     }
 
     /// Its insertion point in plan.
@@ -352,9 +392,23 @@ fn check_version(v: u32) -> Result<()> {
     Ok(())
 }
 
+fn check_scale(scale: f64) -> Result<()> {
+    if scale.is_finite() && scale > 0.0 {
+        Ok(())
+    } else {
+        Err(Error::new("An object has an unusable scale."))
+    }
+}
+
 /// Every value is a usable distance from the origin.
 pub(crate) fn check_place(values: &[f64]) -> Result<()> {
-    if values.iter().all(|v| v.is_finite() && v.abs() <= FURTHEST) {
+    check_place_at(1.0, values)
+}
+
+/// The same for an object that is `scale` times larger: its points need to be less exact.
+pub(crate) fn check_place_at(scale: f64, values: &[f64]) -> Result<()> {
+    let furthest = FURTHEST * scale.max(1.0);
+    if values.iter().all(|v| v.is_finite() && v.abs() <= furthest) {
         Ok(())
     } else {
         Err(Error::new(

@@ -509,3 +509,89 @@ fn room_without_door() -> Session {
     s.apply(&[Edit::Delete { ids: vec![id(11)] }]).unwrap();
     s
 }
+
+fn unit_changed(ids: &[u128], factor: f64) -> Edit {
+    Edit::ChangeUnit {
+        ids: ids.iter().map(|n| id(*n)).collect(),
+        factor,
+    }
+}
+
+#[test]
+fn another_unit_makes_everything_larger_and_back() {
+    for factor in [1000.0, 0.001, 0.3048, 1e6] {
+        let mut s = room();
+        let (before, solid) = (s.model().clone(), shape(&s, 1).solid);
+        let made = s.apply(&[unit_changed(&[1, 2, 11], factor)]).unwrap();
+        near(wall(&s, 1).length() / factor, 4.0);
+        near(wall(&s, 1).thickness().unwrap() / factor, 0.3);
+        near(wall(&s, 1).height().unwrap() / factor, 2.7);
+        near(door(&s, 11).settings.width / factor, 0.7);
+        // The shape is the same one, so many times larger: with its corner and its opening.
+        assert_eq!(shape(&s, 1).solid, solid);
+        assert_eq!(shape(&s, 1).scale, factor);
+        assert_eq!(made.doors[0].scale, factor);
+        assert!(!made.doors[0].parts.is_empty());
+        assert_eq!(made.problems.len(), 1, "the door's size is not allowed");
+        assert!(made.problems[0].message.contains("must be between"));
+        s.apply(&[unit_changed(&[1, 2, 11], 1.0 / factor)]).unwrap();
+        assert_eq!(wall(&s, 1).scale, 1.0);
+        near(wall(&s, 1).length(), before.walls[&id(1)].length());
+        assert_eq!(shape(&s, 1).solid, solid);
+    }
+}
+
+#[test]
+fn a_door_that_is_still_allowed_gets_no_message() {
+    let mut s = room();
+    let made = s.apply(&[unit_changed(&[1, 2, 11], 0.9144)]).unwrap();
+    assert!(made.problems.is_empty());
+}
+
+#[test]
+fn objects_in_another_unit_can_still_be_changed() {
+    let mut s = room();
+    s.apply(&[unit_changed(&[1, 2, 11], 1000.0)]).unwrap();
+    s.apply(&[moved(&[1], [0.0, 100.0, 0.0])]).unwrap();
+    s.apply(&[moved(&[11], [500.0, 0.0, 0.0])]).unwrap();
+    assert_eq!(openings(&s, 1), 1);
+    near(door(&s, 11).point[0], 2500.0);
+    let change = |name: &str, value: f64| Edit::ChangeDoors {
+        ids: vec![id(11)],
+        settings: settings(json!({ name: value })),
+    };
+    s.apply(&[change("elevation", 100.0)]).unwrap();
+    near(opening_bottoms(&s, 1)[0], 0.1);
+    // A new size has to be one that OPO allows.
+    let error = s.apply(&[change("width", 900.0)]).unwrap_err();
+    assert!(error.0.contains("must be between"));
+    near(door(&s, 11).settings.width, 700.0);
+    assert_eq!(door(&s, 11).scale, 1000.0);
+}
+
+#[test]
+fn saved_objects_keep_their_scale() {
+    let mut s = room();
+    let plain = serde_json::to_value(wall(&s, 1)).unwrap();
+    assert!(plain.get("scale").is_none(), "older files stay the same");
+    s.apply(&[unit_changed(&[1, 2, 11], 1000.0)]).unwrap();
+    let mut t = session();
+    let model = s.model();
+    t.load(
+        model.walls.values().cloned().collect(),
+        model.doors.values().cloned().collect(),
+    )
+    .unwrap();
+    assert_eq!(shape(&t, 1).solid, shape(&s, 1).solid);
+    assert_eq!(shape(&t, 1).scale, 1000.0);
+}
+
+#[test]
+fn walls_of_different_scales_can_meet() {
+    let mut s = room();
+    s.apply(&[unit_changed(&[1, 2, 11], 0.01)]).unwrap();
+    // An ordinary wall, drawn after the unit changed, from the corner of the small ones.
+    s.apply(&[add_wall(3, [0.04, 0.0], [5.0, 0.0])]).unwrap();
+    assert!(area(&shape(&s, 3)) > 4.0 * T);
+    assert!(shape(&s, 1).solid.is_some());
+}

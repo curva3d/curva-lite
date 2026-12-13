@@ -11,19 +11,19 @@ internal sealed record WallHandles(double[] Start, double[] End, double[] Top, d
 /// <summary>The points a user drags on a door, in metres.</summary>
 internal sealed record DoorHandles(double[] Point, double[] OpeningSide);
 
-/// <summary>A wall that changed.</summary>
+/// <summary>A wall that changed. It is <c>Scale</c> times larger than its solid says.</summary>
 internal sealed record ChangedWall(
-    JsonElement Record, Frame Frame, bool ShapeChanged, JsonElement Solid, string Material, double Length,
+    JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, string Material, double Length,
     WallHandles Handles);
 
 /// <summary>One solid of a door.</summary>
 internal sealed record DoorPart(JsonElement Body, string Material, string Part);
 
-/// <summary>A door that changed.</summary>
+/// <summary>A door that changed. It is <c>Scale</c> times larger than its parts say.</summary>
 internal sealed record ChangedDoor(
-    JsonElement Record, Frame Frame, bool ShapeChanged, DoorPart[] Parts, bool InWall, DoorHandles Handles);
+    JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, DoorPart[] Parts, bool InWall, DoorHandles Handles);
 
-/// <summary>An object whose shape could not be made, and why.</summary>
+/// <summary>Something the user must know about an object, such as why its shape could not be made.</summary>
 internal sealed record Problem(Guid Id, string Message);
 
 /// <summary>Everything an edit changed.</summary>

@@ -350,14 +350,48 @@ public sealed class ChangingTests : RhinoTest
     }
 
     [Test]
-    public void ExplodingAWallLeavesItsDoors()
+    public void ExplodingAWallDeletesItsDoorsAndKeepsItsOpenings()
     {
         Guid wall = Wall(0, 0, 4, 0);
         Guid door = Door(2, 0);
+        Guid other = Wall(0, 5, 4, 5);
+        Guid otherDoor = Door(2, 5);
         Select(wall);
         OneAction(() => Type("_Explode"));
-        Assert.That((Exists(wall), Exists(door)), Is.EqualTo((false, true)));
+        Assert.That((Exists(wall), Exists(door)), Is.EqualTo((false, false)));
+        Assert.That((Exists(other), Exists(otherDoor)), Is.EqualTo((true, true)));
+        Assert.That(LooseSolids(), Is.EqualTo(new[] { FourMetreWall - DoorOpening }).Within(1e-5));
     }
+
+    [Test]
+    public void ExplodingADoorLeavesItsSolidsAndClosesTheOpening()
+    {
+        Guid wall = Wall(0, 0, 4, 0);
+        Guid door = Door(2, 0);
+        double solids = Volume(door);
+        Select(door);
+        OneAction(() => Type("_Explode"));
+        Assert.That(Exists(door), Is.False);
+        AssertVolume(wall, FourMetreWall);
+        Assert.That(LooseSolids().Sum(), Is.EqualTo(solids).Within(1e-5));
+    }
+
+    [Test]
+    public void ExplodingAWallWithItsDoorLeavesTheSolidsOfBoth()
+    {
+        Guid wall = Wall(0, 0, 4, 0);
+        Guid door = Door(2, 0);
+        double solids = Volume(wall) + Volume(door);
+        Select(wall, door);
+        OneAction(() => Type("_Explode"));
+        Assert.That((Exists(wall), Exists(door)), Is.EqualTo((false, false)));
+        Assert.That(LooseSolids().Sum(), Is.EqualTo(solids).Within(1e-5));
+    }
+
+    /// <summary>The volumes of the solids that are no part of a block.</summary>
+    private static double[] LooseSolids() => OnRhino.Get(() =>
+        Doc.Objects.GetObjectList(Rhino.DocObjects.ObjectType.Brep | Rhino.DocObjects.ObjectType.Extrusion)
+            .Select(o => Brep.TryConvertBrep(o.Geometry)).Select(b => b.IsSolid ? b.GetVolume() : double.NaN).ToArray());
 
     [Test]
     public void SeveralUndosAndRedosGoThroughEveryState()

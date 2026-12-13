@@ -45,6 +45,8 @@ pub struct ChangedWall {
     pub frame: Frame,
     /// False when only its place or its settings changed, so the solid is as it was.
     pub shape_changed: bool,
+    /// The solid is this many times larger than `solid` says.
+    pub scale: f64,
     /// The solid, in the frame. `None` when it could not be made.
     pub solid: Option<Body>,
     /// The material of the solid.
@@ -64,6 +66,8 @@ pub struct ChangedDoor {
     pub frame: Frame,
     /// False when only its place or its settings changed, so the solids are as they were.
     pub shape_changed: bool,
+    /// The solids are this many times larger than `parts` says.
+    pub scale: f64,
     /// The solids, in the frame. Empty when they could not be made.
     pub parts: Vec<Part>,
     /// Whether it is in a wall.
@@ -74,7 +78,7 @@ pub struct ChangedDoor {
     pub not_shown: Vec<&'static str>,
 }
 
-/// An object whose shape could not be made, and why.
+/// Something the user must know about an object: usually why its shape could not be made.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Problem {
     /// The object.
@@ -92,7 +96,7 @@ pub struct Changes {
     pub doors: Vec<ChangedDoor>,
     /// Objects that are gone.
     pub removed: Vec<Id>,
-    /// Objects without a shape.
+    /// Objects without a shape, and doors that another unit made too large or too small.
     pub problems: Vec<Problem>,
 }
 
@@ -180,9 +184,30 @@ impl Session {
     /// Apply edits as one action. When one of them fails, nothing changes.
     pub fn apply(&mut self, edits: &[Edit]) -> Result<Changes> {
         let next = self.after(&self.state, edits)?;
-        let changes = changes(&self.state, &next)?;
+        let mut changes = changes(&self.state, &next)?;
+        changes.problems.extend(self.sizes_after(edits, &next));
         self.state = next;
         Ok(changes)
+    }
+
+    /// The doors that got a size OPO does not allow, because the file got another unit.
+    fn sizes_after(&self, edits: &[Edit], next: &State) -> Vec<Problem> {
+        let ids = edits.iter().flat_map(|e| match e {
+            Edit::ChangeUnit { ids, .. } => ids.as_slice(),
+            _ => &[],
+        });
+        ids.filter_map(|id| {
+            let door = next.model.doors.get(id)?;
+            let refused = self.engine.check_door_size(&door.settings).err()?;
+            Some(Problem {
+                id: *id,
+                message: format!(
+                    "The file's new unit gives a door a size that doors cannot have, so it keeps \
+                     its last shape. {refused}"
+                ),
+            })
+        })
+        .collect()
     }
 
     /// What edits would change, as lines to draw. The model stays as it is.
@@ -219,7 +244,10 @@ impl Session {
         }
         let built = rebuild(&self.engine, &model, &before.built)?;
         let next = State { model, built };
-        if !edits.iter().any(|e| matches!(e, Edit::Restore { .. })) {
+        if !edits
+            .iter()
+            .any(|e| matches!(e, Edit::Restore { .. } | Edit::ChangeUnit { .. }))
+        {
             refuse_unmade(before, &next)?;
         }
         Ok(next)
@@ -278,6 +306,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
             record: record.clone(),
             frame: new.frame,
             shape_changed: !old.is_some_and(|o| o.same_shape(new)),
+            scale: record.scale,
             solid: solid.ok().cloned(),
             material: record.style()?.layers.first().map_or("", |l| l.material),
             length: record.length(),
@@ -297,6 +326,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
             record: record.clone(),
             frame: new.frame,
             shape_changed: !old.is_some_and(|o| o.same_shape(new)),
+            scale: record.scale,
             parts: new.shape.as_ref().map_or(Vec::new(), |s| s.parts.clone()),
             in_wall: new.in_wall,
             handles: DoorHandles {
@@ -318,7 +348,7 @@ fn problem(id: Id, error: Option<&Error>) -> Option<Problem> {
 
 fn wall_handles(wall: &Wall) -> Result<WallHandles> {
     let s = &wall.settings;
-    let middle = rules::middle_of_wall(s, wall.style()?.thickness());
+    let middle = rules::middle_of_wall(s, wall.thickness()?);
     let m = offset(wall.start, wall.direction(), wall.length() / 2.0, middle);
     Ok(WallHandles {
         start: [wall.start[0], wall.start[1], s.elevation],
@@ -345,6 +375,14 @@ fn not_shown(door: &Door) -> Vec<&'static str> {
     .collect()
 }
 
+/// Shapes are made in the sizes of their style.
+fn enlarge(object: Option<&mut PreviewObject>, by: f64) {
+    let lines = object.map(|o| o.lines.iter_mut().chain(&mut o.details));
+    for value in lines.into_iter().flatten().flatten().flatten() {
+        *value *= by;
+    }
+}
+
 fn preview(before: &State, after: &State) -> Preview {
     let mut objects = Vec::new();
     for (id, new) in &after.built.walls {
@@ -367,6 +405,7 @@ fn preview(before: &State, after: &State) -> Preview {
             details,
             length: after.model.walls.get(id).map(Wall::length),
         });
+        enlarge(objects.last_mut(), new.scale);
     }
     for (id, new) in &after.built.doors {
         if before
@@ -392,6 +431,7 @@ fn preview(before: &State, after: &State) -> Preview {
             details,
             length: None,
         });
+        enlarge(objects.last_mut(), new.scale);
     }
     Preview {
         objects,

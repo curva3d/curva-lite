@@ -250,10 +250,17 @@ fn door_with_wall(door: &mut Door, t: &Ready, selected: bool) {
         rules::mirror_door(&mut door.settings);
     }
     if selected {
-        door.settings.width *= t.stretch(door.direction);
-        door.settings.height *= t.height_factor();
+        resize(door, t);
         door.settings.elevation *= t.height_factor();
     }
+}
+
+fn resize(door: &mut Door, t: &Ready) {
+    let size = (
+        door.settings.width * t.stretch(door.direction),
+        door.settings.height * t.height_factor(),
+    );
+    door.set_size(size);
 }
 
 /// A door that is transformed without its wall.
@@ -262,8 +269,7 @@ fn door_alone(door: &mut Door, t: &Ready) {
     if let Ready::Mirror { .. } = t {
         rules::mirror_door(&mut door.settings);
     }
-    door.settings.width *= t.stretch(door.direction);
-    door.settings.height *= t.height_factor();
+    resize(door, t);
     if let Ready::Raise { .. } = t {
         // The door may be in a wall that stays, so its elevation takes all of the change.
         let z = door.point[2];
@@ -300,6 +306,52 @@ fn snap_again(walls: &BTreeMap<Id, Wall>, door: &mut Door, before: &Door, t: &Re
         door.settings.elevation += change;
     }
 }
+/// Make everything about objects this many times larger: the file got another unit and kept its
+/// numbers.
+pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
+    if !(factor.is_finite() && factor > 0.0) {
+        return Err(Error::new("The new unit cannot be used."));
+    }
+    let larger = |v: &mut f64| *v *= factor;
+    // Going back to the first unit must give the first shape again, whatever the rounding.
+    let rescaled = |scale: f64| {
+        let new = scale * factor;
+        if (new - 1.0).abs() < 1e-9 { 1.0 } else { new }
+    };
+    for id in ids {
+        if let Some(wall) = model.walls.get_mut(id) {
+            wall.scale = rescaled(wall.scale);
+            let s = &mut wall.settings;
+            wall.start.iter_mut().chain(&mut wall.end).for_each(larger);
+            s.height.iter_mut().for_each(larger);
+            s.cleanup_radius.iter_mut().for_each(larger);
+            [
+                &mut s.elevation,
+                &mut s.alignment_offset,
+                &mut s.maximum_extension,
+            ]
+            .into_iter()
+            .for_each(larger);
+        }
+        if let Some(door) = model.doors.get_mut(id) {
+            door.scale = rescaled(door.scale);
+            door.point.iter_mut().for_each(larger);
+            door.host.iter_mut().for_each(|h| larger(&mut h.at));
+            let s = &mut door.settings;
+            s.cut_depth.iter_mut().for_each(larger);
+            [
+                &mut s.width,
+                &mut s.height,
+                &mut s.elevation,
+                &mut s.alignment_offset,
+            ]
+            .into_iter()
+            .for_each(larger);
+        }
+    }
+    Ok(())
+}
+
 /// Copy the objects in `copies` (from the old id to the new id). A copied door is in the
 /// copied wall when its wall is copied too; otherwise it snaps to the wall where it lands.
 pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()> {

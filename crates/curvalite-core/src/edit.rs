@@ -135,6 +135,14 @@ pub enum Edit {
         /// How.
         by: Transform,
     },
+    /// The file got another unit and kept its numbers, so everything about these objects is this
+    /// many times larger: also what comes from their style.
+    ChangeUnit {
+        /// The objects.
+        ids: Vec<Id>,
+        /// The factor.
+        factor: f64,
+    },
     /// Copy objects and transform the copies.
     Copy {
         /// Pairs of the id of an object and the id of its copy.
@@ -202,7 +210,9 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         Edit::ChangeDoors { ids, settings } => {
             for id in ids {
                 let door = door_mut(model, *id)?;
-                door.settings = changed(&door.settings, settings)?;
+                let new = changed(&door.settings, settings)?;
+                door.set_size((new.width, new.height));
+                door.settings = new;
             }
         }
         Edit::MoveWallEnd { id, end, to } => transform::move_end(model, *id, index(*end), *to)?,
@@ -225,6 +235,10 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         Edit::Transform { ids, by } => {
             check_known(model, ids)?;
             transform::transform(model, &ids.iter().copied().collect(), by)?;
+        }
+        Edit::ChangeUnit { ids, factor } => {
+            check_known(model, ids)?;
+            transform::change_unit(model, ids, *factor)?;
         }
         Edit::Copy { ids, by } => transform::copy(model, ids, by)?,
         Edit::Delete { ids } => delete(model, ids),
@@ -296,6 +310,7 @@ fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
         point: *at,
         direction: along.unwrap_or([1.0, 0.0]),
         host: None,
+        scale: 1.0,
         settings: settings.clone(),
     };
     hosting::place(&model.walls, &mut door, *at, *snap);
@@ -310,7 +325,7 @@ fn stretch(model: &mut Model, id: Id, end: End, to: Point) -> Result<()> {
     let wall = wall_mut(model, id)?;
     let out = wall.direction();
     let along = dot(sub(to, wall.start), out);
-    let shortest = crate::model::SHORTEST_WALL;
+    let shortest = wall.shortest();
     let keeps = match end {
         End::Start => along <= wall.length() - shortest,
         End::End => along >= shortest,

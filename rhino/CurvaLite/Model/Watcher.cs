@@ -99,7 +99,9 @@ internal static class Watcher
 
     private static void Ended(CommandEventArgs e)
     {
-        if (Models.Find(e.Document) is { IsWriting: false } model)
+        // While Rhino scales a model to another unit, a hidden command ends after every block. What follows from
+        // the unit has to wait until all are done, so until Rhino is idle.
+        if (Models.Find(e.Document) is { IsWriting: false, UnitChanged: false } model)
         {
             Update(model, e.CommandEnglishName);
         }
@@ -117,6 +119,20 @@ internal static class Watcher
             if (Command.InCommand() || model.IsWriting)
             {
                 return;
+            }
+            if (model.UnitChanged)
+            {
+                // Rhino cannot undo a change of unit. When it scales the model, it also forgets every step before
+                // that, so the blocks that were made again must not stay behind as a step of their own.
+                if (model.FollowUnit())
+                {
+                    model.Doc.ClearUndoRecords(false);
+                }
+                model.Doc.Views.Redraw();
+                if (!model.Changes.Any)
+                {
+                    continue;
+                }
             }
             if (Restoring.Contains(model.Doc.RuntimeSerialNumber))
             {
@@ -140,17 +156,12 @@ internal static class Watcher
     private static void Update(DocumentModel model, string? command)
     {
         bool restoring = Restoring.Remove(model.Doc.RuntimeSerialNumber);
-        if (model.UnitChanged)
-        {
-            model.Changes.Clear();
-            model.WriteAll();
-        }
-        else if (!model.Changes.Any)
+        if (!model.Changes.Any)
         {
             model.Changes.Clear();
             return;
         }
-        else if (restoring)
+        if (restoring)
         {
             model.Changes.Restored();
         }

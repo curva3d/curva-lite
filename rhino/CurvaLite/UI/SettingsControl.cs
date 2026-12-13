@@ -33,7 +33,10 @@ internal sealed class SettingsControl : Panel
     public event Action<SettingField, JsonNode?>? Changed;
 
     /// <summary>Show settings. Where several objects differ, the control says so.</summary>
-    public void Show(RhinoDoc document, IReadOnlyList<JsonObject> settings)
+    /// <param name="document">The document.</param>
+    /// <param name="settings">The settings of each object.</param>
+    /// <param name="scale">How many times larger they are than their style, or null when that differs.</param>
+    public void Show(RhinoDoc document, IReadOnlyList<JsonObject> settings, double? scale = 1)
     {
         (doc, shown, isLoading) = (document, settings, true);
         foreach ((SettingField field, Control control) in controls)
@@ -43,7 +46,7 @@ internal sealed class SettingsControl : Panel
             switch (control)
             {
                 case TextBox box:
-                    box.PlaceholderText = value is null ? Varies : field.Kind == FieldKind.AutomaticLength ? field.Automatic(document) : "";
+                    box.PlaceholderText = value is null ? Varies : field.Kind == FieldKind.AutomaticLength ? field.Automatic(document, scale) : "";
                     box.Text = value ?? "";
                     break;
                 case CheckBox check:

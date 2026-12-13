@@ -77,7 +77,7 @@ public sealed class DragControlPointCommand : Command
     {
         using PreviewConduit preview = new(model.Doc);
         Tracked? before = model.Get(handle.Id);
-        using PreviewGetPoint get = new("New place", preview, (conduit, to) => Show(conduit, model, handle, before, to));
+        using PreviewGetPoint get = new("New place", preview, (conduit, to, _) => Show(conduit, model, handle, before, to));
         get.SetBasePoint(handle.Place, true);
         Constrain(get, handle);
         if (get.Get(isMouseDown) == GetResult.Point)

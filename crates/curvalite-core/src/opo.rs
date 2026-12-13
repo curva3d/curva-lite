@@ -10,6 +10,7 @@ use opo_model::{Limits, Lod, Severity};
 use serde::Serialize;
 use serde_json::{Map, Value as Json, json};
 
+use crate::model::DoorSettings;
 use crate::plan::Point;
 use crate::styles::WallStyle;
 use crate::tidy::tidy;
@@ -42,6 +43,8 @@ pub struct WallPlan {
     pub style: &'static WallStyle,
     /// The height.
     pub height: f64,
+    /// How many times thicker it is than its style.
+    pub scale: f64,
 }
 
 /// What decides a door's shape.
@@ -126,7 +129,7 @@ impl Engine {
         let layer = |l: &crate::styles::Layer| {
             json!({
                 "material": l.material,
-                "thickness": l.thickness,
+                "thickness": l.thickness * wall.scale,
                 "function": "structure",
                 "core": true
             })
@@ -165,6 +168,15 @@ impl Engine {
 
     fn kept_doors(&self) -> MutexGuard<'_, HashMap<DoorKey, Arc<DoorShape>>> {
         self.doors.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Whether OPO can make a door of this real size.
+    pub fn check_door_size(&self, door: &DoorSettings) -> Result<()> {
+        let values = map([
+            ("nominal_width", json!(door.width)),
+            ("nominal_height", json!(door.height)),
+        ]);
+        check_limits(&self.door, &values)
     }
 
     fn make_door(&self, door: DoorValues) -> Result<DoorShape> {

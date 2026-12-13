@@ -56,6 +56,12 @@ internal static class Edits
         ["removed"] = Ids(removed),
     };
 
+    /// <summary>Make objects larger because the file got another unit and kept its numbers.</summary>
+    public static IEnumerable<JsonObject> ChangeUnit(IEnumerable<(Guid Id, double Factor)> objects) => objects
+        .Where(o => Math.Abs(o.Factor - 1) > 1e-9)
+        .GroupBy(o => o.Factor, o => o.Id)
+        .Select(g => new JsonObject { ["do"] = "change_unit", ["ids"] = Ids(g), ["factor"] = g.Key });
+
     public static JsonArray Records(IEnumerable<string> records) => new([.. records.Select(r => JsonNode.Parse(r))]);
 
     public static JsonArray Ids(IEnumerable<Guid> ids) => new([.. ids.Select(i => (JsonNode)i.ToString())]);

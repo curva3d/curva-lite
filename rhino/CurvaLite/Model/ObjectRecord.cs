@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Rhino.DocObjects;
@@ -19,6 +20,7 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
 {
     private const string WallKey = "CurvaLiteWall";
     private const string DoorKey = "CurvaLiteDoor";
+    private const string UnitKey = "CurvaLiteUnit";
 
     public static ObjectRecord From(ObjectKind kind, JsonElement record) =>
         new(kind, record.GetProperty("id").GetGuid(), record.GetRawText());
@@ -33,8 +35,22 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
         return Read(item.Attributes, ObjectKind.Wall, WallKey) ?? Read(item.Attributes, ObjectKind.Door, DoorKey);
     }
 
-    public void Write(ObjectAttributes attributes) =>
+    /// <summary>
+    /// The unit that a file had when a record was written, as units in a metre. Records are in metres, so
+    /// when the file's unit changed since then and its numbers stayed, the real sizes are others.
+    /// </summary>
+    public static double? ReadUnit(RhinoObject? item) =>
+        double.TryParse(item?.Attributes.GetUserString(UnitKey), NumberStyles.Float, CultureInfo.InvariantCulture, out double unit)
+        && double.IsFinite(unit) && unit > 0 ? unit : null;
+
+    public void Write(ObjectAttributes attributes, Units units)
+    {
         attributes.SetUserString(Kind == ObjectKind.Wall ? WallKey : DoorKey, Text);
+        attributes.SetUserString(UnitKey, units.Scale.ToString("R", CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>How many times larger it is than its shape.</summary>
+    public double Scale() => Node()["scale"]?.GetValue<double>() ?? 1;
 
     /// <summary>The settings, to change or show.</summary>
     public JsonObject Settings() => Node()["settings"]?.AsObject().DeepClone().AsObject() ?? [];

@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using CurvaLite.Display;
 using CurvaLite.UI;
 using Rhino;
+using Rhino.Display;
 using Rhino.Geometry;
 using Rhino.Input;
 using Rhino.Input.Custom;
@@ -15,10 +16,12 @@ namespace CurvaLite.Commands;
 internal sealed class PreviewGetPoint : GetPoint
 {
     private readonly PreviewConduit preview;
-    private readonly Action<PreviewConduit, Point3d> show;
+    private readonly Action<PreviewConduit, Point3d, double> show;
 
-    /// <param name="show">Shows the preview for a cursor point.</param>
-    public PreviewGetPoint(string prompt, PreviewConduit preview, Action<PreviewConduit, Point3d> show)
+    /// <param name="prompt">What to ask.</param>
+    /// <param name="preview">Where to draw.</param>
+    /// <param name="show">Shows the preview for a cursor point and the height of its construction plane.</param>
+    public PreviewGetPoint(string prompt, PreviewConduit preview, Action<PreviewConduit, Point3d, double> show)
     {
         (this.preview, this.show) = (preview, show);
         SetCommandPrompt(prompt);
@@ -42,10 +45,19 @@ internal sealed class PreviewGetPoint : GetPoint
         return options;
     }
 
+    /// <summary>The height of the construction plane on which the point was given.</summary>
+    public double PlaneHeight(RhinoDoc doc) => HeightIn(View()?.ActiveViewport ?? doc.Views.ActiveView?.ActiveViewport);
+
+    /// <summary>
+    /// Walls and doors stand upright on one level, also on a tilted plane. The plane's origin gives the level,
+    /// so it does not depend on where on the plane the point is.
+    /// </summary>
+    private static double HeightIn(RhinoViewport? viewport) => viewport?.ConstructionPlane().OriginZ ?? 0;
+
     /// <inheritdoc/>
     protected override void OnMouseMove(GetPointMouseEventArgs e)
     {
-        show(preview, e.Point);
+        show(preview, e.Point, HeightIn(e.Viewport));
         base.OnMouseMove(e);
     }
 }

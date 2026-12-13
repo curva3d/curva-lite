@@ -52,14 +52,14 @@ internal sealed class BlockWriter(DocumentModel model)
     private Target ToWrite(ChangedWall w)
     {
         bool made = w.Solid.ValueKind == JsonValueKind.Object;
-        Shape? shape = made ? new Shape(ObjectKind.Wall, Parts(w), w.Length) : null;
+        Shape? shape = made ? new Shape(ObjectKind.Wall, Parts(w), w.Length / w.Scale, w.Scale) : null;
         return ToWrite(Tracked.From(w), w.ShapeChanged ? shape : null);
     }
 
     private Target ToWrite(ChangedDoor d)
     {
         ShapePart[] parts = [.. d.Parts.Select(p => new ShapePart(p.Part, p.Body))];
-        return ToWrite(Tracked.From(d), d.ShapeChanged && parts.Length > 0 ? new Shape(ObjectKind.Door, parts, 0) : null);
+        return ToWrite(Tracked.From(d), d.ShapeChanged && parts.Length > 0 ? new Shape(ObjectKind.Door, parts, 0, d.Scale) : null);
     }
 
     private Target ToWrite(Tracked tracked, Shape? shape)
@@ -107,7 +107,8 @@ internal sealed class BlockWriter(DocumentModel model)
             return block.InstanceDefinition;
         }
         // A new object without a solid still needs something to select.
-        Shape line = new(item.Tracked.Kind, [], item.Tracked.Length);
+        double scale = item.Tracked.Record.Scale();
+        Shape line = new(item.Tracked.Kind, [], item.Tracked.Length / scale, scale);
         string lineName = definitions.Name(line, item.Layer);
         definitions.Add([(lineName, line, item.Layer)]);
         return doc.InstanceDefinitions.Find(lineName);
@@ -124,7 +125,7 @@ internal sealed class BlockWriter(DocumentModel model)
         {
             ObjectAttributes attributes = doc.CreateDefaultAttributes();
             attributes.ObjectId = item.Id;
-            item.Tracked.Record.Write(attributes);
+            item.Tracked.Record.Write(attributes, units);
             if (doc.Objects.AddInstanceObject(definition.Index, place, attributes) != item.Id)
             {
                 throw new CoreException("Rhino could not add a wall or door.");
@@ -142,10 +143,11 @@ internal sealed class BlockWriter(DocumentModel model)
     private void WriteRecord(ObjectRecord record)
     {
         // Replacing made a new Rhino object, so it has to be looked up again.
-        if (model.Block(record.Id) is { } block && ObjectRecord.Read(block) != record)
+        if (model.Block(record.Id) is { } block
+            && (ObjectRecord.Read(block) != record || ObjectRecord.ReadUnit(block) != units.Scale))
         {
             ObjectAttributes attributes = block.Attributes.Duplicate();
-            record.Write(attributes);
+            record.Write(attributes, units);
             doc.Objects.ModifyAttributes(block, attributes, true);
         }
     }

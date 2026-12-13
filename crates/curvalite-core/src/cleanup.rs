@@ -77,8 +77,7 @@ struct Meeting {
 impl WallLine {
     /// Read a wall.
     pub fn new(wall: &Wall) -> Result<WallLine> {
-        let style = wall.style()?;
-        let (s, thickness) = (&wall.settings, style.thickness());
+        let (s, thickness) = (&wall.settings, wall.thickness()?);
         Ok(WallLine {
             start: wall.start,
             direction: wall.direction(),
@@ -89,6 +88,20 @@ impl WallLine {
             extension: s.maximum_extension,
             heights: (s.elevation, s.elevation + wall.height()?),
         })
+    }
+
+    /// The same wall, seen this many times larger.
+    pub fn enlarged(self, by: f64) -> WallLine {
+        WallLine {
+            start: scale(self.start, by),
+            direction: self.direction,
+            length: self.length * by,
+            middle: self.middle * by,
+            thickness: self.thickness * by,
+            radius: self.radius * by,
+            extension: self.extension * by,
+            heights: (self.heights.0 * by, self.heights.1 * by),
+        }
     }
 
     /// An end of the drawn line.

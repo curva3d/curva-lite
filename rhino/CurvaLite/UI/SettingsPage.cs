@@ -79,8 +79,9 @@ internal sealed class SettingsPage : ObjectPropertiesPage
     {
         if (doc is not null && Models.Find(doc) is { } model)
         {
-            JsonObject[] settings = [.. ids.Select(model.Get).OfType<Tracked>().Select(t => t.Record.Settings())];
-            control.Show(doc, settings);
+            ObjectRecord[] records = [.. ids.Select(model.Get).OfType<Tracked>().Select(t => t.Record)];
+            double[] scales = [.. records.Select(r => r.Scale()).Distinct()];
+            control.Show(doc, [.. records.Select(r => r.Settings())], scales.Length == 1 ? scales[0] : null);
         }
     }
 }

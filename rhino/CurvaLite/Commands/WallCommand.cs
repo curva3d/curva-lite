@@ -35,9 +35,10 @@ public sealed class WallCommand : Command
         // Walls that are drawn stay, also when the command is cancelled.
         while (Ask("Start of wall", null, settings, form, preview, doc) is { } start)
         {
-            while (Ask("Next point", start, settings, form, preview, doc) is { } end)
+            double level = planeHeight;
+            while (Ask("Next point", (start, level), settings, form, preview, doc) is { } end)
             {
-                if (Add(model, start, end, settings))
+                if (Add(model, start, end, OnPlane(settings, level, model.Units)))
                 {
                     start = end;
                 }
@@ -52,6 +53,17 @@ public sealed class WallCommand : Command
     }
 
     private bool isCancelled;
+
+    /// <summary>The height of the construction plane of the last point.</summary>
+    private double planeHeight;
+
+    /// <summary>The elevation that the user sets is measured from the construction plane where a run starts.</summary>
+    private static JsonObject OnPlane(JsonObject settings, double level, Units units)
+    {
+        JsonObject placed = settings.DeepClone().AsObject();
+        placed["elevation"] = settings["elevation"]!.GetValue<double>() + (level / units.Scale);
+        return placed;
+    }
 
     private static bool Add(DocumentModel model, Point3d start, Point3d end, JsonObject settings)
     {
@@ -71,30 +83,32 @@ public sealed class WallCommand : Command
 
     /// <summary>Ask for a point, and show the wall to it.</summary>
     private Point3d? Ask(
-        string prompt, Point3d? start, JsonObject settings, SettingsForm? form, PreviewConduit preview, RhinoDoc doc)
+        string prompt, (Point3d Point, double Level)? start, JsonObject settings, SettingsForm? form, PreviewConduit preview, RhinoDoc doc)
     {
         Guid id = Guid.NewGuid();
         while (true)
         {
-            using PreviewGetPoint get = new(prompt, preview, (conduit, to) =>
+            using PreviewGetPoint get = new(prompt, preview, (conduit, to, _) =>
             {
                 if (start is { } from)
                 {
                     Units units = Units.Of(doc);
-                    conduit.Show(Edits.AddWall(id, units.Metres(from), units.Metres(to), settings), id);
+                    conduit.Show(
+                        Edits.AddWall(id, units.Metres(from.Point), units.Metres(to), OnPlane(settings, from.Level, units)), id);
                 }
             });
             get.AcceptNothing(true);
             Dictionary<int, SettingField> options = get.AddSettings(ObjectKind.Wall, settings, doc);
             if (start is { } from)
             {
-                get.SetBasePoint(from, true);
+                get.SetBasePoint(from.Point, true);
             }
             GetResult result = get.Get();
             preview.Clear();
             switch (result)
             {
                 case GetResult.Point:
+                    planeHeight = get.PlaneHeight(doc);
                     return get.Point();
                 case GetResult.Option:
                     SettingPrompt.Ask(options[get.OptionIndex()], settings, doc);

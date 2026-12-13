@@ -54,6 +54,7 @@ internal sealed class DocumentModel : IDisposable
         // Rhino adds the blocks of a file before it sets the file's unit.
         writtenScale = Units.Scale;
         List<ObjectRecord> records = [];
+        List<(Guid Id, double Factor)> factors = [];
         foreach (RhinoObject item in AllBlocks())
         {
             if (ObjectRecord.Read(item) is not { } record)
@@ -63,6 +64,7 @@ internal sealed class DocumentModel : IDisposable
             if (record.Id == item.Id)
             {
                 records.Add(record);
+                factors.Add((item.Id, Units.FromUnit(((InstanceObject)item).InstanceXform, ObjectRecord.ReadUnit(item)).Factor));
             }
             else
             {
@@ -73,6 +75,14 @@ internal sealed class DocumentModel : IDisposable
         Changes loaded = Core.Load(Texts(records, ObjectKind.Wall), Texts(records, ObjectKind.Door));
         Track(loaded);
         Report(loaded.Problems);
+        JsonObject[] resized = [.. Edits.ChangeUnit(factors)];
+        if (resized.Length > 0)
+        {
+            // The blocks stay as they are: their numbers are right.
+            Changes larger = Core.Apply(resized);
+            Track(larger);
+            Report(larger.Problems);
+        }
         foreach ((Guid id, Tracked known) in objects)
         {
             if (Block(id) is { } block && !Units.SamePlace(block.InstanceXform, Units.Place(known.Frame)))
@@ -84,7 +94,43 @@ internal sealed class DocumentModel : IDisposable
 
     /// <summary>Change the model and write the result into the undo record that is open.</summary>
     /// <exception cref="CoreException">The change is not possible. Nothing has changed.</exception>
-    public void Edit(params JsonObject[] edits) => Write(Core.Apply(edits));
+    public void Edit(params JsonObject[] edits)
+    {
+        FollowUnit();
+        Write(Core.Apply(edits));
+    }
+
+    /// <summary>
+    /// Do what the user chose when the document got another unit. When Rhino scaled the model, the real sizes
+    /// stay. When it did not, the numbers stay, so the blocks do too and the real sizes change.
+    /// </summary>
+    /// <returns>Whether Rhino scaled the model, so that every block was made again.</returns>
+    public bool FollowUnit()
+    {
+        if (!UnitChanged)
+        {
+            return false;
+        }
+        double size = objects.Keys.Select(Block).OfType<InstanceObject>()
+            .Select(b => Units.SizeOf(b.InstanceXform)).DefaultIfEmpty(1).First();
+        if (Math.Abs(size - 1) < 1e-6)
+        {
+            Load();
+            return false;
+        }
+        double factor = writtenScale * size / Units.Scale;
+        writtenScale = Units.Scale;
+        Changes.Clear();
+        if (Math.Abs(factor - 1) > 1e-6)
+        {
+            // The unit changed more than once, and not each time with the model.
+            Changes larger = Core.Apply(Edits.ChangeUnit(objects.Keys.Select(id => (id, factor))));
+            Track(larger);
+            Report(larger.Problems);
+        }
+        Write(Core.Shapes(objects.Keys));
+        return true;
+    }
 
     /// <summary>Change the model as one user action of its own, outside a command.</summary>
     public void EditAsAction(string name, params JsonObject[] edits)
@@ -104,7 +150,6 @@ internal sealed class DocumentModel : IDisposable
     /// <summary>Write changed objects into Rhino: their place, shape and record.</summary>
     public void Write(Changes changes)
     {
-        writtenScale = Units.Scale;
         Writing(() =>
         {
             BlockWriter writer = new(this);
@@ -139,9 +184,6 @@ internal sealed class DocumentModel : IDisposable
         }
     }
 
-    /// <summary>Make every block again, as after a change of the document's unit.</summary>
-    public void WriteAll() => Write(Core.Shapes(objects.Keys));
-
     /// <summary>Remember what the core says about objects whose blocks are right already.</summary>
     public void Track(Changes changes)
     {
@@ -157,9 +199,11 @@ internal sealed class DocumentModel : IDisposable
 
     public void Track(Tracked item)
     {
-        InstanceDefinition? definition = Block(item.Record.Id)?.InstanceDefinition;
+        InstanceObject? block = Block(item.Record.Id);
+        InstanceDefinition? definition = block?.InstanceDefinition;
         objects[item.Record.Id] = item with
         {
+            Saved = ObjectRecord.Read(block)?.Text,
             Definition = definition?.Id ?? Guid.Empty,
             Layer = definition?.GetObjects().FirstOrDefault()?.Attributes.LayerIndex ?? -1,
         };

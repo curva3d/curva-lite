@@ -84,12 +84,15 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     };
 
     /// <summary>What an automatic value is now, where that does not depend on the object.</summary>
-    public string Automatic(RhinoDoc doc)
+    /// <param name="doc">The document.</param>
+    /// <param name="scale">How many times larger the object is than its style, or null when that differs.</param>
+    public string Automatic(RhinoDoc doc, double? scale)
     {
         string? text = null;
-        if (CoreSession.Defaults.GetProperty("wall_style").TryGetProperty(Key, out JsonElement value) && Key != "name")
+        if (CoreSession.Defaults.GetProperty("wall_style").TryGetProperty(Key, out JsonElement value) && Key != "name"
+            && scale is { } larger)
         {
-            text = ShowLength(value.GetDouble(), doc);
+            text = ShowLength(value.GetDouble() * larger, doc);
         }
         return text is null ? "Automatic" : $"Automatic ({text})";
     }

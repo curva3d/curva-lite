@@ -12,7 +12,11 @@ namespace CurvaLite;
 internal sealed record ShapePart(string Name, JsonElement Body);
 
 /// <summary>The shape of an object. Objects with the same shape on the same layer share one block definition.</summary>
-internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, double Length);
+/// <param name="Kind">What it is.</param>
+/// <param name="Parts">Its solids.</param>
+/// <param name="Length">The length of a wall's line.</param>
+/// <param name="Scale">How many times larger it is than its parts and length say.</param>
+internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, double Length, double Scale);
 
 /// <summary>
 /// The block definitions that walls and doors use. A definition is named after its content and never
@@ -22,16 +26,23 @@ internal sealed class Definitions(RhinoDoc doc)
 {
     private const string Prefix = "Curva Lite ";
 
-    private readonly double scale = Units.Of(doc).Scale;
+    private readonly double unit = Units.Of(doc).Scale;
 
     public static bool IsOurs(InstanceDefinition? definition) =>
         definition is { IsDeleted: false } && definition.Name.StartsWith(Prefix, StringComparison.Ordinal);
+
+    /// <summary>
+    /// How much larger a shape is in the document than in its description. When a file gets another unit and
+    /// keeps its numbers, the two factors cancel out: rounded, the definition is then the same one.
+    /// </summary>
+    private double Scale(Shape shape) =>
+        double.Parse((unit * shape.Scale).ToString("G12", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
 
     /// <summary>The name for a shape on a layer in this document's unit.</summary>
     public string Name(Shape shape, int layer)
     {
         StringBuilder content = new();
-        content.Append(scale.ToString("R", CultureInfo.InvariantCulture)).Append(doc.Layers[layer].Id);
+        content.Append(Scale(shape).ToString("R", CultureInfo.InvariantCulture)).Append(doc.Layers[layer].Id);
         foreach (ShapePart part in shape.Parts)
         {
             content.Append(part.Name).Append(part.Body.GetRawText());
@@ -100,6 +111,7 @@ internal sealed class Definitions(RhinoDoc doc)
     {
         List<GeometryBase> solids = [];
         List<string> names = [];
+        double scale = Scale(shape);
         try
         {
             foreach (ShapePart part in shape.Parts)

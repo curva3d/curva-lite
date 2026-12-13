@@ -4,6 +4,9 @@
 //! A shape is made in its object's own frame: the start of the wall or the point of the door
 //! is the origin, x runs along it, y to its left and z up. Moving a whole plan therefore
 //! changes frames and no shapes.
+//!
+//! It is also made in the sizes of its style, and its `scale` says how many times larger it is.
+//! A file that gets another unit and keeps its numbers therefore changes no shapes either.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -29,10 +32,10 @@ pub struct Frame {
 }
 
 impl Frame {
-    /// A point in plan, seen from this frame.
-    fn see(&self, p: Point) -> Point {
+    /// A point in plan, seen from this frame by something that is `size` times larger.
+    fn see(&self, p: Point, size: f64) -> Point {
         let d = sub(p, flat(self.origin));
-        [dot(d, self.x_axis), dot(d, left_of(self.x_axis))].map(round)
+        [dot(d, self.x_axis), dot(d, left_of(self.x_axis))].map(|v| round(v / size))
     }
 }
 
@@ -47,6 +50,8 @@ fn round(v: f64) -> f64 {
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Opening {
     values: DoorValues,
+    /// How many times larger the door is than the wall.
+    size: f64,
     /// The middle of its bottom, in the wall's frame.
     at: [f64; 3],
 }
@@ -66,6 +71,8 @@ struct WallInput {
 pub struct BuiltWall {
     /// Where it stands.
     pub frame: Frame,
+    /// How many times larger it is than its solid.
+    pub scale: f64,
     input: WallInput,
     /// Its solid, or why it could not be made.
     pub solid: Arc<Result<Body>>,
@@ -76,6 +83,8 @@ pub struct BuiltWall {
 pub struct BuiltDoor {
     /// Where it stands.
     pub frame: Frame,
+    /// How many times larger it is than its shape.
+    pub scale: f64,
     values: DoorValues,
     /// Its shape, or why it could not be made.
     pub shape: Result<Arc<DoorShape>>,
@@ -95,14 +104,14 @@ pub struct Built {
 impl BuiltWall {
     /// Whether the two have the same solid.
     pub fn same_shape(&self, other: &BuiltWall) -> bool {
-        self.input == other.input
+        self.scale == other.scale && self.input == other.input
     }
 }
 
 impl BuiltDoor {
     /// Whether the two have the same solids.
     pub fn same_shape(&self, other: &BuiltDoor) -> bool {
-        self.values == other.values
+        self.scale == other.scale && self.values == other.values
     }
 }
 
@@ -115,6 +124,7 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built) -> Result<Built> {
         .collect::<Result<_>>()?;
     let (mut walls, mut changed) = (BTreeMap::new(), Vec::new());
     for (id, frame, input) in wall_inputs(model)? {
+        let scale = model.walls.get(&id).map_or(1.0, |w| w.scale);
         match old.walls.get(&id).filter(|w| w.input == input) {
             Some(w) => {
                 let solid = w.solid.clone();
@@ -122,20 +132,22 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built) -> Result<Built> {
                     id,
                     BuiltWall {
                         frame,
+                        scale,
                         input,
                         solid,
                     },
                 );
             }
-            None => changed.push((id, frame, input)),
+            None => changed.push((id, frame, scale, input)),
         }
     }
-    let make = |(id, frame, input): (Id, Frame, WallInput)| {
+    let make = |(id, frame, scale, input): (Id, Frame, f64, WallInput)| {
         let solid = Arc::new(wall_solid(engine, &input));
         (
             id,
             BuiltWall {
                 frame,
+                scale,
                 input,
                 solid,
             },
@@ -148,12 +160,18 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built) -> Result<Built> {
 /// What each wall's shape depends on.
 fn wall_inputs(model: &Model) -> Result<Vec<(Id, Frame, WallInput)>> {
     let walls: Vec<&Wall> = model.walls.values().collect();
+    // Corners are found in the sizes of the smallest walls, as the distances that decide about
+    // them are for walls of an ordinary size.
+    let size = walls.iter().map(|w| w.scale).fold(f64::INFINITY, f64::min);
     let lines = walls
         .iter()
-        .map(|w| WallLine::new(w))
+        .map(|w| Ok(WallLine::new(w)?.enlarged(1.0 / size)))
         .collect::<Result<Vec<_>>>()?;
-    let cleaned = clean(&lines);
+    let mut cleaned = clean(&lines);
     let near = neighbours(&lines, &cleaned);
+    for end in cleaned.iter_mut().flat_map(|l| &mut l.ends) {
+        *end = scale(*end, size);
+    }
     let mut openings = openings(model)?;
     let mut inputs = Vec::with_capacity(walls.len());
     for (i, wall) in walls.iter().enumerate() {
@@ -161,10 +179,16 @@ fn wall_inputs(model: &Model) -> Result<Vec<(Id, Frame, WallInput)>> {
             origin: [wall.start[0], wall.start[1], wall.settings.elevation],
             x_axis: wall.direction(),
         };
-        let plans = near[i]
+        let mut plans = near[i]
             .iter()
-            .map(|&j| wall_plan(walls[j], &cleaned[j], &frame))
+            .map(|&j| wall_plan(walls[j], &cleaned[j], &frame, wall.scale))
             .collect::<Result<Vec<_>>>()?;
+        // OPO has limits for a height. Those of a neighbour of another scale do not apply here, and
+        // its height does not matter for the corner.
+        let own = round(wall.height()? / wall.scale);
+        for plan in plans.iter_mut().filter(|p| p.scale != 1.0) {
+            plan.height = own;
+        }
         let input = WallInput {
             which: near[i].iter().position(|&j| j == i).unwrap_or(0),
             walls: plans,
@@ -175,12 +199,20 @@ fn wall_inputs(model: &Model) -> Result<Vec<(Id, Frame, WallInput)>> {
     Ok(inputs)
 }
 
-fn wall_plan(wall: &Wall, line: &CleanLine, frame: &Frame) -> Result<WallPlan> {
+/// A wall as it is seen by one that is `size` times larger than its style.
+fn wall_plan(wall: &Wall, line: &CleanLine, frame: &Frame, size: f64) -> Result<WallPlan> {
     Ok(WallPlan {
-        line: line.ends.map(|p| frame.see(p)),
+        line: line.ends.map(|p| frame.see(p, size)),
         style: wall.style()?,
-        height: round(wall.height()?),
+        height: round(wall.height()? / size),
+        scale: ratio(wall.scale, size),
     })
+}
+
+/// How many times larger one scale is than another, exactly 1 for the same.
+fn ratio(a: f64, b: f64) -> f64 {
+    let r = a / b;
+    if (r - 1.0).abs() < 1e-9 { 1.0 } else { r }
 }
 
 /// The openings in each wall, in the wall's frame.
@@ -190,12 +222,13 @@ fn openings(model: &Model) -> Result<BTreeMap<Id, Vec<Opening>>> {
         let Some((wall, at)) = host(model, door) else {
             continue;
         };
-        let thickness = wall.style()?.thickness();
+        let thickness = wall.thickness()?;
         let (along, up) = middle_of_opening(&door.settings);
         let middle = rules::middle_of_wall(&wall.settings, thickness);
         all.entry(wall.id).or_default().push(Opening {
             values: door_values(door, Some(thickness)),
-            at: [at + along, middle, up].map(round),
+            size: ratio(door.scale, wall.scale),
+            at: [at + along, middle, up].map(|v| round(v / wall.scale)),
         });
     }
     Ok(all)
@@ -208,11 +241,12 @@ fn host<'a>(model: &'a Model, door: &Door) -> Option<(&'a Wall, f64)> {
     Some((wall, host.at))
 }
 
+/// What OPO makes the door from.
 fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
     DoorValues {
-        width: round(door.settings.width),
-        height: round(door.settings.height),
-        wall,
+        width: round(door.settings.width / door.scale),
+        height: round(door.settings.height / door.scale),
+        wall: wall.map(|t| round(t / door.scale)),
         angle: rules::opening_angle(&door.settings),
     }
 }
@@ -228,8 +262,8 @@ fn wall_solid(engine: &Engine, input: &WallInput) -> Result<Body> {
         .filter_map(|o| {
             let shape = engine.door_shape(o.values).ok()?;
             let body = shape.opening.as_ref()?;
-            let [x, y, z] = o.at;
-            Some(body.mapped(&|p: [f64; 3]| [p[0] + x, p[1] + y, p[2] + z]))
+            let ([x, y, z], k) = (o.at, o.size);
+            Some(body.mapped(&|p: [f64; 3]| [p[0] * k + x, p[1] * k + y, p[2] * k + z]))
         })
         .collect();
     Ok(if minus.is_empty() {
@@ -247,22 +281,22 @@ fn wall_solid(engine: &Engine, input: &WallInput) -> Result<Body> {
 fn reaches(o: &Opening, wall: &WallPlan) -> bool {
     let [x, _, z] = o.at;
     // Corners can be a little longer than the line.
-    let (half, corner) = (o.values.width / 2.0, wall.style.thickness());
+    let (half, corner) = (o.values.width * o.size / 2.0, wall.style.thickness());
     let [start, end] = wall.line.map(|p| p[0]);
     z < wall.height - 1e-6
-        && z + o.values.height > 1e-6
+        && z + o.values.height * o.size > 1e-6
         && x + half > start - corner
         && x - half < end + corner
 }
 
 fn build_door(engine: &Engine, model: &Model, door: &Door) -> Result<BuiltDoor> {
     let thickness = match host(model, door) {
-        Some((wall, _)) => Some(wall.style()?.thickness()),
+        Some((wall, _)) => Some(wall.thickness()?),
         None => None,
     };
     let values = door_values(door, thickness);
     let shape = engine.door_shape(values);
-    let depth = shape.as_ref().map_or(0.0, |s| s.depth);
+    let depth = shape.as_ref().map_or(0.0, |s| s.depth * door.scale);
     let aside = thickness.map_or(0.0, |t| rules::door_in_thickness(&door.settings, t, depth));
     let (along, up) = middle_of_opening(&door.settings);
     let origin = offset(door.place(), door.direction, along, aside);
@@ -274,6 +308,7 @@ fn build_door(engine: &Engine, model: &Model, door: &Door) -> Result<BuiltDoor> 
             origin: [origin[0], origin[1], door.point[2] + up],
             x_axis: scale(door.direction, if turned { -1.0 } else { 1.0 }),
         },
+        scale: door.scale,
         values,
         shape,
         in_wall: thickness.is_some(),

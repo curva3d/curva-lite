@@ -44,6 +44,8 @@ changes.
   left of x. Block transform = plane at the world origin to this plane, then the unit scale.
 - A wall's frame is at the start of its line. A door's is at the middle of its opening, at the bottom.
 - When `shape_changed` is false, only the place or the settings changed. Keep the block's geometry.
+- **A shape is in the sizes of its style.** `scale` says how many times larger the object really is. It is 1,
+  except after a file got another unit and kept its numbers.
 
 ## The C interface
 
@@ -115,6 +117,7 @@ Store each object's `record` on its block, unchanged.
 | `transform` | `ids`, `by` | Move, rotate, mirror, scale |
 | `copy` | `ids`: pairs `[old, new]`, `by` | Copies |
 | `delete` | `ids` | Delete. A wall takes its doors; they are in `removed`. |
+| `change_unit` | `ids`, `factor` | The file got another unit and kept its numbers: everything becomes `factor` times larger, also what comes from the style |
 | `restore` | `walls`, `doors`, `removed` | Undo, redo, paste: puts saved objects back exactly |
 
 `by` is one of:
@@ -137,9 +140,9 @@ Store each object's `record` on its block, unchanged.
 
 ```json
 {"walls": [{"record": {}, "frame": {"origin": [0, 0, 0], "x_axis": [1, 0]},
-   "shape_changed": true, "solid": {}, "material": "concrete_block", "length": 4,
+   "shape_changed": true, "scale": 1, "solid": {}, "material": "concrete_block", "length": 4,
    "handles": {"start": [0, 0, 0], "end": [4, 0, 0], "top": [2, 0, 2.7], "bottom": [2, 0, 0]}}],
- "doors": [{"record": {}, "frame": {}, "shape_changed": true,
+ "doors": [{"record": {}, "frame": {}, "shape_changed": true, "scale": 1,
    "parts": [{"body": {}, "material": "painted_timber", "part": "Frame", "category": null}],
    "in_wall": true, "handles": {"point": [2, 0, 0], "opening_side": [2, 0.7, 0]},
    "not_shown": ["aperture"]}],
@@ -218,8 +221,26 @@ A solid (`solid`, `body`) is one of:
 - A refused change, and one that tilts a wall or door, is put back with a message.
 - Rhino's deforming commands (`Bend`, `Twist`, `Flow` and the like) move and turn a block a little. That is put
   back too.
-- An exploded wall leaves its doors standing free.
+- Exploding a wall deletes its doors, as deleting it does. Its solids keep their openings.
 - New definitions get their shading meshes at once. Left to Rhino, the next shaded view waits about 50 ms.
+
+### The file's unit
+
+- Each block also says which unit the file had when its record was written (`CurvaLiteUnit`, as units in a
+  metre). So the record can always be read, also after undo, in another file, or when the unit was changed
+  without the plug-in.
+- When the user lets Rhino scale the model, the real sizes stay and every block is made again. Rhino forgets
+  all earlier undo steps itself.
+- When the user does not, no block changes. The core gets `change_unit`, and undo still works past the change.
+- A door whose new size OPO does not allow keeps its last shape, also when it is moved or its wall changes, and
+  a message says so. A new width or height for it must be one that OPO allows: its `scale` is then 1 again.
+- This waits until Rhino is idle. While Rhino scales a model, it ends a hidden command after every block.
+
+### Construction planes
+
+The height of a construction plane is that of its origin. It is added to the elevation of a new wall, and a
+new free door stands on it. That is also so on a tilted plane: walls and doors stay upright and level, and the
+points only give their place in plan. A run of walls keeps the height it started at.
 
 ### Solids
 

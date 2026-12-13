@@ -45,20 +45,40 @@ internal readonly record struct Units(double Scale)
     }
 
     /// <summary>
+    /// What another unit did to a block that was not written in this document, or not since its unit changed.
+    /// </summary>
+    /// <param name="place">Where the block is placed.</param>
+    /// <param name="unit">The unit its record was written in, when that is known.</param>
+    /// <returns>How much Rhino scaled the block, and how much larger the real object became.</returns>
+    public (double Size, double Factor) FromUnit(Transform place, double? unit)
+    {
+        double size = SizeOf(place);
+        double scale = Scale;
+        double written = unit ?? scale;
+        if (Same(size * written, scale))
+        {
+            // Scaled with its file, so the real size stayed.
+            return (size, 1);
+        }
+        bool isUnit = !Same(size, 1)
+            && Enum.GetValues<UnitSystem>().Any(u => Same(size * RhinoMath.UnitScale(UnitSystem.Meters, u), scale));
+        if (!isUnit)
+        {
+            return (1, written / scale);
+        }
+        return (size, unit is null ? 1 : written * size / scale);
+    }
+
+    /// <summary>How many times larger a placed block is than its definition.</summary>
+    public static double SizeOf(Transform place) => Math.Cbrt(Math.Abs(place.Determinant));
+
+    /// <summary>
     /// A block that comes from a file in another unit is scaled by Rhino. Its record is in metres, so only
     /// its place counts: this takes the scale out again.
     /// </summary>
-    public Transform WithoutUnitChange(Transform place)
+    public Transform WithoutUnitChange(Transform place, double? unit)
     {
-        double size = Math.Cbrt(Math.Abs(place.Determinant));
-        double scale = Scale;
-        bool fromOtherUnit = Math.Abs(size - 1) > 1e-6 && Enum.GetValues<UnitSystem>()
-            .Select(u => RhinoMath.UnitScale(UnitSystem.Meters, u) / scale)
-            .Any(ratio => ratio > 0 && Math.Abs((size * ratio) - 1) < 1e-6);
-        if (!fromOtherUnit)
-        {
-            return place;
-        }
+        double size = FromUnit(place, unit).Size;
         for (int row = 0; row < 3; row++)
         {
             for (int column = 0; column < 3; column++)
@@ -68,4 +88,6 @@ internal readonly record struct Units(double Scale)
         }
         return place;
     }
+
+    private static bool Same(double a, double b) => b > 0 && Math.Abs((a / b) - 1) < 1e-6;
 }

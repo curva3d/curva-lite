@@ -125,10 +125,15 @@ public abstract class RhinoTest
     }
 
     /// <summary>Everything in the document that walls and doors are made of.</summary>
-    protected static string State() => OnRhino.Get(() =>
+    protected static string State() => State(true);
+
+    /// <summary>The same without the records, so only what is seen.</summary>
+    protected static string Shapes() => State(false);
+
+    private static string State(bool withRecords) => OnRhino.Get(() =>
     {
         IEnumerable<string> blocks = Blocks().Select(b =>
-            $"{b.Id} {b.InstanceDefinition.Name} {Text(b.InstanceXform)} {b.Attributes.LayerIndex} {ObjectRecord.Read(b)?.Text}");
+            $"{b.Id} {b.InstanceDefinition.Name} {Text(b.InstanceXform)} {b.Attributes.LayerIndex} {(withRecords ? ObjectRecord.Read(b)?.Text : "")}");
         IEnumerable<string> others = All().Where(o => o is not InstanceObject).Select(o => $"{o.Id} {o.ObjectType}");
         IEnumerable<string> definitions = Doc.InstanceDefinitions.Where(d => !d.IsDeleted).Select(d => d.Name);
         return string.Join("\n", blocks.Concat(others).Order().Concat(definitions.Order()));
@@ -151,7 +156,7 @@ public abstract class RhinoTest
         foreach (InstanceObject block in blocks)
         {
             Tracked known = model.Get(block.Id)!;
-            Assert.That(ObjectRecord.Read(block)!, Is.EqualTo(known.Record));
+            Assert.That(ObjectRecord.ReadUnit(block), Is.Not.Null, "the unit of the record");
             Assert.That(model.Units.SamePlace(block.InstanceXform, model.Units.Place(known.Frame)), Is.True, "place");
             foreach (RhinoObject part in block.InstanceDefinition.GetObjects())
             {
@@ -168,10 +173,14 @@ public abstract class RhinoTest
     /// <summary>The blocks are exactly those that a core with only the saved records would make.</summary>
     private static void AssertSameAsNew(DocumentModel model, InstanceObject[] blocks)
     {
-        using CurvaLite.Core.CoreSession core = new();
-        ObjectRecord[] records = [.. blocks.Select(b => ObjectRecord.Read(b)!)];
-        CurvaLite.Core.Changes all = core.Load(
-            DocumentModel.Texts(records, ObjectKind.Wall), DocumentModel.Texts(records, ObjectKind.Door));
+        // A second model of this document reads it as when the file is opened.
+        using DocumentModel read = new(Doc);
+        Assert.That(read.Changes.Any, Is.False, "the blocks are not where their records say");
+        foreach (InstanceObject block in blocks)
+        {
+            Assert.That(read.Get(block.Id)!.Record, Is.EqualTo(model.Get(block.Id)!.Record), "the saved record");
+        }
+        CurvaLite.Core.Changes all = read.Core.Shapes(blocks.Select(b => b.Id));
         CurvaLite.Core.Changes now = model.Core.Shapes(blocks.Select(b => b.Id));
         Dictionary<Guid, string> solids = all.Walls.ToDictionary(w => w.Record.GetProperty("id").GetGuid(), w => w.Solid.GetRawText());
         Definitions definitions = new(Doc);
@@ -179,7 +188,7 @@ public abstract class RhinoTest
         {
             Guid id = wall.Record.GetProperty("id").GetGuid();
             Assert.That(wall.Solid.GetRawText(), Is.EqualTo(solids[id]), "the core's solid");
-            Shape shape = new(ObjectKind.Wall, [new ShapePart("Wall", wall.Solid)], wall.Length);
+            Shape shape = new(ObjectKind.Wall, [new ShapePart("Wall", wall.Solid)], wall.Length / wall.Scale, wall.Scale);
             InstanceObject block = blocks.First(b => b.Id == id);
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(definitions.Name(shape, block.Attributes.LayerIndex)), "shape");
         }

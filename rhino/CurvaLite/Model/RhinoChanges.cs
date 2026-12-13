@@ -13,7 +13,12 @@ namespace CurvaLite;
 internal sealed class RhinoChanges(DocumentModel model)
 {
     /// <summary>A block that appeared: a copy, a paste or an import.</summary>
-    private sealed record Added(InstanceObject Block, ObjectRecord Record, ObjectRecord Saved, Transform Move);
+    /// <param name="Block">The block.</param>
+    /// <param name="Record">Its record, with ids of its own.</param>
+    /// <param name="Saved">The record as it was on the block.</param>
+    /// <param name="Factor">How much larger another unit made it than its record says.</param>
+    /// <param name="Move">How it moved from its original.</param>
+    private sealed record Added(InstanceObject Block, ObjectRecord Record, ObjectRecord Saved, double Factor, Transform Move);
 
     /// <summary>
     /// Commands that deform objects. Rhino cannot deform a block, so it moves and turns it a little instead,
@@ -58,8 +63,12 @@ internal sealed class RhinoChanges(DocumentModel model)
         Clear();
         ObjectRecord[] records = [.. ids.Select(id => ObjectRecord.Read(model.Block(id))).OfType<ObjectRecord>()];
         Guid[] removed = [.. ids.Except(records.Select(r => r.Id)).Where(id => model.Get(id) is not null)];
-        model.Track(model.Core.Apply([Edits.Restore(
-            DocumentModel.Texts(records, ObjectKind.Wall), DocumentModel.Texts(records, ObjectKind.Door), removed)]));
+        // A record can be from before the file got another unit.
+        IEnumerable<(Guid, double)> factors = records.Select(r =>
+            (r.Id, (ObjectRecord.ReadUnit(model.Block(r.Id)) ?? Units.Scale) / Units.Scale));
+        JsonObject restore = Edits.Restore(
+            DocumentModel.Texts(records, ObjectKind.Wall), DocumentModel.Texts(records, ObjectKind.Door), removed);
+        model.Track(model.Core.Apply([restore, .. Edits.ChangeUnit(factors)]));
         foreach (Tracked known in records.Select(r => model.Get(r.Id)).OfType<Tracked>())
         {
             model.Track(known);
@@ -70,7 +79,6 @@ internal sealed class RhinoChanges(DocumentModel model)
     /// <param name="command">The command that did it, or null.</param>
     public void Apply(string? command)
     {
-        bool exploded = command is "Explode" or "ExplodeBlock";
         bool deformed = command is not null && Deforming.Contains(command);
         Guid[] ids = [.. touched];
         Transform[] known = [.. moves];
@@ -96,14 +104,15 @@ internal sealed class RhinoChanges(DocumentModel model)
         List<JsonObject> edits = [];
         if (added.Count > 0)
         {
-            edits.Add(Restore(added));
+            edits.AddRange(Restore(added.Select(a => (a.Record, a.Factor))));
         }
         edits.AddRange(groups.Edits(added.ToDictionary(a => a.Block.Id, a => a.Record)));
-        edits.AddRange(added.Where(a => StandsAlone(a, added, gone)).Select(a => Edits.MoveDoor(a.Block.Id, a.Record.Point())));
+        edits.AddRange(added.Where(a => StandsAlone(a, added, gone))
+            .Select(a => Edits.MoveDoor(a.Block.Id, [.. a.Record.Point().Select(v => v * a.Factor)])));
         if (gone.Length > 0)
         {
-            // An exploded wall has become ordinary solids. Its doors stay, standing free.
-            edits.Add(exploded ? Edits.Restore([], [], gone) : Edits.Delete(gone));
+            // Exploding takes a wall or door away too: what it leaves are ordinary solids.
+            edits.Add(Edits.Delete(gone));
         }
         Guid[] rejected = [.. groups.Rejected];
         Guid[] unwanted = [.. rejected.Where(id => model.Get(id) is null)];
@@ -160,7 +169,7 @@ internal sealed class RhinoChanges(DocumentModel model)
 
     private Transform Move(InstanceObject block, Transform before, bool unitMayDiffer)
     {
-        Transform now = unitMayDiffer ? Units.WithoutUnitChange(block.InstanceXform) : block.InstanceXform;
+        Transform now = unitMayDiffer ? Units.WithoutUnitChange(block.InstanceXform, ObjectRecord.ReadUnit(block)) : block.InstanceXform;
         return Units.SamePlace(now, before) || !before.TryGetInverse(out Transform back) ? Transform.Identity : now * back;
     }
 
@@ -174,19 +183,31 @@ internal sealed class RhinoChanges(DocumentModel model)
         ILookup<Guid, Guid> copies = found.ToLookup(f => f.Saved.Id, f => f.Block.Id);
         Guid? Only(Guid? host) => host is { } h && copies[h].Count() == 1 ? copies[h].First() : null;
         ObjectRecord[] records = [.. found.Select(f => f.Saved.WithIds(f.Block.Id, Only(f.Saved.Host())))];
-        Dictionary<Guid, Frame> frames = Frames(records);
+        bool[] copied = [.. found.Select(f => IsCopy(f.Block, f.Saved))];
+        double[] factors = [.. found.Select((f, i) => Factor(f.Block, copied[i]))];
+        Dictionary<Guid, Frame> frames = Frames([.. records.Zip(factors)]);
         List<Added> added = [];
         for (int i = 0; i < found.Length; i++)
         {
             (InstanceObject block, ObjectRecord saved) = found[i];
-            Tracked? original = model.Get(saved.Id);
-            // A block from another file can have the same record, but not the same definition when its unit differs.
-            bool isCopy = original?.Record.Text == saved.Text && original.Definition == block.InstanceDefinition.Id;
-            Frame? before = isCopy ? original!.Frame : frames.GetValueOrDefault(block.Id);
-            Transform move = before is null ? Transform.Identity : Move(block, Units.Place(before), !isCopy);
-            added.Add(new Added(block, records[i], saved, move));
+            Frame? before = copied[i] ? model.Get(saved.Id)!.Frame : frames.GetValueOrDefault(block.Id);
+            Transform move = before is null ? Transform.Identity : Move(block, Units.Place(before), !copied[i]);
+            added.Add(new Added(block, records[i], saved, factors[i], move));
         }
         return [.. added.Select(a => a with { Record = WithCopiedWall(a, added) })];
+    }
+
+    /// <summary>
+    /// Whether a block is a copy of one in this model. A block from another file can have the same record,
+    /// but not the same definition when its unit differs.
+    /// </summary>
+    private bool IsCopy(InstanceObject block, ObjectRecord saved) =>
+        model.Get(saved.Id) is { } original && original.Saved == saved.Text && original.Definition == block.InstanceDefinition.Id;
+
+    private double Factor(InstanceObject block, bool isCopy)
+    {
+        double? unit = ObjectRecord.ReadUnit(block);
+        return isCopy ? (unit ?? Units.Scale) / Units.Scale : Units.FromUnit(block.InstanceXform, unit).Factor;
     }
 
     /// <summary>Several copies at once, as an array makes: a door belongs to the wall that moved as it did.</summary>
@@ -202,14 +223,16 @@ internal sealed class RhinoChanges(DocumentModel model)
     }
 
     /// <summary>Where the core would put these records, without adding them.</summary>
-    private Dictionary<Guid, Frame> Frames(ObjectRecord[] records) => records.Length == 0
+    private Dictionary<Guid, Frame> Frames((ObjectRecord, double)[] records) => records.Length == 0
         ? []
-        : model.Core.Preview([Restore(records)]).Objects.ToDictionary(o => o.Id, o => o.Frame);
+        : model.Core.Preview(Restore(records)).Objects.ToDictionary(o => o.Id, o => o.Frame);
 
-    private static JsonObject Restore(IEnumerable<Added> added) => Restore(added.Select(a => a.Record).ToArray());
-
-    private static JsonObject Restore(ObjectRecord[] records) =>
-        Edits.Restore(DocumentModel.Texts(records, ObjectKind.Wall), DocumentModel.Texts(records, ObjectKind.Door), []);
+    private static IEnumerable<JsonObject> Restore(IEnumerable<(ObjectRecord Record, double Factor)> saved)
+    {
+        ObjectRecord[] records = [.. saved.Select(s => s.Record)];
+        return Edits.ChangeUnit(saved.Select(s => (s.Record.Id, s.Factor))).Prepend(
+            Edits.Restore(DocumentModel.Texts(records, ObjectKind.Wall), DocumentModel.Texts(records, ObjectKind.Door), []));
+    }
 
     /// <summary>
     /// A door that came without its wall and was not moved. It goes into the wall that is here, if any.

@@ -13,6 +13,9 @@ internal sealed record Tracked(
     /// <summary>The block definition it uses.</summary>
     public Guid Definition { get; init; }
 
+    /// <summary>The text of the record on its block, which can be from before the file got another unit.</summary>
+    public string? Saved { get; init; }
+
     /// <summary>The layer its parts are on.</summary>
     public int Layer { get; init; } = -1;
 
