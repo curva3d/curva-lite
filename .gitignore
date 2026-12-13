@@ -1,0 +1,10 @@
+target/
+bin/
+obj/
+*.yak
+*.pdb
+.vs/
+.vscode/
+.idea/
+.claude/settings.local.json
+Thumbs.db
