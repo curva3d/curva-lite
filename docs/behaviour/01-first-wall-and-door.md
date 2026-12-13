@@ -35,7 +35,14 @@ anything else is built. It is small on purpose.
 | Cleanup radius | Automatic: half the wall's thickness, so 150 mm |
 | Maximum extension | 1 m |
 
-In a file that uses other units, the real size stays the same.
+In a file that uses other units, the real size stays the same. When the file's unit is changed, walls and
+doors do what the user tells Rhino: scale with the model, or keep their numbers. In millimetres a wall of
+9000 becomes 9 metres in the first case, and 9000 metres in the second.
+
+Elevation is measured from the construction plane, so a wall drawn on a raised one starts at its height.
+A free-standing door does the same **(to confirm)**.
+
+The panel starts with these values every time **(to confirm)**.
 
 ### Corners
 
@@ -103,7 +110,7 @@ In a file that uses other units, the real size stays the same.
 | Scale a wall | Its length and height change. Its thickness comes from the style and stays. Its doors keep their size, and their centres move in proportion along the wall. |
 | Scale a door | Its width and height change. Scaling in one direction changes only that one **(to confirm)**. |
 | Use a Rhino command that does not work on blocks, such as `Bend` | Nothing changes. |
-| `Explode` | It becomes ordinary Rhino solids and is no longer a wall or door. |
+| `Explode` a wall or door | It becomes ordinary Rhino solids and is no longer a wall or door. The solids of a wall keep their openings, and its doors are deleted. |
 | Undo | One undo takes back one action, including every corner and opening it changed. |
 
 Walls and doors affect each other even when their layer is turned off.
