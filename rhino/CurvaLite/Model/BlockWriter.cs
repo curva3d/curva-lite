@@ -65,7 +65,7 @@ internal sealed class BlockWriter(DocumentModel model)
     private Target ToWrite(Tracked tracked, Shape? shape)
     {
         InstanceObject? block = model.Block(tracked.Record.Id);
-        return new Target(tracked, shape, block, block?.Attributes.LayerIndex ?? doc.Layers.CurrentLayerIndex);
+        return new Target(tracked, shape, block, block?.Attributes.LayerIndex ?? HomeLayers.For(doc, tracked.Kind));
     }
 
     private static ShapePart[] Parts(ChangedWall w)
@@ -125,6 +125,7 @@ internal sealed class BlockWriter(DocumentModel model)
         {
             ObjectAttributes attributes = doc.CreateDefaultAttributes();
             attributes.ObjectId = item.Id;
+            attributes.LayerIndex = item.Layer;
             item.Tracked.Record.Write(attributes, units);
             if (doc.Objects.AddInstanceObject(definition.Index, place, attributes) != item.Id)
             {

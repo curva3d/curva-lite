@@ -88,7 +88,7 @@ public sealed class MouseTests : RhinoTest
     {
         Guid wall = Wall(0, 0, 4, 0);
         Door(1, 0);
-        int layer = OnRhino.Get(() => Doc.Layers.Add("Walls", System.Drawing.Color.Red));
+        int layer = OnRhino.Get(() => Doc.Layers.Add("Other", System.Drawing.Color.Red));
         OneAction(() => OnRhino.Do(() =>
         {
             uint record = Doc.BeginUndoRecord("Layer");

@@ -136,7 +136,9 @@ public abstract class RhinoTest
             $"{b.Id} {b.InstanceDefinition.Name} {Text(b.InstanceXform)} {b.Attributes.LayerIndex} {(withRecords ? ObjectRecord.Read(b)?.Text : "")}");
         IEnumerable<string> others = All().Where(o => o is not InstanceObject).Select(o => $"{o.Id} {o.ObjectType}");
         IEnumerable<string> definitions = Doc.InstanceDefinitions.Where(d => !d.IsDeleted).Select(d => d.Name);
-        return string.Join("\n", blocks.Concat(others).Order().Concat(definitions.Order()));
+        IEnumerable<string> layers = Doc.Layers.Where(l => !l.IsDeleted)
+            .Select(l => $"{l.Index} {l.FullPath} {l.Color.ToArgb()} {l.IsVisible} {l.IsLocked}");
+        return string.Join("\n", blocks.Concat(others).Order().Concat(definitions.Order()).Concat(layers.Order()));
     });
 
     /// <summary>

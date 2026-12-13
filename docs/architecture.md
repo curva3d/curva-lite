@@ -203,6 +203,8 @@ A solid (`solid`, `body`) is one of:
 - A block definition is named after its content (`Curva Lite Wall 16245CBA…`) and never changes. Objects of
   the same shape share one. A new shape uses another definition, and one that nothing uses is deleted in
   the same undo step.
+- A new wall goes on the layer Walls and a new door on Doors (`HomeLayers`), made in the same undo step when
+  the document does not have it. Only new objects: what is there stays on the layer the user gave it.
 - The parts of a definition are on the layer of their block. Rhino hides a block when the layer of its parts
   is off, so another layer means another definition.
 
@@ -275,5 +277,7 @@ The core does not hide these.
   and object updates only happen between commands. That is why they do not use Rhino.Testing, which runs
   Rhino without its window. `-Packaged` tests the files of the package, `-Pictures <folder>` saves what the
   views show, and `-Clipboard` also tests copy and paste, which replaces what you have copied.
-  Rhino registers a plug-in for every profile as soon as it is loaded, so the script takes its own two
-  registrations away before and after the run.
+  It works beside an installed Curva Lite, and leaves that alone. The test Rhino has an empty user folder, so
+  it does not find installed packages. Only the folder with the Rhino licence is linked into it. The plug-in it
+  tests is a copy with another ID, because Rhino registers plug-ins by ID for every profile. The script takes
+  the registrations of the tests away as soon as they appear.

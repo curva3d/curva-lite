@@ -1,9 +1,11 @@
-﻿# Runs the tests inside a Rhino of their own, with the Release build only.
+# Runs the tests inside a Rhino of their own, with the Release build only. A Curva Lite that is installed
+# in your own Rhino is left alone:
 #
-# That Rhino keeps its settings apart from yours (its own "scheme"). Its list of plug-ins is NOT apart:
-# loading a plug-in registers it in HKCU\Software\McNeel\Rhinoceros\8.0\Plug-Ins for every scheme. So this
-# script removes the registrations of its two plug-ins before and after the run, but only when they point
-# into this repository. While the tests run, a Rhino that you start yourself would load the plug-in too.
+# - The test Rhino gets an empty user folder, so it does not see your packages or your settings. Only the
+#   folder with your Rhino licence is linked into it, because Rhino does not start without one.
+# - It tests a copy of the plug-in with another ID. Rhino lists plug-ins by ID in the registry
+#   (HKCU\Software\McNeel\Rhinoceros\8.0\Plug-Ins), and that list is the same for every Rhino of this user.
+#   The entries of the test are removed as soon as they appear, so that a Rhino you start does not load it.
 param(
     [string]$Where = '',
     [int]$Minutes = 20,
@@ -18,12 +20,11 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $scheme = 'CurvaLiteTest'
 $registry = 'HKCU:\Software\McNeel\Rhinoceros\8.0'
-$plugins = [ordered]@{
-    '6e0f6c0e-6d0b-4f43-9d0f-2b6e4f6a8c11' = "$root\rhino\CurvaLite\bin\Release\net8.0-windows\CurvaLite.rhp"
-    'c0a1d5d4-6a0e-4c53-8a35-5d1f3a2f9e22' = "$root\rhino\CurvaLite.Tests\bin\Release\net8.0-windows\CurvaLite.Tests.rhp"
-}
-
-if ($Packaged) { $plugins['6e0f6c0e-6d0b-4f43-9d0f-2b6e4f6a8c11'] = "$root\dist\files\CurvaLite.rhp" }
+$realId = '6e0f6c0e-6d0b-4f43-9d0f-2b6e4f6a8c11'
+$testId = '7d2b9a54-3c1e-4e8a-b7f6-91c05e2d4a33'
+$testsId = 'c0a1d5d4-6a0e-4c53-8a35-5d1f3a2f9e22'
+$workName = 'curvalite-test-'
+$source = if ($Packaged) { "$root\dist\files" } else { "$root\rhino\CurvaLite\bin\Release\net8.0-windows" }
 
 Add-Type -Namespace CurvaLiteTest -Name Windows -MemberDefinition @"
 private delegate bool Each(System.IntPtr window, System.IntPtr data);
@@ -51,35 +52,65 @@ public static string Dialog(int process) {
 }
 "@
 
-# Removes our registrations, and fails when one points to somewhere else: that one is not ours to remove.
+# Copies the plug-in and gives the copy the ID for tests. Nothing else in it changes.
+function Copy-PlugIn([string]$to) {
+    Copy-Item $source $to -Recurse
+    $latin = [Text.Encoding]::GetEncoding(28591)
+    $text = $latin.GetString([IO.File]::ReadAllBytes("$to\CurvaLite.rhp"))
+    if ([regex]::Matches($text, $realId).Count -ne 1) { throw 'The plug-in ID is not in CurvaLite.rhp exactly once.' }
+    [IO.File]::WriteAllBytes("$to\CurvaLite.rhp", $latin.GetBytes($text.Replace($realId, $testId)))
+}
+
+# Removes the registrations of the tests, and fails when one points to somewhere else.
 function Remove-Registration {
-    foreach ($id in $plugins.Keys) {
+    foreach ($id in $testId, $testsId) {
         $key = "$registry\Plug-Ins\$id"
         if (-not (Test-Path $key)) { continue }
         $file = (Get-ItemProperty "$key\PlugIn" -ErrorAction Ignore).FileName
         if (-not $file) { $file = (Get-ItemProperty $key).FileName }
-        # Rhino keeps the path as it was given, with either kind of slash.
-        if ($file) { $file = $file.Replace('/', '\') }
-        if (-not $file -or -not $file.StartsWith("$root\", 'OrdinalIgnoreCase')) {
+        # Rhino first makes the key and then fills it.
+        if (-not $file) { continue }
+        if (-not $file.Contains($workName)) {
             throw "Plug-in $id is registered from somewhere else ($file). The tests cannot run beside it."
         }
-        Remove-Item $key -Recurse -Force
+        Remove-Item $key -Recurse -Force -ErrorAction Ignore
     }
 }
 
 & "$PSScriptRoot\build.ps1" -Configuration Release -Tests | Out-Host
 Remove-Registration
 
+# A run that was killed leaves its link to the licence folder in Temp. Remove only the link: whoever cleans
+# up Temp later could otherwise delete the licence through it.
+Get-ChildItem $env:TEMP -Directory -Filter "$workName*" | ForEach-Object {
+    $old = "$($_.FullName)\user\AppData\Roaming\McNeel\Rhinoceros\6.0\License Manager"
+    $running = Get-Process -Id $_.Name.Substring($workName.Length) -ErrorAction Ignore
+    if (-not $running -and (Test-Path $old)) { [IO.Directory]::Delete($old) }
+}
+
 # Rhino's script command cannot read a path with spaces.
-$work = Join-Path $env:TEMP "curvalite-test-$PID"
-New-Item -ItemType Directory $work | Out-Null
+$work = Join-Path $env:TEMP "$workName$PID"
+New-Item -ItemType Directory $work, "$work\user\AppData\Roaming", "$work\user\AppData\Local", "$work\user\Desktop", "$work\user\Documents" | Out-Null
+Copy-PlugIn "$work\plugin"
+$licence = "$env:APPDATA\McNeel\Rhinoceros\6.0\License Manager"
+$link = "$work\user\AppData\Roaming\McNeel\Rhinoceros\6.0\License Manager"
+if (Test-Path $licence) {
+    New-Item -ItemType Directory (Split-Path $link) | Out-Null
+    New-Item -ItemType Junction -Path $link -Target $licence | Out-Null
+}
 $short = (New-Object -ComObject Scripting.FileSystemObject).GetFolder($work).ShortPath
-$list = ($plugins.Keys | ForEach-Object { "(u'$_', u'$($plugins[$_].Replace('\', '/'))')" }) -join ', '
+$long = (Get-Item $work).FullName.Replace('\', '/')
+$tests = "$root\rhino\CurvaLite.Tests\bin\Release\net8.0-windows"
+Copy-Item $tests "$work\tests" -Recurse
+$list = "(u'$testId', u'$long/plugin/CurvaLite.rhp'), (u'$testsId', u'$long/tests/CurvaLite.Tests.rhp')"
 [IO.File]::WriteAllText("$work\load.py", @"
 # -*- coding: utf-8 -*-
 import codecs, System, Rhino
 PlugIn = Rhino.PlugIns.PlugIn
 def load():
+    # Two copies would both answer to the same commands and blocks.
+    if PlugIn.Find(System.Guid(u'$realId')) is not None:
+        return u'the installed Curva Lite loaded in the test Rhino too.'
     for id, path in [$list]:
         # Loading the same ID twice makes Rhino show an error that waits for an answer.
         if PlugIn.Find(System.Guid(id)) is not None:
@@ -101,14 +132,19 @@ $env:CURVALITE_TEST_CLIPBOARD = if ($Clipboard) { '1' } else { '' }
 $env:CURVALITE_TEST_PICTURES = $Pictures
 $problem = $null
 $output = @()
+$rhino = $null
+$userFolder = $env:USERPROFILE
 try {
+    $env:USERPROFILE = "$work\user"
     $rhino = Start-Process 'C:\Program Files\Rhino 8\System\Rhino.exe' -PassThru -WindowStyle Minimized -ArgumentList `
         '/nosplash', "/scheme=$scheme", "/runscript=`"_-RunPythonScript $short\load.py`""
     # Without this, PowerShell does not know the exit code afterwards.
     $null = $rhino.Handle
+    $env:USERPROFILE = $userFolder
     $end = (Get-Date).AddMinutes($Minutes)
     $since = $null
     while (-not $rhino.WaitForExit(1000)) {
+        Remove-Registration
         $dialog = [CurvaLiteTest.Windows]::Dialog($rhino.Id)
         if (-not $dialog) { $since = $null }
         elseif (-not $since) { $since = Get-Date }
@@ -125,10 +161,16 @@ try {
     $output
 }
 finally {
+    $env:USERPROFILE = $userFolder
+    if ($rhino -and -not $rhino.HasExited) { Stop-Process -Id $rhino.Id -Force -Confirm:$false; $rhino.WaitForExit() }
     Remove-Item Env:CURVALITE_TEST_*
-    Remove-Item $work -Recurse -Force
-    # Rhino keeps a settings folder for every scheme, and each of its plug-ins a file.
-    Get-ChildItem "$env:APPDATA\McNeel\Rhinoceros\8.0" -Recurse -Filter "*Scheme__$scheme*" | Remove-Item -Recurse -Force
+    # Remove only the link, and before the rest: deleting a folder can delete what a link in it points to.
+    if (Test-Path $link) { [IO.Directory]::Delete($link) }
+    # Programs that Rhino started can need a moment longer to let go of their files.
+    for ($i = 0; (Test-Path $work) -and $i -lt 10; $i++) {
+        if ($i) { Start-Sleep 1 }
+        Remove-Item $work -Recurse -Force -ErrorAction Ignore
+    }
     Remove-Item "$registry\Scheme: $scheme" -Recurse -Force -ErrorAction Ignore
     Remove-Registration
 }
