@@ -25,5 +25,5 @@ internal sealed record Tracked(
         new(ObjectRecord.From(ObjectKind.Wall, w.Record), w.Frame, w.Length, w.Handles, null);
 
     public static Tracked From(ChangedDoor d) =>
-        new(ObjectRecord.From(ObjectKind.Door, d.Record), d.Frame, 0, null, d.Handles);
+        new(ObjectRecord.FromDoor(d.Record), d.Frame, 0, null, d.Handles);
 }

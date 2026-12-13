@@ -60,6 +60,8 @@ fn each_edit_is_read() {
         json!({"do": "move_wall_top", "id": WALL, "z": 3}),
         json!({"do": "move_wall_bottom", "id": WALL, "z": 1}),
         json!({"do": "open_door", "id": DOOR, "towards": [0, 5]}),
+        json!({"do": "add_door", "id": format!("{n}0c"), "kind": "opening", "at": [3, 0, 0]}),
+        json!({"do": "move_door_side", "id": format!("{n}0c"), "side": "top", "to": [0, 0, 1]}),
         json!({"do": "move_door", "id": DOOR, "to": [9, 9, 0]}),
         json!({"do": "turn_door", "id": DOOR, "towards": [9, 10]}),
         json!({"do": "transform", "ids": [WALL], "by": {"kind": "move", "by": [1, 0, 0]}}),
@@ -96,6 +98,15 @@ fn the_other_requests_answer() {
     ok(&json!({"do": "close", "session": s}));
     let gone = ask(&json!({"do": "save", "session": s}));
     assert_eq!(gone["error"], "This document is not open in Curva Lite.");
+}
+
+#[test]
+fn the_starting_settings_are_those_of_each_kind() {
+    let d = ok(&json!({"do": "defaults"}));
+    assert_eq!(d["door"]["opens_to"], "left");
+    assert_eq!(d["opening"]["width"], 0.9);
+    assert_eq!(d["opening"]["height"], 2.1);
+    assert!(d["opening"].get("opens_to").is_none());
 }
 
 #[test]

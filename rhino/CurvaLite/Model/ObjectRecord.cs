@@ -10,6 +10,9 @@ internal enum ObjectKind
 {
     Wall,
     Door,
+
+    /// <summary>A plain hole in a wall. To the core it is a door without a frame and a leaf.</summary>
+    Opening,
 }
 
 /// <summary>
@@ -18,21 +21,25 @@ internal enum ObjectKind
 /// </summary>
 internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
 {
-    private const string WallKey = "CurvaLiteWall";
-    private const string DoorKey = "CurvaLiteDoor";
     private const string UnitKey = "CurvaLiteUnit";
+
+    private static readonly ObjectKind[] Kinds = Enum.GetValues<ObjectKind>();
 
     public static ObjectRecord From(ObjectKind kind, JsonElement record) =>
         new(kind, record.GetProperty("id").GetGuid(), record.GetRawText());
 
-    /// <summary>The record on a block in the model, or null when it is not a wall or door.</summary>
+    /// <summary>The record of something that is put in a wall, which says itself what it is.</summary>
+    public static ObjectRecord FromDoor(JsonElement record) =>
+        From(record.TryGetProperty("kind", out JsonElement kind) && kind.GetString() == "opening" ? ObjectKind.Opening : ObjectKind.Door, record);
+
+    /// <summary>The record on a block in the model, or null when it is not one of ours.</summary>
     public static ObjectRecord? Read(RhinoObject? item)
     {
         if (item is not InstanceObject || item.IsReference || item.Attributes.IsInstanceDefinitionObject)
         {
             return null;
         }
-        return Read(item.Attributes, ObjectKind.Wall, WallKey) ?? Read(item.Attributes, ObjectKind.Door, DoorKey);
+        return Kinds.Select(kind => Read(item.Attributes, kind)).FirstOrDefault(r => r is not null);
     }
 
     /// <summary>
@@ -45,7 +52,7 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
 
     public void Write(ObjectAttributes attributes, Units units)
     {
-        attributes.SetUserString(Kind == ObjectKind.Wall ? WallKey : DoorKey, Text);
+        attributes.SetUserString(Key(Kind), Text);
         attributes.SetUserString(UnitKey, units.Scale.ToString("R", CultureInfo.InvariantCulture));
     }
 
@@ -73,11 +80,16 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
         return new ObjectRecord(Kind, id, node.ToJsonString());
     }
 
+    /// <summary>
+    /// The name of the user string. An opening has one of its own, because older versions would read it as a door.
+    /// </summary>
+    private static string Key(ObjectKind kind) => $"CurvaLite{kind}";
+
     private JsonObject Node() => JsonNode.Parse(Text)!.AsObject();
 
-    private static ObjectRecord? Read(ObjectAttributes attributes, ObjectKind kind, string key)
+    private static ObjectRecord? Read(ObjectAttributes attributes, ObjectKind kind)
     {
-        if (attributes.GetUserString(key) is not { Length: > 0 } text)
+        if (attributes.GetUserString(Key(kind)) is not { Length: > 0 } text)
         {
             return null;
         }

@@ -6,7 +6,7 @@ using Rhino.UI;
 
 namespace CurvaLite.UI;
 
-/// <summary>The Wall or Door page of Rhino's Properties panel. It changes all selected ones together.</summary>
+/// <summary>The Wall, Door or Opening page of Rhino's Properties panel. It changes all selected ones together.</summary>
 internal sealed class SettingsPage : ObjectPropertiesPage
 {
     private readonly ObjectKind kind;

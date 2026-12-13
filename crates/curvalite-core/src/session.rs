@@ -7,9 +7,9 @@ use serde::Serialize;
 
 use crate::edit::{self, Edit};
 use crate::hosting::{self, Snap};
-use crate::model::{Door, DoorSettings, End, Id, Model, Side, Wall};
+use crate::model::{Depth, Door, DoorKind, DoorSettings, End, Id, Model, Side, Wall};
 use crate::opo::{Engine, Material};
-use crate::plan::offset;
+use crate::plan::{flat, offset};
 use crate::preview::{Line, curve_line, solid_lines};
 use crate::rebuild::{Built, BuiltDoor, BuiltWall, Frame, rebuild};
 use crate::{Error, Result, rules};
@@ -32,8 +32,23 @@ pub struct WallHandles {
 pub struct DoorHandles {
     /// The insertion point.
     pub point: [f64; 3],
-    /// The point on the side it opens to.
-    pub opening_side: [f64; 3],
+    /// The point on the side it opens to. An opening has none.
+    pub opening_side: Option<[f64; 3]>,
+    /// The sides of an opening. A door has none: it is made in the sizes that doors have.
+    pub sides: Option<SideHandles>,
+}
+
+/// The middle of each side of an opening, in the world.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SideHandles {
+    /// The side towards the start of the wall.
+    pub start: [f64; 3],
+    /// The side towards the end of the wall.
+    pub end: [f64; 3],
+    /// The top.
+    pub top: [f64; 3],
+    /// The bottom.
+    pub bottom: [f64; 3],
 }
 
 /// A wall that changed: what to save and what to draw.
@@ -68,8 +83,10 @@ pub struct ChangedDoor {
     pub shape_changed: bool,
     /// The solids are this many times larger than `parts` says.
     pub scale: f64,
-    /// The solids, in the frame. Empty when they could not be made.
+    /// The solids, in the frame. Empty when they could not be made, and for an opening.
     pub parts: Vec<Part>,
+    /// The edges of an opening on both faces of the wall, in the frame.
+    pub outline: Vec<Line>,
     /// Whether it is in a wall.
     pub in_wall: bool,
     /// Control points.
@@ -198,12 +215,13 @@ impl Session {
         });
         ids.filter_map(|id| {
             let door = next.model.doors.get(id)?;
-            let refused = self.engine.check_door_size(&door.settings).err()?;
+            let refused = self.engine.check_door_size(door).err()?;
             Some(Problem {
                 id: *id,
                 message: format!(
-                    "The file's new unit gives a door a size that doors cannot have, so it keeps \
-                     its last shape. {refused}"
+                    "The file's new unit gives {0} a size that it cannot have, so it keeps \
+                     its last shape. {refused}",
+                    door.kind.one()
                 ),
             })
         })
@@ -328,11 +346,9 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
             shape_changed: !old.is_some_and(|o| o.same_shape(new)),
             scale: record.scale,
             parts: new.shape.as_ref().map_or(Vec::new(), |s| s.parts.clone()),
+            outline: new.shape.as_ref().map_or(Vec::new(), |s| s.outline.clone()),
             in_wall: new.in_wall,
-            handles: DoorHandles {
-                point: record.point,
-                opening_side: hosting::opening_side_point(record),
-            },
+            handles: door_handles(record, &new.frame),
             not_shown: not_shown(record),
         });
     }
@@ -358,9 +374,33 @@ fn wall_handles(wall: &Wall) -> Result<WallHandles> {
     })
 }
 
-/// The settings OPO cannot show in a door's solids yet.
+fn door_handles(door: &Door, frame: &Frame) -> DoorHandles {
+    let is_door = door.kind == DoorKind::Door;
+    let (half, height) = (door.settings.width / 2.0, door.settings.height);
+    // The frame of an opening is at the middle of its bottom.
+    let at = |along: f64, up: f64| {
+        let p = offset(flat(frame.origin), frame.x_axis, along, 0.0);
+        [p[0], p[1], frame.origin[2] + up]
+    };
+    DoorHandles {
+        point: door.point,
+        opening_side: is_door.then(|| hosting::opening_side_point(door)),
+        sides: (!is_door).then(|| SideHandles {
+            start: at(-half, height / 2.0),
+            end: at(half, height / 2.0),
+            top: at(0.0, height),
+            bottom: at(0.0, 0.0),
+        }),
+    }
+}
+
+/// The settings that the shape does not show yet.
 fn not_shown(door: &Door) -> Vec<&'static str> {
     let s = &door.settings;
+    if door.kind == DoorKind::Opening {
+        let hidden = s.cut_depth.is_some() && s.alignment == Depth::Centre;
+        return hidden.then_some("cut_depth").into_iter().collect();
+    }
     let mirrored = !matches!(
         (s.opens_to, s.hinge),
         (Side::Left, End::Start) | (Side::Right, End::End)
@@ -422,6 +462,7 @@ fn preview(before: &State, after: &State) -> Preview {
                 solid_lines(&part.body, &mut lines, &mut cuts);
             }
             lines.append(&mut cuts);
+            lines.extend(shape.outline.iter().cloned());
             details.extend(shape.swing.iter().map(curve_line));
         }
         objects.push(PreviewObject {

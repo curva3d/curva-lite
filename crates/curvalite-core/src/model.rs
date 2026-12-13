@@ -2,7 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde_json::Value as Json;
 
 use crate::plan::{Point, distance, flat, unit};
 use crate::styles::{DOOR_STYLE, WALL_STYLE, WallStyle, wall_style};
@@ -11,8 +12,14 @@ use crate::{Error, Result};
 /// An object's id. It never changes, and Rhino uses the same kind (a GUID).
 pub type Id = uuid::Uuid;
 
-/// The version of the saved data. Raise it when a saved field changes meaning.
-pub const VERSION: u32 = 1;
+/// The newest version of the saved data that can be read. An older Curva Lite refuses a newer
+/// one, so raise it when an older one would get something wrong.
+pub const VERSION: u32 = 2;
+/// The version of a model without openings: every Curva Lite can read it.
+const FIRST_VERSION: u32 = 1;
+/// The version of a model with openings. Version 1 does not know them, so it would close the hole
+/// as soon as it made that wall again.
+const WITH_OPENINGS: u32 = 2;
 
 /// The shortest wall that can be drawn.
 pub const SHORTEST_WALL: f64 = 0.01;
@@ -139,7 +146,67 @@ impl Default for WallSettings {
     }
 }
 
-/// The settings of a door.
+/// What is put in a wall.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DoorKind {
+    /// A door.
+    #[default]
+    Door,
+    /// A plain hole, with nothing in it.
+    Opening,
+}
+
+/// The settings that only a door has. The record of an opening leaves them out.
+const ONLY_DOOR: [&str; 5] = ["style", "opens_to", "hinge", "maximum_aperture", "aperture"];
+
+impl DoorKind {
+    /// What the user calls it.
+    pub fn name(self) -> &'static str {
+        match self {
+            DoorKind::Door => "door",
+            DoorKind::Opening => "opening",
+        }
+    }
+
+    /// One of them, for the user.
+    pub fn one(self) -> &'static str {
+        match self {
+            DoorKind::Door => "a door",
+            DoorKind::Opening => "an opening",
+        }
+    }
+
+    /// The starting settings.
+    pub fn starting_settings(self) -> DoorSettings {
+        match self {
+            DoorKind::Door => DoorSettings::default(),
+            DoorKind::Opening => DoorSettings {
+                width: 0.9,
+                height: 2.1,
+                ..DoorSettings::default()
+            },
+        }
+    }
+
+    /// Whether this kind has the setting with this name.
+    pub fn has(self, setting: &str) -> bool {
+        self == DoorKind::Door || !ONLY_DOOR.contains(&setting)
+    }
+
+    /// Take the settings that this kind does not have out of saved ones.
+    pub fn strip(self, settings: &mut Json) {
+        if let Some(all) = settings.as_object_mut() {
+            all.retain(|name, _| self.has(name));
+        }
+    }
+
+    fn is_door(&self) -> bool {
+        *self == DoorKind::Door
+    }
+}
+
+/// The settings of a door or an opening.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DoorSettings {
@@ -201,7 +268,7 @@ impl Default for DoorSettings {
 }
 
 fn version() -> u32 {
-    VERSION
+    FIRST_VERSION
 }
 
 fn one() -> f64 {
@@ -251,14 +318,19 @@ pub struct Host {
     pub at: f64,
 }
 
-/// A door as it is saved.
+/// A door as it is saved, or an opening: that is a door without a frame and a leaf.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+// Serde makes `Door::serialize` and `Door::deserialize`, for the two traits below to use.
+#[serde(remote = "Self")]
 pub struct Door {
     /// Version of the saved data.
     #[serde(default = "version")]
     pub version: u32,
     /// Id.
     pub id: Id,
+    /// What it is. Records of doors do not say it.
+    #[serde(default, skip_serializing_if = "DoorKind::is_door")]
+    pub kind: DoorKind,
     /// The insertion point, in the middle of the door's depth. For a door in a wall it follows
     /// the wall, so the door still has a place when the wall is missing from the file.
     pub point: [f64; 3],
@@ -276,12 +348,33 @@ pub struct Door {
     pub settings: DoorSettings,
 }
 
-/// Every wall and door, by id.
+impl Serialize for Door {
+    fn serialize<S: Serializer>(&self, to: S) -> std::result::Result<S::Ok, S::Error> {
+        use serde::ser::Error;
+        if self.kind == DoorKind::Door {
+            return Door::serialize(self, to);
+        }
+        let mut record =
+            Door::serialize(self, serde_json::value::Serializer).map_err(S::Error::custom)?;
+        if let Some(settings) = record.get_mut("settings") {
+            self.kind.strip(settings);
+        }
+        record.serialize(to)
+    }
+}
+
+impl<'de> Deserialize<'de> for Door {
+    fn deserialize<D: Deserializer<'de>>(from: D) -> std::result::Result<Door, D::Error> {
+        Door::deserialize(from)
+    }
+}
+
+/// Every wall, door and opening, by id.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Model {
     /// The walls.
     pub walls: BTreeMap<Id, Wall>,
-    /// The doors.
+    /// The doors and openings.
     pub doors: BTreeMap<Id, Door>,
 }
 
@@ -318,6 +411,23 @@ impl Model {
         }
     }
 
+    /// Let the records say which version of Curva Lite can read them. One opening counts for
+    /// the whole model: a version that refuses only some of the walls would still change the
+    /// walls that join them.
+    pub(crate) fn set_versions(&mut self) {
+        let has_opening = self.doors.values().any(|d| d.kind == DoorKind::Opening);
+        let version = if has_opening {
+            WITH_OPENINGS
+        } else {
+            FIRST_VERSION
+        };
+        let walls = self.walls.values_mut().map(|w| &mut w.version);
+        let doors = self.doors.values_mut().map(|d| &mut d.version);
+        // What comes from a newer version stays as it is, so that it is refused.
+        for old in walls.chain(doors).filter(|v| **v <= VERSION) {
+            *old = version;
+        }
+    }
     /// The highest order of the walls that are not in `except`.
     fn last_order(&self, except: &BTreeSet<Id>) -> u64 {
         let others = self.walls.values().filter(|w| !except.contains(&w.id));
@@ -329,7 +439,7 @@ impl Wall {
     /// A wall with the starting settings.
     pub fn new(id: Id, start: Point, end: Point) -> Wall {
         Wall {
-            version: VERSION,
+            version: FIRST_VERSION,
             id,
             start,
             end,
@@ -391,11 +501,25 @@ impl Wall {
 }
 
 impl Door {
+    /// A free one at a point.
+    pub fn new(id: Id, kind: DoorKind, point: [f64; 3], direction: Point) -> Door {
+        Door {
+            version: FIRST_VERSION,
+            id,
+            kind,
+            point,
+            direction,
+            host: None,
+            scale: 1.0,
+            settings: kind.starting_settings(),
+        }
+    }
+
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
         check_version(self.version)?;
-        let s = &self.settings;
-        if s.style != DOOR_STYLE {
+        let (s, name) = (&self.settings, self.kind.name());
+        if self.kind == DoorKind::Door && s.style != DOOR_STYLE {
             return Err(Error(format!(
                 "There is no door style named “{}”.",
                 s.style
@@ -408,10 +532,10 @@ impl Door {
             check_place_at(self.scale, &[h.at])?;
         }
         if unit(self.direction).is_none() {
-            return Err(Error::new("The door has no direction."));
+            return Err(Error(format!("The {name} has no direction.")));
         }
-        check_size("The door's width", Some(s.width))?;
-        check_size("The door's height", Some(s.height))?;
+        check_size(&format!("The {name}'s width"), Some(s.width))?;
+        check_size(&format!("The {name}'s height"), Some(s.height))?;
         check_size("The cut depth", s.cut_depth)?;
         check_percent("The aperture", s.aperture)?;
         check_percent("The maximum aperture", s.maximum_aperture)
@@ -514,7 +638,7 @@ mod tests {
     fn a_saved_wall_needs_only_its_line() {
         let json = r#"{"id":"00000000-0000-0000-0000-000000000001","start":[0,0],"end":[4,0]}"#;
         let w: Wall = serde_json::from_str(json).unwrap();
-        assert_eq!(w.version, VERSION);
+        assert_eq!(w.version, FIRST_VERSION);
         assert_eq!(w.settings, WallSettings::default());
     }
 

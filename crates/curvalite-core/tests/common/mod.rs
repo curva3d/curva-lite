@@ -3,6 +3,7 @@
 
 use std::path::Path;
 
+use curvalite_core::model::DoorKind;
 use curvalite_core::opo::Engine;
 use curvalite_core::plan::{Point, offset};
 use curvalite_core::session::{ChangedWall, Changes};
@@ -38,6 +39,7 @@ pub fn add_wall(n: u128, start: Point, end: Point) -> Edit {
 pub fn add_door(n: u128, at: Point) -> Edit {
     Edit::AddDoor {
         id: id(n),
+        kind: DoorKind::Door,
         at: [at[0], at[1], 0.0],
         direction: None,
         opens_towards: None,

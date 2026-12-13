@@ -1,4 +1,5 @@
-//! Doors and the walls they are in: finding the wall for a point, and where the door goes.
+//! Doors and the walls they are in: finding the wall for a point, and where the door goes. All
+//! of it is the same for an opening, which is a door without a frame and a leaf.
 
 use std::collections::BTreeMap;
 
@@ -15,6 +16,20 @@ pub struct Snap {
     pub at: f64,
     /// Distance of the cursor point from the wall's line.
     pub distance: f64,
+}
+
+/// A side of a door's hole in its wall.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DoorSide {
+    /// The side towards the start of the wall.
+    Start,
+    /// The side towards the end of the wall.
+    End,
+    /// The top.
+    Top,
+    /// The bottom.
+    Bottom,
 }
 
 /// Where the door's edges are, along the wall from its insertion point.
@@ -161,6 +176,52 @@ pub fn turn_towards(door: &mut Door, point: Point) -> Result<()> {
     Ok(())
 }
 
+/// Move one side of a door's hole to a point. The opposite side stays where it is, and so does
+/// the part of the door that is at its insertion point.
+pub fn move_side(door: &mut Door, side: DoorSide, to: [f64; 3]) -> Result<()> {
+    let s = &door.settings;
+    let (mut left, mut right) = edges(s);
+    let mut bottom = middle_of_opening(s).1;
+    let mut top = bottom + s.height;
+    let along = dot(sub(flat(to), door.place()), door.direction);
+    let up = to[2] - door.point[2];
+    match side {
+        DoorSide::Start => left = along,
+        DoorSide::End => right = along,
+        DoorSide::Top => top = up,
+        DoorSide::Bottom => bottom = up,
+    }
+    if right - left <= 1e-9 || top - bottom <= 1e-9 {
+        return Err(Error(format!(
+            "A side of the {} cannot go past the opposite side.",
+            door.kind.name()
+        )));
+    }
+    let moved = match s.horizontal_alignment {
+        Horizontal::Left => left,
+        Horizontal::Centre => (left + right) / 2.0,
+        Horizontal::Right => right,
+    };
+    let elevation = match s.vertical_alignment {
+        Vertical::Bottom => bottom,
+        Vertical::Top => top,
+    };
+    let size = match side {
+        DoorSide::Start | DoorSide::End => (right - left, s.height),
+        DoorSide::Top | DoorSide::Bottom => (s.width, top - bottom),
+    };
+    door.set_size(size);
+    door.settings.elevation = elevation;
+    if let DoorSide::Start | DoorSide::End = side {
+        let place = offset(door.place(), door.direction, moved, 0.0);
+        (door.point[0], door.point[1]) = (place[0], place[1]);
+        if let Some(host) = &mut door.host {
+            host.at += moved;
+        }
+    }
+    Ok(())
+}
+
 /// How far the middle of a door is along the wall from its insertion point.
 pub fn middle_along(s: &DoorSettings) -> f64 {
     let (left, right) = edges(s);
@@ -196,6 +257,7 @@ pub fn opening_side_point(door: &Door) -> [f64; 3] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::DoorKind;
 
     fn walls(list: &[(u128, Point, Point)]) -> BTreeMap<Id, Wall> {
         list.iter()
@@ -204,15 +266,7 @@ mod tests {
     }
 
     fn door() -> Door {
-        Door {
-            version: 1,
-            id: Id::from_u128(9),
-            point: [0.0; 3],
-            direction: [1.0, 0.0],
-            host: None,
-            scale: 1.0,
-            settings: DoorSettings::default(),
-        }
+        Door::new(Id::from_u128(9), DoorKind::Door, [0.0; 3], [1.0, 0.0])
     }
 
     fn find(w: &BTreeMap<Id, Wall>, p: [f64; 3], current: Option<u128>) -> Option<Snap> {

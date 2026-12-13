@@ -60,6 +60,9 @@ public abstract class RhinoTest
     protected Guid Door(double x, double y) =>
         Make($"_-Door {Text(x)},{Text(y)} {Text(x)},{Text(y + 1)} _Enter", ObjectKind.Door);
 
+    /// <summary>An opening at a point near a wall.</summary>
+    protected Guid Opening(double x, double y) => Make($"_-Opening {Text(x)},{Text(y)} _Enter", ObjectKind.Opening);
+
     private protected Guid Make(string macro, ObjectKind kind)
     {
         Guid[] before = Ids(kind);
@@ -162,7 +165,14 @@ public abstract class RhinoTest
             Assert.That(model.Units.SamePlace(block.InstanceXform, model.Units.Place(known.Frame)), Is.True, "place");
             foreach (RhinoObject part in block.InstanceDefinition.GetObjects())
             {
-                Assert.That(part.Geometry, Is.InstanceOf<Brep>().With.Property("IsSolid").True);
+                if (known.Kind == ObjectKind.Opening)
+                {
+                    Assert.That(part.Geometry, Is.InstanceOf<Curve>().With.Property("IsClosed").True);
+                }
+                else
+                {
+                    Assert.That(part.Geometry, Is.InstanceOf<Brep>().With.Property("IsSolid").True);
+                }
                 Assert.That(part.Attributes.LayerIndex, Is.EqualTo(block.Attributes.LayerIndex), "layer of the parts");
             }
         }

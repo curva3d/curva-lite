@@ -42,6 +42,22 @@ pub fn door_in_thickness(settings: &DoorSettings, thickness: f64, depth: f64) ->
     aligned + settings.alignment_offset
 }
 
+/// The hole of an opening that does not go right through the wall: how deep it is, and whether
+/// it is cut from the exterior (left) or the interior. `None` for a hole right through.
+///
+/// An opening in the middle touches neither face, so it is cut right through: OPO makes no
+/// hollow inside a wall, and nobody could see it.
+pub fn recess(settings: &DoorSettings, thickness: f64) -> Option<(f64, Side)> {
+    let depth = settings.cut_depth?;
+    let middle = door_in_thickness(settings, thickness, depth);
+    let (side, deep) = match settings.alignment {
+        Depth::Exterior => (Side::Left, (thickness + depth) / 2.0 - middle),
+        Depth::Interior => (Side::Right, (thickness + depth) / 2.0 + middle),
+        Depth::Centre => return None,
+    };
+    (deep < thickness - 1e-9).then_some((deep, side))
+}
+
 /// How far the leaf is turned, in degrees. The maximum aperture is a share of a half turn, and
 /// the aperture is a share of that maximum.
 pub fn opening_angle(settings: &DoorSettings) -> f64 {

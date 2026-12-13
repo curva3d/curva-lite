@@ -22,6 +22,14 @@ internal static class Icons
                 g.FillPolygon(fill, corner);
                 g.DrawPolygon(pen, corner);
             }
+            else if (kind == ObjectKind.Opening)
+            {
+                // A wall with a hole, seen from the front.
+                g.FillRectangle(fill, 1, 3, 14, 11);
+                g.DrawRectangle(pen, 1, 3, 14, 11);
+                g.FillRectangle(Brushes.White, 5, 6, 6, 8);
+                g.DrawRectangle(pen, 5, 6, 6, 8);
+            }
             else
             {
                 // A door in plan: the leaf and its swing.

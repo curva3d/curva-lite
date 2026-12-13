@@ -31,7 +31,7 @@ public sealed class SpeedTests : RhinoTest
                     middle = row == 5 && column == 2 ? along : middle;
                     edits.Add(Core.Edits.AddWall(along, [x, y], [x + 4, y], wall));
                     edits.Add(Core.Edits.AddWall(Guid.NewGuid(), [x, y], [x, y + 3], wall));
-                    edits.Add(Core.Edits.AddDoor(Guid.NewGuid(), [x + 2, y, 0], null, null, door));
+                    edits.Add(Core.Edits.AddDoor(ObjectKind.Door, Guid.NewGuid(), [x + 2, y, 0], null, null, door));
                 }
             }
             Models.For(Doc).EditAsAction("Plan", [.. edits]);
@@ -89,6 +89,23 @@ public sealed class SpeedTests : RhinoTest
         TestContext.Out.WriteLine($"The change and drawing it: {drawn:0.0} ms");
         AssertRight();
         Assert.That(new[] { height, end, move, undo, drawn }, Is.All.LessThan(Limit));
+    }
+
+    [Test]
+    public void PlacingAndMovingAnOpeningTakesLessThan50Milliseconds()
+    {
+        MakeModel();
+        Guid id = Guid.NewGuid();
+        var settings = UI.SettingField.Starting(ObjectKind.Opening);
+        // The first opening of a file also writes the records of every wall and door.
+        double first = OnRhino.Get(() => Time(() => Models.Find(Doc)!.EditAsAction(
+            "Opening", Core.Edits.AddDoor(ObjectKind.Opening, id, [9, 15, 0], null, null, settings))));
+        TestContext.Out.WriteLine($"The first opening of a file: {first:0.0} ms");
+        AssertRight();
+        double move = Measure("Moving an opening, undo record included", i => OnRhino.Get(() => Time(() =>
+            Models.Find(Doc)!.EditAsAction("Move", Core.Edits.MoveDoor(id, [8.6 + (i * 0.011), 15, 0])))));
+        AssertRight();
+        Assert.That(new[] { first, move }, Is.All.LessThan(Limit));
     }
 
     private static void TakePicture()

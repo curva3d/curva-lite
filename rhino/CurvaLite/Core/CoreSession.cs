@@ -20,15 +20,15 @@ internal sealed class CoreSession : IDisposable
         ["objects"] = Path.Combine(NativeCore.Folder, "opo"),
     }).GetInt64();
 
-    /// <summary>The starting settings of walls and doors, and the values of the wall style.</summary>
+    /// <summary>The starting settings of each kind of object, and the values of the wall style.</summary>
     public static JsonElement Defaults => StartingValues.Value;
 
     public Changes Apply(IEnumerable<JsonObject> edits) => Read<Changes>("apply", ("edits", List(edits)));
 
     public Preview Preview(IEnumerable<JsonObject> edits) => Read<Preview>("preview", ("edits", List(edits)));
 
-    public Changes Load(IEnumerable<string> walls, IEnumerable<string> doors) =>
-        Read<Changes>("load", ("walls", Edits.Records(walls)), ("doors", Edits.Records(doors)));
+    public Changes Load(IReadOnlyCollection<ObjectRecord> records) =>
+        Read<Changes>("load", ("walls", Edits.Walls(records)), ("doors", Edits.Doors(records)));
 
     /// <summary>Objects with their full shapes, as if they were new.</summary>
     public Changes Shapes(IEnumerable<Guid> ids) => Read<Changes>("shapes", ("ids", Edits.Ids(ids)));

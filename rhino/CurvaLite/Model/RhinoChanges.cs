@@ -7,7 +7,7 @@ using Rhino.Geometry;
 namespace CurvaLite;
 
 /// <summary>
-/// Finds out what Rhino's own commands did to walls and doors, by comparing the blocks with what Curva Lite
+/// Finds out what Rhino's own commands did to walls, doors and openings, by comparing the blocks with what Curva Lite
 /// wrote last, and tells the core. It does not matter which command it was.
 /// </summary>
 internal sealed class RhinoChanges(DocumentModel model)
@@ -66,9 +66,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         // A record can be from before the file got another unit.
         IEnumerable<(Guid, double)> factors = records.Select(r =>
             (r.Id, (ObjectRecord.ReadUnit(model.Block(r.Id)) ?? Units.Scale) / Units.Scale));
-        JsonObject restore = Edits.Restore(
-            DocumentModel.Texts(records, ObjectKind.Wall), DocumentModel.Texts(records, ObjectKind.Door), removed);
-        model.Track(model.Core.Apply([restore, .. Edits.ChangeUnit(factors)]));
+        model.Track(model.Core.Apply([Edits.Restore(records, removed), .. Edits.ChangeUnit(factors)]));
         foreach (Tracked known in records.Select(r => model.Get(r.Id)).OfType<Tracked>())
         {
             model.Track(known);
@@ -91,7 +89,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         MoveGroups groups = new(model, known);
         if (deformed)
         {
-            RhinoApp.WriteLine($"{command} does not work on walls and doors.");
+            RhinoApp.WriteLine($"{command} does not work on walls, doors and openings.");
         }
         foreach (Guid id in deformed ? [] : ids.Except(gone))
         {
@@ -119,7 +117,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         Guid[] unwanted = [.. rejected.Where(id => model.Get(id) is null)];
         if (rejected.Length > 0)
         {
-            RhinoApp.WriteLine("Walls and doors stay upright, so they cannot be tilted or turned over.");
+            RhinoApp.WriteLine("Walls, doors and openings stay upright, so they cannot be tilted or turned over.");
         }
         Send(edits, unwanted, gone, ids.Except(gone).Except(unwanted), [.. fromElsewhere], old);
     }
@@ -230,18 +228,15 @@ internal sealed class RhinoChanges(DocumentModel model)
         ? []
         : model.Core.Preview(Restore(records)).Objects.ToDictionary(o => o.Id, o => o.Frame);
 
-    private static IEnumerable<JsonObject> Restore(IEnumerable<(ObjectRecord Record, double Factor)> saved)
-    {
-        ObjectRecord[] records = [.. saved.Select(s => s.Record)];
-        return Edits.ChangeUnit(saved.Select(s => (s.Record.Id, s.Factor))).Prepend(
-            Edits.Restore(DocumentModel.Texts(records, ObjectKind.Wall), DocumentModel.Texts(records, ObjectKind.Door), []));
-    }
+    private static IEnumerable<JsonObject> Restore(IEnumerable<(ObjectRecord Record, double Factor)> saved) =>
+        Edits.ChangeUnit(saved.Select(s => (s.Record.Id, s.Factor)))
+            .Prepend(Edits.Restore([.. saved.Select(s => s.Record)], []));
 
     /// <summary>
     /// A door that came without its wall and was not moved. It goes into the wall that is here, if any.
     /// A door that was moved looks for a wall already.
     /// </summary>
     private bool StandsAlone(Added a, List<Added> all, Guid[] gone) =>
-        a.Record is { Kind: ObjectKind.Door } && a.Move == Transform.Identity && a.Record.Host() is { } host
+        a.Record.Kind != ObjectKind.Wall && a.Move == Transform.Identity && a.Record.Host() is { } host
         && all.TrueForAll(other => other.Block.Id != host) && (model.Get(host) is null || gone.Contains(host));
 }

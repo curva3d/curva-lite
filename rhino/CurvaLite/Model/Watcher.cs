@@ -140,7 +140,7 @@ internal static class Watcher
                 Update(model, null);
                 continue;
             }
-            uint record = model.Doc.BeginUndoRecord("Update walls and doors");
+            uint record = model.Doc.BeginUndoRecord("Update walls, doors and openings");
             try
             {
                 Update(model, null);

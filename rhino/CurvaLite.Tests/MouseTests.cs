@@ -120,6 +120,11 @@ public sealed class MouseTests : RhinoTest
         Save(folder!, "wall-selected-3d", "Perspective", "Shaded");
         Select(door);
         Save(folder!, "door-selected", "Top", "Wireframe");
+        Guid opening = Opening(3, 0);
+        Save(folder!, "opening", "Perspective", "Shaded");
+        Select(opening);
+        Save(folder!, "opening-selected", "Perspective", "Shaded");
+        Save(folder!, "opening-selected-top", "Top", "Wireframe");
         Select();
         OnRhino.Do(() =>
         {

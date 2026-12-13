@@ -16,10 +16,14 @@ internal sealed record ShapePart(string Name, JsonElement Body);
 /// <param name="Parts">Its solids.</param>
 /// <param name="Length">The length of a wall's line.</param>
 /// <param name="Scale">How many times larger it is than its parts and length say.</param>
-internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, double Length, double Scale);
+internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, double Length, double Scale)
+{
+    /// <summary>The edges of an opening, which has no solids: lines through these points.</summary>
+    public double[][][] Outline { get; init; } = [];
+}
 
 /// <summary>
-/// The block definitions that walls and doors use. A definition is named after its content and never
+/// The block definitions that our objects use. A definition is named after its content and never
 /// changes, so a new shape means another definition. The ones that nothing uses any more are deleted.
 /// </summary>
 internal sealed class Definitions(RhinoDoc doc)
@@ -47,7 +51,11 @@ internal sealed class Definitions(RhinoDoc doc)
         {
             content.Append(part.Name).Append(part.Body.GetRawText());
         }
-        if (shape.Parts.Count == 0)
+        if (shape.Outline.Length > 0)
+        {
+            content.Append(JsonSerializer.Serialize(shape.Outline));
+        }
+        else if (shape.Parts.Count == 0)
         {
             content.Append(shape.Length.ToString("R", CultureInfo.InvariantCulture));
         }
@@ -126,6 +134,11 @@ internal sealed class Definitions(RhinoDoc doc)
         catch (Exception e) when (e is InvalidOperationException or JsonException or KeyNotFoundException)
         {
             return ([], [], e.Message);
+        }
+        foreach (double[][] line in shape.Outline)
+        {
+            solids.Add(new PolylineCurve(line.Select(p => new Point3d(p[0], p[1], p[2]) * scale)));
+            names.Add("Outline");
         }
         if (solids.Count == 0)
         {

@@ -3,11 +3,11 @@ using Rhino.DocObjects;
 
 namespace CurvaLite;
 
-/// <summary>The layers that new walls and doors go on, whatever layer is current.</summary>
+/// <summary>The layers that new objects go on, whatever layer is current.</summary>
 internal static class HomeLayers
 {
     /// <summary>The name of the layer for a kind of object.</summary>
-    public static string Name(ObjectKind kind) => kind == ObjectKind.Wall ? "Walls" : "Doors";
+    public static string Name(ObjectKind kind) => $"{kind}s";
 
     /// <summary>
     /// The layer for a new object. It is made when the document does not have it, as part of the undo step

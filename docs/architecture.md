@@ -11,7 +11,7 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 |---|---|---|
 | Core | `crates/curvalite-core` | Every building rule and calculation. Knows nothing about Rhino. |
 | C interface | `crates/curvalite-ffi` | Builds `curvalite.dll`. Two functions, JSON in and JSON out. |
-| OPO objects | `opo/` | The wall and door definitions, with their licences. Ships next to the DLL as a folder. |
+| OPO objects | `opo/` | The wall, door and opening definitions, with their licences. Ships next to the DLL as a folder. |
 | Rhino layer | `rhino/CurvaLite` | The plug-in (`.rhp`). Builds Rhino objects from what the core says. |
 | Rhino tests | `rhino/CurvaLite.Tests` | A second plug-in that runs the tests inside Rhino. Not shipped. |
 
@@ -19,7 +19,7 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 
 | File | Job |
 |---|---|
-| `model.rs` | What is saved for a wall and a door, and the starting values |
+| `model.rs` | What is saved for a wall, a door and an opening, and the starting values |
 | `styles.rs` | The one wall style and one door style |
 | `rules.rs` | Choices that may change: joining distance, snapping, alignment, aperture |
 | `cleanup.rs` | Which wall ends meet, and where |
@@ -52,6 +52,30 @@ all meet in one point: there the lines alone decide.
   Among themselves they keep their order. An import into an empty file does too.
 - Walls from before 0.1.2 have no number. They count as 0: before all numbered walls, and among themselves by
   id, as those versions did. So such a file always looks as it did. Opening it changes no record.
+
+## Openings are doors without a frame and a leaf
+
+In the core, an opening is a `Door` with `kind` `opening`. So finding its wall, moving, copying, mirroring,
+units and undo are the same code, and the interface lists both as `doors`. The differences:
+
+- OPO makes its hole from the class template `IfcOpeningElement`: a rectangle, right through the wall.
+- It has no solids. `outline` has the edges of the hole on both faces of the wall, as closed lines, so that an
+  empty hole can be seen and selected.
+- It does not have the settings of a leaf or a style: `style`, `opens_to`, `hinge`, `maximum_aperture` and
+  `aperture`. Its record leaves them out, and changing them is an error.
+- A `cut_depth` less than the wall is cut from the exterior or interior face, as `alignment` says. With
+  `centre` the hole would touch neither face, so it goes right through and `not_shown` names `cut_depth`.
+- Its sides can be dragged (`move_door_side`).
+
+### Older versions and files with openings
+
+Curva Lite 0.1 does not know openings. It would fill the hole as soon as it made the wall again. So every
+record in a model with an opening has `version` 2, which 0.1 refuses: it says that the object was made by a
+newer version, changes nothing, and the blocks stay as they are. It is the whole model, because a version that
+refuses only some walls still changes their neighbours. Without openings every record has `version` 1 and
+opens in 0.1. An opening has a user string of its own, as 0.1 would read it as a door otherwise.
+
+A block that was moved in 0.1 is seen when the file is opened again, as after any change without the plug-in.
 
 ## Units and frames
 
@@ -91,7 +115,7 @@ void          curvalite_free(CurvaliteText text);
 | `shapes` | `session`, `ids` | Changes, as if these objects were new |
 | `find_wall` | `session`, `point` [x,y,z], optional `settings`, `snap` | `{"wall", "at", "distance"}` or `null` |
 | `materials` | `session` | `[{"key", "label", "colour"}]` |
-| `defaults` | | Starting settings: `wall`, `door`, and `wall_style` with the real height, thickness and radius |
+| `defaults` | | Starting settings: `wall`, `door`, `opening`, and `wall_style` with the real height, thickness and radius |
 
 ### Saved objects
 
@@ -116,6 +140,8 @@ Store each object's `record` on its block, unchanged.
   Of a door it is `exterior`, `centre` or `interior`. The left of the wall is the exterior.
 - `order` is the wall's place in the drawing order; see "Which wall runs through". Files from before 0.1.2
   do not have it.
+- `version` is 1, or 2 for everything in a model with an opening.
+- An opening is like a door, with `"kind": "opening"` and without the settings of a leaf.
 - `host` is `null` for a door that stands free. A door whose wall is missing from the model is drawn free
   at `point`, and goes back into the wall when the wall returns.
 
@@ -126,12 +152,13 @@ Store each object's `record` on its block, unchanged.
 | `do` | Fields | Used for |
 |---|---|---|
 | `add_wall` | `id`, `start`, `end`, `settings` | `Wall` |
-| `add_door` | `id`, `at` [x,y,z], `direction`, `opens_towards`, `snap`, `settings` | `Door` |
+| `add_door` | `id`, `kind` (`door` or `opening`), `at` [x,y,z], `direction`, `opens_towards`, `snap`, `settings` (all of them, from `defaults`) | `Door`, `Opening` |
 | `change_walls`, `change_doors` | `ids`, `settings` (only the changed ones) | Properties panel |
 | `move_wall_end` | `id`, `end` (`start` or `end`), `to` | End points |
 | `stretch_wall` | `id`, `end`, `to` | Side arrows |
 | `move_wall_top`, `move_wall_bottom` | `id`, `z` | Top and bottom arrows |
 | `move_door` | `id`, `to` [x,y,z], `snap` | Dragging a door |
+| `move_door_side` | `id`, `side` (`start`, `end`, `top` or `bottom`), `to` [x,y,z] | Sides of an opening. The opposite side stays. |
 | `open_door` | `id`, `towards` | Opening-side point |
 | `turn_door` | `id`, `towards` | Direction of a free door |
 | `transform` | `ids`, `by` | Move, rotate, mirror, scale |
@@ -165,7 +192,8 @@ Store each object's `record` on its block, unchanged.
    "handles": {"start": [0, 0, 0], "end": [4, 0, 0], "top": [2, 0, 2.7], "bottom": [2, 0, 0]}}],
  "doors": [{"record": {}, "frame": {}, "shape_changed": true, "scale": 1,
    "parts": [{"body": {}, "material": "painted_timber", "part": "Frame", "category": null}],
-   "in_wall": true, "handles": {"point": [2, 0, 0], "opening_side": [2, 0.7, 0]},
+   "outline": [], "in_wall": true,
+   "handles": {"point": [2, 0, 0], "opening_side": [2, 0.7, 0], "sides": null},
    "not_shown": ["aperture"]}],
  "removed": ["…"],
  "problems": [{"id": "…", "message": "…"}]}
@@ -175,6 +203,8 @@ Store each object's `record` on its block, unchanged.
 - `solid` is `null`, or `parts` is empty, when a shape could not be made; `problems` says why. This
   happens only after `load` and `restore`. Other edits are refused instead.
 - `not_shown` names settings the solid does not show yet: `opens_to`, `aperture`, `cut_depth`.
+- An opening has an `outline` instead of `parts`, and `sides` (`start`, `end`, `top`, `bottom`) instead of
+  `opening_side`.
 
 ### Solids
 
@@ -213,18 +243,18 @@ A solid (`solid`, `body`) is one of:
 |---|---|
 | `Core/` | Calls `curvalite.dll`: requests, answers and edits |
 | `Model/` | Blocks, records, and finding out what Rhino's own commands did |
-| `Commands/` | `Wall`, `Door`, and the hidden `DragWallDoorPoint` that moves a control point |
+| `Commands/` | `Wall`, `Door`, `Opening`, and the hidden `DragWallDoorPoint` that moves a control point |
 | `Display/` | The live preview and the control points |
 | `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel |
 
 ### How an object is stored
 
 - A wall or door is a block instance. Its Rhino id is the core's id. Its record is a user string on the
-  block: `CurvaLiteWall` or `CurvaLiteDoor`. The records are the truth; the core is loaded from them.
+  block: `CurvaLiteWall`, `CurvaLiteDoor` or `CurvaLiteOpening`. The records are the truth; the core is loaded from them.
 - A block definition is named after its content (`Curva Lite Wall 16245CBA…`) and never changes. Objects of
   the same shape share one. A new shape uses another definition, and one that nothing uses is deleted in
   the same undo step.
-- A new wall goes on the layer Walls and a new door on Doors (`HomeLayers`), made in the same undo step when
+- A new wall goes on the layer Walls, a door on Doors and an opening on Openings (`HomeLayers`), made in the same undo step when
   the document does not have it. Only new objects: what is there stays on the layer the user gave it.
 - The parts of a definition are on the layer of their block. Rhino hides a block when the layer of its parts
   is off, so another layer means another definition.

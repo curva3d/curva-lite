@@ -92,6 +92,32 @@ public sealed class PanelTests : RhinoTest
         Assert.That(Shown(ObjectKind.Door, door, key), Does.StartWith(shown));
     }
 
+    [TestCase("name", "Hatch", "Hatch")]
+    [TestCase("width", "1.2", "1.2")]
+    [TestCase("height", "1", "1")]
+    [TestCase("cut_depth", "0.2", "0.2")]
+    [TestCase("alignment", "Interior", "Interior")]
+    [TestCase("alignment_offset", "0.05", "0.05")]
+    [TestCase("horizontal_alignment", "Right", "Right")]
+    [TestCase("vertical_alignment", "Top", "Top")]
+    [TestCase("elevation", "0.5", "0.5")]
+    public void EveryOpeningSettingCanBeChanged(string key, string typed, string shown)
+    {
+        Wall(0, 0, 4, 0);
+        Guid[] opening = [Opening(2, 0)];
+        OneAction(() => Change(ObjectKind.Opening, opening, key, typed));
+        Assert.That(Shown(ObjectKind.Opening, opening, key), Does.StartWith(shown));
+    }
+
+    [Test]
+    public void AnOpeningHasNoSettingsOfADoorsLeaf() => OnRhino.Do(() => Assert.That(
+        SettingField.Of(ObjectKind.Opening).Select(f => f.Key),
+        Is.EqualTo(new[]
+        {
+            "name", "description", "tag", "width", "height", "cut_depth", "alignment", "alignment_offset",
+            "horizontal_alignment", "vertical_alignment", "elevation",
+        })));
+
     [Test]
     public void ADoorsSizeIsTheSizeOfItsOpening()
     {

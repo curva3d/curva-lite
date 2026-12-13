@@ -63,14 +63,21 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("aperture", "Aperture", FieldKind.Percent),
     ];
 
+    private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key))];
+
     /// <summary>The name on the command line, which has no spaces.</summary>
     public string Option => string.Concat(Label.Split(' ').Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
 
-    public static IReadOnlyList<SettingField> Of(ObjectKind kind) => kind == ObjectKind.Wall ? WallFields : DoorFields;
+    public static IReadOnlyList<SettingField> Of(ObjectKind kind) => kind switch
+    {
+        ObjectKind.Wall => WallFields,
+        ObjectKind.Door => DoorFields,
+        _ => OpeningFields,
+    };
 
     /// <summary>The settings an object starts with.</summary>
     public static JsonObject Starting(ObjectKind kind) =>
-        JsonObject.Create(CoreSession.Defaults.GetProperty(kind == ObjectKind.Wall ? "wall" : "door").Clone())!;
+        JsonObject.Create(CoreSession.Defaults.GetProperty(kind.ToString().ToLowerInvariant()).Clone())!;
 
     /// <summary>A value as the user sees it. Empty for an automatic one.</summary>
     public string Show(JsonNode? value, RhinoDoc doc) => Kind switch

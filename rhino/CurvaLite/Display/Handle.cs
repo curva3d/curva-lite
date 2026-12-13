@@ -5,7 +5,7 @@ using Rhino.Geometry;
 
 namespace CurvaLite.Display;
 
-/// <summary>The control points of walls and doors.</summary>
+/// <summary>The control points of walls, doors and openings.</summary>
 internal enum HandleKind
 {
     StartPoint,
@@ -16,6 +16,10 @@ internal enum HandleKind
     BottomArrow,
     DoorPoint,
     OpeningSide,
+    StartSide,
+    EndSide,
+    TopSide,
+    BottomSide,
 }
 
 /// <summary>One control point of one object. Its place comes from the core.</summary>
@@ -44,10 +48,27 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
                 new(id, HandleKind.BottomArrow, units.Point(w.Bottom), -Vector3d.ZAxis),
             ];
         }
-        return item.DoorHandles is not { } d ? [] :
+        if (item.DoorHandles is not { } d)
+        {
+            return [];
+        }
+        Handle point = new(id, HandleKind.DoorPoint, units.Point(d.Point), Vector3d.Zero);
+        if (d.OpeningSide is { } side)
+        {
+            return [point, new(id, HandleKind.OpeningSide, units.Point(side), Vector3d.Zero)];
+        }
+        if (d.Sides is not { } s)
+        {
+            return [point];
+        }
+        Vector3d x = new(item.Frame.XAxis[0], item.Frame.XAxis[1], 0);
+        return
         [
-            new(id, HandleKind.DoorPoint, units.Point(d.Point), Vector3d.Zero),
-            new(id, HandleKind.OpeningSide, units.Point(d.OpeningSide), Vector3d.Zero),
+            point,
+            new(id, HandleKind.StartSide, units.Point(s.Start), -x),
+            new(id, HandleKind.EndSide, units.Point(s.End), x),
+            new(id, HandleKind.TopSide, units.Point(s.Top), Vector3d.ZAxis),
+            new(id, HandleKind.BottomSide, units.Point(s.Bottom), -Vector3d.ZAxis),
         ];
     }
 
@@ -62,6 +83,10 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         HandleKind.BottomArrow => Edits.MoveWallBottom(Id, to[2]),
         HandleKind.DoorPoint => Edits.MoveDoor(Id, to),
         HandleKind.OpeningSide => Edits.OpenDoor(Id, to),
+        HandleKind.StartSide => Edits.MoveDoorSide(Id, "start", to),
+        HandleKind.EndSide => Edits.MoveDoorSide(Id, "end", to),
+        HandleKind.TopSide => Edits.MoveDoorSide(Id, "top", to),
+        HandleKind.BottomSide => Edits.MoveDoorSide(Id, "bottom", to),
         _ => throw new InvalidOperationException(),
     };
 

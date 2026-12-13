@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
+use curvalite_core::model::DoorKind;
 use curvalite_core::{
     Door, DoorSettings, Edit, Error, Id, Result, Session, Wall, WallSettings, styles,
 };
@@ -46,7 +47,7 @@ enum Request {
     },
     /// The materials that solids name.
     Materials { session: u64 },
-    /// The starting settings of walls and doors.
+    /// The starting settings of walls, doors and openings.
     Defaults,
 }
 
@@ -140,9 +141,12 @@ fn handle(request: Request) -> Result<String> {
 fn defaults() -> Result<String> {
     let wall = WallSettings::default();
     let style = styles::wall_style(&wall.style)?;
+    let mut opening = json!(DoorKind::Opening.starting_settings());
+    DoorKind::Opening.strip(&mut opening);
     text(&json!({
         "wall": wall,
-        "door": DoorSettings::default(),
+        "door": DoorKind::Door.starting_settings(),
+        "opening": opening,
         "wall_style": {
             "name": style.name,
             "height": style.height,

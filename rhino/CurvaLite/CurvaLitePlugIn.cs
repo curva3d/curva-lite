@@ -38,7 +38,9 @@ public sealed class CurvaLitePlugIn : PlugIn
     /// <inheritdoc/>
     protected override void ObjectPropertiesPages(ObjectPropertiesPageCollection collection)
     {
-        collection.Add(new SettingsPage(ObjectKind.Wall));
-        collection.Add(new SettingsPage(ObjectKind.Door));
+        foreach (ObjectKind kind in Enum.GetValues<ObjectKind>())
+        {
+            collection.Add(new SettingsPage(kind));
+        }
     }
 }

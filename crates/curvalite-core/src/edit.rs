@@ -7,7 +7,8 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
-use crate::model::{Door, DoorSettings, End, Id, Model, Wall, WallSettings, check_place};
+use crate::hosting::DoorSide;
+use crate::model::{Door, DoorKind, DoorSettings, End, Id, Model, Wall, WallSettings, check_place};
 use crate::plan::{Point, add, dot, scale, sub, unit};
 use crate::{Error, Result, Transform, hosting, transform};
 
@@ -40,10 +41,14 @@ pub enum Edit {
         #[serde(default)]
         settings: WallSettings,
     },
-    /// Place a door: in the wall near the point, or standing free.
+    /// Place a door or an opening: in the wall near the point, or standing free. In the other
+    /// edits a door can be an opening too.
     AddDoor {
         /// Id of the new door.
         id: Id,
+        /// What it is.
+        #[serde(default)]
+        kind: DoorKind,
         /// The point.
         at: [f64; 3],
         /// The direction of a door that stands free.
@@ -114,6 +119,15 @@ pub enum Edit {
         /// How near a wall's line the point must be, or nothing for automatic.
         #[serde(default)]
         snap: Option<f64>,
+    },
+    /// Drag one side of a door's hole. The opposite side stays.
+    MoveDoorSide {
+        /// The door.
+        id: Id,
+        /// Which side.
+        side: DoorSide,
+        /// The cursor point.
+        to: [f64; 3],
     },
     /// Turn a door that stands free towards a point.
     TurnDoor {
@@ -217,6 +231,9 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         Edit::ChangeDoors { ids, settings } => {
             for id in ids {
                 let door = door_mut(model, *id)?;
+                if let Some(name) = settings.keys().find(|name| !door.kind.has(name)) {
+                    return Err(Error(format!("An opening has no setting named “{name}”.")));
+                }
                 let new = changed(&door.settings, settings)?;
                 door.set_size((new.width, new.height));
                 door.settings = new;
@@ -234,6 +251,10 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             let Model { walls, doors } = model;
             let door = doors.get_mut(id).ok_or_else(|| Error::new(NO_DOOR))?;
             hosting::place(walls, door, *to, *snap);
+        }
+        Edit::MoveDoorSide { id, side, to } => {
+            check_place(to)?;
+            hosting::move_side(door_mut(model, *id)?, *side, *to)?;
         }
         Edit::TurnDoor { id, towards } => {
             hosting::turn_towards(door_mut(model, *id)?, *towards)?;
@@ -255,6 +276,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         Edit::Delete { ids } => delete(model, ids),
     }
     hosting::follow_walls(model);
+    model.set_versions();
     Ok(())
 }
 
@@ -297,6 +319,7 @@ fn restore(model: &mut Model, walls: &[Wall], doors: &[Door], removed: &[Id]) {
 fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
     let Edit::AddDoor {
         id,
+        kind,
         at,
         direction,
         opens_towards,
@@ -315,15 +338,8 @@ fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
         Some(wall) => Some(wall.direction()),
         None => direction.and_then(unit),
     };
-    let mut door = Door {
-        version: crate::model::VERSION,
-        id: *id,
-        point: *at,
-        direction: along.unwrap_or([1.0, 0.0]),
-        host: None,
-        scale: 1.0,
-        settings: settings.clone(),
-    };
+    let mut door = Door::new(*id, *kind, *at, along.unwrap_or([1.0, 0.0]));
+    door.settings = settings.clone();
     hosting::place(&model.walls, &mut door, *at, *snap);
     if let Some(p) = opens_towards {
         hosting::open_towards(&mut door, *p);

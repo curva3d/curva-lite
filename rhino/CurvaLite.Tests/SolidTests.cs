@@ -26,7 +26,7 @@ public sealed class SolidTests : RhinoTest
         {
             settings = UI.SettingField.Starting(ObjectKind.Door);
             (settings["width"], settings["height"], settings["elevation"]) = (door.Width, door.Height, door.Elevation);
-            edits.Add(Edits.AddDoor(Guid.NewGuid(), [door.At, 0, 0], null, null, settings));
+            edits.Add(Edits.AddDoor(ObjectKind.Door, Guid.NewGuid(), [door.At, 0, 0], null, null, settings));
         }
         Changes made = core.Apply(edits);
         foreach (double scale in Scales)
@@ -116,7 +116,7 @@ public sealed class SolidTests : RhinoTest
             {
                 edits.Add(Edits.AddWall(Guid.NewGuid(), [x, y], [x, y + 3], wall));
             }
-            edits.AddRange(new[] { 6.0, 10.0, 14.0 }.Select(x => Edits.AddDoor(Guid.NewGuid(), [x, 15, 0], null, null, door)));
+            edits.AddRange(new[] { 6.0, 10.0, 14.0 }.Select(x => Edits.AddDoor(ObjectKind.Door, Guid.NewGuid(), [x, 15, 0], null, null, door)));
             Changes made = core.Apply(edits);
             for (int i = 0; i <= 40; i++)
             {

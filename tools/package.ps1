@@ -1,4 +1,4 @@
-﻿# Makes a package for Rhino's Package Manager in dist\. Nothing is published: to install it, add the dist
+# Makes a package for Rhino's Package Manager in dist\. Nothing is published: to install it, add the dist
 # folder as a source in Rhino's options, or run Yak.exe install with --source.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -25,12 +25,13 @@ name: curvalite
 version: $version
 authors:
 - Curva Lite contributors
-description: Architecture tools for Rhino. This first version draws walls and doors.
+description: Architecture tools for Rhino. This early version draws walls, doors and openings.
 url: https://github.com/curva3d/curva-lite
 keywords:
 - architecture
 - wall
 - door
+- opening
 "@)
 
 Push-Location $stage

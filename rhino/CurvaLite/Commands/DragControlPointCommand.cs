@@ -61,7 +61,7 @@ public sealed class DragControlPointCommand : Command
         Handle[] shown = Handles.Shown(doc);
         if (shown.Length == 0)
         {
-            RhinoApp.WriteLine("Select one wall or door first.");
+            RhinoApp.WriteLine("Select one wall, door or opening first.");
             return null;
         }
         using GetOption get = new();

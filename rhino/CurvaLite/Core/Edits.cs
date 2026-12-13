@@ -8,9 +8,12 @@ internal static class Edits
     public static JsonObject AddWall(Guid id, double[] start, double[] end, JsonObject settings) =>
         Make("add_wall", id, ("start", Flat(start)), ("end", Flat(end)), ("settings", settings.DeepClone()));
 
-    public static JsonObject AddDoor(Guid id, double[] at, double[]? direction, double[]? opensTowards, JsonObject settings)
+    /// <summary>Place a door or an opening.</summary>
+    public static JsonObject AddDoor(
+        ObjectKind kind, Guid id, double[] at, double[]? direction, double[]? opensTowards, JsonObject settings)
     {
-        JsonObject edit = Make("add_door", id, ("at", Numbers(at)), ("settings", settings.DeepClone()));
+        JsonObject edit = Make("add_door", id, ("kind", kind == ObjectKind.Opening ? "opening" : "door"), ("at", Numbers(at)),
+            ("settings", settings.DeepClone()));
         if (direction is not null)
         {
             edit["direction"] = Flat(direction);
@@ -41,6 +44,9 @@ internal static class Edits
 
     public static JsonObject MoveDoor(Guid id, double[] to) => Make("move_door", id, ("to", Numbers(to)));
 
+    public static JsonObject MoveDoorSide(Guid id, string side, double[] to) =>
+        Make("move_door_side", id, ("side", side), ("to", Numbers(to)));
+
     public static JsonObject OpenDoor(Guid id, double[] towards) => Make("open_door", id, ("towards", Flat(towards)));
 
     public static JsonObject Transform(IEnumerable<Guid> ids, JsonObject by) =>
@@ -48,11 +54,11 @@ internal static class Edits
 
     public static JsonObject Delete(IEnumerable<Guid> ids) => new() { ["do"] = "delete", ["ids"] = Ids(ids) };
 
-    public static JsonObject Restore(IEnumerable<string> walls, IEnumerable<string> doors, IEnumerable<Guid> removed) => new()
+    public static JsonObject Restore(IReadOnlyCollection<ObjectRecord> records, IEnumerable<Guid> removed) => new()
     {
         ["do"] = "restore",
-        ["walls"] = Records(walls),
-        ["doors"] = Records(doors),
+        ["walls"] = Walls(records),
+        ["doors"] = Doors(records),
         ["removed"] = Ids(removed),
     };
 
@@ -69,11 +75,16 @@ internal static class Edits
         .GroupBy(o => o.Factor, o => o.Id)
         .Select(g => new JsonObject { ["do"] = "change_unit", ["ids"] = Ids(g), ["factor"] = g.Key });
 
-    public static JsonArray Records(IEnumerable<string> records) => new([.. records.Select(r => JsonNode.Parse(r))]);
+    public static JsonArray Walls(IEnumerable<ObjectRecord> records) => Records(records.Where(r => r.Kind == ObjectKind.Wall));
+
+    /// <summary>The doors and openings.</summary>
+    public static JsonArray Doors(IEnumerable<ObjectRecord> records) => Records(records.Where(r => r.Kind != ObjectKind.Wall));
 
     public static JsonArray Ids(IEnumerable<Guid> ids) => new([.. ids.Select(i => (JsonNode)i.ToString())]);
 
     public static JsonArray Numbers(params double[] values) => new([.. values.Select(v => (JsonNode)v)]);
+
+    private static JsonArray Records(IEnumerable<ObjectRecord> records) => new([.. records.Select(r => JsonNode.Parse(r.Text))]);
 
     private static JsonArray Flat(double[] point) => Numbers(point[0], point[1]);
 

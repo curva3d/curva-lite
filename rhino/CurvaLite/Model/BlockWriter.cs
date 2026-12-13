@@ -58,8 +58,10 @@ internal sealed class BlockWriter(DocumentModel model)
 
     private Target ToWrite(ChangedDoor d)
     {
+        Tracked tracked = Tracked.From(d);
         ShapePart[] parts = [.. d.Parts.Select(p => new ShapePart(p.Part, p.Body))];
-        return ToWrite(Tracked.From(d), d.ShapeChanged && parts.Length > 0 ? new Shape(ObjectKind.Door, parts, 0, d.Scale) : null);
+        bool made = parts.Length + d.Outline.Length > 0;
+        return ToWrite(tracked, d.ShapeChanged && made ? new Shape(tracked.Kind, parts, 0, d.Scale) { Outline = d.Outline } : null);
     }
 
     private Target ToWrite(Tracked tracked, Shape? shape)
@@ -118,7 +120,7 @@ internal sealed class BlockWriter(DocumentModel model)
     {
         if (definition is null)
         {
-            throw new CoreException("Rhino could not make a block for a wall or door.");
+            throw new CoreException("Rhino could not make a block for an object.");
         }
         Transform place = units.Place(item.Tracked.Frame);
         if (item.Block is not { } block)
@@ -129,7 +131,7 @@ internal sealed class BlockWriter(DocumentModel model)
             item.Tracked.Record.Write(attributes, units);
             if (doc.Objects.AddInstanceObject(definition.Index, place, attributes) != item.Id)
             {
-                throw new CoreException("Rhino could not add a wall or door.");
+                throw new CoreException("Rhino could not add an object.");
             }
             return;
         }

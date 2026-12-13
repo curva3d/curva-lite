@@ -8,7 +8,7 @@ using Rhino.Geometry;
 namespace CurvaLite;
 
 /// <summary>
-/// The walls and doors of one Rhino document: the core's model, and the blocks that show it. The records on
+/// The walls, doors and openings of one Rhino document: the core's model, and the blocks that show it. The records on
 /// the blocks are the truth; the core's model is made again from them when needed.
 /// </summary>
 internal sealed class DocumentModel : IDisposable
@@ -72,7 +72,7 @@ internal sealed class DocumentModel : IDisposable
                 Changes.Touch(item.Id);
             }
         }
-        Changes loaded = Core.Load(Texts(records, ObjectKind.Wall), Texts(records, ObjectKind.Door));
+        Changes loaded = Core.Load(records);
         Track(loaded);
         Report(loaded.Problems);
         JsonObject[] resized = [.. Edits.ChangeUnit(factors)];
@@ -218,9 +218,6 @@ internal sealed class DocumentModel : IDisposable
     }
 
     public void Dispose() => Core.Dispose();
-
-    public static IEnumerable<string> Texts(IEnumerable<ObjectRecord> records, ObjectKind kind) =>
-        records.Where(r => r.Kind == kind).Select(r => r.Text);
 
     private IEnumerable<RhinoObject> AllBlocks() => Doc.Objects.GetObjectList(new ObjectEnumeratorSettings
     {

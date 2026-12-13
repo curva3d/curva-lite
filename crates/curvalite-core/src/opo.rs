@@ -1,4 +1,4 @@
-//! The OPO objects behind walls and doors: loading them, giving them their values, and getting
+//! The OPO objects behind walls, doors and openings: loading them, giving them their values, and getting
 //! back solids. All building shapes come from here.
 
 use std::collections::HashMap;
@@ -10,8 +10,9 @@ use opo_model::{Limits, Lod, Severity};
 use serde::Serialize;
 use serde_json::{Map, Value as Json, json};
 
-use crate::model::DoorSettings;
+use crate::model::{Door, DoorKind, Side};
 use crate::plan::Point;
+use crate::preview::{Line, solid_lines};
 use crate::styles::WallStyle;
 use crate::tidy::tidy;
 use crate::{Error, Result};
@@ -19,9 +20,13 @@ use crate::{Error, Result};
 /// The OPO objects, below the folder that ships with the plug-in.
 const WALL: &str = "library/templates/IfcWall";
 const DOOR: &str = "examples/door/single-swing-door";
+const OPENING: &str = "library/templates/IfcOpeningElement";
 
 /// Door parts that are not drawn yet: handles come in a later step.
 const HIDDEN_PART: &str = "Hardware";
+
+/// The thickness an opening outside a wall is drawn with: the one OPO itself starts with.
+const FREE_THICKNESS: f64 = 0.2;
 
 /// Door shapes kept for reuse. Dragging a size makes many that are never used again.
 const KEPT_SHAPES: usize = 256;
@@ -31,6 +36,7 @@ pub struct Engine {
     library: Library,
     wall: Object,
     door: Object,
+    opening: Object,
     doors: Mutex<HashMap<DoorKey, Arc<DoorShape>>>,
 }
 
@@ -47,9 +53,11 @@ pub struct WallPlan {
     pub scale: f64,
 }
 
-/// What decides a door's shape.
+/// What decides the shape of a door or an opening.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DoorValues {
+    /// What it is.
+    pub kind: DoorKind,
     /// Width of the opening.
     pub width: f64,
     /// Height of the opening.
@@ -58,18 +66,32 @@ pub struct DoorValues {
     pub wall: Option<f64>,
     /// How far the leaf is open in plan, in degrees.
     pub angle: f64,
+    /// The depth of an opening that does not go right through, and the face it is cut from.
+    pub recess: Option<(f64, Side)>,
 }
 
-type DoorKey = [u64; 4];
+/// The same values in a form that can be looked up.
+type DoorKey = (DoorKind, [u64; 5], bool);
+
+impl DoorValues {
+    fn key(&self) -> DoorKey {
+        let (depth, side) = self.recess.unwrap_or((-1.0, Side::Left));
+        let wall = self.wall.unwrap_or(-1.0);
+        let numbers = [self.width, self.height, wall, self.angle, depth];
+        (self.kind, numbers.map(f64::to_bits), side == Side::Left)
+    }
+}
 
 /// The shape of a door: x along the wall, y to its left, z up, with the middle of the opening
 /// at the bottom as origin.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct DoorShape {
     /// The solids.
     pub parts: Vec<Part>,
     /// What it cuts from its wall.
     pub opening: Option<Body>,
+    /// The edges of an opening's hole on both its sides. A door has none: its solids are seen.
+    pub outline: Vec<Line>,
     /// Depth of the frame.
     pub depth: f64,
     /// The open leaf and its swing, in plan.
@@ -98,11 +120,12 @@ impl Engine {
                 ))
             })
         };
-        let (wall, door) = (load(WALL)?, load(DOOR)?);
+        let (wall, door, opening) = (load(WALL)?, load(DOOR)?, load(OPENING)?);
         Ok(Engine {
             library,
             wall,
             door,
+            opening,
             doors: Mutex::new(HashMap::new()),
         })
     }
@@ -148,16 +171,14 @@ impl Engine {
 
     /// The shape of a door.
     pub fn door_shape(&self, door: DoorValues) -> Result<Arc<DoorShape>> {
-        let key = [
-            door.width.to_bits(),
-            door.height.to_bits(),
-            door.wall.unwrap_or(-1.0).to_bits(),
-            door.angle.to_bits(),
-        ];
+        let key = door.key();
         if let Some(shape) = self.kept_doors().get(&key) {
             return Ok(shape.clone());
         }
-        let shape = Arc::new(self.make_door(door)?);
+        let shape = Arc::new(match door.kind {
+            DoorKind::Door => self.make_door(door)?,
+            DoorKind::Opening => self.make_opening(door)?,
+        });
         let mut kept = self.kept_doors();
         if kept.len() >= KEPT_SHAPES {
             kept.clear();
@@ -171,12 +192,14 @@ impl Engine {
     }
 
     /// Whether OPO can make a door of this real size.
-    pub fn check_door_size(&self, door: &DoorSettings) -> Result<()> {
-        let values = map([
-            ("nominal_width", json!(door.width)),
-            ("nominal_height", json!(door.height)),
-        ]);
-        check_limits(&self.door, &values)
+    pub fn check_door_size(&self, door: &Door) -> Result<()> {
+        let (object, names) = match door.kind {
+            DoorKind::Door => (&self.door, ["nominal_width", "nominal_height"]),
+            DoorKind::Opening => (&self.opening, ["width", "height"]),
+        };
+        let sizes = [door.settings.width, door.settings.height].map(|v| json!(v));
+        let values = names.map(str::to_owned).into_iter().zip(sizes).collect();
+        check_limits(object, &values)
     }
 
     fn make_door(&self, door: DoorValues) -> Result<DoorShape> {
@@ -202,6 +225,41 @@ impl Engine {
             opening: made.void()?,
             depth: made.value("lining_depth")?.as_f64().unwrap_or(0.0),
             swing: swing.into_iter().flat_map(|s| s.curves).collect(),
+            ..DoorShape::default()
+        })
+    }
+
+    fn make_opening(&self, opening: DoorValues) -> Result<DoorShape> {
+        let mut values = map([
+            ("width", json!(opening.width)),
+            ("height", json!(opening.height)),
+            ("sill_height", json!(0.0)),
+        ]);
+        if let Some((depth, side)) = opening.recess {
+            let from = if side == Side::Left { "front" } else { "back" };
+            values.extend(map([
+                ("predefined_type", json!("RECESS")),
+                ("recess_depth", json!(depth)),
+                ("recess_side", json!(from)),
+            ]));
+        }
+        check_limits(&self.opening, &values)?;
+        let thickness = opening.wall.unwrap_or(FREE_THICKNESS);
+        let half = thickness / 2.0;
+        let host = map([
+            ("thickness", json!(thickness)),
+            ("y_min", json!(-half)),
+            ("y_max", json!(half)),
+        ]);
+        let made = self
+            .opening
+            .evaluate(&self.library, &values, &Map::new(), Some(&host))?;
+        check(&self.opening, &made)?;
+        let hole = made.void()?;
+        Ok(DoorShape {
+            outline: hole.as_ref().map_or(Vec::new(), |h| outline(h, half)),
+            opening: hole,
+            ..DoorShape::default()
         })
     }
 
@@ -221,6 +279,18 @@ impl Engine {
         }
         all
     }
+}
+
+/// The closed edges at both sides of a hole. OPO makes the hole a little deeper than the wall;
+/// the edges are on the faces of the wall, `half` its thickness from the middle.
+fn outline(hole: &Body, half: f64) -> Vec<Line> {
+    let mut edges = Vec::new();
+    solid_lines(hole, &mut edges, &mut Vec::new());
+    edges.retain(|line| line.len() > 2);
+    for point in edges.iter_mut().flatten() {
+        point[1] = point[1].clamp(-half, half);
+    }
+    edges
 }
 
 fn map<const N: usize>(entries: [(&str, Json); N]) -> Map<String, Json> {

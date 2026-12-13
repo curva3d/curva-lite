@@ -17,7 +17,7 @@ use serde::Serialize;
 
 use crate::cleanup::{CleanLine, WallLine, clean, neighbours};
 use crate::hosting::middle_of_opening;
-use crate::model::{Door, End, Id, Model, Side, Wall};
+use crate::model::{Door, DoorKind, End, Id, Model, Side, Wall};
 use crate::opo::{DoorShape, DoorValues, Engine, WallPlan};
 use crate::plan::{Point, dot, flat, left_of, offset, scale, sub};
 use crate::{Result, rules};
@@ -244,11 +244,17 @@ fn host<'a>(model: &'a Model, door: &Door) -> Option<(&'a Wall, f64)> {
 
 /// What OPO makes the door from.
 fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
+    let (angle, recess) = match door.kind {
+        DoorKind::Door => (rules::opening_angle(&door.settings), None),
+        DoorKind::Opening => (0.0, wall.and_then(|t| rules::recess(&door.settings, t))),
+    };
     DoorValues {
+        kind: door.kind,
         width: round(door.settings.width / door.scale),
         height: round(door.settings.height / door.scale),
         wall: wall.map(|t| round(t / door.scale)),
-        angle: rules::opening_angle(&door.settings),
+        angle,
+        recess: recess.map(|(depth, side)| (round(depth / door.scale), side)),
     }
 }
 
@@ -298,12 +304,17 @@ fn build_door(engine: &Engine, model: &Model, door: &Door) -> Result<BuiltDoor> 
     let values = door_values(door, thickness);
     let shape = engine.door_shape(values);
     let depth = shape.as_ref().map_or(0.0, |s| s.depth * door.scale);
-    let aside = thickness.map_or(0.0, |t| rules::door_in_thickness(&door.settings, t, depth));
+    let is_door = door.kind == DoorKind::Door;
+    // An opening is drawn on the faces of its wall, so its place is the middle of the wall.
+    let aside = thickness
+        .filter(|_| is_door)
+        .map_or(0.0, |t| rules::door_in_thickness(&door.settings, t, depth));
     let (along, up) = middle_of_opening(&door.settings);
     let origin = offset(door.place(), door.direction, along, aside);
     // A door with both its hinge and its side the other way round is the same door turned
     // half a turn. OPO cannot yet make the other two (opo-format/opo#48).
-    let turned = (door.settings.opens_to, door.settings.hinge) == (Side::Right, End::End);
+    let turned =
+        is_door && (door.settings.opens_to, door.settings.hinge) == (Side::Right, End::End);
     Ok(BuiltDoor {
         frame: Frame {
             origin: [origin[0], origin[1], door.point[2] + up],
