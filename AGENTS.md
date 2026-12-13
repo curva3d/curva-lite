@@ -9,9 +9,15 @@ The owner is an architect and expert Rhino user, not a programmer.
 
 - Use plain language. Never ask the owner to read code or judge a technical detail.
 - Bring decisions as a short choice with a recommendation.
-- The owner decides how Curva Lite behaves, approves behaviour descriptions and approves releases.
-  You decide the technical details.
+- The owner has the last word on how Curva Lite behaves, and approves releases. You decide the
+  technical details.
 - Say clearly what failed or was not tested.
+- **Do what VisualARQ does** (owner's rule, 13 December 2026). Behaviour, starting sizes and options
+  match VisualARQ. When you don't know, find out how VisualARQ does it, from the sources allowed
+  below. Ask the owner only when that does not answer the question.
+- **Always keep working** (owner's rule, 13 December 2026). When something needs the owner's decision,
+  hold only that piece and carry on with everything that does not depend on it. Pick the held piece
+  up again once the owner replies.
 
 ## Clean room
 

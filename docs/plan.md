@@ -29,8 +29,8 @@ Approved by the owner on 13 December 2026.
 5. **Documentation.** Spaces, tags, schedules, guides, door and window elevations, furniture.
 6. **Exchange and automation.** IFC, DWG layouts, clash checks, Grasshopper.
 
-Each step starts with a behaviour description the owner approves, and ends with a short list of things
-for the owner to try in Rhino.
+Each step starts with a description of how VisualARQ behaves, and ends with a short list of things for
+the owner to try in Rhino. The owner is asked only about what VisualARQ's public help does not settle.
 
 ## Open risks
 
