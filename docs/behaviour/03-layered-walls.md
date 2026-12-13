@@ -1,0 +1,54 @@
+# Layered walls and wall styles
+
+Cleared to build. Measured in VisualARQ 3.2 in empty models on 14 December 2026, with a wall of six layers.
+Points marked **(to confirm)** are not tested there yet. What is not written here works as in
+[01-first-wall-and-door.md](01-first-wall-and-door.md).
+
+## Styles
+
+- Every wall has a style. The style gives its layers, and so its thickness.
+- A layer has a name, a thickness, and a kind: **core** (what carries the wall) or **finish**.
+- Each finish layer can wrap round the wall's ends, round openings, both or neither.
+- Changing a style changes every wall that uses it, as one undo step.
+- Styles are saved in the file. A style comes along when its walls are copied to another file. If that file
+  has a style with the same name but other layers, both are kept and the new one gets a number after its
+  name **(to confirm)**.
+- A command, `WallStyles`, opens a window with the list of styles. The user can make a new one, duplicate,
+  rename and delete. A style that a wall uses cannot be deleted.
+- The panel of a wall, and of the `Wall` command, has a list to choose the style.
+
+Styles of our own in every file: **Generic 300 mm**, one core layer, which stays the starting style; and two
+layered ones with plain names and round thicknesses: an outside wall and a partition. They are not copied
+from VisualARQ.
+
+## The solids
+
+- Each layer is its own solid. All layers together fill exactly the space of a one-layer wall of the same
+  thickness, and they share no space with each other.
+- The first layer in the list is on the wall's left, seen from its start to its end. Drawing the wall the
+  other way puts it on the other side.
+- Walls from files without styles get Generic 300 mm and do not change.
+
+## Ends and openings
+
+- A layer that wraps round ends covers the ends of the layers inside it. With wrapping layers of 10 and
+  15 mm, the core stops 25 mm before the end of the wall.
+- Round openings it is the same on all four sides of the hole: the core is cut back by 25 mm, and the
+  wrapping layers line the hole.
+- The size of the hole and the length of the wall do not change.
+
+## Where walls meet
+
+| Place | Result |
+|---|---|
+| Corner | Each layer meets the same layer of the other wall in a mitre, so every layer runs round the corner. Nothing wraps there. |
+| T joint | The core of the side wall runs through the finish layers on that side of the other wall and stops at its core. Those finish layers are interrupted there, and meet the finish layers of the side wall. The finish on the far side runs on. |
+| Crossing | The core of the wall drawn first runs through. The core of the later wall stops on both sides of it. The finish layers of both walls stop at the corners, and meet there. |
+
+Walls with different styles join core to core. Finish layers without a partner in the other wall end at the
+first layer they meet **(to confirm)**.
+
+## Looks
+
+- Each layer's outline shows in plan, also in the preview while drawing.
+- All layers are on the wall's layer in Rhino for now. Colours and materials per layer come later.
