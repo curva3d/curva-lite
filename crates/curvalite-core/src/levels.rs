@@ -21,12 +21,18 @@ const CUT: f64 = 1.4;
 const LOWEST: f64 = 1e-3;
 /// No elevation or cut plane is further away than this.
 const FURTHEST: f64 = 1e5;
+/// How much further a change can go than a list that is already past a limit.
+const ROOM: f64 = 10.0;
 
 /// The levels of a file, as they are saved in it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LevelList {
     /// Version of the saved data.
     pub version: u32,
+    /// How many of the file's units were in a metre when the list was written. The lengths are in
+    /// metres. When the file now has another unit, its numbers stayed and the real sizes did not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<f64>,
     /// The buildings, by name.
     pub buildings: Vec<Building>,
 }
@@ -128,6 +134,7 @@ impl LevelList {
         let building = Building::new(Id::from_u128(1), "Building".into(), Id::from_u128(2));
         LevelList {
             version: VERSION,
+            unit: None,
             buildings: vec![building],
         }
     }
@@ -156,18 +163,73 @@ impl LevelList {
         ids.dedup();
         !self.buildings.is_empty()
             && ids.len() == count
-            && self.buildings.iter().all(|b| b.check().is_ok())
+            && self
+                .buildings
+                .iter()
+                .all(|b| b.check(&Limits::NONE).is_ok())
+    }
+
+    /// The real sizes in a file that has `unit` units in a metre, where the numbers of the list
+    /// stayed since it was written. `written` is the unit of a list that does not say its own.
+    pub fn in_unit(mut self, written: f64, unit: f64) -> LevelList {
+        let from = self.unit.filter(|u| u.is_finite() && *u > 0.0);
+        let by = from.unwrap_or(written) / unit;
+        self.unit = Some(unit);
+        if !by.is_finite() || by <= 0.0 || (by - 1.0).abs() < 1e-9 {
+            return self;
+        }
+        let enlarge = |v: &mut f64| *v = round(*v * by, *v * by);
+        for building in &mut self.buildings {
+            enlarge(&mut building.elevation);
+            for level in &mut building.levels {
+                enlarge(&mut level.elevation);
+                enlarge(&mut level.cut_plane_height);
+            }
+        }
+        self
+    }
+
+    /// What the user must know about a list that another unit brought past a limit. It keeps every
+    /// level and can still be changed.
+    pub fn note(&self) -> Option<String> {
+        let is_within = |b: &Building| b.check(&Limits::USUAL).is_ok();
+        (!self.buildings.iter().all(is_within)).then(|| {
+            format!(
+                "The file's unit puts levels closer together than {} mm or further away than {} km. \
+                 They all stay, with the same numbers. Check the unit of the file.",
+                LOWEST * 1e3,
+                FURTHEST / 1e3
+            )
+        })
+    }
+
+    /// The limits for a change. A list that is past the usual ones can still be changed.
+    fn limits(&self) -> Limits {
+        let gaps = self.buildings.iter().map(Building::smallest_gap);
+        let closest = gaps.fold(f64::INFINITY, f64::min);
+        let own = self.buildings.iter().map(|b| b.elevation);
+        let levels = self.levels();
+        let distances = own.chain(levels.flat_map(|(_, l)| [l.elevation, l.cut_plane_height]));
+        let furthest = distances.map(f64::abs).fold(0.0, f64::max);
+        let mut limits = Limits::USUAL;
+        if is_closer(closest, LOWEST) {
+            limits.lowest = closest / ROOM;
+        }
+        if furthest > FURTHEST {
+            limits.furthest = furthest * ROOM;
+        }
+        limits
     }
 
     /// Change the list. When the change is refused, the list stays as it was.
     pub fn apply(&self, edit: &LevelEdit) -> Result<LevelList> {
-        let mut next = self.clone();
-        next.change(edit)?;
-        next.buildings.iter().try_for_each(Building::check)?;
+        let (mut next, limits) = (self.clone(), self.limits());
+        next.change(edit, &limits)?;
+        next.buildings.iter().try_for_each(|b| b.check(&limits))?;
         Ok(next.sorted())
     }
 
-    fn change(&mut self, edit: &LevelEdit) -> Result<()> {
+    fn change(&mut self, edit: &LevelEdit, limits: &Limits) -> Result<()> {
         match edit {
             LevelEdit::AddBuilding { id, level } => {
                 self.check_new(&[*id, *level])?;
@@ -196,7 +258,7 @@ impl LevelList {
             } => {
                 let building = self.building_of(*id)?;
                 if let Some(height) = height {
-                    building.set_height(*id, *height)?;
+                    building.set_height(*id, *height, limits)?;
                 }
                 if let Some(level) = building.levels.iter_mut().find(|l| l.id == *id) {
                     set(&mut level.name, name.as_ref().map(|n| n.trim().into()));
@@ -228,15 +290,15 @@ impl LevelList {
     /// Where every level is.
     pub fn places(&self) -> Vec<LevelPlace> {
         let place = |b: &Building, i: usize, l: &Level| {
-            let z = b.elevation + l.elevation;
+            let z = sum(b.elevation, l.elevation);
             LevelPlace {
                 id: l.id,
                 height: b
                     .levels
                     .get(i + 1)
-                    .map(|above| round(above.elevation - l.elevation)),
-                z: round(z),
-                cut_z: round(z + l.cut_plane_height),
+                    .map(|above| sum(above.elevation, -l.elevation)),
+                z,
+                cut_z: sum(z, l.cut_plane_height),
             }
         };
         self.buildings
@@ -314,13 +376,13 @@ impl Building {
         self.levels.push(Level {
             id,
             name: free_name("Floor", first, self.levels.iter().map(|l| &l.name)),
-            elevation: highest.map_or(0.0, |h| round(h + STOREY)),
+            elevation: highest.map_or(0.0, |h| sum(h, STOREY)),
             cut_plane_height: CUT,
         });
     }
 
     /// Move the levels above one, so that it gets this height.
-    fn set_height(&mut self, level: Id, height: f64) -> Result<()> {
+    fn set_height(&mut self, level: Id, height: f64, limits: &Limits) -> Result<()> {
         let Some(at) = self.levels.iter().position(|l| l.id == level) else {
             return Err(Error::new("This level is not in the list."));
         };
@@ -330,31 +392,41 @@ impl Building {
                 "The top level has no height. Add a level above it first.",
             ));
         };
-        if !(height.is_finite() && height >= LOWEST) {
+        if !(height.is_finite() && height >= limits.lowest) {
             return Err(Error::new("A level's height must be more than zero."));
         }
-        let by = level.elevation + height - next.elevation;
+        let by = sum(sum(level.elevation, height), -next.elevation);
         for level in above {
-            level.elevation = round(level.elevation + by);
+            level.elevation = sum(level.elevation, by);
         }
         Ok(())
     }
 
-    fn check(&self) -> Result<()> {
+    /// The smallest distance between two levels, or infinity when there is one level.
+    fn smallest_gap(&self) -> f64 {
+        let mut heights: Vec<f64> = self.levels.iter().map(|l| l.elevation).collect();
+        heights.sort_by(f64::total_cmp);
+        let gaps = heights.windows(2).map(|w| w[1] - w[0]);
+        gaps.fold(f64::INFINITY, f64::min)
+    }
+
+    fn check(&self, limits: &Limits) -> Result<()> {
         if self.name.trim().is_empty() {
             return Err(Error::new("A building needs a name."));
         }
-        check_distance(self.elevation)?;
-        self.levels.iter().try_for_each(Level::check)?;
-        let mut heights: Vec<f64> = self.levels.iter().map(|l| l.elevation).collect();
-        heights.sort_by(f64::total_cmp);
-        if heights.windows(2).any(|w| w[1] - w[0] < LOWEST - 1e-9) {
+        limits.check(self.elevation)?;
+        self.levels.iter().try_for_each(|l| l.check(limits))?;
+        let gap = self.smallest_gap();
+        let furthest = self.levels.iter().map(|l| l.elevation.abs());
+        // Far from zero, rounding alone is more than a small limit.
+        let rounding = furthest.fold(0.0, f64::max) * 1e-12;
+        if gap <= rounding || is_closer(gap, limits.lowest) {
             return Err(Error(format!(
                 "Two levels of “{}” cannot have the same elevation.",
                 self.name
             )));
         }
-        if heights.is_empty() {
+        if self.levels.is_empty() {
             return Err(Error::new("A building needs at least one level."));
         }
         Ok(())
@@ -362,12 +434,12 @@ impl Building {
 }
 
 impl Level {
-    fn check(&self) -> Result<()> {
+    fn check(&self, limits: &Limits) -> Result<()> {
         if self.name.trim().is_empty() {
             return Err(Error::new("A level needs a name."));
         }
-        check_distance(self.elevation)?;
-        check_distance(self.cut_plane_height)?;
+        limits.check(self.elevation)?;
+        limits.check(self.cut_plane_height)?;
         if self.cut_plane_height <= 0.0 {
             return Err(Error::new(
                 "The cut plane height must be more than zero: the cut plane is above its level.",
@@ -377,14 +449,38 @@ impl Level {
     }
 }
 
-fn check_distance(value: f64) -> Result<()> {
-    if value.is_finite() && value.abs() <= FURTHEST {
-        return Ok(());
+/// How close together and how far away levels can be.
+struct Limits {
+    lowest: f64,
+    furthest: f64,
+}
+
+impl Limits {
+    /// Those for what a user types.
+    const USUAL: Limits = Limits {
+        lowest: LOWEST,
+        furthest: FURTHEST,
+    };
+    /// Those for a file: another unit can have brought its levels anywhere.
+    const NONE: Limits = Limits {
+        lowest: 0.0,
+        furthest: f64::MAX,
+    };
+
+    fn check(&self, value: f64) -> Result<()> {
+        if value.is_finite() && value.abs() <= self.furthest {
+            return Ok(());
+        }
+        Err(Error(format!(
+            "An elevation or a height cannot be more than {} km.",
+            self.furthest / 1e3
+        )))
     }
-    Err(Error(format!(
-        "An elevation or a height cannot be more than {} km.",
-        FURTHEST / 1e3
-    )))
+}
+
+/// Whether a distance is less than a limit, allowing for rounding.
+fn is_closer(gap: f64, limit: f64) -> bool {
+    gap < limit * (1.0 - 1e-6)
 }
 
 fn set<T>(value: &mut T, new: Option<T>) {
@@ -398,9 +494,25 @@ fn by_name(a: &Building, b: &Building) -> Ordering {
     a.name.to_lowercase().cmp(&b.name.to_lowercase())
 }
 
-/// Round to a millionth of a millimetre: typed heights are added up and must stay round.
-fn round(v: f64) -> f64 {
-    (v * 1e9).round() / 1e9 + 0.0
+/// Typed heights are added up and must stay round.
+fn sum(a: f64, b: f64) -> f64 {
+    round(a + b, a.abs().max(b.abs()))
+}
+
+/// Round to 13 digits of `size`. Another unit can make levels very small or large, so a fixed number
+/// of decimals does not do.
+fn round(v: f64, size: f64) -> f64 {
+    if size == 0.0 || !size.is_finite() {
+        return v;
+    }
+    let decimals = 12 - size.abs().log10().floor() as i32;
+    let step = 10f64.powi(decimals.abs());
+    // Adding zero turns -0 into 0.
+    if decimals >= 0 {
+        (v * step).round() / step + 0.0
+    } else {
+        (v / step).round() * step
+    }
 }
 
 /// A name that is not taken: the first number after `name` that is free. The first building has

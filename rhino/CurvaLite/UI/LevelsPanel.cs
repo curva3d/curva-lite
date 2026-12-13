@@ -79,7 +79,7 @@ public sealed class LevelsPanel : Panel
         Show(doc, Chosen?.Id);
         if (isOther)
         {
-            Try(() => LevelStore.Of(doc));
+            Try(() => message.Text = LevelStore.Of(doc).Note ?? "");
         }
     }
 

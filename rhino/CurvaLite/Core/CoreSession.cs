@@ -43,11 +43,15 @@ internal sealed class CoreSession : IDisposable
     /// <summary>The levels of a file, after a change when there is one.</summary>
     /// <param name="saved">The list in the file, or null when it has none.</param>
     /// <param name="edit">The change.</param>
-    public static FileLevels Levels(JsonNode? saved, JsonObject? edit) => NativeCore.Call(new JsonObject
+    /// <param name="unit">How many of the file's units are in a metre.</param>
+    /// <param name="written">The same for when a list was written that does not say it.</param>
+    public static FileLevels Levels(JsonNode? saved, JsonObject? edit, double unit, double written) => NativeCore.Call(new JsonObject
     {
         ["do"] = "levels",
         ["saved"] = saved,
         ["edit"] = edit,
+        ["unit"] = unit,
+        ["written"] = written,
     }).Deserialize<FileLevels>(Names)!;
 
     public void Dispose() => NativeCore.Call(new JsonObject { ["do"] = "close", ["session"] = session });

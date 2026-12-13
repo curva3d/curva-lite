@@ -57,6 +57,10 @@ enum Request {
         saved: Json,
         #[serde(default)]
         edit: Option<LevelEdit>,
+        /// How many of the file's units are in a metre.
+        unit: f64,
+        /// The same for when a list was written that does not say it.
+        written: f64,
     },
     /// The materials that solids name.
     Materials { session: u64 },
@@ -148,19 +152,24 @@ fn handle(request: Request) -> Result<String> {
             snap,
         } => text(&lock(&*find(session)?).find_wall(point, &settings, snap)),
         Request::CutLines { session, z } => text(&lock(&*find(session)?).cut_lines(z)),
-        Request::Levels { saved, edit } => levels(&saved, edit.as_ref()),
+        Request::Levels {
+            saved,
+            edit,
+            unit,
+            written,
+        } => levels(&saved, edit.as_ref(), written, unit),
         Request::Materials { session } => text(&lock(&*find(session)?).materials()),
         Request::Defaults => defaults(),
     }
 }
 
 /// The list to save, and where its levels are.
-fn levels(saved: &Json, edit: Option<&LevelEdit>) -> Result<String> {
-    let mut list = LevelList::read(saved)?;
+fn levels(saved: &Json, edit: Option<&LevelEdit>, written: f64, unit: f64) -> Result<String> {
+    let mut list = LevelList::read(saved)?.in_unit(written, unit);
     if let Some(edit) = edit {
         list = list.apply(edit)?;
     }
-    text(&json!({ "places": list.places(), "list": list }))
+    text(&json!({ "places": list.places(), "note": list.note(), "list": list }))
 }
 
 /// The starting settings, and the wall styles of a new file.

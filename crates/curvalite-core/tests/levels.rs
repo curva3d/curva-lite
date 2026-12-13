@@ -221,3 +221,86 @@ fn damaged_lists_are_replaced_and_newer_ones_are_left_alone() {
             .contains("newer version")
     );
 }
+
+/// The same list in a file whose unit was changed without scaling the model.
+fn in_another_unit(list: &LevelList, from: f64, to: f64) -> LevelList {
+    list.clone().in_unit(from, from).in_unit(0.0, to)
+}
+
+#[test]
+fn in_another_unit_the_numbers_stay() {
+    let list = floors(2)
+        .apply(&change_level(GROUND, "height", 2.8))
+        .unwrap();
+    let larger = in_another_unit(&list, 1000.0, 1.0);
+    assert_eq!(elevations(&larger), [0.0, 2800.0, 5800.0]);
+    assert_eq!(level(&larger, GROUND).cut_plane_height, 1400.0);
+    assert_eq!(larger.places()[1].cut_z, 4200.0);
+    assert_eq!(larger.note(), None);
+    assert_eq!(
+        in_another_unit(&larger, 1.0, 1000.0).buildings,
+        list.buildings
+    );
+    let feet = 1.0 / 0.3048;
+    let back = in_another_unit(&in_another_unit(&list, 1.0, feet), feet, 1.0);
+    assert_eq!(back.buildings, list.buildings, "no rounding is left");
+}
+
+#[test]
+fn a_list_without_a_unit_has_the_one_it_was_found_in() {
+    let saved = serde_json::to_value(floors(1)).unwrap();
+    assert!(saved.get("unit").is_none());
+    let list = LevelList::read(&saved).unwrap().in_unit(1000.0, 1.0);
+    assert_eq!(elevations(&list), [0.0, 3000.0]);
+    assert_eq!(list.unit, Some(1.0));
+    let first = LevelList::starting().in_unit(1000.0, 1000.0);
+    assert_eq!(first.buildings, LevelList::starting().buildings);
+}
+
+#[test]
+fn no_unit_loses_a_level_and_the_list_can_still_be_changed() {
+    // From a nanometre to a light year, with a list that is usual in metres.
+    let units = [
+        1e9,
+        1e6,
+        1000.0,
+        1.0,
+        1e-3,
+        1.0 / 1.495978707e11,
+        1.0 / 9.4607304725808e15,
+    ];
+    for from in units {
+        for to in units {
+            let list = in_another_unit(&floors(3), from, to);
+            let case = format!("from {from} to {to}");
+            let saved = serde_json::to_value(&list).unwrap();
+            assert_eq!(LevelList::read(&saved).unwrap(), list, "{case}");
+            assert_eq!(list.places().len(), 4, "{case}");
+            let by = from / to;
+            let is_usual = 3.0 * by >= 1e-3 && 9.0 * by <= 1e5;
+            assert_eq!(list.note().is_none(), is_usual, "{case}");
+            // The same edits as in an ordinary list, typed in the numbers the user sees.
+            let list = list
+                .apply(&change_level(10, "height", 2.5 * by))
+                .expect(&case);
+            let list = list
+                .apply(&change_level(11, "elevation", 5.0 * by))
+                .expect(&case);
+            let list = list
+                .apply(&change_level(12, "cut_plane_height", 1.2 * by))
+                .expect(&case);
+            let seen: Vec<_> = elevations(&list)
+                .iter()
+                .map(|e| (e / by * 1e6).round() / 1e6)
+                .collect();
+            assert_eq!(seen, [0.0, 3.0, 5.0, 8.5], "{case}");
+            assert!(
+                list.apply(&change_level(11, "elevation", 3.0 * by))
+                    .is_err(),
+                "{case}"
+            );
+            let gone = LevelEdit::DeleteLevel { id: id(12) };
+            assert_eq!(elevations(&list.apply(&gone).unwrap()).len(), 3, "{case}");
+        }
+    }
+}

@@ -9,6 +9,9 @@ internal readonly record struct Units(double Scale)
 {
     public static Units Of(RhinoDoc doc) => new(RhinoMath.UnitScale(UnitSystem.Meters, doc.ModelUnitSystem));
 
+    /// <summary>Whether this is the unit that has so many in a metre.</summary>
+    public bool Same(double scale) => Same(Scale, scale);
+
     public Point3d Point(double[] metres) => new Point3d(metres[0], metres[1], metres[2]) * Scale;
 
     public double[] Metres(Point3d p) => [p.X / Scale, p.Y / Scale, p.Z / Scale];

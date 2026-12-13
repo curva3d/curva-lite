@@ -13,10 +13,10 @@ internal readonly record struct DocumentText(RhinoDoc Doc, string Entry)
     public void Write(string text) => Doc.Strings.SetString(Section, Entry, text);
 
     /// <summary>
-    /// Take back what an import did to the text. Rhino does not record for undo that an import takes over the texts of
-    /// a file, so this is not recorded either.
+    /// Write what follows from something that Rhino does not record for undo itself: an import that takes over the texts
+    /// of a file, and another unit. Null takes the text away.
     /// </summary>
-    public void PutBack(string? text)
+    public void WriteUnrecorded(string? text)
     {
         if (Value == text)
         {

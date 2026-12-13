@@ -182,6 +182,252 @@ public sealed class LevelTests : RhinoTest
         Assert.That(IsDrawn("Top", inHigh), Is.True);
     }
 
+    /// <summary>A file in millimetres with a list, a wall on Floor 2, and the top view on Floor 2 with the cut of Floor 1.</summary>
+    private Guid MakeInMillimetres()
+    {
+        NewModel(UnitSystem.Millimeters);
+        On("Floor 1", (p, _) => p.AddLevel());
+        Type("Floor 1", r => r.Height = "2800");
+        Activate("Top");
+        On("Floor 2", (p, row) => p.MakeCurrent(row));
+        Guid wall = Wall(0, 0, 4000, 0);
+        On("Floor 1", (p, _) => p.ToggleCut());
+        return wall;
+    }
+
+    private static void ChangeUnit(UnitSystem unit, bool scale)
+    {
+        OnRhino.Do(() => Doc.AdjustModelUnitSystem(unit, scale));
+        OnRhino.WaitUntilIdle();
+        AssertRight();
+    }
+
+    private const string InMillimetres = "Building||0 mm||\nFloor 1||0 mm|2800 mm|1400 mm\nFloor 2|✓|2800 mm||1400 mm";
+    private const string InScaledMetres = "Building||0 m||\nFloor 1||0 m|2.8 m|1.4 m\nFloor 2|✓|2.8 m||1.4 m";
+    private const string InKeptMetres = "Building||0 m||\nFloor 1||0 m|2800 m|1400 m\nFloor 2|✓|2800 m||1400 m";
+
+    [Test]
+    public void ANewUnitWithTheModelScaledKeepsTheRealSizes()
+    {
+        Guid wall = MakeInMillimetres();
+        Assert.That(Shown(), Is.EqualTo(InMillimetres));
+        ChangeUnit(UnitSystem.Meters, true);
+        Assert.That(Shown(), Is.EqualTo(InScaledMetres));
+        Assert.That((PlaneOf("Top"), Box(wall).Min.Z), Is.EqualTo((2.8, 2.8)).Within(1e-6));
+        Assert.That(CutOf("Top"), Is.EqualTo(1.4));
+        // Rhino forgets every earlier step.
+        Type("_Undo");
+        AssertRight();
+        Assert.That(Shown(), Is.EqualTo(InScaledMetres));
+        OneAction(() => Type("Floor 1", r => r.Height = "3"));
+        Assert.That(PlaneOf("Top"), Is.EqualTo(3).Within(1e-9));
+    }
+
+    [Test]
+    public void ANewUnitWithoutScalingKeepsTheNumbers()
+    {
+        Guid wall = MakeInMillimetres();
+        string text = State();
+        ChangeUnit(UnitSystem.Meters, false);
+        Assert.That(Shown(), Is.EqualTo(InKeptMetres));
+        Assert.That(State(), Is.EqualTo(text), "nothing is written");
+        Assert.That((PlaneOf("Top"), Box(wall).Min.Z), Is.EqualTo((2800.0, 2800.0)).Within(1e-3));
+        Assert.That(CutOf("Top"), Is.EqualTo(1400));
+        OneAction(() => Type("Floor 1", r => r.Height = "3000"));
+        Assert.That(PlaneOf("Top"), Is.EqualTo(3000).Within(1e-6));
+        // Back to the first unit, and back in time past the change: the steps before it have their own numbers.
+        ChangeUnit(UnitSystem.Millimeters, false);
+        Assert.That(Shown(), Does.Contain("Floor 1||0 mm|3000 mm|1400 mm"));
+        Type("_Undo");
+        Assert.That(Shown(), Is.EqualTo(InMillimetres));
+        ChangeUnit(UnitSystem.Meters, false);
+        Assert.That(Shown(), Is.EqualTo(InKeptMetres));
+    }
+
+    [TestCase(true, TestName = "TheStepsBeforeAScaledChangeDoNoHarm")]
+    [TestCase(false, TestName = "UndoGoesPastAnUnscaledChange")]
+    public void UndoAcrossUnits(bool scale)
+    {
+        // No wall: Curva Lite has no model of this document.
+        NewModel(UnitSystem.Millimeters);
+        OnRhino.Do(() => Doc.Objects.AddPoint(0, 0, 0));
+        On("Floor 1", (p, _) => p.AddLevel());
+        Type("Floor 1", r => r.Height = "2800");
+        ChangeUnit(UnitSystem.Meters, scale);
+        string now = Shown();
+        Assert.That(now, Does.Contain(scale ? "|2.8 m|1.4 m" : "|2800 m|1400 m"));
+        Type("_Undo");
+        OnRhino.WaitUntilIdle();
+        Assert.That(Shown(), scale ? Is.EqualTo(now) : Does.Contain("Floor 1|✓|0 m|3000 m|1400 m"));
+        Type("_Undo");
+        OnRhino.WaitUntilIdle();
+        Assert.That(Shown(), scale ? Is.EqualTo(now) : Is.EqualTo("Building||0 m||\nFloor 1|✓|0 m||1400 m"));
+        Type("_Redo");
+        Type("_Redo");
+        OnRhino.WaitUntilIdle();
+        Assert.That(Shown(), Is.EqualTo(now));
+    }
+
+    [Test]
+    public void AListThatWasNeverSavedFollowsTheUnitToo()
+    {
+        NewModel(UnitSystem.Millimeters);
+        OnRhino.Do(() => Doc.Objects.AddBox(new Box(new BoundingBox(0, 0, 0, 1000, 1000, 2700))));
+        Activate("Top");
+        On("Floor 1", (p, _) => p.ToggleCut());
+        ChangeUnit(UnitSystem.Meters, false);
+        Assert.That((Shown(), CutOf("Top")), Is.EqualTo(("Building||0 m||\nFloor 1|✓|0 m||1400 m", (double?)1400)));
+        string file = File("unit-levels.3dm");
+        Type($"_-Save {file} _Enter");
+        NewModel(UnitSystem.Meters);
+        Open(file);
+        Assert.That(CutOf("Top"), Is.EqualTo(1400));
+        // With a wall that was made before the change, nothing is written: its record tells the unit.
+        NewModel(UnitSystem.Millimeters);
+        Guid wall = Wall(0, 0, 4000, 0);
+        ChangeUnit(UnitSystem.Meters, false);
+        foreach (bool isMoved in new[] { false, true })
+        {
+            if (isMoved)
+            {
+                Select(wall);
+                Type("_Move 0,0 0,1000");
+            }
+            Type($"_-Save {File($"unit-walls{isMoved}.3dm")} _Enter");
+            Assert.That(OnRhino.Get(() => Doc.Strings.GetValue("CurvaLite", "Levels") is { Length: > 0 }), Is.EqualTo(isMoved));
+            NewModel(UnitSystem.Meters);
+            Open(File($"unit-walls{isMoved}.3dm"));
+            Assert.That(OnRhino.Get(() => LevelStore.Of(Doc).Places[0].CutZ), Is.EqualTo(1400));
+            Assert.That(OnRhino.Get(() => Doc.Modified), Is.False);
+        }
+        // An empty file has no numbers to keep.
+        NewModel(UnitSystem.Millimeters);
+        ChangeUnit(UnitSystem.Meters, false);
+        Assert.That(Shown(), Is.EqualTo("Building||0 m||\nFloor 1|✓|0 m||1.4 m"));
+        Assert.That(OnRhino.Get(() => Doc.Strings.GetValue("CurvaLite", "Levels")), Is.Null.Or.Empty);
+    }
+
+    /// <summary>Without walls, Rhino can undo its command for the unit. It gives back the unit too.</summary>
+    [TestCase("_Yes", true)]
+    [TestCase("_Yes", false)]
+    [TestCase("_No", true)]
+    [TestCase("_No", false)]
+    public void RhinosCommandCanBeUndone(string scale, bool hasList)
+    {
+        NewModel(UnitSystem.Millimeters);
+        Type("_Point 1000,0,0");
+        Activate("Top");
+        if (hasList)
+        {
+            On("Floor 1", (p, _) => p.AddLevel());
+            On("Floor 2", (p, row) => p.MakeCurrent(row));
+        }
+        On("Floor 1", (p, _) => p.ToggleCut());
+        (string, double, double?) Now() => (Shown(), PlaneOf("Top"), CutOf("Top"));
+        (string, double, double?) before = Now();
+        Type($"_-DocumentProperties _Units _ModelUnits _UnitSystem _Meters _Enter _Enter {scale} _Enter");
+        OnRhino.WaitUntilIdle();
+        (string, double, double?) after = Now();
+        Assert.That(after.Item3, Is.EqualTo(scale == "_Yes" ? 1.4 : 1400));
+        Assert.That(after.Item2, Is.EqualTo(!hasList ? 0 : scale == "_Yes" ? 3 : 3000));
+        Type("_Undo");
+        OnRhino.WaitUntilIdle();
+        bool isBack = OnRhino.Get(() => Doc.ModelUnitSystem) == UnitSystem.Millimeters;
+        TestContext.Out.WriteLine($"{scale} {hasList}: the unit is {(isBack ? "back" : "not back")}");
+        if (isBack)
+        {
+            Assert.That(Now(), Is.EqualTo(before));
+            Type("_Redo");
+            OnRhino.WaitUntilIdle();
+            Assert.That(Now(), Is.EqualTo(after));
+        }
+        else
+        {
+            Assert.That(CutOf("Top"), Is.EqualTo(after.Item3));
+        }
+    }
+
+    /// <summary>As Curva Lite 0.5.0 wrote it.</summary>
+    [TestCase(true, 2.8, TestName = "AListWithoutAUnitIsScaled")]
+    [TestCase(false, 2800, TestName = "AListWithoutAUnitKeepsItsNumbers")]
+    public void AListWithoutAUnit(bool scale, double height)
+    {
+        NewModel(UnitSystem.Millimeters);
+        OnRhino.Do(() => Doc.Strings.SetString("CurvaLite", "Levels", """
+            {"version":1,"buildings":[{"id":"00000000-0000-0000-0000-000000000001","name":"Building","elevation":0,"levels":[
+            {"id":"00000000-0000-0000-0000-000000000002","name":"Floor 1","elevation":0,"cut_plane_height":1.4},
+            {"id":"00000000-0000-0000-0000-000000000003","name":"Floor 2","elevation":2.8,"cut_plane_height":1.4}]}]}
+            """));
+        OnRhino.WaitUntilIdle();
+        ChangeUnit(UnitSystem.Meters, scale);
+        Assert.That(OnRhino.Get(() => LevelStore.Of(Doc).Places[1].Z), Is.EqualTo(height));
+        ChangeUnit(UnitSystem.Millimeters, scale);
+        Assert.That(OnRhino.Get(() => LevelStore.Of(Doc).Places[1].Z), Is.EqualTo(2.8));
+    }
+
+    [Test]
+    public void AUnitThatBreaksALimitLosesNoLevel()
+    {
+        Wall(0, 0, 4, 0);
+        On("Floor 1", (p, _) => p.AddLevel());
+        Activate("Top");
+        On("Floor 2", (p, _) => p.ToggleCut());
+        foreach ((UnitSystem unit, double by) in new[] { (UnitSystem.Microns, 1e-6), (UnitSystem.Kilometers, 1e3), (UnitSystem.AstronomicalUnits, 149597870700.0) })
+        {
+            OnRhino.Do(RhinoApp.ClearCommandHistoryWindow);
+            ChangeUnit(unit, false);
+            bool isPast = by is < 1e-3 or > 1e5;
+            Assert.That(OnRhino.Get(() => RhinoApp.CommandHistoryWindowText).Contains("They all stay"), Is.EqualTo(isPast), $"{unit}");
+            InPanel(p => Assert.That((p.Rows.Count, p.Message.Contains("They all stay")), Is.EqualTo((3, isPast))));
+            Assert.That(CutOf("Top"), Is.EqualTo(4.4 * by).Within(by * 1e-6));
+            OneAction(() => Type("Floor 1", r => r.Height = "3.5"));
+            Type("_Undo");
+            Assert.That(Shown().Split("\n")[1], Does.Match(@"Floor 1\|✓\|0 .+\|3 .+\|1.4 "));
+        }
+        ChangeUnit(UnitSystem.Meters, false);
+        Assert.That(Shown(), Is.EqualTo("Building||0 m||\nFloor 1|✓|0 m|3 m|1.4 m\nFloor 2||3 m||1.4 m"));
+    }
+
+    [TestCase("_Yes", InScaledMetres, TestName = "RhinosCommandScalesTheLevels")]
+    [TestCase("_No", InKeptMetres, TestName = "RhinosCommandKeepsTheNumbersOfLevels")]
+    public void RhinosCommand(string scale, string shown)
+    {
+        MakeInMillimetres();
+        Type($"_-DocumentProperties _Units _ModelUnits _UnitSystem _Meters _Enter _Enter {scale} _Enter");
+        OnRhino.WaitUntilIdle();
+        AssertRight();
+        Assert.That(Shown(), Is.EqualTo(shown));
+    }
+
+    [TestCase(true, 1.4, TestName = "AUnitScaledWithoutCurvaLiteIsFollowedByLevels")]
+    [TestCase(false, 1400, TestName = "AUnitChangedWithoutCurvaLiteIsFollowedByLevels")]
+    public void WithoutCurvaLite(bool scale, double cut)
+    {
+        Guid wall = MakeInMillimetres();
+        string file = File($"elsewhere{scale}.3dm"), changed = File($"elsewhere{scale}2.3dm");
+        Type($"_-Save {file} _Enter");
+        using (File3dm plain = File3dm.Read(file))
+        {
+            plain.Settings.ModelUnitSystem = UnitSystem.Meters;
+            if (scale)
+            {
+                // What Rhino does to a block when it scales the model.
+                File3dmObject block = plain.Objects.FindId(wall);
+                GeometryBase scaled = block.Geometry.Duplicate();
+                scaled.Transform(Transform.Scale(Point3d.Origin, 0.001));
+                ObjectAttributes attributes = block.Attributes.Duplicate();
+                plain.Objects.Delete(wall);
+                Assert.That(plain.Objects.Add(scaled, attributes), Is.EqualTo(wall));
+            }
+            Assert.That(plain.Write(changed, 8), Is.True);
+        }
+        NewModel(UnitSystem.Meters);
+        Open(changed);
+        Assert.That(CutOf("Top"), Is.EqualTo(cut));
+        // A wall that was scaled elsewhere is made again, which changes the file. Levels alone never do.
+        Assert.That(OnRhino.Get(() => Doc.Modified), Is.EqualTo(scale));
+    }
+
     /// <summary>Whether something dark is drawn at a point: the edge of a box.</summary>
     private static bool IsDrawn(string view, Point3d at) => OnRhino.Get(() =>
     {

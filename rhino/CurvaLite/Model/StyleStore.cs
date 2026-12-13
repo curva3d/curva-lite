@@ -44,7 +44,7 @@ internal sealed class StyleStore(RhinoDoc doc)
     }
 
     /// <summary>Take back what an import did to the text: walls bring the styles they need themselves.</summary>
-    public void PutBack() => text.PutBack(saved);
+    public void PutBack() => text.WriteUnrecorded(saved);
 
     private static DocumentText In(RhinoDoc doc) => new(doc, "WallStyles");
 

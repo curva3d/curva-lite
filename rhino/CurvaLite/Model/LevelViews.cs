@@ -14,9 +14,6 @@ internal static class LevelViews
 {
     private const string CurrentKey = "CurvaLiteLevel", CutKey = "CurvaLiteCut";
 
-    /// <summary>Heights that are closer together than this are the same, in metres.</summary>
-    private const double Same = 1e-6;
-
     /// <summary>The level whose cut plane a view has, or null.</summary>
     public static LevelPlace? Cut(RhinoDoc doc, RhinoViewport view) =>
         Named(view, CutKey) is { } level ? LevelStore.Find(doc)?.Place(level) : null;
@@ -30,8 +27,9 @@ internal static class LevelViews
     /// </summary>
     public static LevelPlace? Current(RhinoDoc doc, RhinoViewport view)
     {
-        double z = Height(doc, view);
-        LevelPlace[] here = [.. LevelStore.Find(doc)?.Places.Where(p => Math.Abs(p.Z - z) < Same) ?? []];
+        double z = view.ConstructionPlane().OriginZ;
+        double unit = Units.Of(doc).Scale;
+        LevelPlace[] here = [.. LevelStore.Find(doc)?.Places.Where(p => IsSame(p.Z * unit, z)) ?? []];
         Guid? chosen = Named(view, CurrentKey);
         return Array.Find(here, p => p.Id == chosen) ?? here.FirstOrDefault();
     }
@@ -56,23 +54,37 @@ internal static class LevelViews
     public static bool IsPlan(RhinoViewport view) =>
         view.IsParallelProjection && view.CameraDirection.IsParallelTo(-Vector3d.ZAxis) == 1;
 
-    /// <summary>Keep the construction planes of views on their level when it moves.</summary>
-    public static void Follow(RhinoDoc doc, FileLevels before, FileLevels after)
+    /// <summary>
+    /// Keep the construction planes of views on their level when it moves. Rhino also leaves them where they are when it
+    /// scales the model to another unit.
+    /// </summary>
+    /// <param name="doc">The document.</param>
+    /// <param name="before">The levels as they were, and how many of the file's units were in a metre.</param>
+    /// <param name="after">The same for now.</param>
+    public static void Follow(RhinoDoc doc, (FileLevels Levels, double Unit) before, (FileLevels Levels, double Unit) after)
     {
         foreach (RhinoViewport view in doc.Views.Select(v => v.ActiveViewport))
         {
             Guid? level = Named(view, CurrentKey);
-            if (before.Place(level) is { } old && after.Place(level) is { } now && old.Z != now.Z
-                && Math.Abs(Height(doc, view) - old.Z) < Same)
+            if (before.Levels.Place(level) is not { } old || after.Levels.Place(level) is not { } now)
             {
-                MoveTo(view, now.Z * Units.Of(doc).Scale);
+                continue;
+            }
+            (double from, double to) = (old.Z * before.Unit, now.Z * after.Unit);
+            if (from != to && IsSame(view.ConstructionPlane().OriginZ, from))
+            {
+                MoveTo(view, to);
             }
         }
     }
 
     private static Guid? Named(RhinoViewport view, string key) => Guid.TryParse(view.GetUserString(key), out Guid id) ? id : null;
 
-    private static double Height(RhinoDoc doc, RhinoViewport view) => view.ConstructionPlane().OriginZ / Units.Of(doc).Scale;
+    /// <summary>
+    /// Whether two heights are the same, allowing for rounding. They are in the file's unit, as another unit can make
+    /// the real sizes very small or large.
+    /// </summary>
+    private static bool IsSame(double a, double b) => Math.Abs(a - b) <= 1e-6 + (1e-9 * Math.Abs(a));
 
     private static void MoveTo(RhinoViewport view, double z)
     {

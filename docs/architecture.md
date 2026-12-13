@@ -97,6 +97,17 @@ A building has a name, an elevation and levels. A level has a name, an elevation
   left alone, with a message. A damaged one counts as none.
 - Two levels of one building are at least 1 mm apart. The last building and the last level of a building stay. A cut
   plane is above its level.
+- **Another unit.** Lengths are in metres, and `unit` in the list says how many of the file's units were in a metre when
+  it was written, like `CurvaLiteUnit` on a block. When the file has another unit, the numbers stay, so every length
+  becomes `unit` / now times larger. Nothing is written for that, so undo works past it. A list of 0.5.0 has no `unit`,
+  and a file without a list has none either: C# then gives the unit the file had when it was opened (`written`), and
+  writes the list when the file is saved. Where the records of walls say that unit already, it does not need to. An
+  empty file keeps the starting list in real sizes.
+- When Rhino scales the model (`UnitsChangedWithScaling`), the list is written in the new unit, in the undo step of
+  Rhino's command. Without a command Rhino forgets all earlier steps, and then those of the list go too. When a model was
+  scaled without Curva Lite, the size of its walls shows that. Without walls it cannot be seen, and the numbers stay.
+- **Past the limits.** Another unit can bring levels closer together than 1 mm or further away than 100 km. `note` says so,
+  no level is lost, and changes to such a list get wider limits: ten times past where the list is.
 - The starting building and level have the same ids in every file, so that a view can name them before the list is saved.
 - OPO has no object for a building or a storey: `ifc-coverage.md` leaves them to the application. Where its objects ask
   for the storey, they call it `level`, with `height`, and those are the names here.
@@ -164,7 +175,7 @@ void          curvalite_free(CurvaliteText text);
 | `shapes` | `session`, `ids` | Changes, as if these objects were new |
 | `find_wall` | `session`, `point` [x,y,z], optional `settings`, `snap` | `{"wall", "at", "distance"}` or `null` |
 | `cut_lines` | `session`, `z` | `[{"id", "frame", "lines"}]`: what to draw in a plan cut at this height, besides the solids |
-| `levels` | `saved` (the list or `null`), optional `edit` | `{"list": {...}, "places": [{"id", "height", "z", "cut_z"}]}`. Save `list` unchanged. `z` and `cut_z` are from zero in the model. |
+| `levels` | `saved` (the list or `null`), `unit`, `written` (units in a metre: of the file now, and for a list that does not say its own), optional `edit` | `{"list": {...}, "places": [{"id", "height", "z", "cut_z"}], "note": null}`. `note` is a sentence for the user. Save `list` unchanged. `z` and `cut_z` are from zero in the model. |
 | `materials` | `session` | `[{"key", "label", "colour"}]` |
 | `defaults` | | Starting settings: `wall`, `door`, `opening`, `wall_styles`, the list of a new file, and `shortest_wall` |
 
@@ -373,7 +384,7 @@ document's tolerance. Of a polycurve only the curved pieces are skipped.
 (`CurvaLiteCut`). Rhino saves them with the view in the file. They are not part of undo, like everything about a view.
 
 - The current level is the one that the construction plane of the view is at. When its elevation changes, also by undo,
-  the plane goes along.
+  the plane goes along. It also does when Rhino scales the model, as Rhino leaves construction planes where they are.
 - `CutConduit` adds the clipping plane when Rhino starts to draw the objects of that view, and removes it when they are
   drawn. So the document and the file have no object for it, and other views are not cut. Rhino does not let the user
   click on what it hides. It closes the cut of solids only for its own clipping plane objects, so here cut solids look

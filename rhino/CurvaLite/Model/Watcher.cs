@@ -24,6 +24,20 @@ internal static class Watcher
         RhinoDoc.BeginOpenDocument += (_, e) => Guarded(() => Opening(e));
         RhinoDoc.EndOpenDocument += (_, e) => Guarded(() => Opened(e));
         RhinoDoc.NewDocument += (_, e) => Guarded(() => Models.Read(e.Document));
+        RhinoDoc.UnitsChangedWithScaling += (_, e) => Guarded(() =>
+        {
+            if (e.Document is { } doc)
+            {
+                LevelStore.Scaled(doc, e.Scale);
+            }
+        });
+        RhinoDoc.BeginSaveDocument += (_, e) => Guarded(() =>
+        {
+            if (e.Document is { } doc)
+            {
+                LevelStore.Saving(doc);
+            }
+        });
         RhinoDoc.CloseDocument += (_, e) => Guarded(() =>
         {
             UndoChain.Forget(e.Document);
@@ -70,8 +84,8 @@ internal static class Watcher
         }
         else
         {
-            LevelStore.Forget(e.Document);
             Models.Read(e.Document);
+            LevelStore.Opened(e.Document);
         }
     }
 

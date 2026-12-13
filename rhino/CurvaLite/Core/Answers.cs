@@ -57,14 +57,14 @@ internal sealed record Level(Guid Id, string Name, double Elevation, double CutP
 /// <summary>A building with its levels, from the lowest to the highest.</summary>
 internal sealed record Building(Guid Id, string Name, double Elevation, Level[] Levels);
 
-/// <summary>The buildings of a file, as they are saved in it.</summary>
-internal sealed record LevelList(int Version, Building[] Buildings);
+/// <summary>The buildings of a file, as they are saved in it, and how many of the file's units were in a metre then.</summary>
+internal sealed record LevelList(int Version, double? Unit, Building[] Buildings);
 
 /// <summary>Where a level and its cut plane are, from zero in the model. The top level has no height.</summary>
 internal sealed record LevelPlace(Guid Id, double? Height, double Z, double CutZ);
 
-/// <summary>The buildings and levels of a file.</summary>
-internal sealed record FileLevels(LevelList List, LevelPlace[] Places)
+/// <summary>The buildings and levels of a file, and what the user must know about them, or null.</summary>
+internal sealed record FileLevels(LevelList List, LevelPlace[] Places, string? Note)
 {
     public LevelPlace? Place(Guid? level) => Array.Find(Places, p => p.Id == level);
 }
