@@ -21,8 +21,12 @@ The owner is an architect and expert Rhino user, not a programmer.
 
 ## Clean room
 
-- Allowed sources: VisualARQ's public help and public forum posts. Watching the installed program is
-  allowed only after its licence has been read and the owner has agreed.
+- Allowed sources: VisualARQ's public help, public forum posts, and using the installed program and
+  watching what it does. The owner agreed to the last one on 13 December 2026. Its licence has not
+  been read yet; if it turns out to forbid this, stop and tell the owner.
+- Test in Rhino and VisualARQ on the owner's PC (DESKTOP-DACHCMF) without asking, for Curva Lite work
+  only. Use new, unsaved models, and never the owner's own files. Leave the owner's other machine,
+  System32, alone.
 - Never open, decompile, disassemble or copy VisualARQ's program files, icons, templates or text.
 - Never decode VisualARQ's saved data.
 - One agent writes the behaviour description in its own words, in `docs/behaviour/`. A different
