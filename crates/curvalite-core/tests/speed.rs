@@ -1,0 +1,90 @@
+//! Changing one wall among 100 walls with 50 doors must take less than 0.05 seconds.
+//!
+//! Run it with `cargo test --release --test speed -- --nocapture`. Debug builds run it without
+//! the limit, because they are many times slower.
+
+mod common;
+
+use std::time::{Duration, Instant};
+
+use common::*;
+use curvalite_core::model::End;
+use curvalite_core::{Edit, Session};
+
+const LIMIT: Duration = Duration::from_millis(50);
+const TIMES: u32 = 100;
+
+/// A plan of square rooms: 100 walls of 4 m between the points of a grid, so up to four walls
+/// meet at each point, with a door in every second wall.
+fn building() -> Session {
+    let mut lines = Vec::new();
+    for y in 0..12 {
+        for x in 0..5 {
+            let at = |x: i32, y: i32| [f64::from(x) * 4.0, f64::from(y) * 4.0];
+            if x < 4 {
+                lines.push((at(x, y), at(x + 1, y)));
+            }
+            if y < 11 {
+                lines.push((at(x, y), at(x, y + 1)));
+            }
+        }
+    }
+    lines.truncate(100);
+    let walls = lines.iter().zip(1..).map(|(l, n)| add_wall(n, l.0, l.1));
+    let doors = lines.iter().zip(1001..).step_by(2).map(|(l, n)| {
+        let middle = [(l.0[0] + l.1[0]) / 2.0, (l.0[1] + l.1[1]) / 2.0];
+        add_door(n, middle)
+    });
+    let edits: Vec<Edit> = walls.chain(doors).collect();
+    let mut s = session();
+    let start = Instant::now();
+    s.apply(&edits).unwrap();
+    println!("building 100 walls and 50 doors: {:?}", start.elapsed());
+    assert_eq!((s.model().walls.len(), s.model().doors.len()), (100, 50));
+    s
+}
+fn worst(name: &str, mut run: impl FnMut(u32)) -> Duration {
+    let (mut worst, mut total) = (Duration::ZERO, Duration::ZERO);
+    for i in 0..TIMES {
+        let start = Instant::now();
+        run(i);
+        let took = start.elapsed();
+        worst = worst.max(took);
+        total += took;
+    }
+    println!("{name}: average {:?}, worst {worst:?}", total / TIMES);
+    worst
+}
+
+#[test]
+fn changing_one_wall_is_fast() {
+    let mut s = building();
+    let n = 50;
+    let end = wall(&s, n).end;
+    let edit = |i: u32| Edit::MoveWallEnd {
+        id: id(n),
+        end: End::End,
+        to: [end[0] + f64::from(i % 7) * 0.05 + 0.01, end[1]],
+    };
+    let mut changed = 0;
+    let applied = worst("changing one wall", |i| {
+        let c = s.apply(&[edit(i)]).unwrap();
+        changed = changed.max(c.walls.len());
+    });
+    println!("walls rebuilt at most: {changed}");
+    let mut size = 0;
+    let previewed = worst("previewing one wall, with its JSON", |i| {
+        let p = s.preview(&[edit(i)]).unwrap();
+        size = size.max(serde_json::to_string(&p).unwrap().len());
+    });
+    println!("preview JSON at most: {size} bytes");
+    let written = worst("changing one wall, with its JSON", |i| {
+        let c = s.apply(&[edit(i + 3)]).unwrap();
+        size = size.max(serde_json::to_string(&c).unwrap().len());
+    });
+    if !cfg!(debug_assertions) {
+        for took in [applied, previewed, written] {
+            assert!(took < LIMIT, "{took:?} is more than {LIMIT:?}");
+        }
+    }
+}

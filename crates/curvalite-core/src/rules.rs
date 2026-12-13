@@ -1,0 +1,78 @@
+//! The choices that decide how walls and doors behave. Each is here once, so it can change
+//! without touching anything else.
+
+use crate::model::{Alignment, Depth, DoorSettings, Side, WallSettings};
+
+/// Whether two walls, given by their bottoms and tops, can join. They can when they overlap in
+/// height; a wall that only stands on another does not join it.
+pub fn join_in_height(a: (f64, f64), b: (f64, f64)) -> bool {
+    a.1.min(b.1) - a.0.max(b.0) > 1e-6
+}
+
+/// How far a wall's end may be from another wall's line to join it: both radii together.
+pub fn joining_distance(radius: f64, other: f64) -> f64 {
+    // The margin keeps a gap of exactly this size joined, whatever the rounding.
+    radius + other + 1e-9
+}
+
+/// How far a point may be from a wall's line for a door to snap into it, when Rhino gives no
+/// distance of its own: one wall thickness.
+pub fn snap_distance(thickness: f64) -> f64 {
+    thickness + 1e-9
+}
+/// The distance from a wall's line to the middle of its thickness, positive to the left.
+pub fn middle_of_wall(settings: &WallSettings, thickness: f64) -> f64 {
+    let aligned = match settings.alignment {
+        Alignment::Left => -thickness / 2.0,
+        Alignment::Centre => 0.0,
+        Alignment::Right => thickness / 2.0,
+    };
+    aligned + settings.alignment_offset
+}
+
+/// The distance from the middle of a wall to the middle of a door of this `depth`, positive to
+/// the left. The wall's left side is its exterior.
+pub fn door_in_thickness(settings: &DoorSettings, thickness: f64, depth: f64) -> f64 {
+    let room = (thickness - depth) / 2.0;
+    let aligned = match settings.alignment {
+        Depth::Exterior => room,
+        Depth::Centre => 0.0,
+        Depth::Interior => -room,
+    };
+    aligned + settings.alignment_offset
+}
+
+/// How far the leaf is turned, in degrees. The maximum aperture is a share of a half turn, and
+/// the aperture is a share of that maximum.
+pub fn opening_angle(settings: &DoorSettings) -> f64 {
+    180.0 * settings.maximum_aperture / 100.0 * settings.aperture / 100.0
+}
+
+/// The other side.
+pub fn other_side(side: Side) -> Side {
+    match side {
+        Side::Left => Side::Right,
+        Side::Right => Side::Left,
+    }
+}
+
+/// Change a wall's settings for its mirror image, whose line runs the mirrored way.
+pub fn mirror_wall(s: &mut WallSettings) {
+    s.alignment = match s.alignment {
+        Alignment::Left => Alignment::Right,
+        Alignment::Centre => Alignment::Centre,
+        Alignment::Right => Alignment::Left,
+    };
+    s.alignment_offset = -s.alignment_offset;
+}
+
+/// Change a door's settings for its mirror image: what was on the left is now on the right.
+pub fn mirror_door(s: &mut DoorSettings) {
+    s.opens_to = other_side(s.opens_to);
+    s.alignment = match s.alignment {
+        Depth::Exterior => Depth::Interior,
+        Depth::Centre => Depth::Centre,
+        Depth::Interior => Depth::Exterior,
+    };
+    s.alignment_offset = -s.alignment_offset;
+}

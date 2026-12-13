@@ -1,0 +1,152 @@
+{
+  "header": {
+    "id": "opo-format.org/examples/door/single-swing-door/layers/sizes-uk-imperial.ifcx",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "0.2.0",
+    "author": "opo-format.org",
+    "timestamp": "2026-11-23"
+  },
+  "imports": [
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@openusd.org/usd@v1.ifcx"
+    },
+    {
+      "uri": "https://opo-format.org/schema/0.1/opo@v0.1.ifcx"
+    }
+  ],
+  "schemas": {},
+  "data": [
+    {
+      "path": "443a1d49-3216-5175-af70-21a6943f1be7",
+      "inherits": {
+        "type": "2498acc0-df0f-547b-a8ac-27e7f70b36d8"
+      }
+    },
+    {
+      "path": "443a1d49-3216-5175-af70-21a6943f1be7",
+      "attributes": {
+        "bsi::ifc::prop::TypeName": "UK imperial doors (lining, flush leaf 35 mm)",
+        "opo::values": {
+          "nominal_reference": "leaf",
+          "frame_type": "lining",
+          "leaf_type": "flush",
+          "lining_thickness": 0.032,
+          "casing_width": 0.069,
+          "casing_depth": 0.015,
+          "stop_width": 0.012,
+          "stop_depth": 0.038,
+          "fit_gap": 0.005,
+          "fit_gap_top": 0.005,
+          "leaf_gap": 0.003,
+          "floor_gap": 0.008,
+          "handle_height": 1.0,
+          "backset": 0.044,
+          "key_rose": false,
+          "leaf_thickness": 0.035
+        }
+      }
+    },
+    {
+      "path": "6a4303c0-fb02-585c-b47f-2fac2756a618",
+      "inherits": {
+        "system": "443a1d49-3216-5175-af70-21a6943f1be7"
+      }
+    },
+    {
+      "path": "6a4303c0-fb02-585c-b47f-2fac2756a618",
+      "attributes": {
+        "bsi::ifc::prop::TypeName": "UK 6'6\" × 2'0\" (1981 × 610) leaf",
+        "bsi::ifc::prop::OverallWidth": 0.6796,
+        "bsi::ifc::prop::OverallHeight": 2.0242,
+        "bsi::ifc::prop::LiningDepth": 0.115,
+        "bsi::ifc::prop::LiningThickness": 0.032,
+        "bsi::ifc::prop::CasingThickness": 0.069,
+        "bsi::ifc::prop::CasingDepth": 0.015,
+        "bsi::ifc::prop::ThresholdThickness": 0,
+        "bsi::ifc::prop::PanelDepth": 0.035,
+        "opo::values": {
+          "nominal_width": 0.6096,
+          "nominal_height": 1.9812
+        }
+      }
+    },
+    {
+      "path": "ba967941-58fd-5a56-9ba3-ff972f83bf13",
+      "inherits": {
+        "system": "443a1d49-3216-5175-af70-21a6943f1be7"
+      }
+    },
+    {
+      "path": "ba967941-58fd-5a56-9ba3-ff972f83bf13",
+      "attributes": {
+        "bsi::ifc::prop::TypeName": "UK 6'6\" × 2'3\" (1981 × 686) leaf",
+        "bsi::ifc::prop::OverallWidth": 0.7558,
+        "bsi::ifc::prop::OverallHeight": 2.0242,
+        "bsi::ifc::prop::LiningDepth": 0.115,
+        "bsi::ifc::prop::LiningThickness": 0.032,
+        "bsi::ifc::prop::CasingThickness": 0.069,
+        "bsi::ifc::prop::CasingDepth": 0.015,
+        "bsi::ifc::prop::ThresholdThickness": 0,
+        "bsi::ifc::prop::PanelDepth": 0.035,
+        "opo::values": {
+          "nominal_width": 0.6858,
+          "nominal_height": 1.9812
+        }
+      }
+    },
+    {
+      "path": "c77f147f-2bc7-5e35-ad77-17c2afe57229",
+      "inherits": {
+        "system": "443a1d49-3216-5175-af70-21a6943f1be7"
+      }
+    },
+    {
+      "path": "c77f147f-2bc7-5e35-ad77-17c2afe57229",
+      "attributes": {
+        "bsi::ifc::prop::TypeName": "UK 6'6\" × 2'6\" (1981 × 762) leaf",
+        "bsi::ifc::prop::OverallWidth": 0.832,
+        "bsi::ifc::prop::OverallHeight": 2.0242,
+        "bsi::ifc::prop::LiningDepth": 0.115,
+        "bsi::ifc::prop::LiningThickness": 0.032,
+        "bsi::ifc::prop::CasingThickness": 0.069,
+        "bsi::ifc::prop::CasingDepth": 0.015,
+        "bsi::ifc::prop::ThresholdThickness": 0,
+        "bsi::ifc::prop::PanelDepth": 0.035,
+        "opo::values": {
+          "nominal_width": 0.762,
+          "nominal_height": 1.9812
+        }
+      }
+    },
+    {
+      "path": "e5a188ab-3542-53f9-a6a6-28617ab847b5",
+      "inherits": {
+        "system": "443a1d49-3216-5175-af70-21a6943f1be7"
+      }
+    },
+    {
+      "path": "e5a188ab-3542-53f9-a6a6-28617ab847b5",
+      "attributes": {
+        "bsi::ifc::prop::TypeName": "UK 6'6\" × 2'9\" (1981 × 838) leaf",
+        "bsi::ifc::prop::OverallWidth": 0.9082,
+        "bsi::ifc::prop::OverallHeight": 2.0242,
+        "bsi::ifc::prop::LiningDepth": 0.115,
+        "bsi::ifc::prop::LiningThickness": 0.032,
+        "bsi::ifc::prop::CasingThickness": 0.069,
+        "bsi::ifc::prop::CasingDepth": 0.015,
+        "bsi::ifc::prop::ThresholdThickness": 0,
+        "bsi::ifc::prop::PanelDepth": 0.035,
+        "opo::values": {
+          "nominal_width": 0.8382,
+          "nominal_height": 1.9812
+        }
+      }
+    }
+  ]
+}

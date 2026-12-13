@@ -1,0 +1,43 @@
+{
+  "header": {
+    "id": "opo-format.org/examples/door/single-swing-door/layers/ruleset-us-ada.ifcx",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "0.2.0",
+    "author": "opo-format.org",
+    "timestamp": "2026-11-23"
+  },
+  "imports": [
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@openusd.org/usd@v1.ifcx"
+    },
+    {
+      "uri": "https://opo-format.org/schema/0.1/opo@v0.1.ifcx"
+    }
+  ],
+  "schemas": {},
+  "data": [
+    {
+      "path": "f5107809-48bd-5407-82f5-98a158a1c95b",
+      "attributes": {
+        "opo::ruleset": {
+          "id": "accessibility",
+          "label": "2010 ADA Standards",
+          "uri": "https://opo-format.org/rulesets/accessibility/us-ada-2010@0.1",
+          "source": "2010 ADA Standards §404.2.3 (32 in clear, door open 90°) and §404.2.7 (hardware 34–48 in above floor).",
+          "values": {
+            "min_clear_width": "inch(32)",
+            "measure": "\"usable_clear_width\"",
+            "handle_min": "inch(34)",
+            "handle_max": "inch(48)"
+          }
+        }
+      }
+    }
+  ]
+}

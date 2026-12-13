@@ -1,0 +1,87 @@
+//! Light shapes for the live preview: the edges of solids as lines.
+
+use opo_engine::{Body, Loop, NurbsCurve};
+
+/// Points in space joined by straight lines.
+pub type Line = Vec<[f64; 3]>;
+
+/// Straight pieces for each span of a curve (at most a quarter turn).
+const PIECES: usize = 8;
+
+/// A curve as straight lines.
+pub fn curve_line(curve: &NurbsCurve) -> Line {
+    if curve.degree <= 1 {
+        return curve.points.clone();
+    }
+    let spans = curve.points.len().saturating_sub(1) / curve.degree;
+    let count = (spans * PIECES).max(PIECES);
+    let first = curve.knots.first().copied().unwrap_or(0.0);
+    let last = curve.knots.last().copied().unwrap_or(0.0);
+    (0..=count)
+        .map(|i| curve.point_at(first + (last - first) * i as f64 / count as f64))
+        .collect()
+}
+
+fn loop_line(l: &Loop) -> Line {
+    let mut line = Line::new();
+    for curve in &l.0 {
+        let skip = usize::from(!line.is_empty());
+        line.extend(curve_line(curve).into_iter().skip(skip));
+    }
+    line
+}
+
+/// The edges of a solid, added to `edges`, and the edges of what is cut from it, added to
+/// `cuts`.
+pub fn solid_lines(body: &Body, edges: &mut Vec<Line>, cuts: &mut Vec<Line>) {
+    match body {
+        Body::Extrusion {
+            outer,
+            holes,
+            direction: d,
+        } => {
+            let up = |p: &[f64; 3]| [p[0] + d[0], p[1] + d[1], p[2] + d[2]];
+            for l in std::iter::once(outer).chain(holes) {
+                let line = loop_line(l);
+                edges.push(line.iter().map(up).collect());
+                edges.push(line);
+                // A round edge has no corners to connect.
+                let corners = l.0.iter().filter(|_| l.0.len() > 1);
+                edges.extend(corners.filter_map(|c| c.points.first().map(|p| vec![*p, up(p)])));
+            }
+        }
+        Body::Union { of } => of.iter().for_each(|b| solid_lines(b, edges, cuts)),
+        Body::Difference { from, minus } => {
+            solid_lines(from, edges, cuts);
+            let mut deeper = Vec::new();
+            minus.iter().for_each(|b| solid_lines(b, cuts, &mut deeper));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_box_with_a_hole_has_its_edges_and_its_cuts() {
+        let body = Body::Difference {
+            from: Box::new(Body::cuboid([0.0; 3], [1.0; 3])),
+            minus: vec![Body::cuboid([0.2; 3], [0.8; 3])],
+        };
+        let (mut edges, mut cuts) = (Vec::new(), Vec::new());
+        solid_lines(&body, &mut edges, &mut cuts);
+        // Two closed rings and four uprights each.
+        assert_eq!((edges.len(), cuts.len()), (6, 6));
+        assert_eq!(edges[0].len(), 5);
+        assert_eq!(edges[0].first(), edges[0].last());
+    }
+
+    #[test]
+    fn an_arc_becomes_points_on_the_arc() {
+        let arc = NurbsCurve::arc([0.0, 0.0], 2.0, 0.0, 1.0, 0.0);
+        let line = curve_line(&arc);
+        assert_eq!(line.len(), PIECES + 1);
+        assert!(line.iter().all(|p| (p[0].hypot(p[1]) - 2.0).abs() < 1e-12));
+    }
+}

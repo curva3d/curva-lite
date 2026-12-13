@@ -14,6 +14,7 @@ plans, sections and schedules.
 
 - [Plan](docs/plan.md): what gets built, in what order, and the decisions behind it.
 - [What VisualARQ does](docs/visualarq-capabilities.md): the list Curva Lite works from.
+- [Architecture](docs/architecture.md): how the Rust core is built and how to call it.
 - [Rules for agents](AGENTS.md): how the code is written. AI agents write and maintain it.
 
 Curva Lite is an independent project. It is not connected to or endorsed by Asuni (VisualARQ) or

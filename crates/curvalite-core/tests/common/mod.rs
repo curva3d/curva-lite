@@ -1,0 +1,179 @@
+//! Helpers for the tests: small models, and the plan area of walls.
+#![allow(dead_code)]
+
+use std::path::Path;
+
+use curvalite_core::opo::Engine;
+use curvalite_core::plan::{Point, offset};
+use curvalite_core::session::{ChangedWall, Changes};
+use curvalite_core::{Door, DoorSettings, Edit, Id, Session, Wall, WallSettings};
+use geo::{Area, BooleanOps, LineString, MultiPolygon, Polygon};
+use opo_engine::Body;
+
+pub fn objects() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../opo")
+}
+
+pub fn engine() -> Engine {
+    Engine::open(&objects()).unwrap()
+}
+
+pub fn session() -> Session {
+    Session::open(&objects()).unwrap()
+}
+
+pub fn id(n: u128) -> Id {
+    Id::from_u128(n)
+}
+
+pub fn add_wall(n: u128, start: Point, end: Point) -> Edit {
+    Edit::AddWall {
+        id: id(n),
+        start,
+        end,
+        settings: WallSettings::default(),
+    }
+}
+
+pub fn add_door(n: u128, at: Point) -> Edit {
+    Edit::AddDoor {
+        id: id(n),
+        at: [at[0], at[1], 0.0],
+        direction: None,
+        opens_towards: None,
+        snap: None,
+        settings: DoorSettings::default(),
+    }
+}
+
+pub fn wall(s: &Session, n: u128) -> Wall {
+    s.model().walls[&id(n)].clone()
+}
+
+pub fn door(s: &Session, n: u128) -> Door {
+    s.model().doors[&id(n)].clone()
+}
+
+/// Every object with its shape.
+pub fn everything(s: &Session) -> Changes {
+    let ids: Vec<Id> = s
+        .model()
+        .walls
+        .keys()
+        .chain(s.model().doors.keys())
+        .copied()
+        .collect();
+    s.shapes(&ids).unwrap()
+}
+
+/// One wall with its shape.
+pub fn shape(s: &Session, n: u128) -> ChangedWall {
+    s.shapes(&[id(n)]).unwrap().walls.remove(0)
+}
+
+/// How many openings are cut from a wall.
+pub fn openings(s: &Session, n: u128) -> usize {
+    match shape(s, n).solid.unwrap() {
+        Body::Difference { minus, .. } => minus.len(),
+        _ => 0,
+    }
+}
+
+/// The lowest height of each opening cut from a wall, above the wall's bottom.
+pub fn opening_bottoms(s: &Session, n: u128) -> Vec<f64> {
+    let Some(Body::Difference { minus, .. }) = shape(s, n).solid else {
+        return Vec::new();
+    };
+    let lowest = |b: &Body| match b {
+        Body::Extrusion { outer, .. } => outer
+            .0
+            .iter()
+            .flat_map(|c| &c.points)
+            .map(|p| p[2])
+            .fold(f64::INFINITY, f64::min),
+        _ => panic!("an opening is one extrusion"),
+    };
+    minus.iter().map(lowest).collect()
+}
+
+/// The plan of a wall in the world, without its openings.
+pub fn plan(w: &ChangedWall) -> MultiPolygon<f64> {
+    let mut out = Vec::new();
+    collect(
+        w.solid.as_ref().unwrap(),
+        &mut |p| {
+            let q = offset(
+                [w.frame.origin[0], w.frame.origin[1]],
+                w.frame.x_axis,
+                p[0],
+                p[1],
+            );
+            (q[0], q[1])
+        },
+        &mut out,
+    );
+    MultiPolygon(out)
+}
+
+pub fn collect(
+    b: &Body,
+    place: &mut impl FnMut([f64; 3]) -> (f64, f64),
+    out: &mut Vec<Polygon<f64>>,
+) {
+    match b {
+        Body::Extrusion { outer, .. } => {
+            let ring: Vec<_> = outer.0.iter().map(|c| place(c.points[0])).collect();
+            out.push(Polygon::new(LineString::from(ring), vec![]));
+        }
+        Body::Union { of } => of.iter().for_each(|x| collect(x, place, out)),
+        Body::Difference { from, .. } => collect(from, place, out),
+    }
+}
+
+pub fn area(w: &ChangedWall) -> f64 {
+    plan(w).unsigned_area()
+}
+
+pub fn overlap(a: &ChangedWall, b: &ChangedWall) -> f64 {
+    plan(a).intersection(&plan(b)).unsigned_area()
+}
+
+/// The area of all walls together, counting shared area once.
+pub fn union_area(walls: &[ChangedWall]) -> f64 {
+    walls
+        .iter()
+        .fold(MultiPolygon(Vec::new()), |all, w| all.union(&plan(w)))
+        .unsigned_area()
+}
+
+/// Whether two models are the same, allowing for rounding.
+pub fn assert_same(a: &Session, b: &Session) {
+    let json = |s: &Session| {
+        let walls: Vec<_> = s.model().walls.values().collect();
+        let doors: Vec<_> = s.model().doors.values().collect();
+        serde_json::json!([walls, doors])
+    };
+    close(&json(a), &json(b), "");
+}
+
+fn close(a: &serde_json::Value, b: &serde_json::Value, at: &str) {
+    use serde_json::Value::{Array, Number, Object};
+    match (a, b) {
+        (Number(x), Number(y)) => {
+            let (x, y) = (x.as_f64().unwrap(), y.as_f64().unwrap());
+            assert!((x - y).abs() < 1e-7, "{at}: {x} is not {y}");
+        }
+        (Array(x), Array(y)) => {
+            assert_eq!(x.len(), y.len(), "{at}");
+            for (i, (p, q)) in x.iter().zip(y).enumerate() {
+                close(p, q, &format!("{at}/{i}"));
+            }
+        }
+        (Object(x), Object(y)) => {
+            for (k, p) in x {
+                close(p, &y[k], &format!("{at}/{k}"));
+            }
+        }
+        _ => assert_eq!(a, b, "{at}"),
+    }
+}

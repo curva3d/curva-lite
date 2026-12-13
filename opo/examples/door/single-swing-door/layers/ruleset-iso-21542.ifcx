@@ -1,0 +1,43 @@
+{
+  "header": {
+    "id": "opo-format.org/examples/door/single-swing-door/layers/ruleset-iso-21542.ifcx",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "0.2.0",
+    "author": "opo-format.org",
+    "timestamp": "2026-11-23"
+  },
+  "imports": [
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@openusd.org/usd@v1.ifcx"
+    },
+    {
+      "uri": "https://opo-format.org/schema/0.1/opo@v0.1.ifcx"
+    }
+  ],
+  "schemas": {},
+  "data": [
+    {
+      "path": "1a6c4f3a-1758-5f38-8b06-f4eaa5b91e2b",
+      "attributes": {
+        "opo::ruleset": {
+          "id": "accessibility",
+          "label": "ISO 21542:2021",
+          "uri": "https://opo-format.org/rulesets/accessibility/iso-21542-2021@0.1",
+          "source": "ISO 21542:2021 door criteria: clear opening width >= 800 mm (850 mm recommended), handle height 800-1000 mm. EN 17210 (EU) states the functional requirement.",
+          "values": {
+            "min_clear_width": "mm(800)",
+            "measure": "\"usable_clear_width\"",
+            "handle_min": "mm(800)",
+            "handle_max": "mm(1000)"
+          }
+        }
+      }
+    }
+  ]
+}

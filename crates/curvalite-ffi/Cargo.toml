@@ -1,0 +1,19 @@
+[package]
+name = "curvalite-ffi"
+description = "The C interface that Curva Lite's Rhino layer calls"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "curvalite"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+curvalite-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

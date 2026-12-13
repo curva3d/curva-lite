@@ -1,0 +1,351 @@
+//! Moving, rotating, mirroring and scaling walls and doors.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde::{Deserialize, Serialize};
+
+use crate::model::{Door, Id, Model, Wall, check_place};
+use crate::plan::{Point, add, distance, dot, flat, length, offset, scale, sub, unit};
+use crate::{Error, Result, hosting, rules};
+
+/// A way to transform objects. Everything stays upright.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Transform {
+    /// Move by a distance.
+    Move {
+        /// The distance.
+        by: [f64; 3],
+    },
+    /// Rotate in plan.
+    Rotate {
+        /// The centre.
+        centre: Point,
+        /// The angle in degrees, counter-clockwise.
+        angle: f64,
+    },
+    /// Mirror in plan.
+    Mirror {
+        /// A point on the mirror line.
+        point: Point,
+        /// The direction of the mirror line.
+        direction: Point,
+    },
+    /// Scale along one direction, which is level or upright.
+    Scale {
+        /// The point that stays.
+        centre: [f64; 3],
+        /// The direction.
+        direction: [f64; 3],
+        /// The factor.
+        factor: f64,
+    },
+}
+
+/// A transform, checked and ready to use.
+enum Ready {
+    Move([f64; 3]),
+    Rotate {
+        centre: Point,
+        cos: f64,
+        sin: f64,
+    },
+    Mirror {
+        point: Point,
+        direction: Point,
+    },
+    Stretch {
+        centre: Point,
+        direction: Point,
+        factor: f64,
+    },
+    Raise {
+        centre: f64,
+        factor: f64,
+    },
+}
+
+impl Transform {
+    fn ready(&self) -> Result<Ready> {
+        Ok(match self {
+            Transform::Move { by } => {
+                check_place(by)?;
+                Ready::Move(*by)
+            }
+            Transform::Rotate { centre, angle } => {
+                check_place(centre)?;
+                check_place(&[*angle])?;
+                let (sin, cos) = turn(*angle);
+                Ready::Rotate {
+                    centre: *centre,
+                    cos,
+                    sin,
+                }
+            }
+            Transform::Mirror { point, direction } => {
+                check_place(point)?;
+                let direction =
+                    unit(*direction).ok_or_else(|| Error::new("The mirror line has no length."))?;
+                Ready::Mirror {
+                    point: *point,
+                    direction,
+                }
+            }
+            Transform::Scale {
+                centre,
+                direction,
+                factor,
+            } => {
+                check_place(centre)?;
+                if !(factor.is_finite() && *factor > 1e-6) {
+                    return Err(Error::new("The scale factor must be more than zero."));
+                }
+                scaling(*centre, *direction, *factor)?
+            }
+        })
+    }
+}
+
+/// Sine and cosine of an angle in degrees, exact for quarter turns.
+fn turn(angle: f64) -> (f64, f64) {
+    let a = angle.rem_euclid(360.0);
+    match a {
+        0.0 => (0.0, 1.0),
+        90.0 => (1.0, 0.0),
+        180.0 => (0.0, -1.0),
+        270.0 => (-1.0, 0.0),
+        _ => a.to_radians().sin_cos(),
+    }
+}
+
+fn scaling(centre: [f64; 3], d: [f64; 3], factor: f64) -> Result<Ready> {
+    let (level, upright) = (length(flat(d)), d[2].abs());
+    let size = level.max(upright);
+    match unit(flat(d)) {
+        Some(direction) if upright <= size * 1e-9 => Ok(Ready::Stretch {
+            centre: flat(centre),
+            direction,
+            factor,
+        }),
+        _ if upright > 0.0 && upright.is_finite() && level <= size * 1e-9 => Ok(Ready::Raise {
+            centre: centre[2],
+            factor,
+        }),
+        _ => Err(Error::new(
+            "Walls and doors can only be scaled along a level or an upright direction.",
+        )),
+    }
+}
+
+impl Ready {
+    fn vector(&self, v: Point) -> Point {
+        match self {
+            Ready::Move(_) | Ready::Raise { .. } => v,
+            Ready::Rotate { cos, sin, .. } => [v[0] * cos - v[1] * sin, v[0] * sin + v[1] * cos],
+            Ready::Mirror { direction, .. } => sub(scale(*direction, 2.0 * dot(v, *direction)), v),
+            Ready::Stretch {
+                direction, factor, ..
+            } => add(v, scale(*direction, (factor - 1.0) * dot(v, *direction))),
+        }
+    }
+
+    fn point(&self, p: Point) -> Point {
+        let about = match self {
+            Ready::Move(by) => return add(p, flat(*by)),
+            Ready::Raise { .. } => return p,
+            Ready::Rotate { centre, .. } | Ready::Stretch { centre, .. } => *centre,
+            Ready::Mirror { point, .. } => *point,
+        };
+        add(about, self.vector(sub(p, about)))
+    }
+
+    fn level(&self, z: f64) -> f64 {
+        match self {
+            Ready::Move(by) => z + by[2],
+            Ready::Raise { centre, factor } => centre + (z - centre) * factor,
+            _ => z,
+        }
+    }
+
+    /// How much longer something in this direction becomes.
+    fn stretch(&self, direction: Point) -> f64 {
+        match self {
+            Ready::Stretch { .. } => length(self.vector(direction)),
+            _ => 1.0,
+        }
+    }
+
+    fn height_factor(&self) -> f64 {
+        match self {
+            Ready::Raise { factor, .. } => *factor,
+            _ => 1.0,
+        }
+    }
+}
+
+/// Transform the objects in `ids`.
+pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Result<()> {
+    let t = by.ready()?;
+    let walls: Vec<Id> = ids
+        .iter()
+        .filter(|i| model.walls.contains_key(i))
+        .copied()
+        .collect();
+    for id in &walls {
+        if let Some(wall) = model.walls.get_mut(id) {
+            let before = wall.length();
+            transform_wall(wall, &t)?;
+            if matches!(t, Ready::Stretch { .. }) && before > 0.0 {
+                let factor = wall.length() / before;
+                for door in model.doors.values_mut() {
+                    // A door that is scaled itself has its middle in proportion already.
+                    let middle = if ids.contains(&door.id) {
+                        0.0
+                    } else {
+                        hosting::middle_along(&door.settings)
+                    };
+                    if let Some(host) = door.host.as_mut().filter(|h| h.wall == *id) {
+                        host.at = (host.at + middle) * factor - middle;
+                    }
+                }
+            }
+        }
+    }
+    let Model { walls: all, doors } = model;
+    for door in doors.values_mut() {
+        let selected = ids.contains(&door.id);
+        let with_wall = door.host.as_ref().is_some_and(|h| ids.contains(&h.wall));
+        if with_wall {
+            door_with_wall(door, &t, selected);
+        } else if selected {
+            let before = door.clone();
+            door_alone(door, &t);
+            // Free doors that move together with walls keep their place among them.
+            let keeps_place = before.host.is_none() && !walls.is_empty();
+            if !keeps_place {
+                snap_again(all, door, &before, &t);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn transform_wall(wall: &mut Wall, t: &Ready) -> Result<()> {
+    let height = wall.height()?;
+    wall.start = t.point(wall.start);
+    wall.end = t.point(wall.end);
+    wall.settings.elevation = t.level(wall.settings.elevation);
+    if let Ready::Raise { factor, .. } = t {
+        wall.settings.height = Some(height * factor);
+    }
+    if let Ready::Mirror { .. } = t {
+        rules::mirror_wall(&mut wall.settings);
+    }
+    Ok(())
+}
+
+/// A door whose wall is transformed. Only a selected door changes size with its wall.
+fn door_with_wall(door: &mut Door, t: &Ready, selected: bool) {
+    if let Ready::Mirror { .. } = t {
+        rules::mirror_door(&mut door.settings);
+    }
+    if selected {
+        door.settings.width *= t.stretch(door.direction);
+        door.settings.height *= t.height_factor();
+        door.settings.elevation *= t.height_factor();
+    }
+}
+
+/// A door that is transformed without its wall.
+fn door_alone(door: &mut Door, t: &Ready) {
+    let place = t.point(door.place());
+    if let Ready::Mirror { .. } = t {
+        rules::mirror_door(&mut door.settings);
+    }
+    door.settings.width *= t.stretch(door.direction);
+    door.settings.height *= t.height_factor();
+    if let Ready::Raise { .. } = t {
+        // The door may be in a wall that stays, so its elevation takes all of the change.
+        let z = door.point[2];
+        door.settings.elevation = t.level(z + door.settings.elevation) - z;
+        door.point = [place[0], place[1], z];
+    } else {
+        door.point = [place[0], place[1], t.level(door.point[2])];
+    }
+    door.direction = unit(t.vector(door.direction)).unwrap_or(door.direction);
+}
+
+/// Put a door that was transformed alone into the wall at its new place, at the same height.
+fn snap_again(walls: &BTreeMap<Id, Wall>, door: &mut Door, before: &Door, t: &Ready) {
+    let moved = door.point;
+    // A wall is found from its drawn line, which may not be in the middle of the wall.
+    let host = before.host.as_ref();
+    let on_line = host.and_then(|h| {
+        let wall = walls.get(&h.wall)?;
+        Some(t.point(offset(wall.start, wall.direction(), h.at, 0.0)))
+    });
+    let place = on_line.map_or(moved, |p| [p[0], p[1], moved[2]]);
+    if let (Ready::Rotate { .. }, Some(h)) = (t, host) {
+        let found = hosting::find_wall(walls, place, &door.settings, None, Some(h.wall));
+        if found.is_some_and(|f| f.wall == h.wall) {
+            door.direction = before.direction;
+        }
+    }
+    hosting::place(walls, door, place, None);
+    if door.host.is_none() {
+        door.point = moved;
+    }
+    let change = moved[2] - door.point[2];
+    if change.abs() > 1e-9 {
+        door.settings.elevation += change;
+    }
+}
+/// Copy the objects in `copies` (from the old id to the new id). A copied door is in the
+/// copied wall when its wall is copied too; otherwise it snaps to the wall where it lands.
+pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()> {
+    let new_id = |old: &Id| copies.iter().find(|c| c.0 == *old).map(|c| c.1);
+    let mut added = BTreeSet::new();
+    for (old, new) in copies {
+        if !added.insert(*new) || model.walls.contains_key(new) || model.doors.contains_key(new) {
+            return Err(Error::new("A copy has the id of another object."));
+        }
+        if let Some(mut wall) = model.walls.get(old).cloned() {
+            wall.id = *new;
+            model.walls.insert(*new, wall);
+        } else if let Some(mut door) = model.doors.get(old).cloned() {
+            door.id = *new;
+            if let Some(host) = &mut door.host {
+                host.wall = new_id(&host.wall).unwrap_or(host.wall);
+            }
+            model.doors.insert(*new, door);
+        } else {
+            return Err(Error::new("An object to copy is not in the model."));
+        }
+    }
+    transform(model, &added, by)
+}
+
+/// Move one end of a wall. Its doors keep their distance from the other end.
+pub fn move_end(model: &mut Model, id: Id, end: usize, to: Point) -> Result<()> {
+    check_place(&to)?;
+    let wall = model
+        .walls
+        .get_mut(&id)
+        .ok_or_else(|| Error::new("The wall is not in the model."))?;
+    let before = wall.length();
+    if end == 0 {
+        if distance(to, wall.start) == 0.0 {
+            return Ok(());
+        }
+        wall.start = to;
+        let change = wall.length() - before;
+        for host in model.doors.values_mut().filter_map(|d| d.host.as_mut()) {
+            if host.wall == id {
+                host.at += change;
+            }
+        }
+    } else {
+        wall.end = to;
+    }
+    Ok(())
+}

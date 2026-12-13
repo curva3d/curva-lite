@@ -1,0 +1,120 @@
+//! The requests as C# makes them.
+
+use curvalite::answer;
+use serde_json::{Value, json};
+
+fn ask(request: &Value) -> Value {
+    serde_json::from_str(&answer(request.to_string().as_bytes())).unwrap()
+}
+
+fn ok(request: &Value) -> Value {
+    let a = ask(request);
+    assert!(a.get("error").is_none(), "{a}");
+    a["ok"].clone()
+}
+
+fn open() -> Value {
+    let objects = concat!(env!("CARGO_MANIFEST_DIR"), "/../../opo");
+    ok(&json!({"do": "open", "objects": objects}))
+}
+
+const WALL: &str = "00000000-0000-0000-0000-000000000001";
+const DOOR: &str = "00000000-0000-0000-0000-00000000000b";
+
+fn draw(session: &Value) -> Value {
+    ok(&json!({"do": "apply", "session": session, "edits": [
+        {"do": "add_wall", "id": WALL, "start": [0, 0], "end": [4, 0]},
+        {"do": "add_door", "id": DOOR, "at": [1.5, 0.1, 0], "opens_towards": [1.5, -1],
+         "settings": {"width": 0.9}}
+    ]}))
+}
+
+#[test]
+fn a_wall_and_a_door_are_drawn_saved_and_read_back() {
+    let s = open();
+    let c = draw(&s);
+    assert_eq!(c["walls"][0]["solid"]["kind"], "difference");
+    assert_eq!(c["walls"][0]["material"], "concrete_block");
+    assert_eq!(c["doors"][0]["in_wall"], true);
+    assert_eq!(c["doors"][0]["record"]["settings"]["opens_to"], "right");
+    let saved = ok(&json!({"do": "save", "session": s}));
+    let other = open();
+    let mut load = saved.clone();
+    load["do"] = json!("load");
+    load["session"] = other.clone();
+    let loaded = ok(&load);
+    assert_eq!(loaded["walls"][0]["solid"], c["walls"][0]["solid"]);
+    assert_eq!(ok(&json!({"do": "save", "session": other})), saved);
+}
+
+#[test]
+fn each_edit_is_read() {
+    let s = open();
+    draw(&s);
+    let n = "00000000-0000-0000-0000-0000000000";
+    for edit in [
+        json!({"do": "change_walls", "ids": [WALL], "settings": {"height": null, "name": "A"}}),
+        json!({"do": "change_doors", "ids": [DOOR], "settings": {"aperture": 25}}),
+        json!({"do": "move_wall_end", "id": WALL, "end": "end", "to": [5, 1]}),
+        json!({"do": "stretch_wall", "id": WALL, "end": "start", "to": [-1, 0]}),
+        json!({"do": "move_wall_top", "id": WALL, "z": 3}),
+        json!({"do": "move_wall_bottom", "id": WALL, "z": 1}),
+        json!({"do": "open_door", "id": DOOR, "towards": [0, 5]}),
+        json!({"do": "move_door", "id": DOOR, "to": [9, 9, 0]}),
+        json!({"do": "turn_door", "id": DOOR, "towards": [9, 10]}),
+        json!({"do": "transform", "ids": [WALL], "by": {"kind": "move", "by": [1, 0, 0]}}),
+        json!({"do": "transform", "ids": [WALL], "by": {"kind": "rotate", "centre": [0, 0], "angle": 30}}),
+        json!({"do": "transform", "ids": [WALL], "by": {"kind": "mirror", "point": [0, 0], "direction": [1, 0]}}),
+        json!({"do": "transform", "ids": [WALL],
+            "by": {"kind": "scale", "centre": [0, 0, 0], "direction": [0, 0, 1], "factor": 1.1}}),
+        json!({"do": "copy", "ids": [[WALL, format!("{n}02")]], "by": {"kind": "move", "by": [0, 9, 0]}}),
+        json!({"do": "delete", "ids": [DOOR]}),
+        json!({"do": "restore", "removed": [WALL]}),
+    ] {
+        ok(&json!({"do": "preview", "session": s, "edits": [edit]}));
+        ok(&json!({"do": "apply", "session": s, "edits": [edit]}));
+    }
+}
+
+#[test]
+fn the_other_requests_answer() {
+    let s = open();
+    draw(&s);
+    let found = ok(&json!({"do": "find_wall", "session": s, "point": [2, 0.2, 0]}));
+    assert_eq!(found["wall"], WALL);
+    let none = ok(&json!({"do": "find_wall", "session": s, "point": [2, 5, 0]}));
+    assert!(none.is_null());
+    let m = ok(&json!({"do": "materials", "session": s}));
+    assert!(
+        m.as_array()
+            .unwrap()
+            .iter()
+            .any(|m| m["key"] == "concrete_block")
+    );
+    let shapes = ok(&json!({"do": "shapes", "session": s, "ids": [DOOR]}));
+    assert_eq!(shapes["doors"].as_array().unwrap().len(), 1);
+    ok(&json!({"do": "close", "session": s}));
+    let gone = ask(&json!({"do": "save", "session": s}));
+    assert_eq!(gone["error"], "This document is not open in Curva Lite.");
+}
+
+#[test]
+fn mistakes_are_explained() {
+    let missing = ask(&json!({"do": "open", "objects": "no such folder"}));
+    assert!(
+        missing["error"]
+            .as_str()
+            .unwrap()
+            .contains("Install Curva Lite again")
+    );
+    let s = open();
+    let far = ask(&json!({"do": "apply", "session": s, "edits": [
+        {"do": "add_wall", "id": WALL, "start": [0, 0], "end": [1e300, 0]}
+    ]}));
+    assert!(
+        far["error"]
+            .as_str()
+            .unwrap()
+            .contains("too far from the origin")
+    );
+}

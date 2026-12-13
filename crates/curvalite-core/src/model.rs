@@ -1,0 +1,431 @@
+//! What is saved for each wall and door, with the starting values of every setting.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+use crate::plan::{Point, distance, flat, unit};
+use crate::styles::{DOOR_STYLE, WALL_STYLE, WallStyle, wall_style};
+use crate::{Error, Result};
+
+/// An object's id. It never changes, and Rhino uses the same kind (a GUID).
+pub type Id = uuid::Uuid;
+
+/// The version of the saved data. Raise it when a saved field changes meaning.
+pub const VERSION: u32 = 1;
+
+/// The shortest wall that can be drawn.
+pub const SHORTEST_WALL: f64 = 0.01;
+
+/// The furthest a point may be from the origin: beyond this, points are no longer exact enough.
+const FURTHEST: f64 = 1e7;
+
+/// Which side of the wall lies on the drawn line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Alignment {
+    /// The line runs along the wall's left face.
+    Left,
+    /// The line runs through the middle.
+    #[default]
+    Centre,
+    /// The line runs along the wall's right face.
+    Right,
+}
+
+/// A side of a line, looking along its direction.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Side {
+    /// The left.
+    #[default]
+    Left,
+    /// The right.
+    Right,
+}
+
+/// An end of a line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum End {
+    /// Where it starts.
+    #[default]
+    Start,
+    /// Where it ends.
+    End,
+}
+
+/// Where a door sits in the thickness of its wall.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Depth {
+    /// Against the exterior face.
+    Exterior,
+    /// In the middle.
+    #[default]
+    Centre,
+    /// Against the interior face.
+    Interior,
+}
+
+/// Which part of a door's width is at its insertion point. Left is towards the wall's start.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Horizontal {
+    /// Its left edge.
+    Left,
+    /// Its middle.
+    #[default]
+    Centre,
+    /// Its right edge.
+    Right,
+}
+
+/// Which part of a door's height is at its elevation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Vertical {
+    /// Its bottom.
+    #[default]
+    Bottom,
+    /// Its top.
+    Top,
+}
+
+/// The settings of a wall.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WallSettings {
+    /// Name.
+    pub name: String,
+    /// Description.
+    pub description: String,
+    /// Tag.
+    pub tag: String,
+    /// Style name.
+    pub style: String,
+    /// Whether it carries load.
+    pub load_bearing: bool,
+    /// Height, or `None` for the style's height.
+    pub height: Option<f64>,
+    /// Height of the wall's line and bottom.
+    pub elevation: f64,
+    /// Which side of the wall lies on the line.
+    pub alignment: Alignment,
+    /// Distance from the line to the aligned part, positive to the left.
+    pub alignment_offset: f64,
+    /// Cleanup radius, or `None` for half the thickness. An end joins another wall when it is
+    /// no further from its line than both walls' radii together.
+    pub cleanup_radius: Option<f64>,
+    /// The most a join may lengthen or shorten the wall at one end.
+    pub maximum_extension: f64,
+}
+
+impl Default for WallSettings {
+    fn default() -> Self {
+        WallSettings {
+            name: String::new(),
+            description: String::new(),
+            tag: String::new(),
+            style: WALL_STYLE.into(),
+            load_bearing: true,
+            height: None,
+            elevation: 0.0,
+            alignment: Alignment::Centre,
+            alignment_offset: 0.0,
+            cleanup_radius: None,
+            maximum_extension: 1.0,
+        }
+    }
+}
+
+/// The settings of a door.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DoorSettings {
+    /// Name.
+    pub name: String,
+    /// Description.
+    pub description: String,
+    /// Tag.
+    pub tag: String,
+    /// Style name.
+    pub style: String,
+    /// Width of the opening in the wall.
+    pub width: f64,
+    /// Height of the opening in the wall.
+    pub height: f64,
+    /// Depth of the opening, or `None` for right through the wall.
+    pub cut_depth: Option<f64>,
+    /// Where it sits in the wall's thickness.
+    pub alignment: Depth,
+    /// Distance from that place, positive to the left of the wall's direction.
+    pub alignment_offset: f64,
+    /// Which part of its width is at the insertion point.
+    pub horizontal_alignment: Horizontal,
+    /// Which part of its height is at its elevation.
+    pub vertical_alignment: Vertical,
+    /// Height above the bottom of the wall.
+    pub elevation: f64,
+    /// The side it opens to, looking along the wall.
+    pub opens_to: Side,
+    /// The end of the wall its hinges are nearest to.
+    pub hinge: End,
+    /// How far it can open, in percent of a half turn.
+    pub maximum_aperture: f64,
+    /// How far it is open, in percent of its maximum: 0 is closed.
+    pub aperture: f64,
+}
+
+impl Default for DoorSettings {
+    fn default() -> Self {
+        DoorSettings {
+            name: String::new(),
+            description: String::new(),
+            tag: String::new(),
+            style: DOOR_STYLE.into(),
+            width: 0.7,
+            height: 2.0,
+            cut_depth: None,
+            alignment: Depth::Centre,
+            alignment_offset: 0.0,
+            horizontal_alignment: Horizontal::Centre,
+            vertical_alignment: Vertical::Bottom,
+            elevation: 0.0,
+            opens_to: Side::Left,
+            hinge: End::Start,
+            maximum_aperture: 50.0,
+            aperture: 50.0,
+        }
+    }
+}
+
+fn version() -> u32 {
+    VERSION
+}
+
+/// A straight wall as it is saved.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Wall {
+    /// Version of the saved data.
+    #[serde(default = "version")]
+    pub version: u32,
+    /// Id.
+    pub id: Id,
+    /// Start of the line as drawn.
+    pub start: Point,
+    /// End of the line as drawn.
+    pub end: Point,
+    /// Settings.
+    #[serde(default)]
+    pub settings: WallSettings,
+}
+
+/// The wall a door is in.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Host {
+    /// The wall.
+    pub wall: Id,
+    /// Distance of the insertion point from the start of the wall's line.
+    pub at: f64,
+}
+
+/// A door as it is saved.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Door {
+    /// Version of the saved data.
+    #[serde(default = "version")]
+    pub version: u32,
+    /// Id.
+    pub id: Id,
+    /// The insertion point, in the middle of the door's depth. For a door in a wall it follows
+    /// the wall, so the door still has a place when the wall is missing from the file.
+    pub point: [f64; 3],
+    /// The direction the door runs in. For a door in a wall it follows the wall.
+    pub direction: Point,
+    /// The wall it is in, or `None` when it stands free.
+    #[serde(default)]
+    pub host: Option<Host>,
+    /// Settings.
+    #[serde(default)]
+    pub settings: DoorSettings,
+}
+
+/// Every wall and door, by id.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Model {
+    /// The walls.
+    pub walls: BTreeMap<Id, Wall>,
+    /// The doors.
+    pub doors: BTreeMap<Id, Door>,
+}
+
+impl Wall {
+    /// A wall with the starting settings.
+    pub fn new(id: Id, start: Point, end: Point) -> Wall {
+        Wall {
+            version: VERSION,
+            id,
+            start,
+            end,
+            settings: WallSettings::default(),
+        }
+    }
+
+    /// Its style.
+    pub fn style(&self) -> Result<&'static WallStyle> {
+        wall_style(&self.settings.style)
+    }
+
+    /// Its height: its own, or that of its style.
+    pub fn height(&self) -> Result<f64> {
+        Ok(self.settings.height.unwrap_or(self.style()?.height))
+    }
+
+    /// The length of its line.
+    pub fn length(&self) -> f64 {
+        distance(self.start, self.end)
+    }
+
+    /// The direction of its line.
+    pub fn direction(&self) -> Point {
+        unit([self.end[0] - self.start[0], self.end[1] - self.start[1]]).unwrap_or([1.0, 0.0])
+    }
+
+    /// Whether its saved values can be used.
+    pub fn check(&self) -> Result<()> {
+        check_version(self.version)?;
+        self.style()?;
+        let s = &self.settings;
+        check_place(&self.start)?;
+        check_place(&self.end)?;
+        check_place(&[s.elevation, s.alignment_offset])?;
+        if self.length() < SHORTEST_WALL {
+            return Err(Error::new(
+                "The wall is too short. It needs to be at least 10 mm long.",
+            ));
+        }
+        check_size("The wall's height", s.height)?;
+        check_not_negative("The cleanup radius", s.cleanup_radius)?;
+        check_not_negative("The maximum extension", Some(s.maximum_extension))
+    }
+}
+
+impl Door {
+    /// Whether its saved values can be used.
+    pub fn check(&self) -> Result<()> {
+        check_version(self.version)?;
+        let s = &self.settings;
+        if s.style != DOOR_STYLE {
+            return Err(Error(format!(
+                "There is no door style named “{}”.",
+                s.style
+            )));
+        }
+        check_place(&self.point)?;
+        check_place(&[s.elevation, s.alignment_offset])?;
+        if let Some(h) = &self.host {
+            check_place(&[h.at])?;
+        }
+        if unit(self.direction).is_none() {
+            return Err(Error::new("The door has no direction."));
+        }
+        check_size("The door's width", Some(s.width))?;
+        check_size("The door's height", Some(s.height))?;
+        check_size("The cut depth", s.cut_depth)?;
+        check_percent("The aperture", s.aperture)?;
+        check_percent("The maximum aperture", s.maximum_aperture)
+    }
+
+    /// Its insertion point in plan.
+    pub fn place(&self) -> Point {
+        flat(self.point)
+    }
+}
+
+fn check_version(v: u32) -> Result<()> {
+    if v > VERSION {
+        return Err(Error::new(
+            "This object was made by a newer version of Curva Lite. Update Curva Lite to edit it.",
+        ));
+    }
+    Ok(())
+}
+
+/// Every value is a usable distance from the origin.
+pub(crate) fn check_place(values: &[f64]) -> Result<()> {
+    if values.iter().all(|v| v.is_finite() && v.abs() <= FURTHEST) {
+        Ok(())
+    } else {
+        Err(Error::new(
+            "A point or distance is too far from the origin of the file.",
+        ))
+    }
+}
+
+fn check_size(what: &str, v: Option<f64>) -> Result<()> {
+    match v {
+        Some(v) if !(v.is_finite() && v > 0.0) => {
+            Err(Error(format!("{what} must be more than zero.")))
+        }
+        _ => Ok(()),
+    }
+}
+
+fn check_not_negative(what: &str, v: Option<f64>) -> Result<()> {
+    match v {
+        Some(v) if !(v.is_finite() && v >= 0.0) => {
+            Err(Error(format!("{what} cannot be less than zero.")))
+        }
+        _ => Ok(()),
+    }
+}
+
+fn check_percent(what: &str, v: f64) -> Result<()> {
+    if (0.0..=100.0).contains(&v) {
+        Ok(())
+    } else {
+        Err(Error(format!("{what} must be between 0% and 100%.")))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn starting_values_match_the_description() {
+        let w = Wall::new(Id::nil(), [0.0, 0.0], [1.0, 0.0]);
+        assert_eq!(w.settings.style, "Generic 300 mm");
+        assert_eq!(w.style().unwrap().thickness(), 0.3);
+        assert_eq!(w.style().unwrap().height, 2.7);
+        assert!(w.settings.load_bearing);
+        assert_eq!(w.settings.maximum_extension, 1.0);
+        let d = DoorSettings::default();
+        assert_eq!((d.width, d.height), (0.7, 2.0));
+        assert_eq!((d.maximum_aperture, d.aperture), (50.0, 50.0));
+    }
+
+    #[test]
+    fn a_saved_wall_needs_only_its_line() {
+        let json = r#"{"id":"00000000-0000-0000-0000-000000000001","start":[0,0],"end":[4,0]}"#;
+        let w: Wall = serde_json::from_str(json).unwrap();
+        assert_eq!(w.version, VERSION);
+        assert_eq!(w.settings, WallSettings::default());
+    }
+
+    #[test]
+    fn data_from_a_newer_version_is_refused() {
+        let mut w = Wall::new(Id::nil(), [0.0, 0.0], [1.0, 0.0]);
+        w.version = VERSION + 1;
+        assert!(w.check().unwrap_err().0.contains("newer version"));
+    }
+
+    #[test]
+    fn unusable_values_are_refused() {
+        let mut w = Wall::new(Id::nil(), [0.0, 0.0], [f64::NAN, 0.0]);
+        assert!(w.check().is_err());
+        w.end = [0.0, 0.0];
+        assert!(w.check().unwrap_err().0.contains("too short"));
+    }
+}

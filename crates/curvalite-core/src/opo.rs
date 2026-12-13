@@ -1,0 +1,250 @@
+//! The OPO objects behind walls and doors: loading them, giving them their values, and getting
+//! back solids. All building shapes come from here.
+
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+use opo_engine::{Body, Evaluated, Library, NurbsCurve, Object, Part, build_scene};
+use opo_model::{Limits, Lod, Severity};
+use serde::Serialize;
+use serde_json::{Map, Value as Json, json};
+
+use crate::plan::Point;
+use crate::styles::WallStyle;
+use crate::{Error, Result};
+
+/// The OPO objects, below the folder that ships with the plug-in.
+const WALL: &str = "library/templates/IfcWall";
+const DOOR: &str = "examples/door/single-swing-door";
+
+/// Door parts that are not drawn yet: handles come in a later step.
+const HIDDEN_PART: &str = "Hardware";
+
+/// Door shapes kept for reuse. Dragging a size makes many that are never used again.
+const KEPT_SHAPES: usize = 256;
+
+/// The OPO engine with the objects Curva Lite uses.
+pub struct Engine {
+    library: Library,
+    wall: Object,
+    door: Object,
+    doors: Mutex<HashMap<DoorKey, Arc<DoorShape>>>,
+}
+
+/// A wall to join with others: the middle line after cleanup.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WallPlan {
+    /// The middle line.
+    pub line: [Point; 2],
+    /// The style.
+    pub style: &'static WallStyle,
+    /// The height.
+    pub height: f64,
+}
+
+/// What decides a door's shape.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DoorValues {
+    /// Width of the opening.
+    pub width: f64,
+    /// Height of the opening.
+    pub height: f64,
+    /// Thickness of its wall, or `None` when it stands free.
+    pub wall: Option<f64>,
+    /// How far the leaf is open in plan, in degrees.
+    pub angle: f64,
+}
+
+type DoorKey = [u64; 4];
+
+/// The shape of a door: x along the wall, y to its left, z up, with the middle of the opening
+/// at the bottom as origin.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DoorShape {
+    /// The solids.
+    pub parts: Vec<Part>,
+    /// What it cuts from its wall.
+    pub opening: Option<Body>,
+    /// Depth of the frame.
+    pub depth: f64,
+    /// The open leaf and its swing, in plan.
+    pub swing: Vec<NurbsCurve>,
+}
+
+/// A material named by the solids.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Material {
+    /// The key solids use.
+    pub key: String,
+    /// The name to show.
+    pub label: String,
+    /// The colour, `#rrggbb`.
+    pub colour: Option<String>,
+}
+
+impl Engine {
+    /// Load the objects from the folder that ships with the plug-in.
+    pub fn open(folder: &Path) -> Result<Engine> {
+        let library = Library::new(folder);
+        let load = |name: &str| {
+            library.load(&folder.join(name)).map_err(|e| {
+                Error(format!(
+                    "Curva Lite's object files could not be read. Install Curva Lite again. ({e})"
+                ))
+            })
+        };
+        let (wall, door) = (load(WALL)?, load(DOOR)?);
+        Ok(Engine {
+            library,
+            wall,
+            door,
+            doors: Mutex::new(HashMap::new()),
+        })
+    }
+
+    /// The solid of one of these walls after joining them all. Its bottom is at height 0.
+    pub fn wall_solid(&self, walls: &[WallPlan], which: usize) -> Result<Body> {
+        let evaluated = walls
+            .iter()
+            .map(|w| self.evaluate_wall(w))
+            .collect::<Result<Vec<_>>>()?;
+        if let Some(w) = evaluated.get(which) {
+            check(&self.wall, w)?;
+        }
+        let scene = build_scene(&evaluated.iter().collect::<Vec<_>>(), &[], Lod::High)?;
+        scene
+            .walls
+            .into_iter()
+            .nth(which)
+            .map(|w| w.body)
+            .ok_or_else(|| Error::new("The wall is not among the walls to join."))
+    }
+
+    fn evaluate_wall(&self, wall: &WallPlan) -> Result<Evaluated<'_>> {
+        let layer = |l: &crate::styles::Layer| {
+            json!({
+                "material": l.material,
+                "thickness": l.thickness,
+                "function": "structure",
+                "core": true
+            })
+        };
+        let layers: Vec<Json> = wall.style.layers.iter().map(layer).collect();
+        let values = map([
+            ("layers", Json::Array(layers)),
+            ("location_line", json!("wall_centre")),
+            ("top_mode", json!("unconnected")),
+            ("unconnected_height", json!(wall.height)),
+        ]);
+        check_limits(&self.wall, &values)?;
+        let line = map([("path", json!(wall.line))]);
+        Ok(self.wall.evaluate(&self.library, &values, &line, None)?)
+    }
+
+    /// The shape of a door.
+    pub fn door_shape(&self, door: DoorValues) -> Result<Arc<DoorShape>> {
+        let key = [
+            door.width.to_bits(),
+            door.height.to_bits(),
+            door.wall.unwrap_or(-1.0).to_bits(),
+            door.angle.to_bits(),
+        ];
+        if let Some(shape) = self.kept_doors().get(&key) {
+            return Ok(shape.clone());
+        }
+        let shape = Arc::new(self.make_door(door)?);
+        let mut kept = self.kept_doors();
+        if kept.len() >= KEPT_SHAPES {
+            kept.clear();
+        }
+        kept.insert(key, shape.clone());
+        Ok(shape)
+    }
+
+    fn kept_doors(&self) -> MutexGuard<'_, HashMap<DoorKey, Arc<DoorShape>>> {
+        self.doors.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn make_door(&self, door: DoorValues) -> Result<DoorShape> {
+        let mut values = map([
+            ("nominal_reference", json!("opening")),
+            ("nominal_width", json!(door.width)),
+            ("nominal_height", json!(door.height)),
+        ]);
+        check_limits(&self.door, &values)?;
+        // OPO declares 30 to 180 degrees for this angle, so it is added after the limits are
+        // checked: a door may be nearly closed.
+        values.insert("opening_angle".into(), json!(door.angle));
+        let host = door.wall.map(|t| map([("thickness", json!(t))]));
+        let made = self
+            .door
+            .evaluate(&self.library, &values, &Map::new(), host.as_ref())?;
+        check(&self.door, &made)?;
+        let mut parts = made.model(Lod::High)?;
+        parts.retain(|p| p.part.as_deref() != Some(HIDDEN_PART));
+        let swing = made.plan_symbols(Lod::Low)?;
+        Ok(DoorShape {
+            parts,
+            opening: made.void()?,
+            depth: made.value("lining_depth")?.as_f64().unwrap_or(0.0),
+            swing: swing.into_iter().flat_map(|s| s.curves).collect(),
+        })
+    }
+
+    /// The materials that solids can name.
+    pub fn materials(&self) -> Vec<Material> {
+        let mut all: Vec<Material> = Vec::new();
+        for object in [&self.wall, &self.door] {
+            for (key, m) in object.definition().materials.iter().flatten() {
+                if all.iter().all(|x| x.key != *key) {
+                    all.push(Material {
+                        key: key.clone(),
+                        label: m.label.clone(),
+                        colour: m.colour.clone(),
+                    });
+                }
+            }
+        }
+        all
+    }
+}
+
+fn map<const N: usize>(entries: [(&str, Json); N]) -> Map<String, Json> {
+    entries
+        .into_iter()
+        .map(|(k, v)| (k.to_owned(), v))
+        .collect()
+}
+
+/// Refuse a value outside the limits its object declares.
+fn check_limits(object: &Object, values: &Map<String, Json>) -> Result<()> {
+    for p in &object.definition().parameters {
+        let (Some(Limits { min, max, .. }), Some(v)) =
+            (&p.limits, values.get(&p.name).and_then(Json::as_f64))
+        else {
+            continue;
+        };
+        if min.is_some_and(|m| v < m - 1e-9) || max.is_some_and(|m| v > m + 1e-9) {
+            let mm = |m: &Option<f64>| m.map_or("any size".into(), |m| format!("{} mm", m * 1e3));
+            return Err(Error(format!(
+                "{} must be between {} and {}.",
+                p.label,
+                mm(min),
+                mm(max)
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// Refuse an object whose own checks fail.
+fn check(object: &Object, made: &Evaluated<'_>) -> Result<()> {
+    let rules = object.definition().rules.iter();
+    for c in rules.flat_map(|r| r.checks.iter().flatten()) {
+        if c.severity == Severity::Error && made.value(&c.expr)? != Json::Bool(true) {
+            return Err(Error(c.message.clone()));
+        }
+    }
+    Ok(())
+}

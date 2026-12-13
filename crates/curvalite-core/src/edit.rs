@@ -1,0 +1,335 @@
+//! The changes a user can make. Each edit changes the saved objects only; the shapes are
+//! rebuilt afterwards.
+
+use std::collections::BTreeSet;
+
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value as Json};
+
+use crate::model::{Door, DoorSettings, End, Id, Model, Wall, WallSettings, check_place};
+use crate::plan::{Point, add, dot, scale, sub, unit};
+use crate::{Error, Result, Transform, hosting, transform};
+
+/// One change to the model.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "do", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Edit {
+    /// Put back saved objects and take others away, exactly as given: undo, redo, paste.
+    Restore {
+        /// Walls to add or replace.
+        #[serde(default)]
+        walls: Vec<Wall>,
+        /// Doors to add or replace.
+        #[serde(default)]
+        doors: Vec<Door>,
+        /// Objects to take away.
+        #[serde(default)]
+        removed: Vec<Id>,
+    },
+    /// Draw a wall.
+    AddWall {
+        /// Id of the new wall.
+        id: Id,
+        /// Start of its line.
+        start: Point,
+        /// End of its line.
+        end: Point,
+        /// Settings.
+        #[serde(default)]
+        settings: WallSettings,
+    },
+    /// Place a door: in the wall near the point, or standing free.
+    AddDoor {
+        /// Id of the new door.
+        id: Id,
+        /// The point.
+        at: [f64; 3],
+        /// The direction of a door that stands free.
+        #[serde(default)]
+        direction: Option<Point>,
+        /// A point on the side it opens to.
+        #[serde(default)]
+        opens_towards: Option<Point>,
+        /// How near a wall's line the point must be, or nothing for automatic.
+        #[serde(default)]
+        snap: Option<f64>,
+        /// Settings.
+        #[serde(default)]
+        settings: DoorSettings,
+    },
+    /// Change some settings of walls; the settings that are not named stay.
+    ChangeWalls {
+        /// The walls.
+        ids: Vec<Id>,
+        /// The settings to change.
+        settings: Map<String, Json>,
+    },
+    /// Change some settings of doors; the settings that are not named stay.
+    ChangeDoors {
+        /// The doors.
+        ids: Vec<Id>,
+        /// The settings to change.
+        settings: Map<String, Json>,
+    },
+    /// Drag a wall's end point: the wall stretches or turns.
+    MoveWallEnd {
+        /// The wall.
+        id: Id,
+        /// Which end.
+        end: End,
+        /// Where to.
+        to: Point,
+    },
+    /// Drag a wall's side arrow: the wall gets longer or shorter without turning.
+    StretchWall {
+        /// The wall.
+        id: Id,
+        /// Which end.
+        end: End,
+        /// The cursor point.
+        to: Point,
+    },
+    /// Drag a wall's top arrow: the height changes.
+    MoveWallTop {
+        /// The wall.
+        id: Id,
+        /// The height of the cursor.
+        z: f64,
+    },
+    /// Drag a wall's bottom arrow: the whole wall moves up or down.
+    MoveWallBottom {
+        /// The wall.
+        id: Id,
+        /// The height of the cursor.
+        z: f64,
+    },
+    /// Drag a door: it slides along its wall, goes to another wall, or comes loose.
+    MoveDoor {
+        /// The door.
+        id: Id,
+        /// The cursor point.
+        to: [f64; 3],
+        /// How near a wall's line the point must be, or nothing for automatic.
+        #[serde(default)]
+        snap: Option<f64>,
+    },
+    /// Turn a door that stands free towards a point.
+    TurnDoor {
+        /// The door.
+        id: Id,
+        /// The point.
+        towards: Point,
+    },
+    /// Make a door open to the side of a point.
+    OpenDoor {
+        /// The door.
+        id: Id,
+        /// The point.
+        towards: Point,
+    },
+    /// Move, rotate, mirror or scale objects.
+    Transform {
+        /// The objects.
+        ids: Vec<Id>,
+        /// How.
+        by: Transform,
+    },
+    /// Copy objects and transform the copies.
+    Copy {
+        /// Pairs of the id of an object and the id of its copy.
+        ids: Vec<(Id, Id)>,
+        /// How.
+        by: Transform,
+    },
+    /// Delete objects. The doors of a deleted wall go with it.
+    Delete {
+        /// The objects.
+        ids: Vec<Id>,
+    },
+}
+
+const NO_WALL: &str = "The wall is not in the model.";
+const NO_DOOR: &str = "The door is not in the model.";
+
+fn wall_mut(model: &mut Model, id: Id) -> Result<&mut Wall> {
+    model.walls.get_mut(&id).ok_or_else(|| Error::new(NO_WALL))
+}
+
+fn door_mut(model: &mut Model, id: Id) -> Result<&mut Door> {
+    model.doors.get_mut(&id).ok_or_else(|| Error::new(NO_DOOR))
+}
+
+/// Settings with some values replaced.
+fn changed<T: Serialize + DeserializeOwned>(old: &T, new: &Map<String, Json>) -> Result<T> {
+    let unusable = |e: serde_json::Error| Error(format!("A setting has an unusable value: {e}."));
+    let mut all = serde_json::to_value(old).map_err(unusable)?;
+    for (name, value) in new {
+        match all.get_mut(name) {
+            Some(slot) => *slot = value.clone(),
+            None => return Err(Error(format!("There is no setting named “{name}”."))),
+        }
+    }
+    serde_json::from_value(all).map_err(unusable)
+}
+
+/// Apply one edit to the saved objects.
+pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
+    match edit {
+        Edit::Restore {
+            walls,
+            doors,
+            removed,
+        } => restore(model, walls, doors, removed),
+        Edit::AddWall {
+            id,
+            start,
+            end,
+            settings,
+        } => {
+            check_new(model, *id)?;
+            let mut wall = Wall::new(*id, *start, *end);
+            wall.settings = settings.clone();
+            model.walls.insert(*id, wall);
+        }
+        Edit::AddDoor { .. } => add_door(model, edit)?,
+        Edit::ChangeWalls { ids, settings } => {
+            for id in ids {
+                let wall = wall_mut(model, *id)?;
+                wall.settings = changed(&wall.settings, settings)?;
+            }
+        }
+        Edit::ChangeDoors { ids, settings } => {
+            for id in ids {
+                let door = door_mut(model, *id)?;
+                door.settings = changed(&door.settings, settings)?;
+            }
+        }
+        Edit::MoveWallEnd { id, end, to } => transform::move_end(model, *id, index(*end), *to)?,
+        Edit::StretchWall { id, end, to } => stretch(model, *id, *end, *to)?,
+        Edit::MoveWallTop { id, z } => {
+            let wall = wall_mut(model, *id)?;
+            wall.settings.height = Some(z - wall.settings.elevation);
+        }
+        Edit::MoveWallBottom { id, z } => wall_mut(model, *id)?.settings.elevation = *z,
+        Edit::MoveDoor { id, to, snap } => {
+            check_place(to)?;
+            let Model { walls, doors } = model;
+            let door = doors.get_mut(id).ok_or_else(|| Error::new(NO_DOOR))?;
+            hosting::place(walls, door, *to, *snap);
+        }
+        Edit::TurnDoor { id, towards } => {
+            hosting::turn_towards(door_mut(model, *id)?, *towards)?;
+        }
+        Edit::OpenDoor { id, towards } => hosting::open_towards(door_mut(model, *id)?, *towards),
+        Edit::Transform { ids, by } => {
+            check_known(model, ids)?;
+            transform::transform(model, &ids.iter().copied().collect(), by)?;
+        }
+        Edit::Copy { ids, by } => transform::copy(model, ids, by)?,
+        Edit::Delete { ids } => delete(model, ids),
+    }
+    hosting::follow_walls(model);
+    Ok(())
+}
+
+fn index(end: End) -> usize {
+    match end {
+        End::Start => 0,
+        End::End => 1,
+    }
+}
+
+fn check_new(model: &Model, id: Id) -> Result<()> {
+    if model.walls.contains_key(&id) || model.doors.contains_key(&id) {
+        return Err(Error::new("The new object has the id of another object."));
+    }
+    Ok(())
+}
+
+fn check_known(model: &Model, ids: &[Id]) -> Result<()> {
+    let known = |id| model.walls.contains_key(id) || model.doors.contains_key(id);
+    if ids.iter().all(known) {
+        Ok(())
+    } else {
+        Err(Error::new("An object is not in the model."))
+    }
+}
+
+fn restore(model: &mut Model, walls: &[Wall], doors: &[Door], removed: &[Id]) {
+    for id in removed {
+        model.walls.remove(id);
+        model.doors.remove(id);
+    }
+    model.walls.extend(walls.iter().map(|w| (w.id, w.clone())));
+    model.doors.extend(doors.iter().map(|d| {
+        let mut door = d.clone();
+        door.direction = unit(door.direction).unwrap_or(door.direction);
+        (door.id, door)
+    }));
+}
+
+fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
+    let Edit::AddDoor {
+        id,
+        at,
+        direction,
+        opens_towards,
+        snap,
+        settings,
+    } = edit
+    else {
+        return Ok(());
+    };
+    check_new(model, *id)?;
+    check_place(at)?;
+    // The settings are about the door as it will stand, so a wall must not turn them round:
+    // until the door has a wall or a direction it points the way of the wall it lands in.
+    let found = hosting::find_wall(&model.walls, *at, settings, *snap, None);
+    let along = match found.and_then(|f| model.walls.get(&f.wall)) {
+        Some(wall) => Some(wall.direction()),
+        None => direction.and_then(unit),
+    };
+    let mut door = Door {
+        version: crate::model::VERSION,
+        id: *id,
+        point: *at,
+        direction: along.unwrap_or([1.0, 0.0]),
+        host: None,
+        settings: settings.clone(),
+    };
+    hosting::place(&model.walls, &mut door, *at, *snap);
+    if let Some(p) = opens_towards {
+        hosting::open_towards(&mut door, *p);
+    }
+    model.doors.insert(*id, door);
+    Ok(())
+}
+
+fn stretch(model: &mut Model, id: Id, end: End, to: Point) -> Result<()> {
+    let wall = wall_mut(model, id)?;
+    let out = wall.direction();
+    let along = dot(sub(to, wall.start), out);
+    let shortest = crate::model::SHORTEST_WALL;
+    let keeps = match end {
+        End::Start => along <= wall.length() - shortest,
+        End::End => along >= shortest,
+    };
+    if !keeps {
+        return Err(Error::new(
+            "The wall cannot be shortened past its other end.",
+        ));
+    }
+    let point = add(wall.start, scale(out, along));
+    transform::move_end(model, id, index(end), point)
+}
+
+/// Deleting a wall deletes its doors too.
+fn delete(model: &mut Model, ids: &[Id]) {
+    let ids: BTreeSet<Id> = ids.iter().copied().collect();
+    let in_deleted = |d: &Door| d.host.as_ref().is_some_and(|h| ids.contains(&h.wall));
+    model.walls.retain(|id, _| !ids.contains(id));
+    model
+        .doors
+        .retain(|id, d| !ids.contains(id) && !in_deleted(d));
+}

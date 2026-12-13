@@ -1,0 +1,23 @@
+[package]
+name = "curvalite-core"
+description = "Walls and doors for Curva Lite: every building rule and calculation, with no knowledge of Rhino"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+opo-engine.workspace = true
+opo-model.workspace = true
+rayon.workspace = true
+rstar.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+geo = "0.33"
+proptest = "1"
+
+[lints]
+workspace = true

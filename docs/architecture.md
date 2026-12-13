@@ -1,0 +1,200 @@
+# How Curva Lite is built
+
+```
+Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object files
+            commands        rules and shapes          wall corners, door shapes
+            dragging
+            drawing, saving
+```
+
+| Part | Where | Job |
+|---|---|---|
+| Core | `crates/curvalite-core` | Every building rule and calculation. Knows nothing about Rhino. |
+| C interface | `crates/curvalite-ffi` | Builds `curvalite.dll`. Two functions, JSON in and JSON out. |
+| OPO objects | `opo/` | The wall and door definitions, with their licences. Ships next to the DLL as a folder. |
+
+## Inside the core
+
+| File | Job |
+|---|---|
+| `model.rs` | What is saved for a wall and a door, and the starting values |
+| `styles.rs` | The one wall style and one door style |
+| `rules.rs` | Choices that may change: joining distance, snapping, alignment, aperture |
+| `cleanup.rs` | Which wall ends meet, and where |
+| `hosting.rs` | Which wall a door is in, and where |
+| `edit.rs`, `transform.rs` | Every change a user can make |
+| `opo.rs` | The only file that talks to OPO |
+| `rebuild.rs` | Makes new shapes for what changed and keeps the rest |
+| `preview.rs` | Turns solids into lines |
+| `session.rs` | One open model: apply, preview, report |
+
+An edit runs in this order: change the saved objects, find the corners of all walls, compare what each
+shape depends on with last time, and rebuild only the ones that differ. If any step fails, nothing
+changes.
+
+## Units and frames
+
+- **Everything is in metres and degrees.** The C# layer multiplies by the document's scale. Percentages
+  are 0 to 100.
+- **A shape is in its object's own frame**, so it can go straight into a Rhino block definition. `frame`
+  gives the block's place: `origin` and `x_axis` (in plan). The z axis is up, and the y axis is to the
+  left of x. Block transform = plane at the world origin to this plane, then the unit scale.
+- A wall's frame is at the start of its line. A door's is at the middle of its opening, at the bottom.
+- When `shape_changed` is false, only the place or the settings changed. Keep the block's geometry.
+
+## The C interface
+
+```c
+typedef struct { uint8_t* data; size_t length; } CurvaliteText;
+
+CurvaliteText curvalite_call(const uint8_t* request, size_t length);
+void          curvalite_free(CurvaliteText text);
+```
+
+- Requests and answers are UTF-8 JSON, with no zero at the end. Free every answer once.
+- An answer is `{"ok": ...}` or `{"error": "a sentence for the user"}`.
+- It can be called from any thread. A crash in Rust becomes an error, and the model stays as it was.
+
+### Requests
+
+| `do` | Other fields | `ok` |
+|---|---|---|
+| `open` | `objects`: path of the `opo` folder | Session number. One per Rhino document. |
+| `close` | `session` | `null` |
+| `load` | `session`, `walls`, `doors` | Changes, for the whole model |
+| `save` | `session` | `{"walls": [...], "doors": [...]}` |
+| `apply` | `session`, `edits` | Changes |
+| `preview` | `session`, `edits` | Preview. The model does not change. |
+| `shapes` | `session`, `ids` | Changes, as if these objects were new |
+| `find_wall` | `session`, `point` [x,y,z], optional `settings`, `snap` | `{"wall", "at", "distance"}` or `null` |
+| `materials` | `session` | `[{"key", "label", "colour"}]` |
+| `defaults` | | Starting settings: `wall`, `door`, and `wall_style` with the real height, thickness and radius |
+
+### Saved objects
+
+Store each object's `record` on its block, unchanged.
+
+```json
+{"version": 1, "id": "…", "start": [0, 0], "end": [4, 0],
+ "settings": {"name": "", "description": "", "tag": "", "style": "Generic 300 mm",
+  "load_bearing": true, "height": null, "elevation": 0, "alignment": "centre",
+  "alignment_offset": 0, "cleanup_radius": null, "maximum_extension": 1}}
+
+{"version": 1, "id": "…", "point": [2, 0, 0], "direction": [1, 0],
+ "host": {"wall": "…", "at": 2},
+ "settings": {"name": "", "description": "", "tag": "", "style": "Hinged",
+  "width": 0.7, "height": 2, "cut_depth": null, "alignment": "centre", "alignment_offset": 0,
+  "horizontal_alignment": "centre", "vertical_alignment": "bottom", "elevation": 0,
+  "opens_to": "left", "hinge": "start", "maximum_aperture": 50, "aperture": 50}}
+```
+
+- `null` means automatic: the style's height, half the thickness, right through the wall.
+- `alignment` of a wall is `left`, `centre` or `right`: which face is on the line.
+  Of a door it is `exterior`, `centre` or `interior`. The left of the wall is the exterior.
+- `host` is `null` for a door that stands free. A door whose wall is missing from the model is drawn free
+  at `point`, and goes back into the wall when the wall returns.
+
+### Edits
+
+`edits` is a list. It succeeds or fails as a whole.
+
+| `do` | Fields | Used for |
+|---|---|---|
+| `add_wall` | `id`, `start`, `end`, `settings` | `Wall` |
+| `add_door` | `id`, `at` [x,y,z], `direction`, `opens_towards`, `snap`, `settings` | `Door` |
+| `change_walls`, `change_doors` | `ids`, `settings` (only the changed ones) | Properties panel |
+| `move_wall_end` | `id`, `end` (`start` or `end`), `to` | End points |
+| `stretch_wall` | `id`, `end`, `to` | Side arrows |
+| `move_wall_top`, `move_wall_bottom` | `id`, `z` | Top and bottom arrows |
+| `move_door` | `id`, `to` [x,y,z], `snap` | Dragging a door |
+| `open_door` | `id`, `towards` | Opening-side point |
+| `turn_door` | `id`, `towards` | Direction of a free door |
+| `transform` | `ids`, `by` | Move, rotate, mirror, scale |
+| `copy` | `ids`: pairs `[old, new]`, `by` | Copies |
+| `delete` | `ids` | Delete. A wall takes its doors; they are in `removed`. |
+| `restore` | `walls`, `doors`, `removed` | Undo, redo, paste: puts saved objects back exactly |
+
+`by` is one of:
+
+```json
+{"kind": "move", "by": [1, 0, 0]}
+{"kind": "rotate", "centre": [0, 0], "angle": 90}
+{"kind": "mirror", "point": [0, 0], "direction": [1, 0]}
+{"kind": "scale", "centre": [0, 0, 0], "direction": [0, 0, 1], "factor": 1.5}
+```
+
+- The C# layer makes the ids (GUIDs). The core checks that new ones are new.
+- A scale has one level or upright direction. For `Scale`, send one edit per direction.
+- `snap` is a distance. Leave it out for one wall thickness.
+- Pass all selected ids in one `transform`, so walls and doors that move together stay together.
+- One undo takes back a whole run of walls. Put the run in one Rhino undo record; the core does not count
+  undo steps. After undo, send `restore` with the records Rhino brought back.
+
+### Changes
+
+```json
+{"walls": [{"record": {}, "frame": {"origin": [0, 0, 0], "x_axis": [1, 0]},
+   "shape_changed": true, "solid": {}, "material": "concrete_block", "length": 4,
+   "handles": {"start": [0, 0, 0], "end": [4, 0, 0], "top": [2, 0, 2.7], "bottom": [2, 0, 0]}}],
+ "doors": [{"record": {}, "frame": {}, "shape_changed": true,
+   "parts": [{"body": {}, "material": "painted_timber", "part": "Frame", "category": null}],
+   "in_wall": true, "handles": {"point": [2, 0, 0], "opening_side": [2, 0.7, 0]},
+   "not_shown": ["aperture"]}],
+ "removed": ["…"],
+ "problems": [{"id": "…", "message": "…"}]}
+```
+
+- Neighbours that changed are in the list too. Save and redraw everything in it.
+- `solid` is `null`, or `parts` is empty, when a shape could not be made; `problems` says why. This
+  happens only after `load` and `restore`. Other edits are refused instead.
+- `not_shown` names settings the solid does not show yet: `opens_to`, `aperture`, `cut_depth`.
+
+### Solids
+
+A solid (`solid`, `body`) is one of:
+
+```json
+{"kind": "extrusion", "outer": [], "holes": [[]], "direction": [0, 0, 2.7]}
+{"kind": "union", "of": []}
+{"kind": "difference", "from": {}, "minus": []}
+```
+
+- `outer` and each hole are closed loops: lists of curves that follow each other.
+- A curve is an exact NURBS curve:
+  `{"degree": 1, "knots": [0,0,4,4], "points": [[0,0,0],[4,0,0]], "weights": [1,1]}`.
+  OPO writes one more knot at each end than Rhino uses: leave out the first and the last. Points are not
+  multiplied by their weights.
+- An empty `union` is no solid at all: a wall that is completely inside another.
+- An opening starts exactly at the wall's bottom, so the two have faces in one plane. Test Rhino's
+  Boolean on this case first.
+
+### Preview
+
+```json
+{"objects": [{"id": "…", "frame": {}, "lines": [[[0,0,0],[4,0,0]]], "details": [], "length": 4}],
+ "removed": []}
+```
+
+- `lines` are the edges, as points to connect. `details` are a wall's openings (10 mm deeper than the wall
+  on each side) or a door's open leaf and swing in plan. `length` is for the live dimension.
+- Draw these instead of the listed and removed objects, and draw nothing else differently.
+- The `add_wall` and `add_door` edits work in a preview too, for the drawing commands.
+
+## What OPO cannot do yet
+
+The core does not hide these.
+
+| Gap | What happens |
+|---|---|
+| A door cannot change its hinge or its swing side ([opo#48](https://github.com/opo-format/opo/issues/48)) | `opens_to` is saved. The shape does not change, unless the hinge changes too: that is the same door turned round. |
+| A door's leaf is always closed in 3D | `aperture` is saved and shows only in the preview's swing |
+| A door has no cut depth | `cut_depth` is saved and not used |
+| Walls are joined without looking at their heights | The core gives OPO only walls that overlap in height. A corner is cut over the full height of both walls, and three walls in a corner that only partly overlap in height can overlap each other. |
+| Two walls in exactly the same place are not cut from each other | Each loses half its thickness |
+| Several walls that nearly meet, or lie nearly along each other, can keep a sliver of overlap | Seen in about one of 10,000 random plans |
+
+## Tests
+
+- `cargo test --workspace`: units, every row of the behaviour description that the core decides, and
+  properties of random plans.
+- `cargo test --release --test speed -- --nocapture`: the 0.05 second limit. Debug builds do not check it.
