@@ -65,6 +65,7 @@ units and undo are the same code, and the interface lists both as `doors`. The d
   `aperture`. Its record leaves them out, and changing them is an error.
 - A `cut_depth` less than the wall is cut from the exterior or interior face, as `alignment` says. With
   `centre` the hole would touch neither face, so it goes right through and `not_shown` names `cut_depth`.
+  Rhino's command line then says so, once.
 - Its sides can be dragged (`move_door_side`).
 
 ### Older versions and files with openings
@@ -323,6 +324,22 @@ The core does not hide these.
 | Walls are joined without looking at their heights | The core gives OPO only walls that overlap in height. A corner is cut over the full height of both walls, and three walls in a corner that only partly overlap in height can overlap each other. |
 | Two walls in exactly the same place are not cut from each other | Each loses half its thickness |
 | Several walls that nearly meet, or lie nearly along each other, can keep a sliver of overlap | Seen in about one of 10,000 random plans |
+
+### Layers
+
+Walls of several layers (`docs/behaviour/03-layered-walls.md`) wait for OPO. By its decision 0028 a wall is one
+solid, and its layers are areas to hatch in plan. `crates/curvalite-core/tests/layers.rs` compares the two:
+layers fill the wall and run round a corner, and the tests whose names start with `gap` show these differences.
+
+| Gap | What OPO does |
+|---|---|
+| Nothing wraps round the ends of a wall | Every layer runs to the end. A layer cannot say that it wraps. |
+| Nothing wraps round openings | Every layer is cut square |
+| A T joint does not look at the core | The side wall stops at the face of the other, whose finishes run on |
+| A crossing does not look at the core | The first wall runs through with all its layers |
+| Layers overlap at joints | By 0.01 mm on each side. The walls themselves do not. |
+| Walls of two thicknesses make no clean corner | The mitre goes through the corner of the middle lines, so the thicker wall sticks out |
+| Layers have no height and no number | They are areas at one height, with a material. A layer that nothing is left of is not in the list. |
 
 ## Tests
 

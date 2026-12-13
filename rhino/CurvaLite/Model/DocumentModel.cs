@@ -13,6 +13,10 @@ namespace CurvaLite;
 /// </summary>
 internal sealed class DocumentModel : IDisposable
 {
+    internal const string CutDepthIsHidden =
+        "The opening goes right through the wall: its cut depth is not shown yet with alignment Centre. "
+        + "Choose Exterior or Interior to cut only that deep.";
+
     private readonly Dictionary<Guid, Tracked> objects = [];
     private double writtenScale;
 
@@ -150,6 +154,9 @@ internal sealed class DocumentModel : IDisposable
     /// <summary>Write changed objects into Rhino: their place, shape and record.</summary>
     public void Write(Changes changes)
     {
+        // Only when it starts to be so: moving such an opening should not say it again.
+        bool hidesCutDepth = changes.Doors.Select(Tracked.From)
+            .Any(d => d.HidesCutDepth && Get(d.Record.Id) is not { HidesCutDepth: true });
         Writing(() =>
         {
             BlockWriter writer = new(this);
@@ -167,6 +174,10 @@ internal sealed class DocumentModel : IDisposable
             writer.DeleteUnused();
         });
         Report(changes.Problems);
+        if (hidesCutDepth)
+        {
+            RhinoApp.WriteLine(CutDepthIsHidden);
+        }
     }
 
     /// <summary>Change blocks without seeing that as something the user did.</summary>

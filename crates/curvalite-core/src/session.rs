@@ -349,7 +349,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
             outline: new.shape.as_ref().map_or(Vec::new(), |s| s.outline.clone()),
             in_wall: new.in_wall,
             handles: door_handles(record, &new.frame),
-            not_shown: not_shown(record),
+            not_shown: not_shown(record, host_thickness(&after.model, record)),
         });
     }
     Ok(out)
@@ -394,11 +394,18 @@ fn door_handles(door: &Door, frame: &Frame) -> DoorHandles {
     }
 }
 
-/// The settings that the shape does not show yet.
-fn not_shown(door: &Door) -> Vec<&'static str> {
+/// The thickness of the wall a door is in.
+fn host_thickness(model: &Model, door: &Door) -> Option<f64> {
+    let wall = model.walls.get(&door.host.as_ref()?.wall)?;
+    wall.thickness().ok()
+}
+
+/// The settings that the shape does not show yet, for a door in a wall this thick.
+fn not_shown(door: &Door, wall: Option<f64>) -> Vec<&'static str> {
     let s = &door.settings;
     if door.kind == DoorKind::Opening {
-        let hidden = s.cut_depth.is_some() && s.alignment == Depth::Centre;
+        let part = |t: f64| s.cut_depth.is_some_and(|depth| depth < t - 1e-9);
+        let hidden = s.alignment == Depth::Centre && wall.is_some_and(part);
         return hidden.then_some("cut_depth").into_iter().collect();
     }
     let mirrored = !matches!(

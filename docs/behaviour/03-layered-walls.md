@@ -4,6 +4,17 @@ Cleared to build. Measured in VisualARQ 3.2 in empty models on 14 December 2026,
 Points marked **(to confirm)** are not tested there yet. What is not written here works as in
 [01-first-wall-and-door.md](01-first-wall-and-door.md).
 
+## What is built first
+
+This page describes VisualARQ. OPO's decision 0028 says that a wall is one solid in 3D and that its layers are
+drawn where it is cut. The owner is asked which of the two Curva Lite follows. Until then:
+
+- Build: styles, and the wall's thickness from its style.
+- Build: the layers as lines in plan, as OPO gives them, on top of the one solid.
+- Wait: separate solids for layers, and wrapping round ends and openings. The style does not offer wrapping
+  yet.
+- Wait for OPO: core to core at T joints and crossings (opo-rs issue on wall joins).
+
 ## Styles
 
 - Every wall has a style. The style gives its layers, and so its thickness.
@@ -42,6 +53,7 @@ from VisualARQ.
 | Place | Result |
 |---|---|
 | Corner | Each layer meets the same layer of the other wall in a mitre, so every layer runs round the corner. Nothing wraps there. |
+| Corner of walls whose layers are in opposite order, as when both are drawn towards it | The core of the wall drawn first runs through and the other core stops against it. The finish layers run round the corner outside the cores. |
 | T joint | The core of the side wall runs through the finish layers on that side of the other wall and stops at its core. Those finish layers are interrupted there, and meet the finish layers of the side wall. The finish on the far side runs on. |
 | Crossing | The core of the wall drawn first runs through. The core of the later wall stops on both sides of it. The finish layers of both walls stop at the corners, and meet there. |
 

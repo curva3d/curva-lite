@@ -171,6 +171,30 @@ public sealed class OpeningTests : RhinoTest
         AssertBox(opening, new Point3d(1.55, 0.05, 0), new Point3d(2.45, 0.15, 2.1));
     }
 
+    [Test]
+    public void ACutDepthThatIsNotShownIsSaidOnce()
+    {
+        Guid wall = Wall(0, 0, 4, 0);
+        // Deeper than the wall, so nothing is hidden.
+        Make("_-Opening _CutDepth 0.5 0.6,0 _Enter", ObjectKind.Opening);
+        Assert.That(History, Does.Not.Contain("cut depth is not shown"));
+        Guid opening = Make("_-Opening _CutDepth 0.1 2,0 _Enter", ObjectKind.Opening);
+        Assert.That(History, Does.Contain("cut depth is not shown"));
+        AssertVolume(wall, FourMetreWall - (2 * Hole));
+        Select(opening);
+        Type("_Move 0,0 0.1,0");
+        Assert.That(History, Does.Not.Contain("cut depth is not shown"));
+        string Said(string key, string value) => OnRhino.Get(() =>
+        {
+            RhinoApp.ClearCommandHistoryWindow();
+            Models.Find(Doc)!.EditAsAction(key, Core.Edits.Change(ObjectKind.Opening, [opening], key, value));
+            return RhinoApp.CommandHistoryWindowText;
+        });
+        Assert.That(Said("alignment", "exterior"), Does.Not.Contain("cut depth is not shown"));
+        Assert.That(Said("alignment", "centre"), Does.Contain("cut depth is not shown"));
+        AssertRight();
+    }
+
     [TestCase("_Copy 0,0 10,3 _Enter", TestName = "CopyingAWallWithItsOpening")]
     [TestCase("_Rotate 0,0 37", TestName = "RotatingAWallWithItsOpening")]
     [TestCase("_Mirror 0,5 7,6", TestName = "MirroringAWallWithItsOpening")]

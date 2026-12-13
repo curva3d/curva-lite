@@ -25,7 +25,7 @@ internal sealed record DoorPart(JsonElement Body, string Material, string Part);
 /// <summary>A door or an opening that changed. It is <c>Scale</c> times larger than its parts and outline say.</summary>
 internal sealed record ChangedDoor(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, DoorPart[] Parts, double[][][] Outline,
-    bool InWall, DoorHandles Handles);
+    bool InWall, DoorHandles Handles, string[] NotShown);
 
 /// <summary>Something the user must know about an object, such as why its shape could not be made.</summary>
 internal sealed record Problem(Guid Id, string Message);

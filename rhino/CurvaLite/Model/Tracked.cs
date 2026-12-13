@@ -16,6 +16,9 @@ internal sealed record Tracked(
     /// <summary>The text of the record on its block, which can be from before the file got another unit.</summary>
     public string? Saved { get; init; }
 
+    /// <summary>Whether it is an opening with a cut depth that its shape does not show.</summary>
+    public bool HidesCutDepth { get; init; }
+
     /// <summary>The layer its parts are on.</summary>
     public int Layer { get; init; } = -1;
 
@@ -24,6 +27,12 @@ internal sealed record Tracked(
     public static Tracked From(ChangedWall w) =>
         new(ObjectRecord.From(ObjectKind.Wall, w.Record), w.Frame, w.Length, w.Handles, null);
 
-    public static Tracked From(ChangedDoor d) =>
-        new(ObjectRecord.FromDoor(d.Record), d.Frame, 0, null, d.Handles);
+    public static Tracked From(ChangedDoor d)
+    {
+        ObjectRecord record = ObjectRecord.FromDoor(d.Record);
+        return new(record, d.Frame, 0, null, d.Handles)
+        {
+            HidesCutDepth = record.Kind == ObjectKind.Opening && d.NotShown.Contains("cut_depth"),
+        };
+    }
 }
