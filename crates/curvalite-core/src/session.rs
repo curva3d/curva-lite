@@ -8,10 +8,11 @@ use serde::Serialize;
 use crate::edit::{self, Edit};
 use crate::hosting::{self, Snap};
 use crate::model::{Depth, Door, DoorKind, DoorSettings, End, Id, Model, Side, Wall};
-use crate::opo::{Engine, Material};
+use crate::opo::{self, Engine, Material};
 use crate::plan::{flat, offset};
 use crate::preview::{Line, curve_line, solid_lines};
 use crate::rebuild::{Built, BuiltDoor, BuiltWall, Frame, rebuild};
+use crate::styles::{LayerKind, StyleList};
 use crate::{Error, Result, rules};
 
 /// The points a user drags on a wall, in the world.
@@ -64,7 +65,10 @@ pub struct ChangedWall {
     pub scale: f64,
     /// The solid, in the frame. `None` when it could not be made.
     pub solid: Option<Body>,
-    /// The material of the solid.
+    /// The lines between its layers, on top of the solid, in the frame. A wall of one layer has
+    /// none.
+    pub layer_lines: Vec<Line>,
+    /// The material of the solid: that of its core.
     pub material: &'static str,
     /// Length of the drawn line.
     pub length: f64,
@@ -113,6 +117,8 @@ pub struct Changes {
     pub doors: Vec<ChangedDoor>,
     /// Objects that are gone.
     pub removed: Vec<Id>,
+    /// All wall styles, when one of them changed and after loading.
+    pub styles: Option<StyleList>,
     /// Objects without a shape, and doors that another unit made too large or too small.
     pub problems: Vec<Problem>,
 }
@@ -126,7 +132,8 @@ pub struct PreviewObject {
     pub frame: Frame,
     /// Its edges, in the frame.
     pub lines: Vec<Line>,
-    /// The edges of a wall's openings, or the swing of a door's leaf.
+    /// The edges of a wall's openings and the lines between its layers, or the swing of a door's
+    /// leaf.
     pub details: Vec<Line>,
     /// Length of a wall's drawn line, for the live dimension.
     pub length: Option<f64>,
@@ -137,6 +144,8 @@ pub struct PreviewObject {
 pub struct Preview {
     /// Objects that would be new or changed.
     pub objects: Vec<PreviewObject>,
+    /// All wall styles, when one of them would change.
+    pub styles: Option<StyleList>,
     /// Objects that would be gone.
     pub removed: Vec<Id>,
 }
@@ -185,15 +194,27 @@ impl Session {
 
     /// Replace the whole model, as when a file is opened.
     pub fn load(&mut self, walls: Vec<Wall>, doors: Vec<Door>) -> Result<Changes> {
+        self.load_with(walls, doors, None)
+    }
+
+    /// The same for a file that has wall styles of its own.
+    pub fn load_with(
+        &mut self,
+        walls: Vec<Wall>,
+        doors: Vec<Door>,
+        styles: Option<StyleList>,
+    ) -> Result<Changes> {
         let edit = Edit::Restore {
             walls,
             doors,
             removed: Vec::new(),
+            styles,
         };
         let empty = State::default();
         let next = self.after(&empty, &[edit])?;
         let mut changes = changes(&empty, &next)?;
         changes.removed = removed(&self.state, &next);
+        changes.styles = Some(StyleList::new(&next.model.styles));
         self.state = next;
         Ok(changes)
     }
@@ -276,7 +297,7 @@ impl Session {
 fn refuse_unmade(before: &State, after: &State) -> Result<()> {
     for (id, wall) in &after.built.walls {
         let changed = before.model.walls.get(id) != after.model.walls.get(id);
-        if let (Err(e), true) = (wall.solid.as_ref(), changed) {
+        if let (Err(e), true) = (wall.shape.as_ref(), changed) {
             return Err(e.clone());
         }
     }
@@ -297,6 +318,12 @@ fn removed(before: &State, after: &State) -> Vec<Id> {
     all.filter(|id| !kept(id)).copied().collect()
 }
 
+/// All wall styles, when one of them changed.
+fn new_styles(before: &State, after: &State) -> Option<StyleList> {
+    let (old, new) = (&before.model.styles, &after.model.styles);
+    (old != new).then(|| StyleList::new(new))
+}
+
 fn same_wall(old: &BuiltWall, new: &BuiltWall) -> bool {
     old.frame == new.frame && old.same_shape(new)
 }
@@ -308,6 +335,7 @@ fn same_door(old: &BuiltDoor, new: &BuiltDoor) -> bool {
 fn changes(before: &State, after: &State) -> Result<Changes> {
     let mut out = Changes {
         removed: removed(before, after),
+        styles: new_styles(before, after),
         ..Changes::default()
     };
     for (id, record) in &after.model.walls {
@@ -318,15 +346,26 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         if old.is_some_and(|o| same_wall(o, new)) && before.model.walls.get(id) == Some(record) {
             continue;
         }
-        let solid = new.solid.as_ref().as_ref();
-        out.problems.extend(problem(*id, solid.err()));
+        let shape = new.shape.as_ref().as_ref();
+        out.problems.extend(problem(*id, shape.err()));
+        let has_core = record
+            .style()?
+            .layers
+            .iter()
+            .any(|l| l.kind == LayerKind::Core);
+        let kind = if has_core {
+            LayerKind::Core
+        } else {
+            LayerKind::Finish
+        };
         out.walls.push(ChangedWall {
             record: record.clone(),
             frame: new.frame,
             shape_changed: !old.is_some_and(|o| o.same_shape(new)),
             scale: record.scale,
-            solid: solid.ok().cloned(),
-            material: record.style()?.layers.first().map_or("", |l| l.material),
+            solid: shape.ok().map(|s| s.solid.clone()),
+            layer_lines: shape.map_or(Vec::new(), |s| s.layer_lines.clone()),
+            material: opo::material(kind),
             length: record.length(),
             handles: wall_handles(record)?,
         });
@@ -442,8 +481,9 @@ fn preview(before: &State, after: &State) -> Preview {
             continue;
         }
         let (mut lines, mut details) = (Vec::new(), Vec::new());
-        if let Ok(solid) = new.solid.as_ref() {
-            solid_lines(solid, &mut lines, &mut details);
+        if let Ok(shape) = new.shape.as_ref() {
+            solid_lines(&shape.solid, &mut lines, &mut details);
+            details.extend(shape.layer_lines.iter().cloned());
         }
         objects.push(PreviewObject {
             id: *id,
@@ -483,6 +523,7 @@ fn preview(before: &State, after: &State) -> Preview {
     }
     Preview {
         objects,
+        styles: new_styles(before, after),
         removed: removed(before, after),
     }
 }

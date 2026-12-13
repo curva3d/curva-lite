@@ -67,6 +67,34 @@ public sealed class MouseTests : RhinoTest
         Assert.That(new Point3d(end[0], end[1], 0).DistanceTo(new Point3d(5, 2, 0)), Is.LessThan(0.1));
     }
 
+    /// <summary>
+    /// The lines between the layers must not be in the way: the wall is one thing to click. Rhino selects no block,
+    /// of one layer either, with a click in the middle of a face.
+    /// </summary>
+    [TestCase(1, -0.175, TestName = "AClickOnTheEdgeOfALayeredWallSelectsIt")]
+    [TestCase(1, 0.035, TestName = "AClickOnALayerLineSelectsTheWall")]
+    public void Clicked(double x, double y)
+    {
+        Guid wall = Make("_-Wall _Style Outside_wall_350_mm 0,0 4,0 _Enter _Enter", ObjectKind.Wall);
+        OnRhino.Do(() =>
+        {
+            RhinoView view = Doc.Views.First(v => v.ActiveViewport.Name == "Perspective");
+            Doc.Views.ActiveView = view;
+            view.Maximized = true;
+            view.ActiveViewport.DisplayMode = DisplayModeDescription.FindByName("Shaded");
+            view.ActiveViewport.ZoomBoundingBox(Box(wall));
+            view.Redraw();
+        });
+        System.Drawing.Point at = Pixel(new Point3d(x, y, 2.7));
+        Send(Move, at, false);
+        Send(Down, at, true);
+        Thread.Sleep(100);
+        Send(Up, at, false);
+        Thread.Sleep(400);
+        OnRhino.WaitUntilIdle();
+        Assert.That(OnRhino.Get(() => Doc.Objects.GetSelectedObjects(false, false).Select(o => o.Id).ToArray()), Is.EqualTo(new[] { wall }));
+    }
+
     [Test]
     public void AMoveWithoutACommandIsOneStep()
     {
@@ -135,13 +163,57 @@ public sealed class MouseTests : RhinoTest
         });
     }
 
-    private static void Save(string folder, string name, string view, string mode) =>
-        OnRhino.Do(() => Capture(folder, name, view, mode));
+    /// <summary>Layered walls where they meet, in plan and shaded.</summary>
+    [Test]
+    public void LayersLookRight()
+    {
+        string? folder = Environment.GetEnvironmentVariable("CURVALITE_TEST_PICTURES");
+        if (string.IsNullOrEmpty(folder))
+        {
+            Assert.Ignore("Pictures are for looking at. Run tools/test-rhino.ps1 -Pictures <folder>.");
+        }
+        const string outside = "Outside_wall_350_mm", partition = "Partition_100_mm";
+        void Draw(string name, string[] walls, string? more = null, double x = 2, double y = 0)
+        {
+            NewModel(UnitSystem.Meters);
+            foreach (string wall in walls)
+            {
+                Type($"_-Wall _Style {wall} _Enter _Enter");
+            }
+            if (more is not null)
+            {
+                Type(more);
+            }
+            AssertRight();
+            Save(folder!, $"layers-{name}-plan", "Top", "Wireframe", new BoundingBox(x - 0.9, y - 0.6, 0, x + 0.9, y + 0.6, 2.7));
+            Save(folder!, $"layers-{name}-shaded", "Perspective", "Shaded", new BoundingBox(x - 1.5, y - 1, 1.2, x + 1.5, y + 1, 2.7));
+        }
+        Draw("corner", [$"{outside} 4,0 0,0 0,-3"], null, 0);
+        Draw("corner-opposite", [$"{outside} 0,0 4,0", $"{outside} 4,-3 4,0"], null, 4);
+        Draw("corner-other-thickness", [$"{outside} 0,0 4,0", $"{partition} 4,0 4,3"], null, 4);
+        Draw("t-joint", [$"{outside} 0,0 4,0", $"{partition} 2,0 2,-3"]);
+        Draw("crossing", [$"{outside} 0,0 4,0", $"{outside} 2,-2 2,2"]);
+        Draw("opening", [$"{outside} 0,0 4,0"], "_-Opening _Elevation 0.8 _Height 1 2,0 _Enter");
+        Guid wall = Ids(ObjectKind.Wall).Single();
+        Select(wall);
+        BoundingBox whole = new(-0.5, -1.5, 0, 4.5, 1.5, 2.7);
+        Save(folder!, "layers-selected-shaded", "Perspective", "Shaded", whole);
+        Select();
+        Save(folder!, "layers-whole-shaded", "Perspective", "Shaded", whole);
+        Save(folder!, "layers-whole-rendered", "Perspective", "Rendered", whole);
+        Draw("opening-to-the-top", [$"{outside} 0,0 4,0"], "_-Opening _Height 3 2,0 _Enter");
+        Draw("door", [$"{outside} 0,0 4,0"], "_-Door 2,0 2,1 _Enter");
+    }
 
-    private static void Capture(string folder, string name, string viewName, string mode)
+    private static readonly BoundingBox Usual = new(-1, -1.5, 0, 6, 4, 2);
+
+    private static void Save(string folder, string name, string view, string mode, BoundingBox? part = null) =>
+        OnRhino.Do(() => Capture(folder, name, view, mode, part));
+
+    private static void Capture(string folder, string name, string viewName, string mode, BoundingBox? part = null)
     {
         RhinoView view = Doc.Views.First(v => v.ActiveViewport.Name == viewName);
-        view.ActiveViewport.ZoomBoundingBox(new BoundingBox(-1, -1.5, 0, 6, 4, 2));
+        view.ActiveViewport.ZoomBoundingBox(part ?? Usual);
         using System.Drawing.Bitmap picture = view.CaptureToBitmap(
             new System.Drawing.Size(900, 600), DisplayModeDescription.FindByName(mode));
         picture.Save(Path.Combine(folder, name + ".png"));

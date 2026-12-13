@@ -10,10 +10,11 @@ use opo_model::{Limits, Lod, Severity};
 use serde::Serialize;
 use serde_json::{Map, Value as Json, json};
 
+use crate::layers::layer_lines;
 use crate::model::{Door, DoorKind, Side};
 use crate::plan::Point;
 use crate::preview::{Line, solid_lines};
-use crate::styles::WallStyle;
+use crate::styles::LayerKind;
 use crate::tidy::tidy;
 use crate::{Error, Result};
 
@@ -45,12 +46,36 @@ pub struct Engine {
 pub struct WallPlan {
     /// The middle line.
     pub line: [Point; 2],
-    /// The style.
-    pub style: &'static WallStyle,
+    /// The layers of its style, from left to right. Their names do not change its shape.
+    pub layers: Vec<(f64, LayerKind)>,
     /// The height.
     pub height: f64,
     /// How many times thicker it is than its style.
     pub scale: f64,
+}
+
+/// The shape of a wall, with its bottom at height 0.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WallShape {
+    /// The solid.
+    pub solid: Body,
+    /// The lines between its layers, on top of it.
+    pub layer_lines: Vec<Line>,
+}
+
+impl WallPlan {
+    /// The thickness of its style.
+    pub fn thickness(&self) -> f64 {
+        self.layers.iter().map(|l| l.0).sum()
+    }
+}
+
+/// The material that OPO has for a kind of layer.
+pub fn material(kind: LayerKind) -> &'static str {
+    match kind {
+        LayerKind::Core => "concrete_block",
+        LayerKind::Finish => "plaster",
+    }
 }
 
 /// What decides the shape of a door or an opening.
@@ -130,8 +155,8 @@ impl Engine {
         })
     }
 
-    /// The solid of one of these walls after joining them all. Its bottom is at height 0.
-    pub fn wall_solid(&self, walls: &[WallPlan], which: usize) -> Result<Body> {
+    /// The shape of one of these walls after joining them all.
+    pub fn wall_shape(&self, walls: &[WallPlan], which: usize) -> Result<WallShape> {
         let evaluated = walls
             .iter()
             .map(|w| self.evaluate_wall(w))
@@ -140,24 +165,28 @@ impl Engine {
             check(&self.wall, w)?;
         }
         let scene = build_scene(&evaluated.iter().collect::<Vec<_>>(), &[], Lod::High)?;
-        scene
-            .walls
-            .into_iter()
-            .nth(which)
-            .map(|w| tidy(w.body))
-            .ok_or_else(|| Error::new("The wall is not among the walls to join."))
+        let (Some(made), Some(plan)) = (scene.walls.into_iter().nth(which), walls.get(which))
+        else {
+            return Err(Error::new("The wall is not among the walls to join."));
+        };
+        let solid = tidy(made.body);
+        Ok(WallShape {
+            layer_lines: layer_lines(&made.layers, &solid, plan.height),
+            solid,
+        })
     }
 
     fn evaluate_wall(&self, wall: &WallPlan) -> Result<Evaluated<'_>> {
-        let layer = |l: &crate::styles::Layer| {
+        let layer = |&(thickness, kind): &(f64, LayerKind)| {
+            let is_core = kind == LayerKind::Core;
             json!({
-                "material": l.material,
-                "thickness": l.thickness * wall.scale,
-                "function": "structure",
-                "core": true
+                "material": material(kind),
+                "thickness": thickness * wall.scale,
+                "function": if is_core { "structure" } else { "finish" },
+                "core": is_core
             })
         };
-        let layers: Vec<Json> = wall.style.layers.iter().map(layer).collect();
+        let layers: Vec<Json> = wall.layers.iter().map(layer).collect();
         let values = map([
             ("layers", Json::Array(layers)),
             ("location_line", json!("wall_centre")),

@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use common::*;
 use curvalite_core::model::End;
+use curvalite_core::styles::WALL_STYLE;
 use curvalite_core::{Edit, Session};
 
 const LIMIT: Duration = Duration::from_millis(50);
@@ -16,7 +17,7 @@ const TIMES: u32 = 100;
 
 /// A plan of square rooms: 100 walls of 4 m between the points of a grid, so up to four walls
 /// meet at each point, with a door in every second wall.
-fn building() -> Session {
+fn building(style: &str) -> Session {
     let mut lines = Vec::new();
     for y in 0..12 {
         for x in 0..5 {
@@ -30,7 +31,10 @@ fn building() -> Session {
         }
     }
     lines.truncate(100);
-    let walls = lines.iter().zip(1..).map(|(l, n)| add_wall(n, l.0, l.1));
+    let walls = lines
+        .iter()
+        .zip(1..)
+        .map(|(l, n)| styled(n, style, l.0, l.1));
     let doors = lines.iter().zip(1001..).step_by(2).map(|(l, n)| {
         let middle = [(l.0[0] + l.1[0]) / 2.0, (l.0[1] + l.1[1]) / 2.0];
         add_door(n, middle)
@@ -43,6 +47,7 @@ fn building() -> Session {
     assert_eq!((s.model().walls.len(), s.model().doors.len()), (100, 50));
     s
 }
+
 fn worst(name: &str, mut run: impl FnMut(u32)) -> Duration {
     let (mut worst, mut total) = (Duration::ZERO, Duration::ZERO);
     for i in 0..TIMES {
@@ -58,13 +63,23 @@ fn worst(name: &str, mut run: impl FnMut(u32)) -> Duration {
 
 #[test]
 fn changing_one_wall_is_fast() {
-    let mut s = building();
+    changing_one(WALL_STYLE);
+}
+
+#[test]
+fn changing_one_layered_wall_is_fast() {
+    changing_one("Outside wall 350 mm");
+}
+
+fn changing_one(style: &str) {
+    println!("{style}");
+    let mut s = building(style);
     let n = 50;
     let end = wall(&s, n).end;
     let edit = |i: u32| Edit::MoveWallEnd {
         id: id(n),
         end: End::End,
-        to: [end[0] + f64::from(i % 7) * 0.05 + 0.01, end[1]],
+        to: [end[0] + f64::from(i % 7) * 0.15 + 0.01, end[1]],
     };
     let mut changed = 0;
     let applied = worst("changing one wall", |i| {
@@ -72,6 +87,10 @@ fn changing_one_wall_is_fast() {
         changed = changed.max(c.walls.len());
     });
     println!("walls rebuilt at most: {changed}");
+    assert!(
+        changed > 4,
+        "the end must leave its corner, or nothing is made again"
+    );
     let mut size = 0;
     let previewed = worst("previewing one wall, with its JSON", |i| {
         let p = s.preview(&[edit(i)]).unwrap();

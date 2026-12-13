@@ -6,7 +6,8 @@ namespace CurvaLite.Core;
 /// <summary>One open model in the core. All values are in metres and degrees.</summary>
 internal sealed class CoreSession : IDisposable
 {
-    private static readonly JsonSerializerOptions Names = new()
+    /// <summary>How the core names things.</summary>
+    internal static readonly JsonSerializerOptions Names = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
     };
@@ -20,15 +21,15 @@ internal sealed class CoreSession : IDisposable
         ["objects"] = Path.Combine(NativeCore.Folder, "opo"),
     }).GetInt64();
 
-    /// <summary>The starting settings of each kind of object, and the values of the wall style.</summary>
+    /// <summary>The starting settings of each kind of object, and the wall styles of a new file.</summary>
     public static JsonElement Defaults => StartingValues.Value;
 
     public Changes Apply(IEnumerable<JsonObject> edits) => Read<Changes>("apply", ("edits", List(edits)));
 
     public Preview Preview(IEnumerable<JsonObject> edits) => Read<Preview>("preview", ("edits", List(edits)));
 
-    public Changes Load(IReadOnlyCollection<ObjectRecord> records) =>
-        Read<Changes>("load", ("walls", Edits.Walls(records)), ("doors", Edits.Doors(records)));
+    public Changes Load(IReadOnlyCollection<ObjectRecord> records, StyleList styles) => Read<Changes>(
+        "load", ("walls", Edits.Walls(records)), ("doors", Edits.Doors(records)), ("styles", Edits.Json(styles)));
 
     /// <summary>Objects with their full shapes, as if they were new.</summary>
     public Changes Shapes(IEnumerable<Guid> ids) => Read<Changes>("shapes", ("ids", Edits.Ids(ids)));

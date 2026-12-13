@@ -211,7 +211,14 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
             }
         }
     }
-    let Model { walls: all, doors } = model;
+    if let Ready::Mirror { .. } = t {
+        for id in &walls {
+            turn_round(model, *id);
+        }
+    }
+    let Model {
+        walls: all, doors, ..
+    } = model;
     for door in doors.values_mut() {
         let selected = ids.contains(&door.id);
         let with_wall = door.host.as_ref().is_some_and(|h| ids.contains(&h.wall));
@@ -228,6 +235,26 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
         }
     }
     Ok(())
+}
+
+/// Let the line of a mirrored wall run the other way, with everything in its place. The first
+/// layer is always on the left of a wall, and in the mirror image it has come on the right.
+fn turn_round(model: &mut Model, id: Id) {
+    let Some(wall) = model.walls.get_mut(&id) else {
+        return;
+    };
+    if wall.style().is_ok_and(|s| s.is_symmetrical()) {
+        return;
+    }
+    std::mem::swap(&mut wall.start, &mut wall.end);
+    rules::mirror_wall(&mut wall.settings);
+    let length = wall.length();
+    for door in model.doors.values_mut() {
+        if let Some(host) = door.host.as_mut().filter(|h| h.wall == id) {
+            host.at = length - host.at;
+            rules::turn_door(&mut door.settings);
+        }
+    }
 }
 
 fn transform_wall(wall: &mut Wall, t: &Ready) -> Result<()> {
@@ -306,6 +333,7 @@ fn snap_again(walls: &BTreeMap<Id, Wall>, door: &mut Door, before: &Door, t: &Re
         door.settings.elevation += change;
     }
 }
+
 /// Make everything about objects this many times larger: the file got another unit and kept its
 /// numbers.
 pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {

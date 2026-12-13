@@ -6,7 +6,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value as Json;
 
 use crate::plan::{Point, distance, flat, unit};
-use crate::styles::{DOOR_STYLE, WALL_STYLE, WallStyle, wall_style};
+use crate::styles::{DOOR_STYLE, WALL_STYLE, WallStyle, generic, starting_styles};
 use crate::{Error, Result};
 
 /// An object's id. It never changes, and Rhino uses the same kind (a GUID).
@@ -14,12 +14,15 @@ pub type Id = uuid::Uuid;
 
 /// The newest version of the saved data that can be read. An older Curva Lite refuses a newer
 /// one, so raise it when an older one would get something wrong.
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 3;
 /// The version of a model without openings: every Curva Lite can read it.
 const FIRST_VERSION: u32 = 1;
 /// The version of a model with openings. Version 1 does not know them, so it would close the hole
 /// as soon as it made that wall again.
 const WITH_OPENINGS: u32 = 2;
+/// The version of a model with walls of another style than the first one. Version 2 has only that
+/// one, so it would give them another thickness.
+pub(crate) const WITH_STYLES: u32 = 3;
 
 /// The shortest wall that can be drawn.
 pub const SHORTEST_WALL: f64 = 0.01;
@@ -307,6 +310,10 @@ pub struct Wall {
     /// Settings.
     #[serde(default)]
     pub settings: WallSettings,
+    /// Its style, so that it comes along to another file. `None` for the first style as every
+    /// file starts with it: records from before there were styles say nothing about it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<WallStyle>,
 }
 
 /// The wall a door is in.
@@ -369,13 +376,25 @@ impl<'de> Deserialize<'de> for Door {
     }
 }
 
-/// Every wall, door and opening, by id.
-#[derive(Debug, Clone, PartialEq, Default)]
+/// Every wall, door and opening, by id, and the wall styles.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Model {
+    /// The wall styles, in the order the user sees.
+    pub styles: Vec<WallStyle>,
     /// The walls.
     pub walls: BTreeMap<Id, Wall>,
     /// The doors and openings.
     pub doors: BTreeMap<Id, Door>,
+}
+
+impl Default for Model {
+    fn default() -> Self {
+        Model {
+            styles: starting_styles().to_vec(),
+            walls: BTreeMap::new(),
+            doors: BTreeMap::new(),
+        }
+    }
 }
 
 impl Model {
@@ -411,12 +430,14 @@ impl Model {
         }
     }
 
-    /// Let the records say which version of Curva Lite can read them. One opening counts for
-    /// the whole model: a version that refuses only some of the walls would still change the
+    /// Let the records say which version of Curva Lite can read them. One opening or one other
+    /// style counts for the whole model: a version that refuses only some of the walls would still change the
     /// walls that join them.
     pub(crate) fn set_versions(&mut self) {
         let has_opening = self.doors.values().any(|d| d.kind == DoorKind::Opening);
-        let version = if has_opening {
+        let version = if self.walls.values().any(|w| w.style.is_some()) {
+            WITH_STYLES
+        } else if has_opening {
             WITH_OPENINGS
         } else {
             FIRST_VERSION
@@ -428,6 +449,7 @@ impl Model {
             *old = version;
         }
     }
+
     /// The highest order of the walls that are not in `except`.
     fn last_order(&self, except: &BTreeSet<Id>) -> u64 {
         let others = self.walls.values().filter(|w| !except.contains(&w.id));
@@ -446,12 +468,26 @@ impl Wall {
             order: 0,
             scale: 1.0,
             settings: WallSettings::default(),
+            style: None,
         }
     }
 
     /// Its style.
-    pub fn style(&self) -> Result<&'static WallStyle> {
-        wall_style(&self.settings.style)
+    pub fn style(&self) -> Result<&WallStyle> {
+        match &self.style {
+            Some(style) => Ok(style),
+            None if self.settings.style == WALL_STYLE => Ok(generic()),
+            None => Err(Error(format!(
+                "There is no wall style named “{}”.",
+                self.settings.style
+            ))),
+        }
+    }
+
+    /// Give it a style.
+    pub(crate) fn set_style(&mut self, style: &WallStyle) {
+        self.settings.style.clone_from(&style.name);
+        self.style = (style != generic()).then(|| style.clone());
     }
 
     /// Its height: its own, or that of its style.
@@ -483,7 +519,7 @@ impl Wall {
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
         check_version(self.version)?;
-        self.style()?;
+        self.style()?.check()?;
         let s = &self.settings;
         check_scale(self.scale)?;
         let places = [self.start, self.end, [s.elevation, s.alignment_offset]];
@@ -557,7 +593,7 @@ impl Door {
     }
 }
 
-fn check_version(v: u32) -> Result<()> {
+pub(crate) fn check_version(v: u32) -> Result<()> {
     if v > VERSION {
         return Err(Error::new(
             "This object was made by a newer version of Curva Lite. Update Curva Lite to edit it.",

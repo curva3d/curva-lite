@@ -2,6 +2,18 @@ using System.Text.Json;
 
 namespace CurvaLite.Core;
 
+/// <summary>One layer of a wall style. Its kind is <c>core</c> or <c>finish</c>.</summary>
+internal sealed record StyleLayer(string Name, double Thickness, string Kind);
+
+/// <summary>A wall style. Its layers go from the left of the wall to its right.</summary>
+internal sealed record WallStyle(string Name, double Height, StyleLayer[] Layers)
+{
+    public double Thickness => Layers.Sum(l => l.Thickness);
+}
+
+/// <summary>The wall styles of a file, as they are saved in it.</summary>
+internal sealed record StyleList(int Version, WallStyle[] Styles);
+
 /// <summary>Where an object stands, in metres: its block is placed here.</summary>
 internal sealed record Frame(double[] Origin, double[] XAxis);
 
@@ -16,8 +28,8 @@ internal sealed record DoorHandles(double[] Point, double[]? OpeningSide, SideHa
 
 /// <summary>A wall that changed. It is <c>Scale</c> times larger than its solid says.</summary>
 internal sealed record ChangedWall(
-    JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, string Material, double Length,
-    WallHandles Handles);
+    JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, double[][][] LayerLines,
+    string Material, double Length, WallHandles Handles);
 
 /// <summary>One solid of a door.</summary>
 internal sealed record DoorPart(JsonElement Body, string Material, string Part);
@@ -30,14 +42,14 @@ internal sealed record ChangedDoor(
 /// <summary>Something the user must know about an object, such as why its shape could not be made.</summary>
 internal sealed record Problem(Guid Id, string Message);
 
-/// <summary>Everything an edit changed.</summary>
-internal sealed record Changes(ChangedWall[] Walls, ChangedDoor[] Doors, Guid[] Removed, Problem[] Problems);
+/// <summary>Everything an edit changed. The styles are null when none changed.</summary>
+internal sealed record Changes(ChangedWall[] Walls, ChangedDoor[] Doors, Guid[] Removed, StyleList? Styles, Problem[] Problems);
 
 /// <summary>The light shape of an object for the live preview.</summary>
 internal sealed record PreviewObject(Guid Id, Frame Frame, double[][][] Lines, double[][][] Details, double? Length);
 
-/// <summary>What an edit would change.</summary>
-internal sealed record Preview(PreviewObject[] Objects, Guid[] Removed);
+/// <summary>What an edit would change. The styles are null when none would.</summary>
+internal sealed record Preview(PreviewObject[] Objects, StyleList? Styles, Guid[] Removed);
 
 /// <summary>A wall a door would snap into.</summary>
 internal sealed record Snap(Guid Wall, double At, double Distance);

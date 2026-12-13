@@ -5,9 +5,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
 use curvalite_core::model::DoorKind;
-use curvalite_core::{
-    Door, DoorSettings, Edit, Error, Id, Result, Session, Wall, WallSettings, styles,
-};
+use curvalite_core::styles::{StyleList, starting_styles};
+use curvalite_core::{Door, DoorSettings, Edit, Error, Id, Result, Session, Wall, WallSettings};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
 
@@ -27,6 +26,8 @@ enum Request {
         session: u64,
         walls: Vec<Wall>,
         doors: Vec<Door>,
+        #[serde(default)]
+        styles: Option<StyleList>,
     },
     /// Every saved object.
     Save { session: u64 },
@@ -114,14 +115,16 @@ fn handle(request: Request) -> Result<String> {
             session,
             walls,
             doors,
-        } => text(&lock(&*find(session)?).load(walls, doors)?),
+            styles,
+        } => text(&lock(&*find(session)?).load_with(walls, doors, styles)?),
         Request::Save { session } => {
             let shared = find(session)?;
             let session = lock(&shared);
             let model = session.model();
             let walls: Vec<&Wall> = model.walls.values().collect();
             let doors: Vec<&Door> = model.doors.values().collect();
-            text(&json!({ "walls": walls, "doors": doors }))
+            let styles = StyleList::new(&model.styles);
+            text(&json!({ "walls": walls, "doors": doors, "styles": styles }))
         }
         Request::Apply { session, edits } => text(&lock(&*find(session)?).apply(&edits)?),
         Request::Preview { session, edits } => text(&lock(&*find(session)?).preview(&edits)?),
@@ -137,21 +140,14 @@ fn handle(request: Request) -> Result<String> {
     }
 }
 
-/// The starting settings, with the values that "automatic" and "from the style" stand for.
+/// The starting settings, and the wall styles of a new file.
 fn defaults() -> Result<String> {
-    let wall = WallSettings::default();
-    let style = styles::wall_style(&wall.style)?;
     let mut opening = json!(DoorKind::Opening.starting_settings());
     DoorKind::Opening.strip(&mut opening);
     text(&json!({
-        "wall": wall,
+        "wall": WallSettings::default(),
         "door": DoorKind::Door.starting_settings(),
         "opening": opening,
-        "wall_style": {
-            "name": style.name,
-            "height": style.height,
-            "thickness": style.thickness(),
-            "cleanup_radius": style.thickness() / 2.0,
-        },
+        "wall_styles": StyleList::new(starting_styles()),
     }))
 }

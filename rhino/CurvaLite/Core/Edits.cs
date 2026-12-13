@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace CurvaLite.Core;
@@ -54,13 +55,28 @@ internal static class Edits
 
     public static JsonObject Delete(IEnumerable<Guid> ids) => new() { ["do"] = "delete", ["ids"] = Ids(ids) };
 
-    public static JsonObject Restore(IReadOnlyCollection<ObjectRecord> records, IEnumerable<Guid> removed) => new()
+    /// <param name="records">What to put back.</param>
+    /// <param name="removed">What to take away.</param>
+    /// <param name="styles">The wall styles of the file, or null to keep those of the model.</param>
+    public static JsonObject Restore(IReadOnlyCollection<ObjectRecord> records, IEnumerable<Guid> removed, StyleList? styles) => new()
     {
         ["do"] = "restore",
         ["walls"] = Walls(records),
         ["doors"] = Doors(records),
         ["removed"] = Ids(removed),
+        ["styles"] = styles is null ? null : Json(styles),
     };
+
+    public static JsonObject AddStyle(WallStyle style) => new() { ["do"] = "add_style", ["style"] = Json(style) };
+
+    /// <summary>Give a wall style other layers or another name, also in every wall that has it.</summary>
+    public static JsonObject ChangeStyle(string name, WallStyle style) =>
+        new() { ["do"] = "change_style", ["name"] = name, ["style"] = Json(style) };
+
+    public static JsonObject DeleteStyle(string name) => new() { ["do"] = "delete_style", ["name"] = name };
+
+    /// <summary>A value as the core reads it.</summary>
+    public static JsonNode Json<T>(T value) => JsonSerializer.SerializeToNode(value, CoreSession.Names)!;
 
     /// <summary>Make restored walls later than all others, in the order of their originals.</summary>
     public static JsonObject DrawLast(IEnumerable<(Guid Original, Guid Copy)> copies) => new()

@@ -13,6 +13,7 @@ internal sealed class SettingsControl : Panel
     private readonly Dictionary<SettingField, Control> controls = [];
     private RhinoDoc? doc;
     private IReadOnlyList<JsonObject> shown = [];
+    private double? shownScale;
     private bool isLoading;
 
     public SettingsControl(ObjectKind kind)
@@ -38,7 +39,9 @@ internal sealed class SettingsControl : Panel
     /// <param name="scale">How many times larger they are than their style, or null when that differs.</param>
     public void Show(RhinoDoc document, IReadOnlyList<JsonObject> settings, double? scale = 1)
     {
-        (doc, shown, isLoading) = (document, settings, true);
+        (doc, shown, shownScale, isLoading) = (document, settings, scale, true);
+        string[] styles = [.. settings.Select(s => s["style"]?.GetValue<string>() ?? "").Distinct()];
+        string? style = styles.Length == 1 ? styles[0] : null;
         foreach ((SettingField field, Control control) in controls)
         {
             string[] values = [.. settings.Select(s => field.Show(s[field.Key], document)).Distinct()];
@@ -46,7 +49,7 @@ internal sealed class SettingsControl : Panel
             switch (control)
             {
                 case TextBox box:
-                    box.PlaceholderText = value is null ? Varies : field.Kind == FieldKind.AutomaticLength ? field.Automatic(document, scale) : "";
+                    box.PlaceholderText = value is null ? Varies : field.Kind == FieldKind.AutomaticLength ? field.Automatic(document, style, scale) : "";
                     box.Text = value ?? "";
                     break;
                 case CheckBox check:
@@ -54,11 +57,20 @@ internal sealed class SettingsControl : Panel
                     check.Checked = value is null ? null : value == "Yes";
                     break;
                 case DropDown list:
-                    list.SelectedIndex = Array.FindIndex(field.Choices, c => c.Label == value);
+                    Fill(list, field.ChoicesIn(document));
+                    list.SelectedIndex = list.Items.ToList().FindIndex(i => i.Text == value);
                     break;
             }
         }
         isLoading = false;
+    }
+
+    private void Show()
+    {
+        if (doc is not null)
+        {
+            Show(doc, shown, shownScale);
+        }
     }
 
     /// <summary>The control of a setting, for tests.</summary>
@@ -84,7 +96,17 @@ internal sealed class SettingsControl : Panel
         else
         {
             RhinoApp.WriteLine($"“{box.Text}” is not a value for {field.Label}.");
-            Show(doc, shown);
+            Show();
+        }
+    }
+
+    /// <summary>Put these choices in a list, unless it has them.</summary>
+    private static void Fill(DropDown list, (string Value, string Label)[] choices)
+    {
+        if (!list.Items.Select(i => i.Key).SequenceEqual(choices.Select(c => c.Value)))
+        {
+            list.Items.Clear();
+            list.Items.AddRange(choices.Select(c => new ListItem { Text = c.Label, Key = c.Value }));
         }
     }
 
@@ -102,14 +124,15 @@ internal sealed class SettingsControl : Panel
                     }
                 };
                 return check;
-            case FieldKind.Choice:
+            case FieldKind.Choice or FieldKind.WallStyle:
                 DropDown list = new();
-                list.Items.AddRange(field.Choices.Select(c => new ListItem { Text = c.Label, Key = c.Value }));
+                // The styles can have changed since this was shown.
+                list.DropDownOpening += (_, _) => Show();
                 list.SelectedIndexChanged += (_, _) =>
                 {
                     if (!isLoading && list.SelectedIndex >= 0)
                     {
-                        Changed?.Invoke(field, field.Choices[list.SelectedIndex].Value);
+                        Changed?.Invoke(field, list.SelectedKey);
                     }
                 };
                 return list;

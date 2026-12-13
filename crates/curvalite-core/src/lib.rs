@@ -8,6 +8,7 @@ pub mod cleanup;
 pub mod edit;
 mod error;
 pub mod hosting;
+mod layers;
 pub mod model;
 pub mod opo;
 pub mod plan;

@@ -141,6 +141,7 @@ fn restored(walls: Vec<Wall>) -> Edit {
         walls,
         doors: Vec::new(),
         removed: Vec::new(),
+        styles: None,
     }
 }
 

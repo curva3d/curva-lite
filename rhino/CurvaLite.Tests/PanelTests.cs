@@ -24,7 +24,7 @@ public sealed class PanelTests : RhinoTest
                 check.Checked = typed == "Yes";
                 break;
             case DropDown list:
-                list.SelectedIndex = Array.FindIndex(field.Choices, c => c.Label == typed);
+                list.SelectedIndex = Array.FindIndex(field.ChoicesIn(Doc), c => c.Label == typed);
                 break;
         }
     });
@@ -59,6 +59,7 @@ public sealed class PanelTests : RhinoTest
     [TestCase("name", "Outside wall", "Outside wall")]
     [TestCase("description", "Façade – “north”", "Façade – “north”")]
     [TestCase("tag", "W1", "W1")]
+    [TestCase("style", "Partition 100 mm", "Partition 100 mm")]
     [TestCase("load_bearing", "No", "False")]
     [TestCase("elevation", "1", "1")]
     [TestCase("alignment", "Left", "Left")]

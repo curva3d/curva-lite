@@ -1,7 +1,7 @@
 //! The choices that decide how walls and doors behave. Each is here once, so it can change
 //! without touching anything else.
 
-use crate::model::{Alignment, Depth, DoorSettings, Side, WallSettings};
+use crate::model::{Alignment, Depth, DoorSettings, End, Horizontal, Side, WallSettings};
 
 /// Whether two walls, given by their bottoms and tops, can join. They can when they overlap in
 /// height; a wall that only stands on another does not join it.
@@ -20,6 +20,7 @@ pub fn joining_distance(radius: f64, other: f64) -> f64 {
 pub fn snap_distance(thickness: f64) -> f64 {
     thickness + 1e-9
 }
+
 /// The distance from a wall's line to the middle of its thickness, positive to the left.
 pub fn middle_of_wall(settings: &WallSettings, thickness: f64) -> f64 {
     let aligned = match settings.alignment {
@@ -91,4 +92,18 @@ pub fn mirror_door(s: &mut DoorSettings) {
         Depth::Interior => Depth::Exterior,
     };
     s.alignment_offset = -s.alignment_offset;
+}
+
+/// Change a door's settings for a wall whose line runs the other way, so that it stays the same.
+pub fn turn_door(s: &mut DoorSettings) {
+    mirror_door(s);
+    s.hinge = match s.hinge {
+        End::Start => End::End,
+        End::End => End::Start,
+    };
+    s.horizontal_alignment = match s.horizontal_alignment {
+        Horizontal::Left => Horizontal::Right,
+        Horizontal::Centre => Horizontal::Centre,
+        Horizontal::Right => Horizontal::Left,
+    };
 }

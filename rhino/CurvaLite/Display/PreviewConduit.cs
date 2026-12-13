@@ -34,13 +34,17 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
 
     /// <summary>Show a change. Nothing is drawn differently when the change is not possible.</summary>
     /// <param name="measured">The wall to show the length of.</param>
-    public void Show(JsonObject edit, Guid? measured = null)
+    public void Show(JsonObject edit, Guid? measured = null) => Show([edit], measured);
+
+    /// <summary>Show several changes, made one after the other.</summary>
+    /// <param name="measured">The wall to show the length of.</param>
+    public void Show(IEnumerable<JsonObject> edits, Guid? measured = null)
     {
         Clear();
         Units units = Units.Of(doc);
         try
         {
-            Last = Models.For(doc).Core.Preview([edit]);
+            Last = Models.For(doc).Core.Preview(edits);
         }
         catch (CoreException e)
         {

@@ -10,6 +10,7 @@ use serde_json::{Map, Value as Json};
 use crate::hosting::DoorSide;
 use crate::model::{Door, DoorKind, DoorSettings, End, Id, Model, Wall, WallSettings, check_place};
 use crate::plan::{Point, add, dot, scale, sub, unit};
+use crate::styles::{StyleList, WallStyle};
 use crate::{Error, Result, Transform, hosting, transform};
 
 /// One change to the model.
@@ -28,6 +29,26 @@ pub enum Edit {
         /// Objects to take away.
         #[serde(default)]
         removed: Vec<Id>,
+        /// The wall styles of the file, or nothing to keep those of the model.
+        #[serde(default)]
+        styles: Option<StyleList>,
+    },
+    /// Make a new wall style.
+    AddStyle {
+        /// The style.
+        style: WallStyle,
+    },
+    /// Give a wall style another name or other layers, and every wall that has it too.
+    ChangeStyle {
+        /// The name it has.
+        name: String,
+        /// What it becomes.
+        style: WallStyle,
+    },
+    /// Delete a wall style that no wall has.
+    DeleteStyle {
+        /// Its name.
+        name: String,
     },
     /// Draw a wall.
     AddWall {
@@ -209,7 +230,17 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             walls,
             doors,
             removed,
-        } => restore(model, walls, doors, removed),
+            styles,
+        } => {
+            restore(model, walls, doors, removed);
+            if let Some(list) = styles {
+                model.restore_styles(list)?;
+            }
+            model.adopt_styles();
+        }
+        Edit::AddStyle { style } => model.add_style(style)?,
+        Edit::ChangeStyle { name, style } => model.change_style(name, style)?,
+        Edit::DeleteStyle { name } => model.delete_style(name)?,
         Edit::AddWall {
             id,
             start,
@@ -219,26 +250,12 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             check_new(model, *id)?;
             let mut wall = Wall::new(*id, *start, *end);
             wall.settings = settings.clone();
+            wall.set_style(model.style(&settings.style)?);
             model.draw(wall);
         }
         Edit::AddDoor { .. } => add_door(model, edit)?,
-        Edit::ChangeWalls { ids, settings } => {
-            for id in ids {
-                let wall = wall_mut(model, *id)?;
-                wall.settings = changed(&wall.settings, settings)?;
-            }
-        }
-        Edit::ChangeDoors { ids, settings } => {
-            for id in ids {
-                let door = door_mut(model, *id)?;
-                if let Some(name) = settings.keys().find(|name| !door.kind.has(name)) {
-                    return Err(Error(format!("An opening has no setting named “{name}”.")));
-                }
-                let new = changed(&door.settings, settings)?;
-                door.set_size((new.width, new.height));
-                door.settings = new;
-            }
-        }
+        Edit::ChangeWalls { ids, settings } => change_walls(model, ids, settings)?,
+        Edit::ChangeDoors { ids, settings } => change_doors(model, ids, settings)?,
         Edit::MoveWallEnd { id, end, to } => transform::move_end(model, *id, index(*end), *to)?,
         Edit::StretchWall { id, end, to } => stretch(model, *id, *end, *to)?,
         Edit::MoveWallTop { id, z } => {
@@ -248,7 +265,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         Edit::MoveWallBottom { id, z } => wall_mut(model, *id)?.settings.elevation = *z,
         Edit::MoveDoor { id, to, snap } => {
             check_place(to)?;
-            let Model { walls, doors } = model;
+            let Model { walls, doors, .. } = model;
             let door = doors.get_mut(id).ok_or_else(|| Error::new(NO_DOOR))?;
             hosting::place(walls, door, *to, *snap);
         }
@@ -277,6 +294,31 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
     }
     hosting::follow_walls(model);
     model.set_versions();
+    Ok(())
+}
+
+fn change_walls(model: &mut Model, ids: &[Id], settings: &Map<String, Json>) -> Result<()> {
+    for id in ids {
+        let mut wall = wall_mut(model, *id)?.clone();
+        wall.settings = changed(&wall.settings, settings)?;
+        if settings.contains_key("style") {
+            wall.set_style(model.style(&wall.settings.style)?);
+        }
+        model.walls.insert(*id, wall);
+    }
+    Ok(())
+}
+
+fn change_doors(model: &mut Model, ids: &[Id], settings: &Map<String, Json>) -> Result<()> {
+    for id in ids {
+        let door = door_mut(model, *id)?;
+        if let Some(name) = settings.keys().find(|name| !door.kind.has(name)) {
+            return Err(Error(format!("An opening has no setting named “{name}”.")));
+        }
+        let new = changed(&door.settings, settings)?;
+        door.set_size((new.width, new.height));
+        door.settings = new;
+    }
     Ok(())
 }
 

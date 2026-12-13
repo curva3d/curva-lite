@@ -18,8 +18,11 @@ internal sealed record ShapePart(string Name, JsonElement Body);
 /// <param name="Scale">How many times larger it is than its parts and length say.</param>
 internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, double Length, double Scale)
 {
-    /// <summary>The edges of an opening, which has no solids: lines through these points.</summary>
-    public double[][][] Outline { get; init; } = [];
+    /// <summary>
+    /// Lines through these points: the edges of an opening, which has no solids, or the lines between the layers of
+    /// a wall. They are ordinary curves, so they also show where Curva Lite is not installed.
+    /// </summary>
+    public double[][][] Lines { get; init; } = [];
 }
 
 /// <summary>
@@ -51,9 +54,9 @@ internal sealed class Definitions(RhinoDoc doc)
         {
             content.Append(part.Name).Append(part.Body.GetRawText());
         }
-        if (shape.Outline.Length > 0)
+        if (shape.Lines.Length > 0)
         {
-            content.Append(JsonSerializer.Serialize(shape.Outline));
+            content.Append(JsonSerializer.Serialize(shape.Lines));
         }
         else if (shape.Parts.Count == 0)
         {
@@ -80,7 +83,7 @@ internal sealed class Definitions(RhinoDoc doc)
                 failed[missing[i].Name] = error;
                 continue;
             }
-            IEnumerable<ObjectAttributes> attributes = made[i].Names.Select(n => Attributes(n, missing[i].Layer));
+            IEnumerable<ObjectAttributes> attributes = made[i].Names.Select(n => Attributes(n, missing[i]));
             int index = doc.InstanceDefinitions.Add(missing[i].Name, "", Point3d.Origin, made[i].Solids, attributes);
             if (index >= 0)
             {
@@ -135,10 +138,10 @@ internal sealed class Definitions(RhinoDoc doc)
         {
             return ([], [], e.Message);
         }
-        foreach (double[][] line in shape.Outline)
+        foreach (double[][] line in shape.Lines)
         {
             solids.Add(new PolylineCurve(line.Select(p => new Point3d(p[0], p[1], p[2]) * scale)));
-            names.Add("Outline");
+            names.Add(shape.Kind == ObjectKind.Wall ? "Layer" : "Outline");
         }
         if (solids.Count == 0)
         {
@@ -153,10 +156,12 @@ internal sealed class Definitions(RhinoDoc doc)
     /// Parts look like their block. They are on its layer, because Rhino hides a block when the layer of its
     /// parts is off.
     /// </summary>
-    private static ObjectAttributes Attributes(string name, int layer) => new()
+    private static ObjectAttributes Attributes(string name, (string Name, Shape Shape, int Layer) of) => new()
     {
         Name = name,
-        LayerIndex = layer,
+        LayerIndex = of.Layer,
+        // Rhino draws a line through the middle of each face, which would look like one more layer.
+        WireDensity = of.Shape is { Kind: ObjectKind.Wall, Lines.Length: > 0 } ? -1 : 1,
         ColorSource = ObjectColorSource.ColorFromParent,
         MaterialSource = ObjectMaterialSource.MaterialFromParent,
         LinetypeSource = ObjectLinetypeSource.LinetypeFromParent,

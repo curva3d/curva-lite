@@ -36,7 +36,8 @@ internal sealed class PreviewGetPoint : GetPoint
         Dictionary<int, SettingField> options = [];
         foreach (SettingField field in SettingField.Of(kind).Where(f => f.Kind != FieldKind.Choice || f.Choices.Length > 1))
         {
-            string value = field.Show(settings[field.Key], doc).Replace(' ', '_');
+            string shown = field.Show(settings[field.Key], doc);
+            string value = field.Kind == FieldKind.WallStyle ? SettingField.AsOption(shown) : shown.Replace(' ', '_');
             int index = value.Length > 0 && field.Kind != FieldKind.Text
                 ? AddOption(field.Option, value)
                 : AddOption(field.Option);
@@ -76,9 +77,9 @@ internal static class SettingPrompt
             get.AcceptNothing(true);
             if (now.Length > 0)
             {
-                get.SetDefaultString(now);
+                get.SetDefaultString(field.Kind == FieldKind.WallStyle ? SettingField.AsOption(now) : now);
             }
-            foreach (string choice in Choices(field))
+            foreach (string choice in Choices(field, doc))
             {
                 get.AddOption(choice);
             }
@@ -102,10 +103,12 @@ internal static class SettingPrompt
         }
     }
 
-    private static IEnumerable<string> Choices(SettingField field) => field.Kind switch
+    private static IEnumerable<string> Choices(SettingField field, RhinoDoc doc) => field.Kind switch
     {
         FieldKind.Toggle => ["Yes", "No"],
         FieldKind.Choice => field.Choices.Select(c => c.Label),
+        FieldKind.WallStyle => field.ChoicesIn(doc).Select(c => SettingField.AsOption(c.Label)).Distinct()
+            .Where(CommandLineOption.IsValidOptionName),
         FieldKind.AutomaticLength => ["Automatic"],
         _ => [],
     };

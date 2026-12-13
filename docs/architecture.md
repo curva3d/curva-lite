@@ -20,12 +20,13 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | File | Job |
 |---|---|
 | `model.rs` | What is saved for a wall, a door and an opening, and the starting values |
-| `styles.rs` | The one wall style and one door style |
+| `styles.rs` | Wall styles: the ones every file starts with, editing them, and styles from another file |
 | `rules.rs` | Choices that may change: joining distance, snapping, alignment, aperture |
 | `cleanup.rs` | Which wall ends meet, and where |
 | `hosting.rs` | Which wall a door is in, and where |
 | `edit.rs`, `transform.rs` | Every change a user can make |
 | `opo.rs` | The only file that talks to OPO |
+| `layers.rs` | The lines between the layers of a wall, from the areas that OPO gives |
 | `tidy.rs` | Takes what is thinner than 0.01 mm out of the outlines of joined walls, and parts outlines that touch themselves: Rhino cannot build those |
 | `rebuild.rs` | Makes new shapes for what changed and keeps the rest |
 | `preview.rs` | Turns solids into lines |
@@ -52,6 +53,35 @@ all meet in one point: there the lines alone decide.
   Among themselves they keep their order. An import into an empty file does too.
 - Walls from before 0.1.2 have no number. They count as 0: before all numbered walls, and among themselves by
   id, as those versions did. So such a file always looks as it did. Opening it changes no record.
+
+## Wall styles and layers
+
+A style has a name, a height and layers, each with a `name`, a `thickness` and a `kind`: `core` or `finish`. The
+first layer is on the left of the wall. Every file starts with `Generic 300 mm` (one layer), `Outside wall 350 mm`
+and `Partition 100 mm`.
+
+- **Where styles are saved.** The list is a text of the document (`CurvaLite`, `WallStyles`), written when a style
+  changes. Each wall also has its whole style in its record (`style`), so the style comes along to another file
+  and undo brings both back. A wall without `style` in its record has the first style as every file starts with it.
+  That is how walls from before there were styles read, and they are still written like that.
+- **Walls from another file.** `load` and `restore` make the styles of the walls styles of the model. Where one
+  has the same name but other layers, theirs gets a number after its name. Rhino takes over the texts of an
+  imported file where this file has none; `StyleStore` puts that back, so only the styles of walls come along.
+- `Generic 300 mm` can get other layers, but no other name, and it cannot be deleted: new walls start with it.
+- **A wall is still one solid.** `layer_lines` are the edges of OPO's layers that are not edges of the wall: lines
+  on top of it. They are left out where an opening goes through the top. A wall of one layer has none, so its block
+  is the same as before. In Rhino they are ordinary curves in the wall's block, so they also show without
+  Curva Lite. The solid of a layered wall hides Rhino's own line through the middle of each face, as it would look
+  like one more layer.
+- **Mirroring** a wall whose layers are not the same from both sides turns its line round: start and end change
+  places, because the first layer is always on the left. Its doors are turned with it and stay where they are.
+- To add something to styles later, add a field with a default to `Layer` or `WallStyle`, and a new record version.
+
+### Older versions and files with styles
+
+Versions before 0.3 know one style. They would make every wall 300 mm thick. So every record in a model with a wall
+of another style has `version` 3, which they refuse, as explained below for openings. A style that no wall has does
+not matter to them: they do not read the list.
 
 ## Openings are doors without a frame and a leaf
 
@@ -109,14 +139,14 @@ void          curvalite_free(CurvaliteText text);
 |---|---|---|
 | `open` | `objects`: path of the `opo` folder | Session number. One per Rhino document. |
 | `close` | `session` | `null` |
-| `load` | `session`, `walls`, `doors` | Changes, for the whole model |
-| `save` | `session` | `{"walls": [...], "doors": [...]}` |
+| `load` | `session`, `walls`, `doors`, optional `styles` | Changes, for the whole model |
+| `save` | `session` | `{"walls": [...], "doors": [...], "styles": {...}}` |
 | `apply` | `session`, `edits` | Changes |
 | `preview` | `session`, `edits` | Preview. The model does not change. |
 | `shapes` | `session`, `ids` | Changes, as if these objects were new |
 | `find_wall` | `session`, `point` [x,y,z], optional `settings`, `snap` | `{"wall", "at", "distance"}` or `null` |
 | `materials` | `session` | `[{"key", "label", "colour"}]` |
-| `defaults` | | Starting settings: `wall`, `door`, `opening`, and `wall_style` with the real height, thickness and radius |
+| `defaults` | | Starting settings: `wall`, `door`, `opening`, and `wall_styles`, the list of a new file |
 
 ### Saved objects
 
@@ -141,7 +171,10 @@ Store each object's `record` on its block, unchanged.
   Of a door it is `exterior`, `centre` or `interior`. The left of the wall is the exterior.
 - `order` is the wall's place in the drawing order; see "Which wall runs through". Files from before 0.1.2
   do not have it.
-- `version` is 1, or 2 for everything in a model with an opening.
+- `version` is 1, 2 for everything in a model with an opening, or 3 in a model with a wall of another style.
+- A wall of another style than the first one as every file starts with it also has that style:
+  `"style": {"name": "A", "height": 2.7, "layers": [{"name": "Board", "thickness": 0.015, "kind": "finish"}]}`.
+- The list of styles is `{"version": 3, "styles": [...]}`.
 - An opening is like a door, with `"kind": "opening"` and without the settings of a leaf.
 - `host` is `null` for a door that stands free. A door whose wall is missing from the model is drawn free
   at `point`, and goes back into the wall when the wall returns.
@@ -166,7 +199,10 @@ Store each object's `record` on its block, unchanged.
 | `copy` | `ids`: pairs `[old, new]`, `by` | Copies |
 | `delete` | `ids` | Delete. A wall takes its doors; they are in `removed`. |
 | `change_unit` | `ids`, `factor` | The file got another unit and kept its numbers: everything becomes `factor` times larger, also what comes from the style |
-| `restore` | `walls`, `doors`, `removed` | Undo, redo, paste: puts saved objects back exactly |
+| `add_style` | `style` | A new wall style |
+| `change_style` | `name`, `style` | Other layers or another name, for the style and every wall that has it |
+| `delete_style` | `name` | Refused while a wall has the style |
+| `restore` | `walls`, `doors`, `removed`, `styles` (only for undo and redo) | Undo, redo, paste: puts saved objects back exactly |
 | `draw_last` | `ids`: pairs `[original, new]` | After `restore`, for a copy, paste or import: these walls are now drawn after all others |
 
 `by` is one of:
@@ -189,7 +225,8 @@ Store each object's `record` on its block, unchanged.
 
 ```json
 {"walls": [{"record": {}, "frame": {"origin": [0, 0, 0], "x_axis": [1, 0]},
-   "shape_changed": true, "scale": 1, "solid": {}, "material": "concrete_block", "length": 4,
+   "shape_changed": true, "scale": 1, "solid": {}, "layer_lines": [],
+   "material": "concrete_block", "length": 4,
    "handles": {"start": [0, 0, 0], "end": [4, 0, 0], "top": [2, 0, 2.7], "bottom": [2, 0, 0]}}],
  "doors": [{"record": {}, "frame": {}, "shape_changed": true, "scale": 1,
    "parts": [{"body": {}, "material": "painted_timber", "part": "Frame", "category": null}],
@@ -197,12 +234,14 @@ Store each object's `record` on its block, unchanged.
    "handles": {"point": [2, 0, 0], "opening_side": [2, 0.7, 0], "sides": null},
    "not_shown": ["aperture"]}],
  "removed": ["…"],
+ "styles": null,
  "problems": [{"id": "…", "message": "…"}]}
 ```
 
 - Neighbours that changed are in the list too. Save and redraw everything in it.
 - `solid` is `null`, or `parts` is empty, when a shape could not be made; `problems` says why. This
   happens only after `load` and `restore`. Other edits are refused instead.
+- `styles` is the whole list when a style changed, and after `load`. Save it.
 - `not_shown` names settings the solid does not show yet: `opens_to`, `aperture`, `cut_depth`.
 - An opening has an `outline` instead of `parts`, and `sides` (`start`, `end`, `top`, `bottom`) instead of
   `opening_side`.
@@ -230,11 +269,12 @@ A solid (`solid`, `body`) is one of:
 
 ```json
 {"objects": [{"id": "…", "frame": {}, "lines": [[[0,0,0],[4,0,0]]], "details": [], "length": 4}],
+ "styles": null,
  "removed": []}
 ```
 
 - `lines` are the edges, as points to connect. `details` are a wall's openings (10 mm deeper than the wall
-  on each side) or a door's open leaf and swing in plan. `length` is for the live dimension.
+  on each side) and the lines between its layers, or a door's open leaf and swing in plan. `length` is for the live dimension.
 - Draw these instead of the listed and removed objects, and draw nothing else differently.
 - The `add_wall` and `add_door` edits work in a preview too, for the drawing commands.
 
@@ -244,9 +284,9 @@ A solid (`solid`, `body`) is one of:
 |---|---|
 | `Core/` | Calls `curvalite.dll`: requests, answers and edits |
 | `Model/` | Blocks, records, and finding out what Rhino's own commands did |
-| `Commands/` | `Wall`, `Door`, `Opening`, and the hidden `DragWallDoorPoint` that moves a control point |
+| `Commands/` | `Wall`, `Door`, `Opening`, `WallStyles`, and the hidden `DragWallDoorPoint` that moves a control point |
 | `Display/` | The live preview and the control points |
-| `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel |
+| `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel, and the window with the wall styles. That window only collects changes and previews them; OK makes them as one undo step. |
 
 ### How an object is stored
 
@@ -327,9 +367,10 @@ The core does not hide these.
 
 ### Layers
 
-Walls of several layers (`docs/behaviour/03-layered-walls.md`) wait for OPO. By its decision 0028 a wall is one
-solid, and its layers are areas to hatch in plan. `crates/curvalite-core/tests/layers.rs` compares the two:
-layers fill the wall and run round a corner, and the tests whose names start with `gap` show these differences.
+The lines of the layers are as OPO gives them (`docs/behaviour/03-layered-walls.md`). By its decision 0028 a wall is
+one solid, and its layers are areas to hatch in plan. Layers as solids, wrapping and joining core to core wait.
+`crates/curvalite-core/tests/layers.rs` compares the two: layers fill the wall and run round a corner, and the
+tests whose names start with `gap` show these differences.
 
 | Gap | What OPO does |
 |---|---|
@@ -337,6 +378,7 @@ layers fill the wall and run round a corner, and the tests whose names start wit
 | Nothing wraps round openings | Every layer is cut square |
 | A T joint does not look at the core | The side wall stops at the face of the other, whose finishes run on |
 | A crossing does not look at the core | The first wall runs through with all its layers |
+| A corner of walls with their layers in opposite order does not look at the core | Every layer ends at the mitre, whatever it meets there. The core drawn first does not run through, and the finishes do not run round outside the cores. |
 | Layers overlap at joints | By 0.01 mm on each side. The walls themselves do not. |
 | Walls of two thicknesses make no clean corner | The mitre goes through the corner of the middle lines, so the thicker wall sticks out |
 | Layers have no height and no number | They are areas at one height, with a material. A layer that nothing is left of is not in the list. |

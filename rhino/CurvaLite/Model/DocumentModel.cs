@@ -24,6 +24,7 @@ internal sealed class DocumentModel : IDisposable
     {
         Doc = doc;
         Changes = new RhinoChanges(this);
+        Styles = new StyleStore(doc);
         Load();
     }
 
@@ -33,6 +34,9 @@ internal sealed class DocumentModel : IDisposable
 
     /// <summary>What Rhino did to the blocks since the last time Curva Lite looked.</summary>
     public RhinoChanges Changes { get; }
+
+    /// <summary>The wall styles.</summary>
+    public StyleStore Styles { get; }
 
     /// <summary>Whether the blocks are being changed by Curva Lite itself.</summary>
     public bool IsWriting { get; private set; }
@@ -76,7 +80,7 @@ internal sealed class DocumentModel : IDisposable
                 Changes.Touch(item.Id);
             }
         }
-        Changes loaded = Core.Load(records);
+        Changes loaded = Core.Load(records, Styles.Read());
         Track(loaded);
         Report(loaded.Problems);
         JsonObject[] resized = [.. Edits.ChangeUnit(factors)];
@@ -157,6 +161,10 @@ internal sealed class DocumentModel : IDisposable
         // Only when it starts to be so: moving such an opening should not say it again.
         bool hidesCutDepth = changes.Doors.Select(Tracked.From)
             .Any(d => d.HidesCutDepth && Get(d.Record.Id) is not { HidesCutDepth: true });
+        if (changes.Styles is { } styles)
+        {
+            Styles.Write(styles);
+        }
         Writing(() =>
         {
             BlockWriter writer = new(this);
@@ -198,6 +206,7 @@ internal sealed class DocumentModel : IDisposable
     /// <summary>Remember what the core says about objects whose blocks are right already.</summary>
     public void Track(Changes changes)
     {
+        Styles.Track(changes.Styles);
         foreach (Tracked t in changes.Walls.Select(Tracked.From).Concat(changes.Doors.Select(Tracked.From)))
         {
             Track(t);

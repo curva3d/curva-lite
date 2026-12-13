@@ -15,12 +15,13 @@ public sealed class SpeedTests : RhinoTest
     private Guid middle;
 
     /// <summary>Ten by ten rooms' worth of walls, joined, with a door in every second one.</summary>
-    private void MakeModel()
+    private void MakeModel(string style = "Generic 300 mm")
     {
         OnRhino.Do(() =>
         {
             List<System.Text.Json.Nodes.JsonObject> edits = [];
             var wall = UI.SettingField.Starting(ObjectKind.Wall);
+            wall["style"] = style;
             var door = UI.SettingField.Starting(ObjectKind.Door);
             for (int row = 0; row < 10; row++)
             {
@@ -56,10 +57,11 @@ public sealed class SpeedTests : RhinoTest
         return watch.Elapsed.TotalMilliseconds;
     }
 
-    [Test]
-    public void ChangingOneWallTakesLessThan50Milliseconds()
+    [TestCase("Generic 300 mm")]
+    [TestCase("Outside wall 350 mm")]
+    public void ChangingOneWallTakesLessThan50Milliseconds(string style)
     {
-        MakeModel();
+        MakeModel(style);
         // Every time another height or place, so that no shape is used again.
         double height = Measure("Height in the Properties panel, undo record included", i => OnRhino.Get(() => Time(() =>
         {
@@ -106,6 +108,21 @@ public sealed class SpeedTests : RhinoTest
             Models.Find(Doc)!.EditAsAction("Move", Core.Edits.MoveDoor(id, [8.6 + (i * 0.011), 15, 0])))));
         AssertRight();
         Assert.That(new[] { first, move }, Is.All.LessThan(Limit));
+    }
+
+    [Test]
+    public void GivingOneWallAStyleTakesLessThan50Milliseconds()
+    {
+        MakeModel();
+        string[] styles = ["Outside wall 350 mm", "Partition 100 mm"];
+        double Give(string style) => OnRhino.Get(() => Time(() => Models.Find(Doc)!.EditAsAction(
+            "Style", Core.Edits.Change(ObjectKind.Wall, [middle], "style", style))));
+        // The first other style of a file also writes the records of every wall and door.
+        double first = Give(styles[0]);
+        TestContext.Out.WriteLine($"The first other style of a file: {first:0.0} ms");
+        double next = Measure("Another style for one wall, undo record included", i => Give(styles[(i + 1) % 2]));
+        AssertRight();
+        Assert.That(new[] { first, next }, Is.All.LessThan(Limit));
     }
 
     private static void TakePicture()

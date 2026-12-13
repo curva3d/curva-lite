@@ -31,7 +31,7 @@ internal sealed class RhinoChanges(DocumentModel model)
     private readonly HashSet<Guid> foreign = [];
     private readonly List<Transform> moves = [];
 
-    public bool Any => touched.Count > 0;
+    public bool Any => touched.Count > 0 || model.Styles.IsTouched;
 
     private RhinoDoc Doc => model.Doc;
 
@@ -56,7 +56,9 @@ internal sealed class RhinoChanges(DocumentModel model)
         moves.Clear();
     }
 
-    /// <summary>After undo or redo, Rhino has put back every block with its record. Only the core is behind.</summary>
+    /// <summary>
+    /// After undo or redo, Rhino has put back every block with its record, and the styles. Only the core is behind.
+    /// </summary>
     public void Restored()
     {
         Guid[] ids = [.. touched];
@@ -66,7 +68,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         // A record can be from before the file got another unit.
         IEnumerable<(Guid, double)> factors = records.Select(r =>
             (r.Id, (ObjectRecord.ReadUnit(model.Block(r.Id)) ?? Units.Scale) / Units.Scale));
-        model.Track(model.Core.Apply([Edits.Restore(records, removed), .. Edits.ChangeUnit(factors)]));
+        model.Track(model.Core.Apply([Edits.Restore(records, removed, model.Styles.Read()), .. Edits.ChangeUnit(factors)]));
         foreach (Tracked known in records.Select(r => model.Get(r.Id)).OfType<Tracked>())
         {
             model.Track(known);
@@ -82,6 +84,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         Transform[] known = [.. moves];
         HashSet<Guid> fromElsewhere = [.. foreign];
         Clear();
+        model.Styles.PutBack();
         Guid[] gone = [.. ids.Where(id => model.Get(id) is not null && ObjectRecord.Read(model.Block(id)) is null)];
         List<Guid> old = [.. ids.Select(id => model.Get(id)?.Definition).OfType<Guid>()];
         List<Added> added = FindAdded(ids);
@@ -230,7 +233,7 @@ internal sealed class RhinoChanges(DocumentModel model)
 
     private static IEnumerable<JsonObject> Restore(IEnumerable<(ObjectRecord Record, double Factor)> saved) =>
         Edits.ChangeUnit(saved.Select(s => (s.Record.Id, s.Factor)))
-            .Prepend(Edits.Restore([.. saved.Select(s => s.Record)], []));
+            .Prepend(Edits.Restore([.. saved.Select(s => s.Record)], [], null));
 
     /// <summary>
     /// A door that came without its wall and was not moved. It goes into the wall that is here, if any.

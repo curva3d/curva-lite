@@ -17,8 +17,9 @@ use serde::Serialize;
 
 use crate::cleanup::{CleanLine, WallLine, clean, neighbours};
 use crate::hosting::middle_of_opening;
+use crate::layers::without_openings;
 use crate::model::{Door, DoorKind, End, Id, Model, Side, Wall};
-use crate::opo::{DoorShape, DoorValues, Engine, WallPlan};
+use crate::opo::{DoorShape, DoorValues, Engine, WallPlan, WallShape};
 use crate::plan::{Point, dot, flat, left_of, offset, scale, sub};
 use crate::{Result, rules};
 
@@ -71,11 +72,11 @@ struct WallInput {
 pub struct BuiltWall {
     /// Where it stands.
     pub frame: Frame,
-    /// How many times larger it is than its solid.
+    /// How many times larger it is than its shape.
     pub scale: f64,
     input: WallInput,
-    /// Its solid, or why it could not be made.
-    pub solid: Arc<Result<Body>>,
+    /// Its shape, or why it could not be made.
+    pub shape: Arc<Result<WallShape>>,
 }
 
 /// A door with its shape.
@@ -127,14 +128,14 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built) -> Result<Built> {
         let scale = model.walls.get(&id).map_or(1.0, |w| w.scale);
         match old.walls.get(&id).filter(|w| w.input == input) {
             Some(w) => {
-                let solid = w.solid.clone();
+                let shape = w.shape.clone();
                 walls.insert(
                     id,
                     BuiltWall {
                         frame,
                         scale,
                         input,
-                        solid,
+                        shape,
                     },
                 );
             }
@@ -142,14 +143,14 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built) -> Result<Built> {
         }
     }
     let make = |(id, frame, scale, input): (Id, Frame, f64, WallInput)| {
-        let solid = Arc::new(wall_solid(engine, &input));
+        let shape = Arc::new(wall_shape(engine, &input));
         (
             id,
             BuiltWall {
                 frame,
                 scale,
                 input,
-                solid,
+                shape,
             },
         )
     };
@@ -204,7 +205,12 @@ fn wall_inputs(model: &Model) -> Result<Vec<(Id, Frame, WallInput)>> {
 fn wall_plan(wall: &Wall, line: &CleanLine, frame: &Frame, size: f64) -> Result<WallPlan> {
     Ok(WallPlan {
         line: line.ends.map(|p| frame.see(p, size)),
-        style: wall.style()?,
+        layers: wall
+            .style()?
+            .layers
+            .iter()
+            .map(|l| (l.thickness, l.kind))
+            .collect(),
         height: round(wall.height()? / size),
         scale: ratio(wall.scale, size),
     })
@@ -258,10 +264,10 @@ fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
     }
 }
 
-/// The wall's solid with its openings cut out. A door that cannot be made cuts nothing; the
+/// The wall's shape with its openings cut out. A door that cannot be made cuts nothing; the
 /// door itself reports why.
-fn wall_solid(engine: &Engine, input: &WallInput) -> Result<Body> {
-    let solid = engine.wall_solid(&input.walls, input.which)?;
+fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
+    let mut shape = engine.wall_shape(&input.walls, input.which)?;
     let minus: Vec<Body> = input
         .openings
         .iter()
@@ -273,14 +279,14 @@ fn wall_solid(engine: &Engine, input: &WallInput) -> Result<Body> {
             Some(body.mapped(&|p: [f64; 3]| [p[0] * k + x, p[1] * k + y, p[2] * k + z]))
         })
         .collect();
-    Ok(if minus.is_empty() {
-        solid
-    } else {
-        Body::Difference {
-            from: Box::new(solid),
+    if !minus.is_empty() {
+        shape.layer_lines = without_openings(shape.layer_lines, &minus);
+        shape.solid = Body::Difference {
+            from: Box::new(shape.solid),
             minus,
-        }
-    })
+        };
+    }
+    Ok(shape)
 }
 
 /// Whether an opening reaches the wall at all: a raised door can be above it, and a wall can
@@ -288,7 +294,7 @@ fn wall_solid(engine: &Engine, input: &WallInput) -> Result<Body> {
 fn reaches(o: &Opening, wall: &WallPlan) -> bool {
     let [x, _, z] = o.at;
     // Corners can be a little longer than the line.
-    let (half, corner) = (o.values.width * o.size / 2.0, wall.style.thickness());
+    let (half, corner) = (o.values.width * o.size / 2.0, wall.thickness());
     let [start, end] = wall.line.map(|p| p[0]);
     z < wall.height - 1e-6
         && z + o.values.height * o.size > 1e-6

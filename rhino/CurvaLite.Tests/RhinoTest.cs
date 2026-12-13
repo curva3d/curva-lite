@@ -141,7 +141,8 @@ public abstract class RhinoTest
         IEnumerable<string> definitions = Doc.InstanceDefinitions.Where(d => !d.IsDeleted).Select(d => d.Name);
         IEnumerable<string> layers = Doc.Layers.Where(l => !l.IsDeleted)
             .Select(l => $"{l.Index} {l.FullPath} {l.Color.ToArgb()} {l.IsVisible} {l.IsLocked}");
-        return string.Join("\n", blocks.Concat(others).Order().Concat(definitions.Order()).Concat(layers.Order()));
+        string styles = Doc.Strings.GetValue("CurvaLite", "WallStyles") ?? "";
+        return string.Join("\n", blocks.Concat(others).Order().Concat(definitions.Order()).Concat(layers.Order()).Append(styles));
     });
 
     /// <summary>
@@ -169,6 +170,10 @@ public abstract class RhinoTest
                 {
                     Assert.That(part.Geometry, Is.InstanceOf<Curve>().With.Property("IsClosed").True);
                 }
+                else if (known.Kind == ObjectKind.Wall && part.Attributes.Name == "Layer")
+                {
+                    Assert.That(part.Geometry, Is.InstanceOf<Curve>().With.Property("IsClosed").False);
+                }
                 else
                 {
                     Assert.That(part.Geometry, Is.InstanceOf<Brep>().With.Property("IsSolid").True);
@@ -188,6 +193,8 @@ public abstract class RhinoTest
         // A second model of this document reads it as when the file is opened.
         using DocumentModel read = new(Doc);
         Assert.That(read.Changes.Any, Is.False, "the blocks are not where their records say");
+        Assert.That(CurvaLite.Core.Edits.Json(read.Styles.Styles).ToJsonString(),
+            Is.EqualTo(CurvaLite.Core.Edits.Json(model.Styles.Styles).ToJsonString()), "the styles");
         foreach (InstanceObject block in blocks)
         {
             Assert.That(read.Get(block.Id)!.Record, Is.EqualTo(model.Get(block.Id)!.Record), "the saved record");
@@ -200,7 +207,10 @@ public abstract class RhinoTest
         {
             Guid id = wall.Record.GetProperty("id").GetGuid();
             Assert.That(wall.Solid.GetRawText(), Is.EqualTo(solids[id]), "the core's solid");
-            Shape shape = new(ObjectKind.Wall, [new ShapePart("Wall", wall.Solid)], wall.Length / wall.Scale, wall.Scale);
+            Shape shape = new(ObjectKind.Wall, [new ShapePart("Wall", wall.Solid)], wall.Length / wall.Scale, wall.Scale)
+            {
+                Lines = wall.LayerLines,
+            };
             InstanceObject block = blocks.First(b => b.Id == id);
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(definitions.Name(shape, block.Attributes.LayerIndex)), "shape");
         }

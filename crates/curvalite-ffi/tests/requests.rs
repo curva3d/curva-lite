@@ -79,6 +79,30 @@ fn each_edit_is_read() {
 }
 
 #[test]
+fn styles_are_made_saved_and_read_back() {
+    let s = open();
+    let style = json!({"name": "A", "layers": [
+        {"name": "Board", "thickness": 0.01, "kind": "finish"},
+        {"name": "Studs", "thickness": 0.1, "kind": "core"}]});
+    let mut renamed = style.clone();
+    renamed["name"] = json!("B");
+    let c = ok(&json!({"do": "apply", "session": s, "edits": [
+        {"do": "add_style", "style": style},
+        {"do": "add_wall", "id": WALL, "start": [0, 0], "end": [4, 0], "settings": {"style": "A"}},
+        {"do": "change_style", "name": "A", "style": renamed},
+        {"do": "delete_style", "name": "Partition 100 mm"}
+    ]}));
+    assert_eq!(c["walls"][0]["layer_lines"].as_array().unwrap().len(), 1);
+    assert_eq!(c["styles"]["styles"][2]["name"], "B");
+    let saved = ok(&json!({"do": "save", "session": s}));
+    let mut load = saved.clone();
+    (load["do"], load["session"]) = (json!("load"), open());
+    let loaded = ok(&load);
+    assert_eq!(loaded["styles"], saved["styles"]);
+    assert_eq!(loaded["walls"][0]["record"], c["walls"][0]["record"]);
+}
+
+#[test]
 fn the_other_requests_answer() {
     let s = open();
     draw(&s);
@@ -107,6 +131,8 @@ fn the_starting_settings_are_those_of_each_kind() {
     assert_eq!(d["opening"]["width"], 0.9);
     assert_eq!(d["opening"]["height"], 2.1);
     assert!(d["opening"].get("opens_to").is_none());
+    let styles = d["wall_styles"]["styles"].as_array().unwrap();
+    assert_eq!((styles.len(), &styles[0]["name"]), (3, &d["wall"]["style"]));
 }
 
 #[test]

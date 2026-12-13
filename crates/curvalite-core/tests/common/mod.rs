@@ -36,6 +36,19 @@ pub fn add_wall(n: u128, start: Point, end: Point) -> Edit {
     }
 }
 
+/// A wall of this style.
+pub fn styled(n: u128, style: &str, start: Point, end: Point) -> Edit {
+    Edit::AddWall {
+        id: id(n),
+        start,
+        end,
+        settings: WallSettings {
+            style: style.into(),
+            ..WallSettings::default()
+        },
+    }
+}
+
 pub fn add_door(n: u128, at: Point) -> Edit {
     Edit::AddDoor {
         id: id(n),
