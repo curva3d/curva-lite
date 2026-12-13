@@ -56,6 +56,13 @@ internal static class Edits
         ["removed"] = Ids(removed),
     };
 
+    /// <summary>Make restored walls later than all others, in the order of their originals.</summary>
+    public static JsonObject DrawLast(IEnumerable<(Guid Original, Guid Copy)> copies) => new()
+    {
+        ["do"] = "draw_last",
+        ["ids"] = new JsonArray([.. copies.Select(c => (JsonNode)Ids([c.Original, c.Copy]))]),
+    };
+
     /// <summary>Make objects larger because the file got another unit and kept its numbers.</summary>
     public static IEnumerable<JsonObject> ChangeUnit(IEnumerable<(Guid Id, double Factor)> objects) => objects
         .Where(o => Math.Abs(o.Factor - 1) > 1e-9)

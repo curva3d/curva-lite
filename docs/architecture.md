@@ -35,6 +35,24 @@ An edit runs in this order: change the saved objects, find the corners of all wa
 shape depends on with last time, and rebuild only the ones that differ. If any step fails, nothing
 changes.
 
+## Which wall runs through
+
+Each wall saves its place in the drawing order (`order`). The core always goes through the walls in this
+order, and OPO gets them in it. It decides two things:
+
+- Where walls cross, the earlier one runs through.
+- Where three or more ends nearly meet but their lines do not cross in one point, the two earliest walls
+  that can make the corner do so. The others run against them.
+
+It does not matter for a mitre of two walls, for an end against the side of another wall, or for ends that
+all meet in one point: there the lines alone decide.
+
+- A new wall gets the highest number plus one. Deleting leaves a gap, so undo can put the wall back.
+- Copies, pastes and imports come after every wall that is there, because two files can use the same numbers.
+  Among themselves they keep their order. An import into an empty file does too.
+- Walls from before 0.1.2 have no number. They count as 0: before all numbered walls, and among themselves by
+  id, as those versions did. So such a file always looks as it did. Opening it changes no record.
+
 ## Units and frames
 
 - **Everything is in metres and degrees.** The C# layer multiplies by the document's scale. Percentages
@@ -80,7 +98,7 @@ void          curvalite_free(CurvaliteText text);
 Store each object's `record` on its block, unchanged.
 
 ```json
-{"version": 1, "id": "…", "start": [0, 0], "end": [4, 0],
+{"version": 1, "id": "…", "start": [0, 0], "end": [4, 0], "order": 1,
  "settings": {"name": "", "description": "", "tag": "", "style": "Generic 300 mm",
   "load_bearing": true, "height": null, "elevation": 0, "alignment": "centre",
   "alignment_offset": 0, "cleanup_radius": null, "maximum_extension": 1}}
@@ -96,6 +114,8 @@ Store each object's `record` on its block, unchanged.
 - `null` means automatic: the style's height, half the thickness, right through the wall.
 - `alignment` of a wall is `left`, `centre` or `right`: which face is on the line.
   Of a door it is `exterior`, `centre` or `interior`. The left of the wall is the exterior.
+- `order` is the wall's place in the drawing order; see "Which wall runs through". Files from before 0.1.2
+  do not have it.
 - `host` is `null` for a door that stands free. A door whose wall is missing from the model is drawn free
   at `point`, and goes back into the wall when the wall returns.
 
@@ -119,6 +139,7 @@ Store each object's `record` on its block, unchanged.
 | `delete` | `ids` | Delete. A wall takes its doors; they are in `removed`. |
 | `change_unit` | `ids`, `factor` | The file got another unit and kept its numbers: everything becomes `factor` times larger, also what comes from the style |
 | `restore` | `walls`, `doors`, `removed` | Undo, redo, paste: puts saved objects back exactly |
+| `draw_last` | `ids`: pairs `[original, new]` | After `restore`, for a copy, paste or import: these walls are now drawn after all others |
 
 `by` is one of:
 

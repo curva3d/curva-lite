@@ -1,6 +1,6 @@
 //! What is saved for each wall and door, with the starting values of every setting.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -212,6 +212,10 @@ fn is_one(v: &f64) -> bool {
     *v == 1.0
 }
 
+fn is_zero(v: &u64) -> bool {
+    *v == 0
+}
+
 /// A straight wall as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Wall {
@@ -224,6 +228,11 @@ pub struct Wall {
     pub start: Point,
     /// End of the line as drawn.
     pub end: Point,
+    /// Its place in the drawing order: a wall with a higher number was drawn later. It is 0 in
+    /// files from before this was saved. Those walls count as drawn before all others, and
+    /// among themselves in the order of their ids.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub order: u64,
     /// How many times larger it is than its style says. It is not 1 after the file got another
     /// unit and kept its numbers.
     #[serde(default = "one", skip_serializing_if = "is_one")]
@@ -276,6 +285,46 @@ pub struct Model {
     pub doors: BTreeMap<Id, Door>,
 }
 
+impl Model {
+    /// The walls as they were drawn, the first one first. Where walls cross, the earlier one
+    /// runs through.
+    pub fn in_drawing_order(&self) -> Vec<&Wall> {
+        let mut walls: Vec<&Wall> = self.walls.values().collect();
+        walls.sort_by_key(|w| (w.order, w.id));
+        walls
+    }
+
+    /// Add a wall that was drawn after all others.
+    pub fn draw(&mut self, mut wall: Wall) {
+        wall.order = self.last_order(&BTreeSet::new()).saturating_add(1);
+        self.walls.insert(wall.id, wall);
+    }
+
+    /// Make copies later than all other walls. They keep the order of their originals, so the
+    /// same wall runs through among the copies. `copies` are pairs of the id of an original,
+    /// which can be in another file, and the id of its copy, which still has the original's
+    /// order. Copies of one original are in the order they have here.
+    pub(crate) fn draw_last(&mut self, copies: &[(Id, Id)]) {
+        let last = self.last_order(&copies.iter().map(|c| c.1).collect());
+        let mut walls: Vec<(u64, Id, Id)> = copies
+            .iter()
+            .filter_map(|(old, new)| Some((self.walls.get(new)?.order, *old, *new)))
+            .collect();
+        walls.sort_by_key(|w| (w.0, w.1));
+        for (order, (_, _, new)) in (last.saturating_add(1)..).zip(walls) {
+            if let Some(wall) = self.walls.get_mut(&new) {
+                wall.order = order;
+            }
+        }
+    }
+
+    /// The highest order of the walls that are not in `except`.
+    fn last_order(&self, except: &BTreeSet<Id>) -> u64 {
+        let others = self.walls.values().filter(|w| !except.contains(&w.id));
+        others.map(|w| w.order).max().unwrap_or(0)
+    }
+}
+
 impl Wall {
     /// A wall with the starting settings.
     pub fn new(id: Id, start: Point, end: Point) -> Wall {
@@ -284,6 +333,7 @@ impl Wall {
             id,
             start,
             end,
+            order: 0,
             scale: 1.0,
             settings: WallSettings::default(),
         }

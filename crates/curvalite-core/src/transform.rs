@@ -374,6 +374,7 @@ pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()
             return Err(Error::new("An object to copy is not in the model."));
         }
     }
+    model.draw_last(copies);
     transform(model, &added, by)
 }
 

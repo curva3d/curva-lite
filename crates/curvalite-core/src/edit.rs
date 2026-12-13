@@ -15,7 +15,8 @@ use crate::{Error, Result, Transform, hosting, transform};
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "do", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Edit {
-    /// Put back saved objects and take others away, exactly as given: undo, redo, paste.
+    /// Put back saved objects and take others away, exactly as given: undo and redo. For a
+    /// paste or an import, `DrawLast` goes after it.
     Restore {
         /// Walls to add or replace.
         #[serde(default)]
@@ -150,6 +151,12 @@ pub enum Edit {
         /// How.
         by: Transform,
     },
+    /// Make restored walls later than all others: they are copies, or came from another file
+    /// with a drawing order of its own. Among themselves they keep their order.
+    DrawLast {
+        /// Pairs of the id of an original and the id of its copy. Doors are passed over.
+        ids: Vec<(Id, Id)>,
+    },
     /// Delete objects. The doors of a deleted wall go with it.
     Delete {
         /// The objects.
@@ -198,7 +205,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             check_new(model, *id)?;
             let mut wall = Wall::new(*id, *start, *end);
             wall.settings = settings.clone();
-            model.walls.insert(*id, wall);
+            model.draw(wall);
         }
         Edit::AddDoor { .. } => add_door(model, edit)?,
         Edit::ChangeWalls { ids, settings } => {
@@ -241,6 +248,10 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             transform::change_unit(model, ids, *factor)?;
         }
         Edit::Copy { ids, by } => transform::copy(model, ids, by)?,
+        Edit::DrawLast { ids } => {
+            check_known(model, &ids.iter().map(|c| c.1).collect::<Vec<_>>())?;
+            model.draw_last(ids);
+        }
         Edit::Delete { ids } => delete(model, ids),
     }
     hosting::follow_walls(model);

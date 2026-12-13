@@ -105,6 +105,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         if (added.Count > 0)
         {
             edits.AddRange(Restore(added.Select(a => (a.Record, a.Factor))));
+            edits.Add(Edits.DrawLast(added.Select(a => (a.Saved.Id, a.Block.Id))));
         }
         edits.AddRange(groups.Edits(added.ToDictionary(a => a.Block.Id, a => a.Record)));
         edits.AddRange(added.Where(a => StandsAlone(a, added, gone))
@@ -179,7 +180,9 @@ internal sealed class RhinoChanges(DocumentModel model)
         (InstanceObject Block, ObjectRecord Saved)[] found = [.. ids.Where(id => model.Get(id) is null)
             .Select(model.Block).OfType<InstanceObject>()
             .Select(b => (Block: b, Saved: ObjectRecord.Read(b)))
-            .Where(f => f.Saved is not null).Select(f => (f.Block, f.Saved!))];
+            .Where(f => f.Saved is not null).Select(f => (f.Block, f.Saved!))
+            // Rhino's numbers go up, so this is the order in which several copies of one wall were made.
+            .OrderBy(f => f.Block.RuntimeSerialNumber)];
         ILookup<Guid, Guid> copies = found.ToLookup(f => f.Saved.Id, f => f.Block.Id);
         Guid? Only(Guid? host) => host is { } h && copies[h].Count() == 1 ? copies[h].First() : null;
         ObjectRecord[] records = [.. found.Select(f => f.Saved.WithIds(f.Block.Id, Only(f.Saved.Host())))];

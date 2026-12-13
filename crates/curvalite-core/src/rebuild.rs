@@ -159,7 +159,8 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built) -> Result<Built> {
 
 /// What each wall's shape depends on.
 fn wall_inputs(model: &Model) -> Result<Vec<(Id, Frame, WallInput)>> {
-    let walls: Vec<&Wall> = model.walls.values().collect();
+    // Their order decides which wall runs through, here and in OPO.
+    let walls = model.in_drawing_order();
     // Corners are found in the sizes of the smallest walls, as the distances that decide about
     // them are for walls of an ordinary size.
     let size = walls.iter().map(|w| w.scale).fold(f64::INFINITY, f64::min);

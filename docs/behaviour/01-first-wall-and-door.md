@@ -108,12 +108,19 @@ The panel starts with these values every time **(to confirm)**.
 | Delete a door | The opening closes. |
 | Delete a wall | Its doors are deleted too. One undo brings everything back. |
 | Scale a wall | Its length and height change. Its thickness comes from the style and stays. Its doors keep their size, and their centres move in proportion along the wall. |
+| Scale a wall and its door together | Both scale. The wall keeps its thickness. |
 | Scale a door | Its width and height change. Scaling in one direction changes only that one **(to confirm)**. |
 | Use a Rhino command that does not work on blocks, such as `Bend` | Nothing changes. |
 | `Explode` a wall or door | It becomes ordinary Rhino solids and is no longer a wall or door. The solids of a wall keep their openings, and its doors are deleted. |
 | Undo | One undo takes back one action, including every corner and opening it changed. |
 
 Walls and doors affect each other even when their layer is turned off.
+
+## Walls that cross
+
+- Where two walls cross, their solids share no space. The wall that was drawn first runs through, and the
+  later one is cut. This stays the same after saving, opening, undo and editing.
+- With walls of several layers, VisualARQ decides this layer by layer. That waits until walls have layers.
 
 ## Layers
 
