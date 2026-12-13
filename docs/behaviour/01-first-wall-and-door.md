@@ -115,6 +115,12 @@ The panel starts with these values every time **(to confirm)**.
 
 Walls and doors affect each other even when their layer is turned off.
 
+## Layers
+
+- New walls go on a layer called Walls and new doors on a layer called Doors, whatever layer is current.
+- A layer that does not exist yet is made when the first object needs it. Existing layers are not changed.
+- The user can move an object to any other layer. It stays there when it is edited.
+
 ## Saving and sharing
 
 - Save, close and reopen: every wall and door is still editable.
