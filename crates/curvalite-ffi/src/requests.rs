@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
-use curvalite_core::model::DoorKind;
+use curvalite_core::model::{DoorKind, SHORTEST_WALL};
 use curvalite_core::styles::{StyleList, starting_styles};
 use curvalite_core::{Door, DoorSettings, Edit, Error, Id, Result, Session, Wall, WallSettings};
 use serde::{Deserialize, Serialize};
@@ -149,5 +149,6 @@ fn defaults() -> Result<String> {
         "door": DoorKind::Door.starting_settings(),
         "opening": opening,
         "wall_styles": StyleList::new(starting_styles()),
+        "shortest_wall": SHORTEST_WALL,
     }))
 }

@@ -146,7 +146,7 @@ void          curvalite_free(CurvaliteText text);
 | `shapes` | `session`, `ids` | Changes, as if these objects were new |
 | `find_wall` | `session`, `point` [x,y,z], optional `settings`, `snap` | `{"wall", "at", "distance"}` or `null` |
 | `materials` | `session` | `[{"key", "label", "colour"}]` |
-| `defaults` | | Starting settings: `wall`, `door`, `opening`, and `wall_styles`, the list of a new file |
+| `defaults` | | Starting settings: `wall`, `door`, `opening`, `wall_styles`, the list of a new file, and `shortest_wall` |
 
 ### Saved objects
 
@@ -329,6 +329,13 @@ A solid (`solid`, `body`) is one of:
 - A door whose new size OPO does not allow keeps its last shape, also when it is moved or its wall changes, and
   a message says so. A new width or height for it must be one that OPO allows: its `scale` is then 1 again.
 - This waits until Rhino is idle. While Rhino scales a model, it ends a hidden command after every block.
+
+### Walls from curves
+
+The FromCurves option of `Wall` is `WallsFromCurves`. It takes the curves apart into straight pieces and sends one
+`add_wall` for each, all in one call, so the core needs nothing new. The height of a curve is added to the elevation,
+as that of a construction plane is when drawing. A curve is level when its heights differ by no more than the
+document's tolerance. Of a polycurve only the curved pieces are skipped.
 
 ### Construction planes
 

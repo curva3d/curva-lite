@@ -9,7 +9,7 @@ using Rhino.Input;
 
 namespace CurvaLite.Commands;
 
-/// <summary>Draws straight walls, each from the end of the last one.</summary>
+/// <summary>Draws straight walls, each from the end of the last one, or makes them from curves.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a01")]
 public sealed class WallCommand : Command
 {
@@ -49,16 +49,24 @@ public sealed class WallCommand : Command
             }
         }
         isCancelled = false;
+        if (fromCurves)
+        {
+            fromCurves = false;
+            new WallsFromCurves(model, settings, form, preview).Run();
+        }
         return Result.Success;
     }
 
     private bool isCancelled;
 
+    /// <summary>Whether the user chose to make walls from curves instead of drawing them.</summary>
+    private bool fromCurves;
+
     /// <summary>The height of the construction plane of the last point.</summary>
     private double planeHeight;
 
     /// <summary>The elevation that the user sets is measured from the construction plane where a run starts.</summary>
-    private static JsonObject OnPlane(JsonObject settings, double level, Units units)
+    internal static JsonObject OnPlane(JsonObject settings, double level, Units units)
     {
         JsonObject placed = settings.DeepClone().AsObject();
         placed["elevation"] = settings["elevation"]!.GetValue<double>() + (level / units.Scale);
@@ -99,9 +107,14 @@ public sealed class WallCommand : Command
             });
             get.AcceptNothing(true);
             Dictionary<int, SettingField> options = get.AddSettings(ObjectKind.Wall, settings, doc);
+            int curves = -1;
             if (start is { } from)
             {
                 get.SetBasePoint(from.Point, true);
+            }
+            else
+            {
+                curves = get.AddOption("FromCurves");
             }
             GetResult result = get.Get();
             preview.Clear();
@@ -110,6 +123,9 @@ public sealed class WallCommand : Command
                 case GetResult.Point:
                     planeHeight = get.PlaneHeight(doc);
                     return get.Point();
+                case GetResult.Option when get.OptionIndex() == curves:
+                    fromCurves = true;
+                    return null;
                 case GetResult.Option:
                     SettingPrompt.Ask(options[get.OptionIndex()], settings, doc);
                     form?.Refresh();

@@ -133,6 +133,7 @@ fn the_starting_settings_are_those_of_each_kind() {
     assert!(d["opening"].get("opens_to").is_none());
     let styles = d["wall_styles"]["styles"].as_array().unwrap();
     assert_eq!((styles.len(), &styles[0]["name"]), (3, &d["wall"]["style"]));
+    assert_eq!(d["shortest_wall"], 0.01);
 }
 
 #[test]
