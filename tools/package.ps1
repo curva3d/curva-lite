@@ -16,6 +16,10 @@ Copy-Item "$built\CurvaLite.rhp", "$built\CurvaLite.deps.json", "$built\curvalit
 Copy-Item "$root\opo" $stage -Recurse
 Copy-Item "$root\LICENSE" "$stage\LICENSE.txt"
 Copy-Item "$root\RHINO-EXCEPTION.md" $stage
+& "$PSScriptRoot\licences.ps1" "$stage\THIRD-PARTY-LICENCES.txt" | Out-Host
+# The licence list says that no other library is in the package.
+$extra = Get-ChildItem $stage -Recurse -Include *.dll, *.exe, *.rhp | Where-Object Name -notin 'CurvaLite.rhp', 'curvalite.dll'
+if ($extra) { throw "Not in the licence list: $($extra.Name -join ', ')" }
 [IO.File]::WriteAllText("$stage\manifest.yml", @"
 name: curvalite
 version: $version

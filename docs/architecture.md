@@ -254,6 +254,11 @@ solid is the same, but Rhino does not have to cut two faces in one plane.
 
 - `tools/build.ps1` builds the core and the plug-in.
 - `tools/package.ps1` makes `dist/curvalite-<version>-rh8-win.yak`. It publishes nothing.
+- `tools/licences.ps1` lists every library in the plug-in with its licence text, for
+  `THIRD-PARTY-LICENCES.txt` in the package. It stops when a licence does not fit GPL-3.0-or-later, or when a
+  library has no text of its own. `about.toml` says which licences fit. It uses
+  [cargo-about](https://github.com/EmbarkStudios/cargo-about), which it installs in `target/tools`, and adds
+  Rust's standard library, which cargo-about does not see.
 
 ## What OPO cannot do yet
 
@@ -273,11 +278,14 @@ The core does not hide these.
 - `cargo test --workspace`: units, every row of the behaviour description that the core decides, and
   properties of random plans.
 - `cargo test --release --test speed -- --nocapture`: the 0.05 second limit. Debug builds do not check it.
+- `.github/workflows/checks.yml` runs formatting, lint, `cargo test`, the licence check and a build of the
+  plug-in and its tests on GitHub, for every push and pull request.
 - `tools/test-rhino.ps1`: the tests inside a real Rhino 8. Each step waits until Rhino is idle, because undo
   and object updates only happen between commands. That is why they do not use Rhino.Testing, which runs
   Rhino without its window. `-Packaged` tests the files of the package, `-Pictures <folder>` saves what the
   views show, and `-Clipboard` also tests copy and paste, which replaces what you have copied.
   It works beside an installed Curva Lite, and leaves that alone. The test Rhino has an empty user folder, so
-  it does not find installed packages. Only the folder with the Rhino licence is linked into it. The plug-in it
-  tests is a copy with another ID, because Rhino registers plug-ins by ID for every profile. The script takes
-  the registrations of the tests away as soon as they appear.
+  it does not find installed packages. Only the folder with the Rhino licence is linked into it, and Rhino
+  refreshes `cloudzoo.json` and `cloudzoo_avatar_version.txt` there. The plug-in it tests is a copy with
+  another ID, because Rhino registers plug-ins by ID for every profile. The script takes the registrations of
+  the tests away as soon as they appear.

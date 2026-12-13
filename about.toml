@@ -1,0 +1,52 @@
+# For cargo-about, which tools/licences.ps1 runs. It lists the Rust libraries in curvalite.dll.
+
+# Licences that fit GPL-3.0-or-later. A library that offers none of these stops the script. When a library
+# offers a choice, the first one here counts. Add one only after checking it against the list of the Free
+# Software Foundation: https://www.gnu.org/licenses/license-list.html
+accepted = [
+    "MIT",
+    "Apache-2.0",
+    "ISC",
+    "Zlib",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "Unicode-3.0",
+    "Unlicense",
+    "GPL-3.0-or-later",
+]
+targets = ["x86_64-pc-windows-msvc"]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+
+# These libraries have no licence file in their package, so it comes from their source, at the commit that
+# the package was made from. libm has one, with more in it than cargo-about recognises. When a checksum no
+# longer fits, after an update, read the new file first.
+[geo.clarify]
+license = "MIT"
+[[geo.clarify.git]]
+path = "LICENSE-MIT"
+checksum = "2f8267b247fd81e9555a2e196e119a5b341bcae21011cd93985c312f1312f727"
+
+[i_key_sort.clarify]
+license = "MIT"
+[[i_key_sort.clarify.git]]
+path = "LICENSE"
+checksum = "47e00f18b265d350a2860d3899f17dd1c7689b966545e929df8ffa7033f5acdc"
+
+[i_overlay.clarify]
+license = "MIT"
+[[i_overlay.clarify.git]]
+path = "LICENSE-MIT"
+checksum = "260cc580f53a756821a0f35475e2cd6da790f8fed0efc058252fe1bed8f2689e"
+
+[rstar.clarify]
+license = "MIT"
+[[rstar.clarify.git]]
+path = "LICENSE-MIT"
+checksum = "9b3a76c27bac8f3e0ff2d1f64f65941c50310ae3ff69318cea230bd4a36822c5"
+
+[libm.clarify]
+license = "MIT"
+[[libm.clarify.files]]
+path = "LICENSE.txt"
+checksum = "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7"

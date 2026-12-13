@@ -2,7 +2,8 @@
 param([ValidateSet('Debug', 'Release')][string]$Configuration = 'Release', [switch]$Tests)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+# Cargo and dotnet can be newer than this window. On GitHub they are only in the path that it has already.
+$env:Path += ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 
 # Cargo writes its progress to stderr, which Windows PowerShell would treat as a failure.

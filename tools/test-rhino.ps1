@@ -2,7 +2,8 @@
 # in your own Rhino is left alone:
 #
 # - The test Rhino gets an empty user folder, so it does not see your packages or your settings. Only the
-#   folder with your Rhino licence is linked into it, because Rhino does not start without one.
+#   folder with your Rhino licence is linked into it, because Rhino does not start without one. Rhino
+#   refreshes cloudzoo.json and cloudzoo_avatar_version.txt in it.
 # - It tests a copy of the plug-in with another ID. Rhino lists plug-ins by ID in the registry
 #   (HKCU\Software\McNeel\Rhinoceros\8.0\Plug-Ins), and that list is the same for every Rhino of this user.
 #   The entries of the test are removed as soon as they appear, so that a Rhino you start does not load it.
