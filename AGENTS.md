@@ -27,6 +27,9 @@ The owner is an architect and expert Rhino user, not a programmer.
 - Test in Rhino and VisualARQ on the owner's PC (DESKTOP-DACHCMF) without asking, for Curva Lite work
   only. Use new, unsaved models, and never the owner's own files. Leave the owner's other machine,
   System32, alone.
+- Check the screen now and then during tests, and deal with pop-up windows that block the work (owner's
+  rule, 13 December 2026). Never leave them for the owner to click away. Only touch windows of programs
+  you started.
 - Never open, decompile, disassemble or copy VisualARQ's program files, icons, templates or text.
 - Never decode VisualARQ's saved data.
 - One agent writes the behaviour description in its own words, in `docs/behaviour/`. A different
