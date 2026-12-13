@@ -1,0 +1,76 @@
+using System.Text.Json.Nodes;
+
+namespace CurvaLite.Core;
+
+/// <summary>The edits of the core's interface. Distances are in metres.</summary>
+internal static class Edits
+{
+    public static JsonObject AddWall(Guid id, double[] start, double[] end, JsonObject settings) =>
+        Make("add_wall", id, ("start", Flat(start)), ("end", Flat(end)), ("settings", settings.DeepClone()));
+
+    public static JsonObject AddDoor(Guid id, double[] at, double[]? direction, double[]? opensTowards, JsonObject settings)
+    {
+        JsonObject edit = Make("add_door", id, ("at", Numbers(at)), ("settings", settings.DeepClone()));
+        if (direction is not null)
+        {
+            edit["direction"] = Flat(direction);
+        }
+        if (opensTowards is not null)
+        {
+            edit["opens_towards"] = Flat(opensTowards);
+        }
+        return edit;
+    }
+
+    public static JsonObject Change(ObjectKind kind, IEnumerable<Guid> ids, string setting, JsonNode? value) => new()
+    {
+        ["do"] = kind == ObjectKind.Wall ? "change_walls" : "change_doors",
+        ["ids"] = Ids(ids),
+        ["settings"] = new JsonObject { [setting] = value?.DeepClone() },
+    };
+
+    public static JsonObject MoveWallEnd(Guid id, string end, double[] to) =>
+        Make("move_wall_end", id, ("end", end), ("to", Flat(to)));
+
+    public static JsonObject StretchWall(Guid id, string end, double[] to) =>
+        Make("stretch_wall", id, ("end", end), ("to", Flat(to)));
+
+    public static JsonObject MoveWallTop(Guid id, double z) => Make("move_wall_top", id, ("z", z));
+
+    public static JsonObject MoveWallBottom(Guid id, double z) => Make("move_wall_bottom", id, ("z", z));
+
+    public static JsonObject MoveDoor(Guid id, double[] to) => Make("move_door", id, ("to", Numbers(to)));
+
+    public static JsonObject OpenDoor(Guid id, double[] towards) => Make("open_door", id, ("towards", Flat(towards)));
+
+    public static JsonObject Transform(IEnumerable<Guid> ids, JsonObject by) =>
+        new() { ["do"] = "transform", ["ids"] = Ids(ids), ["by"] = by };
+
+    public static JsonObject Delete(IEnumerable<Guid> ids) => new() { ["do"] = "delete", ["ids"] = Ids(ids) };
+
+    public static JsonObject Restore(IEnumerable<string> walls, IEnumerable<string> doors, IEnumerable<Guid> removed) => new()
+    {
+        ["do"] = "restore",
+        ["walls"] = Records(walls),
+        ["doors"] = Records(doors),
+        ["removed"] = Ids(removed),
+    };
+
+    public static JsonArray Records(IEnumerable<string> records) => new([.. records.Select(r => JsonNode.Parse(r))]);
+
+    public static JsonArray Ids(IEnumerable<Guid> ids) => new([.. ids.Select(i => (JsonNode)i.ToString())]);
+
+    public static JsonArray Numbers(params double[] values) => new([.. values.Select(v => (JsonNode)v)]);
+
+    private static JsonArray Flat(double[] point) => Numbers(point[0], point[1]);
+
+    private static JsonObject Make(string what, Guid id, params (string Name, JsonNode Value)[] fields)
+    {
+        JsonObject edit = new() { ["do"] = what, ["id"] = id.ToString() };
+        foreach ((string name, JsonNode value) in fields)
+        {
+            edit[name] = value;
+        }
+        return edit;
+    }
+}

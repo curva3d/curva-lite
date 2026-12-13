@@ -1,0 +1,88 @@
+using System.Text.Json.Nodes;
+using CurvaLite.Core;
+using Rhino.Display;
+using Rhino.Geometry;
+
+namespace CurvaLite.Display;
+
+/// <summary>The control points of walls and doors.</summary>
+internal enum HandleKind
+{
+    StartPoint,
+    EndPoint,
+    StartArrow,
+    EndArrow,
+    TopArrow,
+    BottomArrow,
+    DoorPoint,
+    OpeningSide,
+}
+
+/// <summary>One control point of one object. Its place comes from the core.</summary>
+/// <param name="Direction">Where an arrow points, or zero for a point.</param>
+internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d Direction)
+{
+    /// <summary>How far an arrow stands from its place, in pixels, so that it does not cover the point there.</summary>
+    private const int Away = 16;
+    private const int Length = 22;
+
+    public static Handle[] Of(Tracked item, Units units)
+    {
+        Guid id = item.Record.Id;
+        if (item.WallHandles is { } w)
+        {
+            (Point3d start, Point3d end) = (units.Point(w.Start), units.Point(w.End));
+            Vector3d along = end - start;
+            along.Unitize();
+            return
+            [
+                new(id, HandleKind.StartPoint, start, Vector3d.Zero),
+                new(id, HandleKind.EndPoint, end, Vector3d.Zero),
+                new(id, HandleKind.StartArrow, start, -along),
+                new(id, HandleKind.EndArrow, end, along),
+                new(id, HandleKind.TopArrow, units.Point(w.Top), Vector3d.ZAxis),
+                new(id, HandleKind.BottomArrow, units.Point(w.Bottom), -Vector3d.ZAxis),
+            ];
+        }
+        return item.DoorHandles is not { } d ? [] :
+        [
+            new(id, HandleKind.DoorPoint, units.Point(d.Point), Vector3d.Zero),
+            new(id, HandleKind.OpeningSide, units.Point(d.OpeningSide), Vector3d.Zero),
+        ];
+    }
+
+    /// <summary>The core's edit for dragging this point to a place.</summary>
+    public JsonObject Edit(double[] to) => Kind switch
+    {
+        HandleKind.StartPoint => Edits.MoveWallEnd(Id, "start", to),
+        HandleKind.EndPoint => Edits.MoveWallEnd(Id, "end", to),
+        HandleKind.StartArrow => Edits.StretchWall(Id, "start", to),
+        HandleKind.EndArrow => Edits.StretchWall(Id, "end", to),
+        HandleKind.TopArrow => Edits.MoveWallTop(Id, to[2]),
+        HandleKind.BottomArrow => Edits.MoveWallBottom(Id, to[2]),
+        HandleKind.DoorPoint => Edits.MoveDoor(Id, to),
+        HandleKind.OpeningSide => Edits.OpenDoor(Id, to),
+        _ => throw new InvalidOperationException(),
+    };
+
+    /// <summary>Where it is drawn and picked, in pixels: from and to for an arrow. Null when it is seen end on.</summary>
+    public Line? OnScreen(RhinoViewport viewport)
+    {
+        Point2d at = viewport.WorldToClient(Place);
+        if (Direction.IsZero)
+        {
+            return new Line(new Point3d(at.X, at.Y, 0), new Point3d(at.X, at.Y, 0));
+        }
+        if (!viewport.GetWorldToScreenScale(Place, out double pixels) || !(pixels > 0))
+        {
+            return null;
+        }
+        Vector2d way = viewport.WorldToClient(Place + (Direction * (50 / pixels))) - at;
+        if (way.Length < 10 || !way.Unitize())
+        {
+            return null;
+        }
+        (Point2d from, Point2d to) = (at + (way * Away), at + (way * (Away + Length)));
+        return new Line(new Point3d(from.X, from.Y, 0), new Point3d(to.X, to.Y, 0));
+    }
+}

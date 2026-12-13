@@ -1,0 +1,133 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using CurvaLite.Core;
+using Rhino;
+using Rhino.Input;
+
+namespace CurvaLite.UI;
+
+/// <summary>How a setting is shown and typed.</summary>
+internal enum FieldKind
+{
+    Text,
+    Toggle,
+    Length,
+
+    /// <summary>A length that can be left to Curva Lite.</summary>
+    AutomaticLength,
+    Percent,
+    Choice,
+}
+
+/// <summary>One setting of the core, for the panels and the command line.</summary>
+/// <param name="Key">Its name in the core.</param>
+/// <param name="Label">Its name for the user.</param>
+/// <param name="Kind">How it is shown.</param>
+/// <param name="Choices">The core's values and their names, for a choice.</param>
+internal sealed record SettingField(string Key, string Label, FieldKind Kind, params (string Value, string Label)[] Choices)
+{
+    private static readonly (string, string)[] Sides = [("left", "Left"), ("centre", "Centre"), ("right", "Right")];
+
+    private static readonly SettingField[] WallFields =
+    [
+        new("name", "Name", FieldKind.Text),
+        new("description", "Description", FieldKind.Text),
+        new("tag", "Tag", FieldKind.Text),
+        new("style", "Style", FieldKind.Choice, ("Generic 300 mm", "Generic 300 mm")),
+        new("load_bearing", "Load bearing", FieldKind.Toggle),
+        new("height", "Height", FieldKind.AutomaticLength),
+        new("elevation", "Elevation", FieldKind.Length),
+        new("alignment", "Alignment", FieldKind.Choice, Sides),
+        new("alignment_offset", "Alignment offset", FieldKind.Length),
+        new("cleanup_radius", "Cleanup radius", FieldKind.AutomaticLength),
+        new("maximum_extension", "Maximum extension", FieldKind.Length),
+    ];
+
+    private static readonly SettingField[] DoorFields =
+    [
+        new("name", "Name", FieldKind.Text),
+        new("description", "Description", FieldKind.Text),
+        new("tag", "Tag", FieldKind.Text),
+        new("style", "Style", FieldKind.Choice, ("Hinged", "Hinged")),
+        new("width", "Width", FieldKind.Length),
+        new("height", "Height", FieldKind.Length),
+        new("cut_depth", "Cut depth", FieldKind.AutomaticLength),
+        new("alignment", "Alignment", FieldKind.Choice, ("exterior", "Exterior"), ("centre", "Centre"), ("interior", "Interior")),
+        new("alignment_offset", "Alignment offset", FieldKind.Length),
+        new("horizontal_alignment", "Horizontal alignment", FieldKind.Choice, Sides),
+        new("vertical_alignment", "Vertical alignment", FieldKind.Choice, ("bottom", "Bottom"), ("top", "Top")),
+        new("elevation", "Elevation", FieldKind.Length),
+        new("opens_to", "Opening side", FieldKind.Choice, ("left", "Left"), ("right", "Right")),
+        new("maximum_aperture", "Maximum aperture", FieldKind.Percent),
+        new("aperture", "Aperture", FieldKind.Percent),
+    ];
+
+    /// <summary>The name on the command line, which has no spaces.</summary>
+    public string Option => string.Concat(Label.Split(' ').Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+
+    public static IReadOnlyList<SettingField> Of(ObjectKind kind) => kind == ObjectKind.Wall ? WallFields : DoorFields;
+
+    /// <summary>The settings an object starts with.</summary>
+    public static JsonObject Starting(ObjectKind kind) =>
+        JsonObject.Create(CoreSession.Defaults.GetProperty(kind == ObjectKind.Wall ? "wall" : "door").Clone())!;
+
+    /// <summary>A value as the user sees it. Empty for an automatic one.</summary>
+    public string Show(JsonNode? value, RhinoDoc doc) => Kind switch
+    {
+        _ when value is null => "",
+        FieldKind.Length or FieldKind.AutomaticLength => ShowLength(value.GetValue<double>(), doc),
+        FieldKind.Percent => value.GetValue<double>().ToString("0.###", CultureInfo.CurrentCulture) + "%",
+        FieldKind.Choice => Choices.FirstOrDefault(c => c.Value == value.GetValue<string>()).Label ?? value.GetValue<string>(),
+        FieldKind.Toggle => value.GetValue<bool>() ? "Yes" : "No",
+        _ => value.GetValue<string>(),
+    };
+
+    /// <summary>What an automatic value is now, where that does not depend on the object.</summary>
+    public string Automatic(RhinoDoc doc)
+    {
+        string? text = null;
+        if (CoreSession.Defaults.GetProperty("wall_style").TryGetProperty(Key, out JsonElement value) && Key != "name")
+        {
+            text = ShowLength(value.GetDouble(), doc);
+        }
+        return text is null ? "Automatic" : $"Automatic ({text})";
+    }
+
+    /// <summary>What the user typed as a value for the core.</summary>
+    /// <returns>False when it cannot be read.</returns>
+    public bool Read(string typed, RhinoDoc doc, out JsonNode? value)
+    {
+        typed = typed.Trim();
+        value = null;
+        switch (Kind)
+        {
+            case FieldKind.AutomaticLength when typed.Length == 0 || typed.StartsWith("Auto", StringComparison.OrdinalIgnoreCase):
+                return true;
+            case FieldKind.Length or FieldKind.AutomaticLength:
+                if (typed.Length == 0 || StringParser.ParseLengthExpession(typed, StringParserSettings.DefaultParseSettings, doc.ModelUnitSystem, out double length) != typed.Length)
+                {
+                    return false;
+                }
+                value = length / Units.Of(doc).Scale;
+                return true;
+            case FieldKind.Percent:
+                bool isNumber = double.TryParse(typed.TrimEnd('%', ' '), NumberStyles.Float, CultureInfo.CurrentCulture, out double number);
+                value = number;
+                return isNumber;
+            case FieldKind.Toggle:
+                value = typed.StartsWith('Y') || typed.StartsWith('y');
+                return true;
+            case FieldKind.Choice:
+                value = Choices.FirstOrDefault(c => c.Label == typed || c.Value == typed).Value;
+                return value is not null;
+            default:
+                value = typed;
+                return true;
+        }
+    }
+
+    /// <summary>A length in the document's unit, written as Rhino writes lengths.</summary>
+    public static string ShowLength(double metres, RhinoDoc doc) =>
+        doc.FormatNumber(metres * Units.Of(doc).Scale, true, true);
+}

@@ -1,0 +1,221 @@
+using System.Text.Json.Nodes;
+using CurvaLite.Core;
+using Rhino;
+using Rhino.DocObjects;
+using Rhino.Geometry;
+
+namespace CurvaLite;
+
+/// <summary>
+/// Finds out what Rhino's own commands did to walls and doors, by comparing the blocks with what Curva Lite
+/// wrote last, and tells the core. It does not matter which command it was.
+/// </summary>
+internal sealed class RhinoChanges(DocumentModel model)
+{
+    /// <summary>A block that appeared: a copy, a paste or an import.</summary>
+    private sealed record Added(InstanceObject Block, ObjectRecord Record, ObjectRecord Saved, Transform Move);
+
+    /// <summary>
+    /// Commands that deform objects. Rhino cannot deform a block, so it moves and turns it a little instead,
+    /// which is not what the user asked for.
+    /// </summary>
+    private static readonly HashSet<string> Deforming =
+        ["Bend", "Twist", "Taper", "Flow", "FlowAlongSrf", "Sporph", "Splop", "Maelstrom", "Stretch", "CageEdit"];
+
+    private readonly HashSet<Guid> touched = [];
+    private readonly HashSet<Guid> foreign = [];
+    private readonly List<Transform> moves = [];
+
+    public bool Any => touched.Count > 0;
+
+    private RhinoDoc Doc => model.Doc;
+
+    private Units Units => model.Units;
+
+    public void Touch(Guid id) => touched.Add(id);
+
+    /// <summary>A block that was changed where Curva Lite was not installed, perhaps in another unit.</summary>
+    public void TouchForeign(Guid id)
+    {
+        touched.Add(id);
+        foreign.Add(id);
+    }
+
+    /// <summary>Rhino says exactly how it moves objects. That has no rounding, unlike comparing.</summary>
+    public void Moving(Transform move) => moves.Add(move);
+
+    public void Clear()
+    {
+        touched.Clear();
+        foreign.Clear();
+        moves.Clear();
+    }
+
+    /// <summary>After undo or redo, Rhino has put back every block with its record. Only the core is behind.</summary>
+    public void Restored()
+    {
+        Guid[] ids = [.. touched];
+        Clear();
+        ObjectRecord[] records = [.. ids.Select(id => ObjectRecord.Read(model.Block(id))).OfType<ObjectRecord>()];
+        Guid[] removed = [.. ids.Except(records.Select(r => r.Id)).Where(id => model.Get(id) is not null)];
+        model.Track(model.Core.Apply([Edits.Restore(
+            DocumentModel.Texts(records, ObjectKind.Wall), DocumentModel.Texts(records, ObjectKind.Door), removed)]));
+        foreach (Tracked known in records.Select(r => model.Get(r.Id)).OfType<Tracked>())
+        {
+            model.Track(known);
+        }
+    }
+
+    /// <summary>Tell the core what happened and write the result.</summary>
+    /// <param name="command">The command that did it, or null.</param>
+    public void Apply(string? command)
+    {
+        bool exploded = command is "Explode" or "ExplodeBlock";
+        bool deformed = command is not null && Deforming.Contains(command);
+        Guid[] ids = [.. touched];
+        Transform[] known = [.. moves];
+        HashSet<Guid> fromElsewhere = [.. foreign];
+        Clear();
+        Guid[] gone = [.. ids.Where(id => model.Get(id) is not null && ObjectRecord.Read(model.Block(id)) is null)];
+        List<Guid> old = [.. ids.Select(id => model.Get(id)?.Definition).OfType<Guid>()];
+        List<Added> added = FindAdded(ids);
+        old.AddRange(added.Select(a => a.Block.InstanceDefinition.Id));
+        MoveGroups groups = new(model, known);
+        if (deformed)
+        {
+            RhinoApp.WriteLine($"{command} does not work on walls and doors.");
+        }
+        foreach (Guid id in deformed ? [] : ids.Except(gone))
+        {
+            if (model.Get(id) is { } before && model.Block(id) is { } block)
+            {
+                groups.Add(id, Move(block, Units.Place(before.Frame), fromElsewhere.Contains(id)));
+            }
+        }
+        added.ForEach(a => groups.Add(a.Block.Id, a.Move));
+        List<JsonObject> edits = [];
+        if (added.Count > 0)
+        {
+            edits.Add(Restore(added));
+        }
+        edits.AddRange(groups.Edits(added.ToDictionary(a => a.Block.Id, a => a.Record)));
+        edits.AddRange(added.Where(a => StandsAlone(a, added, gone)).Select(a => Edits.MoveDoor(a.Block.Id, a.Record.Point())));
+        if (gone.Length > 0)
+        {
+            // An exploded wall has become ordinary solids. Its doors stay, standing free.
+            edits.Add(exploded ? Edits.Restore([], [], gone) : Edits.Delete(gone));
+        }
+        Guid[] rejected = [.. groups.Rejected];
+        Guid[] unwanted = [.. rejected.Where(id => model.Get(id) is null)];
+        if (rejected.Length > 0)
+        {
+            RhinoApp.WriteLine("Walls and doors stay upright, so they cannot be tilted or turned over.");
+        }
+        Send(edits, unwanted, gone, ids.Except(gone).Except(unwanted), [.. fromElsewhere], old);
+    }
+
+    private void Send(
+        List<JsonObject> edits, Guid[] unwanted, Guid[] gone, IEnumerable<Guid> kept, Guid[] remake, List<Guid> old)
+    {
+        if (unwanted.Length > 0)
+        {
+            edits.Add(Edits.Delete(unwanted));
+        }
+        try
+        {
+            if (edits.Count > 0)
+            {
+                model.Edit([.. edits]);
+            }
+        }
+        catch (CoreException e)
+        {
+            RhinoApp.WriteLine(e.Message);
+            unwanted = [.. kept.Concat(unwanted).Where(id => model.Get(id) is null)];
+            if (gone.Length > 0)
+            {
+                model.Edit(Edits.Delete(gone));
+            }
+        }
+        Guid[] changedLayer = [.. kept.Where(id => model.Get(id) is { } k && model.Block(id)?.Attributes.LayerIndex != k.Layer)];
+        if (remake.Length + changedLayer.Length > 0)
+        {
+            model.Write(model.Core.Shapes(remake.Union(changedLayer)));
+        }
+        model.Writing(() =>
+        {
+            BlockWriter writer = new(model);
+            foreach (Guid id in unwanted)
+            {
+                Doc.Objects.Delete(id, true);
+            }
+            foreach (Tracked known in kept.Select(model.Get).OfType<Tracked>())
+            {
+                writer.PutBack(known);
+            }
+            old.ForEach(writer.Forget);
+            writer.DeleteUnused();
+        });
+    }
+
+    private Transform Move(InstanceObject block, Transform before, bool unitMayDiffer)
+    {
+        Transform now = unitMayDiffer ? Units.WithoutUnitChange(block.InstanceXform) : block.InstanceXform;
+        return Units.SamePlace(now, before) || !before.TryGetInverse(out Transform back) ? Transform.Identity : now * back;
+    }
+
+    /// <summary>The new blocks, with records of their own and how they moved from their original.</summary>
+    private List<Added> FindAdded(Guid[] ids)
+    {
+        (InstanceObject Block, ObjectRecord Saved)[] found = [.. ids.Where(id => model.Get(id) is null)
+            .Select(model.Block).OfType<InstanceObject>()
+            .Select(b => (Block: b, Saved: ObjectRecord.Read(b)))
+            .Where(f => f.Saved is not null).Select(f => (f.Block, f.Saved!))];
+        ILookup<Guid, Guid> copies = found.ToLookup(f => f.Saved.Id, f => f.Block.Id);
+        Guid? Only(Guid? host) => host is { } h && copies[h].Count() == 1 ? copies[h].First() : null;
+        ObjectRecord[] records = [.. found.Select(f => f.Saved.WithIds(f.Block.Id, Only(f.Saved.Host())))];
+        Dictionary<Guid, Frame> frames = Frames(records);
+        List<Added> added = [];
+        for (int i = 0; i < found.Length; i++)
+        {
+            (InstanceObject block, ObjectRecord saved) = found[i];
+            Tracked? original = model.Get(saved.Id);
+            // A block from another file can have the same record, but not the same definition when its unit differs.
+            bool isCopy = original?.Record.Text == saved.Text && original.Definition == block.InstanceDefinition.Id;
+            Frame? before = isCopy ? original!.Frame : frames.GetValueOrDefault(block.Id);
+            Transform move = before is null ? Transform.Identity : Move(block, Units.Place(before), !isCopy);
+            added.Add(new Added(block, records[i], saved, move));
+        }
+        return [.. added.Select(a => a with { Record = WithCopiedWall(a, added) })];
+    }
+
+    /// <summary>Several copies at once, as an array makes: a door belongs to the wall that moved as it did.</summary>
+    private ObjectRecord WithCopiedWall(Added door, List<Added> all)
+    {
+        Guid? host = door.Saved.Host();
+        if (host is null || all.Count(a => a.Saved.Id == host) < 2)
+        {
+            return door.Record;
+        }
+        Added? wall = all.FirstOrDefault(a => a.Saved.Id == host && Units.SamePlace(a.Move, door.Move));
+        return wall is null ? door.Record : door.Record.WithIds(door.Block.Id, wall.Block.Id);
+    }
+
+    /// <summary>Where the core would put these records, without adding them.</summary>
+    private Dictionary<Guid, Frame> Frames(ObjectRecord[] records) => records.Length == 0
+        ? []
+        : model.Core.Preview([Restore(records)]).Objects.ToDictionary(o => o.Id, o => o.Frame);
+
+    private static JsonObject Restore(IEnumerable<Added> added) => Restore(added.Select(a => a.Record).ToArray());
+
+    private static JsonObject Restore(ObjectRecord[] records) =>
+        Edits.Restore(DocumentModel.Texts(records, ObjectKind.Wall), DocumentModel.Texts(records, ObjectKind.Door), []);
+
+    /// <summary>
+    /// A door that came without its wall and was not moved. It goes into the wall that is here, if any.
+    /// A door that was moved looks for a wall already.
+    /// </summary>
+    private bool StandsAlone(Added a, List<Added> all, Guid[] gone) =>
+        a.Record is { Kind: ObjectKind.Door } && a.Move == Transform.Identity && a.Record.Host() is { } host
+        && all.TrueForAll(other => other.Block.Id != host) && (model.Get(host) is null || gone.Contains(host));
+}

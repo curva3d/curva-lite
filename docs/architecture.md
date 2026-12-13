@@ -12,6 +12,8 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | Core | `crates/curvalite-core` | Every building rule and calculation. Knows nothing about Rhino. |
 | C interface | `crates/curvalite-ffi` | Builds `curvalite.dll`. Two functions, JSON in and JSON out. |
 | OPO objects | `opo/` | The wall and door definitions, with their licences. Ships next to the DLL as a folder. |
+| Rhino layer | `rhino/CurvaLite` | The plug-in (`.rhp`). Builds Rhino objects from what the core says. |
+| Rhino tests | `rhino/CurvaLite.Tests` | A second plug-in that runs the tests inside Rhino. Not shipped. |
 
 ## Inside the core
 
@@ -24,6 +26,7 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | `hosting.rs` | Which wall a door is in, and where |
 | `edit.rs`, `transform.rs` | Every change a user can make |
 | `opo.rs` | The only file that talks to OPO |
+| `tidy.rs` | Takes what is thinner than 0.01 mm out of the outlines of joined walls, and parts outlines that touch themselves: Rhino cannot build those |
 | `rebuild.rs` | Makes new shapes for what changed and keeps the rest |
 | `preview.rs` | Turns solids into lines |
 | `session.rs` | One open model: apply, preview, report |
@@ -180,6 +183,55 @@ A solid (`solid`, `body`) is one of:
 - Draw these instead of the listed and removed objects, and draw nothing else differently.
 - The `add_wall` and `add_door` edits work in a preview too, for the drawing commands.
 
+## The Rhino layer
+
+| Folder | Job |
+|---|---|
+| `Core/` | Calls `curvalite.dll`: requests, answers and edits |
+| `Model/` | Blocks, records, and finding out what Rhino's own commands did |
+| `Commands/` | `Wall`, `Door`, and the hidden `DragWallDoorPoint` that moves a control point |
+| `Display/` | The live preview and the control points |
+| `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel |
+
+### How an object is stored
+
+- A wall or door is a block instance. Its Rhino id is the core's id. Its record is a user string on the
+  block: `CurvaLiteWall` or `CurvaLiteDoor`. The records are the truth; the core is loaded from them.
+- A block definition is named after its content (`Curva Lite Wall 16245CBA…`) and never changes. Objects of
+  the same shape share one. A new shape uses another definition, and one that nothing uses is deleted in
+  the same undo step.
+- The parts of a definition are on the layer of their block. Rhino hides a block when the layer of its parts
+  is off, so another layer means another definition.
+
+### How Rhino's own commands are followed
+
+1. While a command runs, `Watcher` only notes which walls and doors were touched.
+2. At `Command.EndCommand` the undo record is still open. `RhinoChanges` compares each block with what was
+   written last: moved, new, gone or on another layer. A new block whose record has another id is a copy.
+3. `Movement` writes the difference as the core's moves, turns, mirrors and scales. Objects that moved in the
+   same way go in one edit, so a wall and its door stay together.
+4. `BlockWriter` writes what the core answers, neighbours included, into the same undo step.
+
+- After undo and redo, Rhino has put the blocks and definitions back. The core only gets the records.
+- A change without a command (a panel, the gumball, a script) is picked up when Rhino is idle. Rhino has then
+  closed its undo record, so `UndoChain` undoes and redoes the two records together.
+- A refused change, and one that tilts a wall or door, is put back with a message.
+- Rhino's deforming commands (`Bend`, `Twist`, `Flow` and the like) move and turn a block a little. That is put
+  back too.
+- An exploded wall leaves its doors standing free.
+- New definitions get their shading meshes at once. Left to Rhino, the next shaded view waits about 50 ms.
+
+### Solids
+
+`SolidBuilder` builds the core's solids with a tolerance of 0.01 mm. Where an opening ends exactly at the
+bottom or top of the wall, it is stretched 10 mm past it before cutting. The wall has nothing there, so the
+solid is the same, but Rhino does not have to cut two faces in one plane.
+
+### Building and packaging
+
+- `tools/build.ps1` builds the core and the plug-in.
+- `tools/package.ps1` makes `dist/curvalite-<version>-rh8-win.yak`. It publishes nothing.
+
 ## What OPO cannot do yet
 
 The core does not hide these.
@@ -198,3 +250,9 @@ The core does not hide these.
 - `cargo test --workspace`: units, every row of the behaviour description that the core decides, and
   properties of random plans.
 - `cargo test --release --test speed -- --nocapture`: the 0.05 second limit. Debug builds do not check it.
+- `tools/test-rhino.ps1`: the tests inside a real Rhino 8. Each step waits until Rhino is idle, because undo
+  and object updates only happen between commands. That is why they do not use Rhino.Testing, which runs
+  Rhino without its window. `-Packaged` tests the files of the package, `-Pictures <folder>` saves what the
+  views show, and `-Clipboard` also tests copy and paste, which replaces what you have copied.
+  Rhino registers a plug-in for every profile as soon as it is loaded, so the script takes its own two
+  registrations away before and after the run.

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Title>Curva Lite tests</Title>
+    <Description>Tests of Curva Lite that run inside Rhino.</Description>
+    <RootNamespace>CurvaLite.Tests</RootNamespace>
+    <!-- NUnitLite brings a start program of its own, which a plug-in does not use. -->
+    <GenerateProgramFile>false</GenerateProgramFile>
+    <OutputType>Library</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="RhinoCommon" Version="$(RhinoVersion)" ExcludeAssets="runtime" />
+    <!-- NUnit (MIT) is the test library. NUnitLite (MIT) runs its tests from inside Rhino. -->
+    <PackageReference Include="NUnitLite" Version="4.6.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The plug-in under test is loaded by Rhino, from its own folder. -->
+    <ProjectReference Include="../CurvaLite/CurvaLite.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+</Project>

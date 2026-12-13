@@ -1,0 +1,163 @@
+using CurvaLite.Core;
+using Rhino;
+using Rhino.Commands;
+using Rhino.DocObjects;
+
+namespace CurvaLite;
+
+/// <summary>
+/// Listens to Rhino. While a command runs, it only notes which walls and doors were touched. When the
+/// command ends, its undo record is still open, so what Curva Lite then changes belongs to the same undo step.
+/// </summary>
+internal static class Watcher
+{
+    private static readonly HashSet<uint> Restoring = [];
+
+    public static void Start()
+    {
+        RhinoDoc.AddRhinoObject += (_, e) => Touch(e.TheObject);
+        RhinoDoc.UndeleteRhinoObject += (_, e) => Touch(e.TheObject);
+        RhinoDoc.DeleteRhinoObject += (_, e) => Touch(e.TheObject);
+        RhinoDoc.ReplaceRhinoObject += (_, e) => Touch(e.NewRhinoObject ?? e.OldRhinoObject);
+        RhinoDoc.ModifyObjectAttributes += (_, e) => Touch(e.RhinoObject);
+        RhinoDoc.BeforeTransformObjects += (_, e) => Guarded(() => Moving(e));
+        RhinoDoc.EndOpenDocument += (_, e) => Guarded(() => Opened(e));
+        RhinoDoc.NewDocument += (_, e) => Guarded(() => Models.Read(e.Document));
+        RhinoDoc.CloseDocument += (_, e) => Guarded(() =>
+        {
+            UndoChain.Forget(e.Document);
+            Models.Close(e.Document);
+        });
+        Command.UndoRedo += (_, e) => Guarded(() => NoteUndo(e));
+        Command.EndCommand += (_, e) => Guarded(() => Ended(e));
+        RhinoApp.Idle += (_, _) => Guarded(Idle);
+        foreach (RhinoDoc doc in RhinoDoc.OpenDocuments())
+        {
+            Guarded(() => Models.Read(doc));
+        }
+    }
+
+    /// <summary>An error here must never end Rhino, and the user must know that something went wrong.</summary>
+    private static void Guarded(Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception e)
+        {
+            RhinoApp.WriteLine(e is CoreException ? e.Message : $"Curva Lite had a problem: {e.Message}");
+        }
+    }
+
+    private static void Opened(DocumentOpenEventArgs e)
+    {
+        // An import is an ordinary change to the document that is open.
+        if (!e.Merge)
+        {
+            Models.Read(e.Document);
+        }
+    }
+
+    private static void Touch(RhinoObject? item)
+    {
+        if (item is not InstanceObject || item.Document is not { } doc)
+        {
+            return;
+        }
+        Guarded(() =>
+        {
+            DocumentModel? model = Models.Find(doc);
+            if (model is { IsWriting: true })
+            {
+                return;
+            }
+            if (model?.Get(item.Id) is not null || ObjectRecord.Read(item) is not null)
+            {
+                (model ?? Models.For(doc)).Changes.Touch(item.Id);
+            }
+        });
+    }
+
+    private static void Moving(RhinoTransformObjectsEventArgs e)
+    {
+        RhinoDoc? doc = e.Objects.FirstOrDefault()?.Document;
+        if (Models.Find(doc) is { IsWriting: false } model)
+        {
+            model.Changes.Moving(e.Transform);
+        }
+    }
+
+    private static void NoteUndo(UndoRedoEventArgs e)
+    {
+        if ((e.IsBeginUndo || e.IsBeginRedo) && Models.Find(RhinoDoc.ActiveDoc) is { } model)
+        {
+            Restoring.Add(model.Doc.RuntimeSerialNumber);
+            UndoChain.Note(model.Doc, e);
+        }
+    }
+
+    private static void Ended(CommandEventArgs e)
+    {
+        if (Models.Find(e.Document) is { IsWriting: false } model)
+        {
+            Update(model, e.CommandEnglishName);
+        }
+    }
+
+    /// <summary>Changes made without a command, such as by a script, are picked up when Rhino is idle.</summary>
+    private static void Idle()
+    {
+        if (!Command.InCommand())
+        {
+            UndoChain.Continue();
+        }
+        foreach (DocumentModel model in Models.All.Where(m => m.Changes.Any || m.UnitChanged).ToArray())
+        {
+            if (Command.InCommand() || model.IsWriting)
+            {
+                return;
+            }
+            if (Restoring.Contains(model.Doc.RuntimeSerialNumber))
+            {
+                // Nothing is written after undo, so there is nothing to record.
+                Update(model, null);
+                continue;
+            }
+            uint record = model.Doc.BeginUndoRecord("Update walls and doors");
+            try
+            {
+                Update(model, null);
+            }
+            finally
+            {
+                model.Doc.EndUndoRecord(record);
+            }
+            UndoChain.Link(model.Doc, record);
+        }
+    }
+
+    private static void Update(DocumentModel model, string? command)
+    {
+        bool restoring = Restoring.Remove(model.Doc.RuntimeSerialNumber);
+        if (model.UnitChanged)
+        {
+            model.Changes.Clear();
+            model.WriteAll();
+        }
+        else if (!model.Changes.Any)
+        {
+            model.Changes.Clear();
+            return;
+        }
+        else if (restoring)
+        {
+            model.Changes.Restored();
+        }
+        else
+        {
+            model.Changes.Apply(command);
+        }
+        model.Doc.Views.Redraw();
+    }
+}

@@ -12,6 +12,7 @@ use serde_json::{Map, Value as Json, json};
 
 use crate::plan::Point;
 use crate::styles::WallStyle;
+use crate::tidy::tidy;
 use crate::{Error, Result};
 
 /// The OPO objects, below the folder that ships with the plug-in.
@@ -117,7 +118,7 @@ impl Engine {
             .walls
             .into_iter()
             .nth(which)
-            .map(|w| w.body)
+            .map(|w| tidy(w.body))
             .ok_or_else(|| Error::new("The wall is not among the walls to join."))
     }
 

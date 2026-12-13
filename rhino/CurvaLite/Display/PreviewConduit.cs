@@ -1,0 +1,163 @@
+using System.Drawing;
+using System.Text.Json.Nodes;
+using CurvaLite.Core;
+using CurvaLite.UI;
+using Rhino;
+using Rhino.Display;
+using Rhino.Geometry;
+
+namespace CurvaLite.Display;
+
+/// <summary>
+/// Draws what a change would do, as lines, instead of the objects it would change. The lines come from the
+/// core.
+/// </summary>
+internal sealed class PreviewConduit : DisplayConduit, IDisposable
+{
+    private readonly RhinoDoc doc;
+    private readonly List<(Line[] Lines, bool IsDetail)> drawn = [];
+    private readonly HashSet<Guid> hidden = [];
+    private BoundingBox box = BoundingBox.Empty;
+    private (Point3d From, Point3d To, string Text)? dimension;
+
+    public PreviewConduit(RhinoDoc doc)
+    {
+        this.doc = doc;
+        Enabled = true;
+    }
+
+    /// <summary>What the last preview shows, for tests.</summary>
+    internal Preview? Last { get; private set; }
+
+    /// <summary>Why the last change is not possible, or null.</summary>
+    public string? Error { get; private set; }
+
+    /// <summary>Show a change. Nothing is drawn differently when the change is not possible.</summary>
+    /// <param name="measured">The wall to show the length of.</param>
+    public void Show(JsonObject edit, Guid? measured = null)
+    {
+        Clear();
+        Units units = Units.Of(doc);
+        try
+        {
+            Last = Models.For(doc).Core.Preview([edit]);
+        }
+        catch (CoreException e)
+        {
+            Error = e.Message;
+            return;
+        }
+        foreach (PreviewObject item in Last.Objects)
+        {
+            hidden.Add(item.Id);
+            Transform place = units.Place(item.Frame);
+            Add(item.Lines, place, units, false);
+            Add(item.Details, place, units, true);
+            if (item.Id == measured && item.Length is { } length)
+            {
+                Measure(place * Point3d.Origin, place * new Point3d(length * units.Scale, 0, 0));
+            }
+        }
+        hidden.UnionWith(Last.Removed);
+    }
+
+    /// <summary>Show a live dimension between two points.</summary>
+    public void Measure(Point3d from, Point3d to)
+    {
+        dimension = (from, to, SettingField.ShowLength(from.DistanceTo(to) / Units.Of(doc).Scale, doc));
+        box.Union(from);
+        box.Union(to);
+    }
+
+    public void Clear()
+    {
+        drawn.Clear();
+        hidden.Clear();
+        dimension = null;
+        box = BoundingBox.Empty;
+        (Last, Error) = (null, null);
+    }
+
+    public void Dispose()
+    {
+        Enabled = false;
+        doc.Views.Redraw();
+    }
+
+    /// <inheritdoc/>
+    protected override void CalculateBoundingBox(CalculateBoundingBoxEventArgs e)
+    {
+        if (IsHere(e) && box.IsValid)
+        {
+            e.IncludeBoundingBox(box);
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void PreDrawObject(DrawObjectEventArgs e)
+    {
+        if (IsHere(e) && e.RhinoObject is { } item && hidden.Contains(item.Id))
+        {
+            e.DrawObject = false;
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void DrawForeground(DrawEventArgs e)
+    {
+        if (!IsHere(e))
+        {
+            return;
+        }
+        Color color = Rhino.ApplicationSettings.AppearanceSettings.DefaultObjectColor;
+        Color detail = Rhino.ApplicationSettings.AppearanceSettings.FeedbackColor;
+        foreach ((Line[] lines, bool isDetail) in drawn)
+        {
+            e.Display.DrawLines(lines, isDetail ? detail : color, isDetail ? 1 : 2);
+        }
+        if (dimension is { } d)
+        {
+            DrawDimension(e, d.From, d.To, d.Text);
+        }
+    }
+
+    private static void DrawDimension(DrawEventArgs e, Point3d from, Point3d to, string text)
+    {
+        // Beside the wall on screen, clear of its thickness.
+        Point2d a = e.Viewport.WorldToClient(from);
+        Point2d b = e.Viewport.WorldToClient(to);
+        Vector2d along = b - a;
+        if (!along.Unitize())
+        {
+            return;
+        }
+        Color color = Rhino.ApplicationSettings.AppearanceSettings.FeedbackColor;
+        Vector2d aside = new Vector2d(along.Y, -along.X) * 45;
+        (PointF p, PointF q) = (Pixel(a + aside), Pixel(b + aside));
+        e.Display.Draw2dLine(p, q, color, 1);
+        foreach ((Point2d end, PointF line) in new[] { (a, p), (b, q) })
+        {
+            e.Display.Draw2dLine(Pixel(end + (aside * 0.2)), Pixel(end + (aside * 1.15)), color, 1);
+            Vector2d tick = (along + (aside / aside.Length)) * 4;
+            e.Display.Draw2dLine(new PointF(line.X - (float)tick.X, line.Y - (float)tick.Y),
+                new PointF(line.X + (float)tick.X, line.Y + (float)tick.Y), color, 2);
+        }
+        e.Display.Draw2dText(text, color, ((a + b) / 2) + (aside * 1.4), true, 16);
+    }
+
+    private static PointF Pixel(Point2d p) => new((float)p.X, (float)p.Y);
+
+    private void Add(double[][][] lines, Transform place, Units units, bool isDetail)
+    {
+        foreach (double[][] line in lines)
+        {
+            Point3d[] points = [.. line.Select(p => place * units.Point(p))];
+            box.Union(new BoundingBox(points));
+            drawn.Add(([.. points.Zip(points.Skip(1), (a, b) => new Line(a, b))], isDetail));
+        }
+    }
+
+    private bool IsHere(DrawEventArgs e) => e.RhinoDoc?.RuntimeSerialNumber == doc.RuntimeSerialNumber;
+
+    private bool IsHere(CalculateBoundingBoxEventArgs e) => e.RhinoDoc?.RuntimeSerialNumber == doc.RuntimeSerialNumber;
+}

@@ -1,0 +1,44 @@
+using System.Runtime.InteropServices;
+using CurvaLite.Core;
+using CurvaLite.Display;
+using CurvaLite.UI;
+using Rhino.PlugIns;
+using Rhino.UI;
+
+[assembly: Guid("6e0f6c0e-6d0b-4f43-9d0f-2b6e4f6a8c11")]
+[assembly: PlugInDescription(DescriptionType.Organization, "Curva Lite contributors")]
+[assembly: PlugInDescription(DescriptionType.WebSite, "https://github.com/curva3d/curva-lite")]
+
+namespace CurvaLite;
+
+/// <summary>The plug-in. It loads with Rhino, because walls and doors must react to Rhino's own commands.</summary>
+public sealed class CurvaLitePlugIn : PlugIn
+{
+    /// <inheritdoc/>
+    public override PlugInLoadTime LoadTime => PlugInLoadTime.AtStartup;
+
+    /// <inheritdoc/>
+    protected override LoadReturnCode OnLoad(ref string errorMessage)
+    {
+        try
+        {
+            // Any answer shows that curvalite.dll is there and works.
+            _ = CoreSession.Defaults;
+        }
+        catch (Exception e)
+        {
+            errorMessage = $"Curva Lite could not start, because curvalite.dll did not load: {e.Message}";
+            return LoadReturnCode.ErrorShowDialog;
+        }
+        Watcher.Start();
+        Handles.Start();
+        return LoadReturnCode.Success;
+    }
+
+    /// <inheritdoc/>
+    protected override void ObjectPropertiesPages(ObjectPropertiesPageCollection collection)
+    {
+        collection.Add(new SettingsPage(ObjectKind.Wall));
+        collection.Add(new SettingsPage(ObjectKind.Door));
+    }
+}

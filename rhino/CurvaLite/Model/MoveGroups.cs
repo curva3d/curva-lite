@@ -1,0 +1,92 @@
+using System.Text.Json.Nodes;
+using CurvaLite.Core;
+using Rhino.Geometry;
+
+namespace CurvaLite;
+
+/// <summary>
+/// Objects that moved in the same way, so that the core moves them as one: a door that moves together with
+/// its wall stays in it.
+/// </summary>
+internal sealed class MoveGroups(DocumentModel model, Transform[] known)
+{
+    private sealed record Group(Transform Move, List<Guid> Ids);
+
+    private readonly List<Group> groups = [];
+
+    /// <summary>Objects that were moved in a way that walls and doors do not allow.</summary>
+    public List<Guid> Rejected { get; } = [];
+
+    public void Add(Guid id, Transform move)
+    {
+        if (model.Units.SamePlace(move, Transform.Identity))
+        {
+            return;
+        }
+        Group? group = groups.FirstOrDefault(g => IsSame(g.Move, move, id));
+        if (group is null)
+        {
+            Transform exact = known.Where(k => IsSame(k, move, id)).DefaultIfEmpty(move).First();
+            groups.Add(group = new Group(exact, []));
+        }
+        group.Ids.Add(id);
+    }
+
+    /// <summary>The core's edits. <paramref name="added"/> are objects the core does not have yet.</summary>
+    public IEnumerable<JsonObject> Edits(Dictionary<Guid, ObjectRecord> added)
+    {
+        ObjectRecord? Record(Guid id) => added.GetValueOrDefault(id) ?? model.Get(id)?.Record;
+        bool HasWall(Group g) => g.Ids.Exists(id => Record(id)?.Kind == ObjectKind.Wall);
+        List<JsonObject> edits = [];
+        foreach (Group group in groups.OrderByDescending(HasWall))
+        {
+            // A door that is scaled without its wall is scaled along itself, as its wall keeps its direction.
+            Guid[] alone = group.Move.IsRigid(1e-8) != TransformRigidType.NotRigid
+                ? []
+                : [.. group.Ids.Where(id => Record(id)?.Host() is { } host && !group.Ids.Contains(host))];
+            Guid[] together = [.. group.Ids.Except(alone)];
+            foreach (Guid[] ids in alone.Select(id => new[] { id }).Prepend(together).Where(i => i.Length > 0))
+            {
+                if (Movement.Describe(group.Move, model.Units, Along(ids[0])) is { } steps)
+                {
+                    edits.AddRange(steps.Select(by => Core.Edits.Transform(ids, by)));
+                }
+                else
+                {
+                    Rejected.AddRange(ids);
+                }
+            }
+        }
+        return edits;
+    }
+
+    private Vector3d Along(Guid id)
+    {
+        if (model.Block(id) is not { } block)
+        {
+            return Vector3d.XAxis;
+        }
+        // The block is scaled already; the direction before that is what counts.
+        Tracked? before = model.Get(id);
+        return before is null
+            ? new Vector3d(block.InstanceXform.M00, block.InstanceXform.M10, 0)
+            : new Vector3d(before.Frame.XAxis[0], before.Frame.XAxis[1], 0);
+    }
+
+    /// <summary>Whether two moves bring an object to the same place.</summary>
+    private bool IsSame(Transform a, Transform b, Guid id)
+    {
+        Point3d p = model.Block(id)?.InsertionPoint ?? Point3d.Origin;
+        for (int row = 0; row < 3; row++)
+        {
+            for (int column = 0; column < 3; column++)
+            {
+                if (Math.Abs(a[row, column] - b[row, column]) > 1e-8)
+                {
+                    return false;
+                }
+            }
+        }
+        return (a * p).DistanceTo(b * p) < 1e-6 * model.Units.Scale;
+    }
+}

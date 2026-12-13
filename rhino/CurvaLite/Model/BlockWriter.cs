@@ -1,0 +1,152 @@
+using System.Text.Json;
+using CurvaLite.Core;
+using Rhino;
+using Rhino.DocObjects;
+using Rhino.Geometry;
+
+namespace CurvaLite;
+
+/// <summary>Writes what the core says about objects to their blocks, changing only what differs.</summary>
+internal sealed class BlockWriter(DocumentModel model)
+{
+    private sealed record Target(Tracked Tracked, Shape? Shape, InstanceObject? Block, int Layer)
+    {
+        public Guid Id => Tracked.Record.Id;
+    }
+
+    private readonly RhinoDoc doc = model.Doc;
+    private readonly Units units = model.Units;
+    private readonly Definitions definitions = new(model.Doc);
+    private readonly List<Guid> replaced = [];
+
+    public void Write(Changes changes)
+    {
+        List<Target> items = [.. changes.Walls.Select(ToWrite), .. changes.Doors.Select(ToWrite)];
+        FindMissingShapes(items);
+        Dictionary<Target, string> names = items.Where(i => i.Shape is not null)
+            .ToDictionary(i => i, i => definitions.Name(i.Shape!, i.Layer));
+        Dictionary<string, string> failed = definitions.Add(names.Select(n => (n.Value, n.Key.Shape!, n.Key.Layer)));
+        model.Report(failed.Values.Distinct().Select(m => new Problem(Guid.Empty, m)));
+        foreach (Target item in items)
+        {
+            Write(item, Definition(item, names.GetValueOrDefault(item), failed));
+            model.Track(item.Tracked);
+        }
+    }
+
+    /// <summary>Put a block back where the core has it, with its record.</summary>
+    public void PutBack(Tracked known)
+    {
+        if (model.Block(known.Record.Id) is { } block)
+        {
+            Write(new Target(known, null, block, block.Attributes.LayerIndex), block.InstanceDefinition);
+            model.Track(known);
+        }
+    }
+
+    /// <summary>A definition that may not be needed any more.</summary>
+    public void Forget(Guid definition) => replaced.Add(definition);
+
+    public void DeleteUnused() => definitions.DeleteUnused(replaced);
+
+    private Target ToWrite(ChangedWall w)
+    {
+        bool made = w.Solid.ValueKind == JsonValueKind.Object;
+        Shape? shape = made ? new Shape(ObjectKind.Wall, Parts(w), w.Length) : null;
+        return ToWrite(Tracked.From(w), w.ShapeChanged ? shape : null);
+    }
+
+    private Target ToWrite(ChangedDoor d)
+    {
+        ShapePart[] parts = [.. d.Parts.Select(p => new ShapePart(p.Part, p.Body))];
+        return ToWrite(Tracked.From(d), d.ShapeChanged && parts.Length > 0 ? new Shape(ObjectKind.Door, parts, 0) : null);
+    }
+
+    private Target ToWrite(Tracked tracked, Shape? shape)
+    {
+        InstanceObject? block = model.Block(tracked.Record.Id);
+        return new Target(tracked, shape, block, block?.Attributes.LayerIndex ?? doc.Layers.CurrentLayerIndex);
+    }
+
+    private static ShapePart[] Parts(ChangedWall w)
+    {
+        bool isEmpty = w.Solid.GetProperty("kind").GetString() == "union" && w.Solid.GetProperty("of").GetArrayLength() == 0;
+        return isEmpty ? [] : [new ShapePart("Wall", w.Solid)];
+    }
+
+    /// <summary>
+    /// The core leaves out a shape that did not change. It is still needed when the block is new or has
+    /// moved to another layer.
+    /// </summary>
+    private void FindMissingShapes(List<Target> items)
+    {
+        Guid[] ids = [.. items.Where(i => i.Shape is null && !HasDefinition(i)).Select(i => i.Id)];
+        if (ids.Length == 0)
+        {
+            return;
+        }
+        Changes full = model.Core.Shapes(ids);
+        Dictionary<Guid, Target> found = full.Walls.Select(ToWrite).Concat(full.Doors.Select(ToWrite)).ToDictionary(i => i.Id);
+        for (int i = 0; i < items.Count; i++)
+        {
+            items[i] = found.GetValueOrDefault(items[i].Id, items[i]);
+        }
+    }
+
+    private bool HasDefinition(Target item) =>
+        Definitions.IsOurs(item.Block?.InstanceDefinition) && model.Get(item.Id)?.Layer == item.Layer;
+
+    private InstanceDefinition? Definition(Target item, string? name, Dictionary<string, string> failed)
+    {
+        if (name is not null && !failed.ContainsKey(name))
+        {
+            return doc.InstanceDefinitions.Find(name);
+        }
+        if (item.Block is { } block)
+        {
+            return block.InstanceDefinition;
+        }
+        // A new object without a solid still needs something to select.
+        Shape line = new(item.Tracked.Kind, [], item.Tracked.Length);
+        string lineName = definitions.Name(line, item.Layer);
+        definitions.Add([(lineName, line, item.Layer)]);
+        return doc.InstanceDefinitions.Find(lineName);
+    }
+
+    private void Write(Target item, InstanceDefinition? definition)
+    {
+        if (definition is null)
+        {
+            throw new CoreException("Rhino could not make a block for a wall or door.");
+        }
+        Transform place = units.Place(item.Tracked.Frame);
+        if (item.Block is not { } block)
+        {
+            ObjectAttributes attributes = doc.CreateDefaultAttributes();
+            attributes.ObjectId = item.Id;
+            item.Tracked.Record.Write(attributes);
+            if (doc.Objects.AddInstanceObject(definition.Index, place, attributes) != item.Id)
+            {
+                throw new CoreException("Rhino could not add a wall or door.");
+            }
+            return;
+        }
+        if (block.InstanceDefinition.Id != definition.Id || !units.SamePlace(block.InstanceXform, place))
+        {
+            replaced.Add(block.InstanceDefinition.Id);
+            doc.Objects.Replace(item.Id, new InstanceReferenceGeometry(definition.Id, place), true);
+        }
+        WriteRecord(item.Tracked.Record);
+    }
+
+    private void WriteRecord(ObjectRecord record)
+    {
+        // Replacing made a new Rhino object, so it has to be looked up again.
+        if (model.Block(record.Id) is { } block && ObjectRecord.Read(block) != record)
+        {
+            ObjectAttributes attributes = block.Attributes.Duplicate();
+            record.Write(attributes);
+            doc.Objects.ModifyAttributes(block, attributes, true);
+        }
+    }
+}

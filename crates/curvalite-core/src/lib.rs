@@ -16,6 +16,7 @@ pub mod rebuild;
 pub mod rules;
 pub mod session;
 pub mod styles;
+mod tidy;
 pub mod transform;
 
 pub use edit::Edit;

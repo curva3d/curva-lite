@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Title>Curva Lite</Title>
+    <Description>Architecture tools for Rhino: walls and doors.</Description>
+    <RootNamespace>CurvaLite</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Rhino's own library (MIT). It brings Eto, which Rhino's panels are made with.
+         Rhino has both at run time, so they are not copied. -->
+    <PackageReference Include="RhinoCommon" Version="$(RhinoVersion)" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CurvaLite.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The core and its object files stand beside the plug-in. tools/build.ps1 builds the core first. -->
+    <None Include="../../target/release/curvalite.dll" Link="curvalite.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../opo/**/*" LinkBase="opo" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

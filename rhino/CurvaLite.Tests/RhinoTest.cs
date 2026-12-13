@@ -1,0 +1,200 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using NUnit.Framework;
+using Rhino;
+using Rhino.DocObjects;
+using Rhino.Geometry;
+
+namespace CurvaLite.Tests;
+
+/// <summary>A test with a new, unsaved model in metres, worked on with Rhino's own commands.</summary>
+public abstract class RhinoTest
+{
+    /// <summary>Volume of a 4 m wall without corners or doors, and of one door's opening.</summary>
+    protected const double FourMetreWall = 4 * 0.3 * 2.7;
+
+    protected const double DoorOpening = 0.7 * 2 * 0.3;
+
+    private string lastCommandText = "";
+
+    protected static RhinoDoc Doc => RhinoDoc.ActiveDoc;
+
+    [SetUp]
+    public void StartWithNewModel() => NewModel(UnitSystem.Meters);
+
+    protected static void NewModel(UnitSystem unit)
+    {
+        OnRhino.Do(() =>
+        {
+            Doc.Modified = false;
+            RhinoDoc.Create(null);
+        });
+        OnRhino.Do(() =>
+        {
+            Doc.ModelUnitSystem = unit;
+            Doc.ModelAbsoluteTolerance = 0.001 * RhinoMath.UnitScale(UnitSystem.Meters, unit);
+        });
+    }
+
+    /// <summary>Type something on Rhino's command line.</summary>
+    protected void Type(string macro)
+    {
+        lastCommandText = macro;
+        OnRhino.Do(() =>
+        {
+            RhinoApp.ClearCommandHistoryWindow();
+            RhinoApp.RunScript(Doc.RuntimeSerialNumber, macro, true);
+        });
+        string said = OnRhino.Get(() => RhinoApp.CommandHistoryWindowText);
+        Assert.That(said, Does.Not.Contain("had a problem").And.Not.Contain("Unknown command"), macro);
+        History = said;
+    }
+
+    /// <summary>What Rhino said during the last command.</summary>
+    protected string History { get; private set; } = "";
+
+    protected Guid Wall(double x1, double y1, double x2, double y2) =>
+        Make($"_-Wall {Text(x1)},{Text(y1)} {Text(x2)},{Text(y2)} _Enter _Enter", ObjectKind.Wall);
+
+    /// <summary>A door at a point near a wall, opening towards a higher y.</summary>
+    protected Guid Door(double x, double y) =>
+        Make($"_-Door {Text(x)},{Text(y)} {Text(x)},{Text(y + 1)} _Enter", ObjectKind.Door);
+
+    private protected Guid Make(string macro, ObjectKind kind)
+    {
+        Guid[] before = Ids(kind);
+        Type(macro);
+        Guid[] made = [.. Ids(kind).Except(before)];
+        Assert.That(made, Has.Length.EqualTo(1), $"{macro}\n{History}");
+        AssertRight();
+        return made[0];
+    }
+
+    private protected static Guid[] Ids(ObjectKind kind) =>
+        OnRhino.Get(() => Blocks().Where(b => ObjectRecord.Read(b)?.Kind == kind).Select(b => b.Id).ToArray());
+
+    protected void Select(params Guid[] ids) => OnRhino.Do(() =>
+    {
+        Doc.Objects.UnselectAll();
+        foreach (Guid id in ids)
+        {
+            Doc.Objects.Select(id, true, false);
+            Assert.That(Doc.Objects.FindId(id).IsSelected(false), Is.GreaterThan(0), "select");
+        }
+    });
+
+    protected static double Volume(Guid id) => OnRhino.Get(() => Doc.Objects.FindId(id) is not InstanceObject block ? 0
+        : block.InstanceDefinition.GetObjects().Sum(o => o.Geometry is Brep brep ? VolumeMassProperties.Compute(brep).Volume : 0));
+
+    protected static BoundingBox Box(Guid id) => OnRhino.Get(() => Doc.Objects.FindId(id).Geometry.GetBoundingBox(true));
+
+    protected static bool Exists(Guid id) => OnRhino.Get(() => Doc.Objects.FindId(id) is { IsDeleted: false });
+
+    private protected static ObjectRecord Record(Guid id) => OnRhino.Get(() => ObjectRecord.Read(Doc.Objects.FindId(id))!);
+
+    protected static JsonNode? Setting(Guid id, string key) => Record(id).Settings()[key];
+
+    protected static Guid? Host(Guid id) => Record(id).Host();
+
+    protected static void AssertBox(Guid id, Point3d min, Point3d max)
+    {
+        BoundingBox box = Box(id);
+        Assert.That(box.Min.DistanceTo(min), Is.LessThan(1e-5), $"from {box.Min}, not {min}");
+        Assert.That(box.Max.DistanceTo(max), Is.LessThan(1e-5), $"to {box.Max}, not {max}");
+    }
+
+    protected static void AssertVolume(Guid id, double volume) => Assert.That(Volume(id), Is.EqualTo(volume).Within(1e-5));
+
+    /// <summary>
+    /// Do something, and check that one undo takes all of it back and one redo brings all of it again.
+    /// </summary>
+    protected void OneAction(Action action)
+    {
+        string before = State();
+        action();
+        string text = lastCommandText;
+        AssertRight();
+        string after = State();
+        Assert.That(after, Is.Not.EqualTo(before), $"{text} changed nothing\n{History}");
+        Type("_Undo");
+        AssertRight();
+        Assert.That(State(), Is.EqualTo(before), $"after undoing {text}");
+        Type("_Redo");
+        AssertRight();
+        Assert.That(State(), Is.EqualTo(after), $"after redoing {text}");
+    }
+
+    /// <summary>Everything in the document that walls and doors are made of.</summary>
+    protected static string State() => OnRhino.Get(() =>
+    {
+        IEnumerable<string> blocks = Blocks().Select(b =>
+            $"{b.Id} {b.InstanceDefinition.Name} {Text(b.InstanceXform)} {b.Attributes.LayerIndex} {ObjectRecord.Read(b)?.Text}");
+        IEnumerable<string> others = All().Where(o => o is not InstanceObject).Select(o => $"{o.Id} {o.ObjectType}");
+        IEnumerable<string> definitions = Doc.InstanceDefinitions.Where(d => !d.IsDeleted).Select(d => d.Name);
+        return string.Join("\n", blocks.Concat(others).Order().Concat(definitions.Order()));
+    });
+
+    /// <summary>
+    /// Check what must hold after every action: the blocks, their records and the core say the same, every
+    /// solid is good, and no block definition is left over.
+    /// </summary>
+    protected static void AssertRight() => OnRhino.Do(() =>
+    {
+        DocumentModel? model = Models.Find(Doc);
+        InstanceObject[] blocks = [.. Blocks().Where(b => ObjectRecord.Read(b) is not null)];
+        if (model is null)
+        {
+            Assert.That(blocks, Is.Empty);
+            return;
+        }
+        Assert.That(model.Objects.Keys, Is.EquivalentTo(blocks.Select(b => b.Id)), "objects");
+        foreach (InstanceObject block in blocks)
+        {
+            Tracked known = model.Get(block.Id)!;
+            Assert.That(ObjectRecord.Read(block)!, Is.EqualTo(known.Record));
+            Assert.That(model.Units.SamePlace(block.InstanceXform, model.Units.Place(known.Frame)), Is.True, "place");
+            foreach (RhinoObject part in block.InstanceDefinition.GetObjects())
+            {
+                Assert.That(part.Geometry, Is.InstanceOf<Brep>().With.Property("IsSolid").True);
+                Assert.That(part.Attributes.LayerIndex, Is.EqualTo(block.Attributes.LayerIndex), "layer of the parts");
+            }
+        }
+        AssertSameAsNew(model, blocks);
+        string[] used = [.. blocks.Select(b => b.InstanceDefinition.Name).Distinct()];
+        string[] kept = [.. Doc.InstanceDefinitions.Where(Definitions.IsOurs).Select(d => d.Name)];
+        Assert.That(kept, Is.EquivalentTo(used), "block definitions");
+    });
+
+    /// <summary>The blocks are exactly those that a core with only the saved records would make.</summary>
+    private static void AssertSameAsNew(DocumentModel model, InstanceObject[] blocks)
+    {
+        using CurvaLite.Core.CoreSession core = new();
+        ObjectRecord[] records = [.. blocks.Select(b => ObjectRecord.Read(b)!)];
+        CurvaLite.Core.Changes all = core.Load(
+            DocumentModel.Texts(records, ObjectKind.Wall), DocumentModel.Texts(records, ObjectKind.Door));
+        CurvaLite.Core.Changes now = model.Core.Shapes(blocks.Select(b => b.Id));
+        Dictionary<Guid, string> solids = all.Walls.ToDictionary(w => w.Record.GetProperty("id").GetGuid(), w => w.Solid.GetRawText());
+        Definitions definitions = new(Doc);
+        foreach (CurvaLite.Core.ChangedWall wall in now.Walls)
+        {
+            Guid id = wall.Record.GetProperty("id").GetGuid();
+            Assert.That(wall.Solid.GetRawText(), Is.EqualTo(solids[id]), "the core's solid");
+            Shape shape = new(ObjectKind.Wall, [new ShapePart("Wall", wall.Solid)], wall.Length);
+            InstanceObject block = blocks.First(b => b.Id == id);
+            Assert.That(block.InstanceDefinition.Name, Is.EqualTo(definitions.Name(shape, block.Attributes.LayerIndex)), "shape");
+        }
+    }
+
+    private static IEnumerable<RhinoObject> All() => Doc.Objects.GetObjectList(new ObjectEnumeratorSettings
+    {
+        HiddenObjects = true,
+        LockedObjects = true,
+    });
+
+    private static IEnumerable<InstanceObject> Blocks() => All().OfType<InstanceObject>();
+
+    protected static string Text(double v) => v.ToString("R", CultureInfo.InvariantCulture);
+
+    private static string Text(Transform t) =>
+        string.Join(" ", t.ToFloatArray(true).Select(v => Math.Round(v, 5).ToString("0.#####", CultureInfo.InvariantCulture)));
+}

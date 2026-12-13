@@ -1,0 +1,109 @@
+using System.Text.Json.Nodes;
+using CurvaLite.Core;
+using CurvaLite.Display;
+using CurvaLite.UI;
+using Rhino;
+using Rhino.Commands;
+using Rhino.Geometry;
+using Rhino.Input;
+
+namespace CurvaLite.Commands;
+
+/// <summary>Draws straight walls, each from the end of the last one.</summary>
+[System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a01")]
+public sealed class WallCommand : Command
+{
+    /// <inheritdoc/>
+    public override string EnglishName => "Wall";
+
+    /// <inheritdoc/>
+    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    {
+        JsonObject settings = SettingField.Starting(ObjectKind.Wall);
+        DocumentModel model;
+        try
+        {
+            model = Models.For(doc);
+        }
+        catch (CoreException e)
+        {
+            RhinoApp.WriteLine(e.Message);
+            return Result.Failure;
+        }
+        using SettingsForm? form = SettingsForm.Open(doc, ObjectKind.Wall, settings, mode == RunMode.Interactive);
+        using PreviewConduit preview = new(doc);
+        // Walls that are drawn stay, also when the command is cancelled.
+        while (Ask("Start of wall", null, settings, form, preview, doc) is { } start)
+        {
+            while (Ask("Next point", start, settings, form, preview, doc) is { } end)
+            {
+                if (Add(model, start, end, settings))
+                {
+                    start = end;
+                }
+            }
+            if (isCancelled)
+            {
+                break;
+            }
+        }
+        isCancelled = false;
+        return Result.Success;
+    }
+
+    private bool isCancelled;
+
+    private static bool Add(DocumentModel model, Point3d start, Point3d end, JsonObject settings)
+    {
+        Units units = model.Units;
+        try
+        {
+            model.Edit(Edits.AddWall(Guid.NewGuid(), units.Metres(start), units.Metres(end), settings));
+            model.Doc.Views.Redraw();
+            return true;
+        }
+        catch (CoreException e)
+        {
+            RhinoApp.WriteLine(e.Message);
+            return false;
+        }
+    }
+
+    /// <summary>Ask for a point, and show the wall to it.</summary>
+    private Point3d? Ask(
+        string prompt, Point3d? start, JsonObject settings, SettingsForm? form, PreviewConduit preview, RhinoDoc doc)
+    {
+        Guid id = Guid.NewGuid();
+        while (true)
+        {
+            using PreviewGetPoint get = new(prompt, preview, (conduit, to) =>
+            {
+                if (start is { } from)
+                {
+                    Units units = Units.Of(doc);
+                    conduit.Show(Edits.AddWall(id, units.Metres(from), units.Metres(to), settings), id);
+                }
+            });
+            get.AcceptNothing(true);
+            Dictionary<int, SettingField> options = get.AddSettings(ObjectKind.Wall, settings, doc);
+            if (start is { } from)
+            {
+                get.SetBasePoint(from, true);
+            }
+            GetResult result = get.Get();
+            preview.Clear();
+            switch (result)
+            {
+                case GetResult.Point:
+                    return get.Point();
+                case GetResult.Option:
+                    SettingPrompt.Ask(options[get.OptionIndex()], settings, doc);
+                    form?.Refresh();
+                    continue;
+                default:
+                    isCancelled = result != GetResult.Nothing;
+                    return null;
+            }
+        }
+    }
+}

@@ -1,0 +1,141 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Rhino;
+using Rhino.DocObjects;
+using Rhino.Geometry;
+
+namespace CurvaLite;
+
+/// <summary>One solid of an object, as the core describes it.</summary>
+internal sealed record ShapePart(string Name, JsonElement Body);
+
+/// <summary>The shape of an object. Objects with the same shape on the same layer share one block definition.</summary>
+internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, double Length);
+
+/// <summary>
+/// The block definitions that walls and doors use. A definition is named after its content and never
+/// changes, so a new shape means another definition. The ones that nothing uses any more are deleted.
+/// </summary>
+internal sealed class Definitions(RhinoDoc doc)
+{
+    private const string Prefix = "Curva Lite ";
+
+    private readonly double scale = Units.Of(doc).Scale;
+
+    public static bool IsOurs(InstanceDefinition? definition) =>
+        definition is { IsDeleted: false } && definition.Name.StartsWith(Prefix, StringComparison.Ordinal);
+
+    /// <summary>The name for a shape on a layer in this document's unit.</summary>
+    public string Name(Shape shape, int layer)
+    {
+        StringBuilder content = new();
+        content.Append(scale.ToString("R", CultureInfo.InvariantCulture)).Append(doc.Layers[layer].Id);
+        foreach (ShapePart part in shape.Parts)
+        {
+            content.Append(part.Name).Append(part.Body.GetRawText());
+        }
+        if (shape.Parts.Count == 0)
+        {
+            content.Append(shape.Length.ToString("R", CultureInfo.InvariantCulture));
+        }
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(content.ToString()));
+        return $"{Prefix}{shape.Kind} {Convert.ToHexString(hash, 0, 8)}";
+    }
+
+    /// <summary>
+    /// Makes the definitions that are missing. Building solids is the slow part and needs no document, so it
+    /// is done side by side. Gives back the shapes that Rhino could not build, by name.
+    /// </summary>
+    public Dictionary<string, string> Add(IEnumerable<(string Name, Shape Shape, int Layer)> wanted)
+    {
+        var missing = wanted.DistinctBy(w => w.Name).Where(w => doc.InstanceDefinitions.Find(w.Name) is null).ToArray();
+        var made = new (List<GeometryBase> Solids, List<string> Names, string? Error)[missing.Length];
+        Parallel.For(0, missing.Length, i => made[i] = Make(missing[i].Shape));
+        Dictionary<string, string> failed = [];
+        for (int i = 0; i < missing.Length; i++)
+        {
+            if (made[i].Error is { } error)
+            {
+                failed[missing[i].Name] = error;
+                continue;
+            }
+            IEnumerable<ObjectAttributes> attributes = made[i].Names.Select(n => Attributes(n, missing[i].Layer));
+            int index = doc.InstanceDefinitions.Add(missing[i].Name, "", Point3d.Origin, made[i].Solids, attributes);
+            if (index >= 0)
+            {
+                Mesh(doc.InstanceDefinitions[index]);
+            }
+        }
+        return failed;
+    }
+
+    /// <summary>
+    /// Makes the meshes that shaded views draw. That takes a millisecond or two here. Left to Rhino, the next
+    /// shaded view waits about 50 ms for them.
+    /// </summary>
+    private static void Mesh(InstanceDefinition definition)
+    {
+        foreach (RhinoObject part in definition.GetObjects())
+        {
+            part.CreateMeshes(MeshType.Render, part.GetRenderMeshParameters(), false);
+        }
+    }
+
+    /// <summary>Deletes those of these definitions that nothing uses any more.</summary>
+    public void DeleteUnused(IEnumerable<Guid> candidates)
+    {
+        foreach (Guid id in candidates.Distinct())
+        {
+            InstanceDefinition? definition = doc.InstanceDefinitions.Find(id, true);
+            if (IsOurs(definition) && !definition!.InUse(1) && !definition.InUse(2))
+            {
+                doc.InstanceDefinitions.Delete(definition.Index, true, true);
+            }
+        }
+    }
+
+    private (List<GeometryBase> Solids, List<string> Names, string? Error) Make(Shape shape)
+    {
+        List<GeometryBase> solids = [];
+        List<string> names = [];
+        try
+        {
+            foreach (ShapePart part in shape.Parts)
+            {
+                foreach (Brep solid in SolidBuilder.Build(part.Body, scale))
+                {
+                    solids.Add(solid);
+                    names.Add(part.Name);
+                }
+            }
+        }
+        catch (Exception e) when (e is InvalidOperationException or JsonException or KeyNotFoundException)
+        {
+            return ([], [], e.Message);
+        }
+        if (solids.Count == 0)
+        {
+            // A wall inside another has no solid of its own. Its line keeps it visible and selectable.
+            solids.Add(new LineCurve(Point3d.Origin, new Point3d(Math.Max(shape.Length, 0.01) * scale, 0, 0)));
+            names.Add("Line");
+        }
+        return (solids, names, null);
+    }
+
+    /// <summary>
+    /// Parts look like their block. They are on its layer, because Rhino hides a block when the layer of its
+    /// parts is off.
+    /// </summary>
+    private static ObjectAttributes Attributes(string name, int layer) => new()
+    {
+        Name = name,
+        LayerIndex = layer,
+        ColorSource = ObjectColorSource.ColorFromParent,
+        MaterialSource = ObjectMaterialSource.MaterialFromParent,
+        LinetypeSource = ObjectLinetypeSource.LinetypeFromParent,
+        PlotColorSource = ObjectPlotColorSource.PlotColorFromParent,
+        PlotWeightSource = ObjectPlotWeightSource.PlotWeightFromParent,
+    };
+}

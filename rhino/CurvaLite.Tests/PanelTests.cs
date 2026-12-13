@@ -1,0 +1,142 @@
+using System.Text.Json.Nodes;
+using CurvaLite.UI;
+using Eto.Forms;
+using NUnit.Framework;
+using Rhino.Geometry;
+
+namespace CurvaLite.Tests;
+
+/// <summary>The Wall and Door pages of the Properties panel.</summary>
+public sealed class PanelTests : RhinoTest
+{
+    private static void Change(ObjectKind kind, Guid[] ids, string key, string typed) => OnRhino.Do(() =>
+    {
+        SettingsPage page = new(kind);
+        page.Show(Doc, ids);
+        SettingField field = SettingField.Of(kind).Single(f => f.Key == key);
+        switch (page.Settings.Control(key))
+        {
+            case TextBox box:
+                box.Text = typed;
+                page.Settings.Commit(field, box);
+                break;
+            case CheckBox check:
+                check.Checked = typed == "Yes";
+                break;
+            case DropDown list:
+                list.SelectedIndex = Array.FindIndex(field.Choices, c => c.Label == typed);
+                break;
+        }
+    });
+
+    private static string Shown(ObjectKind kind, Guid[] ids, string key) => OnRhino.Get(() =>
+    {
+        SettingsPage page = new(kind);
+        page.Show(Doc, ids);
+        return page.Settings.Control(key) switch
+        {
+            TextBox box => box.Text.Length > 0 ? box.Text : $"({box.PlaceholderText})",
+            CheckBox check => check.Checked?.ToString() ?? "(Varies)",
+            DropDown list => list.SelectedValue is ListItem item ? item.Text : "(Varies)",
+            _ => "",
+        };
+    });
+
+    [Test]
+    public void SeveralWallsChangeTogetherInOneStep()
+    {
+        Guid[] walls = [Wall(0, 0, 4, 0), Wall(4, 0, 4, 3)];
+        Assert.That(Shown(ObjectKind.Wall, walls, "height"), Does.StartWith("(Automatic (2.7"));
+        OneAction(() => Change(ObjectKind.Wall, walls, "height", "3"));
+        Assert.That(walls.Select(w => Box(w).Max.Z), Is.All.EqualTo(3).Within(1e-5));
+        OneAction(() => Change(ObjectKind.Wall, [walls[0]], "height", "3500 mm"));
+        Assert.That(Box(walls[0]).Max.Z, Is.EqualTo(3.5).Within(1e-5));
+        Assert.That(Shown(ObjectKind.Wall, walls, "height"), Is.EqualTo("(Varies)"));
+        OneAction(() => Change(ObjectKind.Wall, walls, "height", "Automatic"));
+        Assert.That(walls.Select(w => Box(w).Max.Z), Is.All.EqualTo(2.7).Within(1e-5));
+    }
+
+    [TestCase("name", "Outside wall", "Outside wall")]
+    [TestCase("description", "Façade – “north”", "Façade – “north”")]
+    [TestCase("tag", "W1", "W1")]
+    [TestCase("load_bearing", "No", "False")]
+    [TestCase("elevation", "1", "1")]
+    [TestCase("alignment", "Left", "Left")]
+    [TestCase("alignment_offset", "0.1", "0.1")]
+    [TestCase("cleanup_radius", "0.2", "0.2")]
+    [TestCase("maximum_extension", "0.5", "0.5")]
+    public void EveryWallSettingCanBeChanged(string key, string typed, string shown)
+    {
+        Guid[] wall = [Wall(0, 0, 4, 0)];
+        OneAction(() => Change(ObjectKind.Wall, wall, key, typed));
+        Assert.That(Shown(ObjectKind.Wall, wall, key), Does.StartWith(shown));
+    }
+
+    [TestCase("name", "Front door", "Front door")]
+    [TestCase("width", "0.9", "0.9")]
+    [TestCase("height", "2.1", "2.1")]
+    [TestCase("cut_depth", "0.2", "0.2")]
+    [TestCase("alignment", "Exterior", "Exterior")]
+    [TestCase("alignment_offset", "0.05", "0.05")]
+    [TestCase("horizontal_alignment", "Left", "Left")]
+    [TestCase("vertical_alignment", "Top", "Top")]
+    [TestCase("elevation", "0.5", "0.5")]
+    [TestCase("opens_to", "Right", "Right")]
+    [TestCase("maximum_aperture", "100", "100%")]
+    [TestCase("aperture", "0%", "0%")]
+    public void EveryDoorSettingCanBeChanged(string key, string typed, string shown)
+    {
+        Wall(0, 0, 4, 0);
+        Guid[] door = [Door(2, 0)];
+        OneAction(() => Change(ObjectKind.Door, door, key, typed));
+        Assert.That(Shown(ObjectKind.Door, door, key), Does.StartWith(shown));
+    }
+
+    [Test]
+    public void ADoorsSizeIsTheSizeOfItsOpening()
+    {
+        Guid wall = Wall(0, 0, 4, 0);
+        Guid door = Door(2, 0);
+        Change(ObjectKind.Door, [door], "width", "1");
+        AssertRight();
+        AssertVolume(wall, FourMetreWall - (1 * 2 * 0.3));
+    }
+
+    [TestCase("banana")]
+    [TestCase("-1")]
+    [TestCase("0")]
+    public void AValueThatCannotBeUsedChangesNothing(string typed)
+    {
+        Guid wall = Wall(0, 0, 4, 0);
+        string before = State();
+        Change(ObjectKind.Wall, [wall], "height", typed);
+        AssertRight();
+        Assert.That(State(), Is.EqualTo(before));
+    }
+
+    [Test]
+    public void TheSettingsPanelBeforeDrawingChangesWhatIsDrawn()
+    {
+        // The panel belongs to the command, so it is tried with the settings it edits.
+        JsonObject settings = SettingField.Starting(ObjectKind.Wall);
+        OnRhino.Do(() =>
+        {
+            using SettingsForm form = SettingsForm.Open(Doc, ObjectKind.Wall, settings, true)!;
+            Assert.That(form.Visible, Is.True);
+            TextBox box = (TextBox)form.Settings.Control("height");
+            box.Text = "3";
+            form.Settings.Commit(SettingField.Of(ObjectKind.Wall).Single(f => f.Key == "height"), box);
+            form.Close();
+        });
+        Assert.That(settings["height"]!.GetValue<double>(), Is.EqualTo(3));
+    }
+
+    [Test]
+    public void TheCommandOpensItsPanelAndClosesItAgain()
+    {
+        Type("_Wall 0,0 4,0 _Enter _Enter");
+        AssertRight();
+        Assert.That(Ids(ObjectKind.Wall), Has.Length.EqualTo(1));
+        Assert.That(OnRhino.Get(() => Application.Instance.Windows.OfType<SettingsForm>().Count(w => w.Visible)), Is.Zero);
+    }
+}
