@@ -38,6 +38,8 @@ level, elevation, height and cut plane height, and buttons above it.
 - New walls, doors and openings start at the construction plane, so they land on the current level. Nothing
   new is needed for that.
 - The elevation shown for a level is measured from its building.
+- When the file's unit is changed, levels do what walls do: real sizes stay if the model is scaled, and the
+  numbers stay if it is not.
 - Levels are saved in the file. Which view has which cut is kept with the view as far as Rhino allows.
 
 ## Later

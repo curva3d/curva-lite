@@ -6,15 +6,8 @@ namespace CurvaLite.UI;
 /// <summary>Curva Lite's own icons, drawn when they are needed so that they are sharp at any size.</summary>
 internal static class Icons
 {
-    public static Icon Make(ObjectKind kind, Size size)
-    {
-        using Bitmap picture = new(Math.Max(size.Width, 16), Math.Max(size.Height, 16));
-        using (Graphics g = Graphics.FromImage(picture))
+    public static Icon Make(ObjectKind kind, Size size) => Draw(size, (g, pen, fill) =>
         {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.ScaleTransform(picture.Width / 16f, picture.Height / 16f);
-            using Pen pen = new(Color.FromArgb(70, 90, 110), 1.2f);
-            using Brush fill = new SolidBrush(Color.FromArgb(175, 195, 210));
             if (kind == ObjectKind.Wall)
             {
                 // Two walls that meet in a corner, in plan.
@@ -37,6 +30,28 @@ internal static class Icons
                 g.DrawRectangle(pen, 2, 3, 2, 11);
                 g.DrawArc(pen, -7, 3, 21, 22, 270, 90);
             }
+        });
+
+    /// <summary>The icon of the panel with the levels: three floors of a building, seen from the front.</summary>
+    public static Icon Levels(Size size) => Draw(size, (g, pen, fill) =>
+    {
+        foreach (int top in new[] { 2, 7, 12 })
+        {
+            g.FillRectangle(fill, 2, top, 12, 2);
+            g.DrawRectangle(pen, 2, top, 12, 2);
+        }
+    });
+
+    private static Icon Draw(Size size, Action<Graphics, Pen, Brush> draw)
+    {
+        using Bitmap picture = new(Math.Max(size.Width, 16), Math.Max(size.Height, 16));
+        using (Graphics g = Graphics.FromImage(picture))
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.ScaleTransform(picture.Width / 16f, picture.Height / 16f);
+            using Pen pen = new(Color.FromArgb(70, 90, 110), 1.2f);
+            using Brush fill = new SolidBrush(Color.FromArgb(175, 195, 210));
+            draw(g, pen, fill);
         }
         return Icon.FromHandle(picture.GetHicon());
     }

@@ -168,4 +168,12 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     /// <summary>A length in the document's unit, written as Rhino writes lengths.</summary>
     public static string ShowLength(double metres, RhinoDoc doc) =>
         doc.FormatNumber(metres * Units.Of(doc).Scale, true, true);
+
+    /// <summary>
+    /// A length with all its digits, for a list where it is typed. Rhino shows fewer elsewhere, and a board of 12.5 mm
+    /// is 0.0125 m.
+    /// </summary>
+    public static string ShowExactly(double metres, RhinoDoc doc) =>
+        (metres * Units.Of(doc).Scale).ToString("0.######", CultureInfo.CurrentCulture)
+        + " " + doc.GetUnitSystemName(true, false, true, true);
 }

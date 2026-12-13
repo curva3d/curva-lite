@@ -156,3 +156,27 @@ fn mistakes_are_explained() {
             .contains("too far from the origin")
     );
 }
+
+#[test]
+fn levels_are_changed_and_cut_lines_are_read() {
+    let s = open();
+    draw(&s);
+    let cut = ok(&json!({"do": "cut_lines", "session": s, "z": 1.4}));
+    assert_eq!(cut[0]["id"], DOOR);
+    let first = ok(&json!({"do": "levels", "saved": null}));
+    let floor = &first["list"]["buildings"][0]["levels"][0];
+    assert_eq!(floor["name"], "Floor 1");
+    assert_eq!(first["places"][0]["height"], Value::Null);
+    let edit =
+        json!({"do": "add_level", "id": WALL, "building": first["list"]["buildings"][0]["id"]});
+    assert!(ask(&json!({"do": "levels", "saved": null, "edit": edit}))["error"].is_string());
+    let edit =
+        json!({"do": "add_level", "id": DOOR, "building": first["list"]["buildings"][0]["id"]});
+    let two = ok(&json!({"do": "levels", "saved": first["list"], "edit": edit}));
+    assert_eq!(two["places"][0]["height"], 3.0);
+    assert_eq!(
+        ok(&json!({"do": "levels", "saved": two["list"]})),
+        two,
+        "read back"
+    );
+}

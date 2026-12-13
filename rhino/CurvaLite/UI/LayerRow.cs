@@ -17,13 +17,10 @@ internal sealed class LayerRow(StyleLayer layer, RhinoDoc doc, Action changed)
         set => Change(Layer with { Name = value ?? "" });
     }
 
-    /// <summary>
-    /// The thickness with its unit. It has more digits than Rhino shows elsewhere, as a board of 12.5 mm is
-    /// 0.0125 m.
-    /// </summary>
+    /// <summary>The thickness with its unit.</summary>
     public string Thickness
     {
-        get => ShowThickness(Layer.Thickness, doc);
+        get => SettingField.ShowExactly(Layer.Thickness, doc);
         set
         {
             if (value == Thickness)
@@ -40,10 +37,6 @@ internal sealed class LayerRow(StyleLayer layer, RhinoDoc doc, Action changed)
         get => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(Layer.Kind);
         set => Change(Layer with { Kind = value is string kind ? kind.ToLowerInvariant() : Layer.Kind });
     }
-
-    public static string ShowThickness(double metres, RhinoDoc doc) =>
-        (metres * Units.Of(doc).Scale).ToString("0.######", CultureInfo.CurrentCulture)
-        + " " + doc.GetUnitSystemName(true, false, true, true);
 
     private void Change(StyleLayer next)
     {

@@ -25,6 +25,13 @@ internal readonly record struct Units(double Scale)
         return place;
     }
 
+    /// <summary>Lines of the core, from the frame of a block into the document.</summary>
+    public Point3d[][] Lines(Transform place, double[][][] lines)
+    {
+        Units units = this;
+        return [.. lines.Select(line => line.Select(p => place * units.Point(p)).ToArray())];
+    }
+
     /// <summary>
     /// Whether two places are the same, to a tenth of a micrometre. Rhino and the core round differently.
     /// </summary>

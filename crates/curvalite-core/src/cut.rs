@@ -1,0 +1,82 @@
+//! What a floor plan shows besides the cut solids: the lines between the layers of walls, and the
+//! swing of doors.
+
+use opo_engine::Body;
+use serde::Serialize;
+
+use crate::Session;
+use crate::layers::without_openings;
+use crate::model::{Id, Model};
+use crate::opo::WallShape;
+use crate::preview::{Line, curve_line};
+use crate::rebuild::{Built, Frame};
+
+/// The lines of one object that is cut.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct CutLines {
+    /// The object.
+    pub id: Id,
+    /// Where it stands.
+    pub frame: Frame,
+    /// The lines, in the frame, at the height of the cut.
+    pub lines: Vec<Line>,
+}
+
+impl Session {
+    /// The lines to draw where a level plane cuts the model at this height.
+    pub fn cut_lines(&self, z: f64) -> Vec<CutLines> {
+        let mut all = walls(self.model(), self.built(), z);
+        all.extend(doors(self.model(), self.built(), z));
+        all.retain(|c| !c.lines.is_empty());
+        all
+    }
+}
+
+fn walls(model: &Model, built: &Built, z: f64) -> Vec<CutLines> {
+    let cut = |(id, wall): (&Id, &crate::rebuild::BuiltWall)| {
+        let height = model.walls.get(id)?.height().ok()?;
+        let up = z - wall.frame.origin[2];
+        let shape = wall.shape.as_ref().as_ref().ok()?;
+        (0.0 < up && up < height).then(|| CutLines {
+            id: *id,
+            frame: wall.frame,
+            lines: enlarged(layer_lines(shape, up / wall.scale), wall.scale),
+        })
+    };
+    built.walls.iter().filter_map(cut).collect()
+}
+
+fn layer_lines(wall: &WallShape, height: f64) -> Vec<Line> {
+    let lines = at_height(wall.whole_layer_lines.clone(), height);
+    match &wall.solid {
+        Body::Difference { minus, .. } => without_openings(lines, minus),
+        _ => lines,
+    }
+}
+
+fn doors(model: &Model, built: &Built, z: f64) -> Vec<CutLines> {
+    let cut = |(id, door): (&Id, &crate::rebuild::BuiltDoor)| {
+        let height = model.doors.get(id)?.settings.height;
+        let up = z - door.frame.origin[2];
+        let shape = door.shape.as_ref().ok()?;
+        let swing = || shape.swing.iter().map(curve_line).collect();
+        (0.0 < up && up < height).then(|| CutLines {
+            id: *id,
+            frame: door.frame,
+            lines: enlarged(at_height(swing(), up / door.scale), door.scale),
+        })
+    };
+    built.doors.iter().filter_map(cut).collect()
+}
+
+fn at_height(mut lines: Vec<Line>, height: f64) -> Vec<Line> {
+    lines.iter_mut().flatten().for_each(|p| p[2] = height);
+    lines
+}
+
+fn enlarged(mut lines: Vec<Line>, by: f64) -> Vec<Line> {
+    for value in lines.iter_mut().flatten().flatten() {
+        *value *= by;
+    }
+    lines
+}

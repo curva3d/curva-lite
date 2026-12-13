@@ -59,8 +59,10 @@ pub struct WallPlan {
 pub struct WallShape {
     /// The solid.
     pub solid: Body,
-    /// The lines between its layers, on top of it.
+    /// The lines between its layers, on top of it. Openings that go through the top interrupt them.
     pub layer_lines: Vec<Line>,
+    /// The same lines without any opening.
+    pub whole_layer_lines: Vec<Line>,
 }
 
 impl WallPlan {
@@ -170,8 +172,10 @@ impl Engine {
             return Err(Error::new("The wall is not among the walls to join."));
         };
         let solid = tidy(made.body);
+        let lines = layer_lines(&made.layers, &solid, plan.height);
         Ok(WallShape {
-            layer_lines: layer_lines(&made.layers, &solid, plan.height),
+            layer_lines: lines.clone(),
+            whole_layer_lines: lines,
             solid,
         })
     }

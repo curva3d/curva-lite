@@ -1,0 +1,60 @@
+using System.Text.Json.Nodes;
+using CurvaLite.Core;
+using Rhino;
+
+namespace CurvaLite.UI;
+
+/// <summary>
+/// A building or a level as a row to edit. Typing in a cell calls <c>change</c> with what to change and its new value,
+/// which is null when it cannot be read.
+/// </summary>
+internal sealed class LevelRow(Building building, Level? level, LevelPlace? place, bool isCurrent, RhinoDoc doc, Action<LevelRow, string, JsonNode?> change)
+{
+    public Building Building => building;
+
+    /// <summary>The level, or null for the row of a building.</summary>
+    public Level? Level => level;
+
+    public LevelPlace? Place => place;
+
+    public Guid Id => level?.Id ?? building.Id;
+
+    /// <summary>The name. Levels are set in below their building.</summary>
+    public string Name
+    {
+        get => level is null ? building.Name : $"     {level.Name}";
+        set => Set("name", value, Name, () => value.Trim());
+    }
+
+    public string Current => isCurrent ? "✓" : "";
+
+    public string Elevation
+    {
+        get => SettingField.ShowExactly(level?.Elevation ?? building.Elevation, doc);
+        set => SetLength("elevation", value, Elevation);
+    }
+
+    /// <summary>The distance to the next level. Empty for the top level and for a building.</summary>
+    public string Height
+    {
+        get => place?.Height is { } height ? SettingField.ShowExactly(height, doc) : "";
+        set => SetLength("height", value, Height);
+    }
+
+    public string CutPlaneHeight
+    {
+        get => level is null ? "" : SettingField.ShowExactly(level.CutPlaneHeight, doc);
+        set => SetLength("cut_plane_height", value, CutPlaneHeight);
+    }
+
+    private void SetLength(string what, string? typed, string shown) =>
+        Set(what, typed, shown, () => SettingField.ReadLength(typed!, doc, out double metres) ? metres : null);
+
+    private void Set(string what, string? typed, string shown, Func<JsonNode?> read)
+    {
+        if (typed is not null && typed.Trim() != shown.Trim())
+        {
+            change(this, what, read());
+        }
+    }
+}

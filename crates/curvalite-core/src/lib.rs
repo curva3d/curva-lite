@@ -5,10 +5,12 @@
 //! [`Edit`]s and it returns the objects that changed, with the solids to draw.
 
 pub mod cleanup;
+mod cut;
 pub mod edit;
 mod error;
 pub mod hosting;
 mod layers;
+pub mod levels;
 pub mod model;
 pub mod opo;
 pub mod plan;
@@ -22,6 +24,7 @@ pub mod transform;
 
 pub use edit::Edit;
 pub use error::{Error, Result};
+pub use levels::{LevelEdit, LevelList};
 pub use model::{Door, DoorSettings, Id, Model, Wall, WallSettings};
 pub use session::{Changes, Preview, Session};
 pub use transform::Transform;

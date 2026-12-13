@@ -28,7 +28,7 @@ public sealed class WallStylesCommand : Command
                 // A script cannot use a window.
                 foreach (WallStyle style in model.Styles.Styles)
                 {
-                    RhinoApp.WriteLine($"{style.Name}: {LayerRow.ShowThickness(style.Thickness, doc)}");
+                    RhinoApp.WriteLine($"{style.Name}: {SettingField.ShowExactly(style.Thickness, doc)}");
                 }
                 return Result.Success;
             }

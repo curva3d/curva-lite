@@ -177,6 +177,11 @@ impl Session {
         &self.state.model
     }
 
+    /// The shapes of the saved objects.
+    pub(crate) fn built(&self) -> &Built {
+        &self.state.built
+    }
+
     /// The materials that solids can name.
     pub fn materials(&self) -> Vec<Material> {
         self.engine.materials()

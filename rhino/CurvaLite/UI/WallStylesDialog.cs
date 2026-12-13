@@ -42,7 +42,7 @@ internal sealed class WallStylesDialog : Dialog<bool>
         AbortButton.Click += (_, _) => Close(false);
         Content = new TableLayout(
             new TableRow(new TableCell(StylePart()), new TableCell(LayerPart(), true)) { ScaleHeight = true },
-            new TableRow(new TableCell(), new TableCell(Buttons(null, ok, AbortButton))))
+            new TableRow(new TableCell(), new TableCell(ButtonRow.Of(null, ok, AbortButton))))
         { Spacing = new Size(12, 8) };
         ShowList(0);
     }
@@ -180,7 +180,7 @@ internal sealed class WallStylesDialog : Dialog<bool>
     }
 
     private void ShowTotal() =>
-        total.Text = $"Thickness: {LayerRow.ShowThickness(Chosen?.Thickness ?? 0, doc)}";
+        total.Text = $"Thickness: {SettingField.ShowExactly(Chosen?.Thickness ?? 0, doc)}";
 
     private void MakeGrid()
     {
@@ -195,7 +195,7 @@ internal sealed class WallStylesDialog : Dialog<bool>
 
     private TableLayout StylePart() => new(
         new TableRow(list) { ScaleHeight = true },
-        Buttons(Make("New", New), Make("Duplicate", Duplicate), Make("Delete", Delete)))
+        ButtonRow.Of(ButtonRow.Button("New", New), ButtonRow.Button("Duplicate", Duplicate), ButtonRow.Button("Delete", Delete)))
     { Spacing = new Size(6, 6) };
 
     private TableLayout LayerPart() => new(
@@ -204,9 +204,9 @@ internal sealed class WallStylesDialog : Dialog<bool>
         { Spacing = new Size(6, 0) },
         new Label { Text = "The first layer is on the left of a wall, seen from its start to its end." },
         new TableRow(grid) { ScaleHeight = true },
-        Buttons(
-            Make("Add", () => AddLayer(grid.SelectedRow)), Make("Remove", () => WithRow(RemoveLayer)),
-            Make("Up", () => WithRow(i => MoveLayer(i, -1))), Make("Down", () => WithRow(i => MoveLayer(i, 1)))),
+        ButtonRow.Of(
+            ButtonRow.Button("Add", () => AddLayer(grid.SelectedRow)), ButtonRow.Button("Remove", () => WithRow(RemoveLayer)),
+            ButtonRow.Button("Up", () => WithRow(i => MoveLayer(i, -1))), ButtonRow.Button("Down", () => WithRow(i => MoveLayer(i, 1)))),
         total,
         message)
     { Spacing = new Size(6, 6) };
@@ -217,22 +217,5 @@ internal sealed class WallStylesDialog : Dialog<bool>
         {
             action(grid.SelectedRow);
         }
-    }
-
-    private static Button Make(string text, Action action)
-    {
-        Button button = new() { Text = text };
-        button.Click += (_, _) => action();
-        return button;
-    }
-
-    /// <summary>Buttons side by side. Null is empty space that takes what is left.</summary>
-    private static TableLayout Buttons(params Button?[] buttons)
-    {
-        IEnumerable<TableCell> cells = buttons.Select(b => new TableCell(b, b is null));
-        return new TableLayout(new TableRow(buttons.Contains(null) ? cells : cells.Append(new TableCell(null, true))))
-        {
-            Spacing = new Size(6, 0),
-        };
     }
 }

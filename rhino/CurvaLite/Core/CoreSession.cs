@@ -37,6 +37,19 @@ internal sealed class CoreSession : IDisposable
     public Snap? FindWall(double[] point, JsonObject settings) =>
         Read<Snap?>("find_wall", ("point", Edits.Numbers(point)), ("settings", settings.DeepClone()));
 
+    /// <summary>What a floor plan shows besides the solids, cut at a height in metres.</summary>
+    public CutLines[] CutLines(double z) => Read<CutLines[]>("cut_lines", ("z", z));
+
+    /// <summary>The levels of a file, after a change when there is one.</summary>
+    /// <param name="saved">The list in the file, or null when it has none.</param>
+    /// <param name="edit">The change.</param>
+    public static FileLevels Levels(JsonNode? saved, JsonObject? edit) => NativeCore.Call(new JsonObject
+    {
+        ["do"] = "levels",
+        ["saved"] = saved,
+        ["edit"] = edit,
+    }).Deserialize<FileLevels>(Names)!;
+
     public void Dispose() => NativeCore.Call(new JsonObject { ["do"] = "close", ["session"] = session });
 
     private static JsonArray List(IEnumerable<JsonObject> edits) => new([.. edits.Select(e => e.DeepClone())]);

@@ -141,8 +141,8 @@ public abstract class RhinoTest
         IEnumerable<string> definitions = Doc.InstanceDefinitions.Where(d => !d.IsDeleted).Select(d => d.Name);
         IEnumerable<string> layers = Doc.Layers.Where(l => !l.IsDeleted)
             .Select(l => $"{l.Index} {l.FullPath} {l.Color.ToArgb()} {l.IsVisible} {l.IsLocked}");
-        string styles = Doc.Strings.GetValue("CurvaLite", "WallStyles") ?? "";
-        return string.Join("\n", blocks.Concat(others).Order().Concat(definitions.Order()).Concat(layers.Order()).Append(styles));
+        IEnumerable<string> texts = new[] { "WallStyles", "Levels" }.Select(e => Doc.Strings.GetValue("CurvaLite", e) ?? "");
+        return string.Join("\n", blocks.Concat(others).Order().Concat(definitions.Order()).Concat(layers.Order()).Concat(texts));
     });
 
     /// <summary>

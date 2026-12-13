@@ -17,6 +17,8 @@ internal sealed class DocumentModel : IDisposable
         "The opening goes right through the wall: its cut depth is not shown yet with alignment Centre. "
         + "Choose Exterior or Interior to cut only that deep.";
 
+    private static int lastRevision;
+
     private readonly Dictionary<Guid, Tracked> objects = [];
     private double writtenScale;
 
@@ -37,6 +39,12 @@ internal sealed class DocumentModel : IDisposable
 
     /// <summary>The wall styles.</summary>
     public StyleStore Styles { get; }
+
+    /// <summary>
+    /// Another number when an object changes, so that what is drawn from the model can be kept until then. No two
+    /// models have the same one.
+    /// </summary>
+    public int Revision { get; private set; }
 
     /// <summary>Whether the blocks are being changed by Curva Lite itself.</summary>
     public bool IsWriting { get; private set; }
@@ -219,6 +227,7 @@ internal sealed class DocumentModel : IDisposable
 
     public void Track(Tracked item)
     {
+        Revision = ++lastRevision;
         InstanceObject? block = Block(item.Record.Id);
         InstanceDefinition? definition = block?.InstanceDefinition;
         objects[item.Record.Id] = item with

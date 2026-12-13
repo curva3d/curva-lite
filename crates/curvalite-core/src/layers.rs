@@ -77,8 +77,8 @@ fn body_edges(body: &Body, out: &mut Vec<Segment>) {
     }
 }
 
-/// Take away the parts of the lines that lie in openings which go through the top of the wall.
-/// The lines run along the wall, so along x.
+/// Take away the parts of the lines that lie in openings: those that are at the height of the
+/// lines. The lines run along the wall, so along x.
 pub fn without_openings(lines: Vec<Line>, openings: &[Body]) -> Vec<Line> {
     openings.iter().fold(lines, |lines, opening| {
         let (low, high) = extent(opening);

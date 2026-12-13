@@ -10,9 +10,8 @@ namespace CurvaLite;
 /// </summary>
 internal sealed class StyleStore(RhinoDoc doc)
 {
-    private const string Section = "CurvaLite", Entry = "WallStyles";
-
-    private string? saved = Text(doc);
+    private readonly DocumentText text = In(doc);
+    private string? saved = In(doc).Value;
 
     private static StyleList Starting { get; } =
         CoreSession.Defaults.GetProperty("wall_styles").Deserialize<StyleList>(CoreSession.Names)!;
@@ -21,15 +20,15 @@ internal sealed class StyleStore(RhinoDoc doc)
     public IReadOnlyList<WallStyle> Styles { get; private set; } = Starting.Styles;
 
     /// <summary>Whether Rhino changed the text: by undo, or by taking it over from an imported file.</summary>
-    public bool IsTouched => Text(doc) != saved;
+    public bool IsTouched => text.Value != saved;
 
     /// <summary>The styles of a document, also when Curva Lite has no model of it yet.</summary>
-    public static IReadOnlyList<WallStyle> Of(RhinoDoc doc) => Models.Find(doc)?.Styles.Styles ?? Read(Text(doc)).Styles;
+    public static IReadOnlyList<WallStyle> Of(RhinoDoc doc) => Models.Find(doc)?.Styles.Styles ?? Read(In(doc).Value).Styles;
 
     /// <summary>Read the text in the document.</summary>
     public StyleList Read()
     {
-        saved = Text(doc);
+        saved = text.Value;
         return Read(saved);
     }
 
@@ -39,42 +38,15 @@ internal sealed class StyleStore(RhinoDoc doc)
     /// <summary>Save changed styles in the document.</summary>
     public void Write(StyleList styles)
     {
-        doc.Strings.SetString(Section, Entry, JsonSerializer.Serialize(styles, CoreSession.Names));
-        saved = Text(doc);
+        text.Write(JsonSerializer.Serialize(styles, CoreSession.Names));
+        saved = text.Value;
         Track(styles);
     }
 
-    /// <summary>
-    /// Take back what an import did to the text: walls bring the styles they need themselves. Rhino does not record
-    /// for undo that an import takes over the texts of a file, so this is not recorded either.
-    /// </summary>
-    public void PutBack()
-    {
-        if (!IsTouched)
-        {
-            return;
-        }
-        bool isRecording = doc.UndoRecordingEnabled;
-        doc.UndoRecordingEnabled = false;
-        try
-        {
-            if (saved is null)
-            {
-                doc.Strings.Delete(Section, Entry);
-            }
-            else
-            {
-                doc.Strings.SetString(Section, Entry, saved);
-            }
-        }
-        finally
-        {
-            doc.UndoRecordingEnabled = isRecording;
-        }
-        saved = Text(doc);
-    }
+    /// <summary>Take back what an import did to the text: walls bring the styles they need themselves.</summary>
+    public void PutBack() => text.PutBack(saved);
 
-    private static string? Text(RhinoDoc doc) => doc.Strings.GetValue(Section, Entry) is { Length: > 0 } text ? text : null;
+    private static DocumentText In(RhinoDoc doc) => new(doc, "WallStyles");
 
     private static StyleList Read(string? text)
     {

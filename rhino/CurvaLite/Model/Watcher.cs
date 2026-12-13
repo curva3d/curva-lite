@@ -21,16 +21,19 @@ internal static class Watcher
         RhinoDoc.ReplaceRhinoObject += (_, e) => Touch(e.NewRhinoObject ?? e.OldRhinoObject);
         RhinoDoc.ModifyObjectAttributes += (_, e) => Touch(e.RhinoObject);
         RhinoDoc.BeforeTransformObjects += (_, e) => Guarded(() => Moving(e));
+        RhinoDoc.BeginOpenDocument += (_, e) => Guarded(() => Opening(e));
         RhinoDoc.EndOpenDocument += (_, e) => Guarded(() => Opened(e));
         RhinoDoc.NewDocument += (_, e) => Guarded(() => Models.Read(e.Document));
         RhinoDoc.CloseDocument += (_, e) => Guarded(() =>
         {
             UndoChain.Forget(e.Document);
             Models.Close(e.Document);
+            LevelStore.Forget(e.Document);
         });
         Command.UndoRedo += (_, e) => Guarded(() => NoteUndo(e));
         Command.EndCommand += (_, e) => Guarded(() => Ended(e));
         RhinoApp.Idle += (_, _) => Guarded(Idle);
+        RhinoApp.Idle += (_, _) => Guarded(() => LevelStore.Update(RhinoDoc.ActiveDoc));
         foreach (RhinoDoc doc in RhinoDoc.OpenDocuments())
         {
             Guarded(() => Models.Read(doc));
@@ -50,11 +53,24 @@ internal static class Watcher
         }
     }
 
+    private static void Opening(DocumentOpenEventArgs e)
+    {
+        if (e.Merge && e.Document is { } doc)
+        {
+            LevelStore.BeforeImport(doc);
+        }
+    }
+
     private static void Opened(DocumentOpenEventArgs e)
     {
         // An import is an ordinary change to the document that is open.
-        if (!e.Merge)
+        if (e.Merge)
         {
+            LevelStore.AfterImport(e.Document);
+        }
+        else
+        {
+            LevelStore.Forget(e.Document);
             Models.Read(e.Document);
         }
     }

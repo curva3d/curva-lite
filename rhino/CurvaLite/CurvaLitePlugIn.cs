@@ -32,6 +32,8 @@ public sealed class CurvaLitePlugIn : PlugIn
         }
         Watcher.Start();
         Handles.Start();
+        new CutConduit().Enabled = true;
+        Panels.RegisterPanel(this, typeof(LevelsPanel), "Levels", Icons.Levels(new System.Drawing.Size(32, 32)), PanelType.System);
         return LoadReturnCode.Success;
     }
 

@@ -1,0 +1,104 @@
+//! What a floor plan shows besides the solids: the layers of walls and the swing of doors.
+
+mod common;
+
+use common::{add_door, add_wall, id, session, styled};
+use curvalite_core::model::DoorKind;
+use curvalite_core::{DoorSettings, Edit, Session};
+
+const OUTSIDE: &str = "Outside wall 350 mm";
+
+/// How much of x the lines of an object cover at this height, for each distance across.
+fn along(s: &Session, n: u128, z: f64) -> Vec<f64> {
+    let cut = s.cut_lines(z);
+    let Some(object) = cut.iter().find(|c| c.id == id(n)) else {
+        return Vec::new();
+    };
+    let on_plane = |p: &[f64; 3]| (p[2] + object.frame.origin[2] - z).abs() < 1e-9;
+    assert!(object.lines.iter().flatten().all(on_plane), "at the cut");
+    let mut rows: Vec<(f64, f64)> = Vec::new();
+    for line in &object.lines {
+        let length = (line[1][0] - line[0][0]).abs();
+        match rows.iter_mut().find(|r| (r.0 - line[0][1]).abs() < 1e-6) {
+            Some(row) => row.1 += length,
+            None => rows.push((line[0][1], length)),
+        }
+    }
+    rows.into_iter().map(|r| r.1).collect()
+}
+
+fn assert_lengths(found: &[f64], expected: f64) {
+    assert_eq!(found.len(), 3, "four layers have three lines between them");
+    for length in found {
+        assert!((length - expected).abs() < 1e-6, "{length}, not {expected}");
+    }
+}
+
+fn opening(n: u128, sill: f64, height: f64) -> Edit {
+    Edit::AddDoor {
+        id: id(n),
+        kind: DoorKind::Opening,
+        at: [2.0, 0.0, 0.0],
+        direction: None,
+        opens_towards: None,
+        snap: None,
+        settings: DoorSettings {
+            width: 1.0,
+            height,
+            elevation: sill,
+            ..DoorKind::Opening.starting_settings()
+        },
+    }
+}
+
+#[test]
+fn layers_stop_at_the_openings_that_are_cut_too() {
+    let mut s = session();
+    s.apply(&[
+        styled(1, OUTSIDE, [0.0, 0.0], [4.0, 0.0]),
+        opening(2, 0.8, 1.2),
+    ])
+    .unwrap();
+    assert_lengths(&along(&s, 1, 0.4), 4.0);
+    assert_lengths(&along(&s, 1, 1.4), 3.0);
+    assert_lengths(&along(&s, 1, 2.4), 4.0);
+}
+
+#[test]
+fn layers_run_on_below_an_opening_that_goes_through_the_top() {
+    let mut s = session();
+    s.apply(&[
+        styled(1, OUTSIDE, [0.0, 0.0], [4.0, 0.0]),
+        opening(2, 0.8, 2.5),
+    ])
+    .unwrap();
+    assert_lengths(&along(&s, 1, 0.4), 4.0);
+    assert_lengths(&along(&s, 1, 1.4), 3.0);
+}
+
+#[test]
+fn only_what_the_cut_goes_through_has_lines() {
+    let mut s = session();
+    s.apply(&[
+        styled(1, OUTSIDE, [0.0, 0.0], [4.0, 0.0]),
+        add_wall(2, [0.0, 5.0], [4.0, 5.0]),
+        add_door(3, [2.0, 5.0]),
+    ])
+    .unwrap();
+    let ids = |z: f64| s.cut_lines(z).iter().map(|c| c.id).collect::<Vec<_>>();
+    assert_eq!(ids(1.4), [id(1), id(3)], "one layer has no lines between");
+    assert_eq!(ids(2.2), [id(1)], "above the door");
+    assert!(ids(-0.1).is_empty() && ids(2.8).is_empty());
+}
+
+#[test]
+fn a_door_shows_its_swing() {
+    let mut s = session();
+    s.apply(&[add_wall(1, [0.0, 0.0], [4.0, 0.0]), add_door(2, [2.0, 0.0])])
+        .unwrap();
+    let cut = s.cut_lines(1.4);
+    let points: Vec<_> = cut[0].lines.iter().flatten().collect();
+    let furthest = points.iter().map(|p| p[1]).fold(0.0, f64::max);
+    assert!(furthest > 0.3, "the leaf stands open in plan: {furthest}");
+    assert!(cut[0].lines.iter().any(|l| l.len() > 4), "an arc");
+}

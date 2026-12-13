@@ -21,6 +21,8 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 |---|---|
 | `model.rs` | What is saved for a wall, a door and an opening, and the starting values |
 | `styles.rs` | Wall styles: the ones every file starts with, editing them, and styles from another file |
+| `levels.rs` | The list of buildings and levels, and every change to it. It is not part of a session. |
+| `cut.rs` | What a floor plan shows besides the cut solids: lines between layers, and the swing of doors |
 | `rules.rs` | Choices that may change: joining distance, snapping, alignment, aperture |
 | `cleanup.rs` | Which wall ends meet, and where |
 | `hosting.rs` | Which wall a door is in, and where |
@@ -82,6 +84,22 @@ and `Partition 100 mm`.
 Versions before 0.3 know one style. They would make every wall 300 mm thick. So every record in a model with a wall
 of another style has `version` 3, which they refuse, as explained below for openings. A style that no wall has does
 not matter to them: they do not read the list.
+
+## Buildings and levels
+
+A building has a name, an elevation and levels. A level has a name, an elevation from its building, and a
+`cut_plane_height` from itself. Its height is not saved: it is the distance to the next level.
+
+- **The list stands alone.** Walls and doors do not name a level, so `levels` takes the saved list and an edit, and
+  answers the new list. C# keeps it as a text of the document (`CurvaLite`, `Levels`), written with the first change.
+  A file without that text has the starting list, so opening and looking changes nothing.
+- **Older versions** do not know the text. They keep it, and can still change the walls. A list of a newer version is
+  left alone, with a message. A damaged one counts as none.
+- Two levels of one building are at least 1 mm apart. The last building and the last level of a building stay. A cut
+  plane is above its level.
+- The starting building and level have the same ids in every file, so that a view can name them before the list is saved.
+- OPO has no object for a building or a storey: `ifc-coverage.md` leaves them to the application. Where its objects ask
+  for the storey, they call it `level`, with `height`, and those are the names here.
 
 ## Openings are doors without a frame and a leaf
 
@@ -145,6 +163,8 @@ void          curvalite_free(CurvaliteText text);
 | `preview` | `session`, `edits` | Preview. The model does not change. |
 | `shapes` | `session`, `ids` | Changes, as if these objects were new |
 | `find_wall` | `session`, `point` [x,y,z], optional `settings`, `snap` | `{"wall", "at", "distance"}` or `null` |
+| `cut_lines` | `session`, `z` | `[{"id", "frame", "lines"}]`: what to draw in a plan cut at this height, besides the solids |
+| `levels` | `saved` (the list or `null`), optional `edit` | `{"list": {...}, "places": [{"id", "height", "z", "cut_z"}]}`. Save `list` unchanged. `z` and `cut_z` are from zero in the model. |
 | `materials` | `session` | `[{"key", "label", "colour"}]` |
 | `defaults` | | Starting settings: `wall`, `door`, `opening`, `wall_styles`, the list of a new file, and `shortest_wall` |
 
@@ -205,7 +225,17 @@ Store each object's `record` on its block, unchanged.
 | `restore` | `walls`, `doors`, `removed`, `styles` (only for undo and redo) | Undo, redo, paste: puts saved objects back exactly |
 | `draw_last` | `ids`: pairs `[original, new]` | After `restore`, for a copy, paste or import: these walls are now drawn after all others |
 
-`by` is one of:
+The `edit` of `levels` is one of these. It changes no session.
+
+| `do` | Fields |
+|---|---|
+| `add_building` | `id`, `level`: the id of its first level |
+| `add_level` | `id`, `building` |
+| `change_building` | `id`, and `name` or `elevation` |
+| `change_level` | `id`, and `name`, `elevation`, `height` (moves the levels above) or `cut_plane_height` |
+| `delete_building`, `delete_level` | `id` |
+
+`by` in `transform` is one of:
 
 ```json
 {"kind": "move", "by": [1, 0, 0]}
@@ -284,9 +314,9 @@ A solid (`solid`, `body`) is one of:
 |---|---|
 | `Core/` | Calls `curvalite.dll`: requests, answers and edits |
 | `Model/` | Blocks, records, and finding out what Rhino's own commands did |
-| `Commands/` | `Wall`, `Door`, `Opening`, `WallStyles`, and the hidden `DragWallDoorPoint` that moves a control point |
-| `Display/` | The live preview and the control points |
-| `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel, and the window with the wall styles. That window only collects changes and previews them; OK makes them as one undo step. |
+| `Commands/` | `Wall`, `Door`, `Opening`, `WallStyles`, `Levels`, and the hidden `DragWallDoorPoint` that moves a control point |
+| `Display/` | The live preview, the control points and the cut of a view |
+| `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel, and the window with the wall styles. That window only collects changes and previews them; OK makes them as one undo step. The panel with the levels changes the list at once. |
 
 ### How an object is stored
 
@@ -337,6 +367,22 @@ The FromCurves option of `Wall` is `WallsFromCurves`. It takes the curves apart 
 as that of a construction plane is when drawing. A curve is level when its heights differ by no more than the
 document's tolerance. Of a polycurve only the curved pieces are skipped.
 
+### Levels in views
+
+`LevelViews` keeps two texts on a viewport: the current level (`CurvaLiteLevel`) and the level whose cut plane it has
+(`CurvaLiteCut`). Rhino saves them with the view in the file. They are not part of undo, like everything about a view.
+
+- The current level is the one that the construction plane of the view is at. When its elevation changes, also by undo,
+  the plane goes along.
+- `CutConduit` adds the clipping plane when Rhino starts to draw the objects of that view, and removes it when they are
+  drawn. So the document and the file have no object for it, and other views are not cut. Rhino does not let the user
+  click on what it hides. It closes the cut of solids only for its own clipping plane objects, so here cut solids look
+  open in a shaded 3D view.
+- A view that looks straight down also gets the `cut_lines` of what is visible: the lines between layers are on
+  top of a wall, where the cut takes them away, and the swing of a door is in no solid. They are drawn in the colour of
+  their object and are not in the model.
+- `LevelStore` puts back the list when an import took over that of the other file.
+
 ### Construction planes
 
 The height of a construction plane is that of its origin. It is added to the elevation of a new wall, and a
@@ -366,7 +412,7 @@ The core does not hide these.
 | Gap | What happens |
 |---|---|
 | A door cannot change its hinge or its swing side ([opo#48](https://github.com/opo-format/opo/issues/48)) | `opens_to` is saved. The shape does not change, unless the hinge changes too: that is the same door turned round. |
-| A door's leaf is always closed in 3D | `aperture` is saved and shows only in the preview's swing |
+| A door's leaf is always closed in 3D | `aperture` is saved and shows only in the swing, in the preview and in a floor plan. The plan has the closed leaf as well. |
 | A door has no cut depth | `cut_depth` is saved and not used |
 | Walls are joined without looking at their heights | The core gives OPO only walls that overlap in height. A corner is cut over the full height of both walls, and three walls in a corner that only partly overlap in height can overlap each other. |
 | Two walls in exactly the same place are not cut from each other | Each loses half its thickness |

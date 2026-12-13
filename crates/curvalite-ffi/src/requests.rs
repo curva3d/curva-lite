@@ -6,7 +6,9 @@ use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
 use curvalite_core::model::{DoorKind, SHORTEST_WALL};
 use curvalite_core::styles::{StyleList, starting_styles};
-use curvalite_core::{Door, DoorSettings, Edit, Error, Id, Result, Session, Wall, WallSettings};
+use curvalite_core::{
+    Door, DoorSettings, Edit, Error, Id, LevelEdit, LevelList, Result, Session, Wall, WallSettings,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
 
@@ -45,6 +47,16 @@ enum Request {
         settings: DoorSettings,
         #[serde(default)]
         snap: Option<f64>,
+    },
+    /// What a floor plan shows besides the solids, cut at this height.
+    CutLines { session: u64, z: f64 },
+    /// The levels of a file, after a change when there is one.
+    Levels {
+        /// The saved list, or `null` for a file without.
+        #[serde(default)]
+        saved: Json,
+        #[serde(default)]
+        edit: Option<LevelEdit>,
     },
     /// The materials that solids name.
     Materials { session: u64 },
@@ -135,9 +147,20 @@ fn handle(request: Request) -> Result<String> {
             settings,
             snap,
         } => text(&lock(&*find(session)?).find_wall(point, &settings, snap)),
+        Request::CutLines { session, z } => text(&lock(&*find(session)?).cut_lines(z)),
+        Request::Levels { saved, edit } => levels(&saved, edit.as_ref()),
         Request::Materials { session } => text(&lock(&*find(session)?).materials()),
         Request::Defaults => defaults(),
     }
+}
+
+/// The list to save, and where its levels are.
+fn levels(saved: &Json, edit: Option<&LevelEdit>) -> Result<String> {
+    let mut list = LevelList::read(saved)?;
+    if let Some(edit) = edit {
+        list = list.apply(edit)?;
+    }
+    text(&json!({ "places": list.places(), "list": list }))
 }
 
 /// The starting settings, and the wall styles of a new file.

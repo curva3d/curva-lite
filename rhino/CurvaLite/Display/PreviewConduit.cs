@@ -14,6 +14,8 @@ namespace CurvaLite.Display;
 /// </summary>
 internal sealed class PreviewConduit : DisplayConduit, IDisposable
 {
+    private static readonly List<PreviewConduit> Showing = [];
+
     private readonly RhinoDoc doc;
     private readonly List<(Line[] Lines, bool IsDetail)> drawn = [];
     private readonly HashSet<Guid> hidden = [];
@@ -23,6 +25,7 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
     public PreviewConduit(RhinoDoc doc)
     {
         this.doc = doc;
+        Showing.Add(this);
         Enabled = true;
     }
 
@@ -31,6 +34,9 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
 
     /// <summary>Why the last change is not possible, or null.</summary>
     public string? Error { get; private set; }
+
+    /// <summary>Whether a preview is drawn in the place of an object.</summary>
+    public static bool Hides(Guid id) => Showing.Exists(p => p.hidden.Contains(id));
 
     /// <summary>Show a change. Nothing is drawn differently when the change is not possible.</summary>
     /// <param name="measured">The wall to show the length of.</param>
@@ -85,6 +91,7 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
     public void Dispose()
     {
         Enabled = false;
+        Showing.Remove(this);
         doc.Views.Redraw();
     }
 
@@ -153,9 +160,8 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
 
     private void Add(double[][][] lines, Transform place, Units units, bool isDetail)
     {
-        foreach (double[][] line in lines)
+        foreach (Point3d[] points in units.Lines(place, lines))
         {
-            Point3d[] points = [.. line.Select(p => place * units.Point(p))];
             box.Union(new BoundingBox(points));
             drawn.Add(([.. points.Zip(points.Skip(1), (a, b) => new Line(a, b))], isDetail));
         }

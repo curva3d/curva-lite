@@ -51,5 +51,26 @@ internal sealed record PreviewObject(Guid Id, Frame Frame, double[][][] Lines, d
 /// <summary>What an edit would change. The styles are null when none would.</summary>
 internal sealed record Preview(PreviewObject[] Objects, StyleList? Styles, Guid[] Removed);
 
+/// <summary>A level. Its elevation is from its building, and its cut plane height from the level.</summary>
+internal sealed record Level(Guid Id, string Name, double Elevation, double CutPlaneHeight);
+
+/// <summary>A building with its levels, from the lowest to the highest.</summary>
+internal sealed record Building(Guid Id, string Name, double Elevation, Level[] Levels);
+
+/// <summary>The buildings of a file, as they are saved in it.</summary>
+internal sealed record LevelList(int Version, Building[] Buildings);
+
+/// <summary>Where a level and its cut plane are, from zero in the model. The top level has no height.</summary>
+internal sealed record LevelPlace(Guid Id, double? Height, double Z, double CutZ);
+
+/// <summary>The buildings and levels of a file.</summary>
+internal sealed record FileLevels(LevelList List, LevelPlace[] Places)
+{
+    public LevelPlace? Place(Guid? level) => Array.Find(Places, p => p.Id == level);
+}
+
+/// <summary>What a floor plan shows of an object besides its solid.</summary>
+internal sealed record CutLines(Guid Id, Frame Frame, double[][][] Lines);
+
 /// <summary>A wall a door would snap into.</summary>
 internal sealed record Snap(Guid Wall, double At, double Distance);
