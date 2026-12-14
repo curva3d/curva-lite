@@ -133,6 +133,50 @@ fn slabs_are_drawn_changed_saved_and_read_back() {
 }
 
 #[test]
+fn windows_are_drawn_changed_saved_and_read_back() {
+    let s = open();
+    let defaults = ok(&json!({"do": "defaults"}));
+    let mut settings = defaults["window"].clone();
+    settings["elevation"] = json!(0.9);
+    let c = ok(&json!({"do": "apply", "session": s, "edits": [
+        {"do": "add_wall", "id": WALL, "start": [0, 0], "end": [4, 0]},
+        {"do": "add_door", "kind": "window", "id": DOOR, "at": [2, 0.1, 0], "settings": settings}
+    ]}));
+    let record = &c["doors"][0]["record"];
+    assert_eq!(record["kind"], "window");
+    assert_eq!(record["version"], 5);
+    assert_eq!(record["settings"]["width"], Value::Null);
+    assert!(record["settings"].get("aperture").is_none());
+    assert_eq!(
+        c["doors"][0]["handles"]["base"].as_array().unwrap().len(),
+        3
+    );
+    let choices = ok(&json!({"do": "window_choices", "session": s}));
+    let materials = choices["materials"].as_array().unwrap();
+    assert!(materials.iter().any(|m| m["key"] == "painted_timber"));
+    let styles = &defaults["window_styles"];
+    let mut wide = styles["styles"][1].clone();
+    (wide["name"], wide["width"]) = (json!("Wide"), json!(2));
+    let c = ok(&json!({"do": "apply", "session": s, "edits": [
+        {"do": "add_window_style", "style": wide},
+        {"do": "change_doors", "ids": [DOOR], "settings": {"style": "Wide"}},
+        {"do": "move_door", "id": DOOR, "to": [1, 0, 0], "grip": "left"},
+        {"do": "delete_window_style", "name": "Fixed pane"}
+    ]}));
+    assert_eq!(c["window_styles"]["styles"].as_array().unwrap().len(), 3);
+    let left = c["doors"][0]["handles"]["base"][0][0].as_f64().unwrap();
+    assert!((left - 1.0).abs() < 1e-9, "{left}");
+    let saved = ok(&json!({"do": "save", "session": s}));
+    let other = open();
+    ok(&json!({"do": "load", "session": other, "file": saved}));
+    assert_eq!(ok(&json!({"do": "save", "session": other})), saved);
+    wide["height"] = json!(0.1);
+    let low = json!({"do": "change_window_style", "name": "Wide", "style": wide});
+    let refused = ask(&json!({"do": "apply", "session": s, "edits": [low]}));
+    assert!(!refused["error"].as_str().unwrap().is_empty());
+}
+
+#[test]
 fn the_other_requests_answer() {
     let s = open();
     draw(&s);

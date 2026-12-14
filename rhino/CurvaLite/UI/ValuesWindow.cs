@@ -1,0 +1,125 @@
+using CurvaLite.Core;
+using Eto.Drawing;
+using Eto.Forms;
+using Rhino;
+
+namespace CurvaLite.UI;
+
+/// <summary>A window with styles that are a list of values: sizes, numbers, switches and choices.</summary>
+/// <typeparam name="T">The kind of style.</typeparam>
+internal abstract class ValuesWindow<T>(RhinoDoc doc, StyleDraft draft) : StylesWindow(draft)
+    where T : class, IStyle
+{
+    private sealed record Row(string Key, Label Label, Control Control, Action<T?> Show, Func<string> Text, Action<string> Enter);
+
+    private readonly List<Row> rows = [];
+
+    /// <summary>The style that is shown.</summary>
+    internal T? Chosen => (T?)Current;
+
+    /// <summary>The values that are shown, with their names, for tests.</summary>
+    internal IEnumerable<(string Label, string Value)> Values =>
+        rows.Where(r => r.Control.Visible).Select(r => (r.Label.Text, r.Text()));
+
+    /// <summary>Type a value, or choose one by its key.</summary>
+    internal void Type(string key, string text) => rows.First(r => r.Key == key).Enter(text);
+
+    /// <inheritdoc/>
+    protected override void ShowParts()
+    {
+        foreach (Row row in rows)
+        {
+            row.Show(Chosen);
+        }
+    }
+
+    /// <summary>The rows so far as a table.</summary>
+    protected TableLayout Table()
+    {
+        TableLayout table = new() { Spacing = new Size(8, 4) };
+        foreach (Row row in rows)
+        {
+            table.Rows.Add(new TableRow(new TableCell(row.Label), new TableCell(row.Control, true)));
+        }
+        return table;
+    }
+
+    /// <summary>Change the name of a value, or hide it where it does nothing.</summary>
+    protected void Show(string key, string label, bool isVisible)
+    {
+        Row row = rows.First(r => r.Key == key);
+        row.Label.Text = label;
+        row.Label.Visible = row.Control.Visible = isVisible;
+    }
+
+    protected void AddLength(string key, string label, Func<T, double> read, Func<T, double, T> write) =>
+        // What cannot be read becomes nothing, which the core refuses with the reason.
+        AddText(key, label, s => SettingField.ShowExactly(read(s), doc),
+            (s, text) => write(s, SettingField.ReadLength(text, doc, out double metres) ? metres : 0));
+
+    protected void AddCount(string key, string label, Func<T, int> read, Func<T, int, T> write) =>
+        AddText(key, label, s => $"{read(s)}", (s, text) => int.TryParse(text.Trim(), out int count) && count >= 0 ? write(s, count) : s);
+
+    protected void AddToggle(string key, string label, Func<T, bool> read, Func<T, bool, T> write)
+    {
+        CheckBox box = new();
+        box.CheckedChanged += (_, _) => Change(s => read(s) == (box.Checked == true) ? s : write(s, box.Checked == true));
+        Add(new Row(key, new Label { Text = label }, box, s => box.Checked = s is not null && read(s),
+            () => box.Checked == true ? "Yes" : "No", text => box.Checked = text == "Yes"));
+    }
+
+    protected void AddChoice(string key, string label, IEnumerable<ProfileChoice> choices, Func<T, string?> read, Func<T, string, T> write)
+    {
+        DropDown list = new();
+        list.Items.AddRange(choices.Select(c => new ListItem { Text = c.Label, Key = c.Key }));
+        list.SelectedIndexChanged += (_, _) =>
+        {
+            if (list.SelectedIndex >= 0)
+            {
+                Change(s => read(s) == list.SelectedKey ? s : write(s, list.SelectedKey));
+            }
+        };
+        Add(new Row(key, new Label { Text = label }, list, s => list.SelectedKey = s is null ? null : read(s),
+            () => list.SelectedValue is ListItem item ? item.Text : "", text => list.SelectedKey = text));
+    }
+
+    private void AddText(string key, string label, Func<T, string> show, Func<T, string, T> write)
+    {
+        TextBox box = new() { Width = 240 };
+        void Commit() => Change(s => box.Text == show(s) ? s : write(s, box.Text));
+        box.LostFocus += (_, _) => Commit();
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key == Keys.Enter)
+            {
+                Commit();
+                e.Handled = true;
+            }
+        };
+        Add(new Row(key, new Label { Text = label }, box, s => box.Text = s is null ? "" : show(s), () => box.Text, text =>
+        {
+            box.Text = text;
+            Commit();
+        }));
+    }
+
+    private void Add(Row row)
+    {
+        (row.Label.VerticalAlignment, row.Label.Width) = (VerticalAlignment.Center, 130);
+        rows.Add(row);
+    }
+
+    private void Change(Func<T, T> change)
+    {
+        if (IsLoading || Chosen is not { } style)
+        {
+            return;
+        }
+        T next = change(style);
+        if (!ReferenceEquals(next, style))
+        {
+            TryChange(style, next);
+        }
+        ShowStyle();
+    }
+}

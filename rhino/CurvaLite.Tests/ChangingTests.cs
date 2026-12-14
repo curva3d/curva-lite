@@ -24,7 +24,7 @@ public sealed class ChangingTests : RhinoTest
         Select(wall);
         Assert.That(OnRhino.Get(() => Display.Handles.Shown(Doc).Length), Is.EqualTo(6));
         Select(door);
-        Assert.That(OnRhino.Get(() => Display.Handles.Shown(Doc).Length), Is.EqualTo(2));
+        Assert.That(OnRhino.Get(() => Display.Handles.Shown(Doc).Length), Is.EqualTo(4));
         Select();
         Assert.That(OnRhino.Get(() => Display.Handles.Shown(Doc).Length), Is.Zero);
     }
@@ -80,10 +80,10 @@ public sealed class ChangingTests : RhinoTest
         Guid wall = Wall(0, 0, 4, 0);
         Guid other = Wall(0, 5, 4, 5);
         Guid door = Door(1, 0);
-        OneAction(() => Drag(door, "DoorPoint", "3,0.2"));
+        OneAction(() => Drag(door, "BaseCentre", "3,0.2"));
         Assert.That(Along(door), Is.EqualTo(3).Within(1e-9));
         AssertVolume(wall, FourMetreWall - DoorOpening);
-        OneAction(() => Drag(door, "DoorPoint", "2,5.1"));
+        OneAction(() => Drag(door, "BaseCentre", "2,5.1"));
         Assert.That(Host(door), Is.EqualTo(other));
         AssertVolume(wall, FourMetreWall);
         AssertVolume(other, FourMetreWall - DoorOpening);
@@ -174,7 +174,7 @@ public sealed class ChangingTests : RhinoTest
     {
         Guid wall = Wall(0, 0, 4, 0);
         Guid door = Make("_-Door 2,3 5,3 2,5 _Enter", ObjectKind.Door);
-        OneAction(() => Drag(door, "DoorPoint", "2,0.1"));
+        OneAction(() => Drag(door, "BaseCentre", "2,0.1"));
         Assert.That(Host(door), Is.EqualTo(wall));
         AssertVolume(wall, FourMetreWall - DoorOpening);
         Guid second = Make("_-Door 1,3 5,3 1,5 _Enter", ObjectKind.Door);

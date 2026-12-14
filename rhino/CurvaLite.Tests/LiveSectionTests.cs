@@ -324,7 +324,7 @@ public sealed class LiveSectionTests : SectionsTest
         Activate("Top");
         Section(line, p => p.ToggleLive());
         Select(door);
-        OneAction(() => Type("_DragWallDoorPoint _DoorPoint 2,-2"));
+        OneAction(() => Type("_DragWallDoorPoint _BaseCentre 2,-2"));
         Assert.That(Host(door), Is.Null, "that wall is hidden");
         Activate("Perspective");
         Select(door);

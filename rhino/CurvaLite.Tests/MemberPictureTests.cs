@@ -9,28 +9,8 @@ using Rhino.Geometry;
 namespace CurvaLite.Tests;
 
 /// <summary>Pictures of columns and beams, to look at.</summary>
-public sealed class MemberPictureTests : MembersTest
+public sealed class MemberPictureTests : PicturesTest
 {
-    private static string Folder
-    {
-        get
-        {
-            string? folder = System.Environment.GetEnvironmentVariable("CURVALITE_TEST_PICTURES");
-            if (string.IsNullOrEmpty(folder))
-            {
-                Assert.Ignore("Pictures are for looking at. Run tools/test-rhino.ps1 -Pictures <folder>.");
-            }
-            return folder!;
-        }
-    }
-
-    private static void Save(string name, string view, string mode) => OnRhino.Do(() =>
-    {
-        using System.Drawing.Bitmap picture = View(view).CaptureToBitmap(
-            new System.Drawing.Size(1400, 900), DisplayModeDescription.FindByName(mode));
-        picture.Save(Path.Combine(Folder, name + ".png"));
-    });
-
     /// <summary>A slab on beams on columns, with one column in a layered wall.</summary>
     private void Frame()
     {
@@ -73,6 +53,25 @@ public sealed class MemberPictureTests : MembersTest
         Line(-1, 2.5, 13, 2.5, 5, 7, "A");
         SectionOf("A", 20, -8);
         SavePicture("section-drawing.png", new BoundingBox(19.5, -9.5, 0, 34.5, -2, 0), 2100, 1050);
+    }
+
+    /// <summary>A beam of 5 m above the cut, in views that are 6, 20 and 60 m wide.</summary>
+    [Test]
+    public void TheLineOfABeamAboveLooksRightAtEveryScale()
+    {
+        _ = Folder;
+        AddLevel(3);
+        Wall(0, 0, 5, 0);
+        Beam("0,0,2.7", "0,4,2.7");
+        Beam("2.5,0,2.7", "2.5,4,2.7");
+        Beam("0,4,2.7", "5,4,2.7");
+        Activate("Top");
+        On("Floor 1", (p, _) => p.ToggleCut());
+        foreach (int width in new[] { 6, 20, 60 })
+        {
+            Show("Top", new BoundingBox(2.5 - (width / 2.0), 2 - (width / 3.2), 0, 2.5 + (width / 2.0), 2 + (width / 3.2), 1));
+            Save($"beam-above-view-{width}-m-wide", "Top", "Wireframe");
+        }
     }
 
     /// <summary>A layout with a detail at 1:50, as it prints.</summary>
@@ -155,31 +154,5 @@ public sealed class MemberPictureTests : MembersTest
             window.Show();
         });
         Picture(window, "beam-styles.png");
-    }
-
-    private static void Picture(Form window, string name)
-    {
-        OnRhino.Do(window.Invalidate);
-        Thread.Sleep(3000);
-        OnRhino.Do(() =>
-        {
-            Draw(window.Content.ControlObject, Path.Combine(Folder, name));
-            window.Close();
-        });
-    }
-
-    /// <summary>Windows paints no window while the screen is off, so the contents draw themselves. The tests do not reference WPF.</summary>
-    private static void Draw(dynamic element, string file)
-    {
-        static Type Of(string name) => AppDomain.CurrentDomain.GetAssemblies().First(a => a.GetName().Name == "PresentationCore").GetType(name, true)!;
-        dynamic format = Of("System.Windows.Media.PixelFormats").GetProperty("Pbgra32")!.GetValue(null)!;
-        dynamic picture = Activator.CreateInstance(Of("System.Windows.Media.Imaging.RenderTargetBitmap"),
-            (int)(element.ActualWidth * 1.5), (int)(element.ActualHeight * 1.5), 144.0, 144.0, format)!;
-        picture.Render(element);
-        dynamic encoder = Activator.CreateInstance(Of("System.Windows.Media.Imaging.PngBitmapEncoder"))!;
-        Type source = Of("System.Windows.Media.Imaging.BitmapSource");
-        encoder.Frames.Add((dynamic)Of("System.Windows.Media.Imaging.BitmapFrame").GetMethod("Create", [source])!.Invoke(null, [picture])!);
-        using FileStream stream = System.IO.File.Create(file);
-        encoder.Save(stream);
     }
 }

@@ -40,8 +40,11 @@ internal sealed record WallHandles(double[] Start, double[] End, double[] Top, d
 /// <summary>The middle of each side of an opening, in metres.</summary>
 internal sealed record SideHandles(double[] Start, double[] End, double[] Top, double[] Bottom);
 
-/// <summary>The points a user drags, in metres: a door has an opening side, and an opening has sides.</summary>
-internal sealed record DoorHandles(double[] Point, double[]? OpeningSide, SideHandles? Sides);
+/// <summary>
+/// The points a user drags, in metres. A door or a window has an opening side, and the left, the centre and the right of its
+/// base. An opening has sides.
+/// </summary>
+internal sealed record DoorHandles(double[] Point, double[]? OpeningSide, double[][]? Base, SideHandles? Sides);
 
 /// <summary>A wall that changed. It is <c>Scale</c> times larger than its solid says.</summary>
 internal sealed record ChangedWall(
@@ -94,7 +97,8 @@ internal sealed record Problem(Guid Id, string Message);
 /// </summary>
 internal sealed record Changes(
     ChangedWall[] Walls, ChangedDoor[] Doors, ChangedSlab[] Slabs, ChangedMember[] Members, ChangedSection[] Sections, Guid[] Removed,
-    StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles, Problem[] Problems)
+    StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
+    WindowStyleList? WindowStyles, Problem[] Problems)
 {
     /// <summary>The styles of a kind of object, or null when none changed.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch
@@ -102,6 +106,7 @@ internal sealed record Changes(
         ObjectKind.Slab => SlabStyles,
         ObjectKind.Column => ColumnStyles,
         ObjectKind.Beam => BeamStyles,
+        ObjectKind.Window => WindowStyles,
         _ => Styles,
     };
 }
@@ -111,7 +116,8 @@ internal sealed record PreviewObject(Guid Id, Frame Frame, double[][][] Lines, d
 
 /// <summary>What an edit would change. The styles are null when none would.</summary>
 internal sealed record Preview(
-    PreviewObject[] Objects, StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles, Guid[] Removed)
+    PreviewObject[] Objects, StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
+    WindowStyleList? WindowStyles, Guid[] Removed)
 {
     /// <summary>The styles of a kind of object, or null when none would change.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch
@@ -119,6 +125,7 @@ internal sealed record Preview(
         ObjectKind.Slab => SlabStyles,
         ObjectKind.Column => ColumnStyles,
         ObjectKind.Beam => BeamStyles,
+        ObjectKind.Window => WindowStyles,
         _ => Styles,
     };
 }

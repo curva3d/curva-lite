@@ -183,7 +183,7 @@ fn a_door_interrupts_no_lines_and_an_opening_to_the_top_does() {
         settings: settings(&json!({"height": 1.9})),
     };
     s.apply(&[low]).unwrap();
-    let width = door(&s, 11).settings.width / 2.0;
+    let width = door(&s, 11).size().0 / 2.0;
     let (l, r) = (2.0 - width, 2.0 + width);
     let halves = |y: f64| [[[0.0, y], [l, y]], [[r, y], [4.0, y]]];
     assert_lines(&s, 1, &[halves(0.035), halves(-0.035)].concat());
@@ -300,6 +300,7 @@ fn restore(walls: Vec<curvalite_core::Wall>, styles: Option<StyleList>) -> Edit 
         slab_styles: None,
         column_styles: None,
         beam_styles: None,
+        window_styles: None,
         removed: Vec::new(),
         styles,
     }

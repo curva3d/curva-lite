@@ -242,6 +242,6 @@ internal sealed class RhinoChanges(DocumentModel model)
     /// A door that was moved looks for a wall already.
     /// </summary>
     private bool StandsAlone(Added a, List<Added> all, Guid[] gone) =>
-        a.Record.Kind is ObjectKind.Door or ObjectKind.Opening && a.Move == Transform.Identity && a.Record.Host() is { } host
+        a.Record.Kind is ObjectKind.Door or ObjectKind.Opening or ObjectKind.Window && a.Move == Transform.Identity && a.Record.Host() is { } host
         && all.TrueForAll(other => other.Block.Id != host) && (model.Get(host) is null || gone.Contains(host));
 }

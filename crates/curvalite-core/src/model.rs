@@ -12,9 +12,10 @@ use crate::profile::{MemberKind, ProfileStyle};
 use crate::section::Section;
 use crate::slab::Slab;
 use crate::styles::{
-    DOOR_STYLE, SlabStyle, Styled, WALL_STYLE, WallStyle, generic, starting_slab_styles,
+    DOOR_STYLE, SlabStyle, Style, Styled, WALL_STYLE, WallStyle, generic, starting_slab_styles,
     starting_styles,
 };
+use crate::window::{WINDOW_STYLE, WindowStyle, starting_window_styles};
 use crate::{Error, Result, rules};
 
 /// An object's id. It never changes, and Rhino uses the same kind (a GUID).
@@ -22,7 +23,7 @@ pub type Id = uuid::Uuid;
 
 /// The newest version of the saved data that can be read. An older Curva Lite refuses a newer
 /// one, so raise it when an older one would get something wrong.
-pub const VERSION: u32 = 4;
+pub const VERSION: u32 = 5;
 /// The version of a model without openings: every Curva Lite can read it.
 const FIRST_VERSION: u32 = 1;
 /// The version of a model with openings. Version 1 does not know them, so it would close the hole
@@ -35,6 +36,8 @@ pub(crate) const WITH_STYLES: u32 = 3;
 /// The version of a model with a door that is a mirror image. Until version 3 the shape of such a
 /// door ignored its side or its hinges.
 const WITH_MIRRORED: u32 = 4;
+/// The version of a model with windows. Version 4 does not know them, so it would close their holes.
+const WITH_WINDOWS: u32 = 5;
 
 /// The shortest wall that can be drawn.
 pub const SHORTEST_WALL: f64 = 0.01;
@@ -173,10 +176,14 @@ pub enum DoorKind {
     Door,
     /// A plain hole, with nothing in it.
     Opening,
+    /// A window.
+    Window,
 }
 
-/// The settings that only a door has. The record of an opening leaves them out.
-const ONLY_DOOR: [&str; 5] = ["style", "opens_to", "hinge", "maximum_aperture", "aperture"];
+/// The settings that an opening does not have. Its record leaves them out.
+const NOT_OPENING: [&str; 5] = ["style", "opens_to", "hinge", "maximum_aperture", "aperture"];
+/// The same for a window: nothing in OPO's window shows them.
+const NOT_WINDOW: [&str; 3] = ["cut_depth", "maximum_aperture", "aperture"];
 
 impl DoorKind {
     /// What the user calls it.
@@ -184,6 +191,7 @@ impl DoorKind {
         match self {
             DoorKind::Door => "door",
             DoorKind::Opening => "opening",
+            DoorKind::Window => "window",
         }
     }
 
@@ -192,6 +200,7 @@ impl DoorKind {
         match self {
             DoorKind::Door => "a door",
             DoorKind::Opening => "an opening",
+            DoorKind::Window => "a window",
         }
     }
 
@@ -200,8 +209,14 @@ impl DoorKind {
         match self {
             DoorKind::Door => DoorSettings::default(),
             DoorKind::Opening => DoorSettings {
-                width: 0.9,
-                height: 2.1,
+                width: Some(0.9),
+                height: Some(2.1),
+                ..DoorSettings::default()
+            },
+            DoorKind::Window => DoorSettings {
+                style: WINDOW_STYLE.into(),
+                width: None,
+                height: None,
                 ..DoorSettings::default()
             },
         }
@@ -209,7 +224,11 @@ impl DoorKind {
 
     /// Whether this kind has the setting with this name.
     pub fn has(self, setting: &str) -> bool {
-        self == DoorKind::Door || !ONLY_DOOR.contains(&setting)
+        match self {
+            DoorKind::Door => true,
+            DoorKind::Opening => !NOT_OPENING.contains(&setting),
+            DoorKind::Window => !NOT_WINDOW.contains(&setting),
+        }
     }
 
     /// Take the settings that this kind does not have out of saved ones.
@@ -224,7 +243,7 @@ impl DoorKind {
     }
 }
 
-/// The settings of a door or an opening.
+/// The settings of a door, an opening or a window.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DoorSettings {
@@ -236,10 +255,10 @@ pub struct DoorSettings {
     pub tag: String,
     /// Style name.
     pub style: String,
-    /// Width of the opening in the wall.
-    pub width: f64,
-    /// Height of the opening in the wall.
-    pub height: f64,
+    /// Width of the opening in the wall, or `None` for the width of a window's style.
+    pub width: Option<f64>,
+    /// The same for its height.
+    pub height: Option<f64>,
     /// Depth of the opening, or `None` for right through the wall.
     pub cut_depth: Option<f64>,
     /// Where it sits in the wall's thickness.
@@ -271,8 +290,8 @@ impl Default for DoorSettings {
             description: String::new(),
             tag: String::new(),
             style: DOOR_STYLE.into(),
-            width: 0.7,
-            height: 2.0,
+            width: Some(0.7),
+            height: Some(2.0),
             cut_depth: None,
             alignment: Depth::Centre,
             alignment_offset: 0.0,
@@ -343,7 +362,8 @@ pub struct Host {
     pub at: f64,
 }
 
-/// A door as it is saved, or an opening: that is a door without a frame and a leaf.
+/// A door as it is saved, or an opening: that is a door without a frame and a leaf. A window is
+/// one too, with a style of its own.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 // Serde makes `Door::serialize` and `Door::deserialize`, for the two traits below to use.
 #[serde(remote = "Self")]
@@ -371,6 +391,9 @@ pub struct Door {
     /// Settings.
     #[serde(default)]
     pub settings: DoorSettings,
+    /// The style of a window, so that it comes along to another file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<WindowStyle>,
 }
 
 impl Serialize for Door {
@@ -405,9 +428,11 @@ pub struct Model {
     pub column_styles: Vec<ProfileStyle>,
     /// The beam styles, in the order the user sees.
     pub beam_styles: Vec<ProfileStyle>,
+    /// The window styles, in the order the user sees.
+    pub window_styles: Vec<WindowStyle>,
     /// The walls.
     pub walls: BTreeMap<Id, Wall>,
-    /// The doors and openings.
+    /// The doors, openings and windows.
     pub doors: BTreeMap<Id, Door>,
     /// The slabs.
     pub slabs: BTreeMap<Id, Slab>,
@@ -424,6 +449,7 @@ impl Default for Model {
             slab_styles: starting_slab_styles().to_vec(),
             column_styles: MemberKind::Column.starting_styles().to_vec(),
             beam_styles: MemberKind::Beam.starting_styles().to_vec(),
+            window_styles: starting_window_styles().to_vec(),
             walls: BTreeMap::new(),
             doors: BTreeMap::new(),
             slabs: BTreeMap::new(),
@@ -478,12 +504,14 @@ impl Model {
         }
     }
 
-    /// Let the records say which version of Curva Lite can read them. One opening, one other style
-    /// or one mirrored door counts for the whole model: a version that refuses only some of the
+    /// Let the records say which version of Curva Lite can read them. One opening, one other style,
+    /// one mirrored door or one window counts for the whole model: a version that refuses only some of the
     /// walls would still change the walls that join them.
     pub(crate) fn set_versions(&mut self) {
         let has_opening = self.doors.values().any(|d| d.kind == DoorKind::Opening);
-        let version = if self.doors.values().any(Door::is_mirrored) {
+        let version = if self.doors.values().any(Door::is_window) {
+            WITH_WINDOWS
+        } else if self.doors.values().any(Door::is_mirrored) {
             WITH_MIRRORED
         } else if self.walls.values().any(|w| w.style.is_some()) {
             WITH_STYLES
@@ -609,6 +637,7 @@ impl Door {
             host: None,
             scale: 1.0,
             settings: kind.starting_settings(),
+            style: (kind == DoorKind::Window).then(|| starting_window_styles()[0].clone()),
         }
     }
 
@@ -626,6 +655,9 @@ impl Door {
                 s.style
             )));
         }
+        if self.is_window() {
+            self.own_style()?.check()?;
+        }
         check_scale(self.scale)?;
         check_place_at(self.scale, &self.point)?;
         check_place_at(self.scale, &[s.elevation, s.alignment_offset])?;
@@ -635,21 +667,12 @@ impl Door {
         if unit(self.direction).is_none() {
             return Err(Error(format!("The {name} has no direction.")));
         }
-        check_size(&format!("The {name}'s width"), Some(s.width))?;
-        check_size(&format!("The {name}'s height"), Some(s.height))?;
+        let (width, height) = self.size();
+        check_size(&format!("The {name}'s width"), Some(width))?;
+        check_size(&format!("The {name}'s height"), Some(height))?;
         check_size("The cut depth", s.cut_depth)?;
         check_percent("The aperture", s.aperture)?;
         check_percent("The maximum aperture", s.maximum_aperture)
-    }
-
-    /// Give it another width and height. A size that the user gives must be one that OPO allows, so
-    /// the door is then made by OPO's own sizes again.
-    pub(crate) fn set_size(&mut self, (width, height): (f64, f64)) {
-        let same = |a: f64, b: f64| (a - b).abs() <= 1e-9 * a.abs().max(b.abs());
-        if !same(width, self.settings.width) || !same(height, self.settings.height) {
-            self.scale = 1.0;
-        }
-        (self.settings.width, self.settings.height) = (width, height);
     }
 
     /// Its insertion point in plan.
@@ -733,7 +756,7 @@ mod tests {
         assert!(w.settings.load_bearing);
         assert_eq!(w.settings.maximum_extension, 1.0);
         let d = DoorSettings::default();
-        assert_eq!((d.width, d.height), (0.7, 2.0));
+        assert_eq!((d.width, d.height), (Some(0.7), Some(2.0)));
         assert_eq!((d.maximum_aperture, d.aperture), (50.0, 50.0));
     }
 

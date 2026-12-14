@@ -1,0 +1,242 @@
+//! Windows: their styles, and what they have that doors do not. In the model a window is a
+//! [`Door`], so everything about its wall and its place is the same code.
+
+use std::sync::LazyLock;
+
+use serde::{Deserialize, Serialize};
+
+use crate::edit::Edit;
+use crate::model::{Door, DoorKind, DoorSettings, Model, check_size};
+use crate::styles::{self, Style, Styled, check_name};
+use crate::{Error, Result};
+
+/// The starting window style.
+pub const WINDOW_STYLE: &str = "One leaf";
+
+/// The most leaves side by side that OPO makes.
+const MOST_LEAVES: usize = 3;
+
+/// How a leaf opens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Leaf {
+    /// Not at all: glass in the frame.
+    Fixed,
+    /// At the side, with its hinges towards the start of the wall.
+    SideStart,
+    /// At the side, with its hinges towards the end of the wall.
+    SideEnd,
+    /// It tilts, with its hinges at the bottom.
+    Tilt,
+}
+
+impl Leaf {
+    /// The leaf of the mirror image.
+    pub(crate) fn mirrored(self) -> Leaf {
+        match self {
+            Leaf::SideStart => Leaf::SideEnd,
+            Leaf::SideEnd => Leaf::SideStart,
+            other => other,
+        }
+    }
+}
+
+/// A window style.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WindowStyle {
+    /// Name. No other window style in the file has it.
+    pub name: String,
+    /// Width of a window that has none of its own.
+    pub width: f64,
+    /// Height of a window that has none of its own.
+    pub height: f64,
+    /// The leaves, from the start of the wall to its end.
+    pub leaves: Vec<Leaf>,
+    /// Width of the frame, and of the posts between leaves.
+    pub frame_width: f64,
+    /// Depth of the frame.
+    pub frame_depth: f64,
+    /// Material of the frame and the leaves, by the key that OPO gives it.
+    pub frame_material: String,
+    /// Width of the edge of a leaf.
+    pub leaf_width: f64,
+    /// Depth of the edge of a leaf.
+    pub leaf_depth: f64,
+    /// Thickness of the glass.
+    pub glass_thickness: f64,
+    /// How many glazing bars lie above each other.
+    pub bar_rows: u32,
+    /// How many glazing bars stand beside each other in each leaf.
+    pub bar_columns: u32,
+    /// Width of the glazing bars.
+    pub bar_width: f64,
+    /// Whether it has a sill on the side it opens to.
+    pub interior_sill: bool,
+    /// Whether it has one on the other side.
+    pub exterior_sill: bool,
+    /// How far the sills stick out of the wall.
+    pub sill_projection: f64,
+}
+
+/// The sizes that OPO's window starts with.
+fn starting(name: &str, leaves: &[Leaf]) -> WindowStyle {
+    WindowStyle {
+        name: name.into(),
+        width: 1.2,
+        height: 1.35,
+        leaves: leaves.to_vec(),
+        frame_width: 0.07,
+        frame_depth: 0.08,
+        frame_material: "painted_timber".into(),
+        leaf_width: 0.06,
+        leaf_depth: 0.07,
+        glass_thickness: 0.024,
+        bar_rows: 0,
+        bar_columns: 0,
+        bar_width: 0.025,
+        interior_sill: true,
+        exterior_sill: true,
+        sill_projection: 0.04,
+    }
+}
+
+static STARTING: LazyLock<[WindowStyle; 3]> = LazyLock::new(|| {
+    [
+        starting(WINDOW_STYLE, &[Leaf::SideStart]),
+        starting("Two leaves", &[Leaf::SideStart, Leaf::SideEnd]),
+        starting("Fixed pane", &[Leaf::Fixed]),
+    ]
+});
+
+/// The window styles that a new file has.
+pub fn starting_window_styles() -> &'static [WindowStyle] {
+    &*STARTING
+}
+
+impl Style for WindowStyle {
+    const VERSION: u32 = 1;
+    const PART: &'static str = "sizes and leaves";
+
+    fn of(&self) -> &'static str {
+        "window"
+    }
+
+    fn starting_like(&self) -> &'static [WindowStyle] {
+        starting_window_styles()
+    }
+
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn set_name(&mut self, name: String) {
+        self.name = name;
+    }
+
+    /// OPO says whether the sizes fit together. That needs its objects, so it is asked later.
+    fn check(&self) -> Result<()> {
+        check_name(&self.name)?;
+        check_size("The window's width", Some(self.width))?;
+        check_size("The window's height", Some(self.height))?;
+        if !(1..=MOST_LEAVES).contains(&self.leaves.len()) {
+            return Err(Error::new("A window has one to three leaves."));
+        }
+        Ok(())
+    }
+}
+
+impl Styled for Door {
+    type Style = WindowStyle;
+
+    fn style_name(&self) -> &str {
+        &self.settings.style
+    }
+
+    fn own_style(&self) -> Result<&WindowStyle> {
+        self.style
+            .as_ref()
+            .ok_or_else(|| Error::new("The window has no style."))
+    }
+
+    fn set_style(&mut self, style: &WindowStyle) {
+        self.settings.style.clone_from(&style.name);
+        self.style = Some(style.clone());
+    }
+}
+
+impl Door {
+    pub(crate) fn is_window(&self) -> bool {
+        self.kind == DoorKind::Window
+    }
+
+    /// Its width and height: its own, or those of its style.
+    pub fn size(&self) -> (f64, f64) {
+        let of_style = self.style.as_ref().map(|s| (s.width, s.height));
+        size_of(&self.settings, of_style.unwrap_or_default(), self.scale)
+    }
+
+    /// Give it another width and height. A size that comes from the style of a window and stays
+    /// the same is still that of the style.
+    pub(crate) fn set_size(&mut self, size: (f64, f64)) {
+        let old = self.size();
+        self.made_for(size);
+        let s = &mut self.settings;
+        for (own, new, old) in [
+            (&mut s.width, size.0, old.0),
+            (&mut s.height, size.1, old.1),
+        ] {
+            if own.is_some() || !is_same(new, old) {
+                *own = Some(new);
+            }
+        }
+    }
+
+    /// Get ready for a size that the user gives. It must be one that OPO allows, so a door is then
+    /// made by OPO's own sizes again. The frame of a window has the sizes of its style, so that one
+    /// stays as many times larger as it was.
+    pub(crate) fn made_for(&mut self, size: (f64, f64)) {
+        let old = self.size();
+        if !self.is_window() && !(is_same(size.0, old.0) && is_same(size.1, old.1)) {
+            self.scale = 1.0;
+        }
+    }
+}
+
+fn is_same(a: f64, b: f64) -> bool {
+    (a - b).abs() <= 1e-9 * a.abs().max(b.abs())
+}
+
+fn size_of(s: &DoorSettings, (width, height): (f64, f64), scale: f64) -> (f64, f64) {
+    let width = s.width.unwrap_or(width * scale);
+    (width, s.height.unwrap_or(height * scale))
+}
+
+impl Model {
+    /// The width and height that something with these settings gets when it is placed.
+    pub(crate) fn size_for(&self, settings: &DoorSettings) -> (f64, f64) {
+        let style = styles::find(&self.window_styles, &settings.style).ok();
+        let of_style = style.map(|s| (s.width, s.height)).unwrap_or_default();
+        size_of(settings, of_style, 1.0)
+    }
+}
+
+/// Apply an edit of the window styles.
+pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
+    let Model {
+        doors,
+        window_styles: styles,
+        ..
+    } = model;
+    match edit {
+        Edit::AddWindowStyle { style } => styles::add(styles, style),
+        Edit::ChangeWindowStyle { name, style } => {
+            let windows = doors.values_mut().filter(|d| d.is_window());
+            styles::change(styles, windows, name, style)
+        }
+        Edit::DeleteWindowStyle { name } => {
+            let windows = doors.values().filter(|d| d.is_window());
+            styles::delete(styles, windows, name)
+        }
+        _ => Ok(()),
+    }
+}

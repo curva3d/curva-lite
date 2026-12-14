@@ -56,6 +56,9 @@ internal sealed class CoreSession : IDisposable
     /// <summary>The profiles and materials for the styles of columns or beams.</summary>
     public ProfileChoices Profiles(ObjectKind kind) => Read<ProfileChoices>("profiles", ("of", kind.ToString().ToLowerInvariant()));
 
+    /// <summary>The materials for window styles.</summary>
+    public WindowChoices WindowChoices() => Read<WindowChoices>("window_choices");
+
     /// <summary>Where walls or beams of the same style join.</summary>
     public Joint[] Joints() => Read<Joint[]>("joints");
 

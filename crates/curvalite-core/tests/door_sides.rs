@@ -139,3 +139,69 @@ fn only_files_with_such_doors_need_this_version() {
     let wall = wall(&with_door(WAYS[1]), 1);
     assert_eq!(wall.version, 4);
 }
+
+fn base(s: &Session) -> [[f64; 3]; 3] {
+    let all = everything(s);
+    let door = all.doors.iter().find(|d| d.record.id == id(2)).unwrap();
+    door.handles.base.expect("a door has a base")
+}
+
+fn dragged(grip: &str, to: [f64; 3]) -> Edit {
+    let edit = serde_json::json!({ "do": "move_door", "id": id(2), "to": to, "grip": grip });
+    serde_json::from_value(edit).unwrap()
+}
+
+fn assert_at(a: [f64; 3], b: [f64; 3]) {
+    let is_same = a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-9);
+    assert!(is_same, "{a:?} is not {b:?}");
+}
+
+#[test]
+fn the_points_of_the_base_are_the_same_whichever_way_a_door_opens() {
+    for way in WAYS {
+        let s = with_door(way);
+        let door = &everything(&s).doors[0];
+        let (at, half) = (door.record.point, door.record.settings.width.unwrap() / 2.0);
+        let [left, centre, right] = base(&s);
+        assert_at(left, [at[0] - half, 0.0, 0.0]);
+        assert_at(centre, [at[0], 0.0, 0.0]);
+        assert_at(right, [at[0] + half, 0.0, 0.0]);
+        let side = door.handles.opening_side.unwrap();
+        assert_eq!(side[1] > 0.0, way.0 == Side::Left, "{way:?}");
+    }
+}
+
+#[test]
+fn a_door_is_moved_by_each_point_of_its_base() {
+    for way in WAYS {
+        for (i, grip) in ["left", "centre", "right"].into_iter().enumerate() {
+            let mut s = with_door(way);
+            s.apply(&[dragged(grip, [1.5, 0.1, 0.0])]).unwrap();
+            assert_at(base(&s)[i], [1.5, 0.0, 0.0]);
+            s.apply(&[
+                add_wall(3, [0.0, 5.0], [4.0, 5.0]),
+                dragged(grip, [2.5, 5.1, 0.0]),
+            ])
+            .unwrap();
+            assert_at(base(&s)[i], [2.5, 5.0, 0.0]);
+            let door = everything(&s).doors[0].record.clone();
+            assert_eq!(door.host.unwrap().wall, id(3));
+            assert_eq!((door.settings.opens_to, door.settings.hinge), way);
+        }
+    }
+}
+
+/// The drag starts where the point is, so a drag to that place moves nothing.
+#[test]
+fn a_point_of_the_base_is_where_the_drag_puts_it_also_for_a_free_door_with_an_offset() {
+    let mut s = with_door(WAYS[1]);
+    let offset = serde_json::json!({ "do": "change_doors", "ids": [id(2)], "settings":
+        { "alignment": "exterior", "alignment_offset": 0.05, "elevation": 0.2, "horizontal_alignment": "left" } });
+    s.apply(&[serde_json::from_value(offset).unwrap()]).unwrap();
+    for to in [[2.0, 3.0, 0.2], [3.0, 4.0, 0.2]] {
+        for (i, grip) in ["left", "centre", "right"].into_iter().enumerate() {
+            s.apply(&[dragged(grip, to)]).unwrap();
+            assert_at(base(&s)[i], to);
+        }
+    }
+}

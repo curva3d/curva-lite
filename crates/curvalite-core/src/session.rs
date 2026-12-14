@@ -12,6 +12,7 @@ use crate::member_view::{ChangedMember, changed_members, members_preview};
 use crate::model::{Depth, Door, DoorKind, DoorSettings, Id, Model, Wall};
 use crate::opo::{self, Engine, Material};
 use crate::opo_profile::ProfileChoices;
+use crate::opo_window::WindowChoices;
 use crate::plan::{distance, flat, offset};
 use crate::preview::{Line, curve_line, solid_lines};
 use crate::profile::{MemberKind, ProfileStyle};
@@ -19,6 +20,7 @@ use crate::rebuild::{Built, BuiltDoor, BuiltSlab, BuiltWall, Frame, Joint, rebui
 use crate::section::{ChangedSection, Section};
 use crate::slab::{self, Slab};
 use crate::styles::{Layered, SlabStyle, Style, StyleList};
+use crate::window::WindowStyle;
 use crate::{Error, Result, rules};
 
 /// The points a user drags on a wall, in the world.
@@ -41,6 +43,8 @@ pub struct DoorHandles {
     pub point: [f64; 3],
     /// The point on the side it opens to. An opening has none.
     pub opening_side: Option<[f64; 3]>,
+    /// The left, the centre and the right of the base of a door or a window.
+    pub base: Option<[[f64; 3]; 3]>,
     /// The sides of an opening. A door has none: it is made in the sizes that doors have.
     pub sides: Option<SideHandles>,
 }
@@ -164,6 +168,8 @@ pub struct Changes {
     pub column_styles: Option<StyleList<ProfileStyle>>,
     /// The same for the beam styles.
     pub beam_styles: Option<StyleList<ProfileStyle>>,
+    /// The same for the window styles.
+    pub window_styles: Option<StyleList<WindowStyle>>,
     /// Objects without a shape, and doors that another unit made too large or too small.
     pub problems: Vec<Problem>,
 }
@@ -197,6 +203,8 @@ pub struct Preview {
     pub column_styles: Option<StyleList<ProfileStyle>>,
     /// The same for the beam styles.
     pub beam_styles: Option<StyleList<ProfileStyle>>,
+    /// The same for the window styles.
+    pub window_styles: Option<StyleList<WindowStyle>>,
     /// Objects that would be gone.
     pub removed: Vec<Id>,
 }
@@ -243,6 +251,11 @@ impl Session {
         self.engine.materials()
     }
 
+    /// What a window style can be made of.
+    pub fn window_choices(&self) -> WindowChoices {
+        self.engine.window_choices()
+    }
+
     /// The profiles and materials for the styles of columns or beams.
     pub fn profile_choices(&self, kind: MemberKind) -> Result<ProfileChoices> {
         self.engine.profile_choices(kind)
@@ -260,7 +273,7 @@ impl Session {
         hosting::find_wall(
             &self.state.model.walls,
             point,
-            door,
+            hosting::edges_for(&self.state.model, door),
             snap,
             None,
             seen,
@@ -292,6 +305,7 @@ impl Session {
             slab_styles: None,
             column_styles: None,
             beam_styles: None,
+            window_styles: None,
         })
     }
 
@@ -305,6 +319,7 @@ impl Session {
         changes.slab_styles = Some(StyleList::new(&next.model.slab_styles));
         changes.column_styles = Some(StyleList::new(&next.model.column_styles));
         changes.beam_styles = Some(StyleList::new(&next.model.beam_styles));
+        changes.window_styles = Some(StyleList::new(&next.model.window_styles));
         self.state = next;
         Ok(changes)
     }
@@ -401,7 +416,7 @@ impl Session {
         Ok(next)
     }
 
-    /// Refuse a new or changed style whose profile cannot be made, also when nothing has it yet.
+    /// Refuse a new or changed style whose profile or window cannot be made, also when nothing has it yet.
     fn refuse_styles(&self, before: &Model, after: &Model) -> Result<()> {
         for kind in [MemberKind::Column, MemberKind::Beam] {
             let known = before.profile_styles(kind);
@@ -409,6 +424,11 @@ impl Session {
                 if !known.contains(style) {
                     self.engine.check_style(style)?;
                 }
+            }
+        }
+        for style in &after.window_styles {
+            if !before.window_styles.contains(style) {
+                self.engine.check_window_style(style)?;
             }
         }
         Ok(())
@@ -475,6 +495,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         slab_styles: new_styles(&before.model.slab_styles, &after.model.slab_styles),
         column_styles: new_styles(&before.model.column_styles, &after.model.column_styles),
         beam_styles: new_styles(&before.model.beam_styles, &after.model.beam_styles),
+        window_styles: new_styles(&before.model.window_styles, &after.model.window_styles),
         ..Changes::default()
     };
     for (id, record) in &after.model.walls {
@@ -582,8 +603,9 @@ fn wall_handles(wall: &Wall) -> Result<WallHandles> {
 }
 
 fn door_handles(door: &Door, frame: &Frame) -> DoorHandles {
-    let is_door = door.kind == DoorKind::Door;
-    let (half, height) = (door.settings.width / 2.0, door.settings.height);
+    let is_opening = door.kind == DoorKind::Opening;
+    let (width, height) = door.size();
+    let half = width / 2.0;
     // The frame of an opening is at the middle of its bottom.
     let at = |along: f64, up: f64| {
         let p = offset(flat(frame.origin), frame.x_axis, along, 0.0);
@@ -591,8 +613,9 @@ fn door_handles(door: &Door, frame: &Frame) -> DoorHandles {
     };
     DoorHandles {
         point: door.point,
-        opening_side: is_door.then(|| hosting::opening_side_point(door)),
-        sides: (!is_door).then(|| SideHandles {
+        opening_side: (!is_opening).then(|| hosting::opening_side_point(door)),
+        base: (!is_opening).then(|| hosting::base_points(door)),
+        sides: is_opening.then(|| SideHandles {
             start: at(-half, height / 2.0),
             end: at(half, height / 2.0),
             top: at(0.0, height),
@@ -610,6 +633,9 @@ fn host_thickness(model: &Model, door: &Door) -> Option<f64> {
 /// The settings that the shape does not show yet, for a door in a wall this thick.
 fn not_shown(door: &Door, wall: Option<f64>) -> Vec<&'static str> {
     let s = &door.settings;
+    if door.is_window() {
+        return Vec::new();
+    }
     if door.kind == DoorKind::Opening {
         let part = |t: f64| s.cut_depth.is_some_and(|depth| depth < t - 1e-9);
         let hidden = s.alignment == Depth::Centre && wall.is_some_and(part);
@@ -735,6 +761,7 @@ fn preview(before: &State, after: &State) -> Preview {
         slab_styles: new_styles(&before.model.slab_styles, &after.model.slab_styles),
         column_styles: new_styles(&before.model.column_styles, &after.model.column_styles),
         beam_styles: new_styles(&before.model.beam_styles, &after.model.beam_styles),
+        window_styles: new_styles(&before.model.window_styles, &after.model.window_styles),
         removed: removed(before, after),
     }
 }

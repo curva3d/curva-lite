@@ -6,12 +6,13 @@ Curva Lite reads these files at run time. The plug-in ships this whole folder ne
 |---|---|---|
 | `library/templates/IfcWall` | Wall (class template) | Every wall |
 | `examples/door/single-swing-door` | Single swing door | Every door |
+| `library/objects/window-casement` | Casement window | Every window |
 | `library/templates/IfcOpeningElement` | Opening (class template) | Every opening |
 | `library/templates/IfcSlab` | Slab (class template) | Every slab |
 | `library/templates/IfcBeam` | Beam (class template) | Every beam |
 | `library/templates/IfcColumn` | Column (class template) | Every column |
 
-All but the column are unchanged copies from `conformance/fixtures` in
+All but the column and the window are unchanged copies from `conformance/fixtures` in
 [opo-format/opo](https://github.com/opo-format/opo) at revision
 `f585c3e07868abda21498774683ec54ebe50eee3`, the one that
 [opo-rs](https://github.com/opo-format/opo-rs) `bee4e4b1726cb35fddbd24bccc0ee04b37dab050` uses.
@@ -25,6 +26,10 @@ OPO has no ready copy of the column. Its own tool made this one, and nothing in 
   `0f1c7acb287740d7d40e2d0021c216a9cdf638ab`.
 
 The same run gave files equal to the copies of the beam, the slab and the opening.
+
+The window is made in the same way, by `opo build objects/window-casement` in the library at
+`2f3ecc7a53219fa2d3c45b1f9c193bafcecbfea7`, with the tool of opo-rs at `bee4e4b1726cb35fddbd24bccc0ee04b37dab050`
+and the same IFC definitions. Nothing in it was changed by hand.
 
 Do not edit any of them here: change them in OPO and copy or generate them again.
 

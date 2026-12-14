@@ -176,7 +176,7 @@ impl Engine {
 }
 
 /// What a parameter can be.
-fn options(object: &Object, name: &str) -> Vec<Choice> {
+pub(crate) fn options(object: &Object, name: &str) -> Vec<Choice> {
     let choice = |key: &str, label: Option<&str>| Choice {
         key: key.into(),
         label: label.unwrap_or(key).into(),

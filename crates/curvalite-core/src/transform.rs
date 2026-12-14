@@ -234,7 +234,7 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
                     let middle = if ids.contains(&door.id) {
                         0.0
                     } else {
-                        hosting::middle_along(&door.settings)
+                        hosting::middle_along(door)
                     };
                     if let Some(host) = door.host.as_mut().filter(|h| h.wall == *id) {
                         host.at = (host.at + middle) * factor - middle;
@@ -371,11 +371,11 @@ fn door_with_wall(door: &mut Door, t: &Ready, selected: bool) {
 }
 
 fn resize(door: &mut Door, t: &Ready) {
-    let size = (
-        door.settings.width * t.stretch(door.direction),
-        door.settings.height * t.height_factor(),
-    );
-    door.set_size(size);
+    let (width, height) = door.size();
+    door.set_size((
+        width * t.stretch(door.direction),
+        height * t.height_factor(),
+    ));
 }
 
 /// A door that is transformed without its wall.
@@ -407,7 +407,8 @@ fn snap_again(walls: &BTreeMap<Id, Wall>, door: &mut Door, before: &Door, t: &Re
     });
     let place = on_line.map_or(moved, |p| [p[0], p[1], moved[2]]);
     if let (Ready::Rotate { .. }, Some(h)) = (t, host) {
-        let found = hosting::find_wall(walls, place, &door.settings, None, Some(h.wall), None, &[]);
+        let edges = hosting::edges_of(door);
+        let found = hosting::find_wall(walls, place, edges, None, Some(h.wall), None, &[]);
         if found.is_some_and(|f| f.wall == h.wall) {
             door.direction = before.direction;
         }
@@ -463,15 +464,11 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
             door.point.iter_mut().for_each(larger);
             door.host.iter_mut().for_each(|h| larger(&mut h.at));
             let s = &mut door.settings;
-            s.cut_depth.iter_mut().for_each(larger);
-            [
-                &mut s.width,
-                &mut s.height,
-                &mut s.elevation,
-                &mut s.alignment_offset,
-            ]
-            .into_iter()
-            .for_each(larger);
+            [&mut s.cut_depth, &mut s.width, &mut s.height]
+                .into_iter()
+                .flatten()
+                .chain([&mut s.elevation, &mut s.alignment_offset])
+                .for_each(larger);
         }
     }
     Ok(())

@@ -23,6 +23,15 @@ internal static class Icons
                 g.FillRectangle(Brushes.White, 5, 6, 6, 8);
                 g.DrawRectangle(pen, 5, 6, 6, 8);
             }
+            else if (kind == ObjectKind.Window)
+            {
+                // Two leaves in a frame, seen from the front.
+                g.FillRectangle(fill, 2, 2, 12, 12);
+                g.DrawRectangle(pen, 2, 2, 12, 12);
+                g.FillRectangle(Brushes.White, 4, 4, 3, 8);
+                g.FillRectangle(Brushes.White, 9, 4, 3, 8);
+                g.DrawLine(pen, 8, 2, 8, 14);
+            }
             else if (kind == ObjectKind.Slab)
             {
                 // A plate with two layers, seen from above and aside.

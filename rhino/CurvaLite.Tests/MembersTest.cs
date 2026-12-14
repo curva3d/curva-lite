@@ -22,13 +22,17 @@ public abstract class MembersTest : SlabsTest
         Edit(Edits.Change(Record(member).Kind, [member], key, value));
 
     /// <summary>Use the window with the styles as the command does, without showing it.</summary>
-    private protected static void InWindow(ObjectKind kind, Action<ProfilesDialog, StyleDraft> use) => OnRhino.Do(() =>
+    private protected static void InWindow(ObjectKind kind, Action<ProfilesDialog, StyleDraft> use) =>
+        InWindow(kind, draft => new ProfilesDialog(Doc, draft), use);
+
+    private protected static void InWindow<T>(ObjectKind kind, Func<StyleDraft, T> make, Action<T, StyleDraft> use)
+        where T : StylesWindow => OnRhino.Do(() =>
     {
         StyleDraft draft;
         using (PreviewConduit preview = new(Doc))
         {
             draft = new StyleDraft(Models.For(Doc), preview, kind);
-            using ProfilesDialog dialog = new(Doc, draft);
+            using T dialog = make(draft);
             use(dialog, draft);
         }
         if (draft.Edits.Count > 0)

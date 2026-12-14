@@ -33,6 +33,9 @@ internal enum FieldKind
     /// <summary>A choice from the beam styles of the document.</summary>
     BeamStyle,
 
+    /// <summary>A choice from the window styles of the document.</summary>
+    WindowStyle,
+
     /// <summary>A choice from the levels of the document.</summary>
     Level,
 
@@ -107,6 +110,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         LinkToLevel,
     ];
 
+    private static readonly SettingField[] WindowFields = [.. DoorFields.Where(f => Starting(ObjectKind.Window).ContainsKey(f.Key)).Select(OfWindow)];
+
     private static readonly SettingField[] SlabFields =
     [
         new("name", "Name", FieldKind.Text),
@@ -160,6 +165,9 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     /// <summary>Whether the user cannot type it.</summary>
     public bool IsOnlyShown => Kind is FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume;
 
+    /// <summary>Whether it is a choice from a list.</summary>
+    public bool IsChoice => IsStyle || Kind is FieldKind.Choice or FieldKind.Level or FieldKind.Section;
+
     /// <summary>Whether it is a choice from styles.</summary>
     public bool IsStyle => StyleOf is not null;
 
@@ -169,6 +177,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.SlabStyle => ObjectKind.Slab,
         FieldKind.ColumnStyle => ObjectKind.Column,
         FieldKind.BeamStyle => ObjectKind.Beam,
+        FieldKind.WindowStyle => ObjectKind.Window,
         _ => null,
     };
 
@@ -179,6 +188,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     {
         ObjectKind.Wall => WallFields,
         ObjectKind.Door => DoorFields,
+        ObjectKind.Window => WindowFields,
         ObjectKind.Slab => SlabFields,
         ObjectKind.Column => ColumnFields,
         ObjectKind.Beam => BeamFields,
@@ -239,6 +249,16 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("elevation", "Elevation", FieldKind.Length),
         LinkToLevel,
     ];
+
+    /// <summary>A setting of a door as a window has it: its style is in the document, and it gives the size.</summary>
+    private static SettingField OfWindow(SettingField field) => field.Key switch
+    {
+        "style" => new(field.Key, field.Label, FieldKind.WindowStyle),
+        "width" or "height" => new(field.Key, field.Label, FieldKind.AutomaticLength) { From = ObjectKind.Window },
+        // It turns the order of the leaves round, also of one that has no hinges.
+        "hinge" => new(field.Key, "First leaf", FieldKind.Choice, ("start", "Start"), ("end", "End")),
+        _ => field,
+    };
 
     /// <summary>The levels of a document by name. With several buildings, the name of the building comes first.</summary>
     public static (string Value, string Label)[] Levels(RhinoDoc doc)
@@ -302,6 +322,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
             ("height", ProfileStyle column) => column.Height,
             ("width", ProfileStyle member) => member.Profile.Width,
             ("depth", ProfileStyle member) => member.Profile.Depth,
+            ("width", WindowStyle window) => window.Width,
+            ("height", WindowStyle window) => window.Height,
             _ => null,
         };
         return value * scale is { } length ? $"Automatic ({ShowLength(length, doc)})" : "Automatic";
@@ -333,8 +355,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
                 bool isYes = typed.StartsWith("Y", StringComparison.OrdinalIgnoreCase);
                 value = isYes;
                 return isYes || typed.StartsWith("N", StringComparison.OrdinalIgnoreCase);
-            case FieldKind.Choice or FieldKind.Level or FieldKind.Section or FieldKind.WallStyle or FieldKind.SlabStyle
-                or FieldKind.ColumnStyle or FieldKind.BeamStyle:
+            case var _ when IsChoice:
                 (string Value, string Label)[] all = ChoicesIn(doc);
                 value = all.FirstOrDefault(c => c.Label == typed || c.Value == typed).Value
                     ?? all.FirstOrDefault(c => Means(typed, c.Label)).Value;

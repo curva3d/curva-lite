@@ -66,6 +66,32 @@ public sealed class MemberViewTests : MembersTest
     }
 
     [Test]
+    public void ABeamAboveTheCutCanBeClicked()
+    {
+        AddLevel(3);
+        Guid above = Beam("0,0,2.7", "4,0,2.7"), other = Beam("0,1,2.7", "4,1,2.7"), next = Beam("0,2,6", "4,2,6");
+        Show("Top", new BoundingBox(-0.5, -0.5, 0, 4.5, 2.5, 1));
+        On("Floor 1", (p, _) => p.ToggleCut());
+        Select();
+        Guid[] Click(double y, int keys = 0)
+        {
+            RhinoView view = OnRhino.Get(() => View("Top"));
+            System.Drawing.Point place = MouseMessages.Pixel(view, new Point3d(0.6, y, 2.7));
+            MouseMessages.Drag(view, place, place, keys);
+            return OnRhino.Get(() => Doc.Objects.GetSelectedObjects(false, false).Select(o => o.Id).ToArray());
+        }
+        Assert.That(Click(0), Is.EqualTo(new[] { above }));
+        Assert.That(Click(0), Is.EqualTo(new[] { above }), "it stays selected");
+        Assert.That(Click(1, 4), Is.EquivalentTo(new[] { above, other }), "Shift adds");
+        Assert.That(Click(0, 8), Is.EqualTo(new[] { other }), "Ctrl takes away");
+        Assert.That(Click(0.5), Is.Empty, "beside the lines");
+        Assert.That(Click(2), Is.Empty, "a beam of the next level");
+        OnRhino.Do(() => Doc.Objects.Lock(above, true));
+        Assert.That(Click(0), Is.Empty, "a locked one");
+        Assert.That(Exists(next), Is.True);
+    }
+
+    [Test]
     public void APlanDrawingShowsAColumnInAWallAndABeamAbove()
     {
         Make(LayeredWall, ObjectKind.Wall);

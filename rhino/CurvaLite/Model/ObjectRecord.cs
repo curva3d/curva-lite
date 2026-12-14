@@ -13,6 +13,9 @@ internal enum ObjectKind
 
     /// <summary>A plain hole in a wall. To the core it is a door without a frame and a leaf.</summary>
     Opening,
+
+    /// <summary>To the core it is a door with a style of its own.</summary>
+    Window,
     Slab,
     Column,
     Beam,
@@ -28,7 +31,7 @@ internal enum ObjectKind
 internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
 {
     /// <summary>All kinds together, for a message.</summary>
-    public const string Everything = "walls, doors, openings, slabs, columns, beams and section lines";
+    public const string Everything = "walls, doors, openings, windows, slabs, columns, beams and section lines";
 
     private const string UnitKey = "CurvaLiteUnit";
 
@@ -39,7 +42,12 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
 
     /// <summary>The record of something that is put in a wall, which says itself what it is.</summary>
     public static ObjectRecord FromDoor(JsonElement record) =>
-        From(record.TryGetProperty("kind", out JsonElement kind) && kind.GetString() == "opening" ? ObjectKind.Opening : ObjectKind.Door, record);
+        From(record.TryGetProperty("kind", out JsonElement kind) ? kind.GetString() switch
+        {
+            "opening" => ObjectKind.Opening,
+            "window" => ObjectKind.Window,
+            _ => ObjectKind.Door,
+        } : ObjectKind.Door, record);
 
     /// <summary>The record of a column or a beam, which says itself what it is.</summary>
     public static ObjectRecord FromMember(JsonElement record) =>
@@ -94,7 +102,7 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
     }
 
     /// <summary>
-    /// The name of the user string. An opening has one of its own, because older versions would read it as a door.
+    /// The name of the user string. Openings and windows have one of their own, because older versions would read them as doors.
     /// </summary>
     private static string Key(ObjectKind kind) => $"CurvaLite{kind}";
 

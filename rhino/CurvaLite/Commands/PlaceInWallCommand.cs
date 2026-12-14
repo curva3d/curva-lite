@@ -47,7 +47,7 @@ public abstract class PlaceInWallCommand : Command
             Edits.AddDoor(Kind, id, units.Metres(at), direction, towards, settings, seen);
         bool IsInWall(Point3d to) => model.Core.FindWall(units.Metres(to), settings, seen) is not null;
         string name = EnglishName.ToLowerInvariant();
-        // A free door or opening stands on the construction plane. In a wall, its height is measured from the wall.
+        // A free one stands on the construction plane. In a wall, its height is measured from the wall.
         Point3d Standing(Point3d to, double level)
         {
             seen = SeenSpace.Walls(model.Doc);

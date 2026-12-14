@@ -3,6 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::edit::{Edit, changed};
 use crate::model::{End, Id, Model, Side, check_place_at, check_scale, check_size};
 use crate::plan::{Point, add, distance, dot, left_of, scale, sub, unit};
 use crate::preview::Line;
@@ -11,6 +12,8 @@ use crate::{Error, Result};
 
 /// The newest version of a saved section line that can be read.
 const VERSION: u32 = 1;
+
+const NO_SECTION: &str = "The section line is not in the model.";
 
 /// The shortest section line.
 const SHORTEST: f64 = 0.01;
@@ -390,6 +393,57 @@ fn sorting(reference: &str) -> (String, u64, String) {
     let front = text.trim_end_matches(|c: char| c.is_ascii_digit());
     let number = text[front.len()..].parse().unwrap_or(0);
     (front.to_owned(), number, text.clone())
+}
+
+fn section_mut(model: &mut Model, id: Id) -> Result<&mut Section> {
+    let section = model.sections.get_mut(&id);
+    section.ok_or_else(|| Error::new(NO_SECTION))
+}
+
+/// Apply an edit that is about section lines.
+pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
+    match edit {
+        Edit::AddSection {
+            id,
+            start,
+            end,
+            towards,
+            settings,
+        } => {
+            let mut section = Section {
+                version: 1,
+                id: *id,
+                start: *start,
+                end: *end,
+                looks_to: Side::Left,
+                scale: 1.0,
+                settings: settings.clone(),
+            };
+            if section.settings.reference.trim().is_empty() {
+                section.settings.reference = model.next_reference();
+            }
+            if let Some(point) = towards {
+                section.look_at(*point)?;
+            }
+            model.sections.insert(*id, section);
+        }
+        Edit::ChangeSections { ids, settings } => {
+            for id in ids {
+                let section = section_mut(model, *id)?;
+                section.settings = changed(&section.settings, settings)?;
+            }
+        }
+        Edit::MoveSectionEnd { id, end, to } => section_mut(model, *id)?.move_end(*end, *to),
+        Edit::MoveSectionDepth { id, to } => section_mut(model, *id)?.look_at(*to)?,
+        Edit::ReverseSections { ids } => {
+            for id in ids {
+                section_mut(model, *id)?.reverse();
+            }
+        }
+        Edit::RenumberSections { ids } => model.renumber(ids),
+        _ => {}
+    }
+    Ok(())
 }
 
 #[cfg(test)]

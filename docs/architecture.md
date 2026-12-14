@@ -11,7 +11,7 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 |---|---|---|
 | Core | `crates/curvalite-core` | Every building rule and calculation. Knows nothing about Rhino. |
 | C interface | `crates/curvalite-ffi` | Builds `curvalite.dll`. Two functions, JSON in and JSON out. |
-| OPO objects | `opo/` | The wall, door and opening definitions, with their licences. Ships next to the DLL as a folder. |
+| OPO objects | `opo/` | The definitions of walls, doors, windows and everything else that OPO shapes, with their licences. Ships next to the DLL as a folder. |
 | Rhino layer | `rhino/CurvaLite` | The plug-in (`.rhp`). Builds Rhino objects from what the core says. |
 | Rhino tests | `rhino/CurvaLite.Tests` | A second plug-in that runs the tests inside Rhino. Not shipped. |
 
@@ -20,6 +20,8 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | File | Job |
 |---|---|
 | `model.rs` | What is saved for a wall, a door and an opening, and the starting values |
+| `window.rs` | The window styles, and what windows have that doors do not |
+| `opo_window.rs` | Windows in OPO: the sizes that it would get wrong, the sills, and the shape |
 | `slab.rs` | The same for a slab, and the changes that only slabs have |
 | `member.rs` | The same for a column and a beam. Both are a `Member`: a straight piece with a profile |
 | `profile.rs` | The styles of columns and beams: a profile with its sizes, a material, and for columns a height |
@@ -243,6 +245,26 @@ opens in 0.1. An opening has a user string of its own, as 0.1 would read it as a
 
 A block that was moved in 0.1 is seen when the file is opened again, as after any change without the plug-in.
 
+## Windows are doors with a style
+
+In the core, a window is a `Door` with `kind` `window`, so everything about its wall, its place and its side is the code of
+doors, and the interface lists it in `doors`. OPO makes its shape from `window-casement` of its library. The differences:
+
+- **Size.** `width` and `height` can be `null`, which is that of the style. Scaling a window gives it a size of its own and
+  keeps the sizes of its frame. A file in another unit makes everything larger.
+- **Leaves.** A style lists them from the start of the wall to its end: `fixed`, `side_start` and `side_end` (hinges at that
+  end) or `tilt`. The setting `hinge` says at which end the first one is, so `end` is the mirror image. OPO's window opens to
+  one side only. For the other one it is turned half round, with its leaves in opposite order.
+- **What does not do anything is not there.** Its record has no `cut_depth`, `maximum_aperture` and `aperture`.
+- **Refused sizes.** OPO has limits of its own. Where it makes a wrong shape without an error, `FITS` in `opo_window.rs`
+  refuses it: too low, glass thicker than what holds it, glazing bars too close, and bars that are not on both sides of the glass.
+- **Sills.** `interior_sill` is on the side it opens to. One that would have no depth is left out, as where the frame lies on
+  the face of the wall. For a window that stands free, the wall is as thick as its frame.
+- The frame is 10 mm smaller than the hole on every side. That joint is OPO's.
+
+A model with a window has `version` 5 in every record, so older versions leave it alone, for the same reason as with openings.
+A window has a user string of its own, as they would read it as a door otherwise.
+
 ## Units and frames
 
 - **Everything is in metres and degrees.** The C# layer multiplies by the document's scale. Percentages
@@ -274,8 +296,8 @@ void          curvalite_free(CurvaliteText text);
 |---|---|---|
 | `open` | `objects`: path of the `opo` folder | Session number. One per Rhino document. |
 | `close` | `session` | `null` |
-| `load` | `session`, `file` with optional `walls`, `doors`, `slabs`, `sections`, `members`, `styles`, `slab_styles`, `column_styles`, `beam_styles` | Changes, for the whole model |
-| `save` | `session` | The same lists, and all four lists of styles |
+| `load` | `session`, `file` with optional `walls`, `doors`, `slabs`, `sections`, `members`, `styles`, `slab_styles`, `column_styles`, `beam_styles`, `window_styles` | Changes, for the whole model |
+| `save` | `session` | The same lists, and all five lists of styles |
 | `apply` | `session`, `edits` | Changes |
 | `preview` | `session`, `edits` | Preview. The model does not change. |
 | `shapes` | `session`, `ids` | Changes, as if these objects were new |
@@ -283,13 +305,14 @@ void          curvalite_free(CurvaliteText text);
 | `cut_lines` | `session`, `z` | `[{"id", "frame", "lines"}]`: what to draw in a plan cut at this height, besides the solids |
 | `overhead` | `session`, `z`, optional `top` | `[{"id", "lines"}]`: the lines of beams above a cut at this height, up to `top`, in the model |
 | `profiles` | `session`, `of` (`column` or `beam`) | `{"kinds", "materials"}`: each with a `key`, a `label` and the `sizes` that it uses |
+| `window_choices` | `session` | `{"materials"}`: what the frame of a window can be made of, as in `profiles` |
 | `joints` | `session` | `[{"walls": [id, id], "near"}]`: walls or beams of the same style that join |
 | `levels` | `saved` (the list or `null`), `unit`, `written` (units in a metre: of the file now, and for a list that does not say its own), optional `edit` | `{"list": {...}, "places": [{"id", "height", "z", "cut_z"}], "note": null}`. `note` is a sentence for the user. Save `list` unchanged. `z` and `cut_z` are from zero in the model. |
 | `level_view` | `saved`, `unit`, `written` as for `levels`, `view` (`hidden`: ids, `current`, `cut`: an id or `null`), optional `edit` | `{"view": {...}, "bands": [{"low", "high"}]}`: the heights to show, from zero in the model. `null` is no limit. Without bands nothing shows. |
 | `sections` | `session` | `{"order": [ids], "next": "S3"}`: the section lines by reference (S2 before S10), and the next free one |
 | `drawing` | `session`, `saved`, `unit` and `written` as for `levels`, `drawing` (`null` for a new one), optional `factor` (how many times larger another unit made it), `edit`, `objects` (`[{"id", "low", "high", "shape"}]`) and `make` (it is made from them now) | `{"drawing": {}, "shift": [x, y], "view": {}, "lost": null, "content": {"shown": [ids], "cut": [ids], "lines": [], "joints": [], "is_current": true}}`. The edits are `new_plan` (`level`, `corners`), `new_section` (`section`), `change` (`settings`) and `move_corner` (`corner`, `to`). |
 | `materials` | `session` | `[{"key", "label", "colour"}]` |
-| `defaults` | | Starting settings: `wall`, `door`, `opening`, `slab`, `section`, `column`, `beam`, `drawing`, the lists of a new file `wall_styles`, `slab_styles`, `column_styles` and `beam_styles`, and `shortest_wall` |
+| `defaults` | | Starting settings: `wall`, `door`, `opening`, `window`, `slab`, `section`, `column`, `beam`, `drawing`, the lists of a new file `wall_styles`, `slab_styles`, `column_styles`, `beam_styles` and `window_styles`, and `shortest_wall` |
 
 ### Saved objects
 
@@ -333,9 +356,9 @@ Store each object's `record` on its block, unchanged.
   Of a door it is `exterior`, `centre` or `interior`. The left of the wall is the exterior.
 - `order` is the wall's place in the drawing order; see "Which wall runs through". Files from before 0.1.2
   do not have it.
-- `version` is 1, 2 for everything in a model with an opening, 3 in a model with a wall of another style, or 4 in a
-  model with a door that is a mirror image of OPO's: one that opens left with its hinges at the end, or right with
-  them at the start. Until version 3 the shape ignored that.
+- `version` is 1, 2 for everything in a model with an opening, 3 in a model with a wall of another style, 4 in a model with
+  a door that is a mirror image of OPO's, or 5 in a model with a window. Such a door opens left with its hinges at the end, or
+  right with them at the start. Until version 3 the shape ignored that.
 - **Files with older shapes.** A block definition is named after its content. When a file opens, the plug-in compares the
   name of each block's definition with the one for the shape that the core makes now, and makes blocks that differ
   again, without an undo step. So a better joint in a new OPO also reaches older files. The file then counts as changed.
@@ -343,6 +366,10 @@ Store each object's `record` on its block, unchanged.
   `"style": {"name": "A", "height": 2.7, "layers": [{"name": "Board", "thickness": 0.015, "kind": "finish"}]}`.
 - The list of styles is `{"version": 3, "styles": [...]}`.
 - An opening is like a door, with `"kind": "opening"` and without the settings of a leaf.
+- A window is like a door, with `"kind": "window"`, with `width` and `height` that can be `null`, and with its style:
+  `"style": {"name": "One leaf", "width": 1.2, "height": 1.35, "leaves": ["side_start"], "frame_width": 0.07, "frame_depth": 0.08,
+  "frame_material": "painted_timber", "leaf_width": 0.06, "leaf_depth": 0.07, "glass_thickness": 0.024, "bar_rows": 0,
+  "bar_columns": 0, "bar_width": 0.025, "interior_sill": true, "exterior_sill": true, "sill_projection": 0.04}`.
 - `host` is `null` for a door that stands free. A door whose wall is missing from the model is drawn free
   at `point`, and goes back into the wall when the wall returns.
 
@@ -353,12 +380,12 @@ Store each object's `record` on its block, unchanged.
 | `do` | Fields | Used for |
 |---|---|---|
 | `add_wall` | `id`, `start`, `end`, `settings` | `Wall` |
-| `add_door` | `id`, `kind` (`door` or `opening`), `at` [x,y,z], `direction`, `opens_towards`, `snap`, `settings` (all of them, from `defaults`), optional `seen`, `hidden` | `Door`, `Opening` |
+| `add_door` | `id`, `kind` (`door`, `opening` or `window`), `at` [x,y,z], `direction`, `opens_towards`, `snap`, `settings` (all of them, from `defaults`), optional `seen`, `hidden` | `Door`, `Opening`, `Window` |
 | `change_walls`, `change_doors` | `ids`, `settings` (only the changed ones) | Properties panel |
 | `move_wall_end` | `id`, `end` (`start` or `end`), `to` | End points |
 | `stretch_wall` | `id`, `end`, `to` | Side arrows |
 | `move_wall_top`, `move_wall_bottom` | `id`, `z` | Top and bottom arrows |
-| `move_door` | `id`, `to` [x,y,z], `snap`, optional `seen`, `hidden` | Dragging a door |
+| `move_door` | `id`, `to` [x,y,z], `snap`, optional `seen`, `hidden`, `grip` (`left`, `centre` or `right`: the part of its base that goes there) | Dragging a door or a window by its base, and an opening by its point |
 | `move_door_side` | `id`, `side` (`start`, `end`, `top` or `bottom`), `to` [x,y,z] | Sides of an opening. The opposite side stays. |
 | `open_door` | `id`, `towards` | Opening-side point |
 | `turn_door` | `id`, `towards` | Direction of a free door |
@@ -386,7 +413,8 @@ Store each object's `record` on its block, unchanged.
 | `delete_style` | `name` | Refused while a wall has the style |
 | `add_slab_style`, `change_slab_style`, `delete_slab_style` | As for wall styles | The same for slabs |
 | `add_profile_style`, `change_profile_style`, `delete_profile_style` | The same. The style says what it is `of`; for `delete` it is a field. | The same for columns and beams |
-| `restore` | `walls`, `doors`, `slabs`, `sections`, `members`, `removed`, and the four lists of styles (only for undo and redo) | Undo, redo, paste: puts saved objects back exactly |
+| `add_window_style`, `change_window_style`, `delete_window_style` | As for wall styles | The same for windows |
+| `restore` | `walls`, `doors`, `slabs`, `sections`, `members`, `removed`, and the five lists of styles (only for undo and redo) | Undo, redo, paste: puts saved objects back exactly |
 | `draw_last` | `ids`: pairs `[original, new]` | After `restore`, for a copy, paste or import: these walls are now drawn after all others |
 
 The `edit` of `levels` is one of these. It changes no session.
@@ -427,7 +455,7 @@ That of `level_view` is `hide`, `show`, `make_current` or `isolate`, each with t
  "doors": [{"record": {}, "frame": {}, "shape_changed": true, "scale": 1,
    "parts": [{"body": {}, "material": "painted_timber", "part": "Frame", "category": null}],
    "outline": [], "in_wall": true,
-   "handles": {"point": [2, 0, 0], "opening_side": [2, 0.7, 0], "sides": null},
+   "handles": {"point": [2, 0, 0], "opening_side": [2, 0.7, 0], "base": [[1.65, 0, 0], [2, 0, 0], [2.35, 0, 0]], "sides": null},
    "not_shown": ["aperture"]}],
  "slabs": [{"record": {}, "frame": {}, "shape_changed": true, "scale": 1, "solid": {}, "layer_lines": [],
    "material": "reinforced_concrete", "thickness": 0.2, "area": 23, "volume": 4.6, "corners": [[[0, 0, 0]]]}],
@@ -438,19 +466,20 @@ That of `level_view` is `hide`, `show`, `make_current` or `isolate`, each with t
  "members": [{"record": {}, "frame": {}, "shape_changed": true, "scale": 1, "solid": {},
    "material": "reinforced_concrete", "length": 4, "volume": 0.5, "ends": [[0, 0, 3], [4, 0, 3]]}],
  "removed": ["…"],
- "styles": null, "slab_styles": null, "column_styles": null, "beam_styles": null,
+ "styles": null, "slab_styles": null, "column_styles": null, "beam_styles": null, "window_styles": null,
  "problems": [{"id": "…", "message": "…"}]}
 ```
 
 - Neighbours that changed are in the list too. Save and redraw everything in it.
 - `solid` is `null`, or `parts` is empty, when a shape could not be made; `problems` says why. This
   happens only after `load` and `restore`. Other edits are refused instead.
-- `styles` and the other three are the whole list when a style changed, and after `load`. Save it.
+- `styles` and the other four are the whole list when a style changed, and after `load`. Save it.
 - `frame` has `axes` when it does not stand upright: the directions of its x and y axes. `x_axis` does not count then.
 - `corners` of a slab are those of its boundary and then those of each hole. They, `thickness`, `area` and `volume` are real sizes.
 - `not_shown` names settings the solid does not show yet: `opens_to`, `aperture`, `cut_depth`.
 - An opening has an `outline` instead of `parts`, and `sides` (`start`, `end`, `top`, `bottom`) instead of
-  `opening_side`.
+  `opening_side` and `base`. The `base` has the left, the centre and the right of a door or a window, along the wall.
+  `move_door` takes it by one of them.
 
 ### Solids
 
@@ -493,19 +522,19 @@ A solid (`solid`, `body`) is one of:
 |---|---|
 | `Core/` | Calls `curvalite.dll`: requests, answers and edits |
 | `Model/` | Blocks, records, and finding out what Rhino's own commands did |
-| `Commands/` | `Wall`, `Door`, `Opening`, `FloorSlab`, `SlabAdd`, `SlabSubtract`, `Column`, `Beam`, `WallStyles`, `SlabStyles`, `ColumnStyles`, `BeamStyles`, `Levels`, `SectionLine`, `ReverseSection`, `Sections`, `PlanDrawing`, `SectionDrawing`, `UpdateDrawings`, and the hidden `DragWallDoorPoint` that moves a control point. `ObjectPrompt` asks for points with the settings, the panel and the preview, for every command that draws an object. A value typed with an option, as in `_Height=3`, is read at once; an option without one asks for it. |
+| `Commands/` | `Wall`, `Door`, `Opening`, `FloorSlab`, `SlabAdd`, `SlabSubtract`, `Column`, `Beam`, `Window`, `WallStyles`, `SlabStyles`, `ColumnStyles`, `BeamStyles`, `WindowStyles`, `Levels`, `SectionLine`, `ReverseSection`, `Sections`, `PlanDrawing`, `SectionDrawing`, `UpdateDrawings`, and the hidden `DragWallDoorPoint` that moves a control point. `ObjectPrompt` asks for points with the settings, the panel and the preview, for every command that draws an object. A value typed with an option, as in `_Height=3`, is read at once; an option without one asks for it. |
 | `Display/` | The live preview, the control points, the cut of a view and what the mouse can pick in it |
 | `Drawings/` | Plan and section drawings: what can be drawn, the linework, and the blocks they are saved as |
-| `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel, and the windows with styles. `StylesWindow` is what they share: it only collects changes and previews them, and OK makes them as one undo step. `StylesDialog` shows layers, and `ProfilesDialog` a profile. The panels with the levels and the sections change things at once. |
+| `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel, and the windows with styles. `StylesWindow` is what they share: it only collects changes and previews them, and OK makes them as one undo step. `StylesDialog` shows layers. `ProfilesDialog` and `WindowsDialog` show a list of values, which `ValuesWindow` makes. The panels with the levels and the sections change things at once. |
 
 ### How an object is stored
 
-- A wall, door, slab, column or beam is a block instance. Its Rhino id is the core's id. Its record is a user string on the
-  block: `CurvaLiteWall`, `CurvaLiteDoor`, `CurvaLiteOpening`, `CurvaLiteSlab`, `CurvaLiteSection`, `CurvaLiteColumn` or `CurvaLiteBeam`. The records are the truth; the core is loaded from them.
+- A wall, door, window, slab, column or beam is a block instance. Its Rhino id is the core's id. Its record is a user string on the
+  block: `CurvaLiteWall`, `CurvaLiteDoor`, `CurvaLiteOpening`, `CurvaLiteWindow`, `CurvaLiteSlab`, `CurvaLiteSection`, `CurvaLiteColumn` or `CurvaLiteBeam`. The records are the truth; the core is loaded from them.
 - A block definition is named after its content (`Curva Lite Wall 16245CBA…`) and never changes. Objects of
   the same shape share one. A new shape uses another definition, and one that nothing uses is deleted in
   the same undo step.
-- A new wall goes on the layer Walls, a door on Doors, an opening on Openings, a slab on Slabs, a column on Columns, a beam on Beams and a section line on Sections (`HomeLayers`), made in the same undo step when
+- A new wall goes on the layer Walls, a door on Doors, an opening on Openings, a window on Windows, a slab on Slabs, a column on Columns, a beam on Beams and a section line on Sections (`HomeLayers`), made in the same undo step when
   the document does not have it. Only new objects: what is there stays on the layer the user gave it.
 - The parts of a definition are on the layer of their block. Rhino hides a block when the layer of its parts
   is off, so another layer means another definition.
@@ -568,7 +597,9 @@ with its own height in neither.
 - **Beams above the cut.** `PlanLines` asks the core for them, and again only when the model or the cut is another one. `DashDot` draws the
   dashes, as Rhino's pens with a pattern drew a full line. In a plan drawing they are parts named `Above` with the linetype DashDot
   of the document, which is made when it is missing. On paper its dashes are 8 mm long. In a model view they are as small as
-  that in the model, unless the user sets a linetype scale, as for every linetype. In a view such a beam cannot be picked, as its solid is above the cut.
+  that in the model, unless the user sets a linetype scale, as for every linetype. In a view they are 16 pixels
+  at every scale. Rhino cannot pick such a beam, as its solid is above the cut, so `PickOnlyVisible` selects the beam whose line
+  is clicked. A command that asks for objects does not find it, and a window or a crossing leaves it out.
 
 ### Levels in views
 
@@ -702,7 +733,11 @@ The core does not hide these.
 | A door has no cut depth | `cut_depth` is saved and not used |
 | A slab has no reference face in its middle | `centre` is the top with an offset of half the thickness |
 | A beam has no cut ends | Every beam ends square, and beams that meet overlap |
-| Several walls that nearly meet, or lie nearly along each other, can keep some overlap | Two causes. Of walls that lie nearly on top of each other, OPO does not cut one from the other. The other cause is ours: the core asks OPO for each wall by itself, in that wall's own frame and with only the walls that touch it, and for walls that nearly meet two answers can differ. About one of 10,000 random plans has some overlap. Of the two looked at, one was 2 mm² and the other 490 cm²: four walls near one point, the same before this update of OPO. |
+| A window has no leaf that is open in 3D, no handle and no sliding leaf | Curva Lite has no settings for them |
+| The sills of a window lie in the wall | Their tops are level with the bottom of the hole, and OPO does not cut them out of the wall. They are 10 mm (inside) and 20 mm (outside) longer than the hole at each end. A section shows the lines of both. |
+| Glazing bars run on through the edge of a leaf | They are as long as the leaf, not as its glass, and at the middle of the frame. A section along the wall shows them over the edge of the leaf. |
+| The swing of a window is 9 straight lines | One for each 10° |
+| Several walls that nearly meet, or lie nearly along each other, can keep some overlap | Of walls that lie nearly on top of each other, OPO does not cut one from the other. Near one point, the joint of a wall with two others can have a piece that the third wall has too. About one of 10,000 random plans has some overlap. Of the two looked at, one was 2 mm². The other is 490 cm² between the last two of these walls of 300 mm: (0, 0) to (6, 4.0784), (6, 6) to (6, 4), (8, 0) to (6, 4) and (0, 6) to (8, 4). The commit after the pin makes that one right. It gets a test with the next OPO. |
 
 ### Layers
 

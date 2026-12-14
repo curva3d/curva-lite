@@ -219,10 +219,7 @@ fn a_free_opening_is_dragged_along_its_own_direction() {
     }])
     .unwrap();
     let d = door(&s, OPENING);
-    near(
-        &[d.settings.width, d.point[0], d.point[1]],
-        &[1.9, 0.0, 0.5],
-    );
+    near(&[d.size().0, d.point[0], d.point[1]], &[1.9, 0.0, 0.5]);
 }
 
 #[test]

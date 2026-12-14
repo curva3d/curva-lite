@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 
 use crate::member::{self, Member};
-use crate::model::{Model, VERSION, WITH_STYLES, Wall};
+use crate::model::{Door, Model, VERSION, WITH_STYLES, Wall};
 use crate::slab::Slab;
 use crate::{Error, Result};
 
@@ -450,6 +450,9 @@ impl Model {
             .partition(|m| m.end.is_some());
         adopt_all(&mut self.column_styles, columns);
         adopt_all(&mut self.beam_styles, beams);
+        let mut windows: Vec<&mut Door> = self.doors.values_mut().collect();
+        windows.retain(|d| d.is_window() && d.version <= VERSION);
+        adopt_all(&mut self.window_styles, windows);
     }
 }
 

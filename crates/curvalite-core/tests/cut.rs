@@ -45,8 +45,8 @@ fn opening(n: u128, sill: f64, height: f64) -> Edit {
         seen: None,
         hidden: Vec::new(),
         settings: DoorSettings {
-            width: 1.0,
-            height,
+            width: Some(1.0),
+            height: Some(height),
             elevation: sill,
             ..DoorKind::Opening.starting_settings()
         },

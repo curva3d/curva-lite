@@ -14,6 +14,7 @@ use serde_json::{Map, Value as Json, json};
 use crate::area::Area;
 use crate::layers::layer_lines;
 use crate::model::{Door, DoorKind, Side};
+use crate::opo_window::WindowPlan;
 use crate::plan::Point;
 use crate::preview::{Line, base_lines, solid_lines};
 use crate::slab::SlabAlignment;
@@ -28,9 +29,10 @@ const OPENING: &str = "library/templates/IfcOpeningElement";
 const SLAB: &str = "library/templates/IfcSlab";
 const COLUMN: &str = "library/templates/IfcColumn";
 const BEAM: &str = "library/templates/IfcBeam";
+const WINDOW: &str = "library/objects/window-casement";
 
-/// Door parts that are not drawn yet: handles come in a later step.
-const HIDDEN_PART: &str = "Hardware";
+/// Parts of doors and windows that are not drawn yet: handles come in a later step.
+pub(crate) const HIDDEN_PART: &str = "Hardware";
 
 /// The thickness an opening outside a wall is drawn with: the one OPO itself starts with.
 const FREE_THICKNESS: f64 = 0.2;
@@ -50,6 +52,7 @@ pub struct Engine {
     slab: Object,
     pub(crate) column: Object,
     pub(crate) beam: Object,
+    pub(crate) window: Object,
     doors: Mutex<HashMap<DoorKey, Arc<DoorShape>>>,
 }
 
@@ -182,8 +185,8 @@ fn layer_values(
     layers.iter().map(layer).collect()
 }
 
-/// What decides the shape of a door or an opening.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// What decides the shape of a door, an opening or a window.
+#[derive(Debug, Clone, PartialEq)]
 pub struct DoorValues {
     /// What it is.
     pub kind: DoorKind,
@@ -199,6 +202,8 @@ pub struct DoorValues {
     pub recess: Option<(f64, Side)>,
     /// Which image it is of OPO's door, whose hinges are at the start and which opens to the left.
     pub mirrored: Mirrored,
+    /// The rest of what a window is.
+    pub window: Option<WindowPlan>,
 }
 
 /// A mirror image of a door. The fourth way to hang it, with both the other way round, is the
@@ -215,7 +220,7 @@ pub enum Mirrored {
 }
 
 /// The same values in a form that can be looked up.
-type DoorKey = (DoorKind, [u64; 5], bool, Mirrored);
+type DoorKey = (DoorKind, [u64; 5], bool, Mirrored, String);
 
 impl DoorValues {
     fn key(&self) -> DoorKey {
@@ -223,7 +228,15 @@ impl DoorValues {
         let wall = self.wall.unwrap_or(-1.0);
         let numbers = [self.width, self.height, wall, self.angle, depth];
         let is_left = side == Side::Left;
-        (self.kind, numbers.map(f64::to_bits), is_left, self.mirrored)
+        // A window has too many values to name here.
+        let window = json!(self.window).to_string();
+        (
+            self.kind,
+            numbers.map(f64::to_bits),
+            is_left,
+            self.mirrored,
+            window,
+        )
     }
 }
 
@@ -268,6 +281,7 @@ impl Engine {
         let (wall, door) = (load(WALL)?, load(DOOR)?);
         let (opening, slab) = (load(OPENING)?, load(SLAB)?);
         let (column, beam) = (load(COLUMN)?, load(BEAM)?);
+        let window = load(WINDOW)?;
         Ok(Engine {
             library,
             wall,
@@ -276,6 +290,7 @@ impl Engine {
             slab,
             column,
             beam,
+            window,
             doors: Mutex::new(HashMap::new()),
         })
     }
@@ -408,7 +423,7 @@ impl Engine {
     }
 
     /// The shape of a door.
-    pub fn door_shape(&self, door: DoorValues) -> Result<Arc<DoorShape>> {
+    pub fn door_shape(&self, door: &DoorValues) -> Result<Arc<DoorShape>> {
         let key = door.key();
         if let Some(shape) = self.kept_doors().get(&key) {
             return Ok(shape.clone());
@@ -416,6 +431,11 @@ impl Engine {
         let shape = Arc::new(match door.kind {
             DoorKind::Door => self.make_door(door)?,
             DoorKind::Opening => self.make_opening(door)?,
+            DoorKind::Window => {
+                let plan = door.window.as_ref();
+                let plan = plan.ok_or_else(|| Error::new("The window has no style."))?;
+                self.make_window(door.width, door.height, plan)?
+            }
         });
         let mut kept = self.kept_doors();
         if kept.len() >= KEPT_SHAPES {
@@ -434,13 +454,16 @@ impl Engine {
         let (object, names) = match door.kind {
             DoorKind::Door => (&self.door, ["nominal_width", "nominal_height"]),
             DoorKind::Opening => (&self.opening, ["width", "height"]),
+            // It stays as many times larger than its style as the new unit made it.
+            DoorKind::Window => return Ok(()),
         };
-        let sizes = [door.settings.width, door.settings.height].map(|v| json!(v));
+        let (width, height) = door.size();
+        let sizes = [width, height].map(|v| json!(v));
         let values = names.map(str::to_owned).into_iter().zip(sizes).collect();
         check_limits(object, &values)
     }
 
-    fn make_door(&self, door: DoorValues) -> Result<DoorShape> {
+    fn make_door(&self, door: &DoorValues) -> Result<DoorShape> {
         let mut values = map([
             ("nominal_reference", json!("opening")),
             ("nominal_width", json!(door.width)),
@@ -472,7 +495,7 @@ impl Engine {
         })
     }
 
-    fn make_opening(&self, opening: DoorValues) -> Result<DoorShape> {
+    fn make_opening(&self, opening: &DoorValues) -> Result<DoorShape> {
         let mut values = map([
             ("width", json!(opening.width)),
             ("height", json!(opening.height)),
@@ -509,7 +532,14 @@ impl Engine {
     /// The materials that solids can name.
     pub fn materials(&self) -> Vec<Material> {
         let mut all: Vec<Material> = Vec::new();
-        for object in [&self.wall, &self.door, &self.slab, &self.column, &self.beam] {
+        for object in [
+            &self.wall,
+            &self.door,
+            &self.slab,
+            &self.column,
+            &self.beam,
+            &self.window,
+        ] {
             for (key, m) in object.definition().materials.iter().flatten() {
                 if all.iter().all(|x| x.key != *key) {
                     all.push(Material {

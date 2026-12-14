@@ -71,7 +71,7 @@ pub(crate) fn follow_levels(
         if !door.settings.link_to_level || door.host.as_ref().is_some_and(is_in_wall) {
             continue;
         }
-        let bottom = door.point[2] + hosting::middle_of_opening(&door.settings).1;
+        let bottom = door.point[2] + hosting::middle_of_opening(door).1;
         if let Some(level) = level_of(&buildings, bottom) {
             door.point[2] = sum(door.point[2], level.by);
         }

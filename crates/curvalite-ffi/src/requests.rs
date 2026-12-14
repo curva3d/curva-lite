@@ -9,6 +9,7 @@ use curvalite_core::level_view::{Band, LevelView, ViewEdit};
 use curvalite_core::model::{DoorKind, SHORTEST_WALL};
 use curvalite_core::profile::{MemberKind, ProfileStyle};
 use curvalite_core::styles::{SlabStyle, StyleList, starting_slab_styles, starting_styles};
+use curvalite_core::window::{WindowStyle, starting_window_styles};
 use curvalite_core::{
     Door, DoorSettings, Drawing, DrawingEdit, DrawingSettings, Edit, Error, Id, LevelEdit,
     LevelList, Member, MemberSettings, Model, Result, Section, SectionSettings, Session, Slab,
@@ -115,6 +116,8 @@ enum Request {
     Materials { session: u64 },
     /// The profiles and materials for the styles of columns or beams.
     Profiles { session: u64, of: MemberKind },
+    /// What a window style can be made of.
+    WindowChoices { session: u64 },
     /// The starting settings of every kind of object.
     Defaults,
 }
@@ -132,6 +135,7 @@ struct File {
     slab_styles: Option<StyleList<SlabStyle>>,
     column_styles: Option<StyleList<ProfileStyle>>,
     beam_styles: Option<StyleList<ProfileStyle>>,
+    window_styles: Option<StyleList<WindowStyle>>,
 }
 
 impl From<File> for Edit {
@@ -147,6 +151,7 @@ impl From<File> for Edit {
             slab_styles: file.slab_styles,
             column_styles: file.column_styles,
             beam_styles: file.beam_styles,
+            window_styles: file.window_styles,
         }
     }
 }
@@ -263,6 +268,7 @@ fn handle(request: Request) -> Result<String> {
         }
         Request::Materials { session } => text(&lock(&*find(session)?).materials()),
         Request::Profiles { session, of } => text(&lock(&*find(session)?).profile_choices(of)?),
+        Request::WindowChoices { session } => text(&lock(&*find(session)?).window_choices()),
         Request::Defaults => defaults(),
     }
 }
@@ -297,6 +303,7 @@ fn save(model: &Model) -> Result<String> {
         "slab_styles": StyleList::new(&model.slab_styles),
         "column_styles": StyleList::new(&model.column_styles),
         "beam_styles": StyleList::new(&model.beam_styles),
+        "window_styles": StyleList::new(&model.window_styles),
     }))
 }
 
@@ -324,12 +331,16 @@ fn levels(saved: &Json, edit: Option<&LevelEdit>, written: f64, unit: f64) -> Re
 
 /// The starting settings, and the styles of a new file.
 fn defaults() -> Result<String> {
-    let mut opening = json!(DoorKind::Opening.starting_settings());
-    DoorKind::Opening.strip(&mut opening);
+    let starting = |kind: DoorKind| {
+        let mut settings = json!(kind.starting_settings());
+        kind.strip(&mut settings);
+        settings
+    };
     text(&json!({
         "wall": WallSettings::default(),
-        "door": DoorKind::Door.starting_settings(),
-        "opening": opening,
+        "door": starting(DoorKind::Door),
+        "opening": starting(DoorKind::Opening),
+        "window": starting(DoorKind::Window),
         "slab": SlabSettings::default(),
         "column": MemberSettings::starting(MemberKind::Column),
         "beam": MemberSettings::starting(MemberKind::Beam),
@@ -339,6 +350,7 @@ fn defaults() -> Result<String> {
         "slab_styles": StyleList::new(starting_slab_styles()),
         "column_styles": StyleList::new(MemberKind::Column.starting_styles()),
         "beam_styles": StyleList::new(MemberKind::Beam.starting_styles()),
+        "window_styles": StyleList::new(starting_window_styles()),
         "shortest_wall": SHORTEST_WALL,
     }))
 }

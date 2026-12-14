@@ -33,18 +33,27 @@ pub enum DoorSide {
     Bottom,
 }
 
-/// Where the door's edges are, along the wall from its insertion point.
-fn edges(s: &DoorSettings) -> (f64, f64) {
-    match s.horizontal_alignment {
-        Horizontal::Left => (0.0, s.width),
-        Horizontal::Centre => (-s.width / 2.0, s.width / 2.0),
-        Horizontal::Right => (-s.width, 0.0),
+/// Where the edges of something this wide are, along the wall from its insertion point.
+fn edges(alignment: Horizontal, width: f64) -> (f64, f64) {
+    match alignment {
+        Horizontal::Left => (0.0, width),
+        Horizontal::Centre => (-width / 2.0, width / 2.0),
+        Horizontal::Right => (-width, 0.0),
     }
 }
 
+/// The same for a door as it is now.
+pub fn edges_of(door: &Door) -> (f64, f64) {
+    edges(door.settings.horizontal_alignment, door.size().0)
+}
+
+/// The same for one that still has to be placed.
+pub(crate) fn edges_for(model: &Model, settings: &DoorSettings) -> (f64, f64) {
+    edges(settings.horizontal_alignment, model.size_for(settings).0)
+}
+
 /// Whether part of a door at `at` is within the length of a wall.
-fn is_along(wall: &Wall, door: &DoorSettings, at: f64) -> bool {
-    let (left, right) = edges(door);
+fn is_along(wall: &Wall, (left, right): (f64, f64), at: f64) -> bool {
     at + right > 1e-6 && at + left < wall.length() - 1e-6
 }
 
@@ -53,7 +62,7 @@ fn is_along(wall: &Wall, door: &DoorSettings, at: f64) -> bool {
 fn snap_to(
     wall: &Wall,
     point: [f64; 3],
-    door: &DoorSettings,
+    door: (f64, f64),
     snap: Option<f64>,
 ) -> Result<Option<Snap>> {
     let most = snap.unwrap_or(rules::snap_distance(wall.thickness()?));
@@ -71,11 +80,12 @@ fn snap_to(
 /// The wall a door at this point belongs in. A door stays in its `current` wall for as long as
 /// it can. Otherwise it is the nearest wall, and of walls above each other the one whose
 /// height is nearest to the point.
+/// `door` says where its edges are, along the wall from the point.
 /// Walls without any height in `seen`, and those in `hidden`, are left out: the user cannot see them.
 pub fn find_wall(
     walls: &BTreeMap<Id, Wall>,
     point: [f64; 3],
-    door: &DoorSettings,
+    door: (f64, f64),
     snap: Option<f64>,
     current: Option<Id>,
     seen: Option<&[Band]>,
@@ -136,7 +146,8 @@ pub fn place(
     hidden: &[Id],
 ) {
     let current = door.host.as_ref().map(|h| h.wall);
-    let Some(found) = find_wall(walls, point, &door.settings, snap, current, seen, hidden) else {
+    let edges = edges_of(door);
+    let Some(found) = find_wall(walls, point, edges, snap, current, seen, hidden) else {
         door.host = None;
         door.point = point;
         return;
@@ -150,6 +161,25 @@ pub fn place(
         at: found.at,
     });
     follow_wall(wall, door);
+}
+
+/// Place a door by another part of its width than the one at its insertion point.
+pub fn place_by(door: &mut Door, grip: Horizontal, place: impl FnOnce(&mut Door)) {
+    let (hinge, mut own) = (door.settings.hinge, door.settings.clone());
+    door.settings.horizontal_alignment = grip;
+    place(door);
+    // In a wall that runs the other way, what was left is right.
+    if door.settings.hinge != hinge {
+        turn_half(&mut own);
+    }
+    let middle = middle_along(door);
+    door.settings.horizontal_alignment = own.horizontal_alignment;
+    let by = middle - middle_along(door);
+    let point = offset(door.place(), door.direction, by, 0.0);
+    (door.point[0], door.point[1]) = (point[0], point[1]);
+    if let Some(host) = &mut door.host {
+        host.at += by;
+    }
 }
 
 /// Give a door in a wall its point and direction from that wall.
@@ -197,9 +227,10 @@ pub fn turn_towards(door: &mut Door, point: Point) -> Result<()> {
 /// the part of the door that is at its insertion point.
 pub fn move_side(door: &mut Door, side: DoorSide, to: [f64; 3]) -> Result<()> {
     let s = &door.settings;
-    let (mut left, mut right) = edges(s);
-    let mut bottom = middle_of_opening(s).1;
-    let mut top = bottom + s.height;
+    let (mut left, mut right) = edges_of(door);
+    let (width, height) = door.size();
+    let mut bottom = middle_of_opening(door).1;
+    let mut top = bottom + height;
     let along = dot(sub(flat(to), door.place()), door.direction);
     let up = to[2] - door.point[2];
     match side {
@@ -224,8 +255,8 @@ pub fn move_side(door: &mut Door, side: DoorSide, to: [f64; 3]) -> Result<()> {
         Vertical::Top => top,
     };
     let size = match side {
-        DoorSide::Start | DoorSide::End => (right - left, s.height),
-        DoorSide::Top | DoorSide::Bottom => (s.width, top - bottom),
+        DoorSide::Start | DoorSide::End => (right - left, height),
+        DoorSide::Top | DoorSide::Bottom => (width, top - bottom),
     };
     door.set_size(size);
     door.settings.elevation = elevation;
@@ -240,35 +271,41 @@ pub fn move_side(door: &mut Door, side: DoorSide, to: [f64; 3]) -> Result<()> {
 }
 
 /// How far the middle of a door is along the wall from its insertion point.
-pub fn middle_along(s: &DoorSettings) -> f64 {
-    let (left, right) = edges(s);
+pub fn middle_along(door: &Door) -> f64 {
+    let (left, right) = edges_of(door);
     (left + right) / 2.0
 }
 
 /// The middle of the door's opening at its bottom, as distances from its point: along its
 /// direction and up.
-pub fn middle_of_opening(s: &DoorSettings) -> (f64, f64) {
+pub fn middle_of_opening(door: &Door) -> (f64, f64) {
+    let s = &door.settings;
     let up = match s.vertical_alignment {
         Vertical::Bottom => s.elevation,
-        Vertical::Top => s.elevation - s.height,
+        Vertical::Top => s.elevation - door.size().1,
     };
-    (middle_along(s), up)
+    (middle_along(door), up)
+}
+
+/// The left, the centre and the right of the base of a door. Dragging one takes the door by it.
+pub fn base_points(door: &Door) -> [[f64; 3]; 3] {
+    let (middle, up) = middle_of_opening(door);
+    let half = door.size().0 / 2.0;
+    [-half, 0.0, half].map(|by| {
+        let p = offset(door.place(), door.direction, middle + by, 0.0);
+        [p[0], p[1], door.point[2] + up]
+    })
 }
 
 /// The control point that shows the side a door opens to.
 pub fn opening_side_point(door: &Door) -> [f64; 3] {
-    let (along, up) = middle_of_opening(&door.settings);
     let out = match door.settings.opens_to {
-        Side::Left => door.settings.width,
-        Side::Right => -door.settings.width,
+        Side::Left => door.size().0,
+        Side::Right => -door.size().0,
     };
-    let p = offset(door.place(), door.direction, along, 0.0);
+    let [_, p, _] = base_points(door);
     let left = left_of(door.direction);
-    [
-        p[0] + left[0] * out,
-        p[1] + left[1] * out,
-        door.point[2] + up,
-    ]
+    [p[0] + left[0] * out, p[1] + left[1] * out, p[2]]
 }
 
 #[cfg(test)]
@@ -288,7 +325,7 @@ mod tests {
 
     fn find(w: &BTreeMap<Id, Wall>, p: [f64; 3], current: Option<u128>) -> Option<Snap> {
         let current = current.map(Id::from_u128);
-        find_wall(w, p, &DoorSettings::default(), None, current, None, &[])
+        find_wall(w, p, edges_of(&door()), None, current, None, &[])
     }
 
     #[test]
@@ -338,8 +375,8 @@ mod tests {
         w.get_mut(&Id::from_u128(2)).unwrap().settings.elevation = 2.7;
         let seen = |z, low, high| {
             let bands = [Band { low, high }];
-            let door = DoorSettings::default();
-            find_wall(&w, [1.0, 0.0, z], &door, None, None, Some(&bands), &[]).map(|f| f.wall)
+            let door = edges_of(&door());
+            find_wall(&w, [1.0, 0.0, z], door, None, None, Some(&bands), &[]).map(|f| f.wall)
         };
         assert_eq!(seen(3.5, None, Some(2.7)), Some(Id::from_u128(1)));
         assert_eq!(seen(0.0, Some(2.7), None), Some(Id::from_u128(2)));
@@ -356,8 +393,8 @@ mod tests {
         let w = walls(&[(1, [0.0, 0.0], [4.0, 0.0]), (2, [0.0, 0.1], [4.0, 0.1])]);
         let (one, two) = (Id::from_u128(1), Id::from_u128(2));
         let find = |hidden: &[Id], current| {
-            let door = DoorSettings::default();
-            find_wall(&w, [1.0, 0.0, 0.0], &door, None, current, None, hidden).map(|f| f.wall)
+            let door = edges_of(&door());
+            find_wall(&w, [1.0, 0.0, 0.0], door, None, current, None, hidden).map(|f| f.wall)
         };
         assert_eq!(find(&[], None), Some(one));
         assert_eq!(find(&[one], None), Some(two));

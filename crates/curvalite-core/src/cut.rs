@@ -56,7 +56,7 @@ fn layer_lines(wall: &WallShape, height: f64) -> Vec<Line> {
 
 fn doors(model: &Model, built: &Built, z: f64) -> Vec<CutLines> {
     let cut = |(id, door): (&Id, &crate::rebuild::BuiltDoor)| {
-        let height = model.doors.get(id)?.settings.height;
+        let height = model.doors.get(id)?.size().1;
         let up = z - door.frame.origin[2];
         let shape = door.shape.as_ref().ok()?;
         let swing = || shape.swing.iter().map(curve_line).collect();

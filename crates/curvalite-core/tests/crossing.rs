@@ -155,6 +155,7 @@ fn restored(walls: Vec<Wall>) -> Edit {
         slab_styles: None,
         column_styles: None,
         beam_styles: None,
+        window_styles: None,
         removed: Vec::new(),
         styles: None,
     }

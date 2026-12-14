@@ -46,6 +46,7 @@ public abstract class StylesCommand : Command
     {
         LayerStyle layers => SettingField.ShowExactly(layers.Thickness, doc),
         ProfileStyle p => $"{SettingField.ShowExactly(p.Profile.Width, doc)} x {SettingField.ShowExactly(p.Profile.Depth, doc)}",
+        WindowStyle w => $"{SettingField.ShowExactly(w.Width, doc)} x {SettingField.ShowExactly(w.Height, doc)}",
         _ => "",
     };
 
@@ -55,8 +56,12 @@ public abstract class StylesCommand : Command
         using (PreviewConduit preview = new(model.Doc))
         {
             draft = new StyleDraft(model, preview, Kind);
-            using StylesWindow dialog = Kind is ObjectKind.Column or ObjectKind.Beam
-                ? new ProfilesDialog(model.Doc, draft) : new StylesDialog(model.Doc, draft);
+            using StylesWindow dialog = Kind switch
+            {
+                ObjectKind.Column or ObjectKind.Beam => new ProfilesDialog(model.Doc, draft),
+                ObjectKind.Window => new WindowsDialog(model.Doc, draft),
+                _ => new StylesDialog(model.Doc, draft),
+            };
             dialog.UseRhinoStyle();
             if (!dialog.ShowSemiModal(model.Doc, RhinoEtoApp.MainWindowForDocument(model.Doc)))
             {

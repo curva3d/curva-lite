@@ -126,8 +126,7 @@ internal sealed class SettingsControl : Panel
                 return check;
             case FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume:
                 return new TextBox { ReadOnly = true };
-            case FieldKind.Choice or FieldKind.Level or FieldKind.Section or FieldKind.WallStyle or FieldKind.SlabStyle
-                or FieldKind.ColumnStyle or FieldKind.BeamStyle:
+            case var _ when field.IsChoice:
                 DropDown list = new();
                 // The styles or levels can have changed since this was shown.
                 list.DropDownOpening += (_, _) => Show();

@@ -30,6 +30,7 @@ internal sealed class PickOnlyVisible : MouseCallback
     private (double Near, double Far)? depth;
     private Point? pressed;
     private HashSet<Guid> before = [];
+    private readonly PlanLines lines = new();
 
     /// <inheritdoc/>
     protected override void OnMouseDown(MouseCallbackEventArgs e)
@@ -45,7 +46,7 @@ internal sealed class PickOnlyVisible : MouseCallback
         {
             return;
         }
-        if (!Command.InCommand() && OnCut(look, e.ViewportPoint) is { } item)
+        if (!Command.InCommand() && (OnCut(look, e.ViewportPoint) ?? OnLineAbove(look, e.ViewportPoint)) is { } item)
         {
             e.Cancel = true;
             Select(look.Doc, item, e.ShiftKeyDown, e.CtrlKeyDown);
@@ -313,6 +314,25 @@ internal sealed class PickOnlyVisible : MouseCallback
         ObjectEnumeratorSettings shown = new() { HiddenObjects = false, LockedObjects = false, ViewportFilter = look.Viewport };
         return look.Doc.Objects.GetObjectList(shown).FirstOrDefault(item => item.IsSelectable() && item.IsSelected(false) == 0
             && SeenSpace.Of(item, look.Viewport, look.Pieces) is { Length: > 0 } pieces && VisiblePart.TouchesCut(item, pieces, pick));
+    }
+
+    /// <summary>The beam above the cut of a floor plan whose line is here. Rhino does not know that line, and hides the beam itself.</summary>
+    private RhinoObject? OnLineAbove(Sight look, Point at)
+    {
+        if (!LevelViews.IsPlan(look.Viewport) || LevelViews.Cut(look.Doc, look.Viewport) is not { } level || Models.Find(look.Doc) is not { } model)
+        {
+            return null;
+        }
+        lines.Find(model, level);
+        Point3d place = new(at.X, at.Y, 0);
+        Point3d OnScreen(Point3d p)
+        {
+            Point2d pixel = look.Viewport.WorldToClient(p);
+            return new(pixel.X, pixel.Y, 0);
+        }
+        bool IsHere(Point3d[] line) => new Line(OnScreen(line[0]), OnScreen(line[^1])).DistanceTo(place, true) <= ModelAidSettings.MousePickboxRadius;
+        return lines.Above.Where(b => b.Value.Any(IsHere)).Select(b => model.Block(b.Key)).OfType<RhinoObject>()
+            .FirstOrDefault(b => b.IsSelectable(true, false, false, false) && Joints.IsVisible(b, look.Viewport));
     }
 
     private static PickContext At(Sight look, Point at)

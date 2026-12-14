@@ -1,0 +1,19 @@
+namespace CurvaLite.Core;
+
+/// <summary>A window style. Its leaves are in order from the start of the wall to its end, by the names that the core has for how they open.</summary>
+internal sealed record WindowStyle(
+    string Name, double Width, double Height, string[] Leaves, double FrameWidth, double FrameDepth, string FrameMaterial,
+    double LeafWidth, double LeafDepth, double GlassThickness, int BarRows, int BarColumns, double BarWidth,
+    bool InteriorSill, bool ExteriorSill, double SillProjection) : IStyle
+{
+    public IStyle Named(string name) => this with { Name = name };
+}
+
+/// <summary>The window styles of a file, as they are saved in it.</summary>
+internal sealed record WindowStyleList(int Version, WindowStyle[] Styles) : IStyleList
+{
+    IReadOnlyList<IStyle> IStyleList.All => Styles;
+}
+
+/// <summary>What a window style can be made of.</summary>
+internal sealed record WindowChoices(ProfileChoice[] Materials);

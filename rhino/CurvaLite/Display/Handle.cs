@@ -5,7 +5,7 @@ using Rhino.Geometry;
 
 namespace CurvaLite.Display;
 
-/// <summary>The control points of walls, doors, openings, slabs, columns, beams, section lines and plan drawings.</summary>
+/// <summary>The control points of walls, doors, openings, windows, slabs, columns, beams, section lines and plan drawings.</summary>
 internal enum HandleKind
 {
     StartPoint,
@@ -16,6 +16,11 @@ internal enum HandleKind
     BottomArrow,
     DoorPoint,
     OpeningSide,
+
+    /// <summary>On the base of a door or a window.</summary>
+    BaseLeft,
+    BaseCentre,
+    BaseRight,
     StartSide,
     EndSide,
     TopSide,
@@ -100,11 +105,17 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         {
             return [];
         }
-        Handle point = new(id, HandleKind.DoorPoint, units.Point(d.Point), Vector3d.Zero);
-        if (d.OpeningSide is { } side)
+        if (d is { OpeningSide: { } side, Base: [double[] left, double[] centre, double[] right] })
         {
-            return [point, new(id, HandleKind.OpeningSide, units.Point(side), Vector3d.Zero)];
+            return
+            [
+                new(id, HandleKind.BaseLeft, units.Point(left), Vector3d.Zero),
+                new(id, HandleKind.BaseCentre, units.Point(centre), Vector3d.Zero),
+                new(id, HandleKind.BaseRight, units.Point(right), Vector3d.Zero),
+                new(id, HandleKind.OpeningSide, units.Point(side), Vector3d.Zero),
+            ];
         }
+        Handle point = new(id, HandleKind.DoorPoint, units.Point(d.Point), Vector3d.Zero);
         if (d.Sides is not { } s)
         {
             return [point];
@@ -145,6 +156,9 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         HandleKind.TopArrow => Edits.MoveWallTop(Id, to[2]),
         HandleKind.BottomArrow => Edits.MoveWallBottom(Id, to[2]),
         HandleKind.DoorPoint => Edits.MoveDoor(Id, to, seen),
+        HandleKind.BaseLeft => Edits.MoveDoor(Id, to, seen, "left"),
+        HandleKind.BaseCentre => Edits.MoveDoor(Id, to, seen, "centre"),
+        HandleKind.BaseRight => Edits.MoveDoor(Id, to, seen, "right"),
         HandleKind.OpeningSide => Edits.OpenDoor(Id, to),
         HandleKind.StartSide => Edits.MoveDoorSide(Id, "start", to),
         HandleKind.EndSide => Edits.MoveDoorSide(Id, "end", to),

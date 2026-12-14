@@ -9,11 +9,11 @@ internal static class Edits
     public static JsonObject AddWall(Guid id, double[] start, double[] end, JsonObject settings) =>
         Make("add_wall", id, ("start", Flat(start)), ("end", Flat(end)), ("settings", settings.DeepClone()));
 
-    /// <summary>Place a door or an opening, in a wall that is seen or in none.</summary>
+    /// <summary>Place a door, an opening or a window, in a wall that is seen or in none.</summary>
     public static JsonObject AddDoor(
         ObjectKind kind, Guid id, double[] at, double[]? direction, double[]? opensTowards, JsonObject settings, SeenWalls? seen = null)
     {
-        JsonObject edit = Make("add_door", id, ("kind", kind == ObjectKind.Opening ? "opening" : "door"), ("at", Numbers(at)),
+        JsonObject edit = Make("add_door", id, ("kind", kind.ToString().ToLowerInvariant()), ("at", Numbers(at)),
             ("settings", settings.DeepClone()), Heights(seen), Hidden(seen));
         if (direction is not null)
         {
@@ -50,8 +50,9 @@ internal static class Edits
 
     public static JsonObject MoveWallBottom(Guid id, double z) => Make("move_wall_bottom", id, ("z", z));
 
-    public static JsonObject MoveDoor(Guid id, double[] to, SeenWalls? seen = null) =>
-        Make("move_door", id, ("to", Numbers(to)), Heights(seen), Hidden(seen));
+    /// <summary>Move what is in a wall by a part of its width: the left, the centre or the right. By none, it moves by its own point.</summary>
+    public static JsonObject MoveDoor(Guid id, double[] to, SeenWalls? seen = null, string? grip = null) =>
+        Make("move_door", id, ("to", Numbers(to)), ("grip", grip), Heights(seen), Hidden(seen));
 
     public static JsonObject MoveDoorSide(Guid id, string side, double[] to) =>
         Make("move_door_side", id, ("side", side), ("to", Numbers(to)));
@@ -155,7 +156,7 @@ internal static class Edits
         JsonArray Of(params ObjectKind[] kinds) => new([.. records.Where(r => kinds.Contains(r.Kind)).Select(r => JsonNode.Parse(r.Text))]);
         return
         [
-            ("walls", Of(ObjectKind.Wall)), ("doors", Of(ObjectKind.Door, ObjectKind.Opening)), ("slabs", Of(ObjectKind.Slab)),
+            ("walls", Of(ObjectKind.Wall)), ("doors", Of(ObjectKind.Door, ObjectKind.Opening, ObjectKind.Window)), ("slabs", Of(ObjectKind.Slab)),
             ("members", Of(ObjectKind.Column, ObjectKind.Beam)), ("sections", Of(ObjectKind.Section)),
         ];
     }
@@ -210,6 +211,7 @@ internal static class Edits
     {
         ObjectKind.Slab => "slab_style",
         ObjectKind.Column or ObjectKind.Beam => "profile_style",
+        ObjectKind.Window => "window_style",
         _ => "style",
     };
 

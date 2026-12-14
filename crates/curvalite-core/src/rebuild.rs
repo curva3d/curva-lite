@@ -23,6 +23,7 @@ use crate::member::Member;
 use crate::model::{Door, DoorKind, End, Id, Model, Side, Wall};
 use crate::opo::{DoorShape, DoorValues, Engine, SlabPlan, SlabShape, WallPlan, WallShape};
 use crate::opo_profile::{MemberPlan, MemberShape};
+use crate::opo_window::WindowPlan;
 use crate::plan::{Point, dot, flat, left_of, offset, scale, sub};
 use crate::slab::Slab;
 use crate::{Result, rules};
@@ -86,7 +87,7 @@ fn round(v: f64) -> f64 {
 }
 
 /// An opening in a wall.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 struct Opening {
     values: DoorValues,
     /// How many times larger the door is than the wall.
@@ -406,7 +407,7 @@ fn openings(model: &Model) -> Result<BTreeMap<Id, Vec<Opening>>> {
             continue;
         };
         let thickness = wall.thickness()?;
-        let (along, up) = middle_of_opening(&door.settings);
+        let (along, up) = middle_of_opening(door);
         let middle = rules::middle_of_wall(&wall.settings, thickness);
         all.entry(wall.id).or_default().push(Opening {
             values: door_values(door, Some(thickness)),
@@ -429,16 +430,39 @@ fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
     let (angle, recess) = match door.kind {
         DoorKind::Door => (rules::opening_angle(&door.settings), None),
         DoorKind::Opening => (0.0, wall.and_then(|t| rules::recess(&door.settings, t))),
+        DoorKind::Window => (0.0, None),
     };
+    let (width, height) = door.size();
     DoorValues {
         kind: door.kind,
-        width: round(door.settings.width / door.scale),
-        height: round(door.settings.height / door.scale),
+        width: round(width / door.scale),
+        height: round(height / door.scale),
         wall: wall.map(|t| round(t / door.scale)),
         angle,
         recess: recess.map(|(depth, side)| (round(depth / door.scale), side)),
         mirrored: rules::mirrored(door),
+        window: window_plan(door, wall),
     }
+}
+
+/// What OPO makes a window from besides its size. Its window opens to one side, so that of the other
+/// side is the same one turned half a turn, with its leaves in the other order.
+fn window_plan(door: &Door, wall: Option<f64>) -> Option<WindowPlan> {
+    let mut style = door.style.clone()?;
+    let opens_left = door.settings.opens_to == Side::Left;
+    if opens_left != (door.settings.hinge == End::End) {
+        style.leaves.reverse();
+        style.leaves.iter_mut().for_each(|l| *l = l.mirrored());
+    }
+    // Neither changes the shape.
+    style.name.clear();
+    (style.width, style.height) = (0.0, 0.0);
+    let faces = wall.map(|t| {
+        let aside = rules::door_in_thickness(&door.settings, t, style.frame_depth * door.scale);
+        let towards = if opens_left { -aside } else { aside };
+        [t / 2.0 + towards, t / 2.0 - towards].map(|v| round(v / door.scale))
+    });
+    Some(WindowPlan { style, faces })
 }
 
 /// The wall's shape with its openings cut out. A door that cannot be made cuts nothing; the
@@ -450,7 +474,7 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
         .iter()
         .filter(|o| reaches(o, &input.walls[input.which]))
         .filter_map(|o| {
-            let shape = engine.door_shape(o.values).ok()?;
+            let shape = engine.door_shape(&o.values).ok()?;
             let body = shape.opening.as_ref()?;
             let ([x, y, z], k) = (o.at, o.size);
             Some(body.mapped(&|p: [f64; 3]| [p[0] * k + x, p[1] * k + y, p[2] * k + z]))
@@ -485,18 +509,15 @@ fn build_door(engine: &Engine, model: &Model, door: &Door) -> Result<BuiltDoor> 
         None => None,
     };
     let values = door_values(door, thickness);
-    let shape = engine.door_shape(values);
+    let shape = engine.door_shape(&values);
     let depth = shape.as_ref().map_or(0.0, |s| s.depth * door.scale);
-    let is_door = door.kind == DoorKind::Door;
     // An opening is drawn on the faces of its wall, so its place is the middle of the wall.
     let aside = thickness
-        .filter(|_| is_door)
+        .filter(|_| door.kind != DoorKind::Opening)
         .map_or(0.0, |t| rules::door_in_thickness(&door.settings, t, depth));
-    let (along, up) = middle_of_opening(&door.settings);
+    let (along, up) = middle_of_opening(door);
     let origin = offset(door.place(), door.direction, along, aside);
-    // With both its hinge and its side the other way round, it is the same door turned half a turn.
-    let turned =
-        is_door && (door.settings.opens_to, door.settings.hinge) == (Side::Right, End::End);
+    let turned = rules::is_turned(door);
     Ok(BuiltDoor {
         frame: Frame::upright(
             [origin[0], origin[1], door.point[2] + up],

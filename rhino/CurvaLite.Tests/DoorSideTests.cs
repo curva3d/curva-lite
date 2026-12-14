@@ -141,6 +141,39 @@ public sealed class DoorSideTests : SlabsTest
         Assert.That(Leaf(door).Center.Y, Is.Negative);
     }
 
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    public void ADoorIsDraggedByEachPointOfItsBase(int way)
+    {
+        Guid wall = Wall(0, 0, 8, 0), other = Wall(0, 5, 8, 5);
+        Guid door = Hung(2, Ways[way].OpensTo, Ways[way].Hinge);
+        double half = Setting(door, "width")!.GetValue<double>() / 2;
+        Point3d[] Points() => OnRhino.Get(() => Handles.Shown(Doc).Select(h => h.Place).ToArray());
+        Select(door);
+        Assert.That(OnRhino.Get(() => Handles.Shown(Doc).Select(h => h.Name).ToArray()),
+            Is.EqualTo(new[] { "BaseLeft", "BaseCentre", "BaseRight", "OpeningSide" }));
+        Assert.That(Points().Take(3).Select(p => p.X), Is.EqualTo(new[] { 2 - half, 2, 2 + half }).Within(1e-9));
+        Assert.That(Points().Take(3).Select(p => (p.Y, p.Z)), Is.All.EqualTo((0.0, 0.0)));
+        Assert.That(Math.Sign(Points()[3].Y), Is.EqualTo(Ways[way].Out));
+        foreach ((string point, int i) in new[] { ("BaseLeft", 0), ("BaseCentre", 1), ("BaseRight", 2) })
+        {
+            OneAction(() => Type($"_DragWallDoorPoint _{point} 5,0.1"));
+            Select(door);
+            Assert.That(Points()[i].DistanceTo(new Point3d(5, 0, 0)), Is.LessThan(1e-9), point);
+            AssertVolume(wall, (8 * 0.3 * 2.7) - DoorOpening);
+            OneAction(() => Type($"_DragWallDoorPoint _{point} 3,5.1"));
+            Select(door);
+            Assert.That(Points()[i].DistanceTo(new Point3d(3, 5, 0)), Is.LessThan(1e-9), point);
+            Assert.That(Host(door), Is.EqualTo(other));
+            AssertVolume(wall, 8 * 0.3 * 2.7);
+            AssertVolume(other, (8 * 0.3 * 2.7) - DoorOpening);
+            Assert.That(Math.Sign(Leaf(door).Center.Y - 5), Is.EqualTo(Ways[way].Out), "it opens to the same side");
+            Assert.That(Setting(door, "hinge")!.GetValue<string>(), Is.EqualTo(Ways[way].Hinge));
+        }
+    }
+
     [Test]
     public void AMirroredDoorIsItsMirrorImage()
     {

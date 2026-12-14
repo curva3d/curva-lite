@@ -13,13 +13,14 @@ use crate::level_view::Band;
 use crate::levels::LevelList;
 use crate::member::{self, Member};
 use crate::model::{
-    Door, DoorKind, DoorSettings, End, Id, Model, Side, Wall, WallSettings, check_place,
+    Door, DoorKind, DoorSettings, End, Horizontal, Id, Model, Wall, WallSettings, check_place,
 };
 use crate::plan::{Point, add, dot, scale, sub, unit};
 use crate::profile::{MemberKind, ProfileStyle};
-use crate::section::{Section, SectionSettings};
+use crate::section::{self, Section, SectionSettings};
 use crate::slab::{self, Outline, Slab, SlabSettings};
 use crate::styles::{self, SlabStyle, StyleList, Styled, WallStyle};
+use crate::window::{self, WindowStyle};
 use crate::{Error, Result, Transform, follow, hosting, transform};
 
 /// One change to the model.
@@ -59,6 +60,9 @@ pub enum Edit {
         /// The same for the beam styles.
         #[serde(default)]
         beam_styles: Option<StyleList<ProfileStyle>>,
+        /// The same for the window styles.
+        #[serde(default)]
+        window_styles: Option<StyleList<WindowStyle>>,
     },
     /// Make a new wall style.
     AddStyle {
@@ -89,8 +93,8 @@ pub enum Edit {
         #[serde(default)]
         settings: WallSettings,
     },
-    /// Place a door or an opening: in the wall near the point, or standing free. In the other
-    /// edits a door can be an opening too.
+    /// Place a door, an opening or a window: in the wall near the point, or standing free. In the
+    /// other edits a door can be each of them too.
     AddDoor {
         /// Id of the new door.
         id: Id,
@@ -171,6 +175,9 @@ pub enum Edit {
         id: Id,
         /// The cursor point.
         to: [f64; 3],
+        /// Which part of its width is dragged, or nothing for the one at its insertion point.
+        #[serde(default)]
+        grip: Option<Horizontal>,
         /// How near a wall's line the point must be, or nothing for automatic.
         #[serde(default)]
         snap: Option<f64>,
@@ -204,6 +211,23 @@ pub enum Edit {
         id: Id,
         /// The point.
         towards: Point,
+    },
+    /// Make a new window style.
+    AddWindowStyle {
+        /// The style.
+        style: WindowStyle,
+    },
+    /// Give a window style another name or other values, and every window that has it too.
+    ChangeWindowStyle {
+        /// The name it has.
+        name: String,
+        /// What it becomes.
+        style: WindowStyle,
+    },
+    /// Delete a window style that no window has.
+    DeleteWindowStyle {
+        /// Its name.
+        name: String,
     },
     /// Make a new slab style.
     AddSlabStyle {
@@ -416,7 +440,6 @@ pub enum Edit {
 
 const NO_WALL: &str = "The wall is not in the model.";
 const NO_DOOR: &str = "The door is not in the model.";
-const NO_SECTION: &str = "The section line is not in the model.";
 
 fn wall_mut(model: &mut Model, id: Id) -> Result<&mut Wall> {
     model.walls.get_mut(&id).ok_or_else(|| Error::new(NO_WALL))
@@ -424,11 +447,6 @@ fn wall_mut(model: &mut Model, id: Id) -> Result<&mut Wall> {
 
 fn door_mut(model: &mut Model, id: Id) -> Result<&mut Door> {
     model.doors.get_mut(&id).ok_or_else(|| Error::new(NO_DOOR))
-}
-
-fn section_mut(model: &mut Model, id: Id) -> Result<&mut Section> {
-    let section = model.sections.get_mut(&id);
-    section.ok_or_else(|| Error::new(NO_SECTION))
 }
 
 /// Settings with some values replaced.
@@ -458,6 +476,9 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         Edit::DeleteStyle { name } => {
             styles::delete(&mut model.styles, model.walls.values(), name)?;
         }
+        Edit::AddWindowStyle { .. }
+        | Edit::ChangeWindowStyle { .. }
+        | Edit::DeleteWindowStyle { .. } => window::apply(model, edit)?,
         Edit::AddSlab { id, .. } => {
             check_new(model, *id)?;
             slab::apply(model, edit)?;
@@ -505,12 +526,15 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::MoveDoorSide { .. }
         | Edit::TurnDoor { .. }
         | Edit::OpenDoor { .. } => move_door(model, edit)?,
-        Edit::AddSection { .. }
-        | Edit::ChangeSections { .. }
+        Edit::AddSection { id, .. } => {
+            check_new(model, *id)?;
+            section::apply(model, edit)?;
+        }
+        Edit::ChangeSections { .. }
         | Edit::MoveSectionEnd { .. }
         | Edit::MoveSectionDepth { .. }
         | Edit::ReverseSections { .. }
-        | Edit::RenumberSections { .. } => apply_to_sections(model, edit)?,
+        | Edit::RenumberSections { .. } => section::apply(model, edit)?,
         Edit::Transform { ids, by } => {
             check_known(model, ids)?;
             transform::transform(model, &ids.iter().copied().collect(), by)?;
@@ -540,6 +564,7 @@ fn move_door(model: &mut Model, edit: &Edit) -> Result<()> {
         Edit::MoveDoor {
             id,
             to,
+            grip,
             snap,
             seen,
             hidden,
@@ -547,7 +572,15 @@ fn move_door(model: &mut Model, edit: &Edit) -> Result<()> {
             check_place(to)?;
             let Model { walls, doors, .. } = model;
             let door = doors.get_mut(id).ok_or_else(|| Error::new(NO_DOOR))?;
-            hosting::place(walls, door, *to, *snap, seen.as_deref(), hidden);
+            // A part of its width is given at its base, and its own point is under that.
+            let by_base = grip.is_some();
+            let grip = grip.unwrap_or(door.settings.horizontal_alignment);
+            hosting::place_by(door, grip, |door| {
+                hosting::place(walls, door, *to, *snap, seen.as_deref(), hidden);
+            });
+            if by_base && door.host.is_none() {
+                door.point[2] -= hosting::middle_of_opening(door).1;
+            }
         }
         Edit::MoveDoorSide { id, side, to } => {
             check_place(to)?;
@@ -557,52 +590,6 @@ fn move_door(model: &mut Model, edit: &Edit) -> Result<()> {
             hosting::turn_towards(door_mut(model, *id)?, *towards)?;
         }
         Edit::OpenDoor { id, towards } => hosting::open_towards(door_mut(model, *id)?, *towards),
-        _ => {}
-    }
-    Ok(())
-}
-
-fn apply_to_sections(model: &mut Model, edit: &Edit) -> Result<()> {
-    match edit {
-        Edit::AddSection {
-            id,
-            start,
-            end,
-            towards,
-            settings,
-        } => {
-            check_new(model, *id)?;
-            let mut section = Section {
-                version: 1,
-                id: *id,
-                start: *start,
-                end: *end,
-                looks_to: Side::Left,
-                scale: 1.0,
-                settings: settings.clone(),
-            };
-            if section.settings.reference.trim().is_empty() {
-                section.settings.reference = model.next_reference();
-            }
-            if let Some(point) = towards {
-                section.look_at(*point)?;
-            }
-            model.sections.insert(*id, section);
-        }
-        Edit::ChangeSections { ids, settings } => {
-            for id in ids {
-                let section = section_mut(model, *id)?;
-                section.settings = changed(&section.settings, settings)?;
-            }
-        }
-        Edit::MoveSectionEnd { id, end, to } => section_mut(model, *id)?.move_end(*end, *to),
-        Edit::MoveSectionDepth { id, to } => section_mut(model, *id)?.look_at(*to)?,
-        Edit::ReverseSections { ids } => {
-            for id in ids {
-                section_mut(model, *id)?.reverse();
-            }
-        }
-        Edit::RenumberSections { ids } => model.renumber(ids),
         _ => {}
     }
     Ok(())
@@ -621,14 +608,26 @@ fn change_walls(model: &mut Model, ids: &[Id], settings: &Map<String, Json>) -> 
 }
 
 fn change_doors(model: &mut Model, ids: &[Id], settings: &Map<String, Json>) -> Result<()> {
+    let Model {
+        doors,
+        window_styles,
+        ..
+    } = model;
     for id in ids {
-        let door = door_mut(model, *id)?;
+        let door = doors.get_mut(id).ok_or_else(|| Error::new(NO_DOOR))?;
         if let Some(name) = settings.keys().find(|name| !door.kind.has(name)) {
-            return Err(Error(format!("An opening has no setting named “{name}”.")));
+            return Err(Error(format!(
+                "{} has no setting named “{name}”.",
+                door.kind.one().replacen('a', "A", 1)
+            )));
         }
+        let old = door.size();
         let new = changed(&door.settings, settings)?;
-        door.set_size((new.width, new.height));
+        door.made_for((new.width.unwrap_or(old.0), new.height.unwrap_or(old.1)));
         door.settings = new;
+        if door.is_window() && settings.contains_key("style") {
+            door.set_style(styles::find(window_styles, &door.settings.style)?);
+        }
     }
     Ok(())
 }
@@ -667,6 +666,7 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
         slab_styles,
         column_styles,
         beam_styles,
+        window_styles,
     } = edit
     else {
         return Ok(());
@@ -701,6 +701,9 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
     if let Some(list) = beam_styles {
         styles::restore(&mut model.beam_styles, list)?;
     }
+    if let Some(list) = window_styles {
+        styles::restore(&mut model.window_styles, list)?;
+    }
     model.adopt_styles();
     Ok(())
 }
@@ -725,13 +728,17 @@ fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
     // The settings are about the door as it will stand, so a wall must not turn them round:
     // until the door has a wall or a direction it points the way of the wall it lands in.
     let seen = seen.as_deref();
-    let found = hosting::find_wall(&model.walls, *at, settings, *snap, None, seen, hidden);
+    let edges = hosting::edges_for(model, settings);
+    let found = hosting::find_wall(&model.walls, *at, edges, *snap, None, seen, hidden);
     let along = match found.and_then(|f| model.walls.get(&f.wall)) {
         Some(wall) => Some(wall.direction()),
         None => direction.and_then(unit),
     };
     let mut door = Door::new(*id, *kind, *at, along.unwrap_or([1.0, 0.0]));
     door.settings = settings.clone();
+    if door.is_window() {
+        door.set_style(styles::find(&model.window_styles, &settings.style)?);
+    }
     hosting::place(&model.walls, &mut door, *at, *snap, seen, hidden);
     if let Some(p) = opens_towards {
         hosting::open_towards(&mut door, *p);

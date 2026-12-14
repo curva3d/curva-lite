@@ -21,6 +21,7 @@ pub mod member_view;
 pub mod model;
 pub mod opo;
 pub mod opo_profile;
+pub mod opo_window;
 pub mod plan;
 pub mod preview;
 pub mod profile;
@@ -32,6 +33,7 @@ pub mod slab;
 pub mod styles;
 mod tidy;
 pub mod transform;
+pub mod window;
 
 pub use drawing::{Drawing, DrawingEdit, DrawingSettings};
 pub use edit::Edit;

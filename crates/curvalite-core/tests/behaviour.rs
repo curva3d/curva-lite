@@ -140,6 +140,7 @@ fn a_door_slides_jumps_and_comes_loose() {
     let go = |to| Edit::MoveDoor {
         id: id(11),
         to,
+        grip: None,
         snap: None,
         seen: None,
         hidden: Vec::new(),
@@ -330,6 +331,7 @@ fn deleting_a_door_closes_its_opening_and_a_wall_takes_its_doors() {
             slab_styles: None,
             column_styles: None,
             beam_styles: None,
+            window_styles: None,
             removed: vec![],
             styles: None,
         }])
@@ -351,8 +353,8 @@ fn a_scaled_wall_keeps_its_thickness_and_the_size_of_its_doors() {
     near(wall(&s, 1).length(), 6.0);
     near(wall(&s, 1).settings.height.unwrap(), 4.05);
     near(door(&s, 11).host.unwrap().at, 3.0);
-    assert_eq!(door(&s, 11).settings.width, 0.7);
-    assert_eq!(door(&s, 11).settings.height, 2.0);
+    assert_eq!(door(&s, 11).settings.width, Some(0.7));
+    assert_eq!(door(&s, 11).settings.height, Some(2.0));
 }
 
 #[test]
@@ -372,10 +374,10 @@ fn the_centre_of_a_door_moves_in_proportion() {
 fn a_scaled_door_changes_one_direction_at_a_time() {
     let mut s = room();
     s.apply(&[stretched(&[11], [1.0, 0.0, 0.0], 1.2)]).unwrap();
-    near(door(&s, 11).settings.width, 0.84);
-    assert_eq!(door(&s, 11).settings.height, 2.0);
+    near(door(&s, 11).size().0, 0.84);
+    assert_eq!(door(&s, 11).settings.height, Some(2.0));
     s.apply(&[stretched(&[11], [0.0, 0.0, 1.0], 1.1)]).unwrap();
-    near(door(&s, 11).settings.height, 2.2);
+    near(door(&s, 11).size().1, 2.2);
     let slanted = stretched(&[11], [1.0, 0.0, 1.0], 1.1);
     assert!(s.apply(&[slanted]).is_err());
 }
@@ -463,7 +465,7 @@ fn a_file_with_one_bad_door_still_opens() {
     let mut s = room();
     let walls: Vec<Wall> = s.model().walls.values().cloned().collect();
     let mut bad = door(&s, 11);
-    bad.settings.width = 5.0;
+    bad.settings.width = Some(5.0);
     let c = s.load(walls, vec![bad]).unwrap();
     assert_eq!(c.problems.len(), 1);
     assert_eq!(c.walls.len(), 2);
@@ -536,7 +538,7 @@ fn another_unit_makes_everything_larger_and_back() {
         near(wall(&s, 1).length() / factor, 4.0);
         near(wall(&s, 1).thickness().unwrap() / factor, 0.3);
         near(wall(&s, 1).height().unwrap() / factor, 2.7);
-        near(door(&s, 11).settings.width / factor, 0.7);
+        near(door(&s, 11).size().0 / factor, 0.7);
         // The shape is the same one, so many times larger: with its corner and its opening.
         assert_eq!(shape(&s, 1).solid, solid);
         assert_eq!(shape(&s, 1).scale, factor);
@@ -575,7 +577,7 @@ fn objects_in_another_unit_can_still_be_changed() {
     // A new size has to be one that OPO allows.
     let error = s.apply(&[change("width", 900.0)]).unwrap_err();
     assert!(error.0.contains("must be between"));
-    near(door(&s, 11).settings.width, 700.0);
+    near(door(&s, 11).size().0, 700.0);
     assert_eq!(door(&s, 11).scale, 1000.0);
 }
 

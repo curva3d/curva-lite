@@ -77,6 +77,17 @@ pub fn mirrored(door: &Door) -> Mirrored {
     }
 }
 
+/// Whether it is OPO's object turned half a turn. Of a door, that is the one with both its hinge and
+/// its side the other way round. OPO's window opens to the right.
+pub fn is_turned(door: &Door) -> bool {
+    let s = &door.settings;
+    match door.kind {
+        DoorKind::Door => (s.opens_to, s.hinge) == (Side::Right, End::End),
+        DoorKind::Opening => false,
+        DoorKind::Window => s.opens_to == Side::Left,
+    }
+}
+
 /// The other side.
 pub fn other_side(side: Side) -> Side {
     match side {
