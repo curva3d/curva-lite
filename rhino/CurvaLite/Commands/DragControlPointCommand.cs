@@ -47,7 +47,7 @@ public sealed class DragControlPointCommand : Command
         }
         try
         {
-            model.Edit(handle.Edit(model.Units.Metres(to), LevelViews.Seen(model.Doc)));
+            model.Edit(handle.Edit(model.Units.Metres(to), SeenSpace.Walls(model.Doc)));
             doc.Views.Redraw();
             return Result.Success;
         }
@@ -64,6 +64,11 @@ public sealed class DragControlPointCommand : Command
         if (shown.Length == 0)
         {
             RhinoApp.WriteLine("Select one wall, door, opening or section line first.");
+            return null;
+        }
+        if (doc.Views.ActiveView is { } view && Handles.Shown(doc, view.ActiveViewport).Length == 0)
+        {
+            RhinoApp.WriteLine("This view hides the selected object. Use another view to change it.");
             return null;
         }
         using GetOption get = new();
@@ -112,7 +117,7 @@ public sealed class DragControlPointCommand : Command
 
     private static void Show(PreviewConduit conduit, DocumentModel model, Handle handle, Tracked? before, Point3d to)
     {
-        conduit.Show(handle.Edit(model.Units.Metres(to), LevelViews.Seen(model.Doc)), handle.Id);
+        conduit.Show(handle.Edit(model.Units.Metres(to), SeenSpace.Walls(model.Doc)), handle.Id);
         if (handle.Kind == HandleKind.TopArrow && before?.WallHandles is { } wall)
         {
             conduit.Measure(model.Units.Point(wall.Bottom), to);

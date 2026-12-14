@@ -11,26 +11,25 @@ namespace CurvaLite.Display;
 /// Hides what a view does not show: what is above its cut plane, on its hidden levels and outside its live section. The
 /// clipping planes are only there while the view is drawn, so the document has no objects for them. A floor plan also gets
 /// the lines between the layers of walls and the swing of doors: the first are on top of the wall, and the second are in
-/// no solid. In a live section, what is cut is filled.
+/// no solid. Solids that are cut open are filled.
 /// </summary>
 internal sealed class CutConduit : DisplayConduit
 {
     private readonly List<(Point3d[][] Lines, Color Color)> drawn = [];
 
     private (int Revision, double Z) lastCut;
-    private Dictionary<Guid, Point3d[][]> found = [];
+    private Dictionary<Guid, Point3d[][]> lastLines = [];
 
     /// <summary>The lines of the cut of the view that is drawn now.</summary>
     private Dictionary<Guid, Point3d[][]> lines = [];
 
-    /// <summary>What a live section can cut.</summary>
+    /// <summary>What the view can cut open.</summary>
     private readonly Dictionary<Guid, RhinoObject> cut = [];
 
     private Piece[]? pieces;
     private Limit[] around = [];
     private List<int> planes = [];
     private bool hidesLevels;
-    private bool isSection;
     private bool hasPlanes;
     private bool isDrawingPart;
 
@@ -48,7 +47,6 @@ internal sealed class CutConduit : DisplayConduit
         hidesLevels = LevelViews.HiddenText(e.Viewport) is not null;
         around = SeenSpace.Around(pieces);
         planes = Clip(e.Display, around);
-        isSection = SectionViews.Live(doc, e.Viewport) is not null;
         hasPlanes = true;
         bool isPlan = LevelViews.IsPlan(e.Viewport);
         if (isPlan && LevelViews.Cut(doc, e.Viewport) is { } level
@@ -70,18 +68,18 @@ internal sealed class CutConduit : DisplayConduit
         {
             return;
         }
-        if (isSection && hasPlanes)
+        (Point3d[][] Lines, Color Color)[] own = lines.TryGetValue(item.Id, out Point3d[][]? found)
+            ? [(found, ColorOf(item, e.Viewport))] : [];
+        if (hasPlanes)
         {
             cut[item.Id] = item;
+            drawn.AddRange(own);
         }
-        else if (isSection)
+        else
         {
             // Rhino draws what is selected after everything else.
             FillCuts(e.Display, [item]);
-        }
-        if (hasPlanes && lines.TryGetValue(item.Id, out Point3d[][]? own))
-        {
-            drawn.Add((own, item.Attributes.DrawColor(item.Document, e.Viewport.Id)));
+            DrawLines(e.Display, own);
         }
     }
 
@@ -96,35 +94,45 @@ internal sealed class CutConduit : DisplayConduit
         Unclip(e.Display, planes);
         planes = [];
         hasPlanes = false;
-        if (isSection)
+        FillCuts(e.Display, cut.Values);
+        DrawLines(e.Display, drawn);
+    }
+
+    /// <summary>Draw the lines of a floor plan on top of everything. A live section also ends them.</summary>
+    private void DrawLines(DisplayPipeline display, IReadOnlyCollection<(Point3d[][] Lines, Color Color)> all)
+    {
+        if (all.Count == 0)
         {
-            FillCuts(e.Display, cut.Values);
+            return;
         }
-        // A live section also ends the lines of a floor plan.
-        List<int> sides = Clip(e.Display, [.. around.Where(l => l.Keeps.Z == 0)]);
-        e.Display.PushDepthTesting(false);
-        foreach ((Point3d[][] all, Color color) in drawn)
+        List<int> sides = Clip(display, [.. around.Where(l => l.Keeps.Z == 0)]);
+        display.PushDepthTesting(false);
+        foreach ((Point3d[][] own, Color color) in all)
         {
-            foreach (Point3d[] line in all)
+            foreach (Point3d[] line in own)
             {
-                e.Display.DrawPolyline(line, color, 1);
+                display.DrawPolyline(line, color, 1);
             }
         }
-        e.Display.PopDepthTesting();
-        Unclip(e.Display, sides);
+        display.PopDepthTesting();
+        Unclip(display, sides);
     }
 
     /// <summary>
-    /// Fill what the section cuts, also at its ends and where it stops seeing. Each face lies in one of the planes, so it
-    /// is drawn without that one and the others limit it.
+    /// Fill what is cut open: at the cut plane, at a hidden level, and on every side of a live section. Each face lies in
+    /// one of the planes of a piece, so it is drawn without that one and the others limit it.
     /// </summary>
     private void FillCuts(DisplayPipeline display, IReadOnlyCollection<RhinoObject> items)
     {
-        foreach (Limit limit in around.Where(l => l.Keeps.Z == 0))
+        foreach (Piece piece in pieces!)
         {
-            (RhinoObject Item, CutFace Face)[] faces = CutFaces.Of(items, limit);
-            foreach (Piece piece in faces.Length == 0 ? [] : pieces!)
+            foreach (Limit limit in piece.Limits)
             {
+                (RhinoObject Item, CutFace Face)[] faces = CutFaces.Of(items, limit);
+                if (faces.Length == 0)
+                {
+                    continue;
+                }
                 List<int> others = Clip(display, [.. piece.Limits.Where(l => l != limit)]);
                 foreach ((RhinoObject item, CutFace face) in faces)
                 {
@@ -137,8 +145,7 @@ internal sealed class CutConduit : DisplayConduit
 
     private static void Draw(DisplayPipeline display, RhinoObject item, CutFace face)
     {
-        Color edge = item.IsSelected(false) > 0 ? Rhino.ApplicationSettings.AppearanceSettings.SelectedObjectColor
-            : item.Attributes.DrawColor(item.Document, display.Viewport.Id);
+        Color edge = ColorOf(item, display.Viewport);
         // The same colour on every side, whatever the light.
         Color fill = Lighter(edge);
         using DisplayMaterial material = new(Color.Black) { Emission = fill, Specular = Color.Black };
@@ -151,6 +158,9 @@ internal sealed class CutConduit : DisplayConduit
             display.DrawPolyline(outline, edge, 2);
         }
     }
+
+    private static Color ColorOf(RhinoObject item, RhinoViewport view) => item.IsSelected(false) > 0
+        ? Rhino.ApplicationSettings.AppearanceSettings.SelectedObjectColor : item.Attributes.DrawColor(item.Document, view.Id);
 
     /// <summary>Halfway to white, so that the edge stays visible on it.</summary>
     private static Color Lighter(Color c) => Color.FromArgb((c.R + 255) / 2, (c.G + 255) / 2, (c.B + 255) / 2);
@@ -256,9 +266,9 @@ internal sealed class CutConduit : DisplayConduit
         if (cut != lastCut)
         {
             lastCut = cut;
-            found = model is null ? [] : model.Core.CutLines(z)
+            lastLines = model is null ? [] : model.Core.CutLines(z)
                 .ToDictionary(c => c.Id, c => model.Units.Lines(model.Units.Place(c.Frame), c.Lines));
         }
-        return found;
+        return lastLines;
     }
 }

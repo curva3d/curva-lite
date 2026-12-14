@@ -58,6 +58,7 @@ pub fn add_door(n: u128, at: Point) -> Edit {
         opens_towards: None,
         snap: None,
         seen: None,
+        hidden: Vec::new(),
         settings: DoorSettings::default(),
     }
 }

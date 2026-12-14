@@ -40,6 +40,8 @@ level, elevation, height and cut plane height, and buttons above it.
 - The elevation shown for a level is measured from its building.
 - When the file's unit is changed, levels do what walls do: real sizes stay if the model is scaled, and the
   numbers stay if it is not.
+- Solids cut by the floor plan cut look filled, in the same way as in a live section. The swing of a door and
+  the layer lines of a wall stay readable on top.
 - Levels are saved in the file. Which view has which cut is kept with the view as far as Rhino allows.
 
 ## Later

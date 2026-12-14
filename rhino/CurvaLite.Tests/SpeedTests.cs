@@ -175,6 +175,43 @@ public sealed class SpeedTests : RhinoTest
         Assert.That(new[] { live - whole, wall }, Is.All.LessThan(Limit));
     }
 
+    /// <summary>A floor plan cuts every wall and door, so all of them have a filled face.</summary>
+    [TestCase("Generic 300 mm")]
+    [TestCase("Outside wall 350 mm")]
+    public void AFloorPlanKeepsUpWithTheModel(string style)
+    {
+        MakeModel(style);
+        double Picture(string what) => Measure(what, _ => OnRhino.Get(() => Time(TakePicture)));
+        Guid level = OnRhino.Get(() =>
+        {
+            Core.LevelPlace first = LevelStore.Of(Doc).Places[0];
+            LevelViews.MakePlan(Doc, Doc.Views.ActiveView.ActiveViewport, first);
+            LevelViews.SetCut(Doc.Views.ActiveView.ActiveViewport, null);
+            return first.Id;
+        });
+        double whole = Picture("A shaded 1600 x 900 picture from above, without a cut");
+        double first = OnRhino.Get(() =>
+        {
+            LevelViews.SetCut(Doc.Views.ActiveView.ActiveViewport, level);
+            return Time(TakePicture);
+        });
+        TestContext.Out.WriteLine($"The first picture of the floor plan: {first:0.0} ms");
+        double still = Picture("The same picture of the floor plan");
+        double changed = Measure("The floor plan and changing one wall", i => OnRhino.Get(() => Time(() =>
+        {
+            Models.Find(Doc)!.EditAsAction("End", Core.Edits.MoveWallEnd(middle, "end", [12, 15.5 + (i * 0.011)]));
+            TakePicture();
+        })));
+        double moved = Measure("The floor plan and another cut height", i => OnRhino.Get(() => Time(() =>
+        {
+            LevelStore.Edit(Doc, Core.LevelEdits.ChangeLevel(level, "cut_plane_height", 1.41 + (i * 0.011)));
+            TakePicture();
+        })));
+        TestContext.Out.WriteLine($"The cut adds {still - whole:0.0} ms, one wall {changed - still:0.0} ms and another height {moved - still:0.0} ms");
+        AssertRight();
+        Assert.That(new[] { still - whole, changed - still }, Is.All.LessThan(Limit));
+    }
+
     private static void TakePicture()
     {
         using System.Drawing.Bitmap picture = Doc.Views.ActiveView.CaptureToBitmap(

@@ -9,12 +9,12 @@ internal static class Edits
     public static JsonObject AddWall(Guid id, double[] start, double[] end, JsonObject settings) =>
         Make("add_wall", id, ("start", Flat(start)), ("end", Flat(end)), ("settings", settings.DeepClone()));
 
-    /// <summary>Place a door or an opening, in a wall at one of the heights that are seen or in none.</summary>
+    /// <summary>Place a door or an opening, in a wall that is seen or in none.</summary>
     public static JsonObject AddDoor(
-        ObjectKind kind, Guid id, double[] at, double[]? direction, double[]? opensTowards, JsonObject settings, Band[]? seen = null)
+        ObjectKind kind, Guid id, double[] at, double[]? direction, double[]? opensTowards, JsonObject settings, SeenWalls? seen = null)
     {
         JsonObject edit = Make("add_door", id, ("kind", kind == ObjectKind.Opening ? "opening" : "door"), ("at", Numbers(at)),
-            ("settings", settings.DeepClone()), ("seen", seen is null ? null : Json(seen)));
+            ("settings", settings.DeepClone()), Heights(seen), Hidden(seen));
         if (direction is not null)
         {
             edit["direction"] = Flat(direction);
@@ -48,8 +48,8 @@ internal static class Edits
 
     public static JsonObject MoveWallBottom(Guid id, double z) => Make("move_wall_bottom", id, ("z", z));
 
-    public static JsonObject MoveDoor(Guid id, double[] to, Band[]? seen = null) =>
-        Make("move_door", id, ("to", Numbers(to)), ("seen", seen is null ? null : Json(seen)));
+    public static JsonObject MoveDoor(Guid id, double[] to, SeenWalls? seen = null) =>
+        Make("move_door", id, ("to", Numbers(to)), Heights(seen), Hidden(seen));
 
     public static JsonObject MoveDoorSide(Guid id, string side, double[] to) =>
         Make("move_door_side", id, ("side", side), ("to", Numbers(to)));
@@ -130,6 +130,10 @@ internal static class Edits
         Records(records.Where(r => r.Kind is ObjectKind.Door or ObjectKind.Opening));
 
     public static JsonArray Sections(IEnumerable<ObjectRecord> records) => Records(records.Where(r => r.Kind == ObjectKind.Section));
+
+    public static (string, JsonNode?) Heights(SeenWalls? seen) => ("seen", seen?.Heights is { } heights ? Json(heights) : null);
+
+    public static (string, JsonNode?) Hidden(SeenWalls? seen) => ("hidden", Ids(seen?.Hidden ?? []));
 
     public static JsonArray Ids(IEnumerable<Guid> ids) => new([.. ids.Select(i => (JsonNode)i.ToString())]);
 

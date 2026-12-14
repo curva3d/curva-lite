@@ -22,6 +22,7 @@ fn add_opening(n: u128, at: [f64; 2]) -> Edit {
         opens_towards: None,
         snap: None,
         seen: None,
+        hidden: Vec::new(),
         settings: DoorKind::Opening.starting_settings(),
     }
 }

@@ -35,9 +35,9 @@ internal sealed class CoreSession : IDisposable
     /// <summary>Objects with their full shapes, as if they were new.</summary>
     public Changes Shapes(IEnumerable<Guid> ids) => Read<Changes>("shapes", ("ids", Edits.Ids(ids)));
 
-    /// <summary>The wall for a door at a point, of those at a height that is seen.</summary>
-    public Snap? FindWall(double[] point, JsonObject settings, Band[]? seen) => Read<Snap?>("find_wall",
-        ("point", Edits.Numbers(point)), ("settings", settings.DeepClone()), ("seen", seen is null ? null : Edits.Json(seen)));
+    /// <summary>The wall for a door at a point, of those that are seen.</summary>
+    public Snap? FindWall(double[] point, JsonObject settings, SeenWalls seen) => Read<Snap?>("find_wall",
+        ("point", Edits.Numbers(point)), ("settings", settings.DeepClone()), Edits.Heights(seen), Edits.Hidden(seen));
 
     /// <summary>What a floor plan shows besides the solids, cut at a height in metres.</summary>
     public CutLines[] CutLines(double z) => Read<CutLines[]>("cut_lines", ("z", z));

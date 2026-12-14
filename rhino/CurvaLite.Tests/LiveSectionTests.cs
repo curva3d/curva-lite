@@ -294,6 +294,111 @@ public sealed class LiveSectionTests : SectionsTest
         }
     }
 
+    /// <summary>Two walls in the same line, as a section sees only one of them, and one that goes through it.</summary>
+    [Test]
+    public void ADoorTakesNoWallThatTheSectionHides()
+    {
+        Guid line = Line(-1, 0, 11, 0, 5, 4);
+        Guid front = Wall(0, -2, 4, -2), behind = Wall(0, 2, 4, 2), across = Wall(8, -3, 8, 3);
+        Activate("Top");
+        Assert.That(Host(Door(1, -2)), Is.EqualTo(front), "nothing is hidden yet");
+        Section(line, p => p.ToggleLive());
+        Select();
+        Assert.That(Host(Make("_-Door 3,-2 3,-1 1,0 _Enter", ObjectKind.Door)), Is.Null, "its wall is hidden");
+        Assert.That(Host(Make("_-Opening 2.2,-2 2.2,-1 _Enter", ObjectKind.Opening)), Is.Null, "its wall is hidden");
+        Assert.That((Host(Door(1, 2)), Host(Opening(3, 2))), Is.EqualTo(((Guid?)behind, (Guid?)behind)));
+        // Also where the part under the cursor is hidden, as with levels: the view shows this wall.
+        Assert.That(Host(Door(8, 1)), Is.EqualTo(across));
+        // Another view shows everything.
+        Activate("Perspective");
+        Assert.That(Host(Opening(3.2, -2)), Is.EqualTo(front));
+    }
+
+    [Test]
+    public void ADoorThatIsDraggedTakesNoWallThatTheSectionHides()
+    {
+        Guid line = Line(-1, 0, 11, 0, 5, 4);
+        Wall(0, -2, 4, -2);
+        Guid behind = Wall(0, 2, 4, 2);
+        Guid door = Door(2, 2);
+        Activate("Top");
+        Section(line, p => p.ToggleLive());
+        Select(door);
+        OneAction(() => Type("_DragWallDoorPoint _DoorPoint 2,-2"));
+        Assert.That(Host(door), Is.Null, "that wall is hidden");
+        Activate("Perspective");
+        Select(door);
+        Type("_Undo");
+        Assert.That(Host(door), Is.EqualTo(behind));
+    }
+
+    /// <summary>The places of the control points of the selected object that a view lets the user press.</summary>
+    private static int Pressable(string view) => OnRhino.Get(() =>
+    {
+        RhinoViewport seen = View(view).ActiveViewport;
+        return Display.Handles.Shown(Doc).Count(h => h.OnScreen(seen) is { } at
+            && Display.Handles.Hit(Doc, seen, new((int)Math.Round(at.To.X), (int)Math.Round(at.To.Y))) is not null);
+    });
+
+    [Test]
+    public void AnObjectThatAViewHidesHasNoControlPointsThere()
+    {
+        Guid line = Line(-1, 0, 11, 0, 5, 4);
+        Guid front = Wall(0, -2, 4, -2), behind = Wall(0, 2, 4, 2), across = Wall(8, -3, 8, 3);
+        Guid door = Door(1, -2);
+        foreach (string view in new[] { "Top", "Front" })
+        {
+            Show(view, new BoundingBox(-2, -4, -1, 12, 5, 4));
+        }
+        Activate("Front");
+        Section(line, p => p.ToggleLive());
+        bool[] Press(string view) => [.. new[] { front, door, behind, across }.Select(id =>
+        {
+            Select(id);
+            return Pressable(view) > 0;
+        })];
+        Assert.That(Press("Front"), Is.EqualTo(new[] { false, false, true, true }));
+        Assert.That(Press("Top"), Is.All.True, "another view");
+        string before = State();
+        Select(front);
+        Type("_DragWallDoorPoint");
+        Assert.That(History, Does.Contain("This view hides the selected object"));
+        Assert.That(State(), Is.EqualTo(before));
+        Section(line, p => p.ToggleLive());
+        // The same with a level and with a cut.
+        On("Floor 1", (p, _) => p.AddLevel());
+        Type("Floor 1", r => r.Visible = false);
+        Assert.That(Press("Front"), Is.All.False);
+        Type("Floor 1", r => r.Visible = true);
+        Guid high = Make("_-Wall _Elevation 3 0,3 4,3 _Enter _Enter", ObjectKind.Wall);
+        On("Floor 1", (p, _) => p.ToggleCut());
+        Assert.That(Press("Front"), Is.All.True);
+        Select(high);
+        Assert.That((Pressable("Front"), Pressable("Top") > 0), Is.EqualTo((0, true)));
+    }
+
+    /// <summary>They are drawn above everything, so any yellow in the view is one of them.</summary>
+    [Test]
+    public void ControlPointsOfAHiddenObjectAreNotDrawn()
+    {
+        Guid line = Line(-1, 0, 11, 0, 5, 4);
+        Guid front = Wall(1, -2, 4, -2);
+        Show("Front", new BoundingBox(-2, -4, -1, 12, 5, 4));
+        Select(front);
+        Assert.That(HasYellow(), Is.True);
+        Section(line, p => p.ToggleLive());
+        Select(front);
+        Assert.That(HasYellow(), Is.False);
+        static bool HasYellow() => OnRhino.Get(() =>
+        {
+            RhinoView view = View("Front");
+            Point2d at = view.ActiveViewport.WorldToClient(new Point3d(1, -2, 0));
+            using System.Drawing.Bitmap picture = view.CaptureToBitmap(view.ActiveViewport.Size, DisplayModeDescription.FindByName("Wireframe"));
+            IEnumerable<int> near = Enumerable.Range(-4, 9);
+            return near.Any(x => near.Any(y => picture.GetPixel((int)at.X + x, (int)at.Y + y) is { R: > 200, B: < 100 }));
+        });
+    }
+
     [Test]
     public void ThePanelAndTheModelShowTheSameSection()
     {

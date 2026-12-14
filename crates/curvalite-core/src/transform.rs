@@ -337,12 +337,12 @@ fn snap_again(walls: &BTreeMap<Id, Wall>, door: &mut Door, before: &Door, t: &Re
     });
     let place = on_line.map_or(moved, |p| [p[0], p[1], moved[2]]);
     if let (Ready::Rotate { .. }, Some(h)) = (t, host) {
-        let found = hosting::find_wall(walls, place, &door.settings, None, Some(h.wall), None);
+        let found = hosting::find_wall(walls, place, &door.settings, None, Some(h.wall), None, &[]);
         if found.is_some_and(|f| f.wall == h.wall) {
             door.direction = before.direction;
         }
     }
-    hosting::place(walls, door, place, None, None);
+    hosting::place(walls, door, place, None, None, &[]);
     if door.host.is_none() {
         door.point = moved;
     }

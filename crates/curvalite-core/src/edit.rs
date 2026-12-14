@@ -93,6 +93,9 @@ pub enum Edit {
         /// taken.
         #[serde(default)]
         seen: Option<Vec<Band>>,
+        /// Walls that the view hides in another way than by their height.
+        #[serde(default)]
+        hidden: Vec<Id>,
         /// Settings.
         #[serde(default)]
         settings: DoorSettings,
@@ -156,6 +159,9 @@ pub enum Edit {
         /// taken.
         #[serde(default)]
         seen: Option<Vec<Band>>,
+        /// Walls that the view hides in another way than by their height.
+        #[serde(default)]
+        hidden: Vec<Id>,
     },
     /// Drag one side of a door's hole. The opposite side stays.
     MoveDoorSide {
@@ -342,11 +348,17 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             wall.settings.height = Some(z - wall.settings.elevation);
         }
         Edit::MoveWallBottom { id, z } => wall_mut(model, *id)?.settings.elevation = *z,
-        Edit::MoveDoor { id, to, snap, seen } => {
+        Edit::MoveDoor {
+            id,
+            to,
+            snap,
+            seen,
+            hidden,
+        } => {
             check_place(to)?;
             let Model { walls, doors, .. } = model;
             let door = doors.get_mut(id).ok_or_else(|| Error::new(NO_DOOR))?;
-            hosting::place(walls, door, *to, *snap, seen.as_deref());
+            hosting::place(walls, door, *to, *snap, seen.as_deref(), hidden);
         }
         Edit::MoveDoorSide { id, side, to } => {
             check_place(to)?;
@@ -510,6 +522,7 @@ fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
         opens_towards,
         snap,
         seen,
+        hidden,
         settings,
     } = edit
     else {
@@ -520,14 +533,14 @@ fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
     // The settings are about the door as it will stand, so a wall must not turn them round:
     // until the door has a wall or a direction it points the way of the wall it lands in.
     let seen = seen.as_deref();
-    let found = hosting::find_wall(&model.walls, *at, settings, *snap, None, seen);
+    let found = hosting::find_wall(&model.walls, *at, settings, *snap, None, seen, hidden);
     let along = match found.and_then(|f| model.walls.get(&f.wall)) {
         Some(wall) => Some(wall.direction()),
         None => direction.and_then(unit),
     };
     let mut door = Door::new(*id, *kind, *at, along.unwrap_or([1.0, 0.0]));
     door.settings = settings.clone();
-    hosting::place(&model.walls, &mut door, *at, *snap, seen);
+    hosting::place(&model.walls, &mut door, *at, *snap, seen, hidden);
     if let Some(p) = opens_towards {
         hosting::open_towards(&mut door, *p);
     }

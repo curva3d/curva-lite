@@ -107,5 +107,13 @@ internal sealed record LevelView(Guid[] Hidden, Guid? Current, Guid? Cut);
 /// <summary>Heights that a view shows, from zero in the model. Without a limit it goes on for ever.</summary>
 internal sealed record Band(double? Low, double? High);
 
+/// <summary>The walls that a door can go into.</summary>
+/// <param name="Heights">Only those with a part at one of these heights, in metres. Null is all.</param>
+/// <param name="Hidden">Not these, whatever their height.</param>
+internal sealed record SeenWalls(Band[]? Heights, Guid[] Hidden)
+{
+    public static readonly SeenWalls All = new(null, []);
+}
+
 /// <summary>What a view does with the levels, and the heights that are left to see, from low to high.</summary>
 internal sealed record SeenLevels(LevelView View, Band[] Bands);

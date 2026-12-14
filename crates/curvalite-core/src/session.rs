@@ -198,8 +198,17 @@ impl Session {
         door: &DoorSettings,
         snap: Option<f64>,
         seen: Option<&[Band]>,
+        hidden: &[Id],
     ) -> Option<Snap> {
-        hosting::find_wall(&self.state.model.walls, point, door, snap, None, seen)
+        hosting::find_wall(
+            &self.state.model.walls,
+            point,
+            door,
+            snap,
+            None,
+            seen,
+            hidden,
+        )
     }
 
     /// Replace the whole model, as when a file is opened.

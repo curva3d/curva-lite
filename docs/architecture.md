@@ -200,7 +200,7 @@ void          curvalite_free(CurvaliteText text);
 | `apply` | `session`, `edits` | Changes |
 | `preview` | `session`, `edits` | Preview. The model does not change. |
 | `shapes` | `session`, `ids` | Changes, as if these objects were new |
-| `find_wall` | `session`, `point` [x,y,z], optional `settings`, `snap`, `seen` | `{"wall", "at", "distance"}` or `null` |
+| `find_wall` | `session`, `point` [x,y,z], optional `settings`, `snap`, `seen`, `hidden` | `{"wall", "at", "distance"}` or `null` |
 | `cut_lines` | `session`, `z` | `[{"id", "frame", "lines"}]`: what to draw in a plan cut at this height, besides the solids |
 | `levels` | `saved` (the list or `null`), `unit`, `written` (units in a metre: of the file now, and for a list that does not say its own), optional `edit` | `{"list": {...}, "places": [{"id", "height", "z", "cut_z"}], "note": null}`. `note` is a sentence for the user. Save `list` unchanged. `z` and `cut_z` are from zero in the model. |
 | `level_view` | `saved`, `unit`, `written` as for `levels`, `view` (`hidden`: ids, `current`, `cut`: an id or `null`), optional `edit` | `{"view": {...}, "bands": [{"low", "high"}]}`: the heights to show, from zero in the model. `null` is no limit. Without bands nothing shows. |
@@ -250,12 +250,12 @@ Store each object's `record` on its block, unchanged.
 | `do` | Fields | Used for |
 |---|---|---|
 | `add_wall` | `id`, `start`, `end`, `settings` | `Wall` |
-| `add_door` | `id`, `kind` (`door` or `opening`), `at` [x,y,z], `direction`, `opens_towards`, `snap`, `settings` (all of them, from `defaults`), optional `seen` | `Door`, `Opening` |
+| `add_door` | `id`, `kind` (`door` or `opening`), `at` [x,y,z], `direction`, `opens_towards`, `snap`, `settings` (all of them, from `defaults`), optional `seen`, `hidden` | `Door`, `Opening` |
 | `change_walls`, `change_doors` | `ids`, `settings` (only the changed ones) | Properties panel |
 | `move_wall_end` | `id`, `end` (`start` or `end`), `to` | End points |
 | `stretch_wall` | `id`, `end`, `to` | Side arrows |
 | `move_wall_top`, `move_wall_bottom` | `id`, `z` | Top and bottom arrows |
-| `move_door` | `id`, `to` [x,y,z], `snap`, optional `seen` | Dragging a door |
+| `move_door` | `id`, `to` [x,y,z], `snap`, optional `seen`, `hidden` | Dragging a door |
 | `move_door_side` | `id`, `side` (`start`, `end`, `top` or `bottom`), `to` [x,y,z] | Sides of an opening. The opposite side stays. |
 | `open_door` | `id`, `towards` | Opening-side point |
 | `turn_door` | `id`, `towards` | Direction of a free door |
@@ -365,7 +365,8 @@ A solid (`solid`, `body`) is one of:
 - Draw these instead of the listed and removed objects, and draw nothing else differently.
 - The `add_wall` and `add_door` edits work in a preview too, for the drawing commands.
 - `seen` is a list of `{"low", "high"}`, as the `bands` of `level_view` but in metres. Only walls with a part at one of these
-  heights can take the door. Without it every wall can. A door that is moved can always stay in its own wall.
+  heights can take the door. Without it every wall can. `hidden` is a list of walls that cannot
+  take it at any height. A door that is moved can always stay in its own wall.
 
 ## The Rhino layer
 
@@ -434,11 +435,11 @@ document's tolerance. Of a polycurve only the curved pieces are skipped.
 - The current level is the one that the construction plane of the view is at. When its elevation changes, also by undo,
   the plane goes along. It also does when Rhino scales the model, as Rhino leaves construction planes where they are.
 - `CutConduit` adds the clipping plane when Rhino starts to draw the objects of that view, and removes it when they are
-  drawn. So the document and the file have no object for it, and other views are not cut. Rhino closes the cut of solids only for its own clipping plane objects, so here cut solids look
-  open in a shaded 3D view.
+  drawn. So the document and the file have no object for it, and other views are not cut. Solids that are cut are
+  filled, as in a live section (see below).
 - A view that looks straight down also gets the `cut_lines` of what is visible: the lines between layers are on
   top of a wall, where the cut takes them away, and the swing of a door is in no solid. They are drawn in the colour of
-  their object and are not in the model.
+  their object, after the fills, and are not in the model.
 - **Hidden levels.** The core gives the heights that are left to see, the cut included. What any hidden level covers is
   hidden, except that a building without a visible level does not hide heights of the others. A hidden level that was
   deleted stays in the text, so undo hides it again.
@@ -460,7 +461,9 @@ document's tolerance. Of a polycurve only the curved pieces are skipped.
 - While a command asks for objects, clicks work in the same way, except on such a shared edge, where nothing is picked.
   A window or a crossing is different: the command has its own list, and nothing can be taken out of it. In a view from above
   it only reaches from the highest to the lowest visible height. Otherwise it can take hidden objects too, and a message says how many.
-- A door only goes into a wall that the active view shows (`seen`).
+- A door only goes into a wall that the active view shows. The core knows the heights of walls (`seen`). What a live section
+  hides is worked out in `SeenSpace.Walls` and goes to the core as `hidden`. A wall that shows in part can take a door anywhere.
+- An object that a view hides wholly has no control points there, and `DragWallDoorPoint` says so. One that shows in part keeps all.
 - Selecting in another way (`SelAll`, a script, another view) stays as it is in Rhino.
 - `LevelStore` puts back the list when an import took over that of the other file.
 
@@ -475,7 +478,11 @@ it is not part of undo. When the line is deleted the text stays, so undo turns t
 - **Filled cuts.** Rhino only fills the cuts of its own clipping plane objects, and those would be in the document. So
   `CutFaces` cuts every closed solid itself, with public functions of RhinoCommon, also inside blocks, and `CutConduit`
   draws the faces. Open surfaces and open meshes have no fill. The faces are kept until the object or the plane changes. They
-  are made one by one: side by side, Rhino's cutting is about 40 times slower. A floor plan cut can use the same later.
+  are made one by one: side by side, Rhino's cutting is about 40 times slower.
+  A floor plan cut and the borders of hidden levels are filled in the same way, one piece of space after the other.
+- A solid with only flat sides is cut by its mesh, which is exact there and takes half the time. Where a side lies in the plane,
+  such as the edge of an opening, Rhino leaves gaps. Then the cut is made three tolerances inside what stays visible.
+- The first picture after a new cut height makes every face again: about a third of a second for 100 walls and 50 doors.
 - The fill is halfway between the colour of the object and white, without light, and has an edge in the colour of the
   object. Solids are also filled where the depth and the ends cut them.
 - Rhino draws what is selected after `PostDrawObjects`, so its faces are drawn together with that object.
@@ -483,11 +490,11 @@ it is not part of undo. When the line is deleted the text stays, so undo turns t
 - `Align` and `Set` put the camera in front of the whole model and tell the view how deep it is. Otherwise Rhino picks
   nothing until it has drawn the view again.
 - **Picking** works as for levels. Rhino does not know the edges of the faces, so the plug-in picks those itself. Limits that stay:
+  - In a floor plan or at a hidden level only the object's own edges can be clicked, not the edge of its filled face.
   - While a command asks for objects, a click on the edge of a cut finds nothing. The object's own edges can be clicked.
   - A window or crossing in a command only keeps to the limits that the view looks straight at: the cut and the depth when it
     is aligned. It can take what is past the ends and the section lines, and in a slanted view everything. A message says how many.
   - A selected object is dragged by its own edges, not by the edge of its cut.
-  - A door or opening can go into a wall that the section hides. Only hidden heights are looked at there.
 
 ### Construction planes
 

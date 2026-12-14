@@ -62,6 +62,7 @@ fn free_door(n: u128, z: f64, settings: DoorSettings) -> Edit {
         opens_towards: None,
         snap: None,
         seen: None,
+        hidden: Vec::new(),
         settings,
     }
 }

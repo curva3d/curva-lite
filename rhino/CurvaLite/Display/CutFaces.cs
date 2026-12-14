@@ -79,7 +79,14 @@ internal static class CutFaces
                 placed = solid.Duplicate();
                 placed.Transform(place);
             }
-            Curve[] loops = [.. Loops(placed, plane, tolerance).Where(c => c.IsClosed)];
+            // Rhino leaves gaps where a side of a solid lies in the plane, such as the edge of an opening. Then the cut is
+            // made just inside what stays visible, and its faces are put back in the plane.
+            Vector3d aside = HasCorner(placed, plane, tolerance * 2) ? plane.Normal * tolerance * 3 : Vector3d.Zero;
+            Curve[] loops = [.. Loops(placed, new Plane(plane.Origin + aside, plane.Normal), tolerance).Where(c => c.IsClosed)];
+            foreach (Curve loop in aside.IsZero ? [] : loops)
+            {
+                loop.Translate(-aside);
+            }
             foreach (Brep face in loops.Length == 0 ? [] : Brep.CreatePlanarBreps(loops, tolerance) ?? [])
             {
                 fills.AddRange(Mesh.CreateFromBrep(face, MeshingParameters.FastRenderMesh) ?? []);
@@ -88,6 +95,31 @@ internal static class CutFaces
         }
         return fills.Count == 0 ? CutFace.None : new CutFace([.. outlines], [.. fills]);
     }
+
+    /// <summary>
+    /// The same for a solid with only flat sides and straight edges. Its mesh is exact and takes half the time to cut.
+    /// Nothing when that does not give closed loops.
+    /// </summary>
+    private static Curve[]? FlatLoops(Brep brep, Plane plane)
+    {
+        if (!brep.Faces.All(f => f.IsPlanar()) || !brep.Edges.All(e => e.IsLinear()))
+        {
+            return null;
+        }
+        using Mesh whole = new();
+        whole.Append(Mesh.CreateFromBrep(brep, MeshingParameters.FastRenderMesh) ?? []);
+        Polyline[] loops = Intersection.MeshPlane(whole, plane) ?? [];
+        return loops.Length > 0 && loops.All(l => l.IsClosed) ? [.. loops.Select(l => new PolylineCurve(l))] : null;
+    }
+
+    /// <summary>Whether a solid has a corner in a plane.</summary>
+    private static bool HasCorner(GeometryBase solid, Plane plane, double near) => solid switch
+    {
+        Brep brep => brep.Vertices.Any(v => Math.Abs(plane.DistanceTo(v.Location)) < near),
+        Extrusion extrusion => extrusion.ToBrep() is { } made && HasCorner(made, plane, near),
+        Mesh mesh => mesh.Vertices.Any(v => Math.Abs(plane.DistanceTo(v)) < near),
+        _ => false,
+    };
 
     private static IEnumerable<Curve> Loops(GeometryBase solid, Plane plane, double tolerance)
     {
@@ -99,6 +131,8 @@ internal static class CutFaces
                 return extrusion.ToBrep() is { } made ? Loops(made, plane, tolerance) : [];
             case SubD subD:
                 return subD.ToBrep() is { } smooth ? Loops(smooth, plane, tolerance) : [];
+            case Brep brep when FlatLoops(brep, plane) is { } flat:
+                return flat;
             case Brep brep when Intersection.BrepPlane(brep, plane, tolerance, out Curve[] curves, out _) && curves.Length > 0:
                 return Curve.JoinCurves(curves, tolerance * 2);
             default:

@@ -89,8 +89,8 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         ];
     }
 
-    /// <summary>The core's edit for dragging this point to a place. A door only goes to a wall at a height that is seen.</summary>
-    public JsonObject Edit(double[] to, Band[]? seen) => Kind switch
+    /// <summary>The core's edit for dragging this point to a place. A door only goes to a wall that is seen.</summary>
+    public JsonObject Edit(double[] to, SeenWalls seen) => Kind switch
     {
         HandleKind.StartPoint => Edits.MoveWallEnd(Id, "start", to),
         HandleKind.EndPoint => Edits.MoveWallEnd(Id, "end", to),

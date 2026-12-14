@@ -34,9 +34,9 @@ internal sealed class Handles : MouseCallback
         return selected.Length == 1 && model.Get(selected[0].Id) is { } item ? Handle.Of(item, model.Units) : [];
     }
 
-    /// <summary>Those that a view shows. A live section shows no section lines.</summary>
-    private static Handle[] Shown(RhinoDoc? doc, RhinoViewport viewport) =>
-        [.. Shown(doc).Where(h => doc!.Objects.FindId(h.Id) is { } item && !SectionViews.Hides(item, viewport))];
+    /// <summary>The same for one view. An object that is wholly hidden there has none.</summary>
+    public static Handle[] Shown(RhinoDoc? doc, RhinoViewport viewport) => Shown(doc) is { Length: > 0 } all
+        && doc!.Objects.FindId(all[0].Id) is { } item && SeenSpace.Shows(item, viewport) ? all : [];
 
     /// <summary>The control point at a place in a view.</summary>
     public static Handle? Hit(RhinoDoc doc, RhinoViewport viewport, System.Drawing.Point pixel)

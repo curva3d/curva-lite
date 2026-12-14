@@ -71,7 +71,7 @@ fn snap_to(
 /// The wall a door at this point belongs in. A door stays in its `current` wall for as long as
 /// it can. Otherwise it is the nearest wall, and of walls above each other the one whose
 /// height is nearest to the point.
-/// Walls without any height in `seen` are left out: the user cannot see them.
+/// Walls without any height in `seen`, and those in `hidden`, are left out: the user cannot see them.
 pub fn find_wall(
     walls: &BTreeMap<Id, Wall>,
     point: [f64; 3],
@@ -79,6 +79,7 @@ pub fn find_wall(
     snap: Option<f64>,
     current: Option<Id>,
     seen: Option<&[Band]>,
+    hidden: &[Id],
 ) -> Option<Snap> {
     let try_wall = |w: &Wall| snap_to(w, point, door, snap).ok().flatten();
     if let Some(found) = current.and_then(|id| walls.get(&id)).and_then(try_wall) {
@@ -86,6 +87,9 @@ pub fn find_wall(
     }
     let mut best: Option<(Snap, f64, f64)> = None;
     for wall in walls.values() {
+        if hidden.contains(&wall.id) {
+            continue;
+        }
         let (Some(found), Ok(height)) = (try_wall(wall), wall.height()) else {
             continue;
         };
@@ -129,9 +133,10 @@ pub fn place(
     point: [f64; 3],
     snap: Option<f64>,
     seen: Option<&[Band]>,
+    hidden: &[Id],
 ) {
     let current = door.host.as_ref().map(|h| h.wall);
-    let Some(found) = find_wall(walls, point, &door.settings, snap, current, seen) else {
+    let Some(found) = find_wall(walls, point, &door.settings, snap, current, seen, hidden) else {
         door.host = None;
         door.point = point;
         return;
@@ -283,7 +288,7 @@ mod tests {
 
     fn find(w: &BTreeMap<Id, Wall>, p: [f64; 3], current: Option<u128>) -> Option<Snap> {
         let current = current.map(Id::from_u128);
-        find_wall(w, p, &DoorSettings::default(), None, current, None)
+        find_wall(w, p, &DoorSettings::default(), None, current, None, &[])
     }
 
     #[test]
@@ -334,7 +339,7 @@ mod tests {
         let seen = |z, low, high| {
             let bands = [Band { low, high }];
             let door = DoorSettings::default();
-            find_wall(&w, [1.0, 0.0, z], &door, None, None, Some(&bands)).map(|f| f.wall)
+            find_wall(&w, [1.0, 0.0, z], &door, None, None, Some(&bands), &[]).map(|f| f.wall)
         };
         assert_eq!(seen(3.5, None, Some(2.7)), Some(Id::from_u128(1)));
         assert_eq!(seen(0.0, Some(2.7), None), Some(Id::from_u128(2)));
@@ -347,10 +352,28 @@ mod tests {
     }
 
     #[test]
+    fn a_wall_that_is_hidden_in_another_way_is_not_found() {
+        let w = walls(&[(1, [0.0, 0.0], [4.0, 0.0]), (2, [0.0, 0.1], [4.0, 0.1])]);
+        let (one, two) = (Id::from_u128(1), Id::from_u128(2));
+        let find = |hidden: &[Id], current| {
+            let door = DoorSettings::default();
+            find_wall(&w, [1.0, 0.0, 0.0], &door, None, current, None, hidden).map(|f| f.wall)
+        };
+        assert_eq!(find(&[], None), Some(one));
+        assert_eq!(find(&[one], None), Some(two));
+        assert_eq!(find(&[one, two], None), None);
+        assert_eq!(
+            find(&[one], Some(one)),
+            Some(one),
+            "a door stays in its wall"
+        );
+    }
+
+    #[test]
     fn a_door_keeps_opening_to_the_same_side_of_the_room() {
         let w = walls(&[(1, [4.0, 0.0], [0.0, 0.0])]);
         let mut d = door();
-        place(&w, &mut d, [2.0, 0.1, 0.0], None, None);
+        place(&w, &mut d, [2.0, 0.1, 0.0], None, None, &[]);
         // The wall runs the other way, so up in plan is now on its right.
         assert_eq!(d.settings.opens_to, Side::Right);
         assert_eq!(d.settings.hinge, End::End);

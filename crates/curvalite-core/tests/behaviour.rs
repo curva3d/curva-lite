@@ -142,6 +142,7 @@ fn a_door_slides_jumps_and_comes_loose() {
         to,
         snap: None,
         seen: None,
+        hidden: Vec::new(),
     };
     s.apply(&[go([1.0, 0.2, 0.0])]).unwrap();
     near(door(&s, 11).host.unwrap().at, 1.0);

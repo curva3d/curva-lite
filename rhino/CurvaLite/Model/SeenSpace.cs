@@ -97,6 +97,24 @@ internal static class SeenSpace
     public static Piece[] Of(RhinoObject item, RhinoViewport view, Piece[] pieces) =>
         SectionViews.Hides(item, view) ? [] : [.. pieces.Where(p => p.Has(item))];
 
+    /// <summary>Whether a view shows anything of an object.</summary>
+    public static bool Shows(RhinoObject item, RhinoViewport view) =>
+        item.Document is not { } doc || In(doc, view) is not { } pieces || Of(item, view, pieces).Length > 0;
+
+    /// <summary>The walls that a door can go into: those that the active view shows.</summary>
+    public static SeenWalls Walls(RhinoDoc doc)
+    {
+        if (doc.Views.ActiveView?.ActiveViewport is not { } view)
+        {
+            return SeenWalls.All;
+        }
+        // The core knows the heights of walls. What a section shows of them is only known here.
+        Guid[] hidden = SectionViews.Live(doc, view) is null || Models.Find(doc) is not { } model ? []
+            : [.. model.Objects.Values.Where(o => o.Kind == ObjectKind.Wall).Select(o => o.Record.Id)
+                .Where(id => model.Block(id) is { } wall && !Shows(wall, view))];
+        return new SeenWalls(LevelViews.Seen(doc), hidden);
+    }
+
     /// <summary>The limits around all pieces together.</summary>
     public static Limit[] Around(Piece[] pieces) => pieces.Length == 0 ? [] :
     [

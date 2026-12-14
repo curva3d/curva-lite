@@ -53,6 +53,8 @@ enum Request {
         snap: Option<f64>,
         #[serde(default)]
         seen: Option<Vec<Band>>,
+        #[serde(default)]
+        hidden: Vec<Id>,
     },
     /// What a floor plan shows besides the solids, cut at this height.
     CutLines { session: u64, z: f64 },
@@ -173,7 +175,14 @@ fn handle(request: Request) -> Result<String> {
             settings,
             snap,
             seen,
-        } => text(&lock(&*find(session)?).find_wall(point, &settings, snap, seen.as_deref())),
+            hidden,
+        } => text(&lock(&*find(session)?).find_wall(
+            point,
+            &settings,
+            snap,
+            seen.as_deref(),
+            &hidden,
+        )),
         Request::CutLines { session, z } => text(&lock(&*find(session)?).cut_lines(z)),
         Request::Levels {
             saved,
