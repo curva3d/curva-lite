@@ -15,9 +15,10 @@ The owner is an architect and expert Rhino user, not a programmer.
 - **Do what VisualARQ does** (owner's rule, 13 December 2026). Behaviour, starting sizes and options
   match VisualARQ. When you don't know, find out how VisualARQ does it, from the sources allowed
   below. Ask the owner only when that does not answer the question.
-- **Always keep working** (owner's rule, 13 December 2026). When something needs the owner's decision,
-  hold only that piece and carry on with everything that does not depend on it. Pick the held piece
-  up again once the owner replies.
+- **Always keep working** (owner's rule, 13 December 2026, repeated on 14 December). Stop only for a decision
+  that is the owner's to make. Then hold only that piece and carry on with everything that does not depend
+  on it. Pick the held piece up again once the owner replies. When a feature is finished, start the next one
+  in `docs/plan.md` without waiting for a go-ahead or for feedback.
 
 ## Clean room
 

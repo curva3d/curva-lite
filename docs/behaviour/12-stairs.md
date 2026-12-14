@@ -1,0 +1,65 @@
+# Stairs
+
+Cleared to build after windows. From VisualARQ's public help, read on 14 December 2026. Not tried out there
+yet. Points marked **(to confirm)** are our reading.
+
+A stair is one or more straight flights, joined by landings.
+
+## Making one
+
+Command `Stair`.
+
+1. Click the start point, at the foot of the stair.
+2. Move the cursor to turn the first flight. The whole stair shows as you go.
+3. Click where the flight ends and the stair turns. A landing joins the two flights.
+4. Enter finishes. The last flight takes the steps that are left.
+
+The length is not free: it follows from the number of steps and the tread. A click only sets where a flight
+stops, to a whole number of steps, and the direction of the next one.
+
+## Settings
+
+| Setting | Meaning |
+|---|---|
+| Name, description, tag, style | As for walls |
+| Height | From the foot to the top. Starts as the distance to the next level, or 3 m without one **(to confirm)**. |
+| Width | The same for every flight |
+| Elevation, Link to level | As for walls, at the foot |
+| Alignment | Left, centre or right: which side of the stair lies on the points |
+| Number of steps | Starts as the fewest that the style's rule allows **(to confirm)** |
+| Tread | Depth of a step |
+| Riser | Shown, not typed: the height divided by the number of steps |
+| Volume | Shown, not typed |
+
+## Styles
+
+Command `StairStyles` opens the same window as `WallStyles`.
+
+- The slab below the steps, and its thickness, or no slab.
+- Treads: thickness and nosing. Risers: thickness.
+- Whether a plan shows the arrow, and the step numbers.
+- The comfort rule: two risers and one tread together are between 540 and 700 mm. When it is on and a stair
+  breaks it, the panel says so. The stair is still made.
+
+## Editing
+
+- A control point at the start, at each turn and at the end. Dragging one turns its flight. It never stretches
+  the stair.
+- Moving, rotating, copying, undo, saving and units work as for walls. Layer: Stairs.
+
+## In plans, sections and drawings
+
+- A plan cuts the stair at the cut height. The part below the cut shows its steps, a cut line and the arrow.
+  The part above shows dashed, if OPO supplies it.
+- Sections and section drawings show the steps and the slab, filled where they are cut.
+
+## With slabs
+
+Command `SlabSubtractStair` cuts the hole a stair needs in the slab above it. It asks for the slab, the stair
+and the free height above the steps, which starts at 2 m **(to confirm)**. The hole does not follow the stair
+afterwards **(to confirm)**.
+
+## Later
+
+Spiral stairs, stairs without landings at the turns, curved landings, railings on stairs, and stairs cutting
+walls and slabs by themselves.
