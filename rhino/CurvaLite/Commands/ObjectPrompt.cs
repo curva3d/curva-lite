@@ -1,0 +1,119 @@
+using System.Text.Json.Nodes;
+using CurvaLite.Core;
+using CurvaLite.Display;
+using CurvaLite.UI;
+using Rhino;
+using Rhino.Commands;
+using Rhino.Geometry;
+using Rhino.Input;
+
+namespace CurvaLite.Commands;
+
+/// <summary>What the user answered when asked for a point.</summary>
+/// <param name="At">The point, or null without one.</param>
+/// <param name="Level">The height of its construction plane.</param>
+/// <param name="Axis">The level direction of the x axis of that plane.</param>
+/// <param name="Option">The option that was chosen instead of a point, or null.</param>
+/// <param name="IsCancelled">Whether the user pressed Esc.</param>
+internal sealed record PointAnswer(Point3d? At, double Level, Vector3d Axis, string? Option, bool IsCancelled);
+
+/// <summary>
+/// What a command that draws objects works with: the settings for the next one, the panel that shows them, and the
+/// preview.
+/// </summary>
+internal sealed class ObjectPrompt : IDisposable
+{
+    private readonly ObjectKind kind;
+
+    /// <exception cref="CoreException">The core could not be opened.</exception>
+    public ObjectPrompt(RhinoDoc doc, ObjectKind kind, RunMode mode)
+    {
+        this.kind = kind;
+        Model = Models.For(doc);
+        Settings = SettingField.Starting(kind);
+        Form = SettingsForm.Open(doc, kind, Settings, mode == RunMode.Interactive);
+        Preview = new PreviewConduit(doc);
+    }
+
+    public DocumentModel Model { get; }
+
+    public JsonObject Settings { get; }
+
+    public SettingsForm? Form { get; }
+
+    public PreviewConduit Preview { get; }
+
+    /// <summary>The elevation that the user sets is measured from the height at which an object is drawn.</summary>
+    public static JsonObject OnPlane(JsonObject settings, double level, Units units)
+    {
+        JsonObject placed = settings.DeepClone().AsObject();
+        placed["elevation"] = settings["elevation"]!.GetValue<double>() + (level / units.Scale);
+        return placed;
+    }
+
+    public JsonObject OnPlane(double level) => OnPlane(Settings, level, Model.Units);
+
+    /// <summary>Ask for a point. The settings can be changed on the command line meanwhile.</summary>
+    /// <param name="prompt">What to ask.</param>
+    /// <param name="from">The point before it.</param>
+    /// <param name="hasLine">Whether a line goes from that point to the cursor.</param>
+    /// <param name="show">Shows the preview for a cursor point and the height of its construction plane.</param>
+    /// <param name="others">More options, which end the question.</param>
+    public PointAnswer Ask(
+        string prompt, Point3d? from, bool hasLine, Action<PreviewConduit, Point3d, double>? show, params string[] others)
+    {
+        RhinoDoc doc = Model.Doc;
+        while (true)
+        {
+            using PreviewGetPoint get = new(prompt, Preview, show);
+            get.AcceptNothing(true);
+            Dictionary<int, SettingField> options = get.AddSettings(kind, Settings, doc);
+            Dictionary<int, string> more = others.ToDictionary(o => get.AddOption(o));
+            if (from is { } start)
+            {
+                get.SetBasePoint(start, true);
+                if (hasLine)
+                {
+                    get.DrawLineFromPoint(start, true);
+                }
+            }
+            GetResult result = get.Get();
+            Preview.Clear();
+            switch (result)
+            {
+                case GetResult.Point:
+                    return new PointAnswer(get.Point(), get.PlaneHeight(doc), get.PlaneAxis(doc), null, false);
+                case GetResult.Option when more.TryGetValue(get.OptionIndex(), out string? chosen):
+                    return new PointAnswer(null, 0, default, chosen, false);
+                case GetResult.Option:
+                    SettingPrompt.Ask(options[get.OptionIndex()], Settings, doc);
+                    Form?.Refresh();
+                    continue;
+                default:
+                    return new PointAnswer(null, 0, default, null, result != GetResult.Nothing);
+            }
+        }
+    }
+
+    /// <summary>Make a change, or say why it is not possible.</summary>
+    public bool Make(params JsonObject[] edits)
+    {
+        try
+        {
+            Model.Edit(edits);
+            Model.Doc.Views.Redraw();
+            return true;
+        }
+        catch (CoreException e)
+        {
+            RhinoApp.WriteLine(e.Message);
+            return false;
+        }
+    }
+
+    public void Dispose()
+    {
+        Preview.Dispose();
+        Form?.Dispose();
+    }
+}

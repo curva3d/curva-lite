@@ -1,9 +1,9 @@
 //! Rebuilding shapes after an edit. Every shape remembers what it was made from, so only the
-//! walls and doors whose own input changed are made again.
+//! walls, doors and slabs whose own input changed are made again.
 //!
-//! A shape is made in its object's own frame: the start of the wall or the point of the door
-//! is the origin, x runs along it, y to its left and z up. Moving a whole plan therefore
-//! changes frames and no shapes.
+//! A shape is made in its object's own frame: the start of the wall, the point of the door or the
+//! first corner of the slab is the origin, x runs along it, y to its left and z up. Moving a whole
+//! plan therefore changes frames and no shapes.
 //!
 //! It is also made in the sizes of its style, and its `scale` says how many times larger it is.
 //! A file that gets another unit and keeps its numbers therefore changes no shapes either.
@@ -15,12 +15,13 @@ use opo_engine::Body;
 use rayon::prelude::*;
 use serde::Serialize;
 
-use crate::cleanup::{CleanLine, WallLine, clean, neighbours};
+use crate::cleanup::{CleanLine, WallLine, are_joined, clean, neighbours};
 use crate::hosting::middle_of_opening;
 use crate::layers::without_openings;
 use crate::model::{Door, DoorKind, End, Id, Model, Side, Wall};
-use crate::opo::{DoorShape, DoorValues, Engine, WallPlan, WallShape};
+use crate::opo::{DoorShape, DoorValues, Engine, SlabPlan, SlabShape, WallPlan, WallShape};
 use crate::plan::{Point, dot, flat, left_of, offset, scale, sub};
+use crate::slab::Slab;
 use crate::{Result, rules};
 
 /// Where an object stands.
@@ -99,6 +100,18 @@ pub struct BuiltDoor {
     pub in_wall: bool,
 }
 
+/// A slab with its shape.
+#[derive(Debug, Clone)]
+pub struct BuiltSlab {
+    /// Where it stands.
+    pub frame: Frame,
+    /// How many times larger it is than its shape.
+    pub scale: f64,
+    plan: SlabPlan,
+    /// Its shape, or why it could not be made.
+    pub shape: Arc<Result<SlabShape>>,
+}
+
 /// The shapes of a whole model.
 #[derive(Debug, Clone, Default)]
 pub struct Built {
@@ -106,7 +119,24 @@ pub struct Built {
     pub walls: BTreeMap<Id, BuiltWall>,
     /// The doors.
     pub doors: BTreeMap<Id, BuiltDoor>,
+    /// The slabs.
+    pub slabs: BTreeMap<Id, BuiltSlab>,
+    /// Where walls of the same style join.
+    pub joints: Vec<Joint>,
 }
+
+/// Two walls of the same style that join. No line is between them where they are cut or drawn.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Joint {
+    /// The walls, in the order in which they were drawn.
+    pub walls: [Id; 2],
+    /// Edges of the two that are no further apart than this are the same.
+    pub near: f64,
+}
+
+/// How near the edges of two walls are where they join, for walls of an ordinary size. OPO makes
+/// them meet to a hundredth of a millimetre.
+const SAME_EDGE: f64 = 1e-4;
 
 impl BuiltWall {
     /// Whether the two have the same solid.
@@ -122,6 +152,13 @@ impl BuiltDoor {
     }
 }
 
+impl BuiltSlab {
+    /// Whether the two have the same solid.
+    pub fn same_shape(&self, other: &BuiltSlab) -> bool {
+        self.scale == other.scale && self.plan == other.plan
+    }
+}
+
 /// Make the shapes of a model, reusing those of `old` that are still right.
 pub fn rebuild(engine: &Engine, model: &Model, old: &Built) -> Result<Built> {
     let doors = model
@@ -130,7 +167,8 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built) -> Result<Built> {
         .map(|d| Ok((d.id, build_door(engine, model, d)?)))
         .collect::<Result<_>>()?;
     let (mut walls, mut changed) = (BTreeMap::new(), Vec::new());
-    for (id, frame, input) in wall_inputs(model)? {
+    let (inputs, joints) = wall_inputs(model)?;
+    for (id, frame, input) in inputs {
         let scale = model.walls.get(&id).map_or(1.0, |w| w.scale);
         match old.walls.get(&id).filter(|w| w.input == input) {
             Some(w) => {
@@ -161,11 +199,44 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built) -> Result<Built> {
         )
     };
     walls.par_extend(changed.into_par_iter().map(make));
-    Ok(Built { walls, doors })
+    let slabs = model.slabs.par_iter();
+    let slabs = slabs.map(|(id, s)| (*id, build_slab(engine, s, old.slabs.get(id))));
+    Ok(Built {
+        walls,
+        doors,
+        slabs: slabs.collect(),
+        joints,
+    })
 }
 
-/// What each wall's shape depends on.
-fn wall_inputs(model: &Model) -> Result<Vec<(Id, Frame, WallInput)>> {
+fn build_slab(engine: &Engine, slab: &Slab, old: Option<&BuiltSlab>) -> BuiltSlab {
+    let start = slab.area.boundary.first().copied().unwrap_or_default();
+    let frame = Frame {
+        origin: [start[0], start[1], slab.settings.elevation],
+        x_axis: slab.direction(),
+    };
+    let layers = slab.style.layers.iter();
+    let plan = SlabPlan {
+        area: slab.area.mapped(|p| frame.see(p, slab.scale)),
+        layers: layers.map(|l| (l.thickness, l.kind)).collect(),
+        alignment: slab.settings.alignment,
+    };
+    let shape = match old.filter(|o| o.plan == plan) {
+        Some(o) => o.shape.clone(),
+        None => Arc::new(engine.slab_shape(&plan)),
+    };
+    BuiltSlab {
+        frame,
+        scale: slab.scale,
+        plan,
+        shape,
+    }
+}
+
+type Inputs = Vec<(Id, Frame, WallInput)>;
+
+/// What each wall's shape depends on, and which walls join.
+fn wall_inputs(model: &Model) -> Result<(Inputs, Vec<Joint>)> {
     // Their order decides which wall runs through, here and in OPO.
     let walls = model.in_drawing_order();
     // Corners are found in the sizes of the smallest walls, as the distances that decide about
@@ -177,6 +248,7 @@ fn wall_inputs(model: &Model) -> Result<Vec<(Id, Frame, WallInput)>> {
         .collect::<Result<Vec<_>>>()?;
     let mut cleaned = clean(&lines);
     let near = neighbours(&lines, &cleaned);
+    let joints = joints(&walls, &cleaned, &near);
     for end in cleaned.iter_mut().flat_map(|l| &mut l.ends) {
         *end = scale(*end, size);
     }
@@ -204,7 +276,24 @@ fn wall_inputs(model: &Model) -> Result<Vec<(Id, Frame, WallInput)>> {
         };
         inputs.push((wall.id, frame, input));
     }
-    Ok(inputs)
+    Ok((inputs, joints))
+}
+
+fn joints(walls: &[&Wall], cleaned: &[CleanLine], near: &[Vec<usize>]) -> Vec<Joint> {
+    let pairs = near
+        .iter()
+        .enumerate()
+        .flat_map(|(i, all)| all.iter().filter(move |j| **j > i).map(move |j| (i, *j)));
+    pairs
+        .filter(|&(i, j)| {
+            walls[i].settings.style == walls[j].settings.style
+                && are_joined(&cleaned[i], &cleaned[j])
+        })
+        .map(|(i, j)| Joint {
+            walls: [walls[i].id, walls[j].id],
+            near: SAME_EDGE * walls[i].scale.max(walls[j].scale),
+        })
+        .collect()
 }
 
 /// A wall as it is seen by one that is `size` times larger than its style.

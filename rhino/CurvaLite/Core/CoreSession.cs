@@ -21,16 +21,15 @@ internal sealed class CoreSession : IDisposable
         ["objects"] = Path.Combine(NativeCore.Folder, "opo"),
     }).GetInt64();
 
-    /// <summary>The starting settings of each kind of object, and the wall styles of a new file.</summary>
+    /// <summary>The starting settings of each kind of object, and the styles of a new file.</summary>
     public static JsonElement Defaults => StartingValues.Value;
 
     public Changes Apply(IEnumerable<JsonObject> edits) => Read<Changes>("apply", ("edits", List(edits)));
 
     public Preview Preview(IEnumerable<JsonObject> edits) => Read<Preview>("preview", ("edits", List(edits)));
 
-    public Changes Load(IReadOnlyCollection<ObjectRecord> records, StyleList styles) => Read<Changes>(
-        "load", ("walls", Edits.Walls(records)), ("doors", Edits.Doors(records)), ("sections", Edits.Sections(records)),
-        ("styles", Edits.Json(styles)));
+    public Changes Load(IReadOnlyCollection<ObjectRecord> records, StyleList styles, StyleList slabStyles) => Read<Changes>(
+        "load", [.. Edits.ByKind(records), ("styles", Edits.Json(styles)), ("slab_styles", Edits.Json(slabStyles))]);
 
     /// <summary>Objects with their full shapes, as if they were new.</summary>
     public Changes Shapes(IEnumerable<Guid> ids) => Read<Changes>("shapes", ("ids", Edits.Ids(ids)));
@@ -41,6 +40,9 @@ internal sealed class CoreSession : IDisposable
 
     /// <summary>What a floor plan shows besides the solids, cut at a height in metres.</summary>
     public CutLines[] CutLines(double z) => Read<CutLines[]>("cut_lines", ("z", z));
+
+    /// <summary>Where walls of the same style join.</summary>
+    public Joint[] Joints() => Read<Joint[]>("joints");
 
     /// <summary>The section lines by reference, and the reference for a new one.</summary>
     public SectionList Sections() => Read<SectionList>("sections");

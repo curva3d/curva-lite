@@ -16,7 +16,7 @@ public sealed class StyleTests : RhinoTest
 {
     private const string Generic = "Generic 300 mm", Outside = "Outside wall 350 mm", Partition = "Partition 100 mm";
 
-    private static WallStyle Three(string name) =>
+    private static LayerStyle Three(string name) =>
         new(name, 2.7, [new("Left", 0.01, "finish"), new("Middle", 0.1, "core"), new("Right", 0.02, "finish")]);
 
     private static string[] Names() => OnRhino.Get(() => StyleStore.Of(Doc).Select(s => s.Name).ToArray());
@@ -31,14 +31,14 @@ public sealed class StyleTests : RhinoTest
         .GetObjects().Select(o => o.Geometry).OfType<Curve>().ToArray());
 
     /// <summary>Use the window as the command does, without showing it.</summary>
-    private void InWindow(Action<WallStylesDialog> use) => OnRhino.Do(() =>
+    private void InWindow(Action<StylesDialog> use) => OnRhino.Do(() =>
     {
         DocumentModel model = Models.For(Doc);
         StyleDraft draft;
         using (PreviewConduit preview = new(Doc))
         {
             draft = new StyleDraft(model, preview);
-            using WallStylesDialog dialog = new(Doc, draft);
+            using StylesDialog dialog = new(Doc, draft);
             use(dialog);
         }
         model.EditAsAction("WallStyles", [.. draft.Edits]);
@@ -123,7 +123,7 @@ public sealed class StyleTests : RhinoTest
             w.Rows[2].Name = "Blocks";
         }));
         Assert.That(Names(), Is.EqualTo(new[] { Generic, "Thin", Outside + " copy", "New style" }));
-        WallStyle thin = OnRhino.Get(() => StyleStore.Of(Doc)[1]);
+        LayerStyle thin = OnRhino.Get(() => StyleStore.Of(Doc)[1]);
         Assert.That(thin.Layers, Is.EqualTo(new StyleLayer[]
         {
             new("Studs", 0.07, "core"), new("Board", 0.0125, "finish"), new("Blocks", 0.01, "core"),
@@ -165,7 +165,7 @@ public sealed class StyleTests : RhinoTest
             Eto.Forms.UITimer timer = new() { Interval = 0.2 };
             timer.Elapsed += (_, _) =>
             {
-                if (Eto.Forms.Application.Instance.Windows.OfType<WallStylesDialog>().FirstOrDefault(w => w.Visible) is { } window)
+                if (Eto.Forms.Application.Instance.Windows.OfType<StylesDialog>().FirstOrDefault(w => w.Visible) is { } window)
                 {
                     timer.Stop();
                     opened++;
@@ -257,7 +257,7 @@ public sealed class StyleTests : RhinoTest
 
         // A file with another style of that name, and changes of its own.
         NewModel(unit);
-        Edit(Edits.AddStyle(new WallStyle("A", 2.7, [new("Core", 0.2, "core")])));
+        Edit(Edits.AddStyle(new LayerStyle("A", 2.7, [new("Core", 0.2, "core")])));
         OneAction(() => Type($"_-Import {file} _Enter"));
         Assert.That(Names(), Is.EqualTo(new[] { Generic, Outside, Partition, "A", "A 2" }));
         Assert.That(Setting(wall, "style")!.GetValue<string>(), Is.EqualTo("A 2"));

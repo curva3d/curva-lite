@@ -7,6 +7,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
+use crate::area::Area;
 use crate::hosting::DoorSide;
 use crate::level_view::Band;
 use crate::levels::LevelList;
@@ -15,7 +16,8 @@ use crate::model::{
 };
 use crate::plan::{Point, add, dot, scale, sub, unit};
 use crate::section::{Section, SectionSettings};
-use crate::styles::{StyleList, WallStyle};
+use crate::slab::{self, Outline, Slab, SlabSettings};
+use crate::styles::{self, SlabStyle, StyleList, Styled, WallStyle};
 use crate::{Error, Result, Transform, follow, hosting, transform};
 
 /// One change to the model.
@@ -34,12 +36,18 @@ pub enum Edit {
         /// Section lines to add or replace.
         #[serde(default)]
         sections: Vec<Section>,
+        /// Slabs to add or replace.
+        #[serde(default)]
+        slabs: Vec<Slab>,
         /// Objects to take away.
         #[serde(default)]
         removed: Vec<Id>,
         /// The wall styles of the file, or nothing to keep those of the model.
         #[serde(default)]
         styles: Option<StyleList>,
+        /// The same for the slab styles.
+        #[serde(default)]
+        slab_styles: Option<StyleList<SlabStyle>>,
     },
     /// Make a new wall style.
     AddStyle {
@@ -186,6 +194,65 @@ pub enum Edit {
         /// The point.
         towards: Point,
     },
+    /// Make a new slab style.
+    AddSlabStyle {
+        /// The style.
+        style: SlabStyle,
+    },
+    /// Give a slab style another name or other layers, and every slab that has it too.
+    ChangeSlabStyle {
+        /// The name it has.
+        name: String,
+        /// What it becomes.
+        style: SlabStyle,
+    },
+    /// Delete a slab style that no slab has.
+    DeleteSlabStyle {
+        /// Its name.
+        name: String,
+    },
+    /// Draw a slab.
+    AddSlab {
+        /// Id of the new slab.
+        id: Id,
+        /// Its boundary.
+        outline: Outline,
+        /// Settings.
+        #[serde(default)]
+        settings: SlabSettings,
+    },
+    /// Change some settings of slabs; the settings that are not named stay.
+    ChangeSlabs {
+        /// The slabs.
+        ids: Vec<Id>,
+        /// The settings to change.
+        settings: Map<String, Json>,
+    },
+    /// Drag a corner of a slab.
+    MoveSlabCorner {
+        /// The slab.
+        id: Id,
+        /// 0 for the boundary, and from 1 for its holes.
+        ring: usize,
+        /// Which corner of it, from 0.
+        corner: usize,
+        /// Where to.
+        to: Point,
+    },
+    /// Make a slab larger by these areas.
+    AddToSlab {
+        /// The slab.
+        id: Id,
+        /// The areas.
+        areas: Vec<Area>,
+    },
+    /// Take these areas away from a slab.
+    SubtractFromSlab {
+        /// The slab.
+        id: Id,
+        /// The areas.
+        areas: Vec<Area>,
+    },
     /// Draw a section line.
     AddSection {
         /// Id of the new section line.
@@ -313,22 +380,25 @@ pub(crate) fn changed<T: Serialize + DeserializeOwned>(
 /// Apply one edit to the saved objects.
 pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
     match edit {
-        Edit::Restore {
-            walls,
-            doors,
-            sections,
-            removed,
-            styles,
-        } => {
-            restore(model, walls, doors, sections, removed);
-            if let Some(list) = styles {
-                model.restore_styles(list)?;
-            }
-            model.adopt_styles();
+        Edit::Restore { .. } => restore(model, edit)?,
+        Edit::AddStyle { style } => styles::add(&mut model.styles, style)?,
+        Edit::ChangeStyle { name, style } => {
+            styles::change(&mut model.styles, model.walls.values_mut(), name, style)?;
         }
-        Edit::AddStyle { style } => model.add_style(style)?,
-        Edit::ChangeStyle { name, style } => model.change_style(name, style)?,
-        Edit::DeleteStyle { name } => model.delete_style(name)?,
+        Edit::DeleteStyle { name } => {
+            styles::delete(&mut model.styles, model.walls.values(), name)?;
+        }
+        Edit::AddSlab { id, .. } => {
+            check_new(model, *id)?;
+            slab::apply(model, edit)?;
+        }
+        Edit::AddSlabStyle { .. }
+        | Edit::ChangeSlabStyle { .. }
+        | Edit::DeleteSlabStyle { .. }
+        | Edit::ChangeSlabs { .. }
+        | Edit::MoveSlabCorner { .. }
+        | Edit::AddToSlab { .. }
+        | Edit::SubtractFromSlab { .. } => slab::apply(model, edit)?,
         Edit::AddWall {
             id,
             start,
@@ -351,26 +421,10 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             wall.settings.height = Some(z - wall.settings.elevation);
         }
         Edit::MoveWallBottom { id, z } => wall_mut(model, *id)?.settings.elevation = *z,
-        Edit::MoveDoor {
-            id,
-            to,
-            snap,
-            seen,
-            hidden,
-        } => {
-            check_place(to)?;
-            let Model { walls, doors, .. } = model;
-            let door = doors.get_mut(id).ok_or_else(|| Error::new(NO_DOOR))?;
-            hosting::place(walls, door, *to, *snap, seen.as_deref(), hidden);
-        }
-        Edit::MoveDoorSide { id, side, to } => {
-            check_place(to)?;
-            hosting::move_side(door_mut(model, *id)?, *side, *to)?;
-        }
-        Edit::TurnDoor { id, towards } => {
-            hosting::turn_towards(door_mut(model, *id)?, *towards)?;
-        }
-        Edit::OpenDoor { id, towards } => hosting::open_towards(door_mut(model, *id)?, *towards),
+        Edit::MoveDoor { .. }
+        | Edit::MoveDoorSide { .. }
+        | Edit::TurnDoor { .. }
+        | Edit::OpenDoor { .. } => move_door(model, edit)?,
         Edit::AddSection { .. }
         | Edit::ChangeSections { .. }
         | Edit::MoveSectionEnd { .. }
@@ -398,6 +452,33 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
     }
     hosting::follow_walls(model);
     model.set_versions();
+    Ok(())
+}
+
+fn move_door(model: &mut Model, edit: &Edit) -> Result<()> {
+    match edit {
+        Edit::MoveDoor {
+            id,
+            to,
+            snap,
+            seen,
+            hidden,
+        } => {
+            check_place(to)?;
+            let Model { walls, doors, .. } = model;
+            let door = doors.get_mut(id).ok_or_else(|| Error::new(NO_DOOR))?;
+            hosting::place(walls, door, *to, *snap, seen.as_deref(), hidden);
+        }
+        Edit::MoveDoorSide { id, side, to } => {
+            check_place(to)?;
+            hosting::move_side(door_mut(model, *id)?, *side, *to)?;
+        }
+        Edit::TurnDoor { id, towards } => {
+            hosting::turn_towards(door_mut(model, *id)?, *towards)?;
+        }
+        Edit::OpenDoor { id, towards } => hosting::open_towards(door_mut(model, *id)?, *towards),
+        _ => {}
+    }
     Ok(())
 }
 
@@ -494,26 +575,42 @@ fn check_known(model: &Model, ids: &[Id]) -> Result<()> {
     }
 }
 
-fn restore(
-    model: &mut Model,
-    walls: &[Wall],
-    doors: &[Door],
-    sections: &[Section],
-    removed: &[Id],
-) {
+fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
+    let Edit::Restore {
+        walls,
+        doors,
+        sections,
+        slabs,
+        removed,
+        styles,
+        slab_styles,
+    } = edit
+    else {
+        return Ok(());
+    };
     for id in removed {
         model.walls.remove(id);
         model.doors.remove(id);
+        model.slabs.remove(id);
         model.sections.remove(id);
     }
     let sections = sections.iter().map(|s| (s.id, s.clone()));
     model.sections.extend(sections);
+    model.slabs.extend(slabs.iter().map(|s| (s.id, s.clone())));
     model.walls.extend(walls.iter().map(|w| (w.id, w.clone())));
     model.doors.extend(doors.iter().map(|d| {
         let mut door = d.clone();
         door.direction = unit(door.direction).unwrap_or(door.direction);
         (door.id, door)
     }));
+    if let Some(list) = styles {
+        styles::restore(&mut model.styles, list)?;
+    }
+    if let Some(list) = slab_styles {
+        styles::restore(&mut model.slab_styles, list)?;
+    }
+    model.adopt_styles();
+    Ok(())
 }
 
 fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
@@ -574,6 +671,7 @@ fn delete(model: &mut Model, ids: &[Id]) {
     let ids: BTreeSet<Id> = ids.iter().copied().collect();
     let in_deleted = |d: &Door| d.host.as_ref().is_some_and(|h| ids.contains(&h.wall));
     model.walls.retain(|id, _| !ids.contains(id));
+    model.slabs.retain(|id, _| !ids.contains(id));
     model.sections.retain(|id, _| !ids.contains(id));
     model
         .doors

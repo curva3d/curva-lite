@@ -6,11 +6,12 @@ using Rhino.Geometry.Intersect;
 namespace CurvaLite.Display;
 
 /// <summary>The faces where a plane cuts an object.</summary>
-/// <param name="Outlines">Their edges.</param>
+/// <param name="Outlines">Their edges, with the face on the left.</param>
 /// <param name="Fills">What is inside.</param>
-internal sealed record CutFace(Polyline[] Outlines, Mesh[] Fills)
+/// <param name="Layers">The lines between the layers of a slab that is cut from top to bottom.</param>
+internal sealed record CutFace(Polyline[] Outlines, Mesh[] Fills, Line[] Layers)
 {
-    public static readonly CutFace None = new([], []);
+    public static readonly CutFace None = new([], [], []);
 
     public IEnumerable<Line> Edges => Outlines.SelectMany(o => o.GetSegments());
 }
@@ -44,7 +45,7 @@ internal static class CutFaces
             double tolerance = missing[0].Document?.ModelAbsoluteTolerance ?? RhinoMath.DefaultDistanceToleranceMillimeters;
             foreach (RhinoObject item in missing)
             {
-                Made[(item.RuntimeSerialNumber, limit)] = Cut([.. Solids(item, Transform.Identity)], limit, tolerance);
+                Made[(item.RuntimeSerialNumber, limit)] = Cut([.. Solids(item, Transform.Identity)], Layers(item, limit), limit, tolerance);
             }
         }
         return [.. cut.Select(i => (i, Made[(i.RuntimeSerialNumber, limit)])).Where(f => f.Item2.Outlines.Length > 0)];
@@ -66,7 +67,40 @@ internal static class CutFaces
         _ => [],
     };
 
-    private static CutFace Cut((GeometryBase Solid, Transform Place)[] solids, Limit limit, double tolerance)
+    /// <summary>
+    /// The lines between the layers of a slab go around its sides and its holes. Where a plane crosses them, the plane
+    /// between the layers runs from one side to the next.
+    /// </summary>
+    private static Line[] Layers(RhinoObject item, Limit limit)
+    {
+        if (limit.Keeps.Z != 0 || ObjectRecord.Read(item)?.Kind != ObjectKind.Slab || item is not InstanceObject block)
+        {
+            return [];
+        }
+        List<Point3d> sides = [];
+        foreach (RhinoObject part in block.InstanceDefinition.GetObjects().Where(p => p.Attributes.Name == Definitions.LayerName))
+        {
+            if (part.Geometry is not Curve curve || !curve.TryGetPolyline(out Polyline around))
+            {
+                continue;
+            }
+            around.Transform(block.InstanceXform);
+            foreach (Line side in around.GetSegments())
+            {
+                (double a, double b) = ((side.From - limit.Point) * limit.Keeps, (side.To - limit.Point) * limit.Keeps);
+                if (a < 0 != b < 0)
+                {
+                    sides.Add(side.PointAt(a / (a - b)));
+                }
+            }
+        }
+        Vector3d along = Vector3d.CrossProduct(limit.Keeps, Vector3d.ZAxis);
+        double step = 1e-5 * Units.Of(item.Document).Scale;
+        return [.. sides.GroupBy(p => Math.Round(p.Z / step)).SelectMany(layer => layer.OrderBy(p => (p - limit.Point) * along).Chunk(2))
+            .Where(ends => ends.Length == 2).Select(ends => new Line(ends[0], ends[1]))];
+    }
+
+    private static CutFace Cut((GeometryBase Solid, Transform Place)[] solids, Line[] layers, Limit limit, double tolerance)
     {
         List<Polyline> outlines = [];
         List<Mesh> fills = [];
@@ -83,9 +117,9 @@ internal static class CutFaces
             {
                 fills.AddRange(Mesh.CreateFromBrep(face, MeshingParameters.FastRenderMesh) ?? []);
             }
-            outlines.AddRange(loops.Select(ToPolyline).OfType<Polyline>());
+            outlines.AddRange(Joints.Directed([.. loops.Select(ToPolyline).OfType<Polyline>()], new Plane(limit.Point, limit.Keeps)));
         }
-        return fills.Count == 0 ? CutFace.None : new CutFace([.. outlines], [.. fills]);
+        return fills.Count == 0 ? CutFace.None : new CutFace([.. outlines], [.. fills], layers);
     }
 
     /// <summary>

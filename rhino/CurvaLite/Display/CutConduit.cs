@@ -134,28 +134,33 @@ internal sealed class CutConduit : DisplayConduit
                     continue;
                 }
                 List<int> others = Clip(display, [.. piece.Limits.Where(l => l != limit)]);
-                foreach ((RhinoObject item, CutFace face) in faces)
+                Draw(display, [.. faces.Select(f => (f.Item, f.Face, Joints.Open(f.Item, f.Face, limit, display.Viewport)))]);
+                foreach ((RhinoObject item, CutFace face) in faces.Where(f => f.Face.Layers.Length > 0))
                 {
-                    Draw(display, item, face);
+                    display.DrawLines(Joints.InFrontOf(limit, face.Layers, Units.Of(item.Document)), ColorOf(item, display.Viewport), 1);
                 }
                 Unclip(display, others);
             }
         }
     }
 
-    private static void Draw(DisplayPipeline display, RhinoObject item, CutFace face)
+    private static void Draw(DisplayPipeline display, (RhinoObject Item, CutFace Face, (Line[] Outline, Line[] Between) Edges)[] faces)
     {
-        Color edge = ColorOf(item, display.Viewport);
-        // The same colour on every side, whatever the light.
-        Color fill = Lighter(edge);
-        using DisplayMaterial material = new(Color.Black) { Emission = fill, Specular = Color.Black };
-        foreach (Mesh mesh in face.Fills)
+        foreach ((RhinoObject item, CutFace face, (Line[] _, Line[] between)) in faces)
         {
-            display.DrawMeshShaded(mesh, material);
+            // The same colour on every side, whatever the light.
+            Color fill = Lighter(ColorOf(item, display.Viewport));
+            using DisplayMaterial material = new(Color.Black) { Emission = fill, Specular = Color.Black };
+            foreach (Mesh mesh in face.Fills)
+            {
+                display.DrawMeshShaded(mesh, material);
+            }
+            // Rhino draws a line in the middle of the end of a wall, and it can lie exactly in the cut. This goes over it.
+            display.DrawLines(between, fill, 2);
         }
-        foreach (Polyline outline in face.Outlines)
+        foreach ((RhinoObject item, CutFace _, (Line[] outline, Line[] _)) in faces)
         {
-            display.DrawPolyline(outline, edge, 2);
+            display.DrawLines(outline, ColorOf(item, display.Viewport), 2);
         }
     }
 

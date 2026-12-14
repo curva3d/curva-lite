@@ -5,6 +5,9 @@ namespace CurvaLite;
 /// <summary>Where a section looks, and what limits it. The first limit is the cut.</summary>
 internal sealed record SectionView(double[] Looks, SectionLimit[] Limits);
 
+/// <summary>The sizes of a slab, in metres. They are shown, not typed.</summary>
+internal sealed record SlabSizes(double Thickness, double Area, double Volume);
+
 /// <summary>What Curva Lite last wrote for an object, to compare with what Rhino has now.</summary>
 internal sealed record Tracked(
     ObjectRecord Record,
@@ -24,6 +27,11 @@ internal sealed record Tracked(
 
     public SectionHandles? SectionHandles { get; init; }
 
+    /// <summary>The corners of a slab: those of its boundary and then those of each hole, in metres.</summary>
+    public double[][][]? SlabCorners { get; init; }
+
+    public SlabSizes? SlabSizes { get; init; }
+
     /// <summary>What a section line shows.</summary>
     public SectionView? SectionView { get; init; }
 
@@ -35,6 +43,12 @@ internal sealed record Tracked(
     public static Tracked From(ChangedWall w) =>
         new(ObjectRecord.From(ObjectKind.Wall, w.Record), w.Frame, w.Length, w.Handles, null);
 
+    public static Tracked From(ChangedSlab s) => new(ObjectRecord.From(ObjectKind.Slab, s.Record), s.Frame, 0, null, null)
+    {
+        SlabCorners = s.Corners,
+        SlabSizes = new SlabSizes(s.Thickness, s.Area, s.Volume),
+    };
+
     public static Tracked From(ChangedSection s) =>
         new(ObjectRecord.From(ObjectKind.Section, s.Record), s.Frame, s.Handles.Length, null, null)
         {
@@ -44,7 +58,7 @@ internal sealed record Tracked(
 
     /// <summary>Every object that changed.</summary>
     public static IEnumerable<Tracked> From(Changes changes) =>
-        [.. changes.Walls.Select(From), .. changes.Doors.Select(From), .. changes.Sections.Select(From)];
+        [.. changes.Walls.Select(From), .. changes.Doors.Select(From), .. changes.Slabs.Select(From), .. changes.Sections.Select(From)];
 
     public static Tracked From(ChangedDoor d)
     {

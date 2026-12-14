@@ -7,6 +7,7 @@ Curva Lite reads these files at run time. The plug-in ships this whole folder ne
 | `library/templates/IfcWall` | Wall (class template) | Every wall |
 | `examples/door/single-swing-door` | Single swing door | Every door |
 | `library/templates/IfcOpeningElement` | Opening (class template) | Every opening |
+| `library/templates/IfcSlab` | Slab (class template) | Every slab |
 
 They are unchanged copies from `conformance/fixtures` in
 [opo-format/opo](https://github.com/opo-format/opo) at revision

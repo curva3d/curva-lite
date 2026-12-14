@@ -18,7 +18,7 @@ internal enum PartKind
     /// <summary>The visible edges of what lies further away.</summary>
     Beyond,
 
-    /// <summary>Between the layers of a wall.</summary>
+    /// <summary>Between the layers of a wall or slab.</summary>
     Layer,
 
     /// <summary>The open leaf and the swing of a door.</summary>
@@ -43,6 +43,7 @@ internal sealed class Linework
     private readonly Transform flatten = Transform.PlanarProjection(Plane.WorldXY);
     private readonly DrawingView view;
     private readonly HashSet<Guid> isCut;
+    private readonly WallJoints joints;
     private readonly int solidPattern;
     private readonly double tolerance;
     private readonly double cut;
@@ -54,7 +55,7 @@ internal sealed class Linework
     {
         Units units = Units.Of(doc);
         this.view = view;
-        (unit, isCut) = (units.Scale, [.. content.Cut]);
+        (unit, isCut, joints) = (units.Scale, [.. content.Cut], new WallJoints(content.Joints, units.Scale));
         // Rhino keeps the number when the file gets another unit: 0.01 mm becomes 0.01 m, which is too coarse here.
         tolerance = Math.Min(doc.ModelAbsoluteTolerance, 0.001 * unit);
         solidPattern = SolidPattern(doc);
@@ -64,7 +65,9 @@ internal sealed class Linework
         depth = view.Depth is { } limit ? (seen * units.Point(limit.Point)).Z : null;
         foreach (RhinoObject item in content.Shown.Select(doc.Objects.FindId).Where(o => o is not null))
         {
-            foreach (Leaf leaf in DrawingSources.Leaves(item))
+            // The lines around the sides of a slab lie under its edges in a plan.
+            bool isPlanOfSlab = view.Height is not null && ObjectRecord.Read(item)?.Kind == ObjectKind.Slab;
+            foreach (Leaf leaf in DrawingSources.Leaves(item).Where(l => !isPlanOfSlab || l.Geometry is not Curve))
             {
                 GeometryBase copy = leaf.Geometry.Duplicate();
                 if (copy.Transform(seen * leaf.Place))
@@ -75,7 +78,8 @@ internal sealed class Linework
         }
         foreach (ObjectLines of in content.Lines)
         {
-            PartKind kind = ObjectRecord.Read(doc.Objects.FindId(of.Id))?.Kind == ObjectKind.Wall ? PartKind.Layer : PartKind.Symbol;
+            bool hasLayers = ObjectRecord.Read(doc.Objects.FindId(of.Id))?.Kind is ObjectKind.Wall or ObjectKind.Slab;
+            PartKind kind = hasLayers ? PartKind.Layer : PartKind.Symbol;
             lines.AddRange(units.Lines(seen, of.Lines).Select(l => (of.Id, kind, (Curve)new PolylineCurve(l))));
         }
     }
@@ -85,7 +89,8 @@ internal sealed class Linework
     public DrawnPart[]? Make(CancellationToken stop)
     {
         Dictionary<Guid, List<Curve>> outlines = [];
-        List<Brep> faces = [];
+        List<CutShape> shapes = [];
+        List<Curve> open = [];
         foreach (Solid solid in solids.Where(s => isCut.Contains(s.Item)))
         {
             if (stop.IsCancellationRequested)
@@ -95,21 +100,23 @@ internal sealed class Linework
             Curve[] loops = [.. CutFaces.Outlines(solid.Geometry, new Plane(new Point3d(0, 0, cut), -Vector3d.ZAxis), tolerance).Select(Flat)];
             outlines.TryAdd(solid.Item, []);
             outlines[solid.Item].AddRange(loops);
-            if (IsSolid(solid.Geometry) && loops.Where(l => l.IsClosed).ToArray() is { Length: > 0 } closed)
-            {
-                faces.AddRange(Brep.CreatePlanarBreps(closed, tolerance) ?? []);
-            }
+            ILookup<bool, Curve> isFilled = loops.ToLookup(l => IsSolid(solid.Geometry) && l.IsClosed);
+            shapes.Add(new CutShape(solid.Item, [.. isFilled[true]]));
+            open.AddRange(isFilled[false]);
         }
-        Curve[] heavy = [.. outlines.Values.SelectMany(o => o)];
-        Curve[]? beyond = view.HasProjection && solids.Count > 0 ? Beyond(heavy, stop) : [];
+        // What is behind a joint would be drawn where its line is left out, so that is looked for with all outlines.
+        Curve[]? beyond = view.HasProjection && solids.Count > 0 ? Beyond([.. outlines.Values.SelectMany(o => o)], stop) : [];
         if (beyond is null)
         {
             return null;
         }
+        shapes = joints.Unite(shapes);
+        Curve[] heavy = [.. shapes.SelectMany(s => s.Loops), .. open];
         AreaTrim area = new(Area([.. heavy, .. beyond, .. lines.Select(l => l.Line)]), tolerance);
         return
         [
-            .. faces.SelectMany(area.Inside).Select(Fill).OfType<Hatch>().Select(h => new DrawnPart(PartKind.Fill, h)),
+            .. shapes.SelectMany(s => Brep.CreatePlanarBreps(s.Loops, tolerance) ?? []).SelectMany(area.Inside).Select(Fill).OfType<Hatch>()
+                .Select(h => new DrawnPart(PartKind.Fill, h)),
             .. beyond.SelectMany(area.Inside).Select(c => new DrawnPart(PartKind.Beyond, c)),
             .. lines.SelectMany(l => InWall(l.Kind, Flat(l.Line), outlines.GetValueOrDefault(l.Item)).SelectMany(area.Inside)
                 .Select(c => new DrawnPart(l.Kind, c))),
@@ -198,10 +205,15 @@ internal sealed class Linework
                 near.Insert(heavy[i].GetBoundingBox(true), i);
             }
             List<Curve> found = [];
+            joints.FindSeams(solids.Select(s => (s.Item, s.Geometry)));
             foreach (var edges in drawing.Segments.Where(s => s.SegmentVisibility == HiddenLineDrawingSegment.Visibility.Visible)
                 .GroupBy(s => s.ParentCurve?.SourceObject?.Tag))
             {
-                Curve[] own = [.. edges.Select(s => Flat(s.CurveGeometry)).Where(c => c.GetLength() > tolerance && !IsUnder(c, heavy, near))];
+                Curve[] own =
+                [
+                    .. edges.Select(s => Flat(s.CurveGeometry)).SelectMany(c => joints.WithoutSeams(edges.Key as Guid?, c))
+                        .Where(c => c.GetLength() > tolerance && !IsUnder(c, heavy, near)),
+                ];
                 found.AddRange(Curve.JoinCurves(own, tolerance));
                 if (stop.IsCancellationRequested)
                 {

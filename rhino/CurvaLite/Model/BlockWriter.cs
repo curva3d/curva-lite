@@ -21,7 +21,7 @@ internal sealed class BlockWriter(DocumentModel model)
 
     public void Write(Changes changes)
     {
-        List<Target> items = [.. changes.Walls.Select(ToWrite), .. changes.Doors.Select(ToWrite), .. changes.Sections.Select(ToWrite)];
+        List<Target> items = [.. ToWrite(changes)];
         FindMissingShapes(items);
         Dictionary<Target, string> names = items.Where(i => i.Shape is not null)
             .ToDictionary(i => i, i => definitions.Name(i.Shape!, i.Layer));
@@ -49,12 +49,25 @@ internal sealed class BlockWriter(DocumentModel model)
 
     public void DeleteUnused() => definitions.DeleteUnused(replaced);
 
+    private IEnumerable<Target> ToWrite(Changes changes) => changes.Walls.Select(ToWrite).Concat(changes.Doors.Select(ToWrite))
+        .Concat(changes.Slabs.Select(ToWrite)).Concat(changes.Sections.Select(ToWrite));
+
     private Target ToWrite(ChangedWall w)
     {
         bool made = w.Solid.ValueKind == JsonValueKind.Object;
         Shape? shape = made ? new Shape(ObjectKind.Wall, Parts(w), w.Length / w.Scale, w.Scale) { Lines = w.LayerLines } : null;
         return ToWrite(Tracked.From(w), w.ShapeChanged ? shape : null);
     }
+
+    private Target ToWrite(ChangedSlab s)
+    {
+        bool made = s.ShapeChanged && s.Solid.ValueKind == JsonValueKind.Object;
+        return ToWrite(Tracked.From(s), made ? ShapeOf(s) : null);
+    }
+
+    /// <summary>The shape of a slab that could be made.</summary>
+    internal static Shape ShapeOf(ChangedSlab s) =>
+        new(ObjectKind.Slab, [new ShapePart("Slab", s.Solid)], 0, s.Scale) { Lines = s.LayerLines };
 
     private Target ToWrite(ChangedDoor d)
     {
@@ -91,8 +104,7 @@ internal sealed class BlockWriter(DocumentModel model)
             return;
         }
         Changes full = model.Core.Shapes(ids);
-        Dictionary<Guid, Target> found = full.Walls.Select(ToWrite).Concat(full.Doors.Select(ToWrite))
-            .Concat(full.Sections.Select(ToWrite)).ToDictionary(i => i.Id);
+        Dictionary<Guid, Target> found = ToWrite(full).ToDictionary(i => i.Id);
         for (int i = 0; i < items.Count; i++)
         {
             items[i] = found.GetValueOrDefault(items[i].Id, items[i]);

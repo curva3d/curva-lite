@@ -410,6 +410,12 @@ pub fn neighbours(walls: &[WallLine], lines: &[CleanLine]) -> Vec<Vec<usize>> {
         .collect()
 }
 
+/// Whether cleanup joined two walls that overlap in height: their middle lines meet. Walls that
+/// only lie against each other do not join.
+pub fn are_joined(a: &CleanLine, b: &CleanLine) -> bool {
+    crate::plan::segment_distance(a.ends, b.ends) <= SAME_CORNER
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

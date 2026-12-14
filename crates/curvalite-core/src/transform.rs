@@ -1,4 +1,4 @@
-//! Moving, rotating, mirroring and scaling walls and doors.
+//! Moving, rotating, mirroring and scaling walls, doors, slabs and section lines.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -133,7 +133,8 @@ fn scaling(centre: [f64; 3], d: [f64; 3], factor: f64) -> Result<Ready> {
             factor,
         }),
         _ => Err(Error::new(
-            "Walls, doors and section lines can only be scaled along a level or an upright direction.",
+            "Walls, doors, slabs and section lines can only be scaled along a level or an upright \
+             direction.",
         )),
     }
 }
@@ -202,6 +203,13 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
     for section in model.sections.values_mut() {
         if ids.contains(&section.id) {
             transform_section(section, &t);
+        }
+    }
+    for slab in model.slabs.values_mut() {
+        if ids.contains(&slab.id) {
+            slab.area = slab.area.mapped(|p| t.point(p));
+            // Its thickness comes from its style, like that of a wall.
+            slab.settings.elevation = t.level(slab.settings.elevation);
         }
     }
     let walls: Vec<Id> = ids
@@ -368,6 +376,9 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
         if let Some(section) = model.sections.get_mut(id) {
             section.enlarge(factor, rescaled(section.scale));
         }
+        if let Some(slab) = model.slabs.get_mut(id) {
+            slab.enlarge(factor, rescaled(slab.scale));
+        }
         if let Some(wall) = model.walls.get_mut(id) {
             wall.scale = rescaled(wall.scale);
             let s = &mut wall.settings;
@@ -419,6 +430,9 @@ pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()
                 host.wall = new_id(&host.wall).unwrap_or(host.wall);
             }
             model.doors.insert(*new, door);
+        } else if let Some(mut slab) = model.slabs.get(old).cloned() {
+            slab.id = *new;
+            model.slabs.insert(*new, slab);
         } else if let Some(mut section) = model.sections.get(old).cloned() {
             section.id = *new;
             model.sections.insert(*new, section);

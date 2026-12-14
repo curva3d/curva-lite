@@ -1,4 +1,4 @@
-//! Walls, doors and openings that go along when their level moves.
+//! Walls, slabs, doors and openings that go along when their level moves.
 
 use crate::hosting;
 use crate::levels::{Building, Level, LevelList, sum};
@@ -39,6 +39,15 @@ pub(crate) fn follow_levels(
             && wall.settings.link_to_level
         {
             move_wall(wall, level)?;
+        }
+    }
+    // A slab belongs to the level where its boundary lies, whichever part of it that is.
+    for slab in model.slabs.values_mut() {
+        let settings = &mut slab.settings;
+        if let Some(level) = level_of(&buildings, settings.elevation)
+            && settings.link_to_level
+        {
+            settings.elevation = sum(settings.elevation, level.by);
         }
     }
     let Model { walls, doors, .. } = model;

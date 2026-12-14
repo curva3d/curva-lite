@@ -6,7 +6,7 @@ using Rhino.UI;
 
 namespace CurvaLite.UI;
 
-/// <summary>The Wall, Door or Opening page of Rhino's Properties panel. It changes all selected ones together.</summary>
+/// <summary>The page of Rhino's Properties panel for one kind of object. It changes all selected ones together.</summary>
 internal sealed class SettingsPage : ObjectPropertiesPage
 {
     private readonly ObjectKind kind;
@@ -79,9 +79,10 @@ internal sealed class SettingsPage : ObjectPropertiesPage
     {
         if (doc is not null && Models.Find(doc) is { } model)
         {
-            ObjectRecord[] records = [.. ids.Select(model.Get).OfType<Tracked>().Select(t => t.Record)];
-            double[] scales = [.. records.Select(r => r.Scale()).Distinct()];
-            control.Show(doc, [.. records.Select(r => r.Settings())], scales.Length == 1 ? scales[0] : null);
+            Tracked[] shown = [.. ids.Select(model.Get).OfType<Tracked>()];
+            double[] scales = [.. shown.Select(t => t.Record.Scale()).Distinct()];
+            control.Show(doc, [.. shown.Select(t => t.SlabSizes is { } sizes
+                ? SettingField.WithSizes(t.Record.Settings(), sizes, doc) : t.Record.Settings())], scales.Length == 1 ? scales[0] : null);
         }
     }
 }

@@ -13,8 +13,8 @@ internal sealed record DrawingView(
 /// <summary>Lines of one object, in the model.</summary>
 internal sealed record ObjectLines(Guid Id, double[][][] Lines);
 
-/// <summary>What a drawing shows: the objects, those that are cut, and lines that are no part of a solid.</summary>
-internal sealed record DrawingContent(Guid[] Shown, Guid[] Cut, ObjectLines[] Lines, bool IsCurrent);
+/// <summary>What a drawing shows: the objects, those that are cut, lines that are no part of a solid, and where walls join.</summary>
+internal sealed record DrawingContent(Guid[] Shown, Guid[] Cut, ObjectLines[] Lines, Joint[] Joints, bool IsCurrent);
 
 /// <summary>A drawing, and how to make it. When it has no view, <c>Lost</c> says why it cannot be made.</summary>
 /// <param name="Drawing">What to save.</param>

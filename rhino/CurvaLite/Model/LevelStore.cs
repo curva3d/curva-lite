@@ -192,7 +192,7 @@ internal static class LevelStore
     }
 
     /// <summary>
-    /// The unit that walls, doors and openings were made in when the file got another one and they kept their numbers.
+    /// The unit that walls, doors, openings and slabs were made in when the file got another one and they kept their numbers.
     /// A file without a list had the starting list then too.
     /// </summary>
     private static double UnitOfWalls(RhinoDoc doc)

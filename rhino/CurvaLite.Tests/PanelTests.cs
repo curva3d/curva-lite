@@ -9,7 +9,7 @@ namespace CurvaLite.Tests;
 /// <summary>The Wall and Door pages of the Properties panel.</summary>
 public sealed class PanelTests : RhinoTest
 {
-    private static void Change(ObjectKind kind, Guid[] ids, string key, string typed) => OnRhino.Do(() =>
+    internal static void Change(ObjectKind kind, Guid[] ids, string key, string typed) => OnRhino.Do(() =>
     {
         SettingsPage page = new(kind);
         page.Show(Doc, ids);
@@ -29,7 +29,7 @@ public sealed class PanelTests : RhinoTest
         }
     });
 
-    private static string Shown(ObjectKind kind, Guid[] ids, string key) => OnRhino.Get(() =>
+    internal static string Shown(ObjectKind kind, Guid[] ids, string key) => OnRhino.Get(() =>
     {
         SettingsPage page = new(kind);
         page.Show(Doc, ids);

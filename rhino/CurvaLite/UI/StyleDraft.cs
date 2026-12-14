@@ -5,18 +5,21 @@ using CurvaLite.Display;
 namespace CurvaLite.UI;
 
 /// <summary>
-/// Changes to the wall styles that are only shown yet. The core says each time whether a change is possible, and the
-/// preview shows the walls as they would become.
+/// Changes to the wall styles or the slab styles that are only shown yet. The core says each time whether a change is
+/// possible, and the preview shows the objects as they would become.
 /// </summary>
-internal sealed class StyleDraft(DocumentModel model, PreviewConduit preview)
+internal sealed class StyleDraft(DocumentModel model, PreviewConduit preview, ObjectKind kind = ObjectKind.Wall)
 {
     private readonly List<JsonObject> edits = [];
+
+    /// <summary>What the styles are for.</summary>
+    public ObjectKind Kind => kind;
 
     /// <summary>The changes so far, to make them when the user agrees.</summary>
     public IReadOnlyList<JsonObject> Edits => edits;
 
     /// <summary>The styles with the changes.</summary>
-    public IReadOnlyList<WallStyle> Styles { get; private set; } = model.Styles.Styles;
+    public IReadOnlyList<LayerStyle> Styles { get; private set; } = model.StylesOf(kind).Styles;
 
     /// <summary>Why the last change was refused, or null.</summary>
     public string? Error { get; private set; }
@@ -29,7 +32,8 @@ internal sealed class StyleDraft(DocumentModel model, PreviewConduit preview)
         if (Error is null)
         {
             edits.Add(edit);
-            Styles = preview.Last?.Styles?.Styles ?? model.Styles.Styles;
+            StyleList? changed = kind == ObjectKind.Slab ? preview.Last?.SlabStyles : preview.Last?.Styles;
+            Styles = changed?.Styles ?? model.StylesOf(kind).Styles;
         }
         else
         {

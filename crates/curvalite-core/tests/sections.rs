@@ -132,6 +132,8 @@ fn a_copy_gets_the_next_free_reference_and_a_lone_one_keeps_its_own() {
         walls: Vec::new(),
         doors: Vec::new(),
         sections: pasted.to_vec(),
+        slabs: Vec::new(),
+        slab_styles: None,
         removed: Vec::new(),
         styles: None,
     };

@@ -5,7 +5,7 @@ using Rhino.Geometry;
 
 namespace CurvaLite.Display;
 
-/// <summary>The control points of walls, doors, openings, section lines and plan drawings.</summary>
+/// <summary>The control points of walls, doors, openings, slabs, section lines and plan drawings.</summary>
 internal enum HandleKind
 {
     StartPoint,
@@ -20,6 +20,9 @@ internal enum HandleKind
     EndSide,
     TopSide,
     BottomSide,
+
+    /// <summary>A corner of the boundary or of a hole of a slab.</summary>
+    SlabCorner,
     SectionStart,
     SectionEnd,
     SectionDepth,
@@ -42,6 +45,13 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
     private const int Away = 16;
     private const int Length = 22;
 
+    /// <summary>Of a slab: 0 for a corner of its boundary, and from 1 for its holes. Then which corner, from 0.</summary>
+    public (int Ring, int Number) Corner { get; init; }
+
+    /// <summary>Its name on the command line.</summary>
+    public string Name => Kind != HandleKind.SlabCorner ? Kind.ToString()
+        : (Corner.Ring > 0 ? $"Hole{Corner.Ring}" : "") + $"Corner{Corner.Number + 1}";
+
     public static Handle[] Of(Tracked item, Units units)
     {
         Guid id = item.Record.Id;
@@ -59,6 +69,11 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
                 new(id, HandleKind.TopArrow, units.Point(w.Top), Vector3d.ZAxis),
                 new(id, HandleKind.BottomArrow, units.Point(w.Bottom), -Vector3d.ZAxis),
             ];
+        }
+        if (item.SlabCorners is { } rings)
+        {
+            return [.. rings.SelectMany((ring, r) => ring.Select((p, c) =>
+                new Handle(id, HandleKind.SlabCorner, units.Point(p), Vector3d.Zero) { Corner = (r, c) }))];
         }
         if (item.SectionHandles is { } l)
         {
@@ -110,6 +125,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         HandleKind.EndSide => Edits.MoveDoorSide(Id, "end", to),
         HandleKind.TopSide => Edits.MoveDoorSide(Id, "top", to),
         HandleKind.BottomSide => Edits.MoveDoorSide(Id, "bottom", to),
+        HandleKind.SlabCorner => Edits.MoveSlabCorner(Id, Corner.Ring, Corner.Number, to),
         HandleKind.SectionStart => Edits.MoveSectionEnd(Id, "start", to),
         HandleKind.SectionEnd => Edits.MoveSectionEnd(Id, "end", to),
         HandleKind.SectionDepth => Edits.MoveSectionDepth(Id, to),

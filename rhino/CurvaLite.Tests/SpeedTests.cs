@@ -212,6 +212,58 @@ public sealed class SpeedTests : RhinoTest
         Assert.That(new[] { still - whole, changed - still }, Is.All.LessThan(Limit));
     }
 
+    /// <summary>Changing one of 50 slabs with a hole between 100 walls, also while a live section cuts ten of them.</summary>
+    [Test]
+    public void ChangingOneSlabTakesLessThan50Milliseconds()
+    {
+        MakeModel();
+        Guid slab = Guid.NewGuid(), line = Guid.NewGuid();
+        OnRhino.Do(() =>
+        {
+            System.Text.Json.Nodes.JsonObject Outline(double x, double y) => Core.Edits.OutlineOf(Core.Edits.Area(
+            [
+                [[x, y], [x + 4, y], [x + 4, y + 3], [x, y + 3]],
+                [[x + 1, y + 1], [x + 2, y + 1], [x + 2, y + 2], [x + 1, y + 2]],
+            ]));
+            var settings = UI.SettingField.Starting(ObjectKind.Slab);
+            Models.Find(Doc)!.EditAsAction("Slabs", [.. Enumerable.Range(0, 50).Select(i =>
+                Core.Edits.AddSlab(i == 22 ? slab : Guid.NewGuid(), Outline(i % 5 * 4, i / 5 * 3), settings)),
+                Core.Edits.AddSection(line, [-1, 13.5], [21, 13.5], [0, 20], UI.SettingField.Starting(ObjectKind.Section))]);
+        });
+        AssertRight();
+        double corner = Measure("Dragging a corner of a slab, undo record included", i => OnRhino.Get(() => Time(() =>
+            Models.Find(Doc)!.EditAsAction("Corner", Core.Edits.MoveSlabCorner(slab, 0, 2, [12, 15 + (i * 0.011)])))));
+        AssertRight();
+        double style = Measure("Another style for one slab, undo record included", i => OnRhino.Get(() => Time(() =>
+            Models.Find(Doc)!.EditAsAction("Style", Core.Edits.Change(
+                ObjectKind.Slab, [slab], "style", i % 2 == 0 ? "Concrete 200 mm" : "Floor 290 mm")))));
+        AssertRight();
+        double preview = Measure("Preview for one cursor place, view.Redraw included", i => OnRhino.Get(() =>
+        {
+            using Display.PreviewConduit conduit = new(Doc);
+            return Time(() =>
+            {
+                conduit.Show(Core.Edits.MoveSlabCorner(slab, 1, 0, [9 + (i * 0.011), 13]), slab);
+                Doc.Views.ActiveView.Redraw();
+            });
+        }));
+        double live = OnRhino.Get(() =>
+        {
+            SectionViews.Set(Doc, Doc.Views.ActiveView.ActiveViewport, Models.Find(Doc)!.Get(line)!);
+            return Time(TakePicture);
+        });
+        TestContext.Out.WriteLine($"The first picture of a live section through walls and slabs: {live:0.0} ms");
+        double still = Measure("The same picture", _ => OnRhino.Get(() => Time(TakePicture)));
+        double changed = Measure("It and dragging a corner", i => OnRhino.Get(() => Time(() =>
+        {
+            Models.Find(Doc)!.EditAsAction("Corner", Core.Edits.MoveSlabCorner(slab, 0, 2, [12, 15.5 + (i * 0.011)]));
+            TakePicture();
+        })));
+        TestContext.Out.WriteLine($"The change and drawing it: {changed - still:0.0} ms");
+        AssertRight();
+        Assert.That(new[] { corner, style, preview, changed - still }, Is.All.LessThan(Limit));
+    }
+
     /// <summary>A plan and a section of 100 walls with layers and 50 doors. They take seconds, so Esc can stop them.</summary>
     [Test]
     public void DrawingsOfAWholeModelAreMeasured()

@@ -295,6 +295,8 @@ fn restore(walls: Vec<curvalite_core::Wall>, styles: Option<StyleList>) -> Edit 
         walls,
         doors: Vec::new(),
         sections: Vec::new(),
+        slabs: Vec::new(),
+        slab_styles: None,
         removed: Vec::new(),
         styles,
     }

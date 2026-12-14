@@ -21,7 +21,7 @@ internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, do
 {
     /// <summary>
     /// Lines through these points: the edges of an opening, which has no solids, or the lines between the layers of
-    /// a wall. They are ordinary curves, so they also show where Curva Lite is not installed.
+    /// a wall or slab. They are ordinary curves, so they also show where Curva Lite is not installed.
     /// </summary>
     public double[][][] Lines { get; init; } = [];
 
@@ -35,6 +35,9 @@ internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, do
 /// </summary>
 internal sealed class Definitions(RhinoDoc doc)
 {
+    /// <summary>The name of the lines between layers.</summary>
+    public const string LayerName = "Layer";
+
     private const string Prefix = "Curva Lite ";
 
     private readonly double unit = Units.Of(doc).Scale;
@@ -152,7 +155,7 @@ internal sealed class Definitions(RhinoDoc doc)
         foreach (double[][] line in shape.Lines)
         {
             solids.Add(new PolylineCurve(line.Select(p => new Point3d(p[0], p[1], p[2]) * scale)));
-            names.Add(shape.Kind switch { ObjectKind.Wall => "Layer", ObjectKind.Section => "Line", _ => "Outline" });
+            names.Add(shape.Kind switch { ObjectKind.Wall or ObjectKind.Slab => LayerName, ObjectKind.Section => "Line", _ => "Outline" });
         }
         foreach (SectionText text in shape.Texts)
         {
@@ -195,8 +198,9 @@ internal sealed class Definitions(RhinoDoc doc)
     {
         Name = name,
         LayerIndex = of.Layer,
-        // Rhino draws a line through the middle of each face, which would look like one more layer.
-        WireDensity = of.Shape is { Kind: ObjectKind.Wall, Lines.Length: > 0 } ? -1 : 1,
+        // Rhino draws a line through the middle of each face, which would look like one more layer, or like a joint in a
+        // slab.
+        WireDensity = of.Shape is { Kind: ObjectKind.Wall, Lines.Length: > 0 } or { Kind: ObjectKind.Slab } ? -1 : 1,
         ColorSource = ObjectColorSource.ColorFromParent,
         MaterialSource = ObjectMaterialSource.MaterialFromParent,
         LinetypeSource = ObjectLinetypeSource.LinetypeFromParent,

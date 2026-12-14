@@ -12,9 +12,10 @@ use crate::model::{Depth, Door, DoorKind, DoorSettings, End, Id, Model, Side, Wa
 use crate::opo::{self, Engine, Material};
 use crate::plan::{distance, flat, offset};
 use crate::preview::{Line, curve_line, solid_lines};
-use crate::rebuild::{Built, BuiltDoor, BuiltWall, Frame, rebuild};
+use crate::rebuild::{Built, BuiltDoor, BuiltSlab, BuiltWall, Frame, Joint, rebuild};
 use crate::section::{ChangedSection, Section};
-use crate::styles::{LayerKind, StyleList};
+use crate::slab::{self, Slab};
+use crate::styles::{SlabStyle, Style, StyleList};
 use crate::{Error, Result, rules};
 
 /// The points a user drags on a wall, in the world.
@@ -101,6 +102,33 @@ pub struct ChangedDoor {
     pub not_shown: Vec<&'static str>,
 }
 
+/// A slab that changed: what to save and what to draw.
+#[derive(Debug, Clone, Serialize)]
+pub struct ChangedSlab {
+    /// What to save.
+    pub record: Slab,
+    /// Where it lies.
+    pub frame: Frame,
+    /// False when only its place or its settings changed, so the solid is as it was.
+    pub shape_changed: bool,
+    /// The solid is this many times larger than `solid` says.
+    pub scale: f64,
+    /// The solid, in the frame. `None` when it could not be made.
+    pub solid: Option<Body>,
+    /// The lines between its layers, around its sides, in the frame.
+    pub layer_lines: Vec<Line>,
+    /// The material of the solid: that of its core.
+    pub material: &'static str,
+    /// Its thickness.
+    pub thickness: f64,
+    /// Its area, without its holes.
+    pub area: f64,
+    /// Its volume, without its holes.
+    pub volume: f64,
+    /// The points a user drags: the corners of its boundary and then those of each hole.
+    pub corners: Vec<Vec<[f64; 3]>>,
+}
+
 /// Something the user must know about an object: usually why its shape could not be made.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Problem {
@@ -117,12 +145,16 @@ pub struct Changes {
     pub walls: Vec<ChangedWall>,
     /// Doors that are new or changed.
     pub doors: Vec<ChangedDoor>,
+    /// Slabs that are new or changed.
+    pub slabs: Vec<ChangedSlab>,
     /// Section lines that are new or changed.
     pub sections: Vec<ChangedSection>,
     /// Objects that are gone.
     pub removed: Vec<Id>,
     /// All wall styles, when one of them changed and after loading.
     pub styles: Option<StyleList>,
+    /// The same for the slab styles.
+    pub slab_styles: Option<StyleList<SlabStyle>>,
     /// Objects without a shape, and doors that another unit made too large or too small.
     pub problems: Vec<Problem>,
 }
@@ -150,6 +182,8 @@ pub struct Preview {
     pub objects: Vec<PreviewObject>,
     /// All wall styles, when one of them would change.
     pub styles: Option<StyleList>,
+    /// The same for the slab styles.
+    pub slab_styles: Option<StyleList<SlabStyle>>,
     /// Objects that would be gone.
     pub removed: Vec<Id>,
 }
@@ -184,6 +218,11 @@ impl Session {
     /// The shapes of the saved objects.
     pub(crate) fn built(&self) -> &Built {
         &self.state.built
+    }
+
+    /// Where walls of the same style join.
+    pub fn joints(&self) -> &[Joint] {
+        &self.state.built.joints
     }
 
     /// The materials that solids can name.
@@ -224,18 +263,25 @@ impl Session {
         sections: Vec<Section>,
         styles: Option<StyleList>,
     ) -> Result<Changes> {
-        let edit = Edit::Restore {
+        self.load_all(&Edit::Restore {
             walls,
             doors,
             sections,
+            slabs: Vec::new(),
             removed: Vec::new(),
             styles,
-        };
+            slab_styles: None,
+        })
+    }
+
+    /// The same for everything that a file can have: what one edit restores.
+    pub fn load_all(&mut self, file: &Edit) -> Result<Changes> {
         let empty = State::default();
-        let next = self.after(&empty, &[edit])?;
+        let next = self.after(&empty, std::slice::from_ref(file))?;
         let mut changes = changes(&empty, &next)?;
         changes.removed = removed(&self.state, &next);
         changes.styles = Some(StyleList::new(&next.model.styles));
+        changes.slab_styles = Some(StyleList::new(&next.model.slab_styles));
         self.state = next;
         Ok(changes)
     }
@@ -281,6 +327,7 @@ impl Session {
         let mut all = changes(&State::default(), &self.state)?;
         all.walls.retain(|w| ids.contains(&w.record.id));
         all.doors.retain(|d| ids.contains(&d.record.id));
+        all.slabs.retain(|s| ids.contains(&s.record.id));
         all.sections.retain(|s| ids.contains(&s.record.id));
         all.problems.retain(|p| ids.contains(&p.id));
         Ok(all)
@@ -301,6 +348,11 @@ impl Session {
         for (id, d) in &model.doors {
             if before.model.doors.get(id) != Some(d) {
                 d.check()?;
+            }
+        }
+        for (id, s) in &model.slabs {
+            if before.model.slabs.get(id) != Some(s) {
+                s.check()?;
             }
         }
         for (id, s) in &model.sections {
@@ -328,6 +380,12 @@ fn refuse_unmade(before: &State, after: &State) -> Result<()> {
             return Err(e.clone());
         }
     }
+    for (id, slab) in &after.built.slabs {
+        let changed = before.model.slabs.get(id) != after.model.slabs.get(id);
+        if let (Err(e), true) = (slab.shape.as_ref(), changed) {
+            return Err(e.clone());
+        }
+    }
     for (id, door) in &after.built.doors {
         if let Err(e) = &door.shape {
             let settings = |s: &State| s.model.doors.get(id).map(|d| d.settings.clone());
@@ -340,21 +398,20 @@ fn refuse_unmade(before: &State, after: &State) -> Result<()> {
 }
 
 fn removed(before: &State, after: &State) -> Vec<Id> {
-    let model = &before.model;
-    let all = model.walls.keys().chain(model.doors.keys());
-    all.chain(model.sections.keys())
-        .filter(|id| !after.model.has(id))
-        .copied()
-        .collect()
+    let gone = before.model.ids().filter(|id| !after.model.has(id));
+    gone.copied().collect()
 }
 
-/// All wall styles, when one of them changed.
-fn new_styles(before: &State, after: &State) -> Option<StyleList> {
-    let (old, new) = (&before.model.styles, &after.model.styles);
+/// All styles of a kind, when one of them changed.
+fn new_styles<S: Style>(old: &[S], new: &[S]) -> Option<StyleList<S>> {
     (old != new).then(|| StyleList::new(new))
 }
 
 fn same_wall(old: &BuiltWall, new: &BuiltWall) -> bool {
+    old.frame == new.frame && old.same_shape(new)
+}
+
+fn same_slab(old: &BuiltSlab, new: &BuiltSlab) -> bool {
     old.frame == new.frame && old.same_shape(new)
 }
 
@@ -365,7 +422,8 @@ fn same_door(old: &BuiltDoor, new: &BuiltDoor) -> bool {
 fn changes(before: &State, after: &State) -> Result<Changes> {
     let mut out = Changes {
         removed: removed(before, after),
-        styles: new_styles(before, after),
+        styles: new_styles(&before.model.styles, &after.model.styles),
+        slab_styles: new_styles(&before.model.slab_styles, &after.model.slab_styles),
         ..Changes::default()
     };
     for (id, record) in &after.model.walls {
@@ -378,16 +436,6 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         }
         let shape = new.shape.as_ref().as_ref();
         out.problems.extend(problem(*id, shape.err()));
-        let has_core = record
-            .style()?
-            .layers
-            .iter()
-            .any(|l| l.kind == LayerKind::Core);
-        let kind = if has_core {
-            LayerKind::Core
-        } else {
-            LayerKind::Finish
-        };
         out.walls.push(ChangedWall {
             record: record.clone(),
             frame: new.frame,
@@ -395,7 +443,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
             layer_lines: shape.map_or(Vec::new(), |s| s.layer_lines.clone()),
-            material: opo::material(kind),
+            material: opo::wall_material(record.style()?.main_kind()),
             length: record.length(),
             handles: wall_handles(record)?,
         });
@@ -421,6 +469,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
             not_shown: not_shown(record, host_thickness(&after.model, record)),
         });
     }
+    changed_slabs(before, after, &mut out);
     for (id, record) in &after.model.sections {
         let old = before.model.sections.get(id);
         if old != Some(record) {
@@ -428,6 +477,37 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         }
     }
     Ok(out)
+}
+
+fn changed_slabs(before: &State, after: &State, out: &mut Changes) {
+    for (id, record) in &after.model.slabs {
+        let Some(new) = after.built.slabs.get(id) else {
+            continue;
+        };
+        let old = before.built.slabs.get(id);
+        if old.is_some_and(|o| same_slab(o, new)) && before.model.slabs.get(id) == Some(record) {
+            continue;
+        }
+        let shape = new.shape.as_ref().as_ref();
+        out.problems.extend(problem(*id, shape.err()));
+        let (area, thickness) = shape.map_or((0.0, 0.0), |s| {
+            (s.area * new.scale * new.scale, s.thickness * new.scale)
+        });
+        let z = record.settings.elevation;
+        out.slabs.push(ChangedSlab {
+            record: record.clone(),
+            frame: new.frame,
+            shape_changed: !old.is_some_and(|o| o.same_shape(new)),
+            scale: record.scale,
+            solid: shape.ok().map(|s| s.solid.clone()),
+            layer_lines: shape.map_or(Vec::new(), |s| s.layer_lines.clone()),
+            material: opo::slab_material(record.style.main_kind()),
+            thickness,
+            area,
+            volume: area * thickness,
+            corners: record.area.rings().map(|r| slab::at_height(r, z)).collect(),
+        });
+    }
 }
 
 fn problem(id: Id, error: Option<&Error>) -> Option<Problem> {
@@ -523,6 +603,30 @@ fn sections_preview(before: &State, after: &State) -> Vec<PreviewObject> {
     changed.map(object).collect()
 }
 
+fn slabs_preview(before: &State, after: &State) -> Vec<PreviewObject> {
+    let known = |id: &Id| before.built.slabs.get(id);
+    let new = after.built.slabs.iter();
+    let changed = new.filter(|(id, s)| !known(id).is_some_and(|o| same_slab(o, s)));
+    let object = |(id, s): (&Id, &BuiltSlab)| {
+        let (mut lines, mut cuts, mut details) = (Vec::new(), Vec::new(), Vec::new());
+        if let Ok(shape) = s.shape.as_ref() {
+            solid_lines(&shape.solid, &mut lines, &mut cuts);
+            lines.append(&mut cuts);
+            details.clone_from(&shape.layer_lines);
+        }
+        let mut object = PreviewObject {
+            id: *id,
+            frame: s.frame,
+            lines,
+            details,
+            length: None,
+        };
+        enlarge(Some(&mut object), s.scale);
+        object
+    };
+    changed.map(object).collect()
+}
+
 fn preview(before: &State, after: &State) -> Preview {
     let mut objects = Vec::new();
     for (id, new) in &after.built.walls {
@@ -575,10 +679,12 @@ fn preview(before: &State, after: &State) -> Preview {
         });
         enlarge(objects.last_mut(), new.scale);
     }
+    objects.extend(slabs_preview(before, after));
     objects.extend(sections_preview(before, after));
     Preview {
         objects,
-        styles: new_styles(before, after),
+        styles: new_styles(&before.model.styles, &after.model.styles),
+        slab_styles: new_styles(&before.model.slab_styles, &after.model.slab_styles),
         removed: removed(before, after),
     }
 }

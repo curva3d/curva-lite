@@ -13,10 +13,11 @@ internal sealed class SettingsForm : Form
     private readonly SettingsControl control;
     private readonly JsonObject settings;
     private readonly RhinoDoc doc;
+    private readonly ObjectKind kind;
 
     private SettingsForm(RhinoDoc doc, ObjectKind kind, JsonObject settings)
     {
-        (this.doc, this.settings) = (doc, settings);
+        (this.doc, this.kind, this.settings) = (doc, kind, settings);
         Title = kind.ToString();
         Owner = RhinoEtoApp.MainWindowForDocument(doc);
         ShowActivated = false;
@@ -51,7 +52,7 @@ internal sealed class SettingsForm : Form
     }
 
     /// <summary>Show the settings again after the command line changed them.</summary>
-    public void Refresh() => control.Show(doc, [settings]);
+    public void Refresh() => control.Show(doc, [kind == ObjectKind.Slab ? SettingField.WithSizes(settings, null, doc) : settings]);
 
     /// <summary>The control, for tests.</summary>
     internal SettingsControl Settings => control;

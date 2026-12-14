@@ -1,11 +1,9 @@
 using System.Text.Json.Nodes;
 using CurvaLite.Core;
 using CurvaLite.Display;
-using CurvaLite.UI;
 using Rhino;
 using Rhino.Commands;
 using Rhino.Geometry;
-using Rhino.Input;
 
 namespace CurvaLite.Commands;
 
@@ -20,37 +18,27 @@ public abstract class PlaceInWallCommand : Command
     /// <inheritdoc/>
     protected override Result RunCommand(RhinoDoc doc, RunMode mode)
     {
-        JsonObject settings = SettingField.Starting(Kind);
-        DocumentModel model;
         try
         {
-            model = Models.For(doc);
+            using ObjectPrompt ask = new(doc, Kind, mode);
+            while (Place(ask) is { } made)
+            {
+                ask.Make(made);
+            }
+            return Result.Success;
         }
         catch (CoreException e)
         {
             RhinoApp.WriteLine(e.Message);
             return Result.Failure;
         }
-        using SettingsForm? form = SettingsForm.Open(doc, Kind, settings, mode == RunMode.Interactive);
-        using PreviewConduit preview = new(doc);
-        while (Place(model, settings, form, preview) is { } made)
-        {
-            try
-            {
-                model.Edit(made);
-                doc.Views.Redraw();
-            }
-            catch (CoreException e)
-            {
-                RhinoApp.WriteLine(e.Message);
-            }
-        }
-        return Result.Success;
     }
 
     /// <summary>Ask for everything one object needs. Nothing when the user is finished.</summary>
-    private JsonObject? Place(DocumentModel model, JsonObject settings, SettingsForm? form, PreviewConduit preview)
+    private JsonObject? Place(ObjectPrompt ask)
     {
+        DocumentModel model = ask.Model;
+        JsonObject settings = ask.Settings;
         Units units = model.Units;
         Guid id = Guid.NewGuid();
         // The view where the place is given decides which walls count.
@@ -65,17 +53,17 @@ public abstract class PlaceInWallCommand : Command
             seen = SeenSpace.Walls(model.Doc);
             return IsInWall(to) ? to : new Point3d(to.X, to.Y, level);
         }
-        Point3d? at = Ask($"Place of {name}", null, Standing, to => Made(to), settings, form, preview, model.Doc);
-        if (at is not { } place)
+        PointAnswer first = ask.Ask($"Place of {name}", null, false, (preview, to, level) => preview.Show(Made(Standing(to, level))));
+        if (first.At is not { } picked)
         {
             return null;
         }
+        Point3d place = Standing(picked, first.Level);
         double[]? direction = null;
         if (!IsInWall(place))
         {
             double[] Way(Point3d to) => [to.X - place.X, to.Y - place.Y];
-            at = Ask($"Direction of {name}", place, Picked, to => Made(place, Way(to)), settings, form, preview, model.Doc);
-            if (at is not { } way)
+            if (ask.Ask($"Direction of {name}", place, true, (preview, to, _) => preview.Show(Made(place, Way(to)))).At is not { } way)
             {
                 return null;
             }
@@ -85,43 +73,7 @@ public abstract class PlaceInWallCommand : Command
         {
             return Made(place, direction);
         }
-        at = Ask("Side it opens to", place, Picked, to => Made(place, direction, units.Metres(to)), settings, form, preview, model.Doc);
-        return at is { } side ? Made(place, direction, units.Metres(side)) : null;
-    }
-
-    private static Point3d Picked(Point3d to, double level) => to;
-
-    /// <param name="prompt">What to ask.</param>
-    /// <param name="from">Where the object is, if that is known.</param>
-    /// <param name="place">Which point is meant, from the picked one and the height of its construction plane.</param>
-    /// <param name="made">The object for a point.</param>
-    private Point3d? Ask(
-        string prompt, Point3d? from, Func<Point3d, double, Point3d> place, Func<Point3d, JsonObject> made,
-        JsonObject settings, SettingsForm? form, PreviewConduit preview, RhinoDoc doc)
-    {
-        while (true)
-        {
-            using PreviewGetPoint get = new(prompt, preview, (conduit, to, level) => conduit.Show(made(place(to, level))));
-            get.AcceptNothing(true);
-            Dictionary<int, SettingField> options = get.AddSettings(Kind, settings, doc);
-            if (from is { } start)
-            {
-                get.SetBasePoint(start, true);
-                get.DrawLineFromPoint(start, true);
-            }
-            GetResult result = get.Get();
-            preview.Clear();
-            switch (result)
-            {
-                case GetResult.Point:
-                    return place(get.Point(), get.PlaneHeight(doc));
-                case GetResult.Option:
-                    SettingPrompt.Ask(options[get.OptionIndex()], settings, doc);
-                    form?.Refresh();
-                    continue;
-                default:
-                    return null;
-            }
-        }
+        JsonObject Opening(Point3d to) => Made(place, direction, units.Metres(to));
+        return ask.Ask("Side it opens to", place, true, (preview, to, _) => preview.Show(Opening(to))).At is { } side ? Opening(side) : null;
     }
 }

@@ -58,10 +58,10 @@ internal sealed class PreviewGetPoint : GetPoint
     public Dictionary<int, SettingField> AddSettings(ObjectKind kind, JsonObject settings, RhinoDoc doc)
     {
         Dictionary<int, SettingField> options = [];
-        foreach (SettingField field in SettingField.Of(kind).Where(f => f.Kind != FieldKind.Choice || f.Choices.Length > 1))
+        foreach (SettingField field in SettingField.Of(kind).Where(f => !f.IsOnlyShown && (f.Kind != FieldKind.Choice || f.Choices.Length > 1)))
         {
             string shown = field.Show(settings[field.Key], doc);
-            string value = field.Kind == FieldKind.WallStyle ? SettingField.AsOption(shown) : shown.Replace(' ', '_');
+            string value = field.IsStyle ? SettingField.AsOption(shown) : shown.Replace(' ', '_');
             int index = value.Length > 0 && field.Kind != FieldKind.Text
                 ? AddOption(field.Option, value)
                 : AddOption(field.Option);
@@ -71,7 +71,17 @@ internal sealed class PreviewGetPoint : GetPoint
     }
 
     /// <summary>The height of the construction plane on which the point was given.</summary>
-    public double PlaneHeight(RhinoDoc doc) => HeightIn(View()?.ActiveViewport ?? doc.Views.ActiveView?.ActiveViewport);
+    public double PlaneHeight(RhinoDoc doc) => HeightIn(ViewportOf(doc));
+
+    /// <summary>The level direction of the x axis of that plane, and in a plane that stands on end the world's.</summary>
+    public Vector3d PlaneAxis(RhinoDoc doc)
+    {
+        Vector3d x = ViewportOf(doc)?.ConstructionPlane().XAxis ?? Vector3d.XAxis;
+        x.Z = 0;
+        return x.Length > 1e-6 ? x : Vector3d.XAxis;
+    }
+
+    private RhinoViewport? ViewportOf(RhinoDoc doc) => View()?.ActiveViewport ?? doc.Views.ActiveView?.ActiveViewport;
 
     /// <summary>
     /// Walls and doors stand upright on one level, also on a tilted plane. The plane's origin gives the level,
@@ -102,7 +112,7 @@ internal static class SettingPrompt
             get.AcceptNothing(true);
             if (now.Length > 0)
             {
-                get.SetDefaultString(field.Kind == FieldKind.WallStyle ? SettingField.AsOption(now) : now);
+                get.SetDefaultString(field.IsStyle ? SettingField.AsOption(now) : now);
             }
             foreach (string choice in Choices(field, doc))
             {
@@ -132,7 +142,7 @@ internal static class SettingPrompt
     {
         FieldKind.Toggle => ["Yes", "No"],
         FieldKind.Choice => field.Choices.Select(c => c.Label),
-        FieldKind.WallStyle => field.ChoicesIn(doc).Select(c => SettingField.AsOption(c.Label)).Distinct()
+        FieldKind.WallStyle or FieldKind.SlabStyle => field.ChoicesIn(doc).Select(c => SettingField.AsOption(c.Label)).Distinct()
             .Where(CommandLineOption.IsValidOptionName),
         FieldKind.AutomaticLength => ["Automatic"],
         _ => [],

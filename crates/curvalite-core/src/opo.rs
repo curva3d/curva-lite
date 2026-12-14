@@ -1,5 +1,5 @@
-//! The OPO objects behind walls, doors and openings: loading them, giving them their values, and getting
-//! back solids. All building shapes come from here.
+//! The OPO objects behind walls, doors, openings and slabs: loading them, giving them their values, and
+//! getting back solids. All building shapes come from here.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -10,10 +10,12 @@ use opo_model::{Limits, Lod, Severity};
 use serde::Serialize;
 use serde_json::{Map, Value as Json, json};
 
+use crate::area::Area;
 use crate::layers::layer_lines;
 use crate::model::{Door, DoorKind, Side};
 use crate::plan::Point;
-use crate::preview::{Line, solid_lines};
+use crate::preview::{Line, base_lines, solid_lines};
+use crate::slab::SlabAlignment;
 use crate::styles::LayerKind;
 use crate::tidy::tidy;
 use crate::{Error, Result};
@@ -22,6 +24,7 @@ use crate::{Error, Result};
 const WALL: &str = "library/templates/IfcWall";
 const DOOR: &str = "examples/door/single-swing-door";
 const OPENING: &str = "library/templates/IfcOpeningElement";
+const SLAB: &str = "library/templates/IfcSlab";
 
 /// Door parts that are not drawn yet: handles come in a later step.
 const HIDDEN_PART: &str = "Hardware";
@@ -38,6 +41,7 @@ pub struct Engine {
     wall: Object,
     door: Object,
     opening: Object,
+    slab: Object,
     doors: Mutex<HashMap<DoorKey, Arc<DoorShape>>>,
 }
 
@@ -72,12 +76,62 @@ impl WallPlan {
     }
 }
 
-/// The material that OPO has for a kind of layer.
-pub fn material(kind: LayerKind) -> &'static str {
+/// What decides the shape of a slab.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SlabPlan {
+    /// Its boundary and holes.
+    pub area: Area,
+    /// The layers of its style, from top to bottom.
+    pub layers: Vec<(f64, LayerKind)>,
+    /// Which part of it is at height 0.
+    pub alignment: SlabAlignment,
+}
+
+/// The shape of a slab, with its boundary at height 0.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SlabShape {
+    /// The solid.
+    pub solid: Body,
+    /// The lines between its layers, around its sides and those of its holes.
+    pub layer_lines: Vec<Line>,
+    /// Its area, without its holes.
+    pub area: f64,
+    /// Its thickness.
+    pub thickness: f64,
+}
+
+/// The material that OPO has for a kind of layer of a wall.
+pub fn wall_material(kind: LayerKind) -> &'static str {
     match kind {
         LayerKind::Core => "concrete_block",
         LayerKind::Finish => "plaster",
     }
+}
+
+/// The same for a slab.
+pub fn slab_material(kind: LayerKind) -> &'static str {
+    match kind {
+        LayerKind::Core => "reinforced_concrete",
+        LayerKind::Finish => "cement_screed",
+    }
+}
+
+/// Layers as OPO reads them.
+fn layer_values(
+    layers: &[(f64, LayerKind)],
+    scale: f64,
+    material: fn(LayerKind) -> &'static str,
+) -> Json {
+    let layer = |&(thickness, kind): &(f64, LayerKind)| {
+        let is_core = kind == LayerKind::Core;
+        json!({
+            "material": material(kind),
+            "thickness": thickness * scale,
+            "function": if is_core { "structure" } else { "finish" },
+            "core": is_core
+        })
+    };
+    layers.iter().map(layer).collect()
 }
 
 /// What decides the shape of a door or an opening.
@@ -147,12 +201,14 @@ impl Engine {
                 ))
             })
         };
-        let (wall, door, opening) = (load(WALL)?, load(DOOR)?, load(OPENING)?);
+        let (wall, door) = (load(WALL)?, load(DOOR)?);
+        let (opening, slab) = (load(OPENING)?, load(SLAB)?);
         Ok(Engine {
             library,
             wall,
             door,
             opening,
+            slab,
             doors: Mutex::new(HashMap::new()),
         })
     }
@@ -181,18 +237,11 @@ impl Engine {
     }
 
     fn evaluate_wall(&self, wall: &WallPlan) -> Result<Evaluated<'_>> {
-        let layer = |&(thickness, kind): &(f64, LayerKind)| {
-            let is_core = kind == LayerKind::Core;
-            json!({
-                "material": material(kind),
-                "thickness": thickness * wall.scale,
-                "function": if is_core { "structure" } else { "finish" },
-                "core": is_core
-            })
-        };
-        let layers: Vec<Json> = wall.layers.iter().map(layer).collect();
         let values = map([
-            ("layers", Json::Array(layers)),
+            (
+                "layers",
+                layer_values(&wall.layers, wall.scale, wall_material),
+            ),
             ("location_line", json!("wall_centre")),
             ("top_mode", json!("unconnected")),
             ("unconnected_height", json!(wall.height)),
@@ -200,6 +249,42 @@ impl Engine {
         check_limits(&self.wall, &values)?;
         let line = map([("path", json!(wall.line))]);
         Ok(self.wall.evaluate(&self.library, &values, &line, None)?)
+    }
+
+    /// The shape of a slab.
+    pub fn slab_shape(&self, slab: &SlabPlan) -> Result<SlabShape> {
+        let half = slab.layers.iter().map(|l| l.0).sum::<f64>() / 2.0;
+        // OPO has no reference face in the middle, so that one is its top, half the thickness up.
+        let (reference, up) = match slab.alignment {
+            SlabAlignment::Top => ("top", 0.0),
+            SlabAlignment::Centre => ("top", half),
+            SlabAlignment::Bottom => ("bottom", 0.0),
+        };
+        let values = map([
+            ("layers", layer_values(&slab.layers, 1.0, slab_material)),
+            ("reference", json!(reference)),
+            ("elevation_offset", json!(up)),
+        ]);
+        check_limits(&self.slab, &values)?;
+        let slots = map([
+            ("boundary", json!(slab.area.boundary)),
+            ("holes", json!(slab.area.holes)),
+        ]);
+        let made = self.slab.evaluate(&self.library, &values, &slots, None)?;
+        check(&self.slab, &made)?;
+        // The low level of detail is one solid, and the high one has a solid for each layer.
+        let solid = made.model(Lod::Low)?.into_iter().next();
+        let layers = made.model(Lod::High)?;
+        let between = layers.iter().take(layers.len().saturating_sub(1));
+        let number = |name: &str| Ok::<_, Error>(made.value(name)?.as_f64().unwrap_or(0.0));
+        Ok(SlabShape {
+            solid: solid
+                .ok_or_else(|| Error::new("OPO made no solid for the slab."))?
+                .body,
+            layer_lines: between.flat_map(|l| base_lines(&l.body)).collect(),
+            area: number("net_area")?,
+            thickness: number("total_thickness")?,
+        })
     }
 
     /// The shape of a door.
@@ -299,7 +384,7 @@ impl Engine {
     /// The materials that solids can name.
     pub fn materials(&self) -> Vec<Material> {
         let mut all: Vec<Material> = Vec::new();
-        for object in [&self.wall, &self.door] {
+        for object in [&self.wall, &self.door, &self.slab] {
             for (key, m) in object.definition().materials.iter().flatten() {
                 if all.iter().all(|x| x.key != *key) {
                     all.push(Material {

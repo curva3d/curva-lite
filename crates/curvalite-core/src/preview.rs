@@ -31,6 +31,20 @@ fn loop_line(l: &Loop) -> Line {
     line
 }
 
+/// The closed edges of the bottom of a solid.
+pub fn base_lines(body: &Body) -> Vec<Line> {
+    match body {
+        Body::Extrusion { outer, holes, .. } => {
+            std::iter::once(outer).chain(holes).map(loop_line).collect()
+        }
+        Body::Union { of } => of.iter().flat_map(base_lines).collect(),
+        Body::Difference { from, minus } => {
+            let cut = minus.iter().flat_map(base_lines);
+            base_lines(from).into_iter().chain(cut).collect()
+        }
+    }
+}
+
 /// The edges of a solid, added to `edges`, and the edges of what is cut from it, added to
 /// `cuts`.
 pub fn solid_lines(body: &Body, edges: &mut Vec<Line>, cuts: &mut Vec<Line>) {

@@ -324,6 +324,8 @@ fn deleting_a_door_closes_its_opening_and_a_wall_takes_its_doors() {
             walls,
             doors,
             sections: Vec::new(),
+            slabs: Vec::new(),
+            slab_styles: None,
             removed: vec![],
             styles: None,
         }])

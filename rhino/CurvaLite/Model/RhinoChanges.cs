@@ -7,8 +7,8 @@ using Rhino.Geometry;
 namespace CurvaLite;
 
 /// <summary>
-/// Finds out what Rhino's own commands did to walls, doors and openings, by comparing the blocks with what Curva Lite
-/// wrote last, and tells the core. It does not matter which command it was.
+/// Finds out what Rhino's own commands did to our objects, by comparing the blocks with what Curva Lite wrote last, and
+/// tells the core. It does not matter which command it was.
 /// </summary>
 internal sealed class RhinoChanges(DocumentModel model)
 {
@@ -31,7 +31,7 @@ internal sealed class RhinoChanges(DocumentModel model)
     private readonly HashSet<Guid> foreign = [];
     private readonly List<Transform> moves = [];
 
-    public bool Any => touched.Count > 0 || model.Styles.IsTouched;
+    public bool Any => touched.Count > 0 || model.AllStyles.Any(s => s.IsTouched);
 
     private RhinoDoc Doc => model.Doc;
 
@@ -68,7 +68,8 @@ internal sealed class RhinoChanges(DocumentModel model)
         // A record can be from before the file got another unit.
         IEnumerable<(Guid, double)> factors = records.Select(r =>
             (r.Id, (ObjectRecord.ReadUnit(model.Block(r.Id)) ?? Units.Scale) / Units.Scale));
-        model.Track(model.Core.Apply([Edits.Restore(records, removed, model.Styles.Read()), .. Edits.ChangeUnit(factors)]));
+        JsonObject restore = Edits.Restore(records, removed, model.Styles.Read(), model.SlabStyles.Read());
+        model.Track(model.Core.Apply([restore, .. Edits.ChangeUnit(factors)]));
         foreach (Tracked known in records.Select(r => model.Get(r.Id)).OfType<Tracked>())
         {
             model.Track(known);
@@ -84,7 +85,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         Transform[] known = [.. moves];
         HashSet<Guid> fromElsewhere = [.. foreign];
         Clear();
-        model.Styles.PutBack();
+        Array.ForEach(model.AllStyles, s => s.PutBack());
         Guid[] gone = [.. ids.Where(id => model.Get(id) is not null && ObjectRecord.Read(model.Block(id)) is null)];
         List<Guid> old = [.. ids.Select(id => model.Get(id)?.Definition).OfType<Guid>()];
         List<Added> added = FindAdded(ids);
@@ -92,7 +93,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         MoveGroups groups = new(model, known);
         if (deformed)
         {
-            RhinoApp.WriteLine($"{command} does not work on walls, doors, openings and section lines.");
+            RhinoApp.WriteLine($"{command} does not work on {ObjectRecord.Everything}.");
         }
         foreach (Guid id in deformed ? [] : ids.Except(gone))
         {
@@ -121,7 +122,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         Guid[] unwanted = [.. rejected.Where(id => model.Get(id) is null)];
         if (rejected.Length > 0)
         {
-            RhinoApp.WriteLine("Walls, doors, openings and section lines stay upright, so they cannot be tilted or turned over.");
+            RhinoApp.WriteLine($"W{ObjectRecord.Everything[1..]} stay upright, so they cannot be tilted or turned over.");
         }
         Send(edits, unwanted, gone, ids.Except(gone).Except(unwanted), [.. fromElsewhere], old);
     }
@@ -234,7 +235,7 @@ internal sealed class RhinoChanges(DocumentModel model)
 
     private static IEnumerable<JsonObject> Restore(IEnumerable<(ObjectRecord Record, double Factor)> saved) =>
         Edits.ChangeUnit(saved.Select(s => (s.Record.Id, s.Factor)))
-            .Prepend(Edits.Restore([.. saved.Select(s => s.Record)], [], null));
+            .Prepend(Edits.Restore([.. saved.Select(s => s.Record)], [], null, null));
 
     /// <summary>
     /// A door that came without its wall and was not moved. It goes into the wall that is here, if any.

@@ -68,7 +68,7 @@ public sealed class DragControlPointCommand : Command
         Handle[] shown = Handles.Shown(doc);
         if (shown.Length == 0)
         {
-            RhinoApp.WriteLine("Select one wall, door, opening, section line or plan drawing first.");
+            RhinoApp.WriteLine("Select one wall, door, opening, slab, section line or plan drawing first.");
             return null;
         }
         if (doc.Views.ActiveView is { } view && Handles.Shown(doc, view.ActiveViewport).Length == 0)
@@ -80,7 +80,7 @@ public sealed class DragControlPointCommand : Command
         get.SetCommandPrompt("Control point");
         foreach (Handle handle in shown)
         {
-            get.AddOption(handle.Kind.ToString());
+            get.AddOption(handle.Name);
         }
         return get.Get() == GetResult.Option ? shown[get.OptionIndex() - 1] : null;
     }

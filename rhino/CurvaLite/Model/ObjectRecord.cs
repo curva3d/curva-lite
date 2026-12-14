@@ -13,6 +13,7 @@ internal enum ObjectKind
 
     /// <summary>A plain hole in a wall. To the core it is a door without a frame and a leaf.</summary>
     Opening,
+    Slab,
 
     /// <summary>A section line: a line in plan that stands for an upright cut.</summary>
     Section,
@@ -24,6 +25,9 @@ internal enum ObjectKind
 /// </summary>
 internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
 {
+    /// <summary>All kinds together, for a message.</summary>
+    public const string Everything = "walls, doors, openings, slabs and section lines";
+
     private const string UnitKey = "CurvaLiteUnit";
 
     private static readonly ObjectKind[] Kinds = Enum.GetValues<ObjectKind>();

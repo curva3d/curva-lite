@@ -7,6 +7,8 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+# OPO uses it too, so it adds nothing to the plug-in.
+geo = "0.33"
 opo-engine.workspace = true
 opo-model.workspace = true
 rayon.workspace = true
@@ -16,7 +18,6 @@ serde_json.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
-geo = "0.33"
 proptest = "1"
 
 [lints]

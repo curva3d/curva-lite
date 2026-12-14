@@ -6,8 +6,8 @@ using Rhino;
 
 namespace CurvaLite.UI;
 
-/// <summary>The window with the wall styles. It answers whether the user wants to keep the changes.</summary>
-internal sealed class WallStylesDialog : Dialog<bool>
+/// <summary>The window with the wall styles or the slab styles. It answers whether the user wants to keep the changes.</summary>
+internal sealed class StylesDialog : Dialog<bool>
 {
     private readonly RhinoDoc doc;
     private readonly StyleDraft draft;
@@ -19,10 +19,10 @@ internal sealed class WallStylesDialog : Dialog<bool>
     private readonly ObservableCollection<LayerRow> rows = [];
     private bool isLoading;
 
-    public WallStylesDialog(RhinoDoc doc, StyleDraft draft)
+    public StylesDialog(RhinoDoc doc, StyleDraft draft)
     {
         (this.doc, this.draft) = (doc, draft);
-        Title = "Wall styles";
+        Title = $"{draft.Kind} styles";
         Padding = new Padding(12);
         Resizable = true;
         list.SelectedIndexChanged += (_, _) => ShowStyle();
@@ -51,7 +51,7 @@ internal sealed class WallStylesDialog : Dialog<bool>
     internal IReadOnlyList<LayerRow> Rows => rows;
 
     /// <summary>The style that is shown.</summary>
-    internal WallStyle? Chosen => list.SelectedIndex >= 0 && list.SelectedIndex < draft.Styles.Count ? draft.Styles[list.SelectedIndex] : null;
+    internal LayerStyle? Chosen => list.SelectedIndex >= 0 && list.SelectedIndex < draft.Styles.Count ? draft.Styles[list.SelectedIndex] : null;
 
     internal void New() => Add(draft.Styles[0] with { Name = draft.FreeName("New style") });
 
@@ -68,7 +68,7 @@ internal sealed class WallStylesDialog : Dialog<bool>
         if (Chosen is { } style)
         {
             int index = list.SelectedIndex;
-            Try(Edits.DeleteStyle(style.Name));
+            Try(Edits.DeleteStyle(style.Name, draft.Kind));
             ShowList(Math.Min(index, draft.Styles.Count - 1));
         }
     }
@@ -78,7 +78,7 @@ internal sealed class WallStylesDialog : Dialog<bool>
     {
         if (!isLoading && Chosen is { } style && name.Text.Trim() != style.Name)
         {
-            Try(Edits.ChangeStyle(style.Name, style with { Name = name.Text }));
+            TryChange(style, style with { Name = name.Text });
             ShowList(list.SelectedIndex);
         }
     }
@@ -98,7 +98,7 @@ internal sealed class WallStylesDialog : Dialog<bool>
 
     internal void RemoveLayer(int index) => Arrange(all => all.RemoveAt(index), Math.Min(index, rows.Count - 2));
 
-    /// <summary>Move a layer towards the left (-1) or the right (1) of the wall.</summary>
+    /// <summary>Move a layer towards the first (-1) or the last (1) one.</summary>
     internal void MoveLayer(int index, int by)
     {
         if (index + by >= 0 && index + by < rows.Count)
@@ -107,9 +107,9 @@ internal sealed class WallStylesDialog : Dialog<bool>
         }
     }
 
-    private void Add(WallStyle style)
+    private void Add(LayerStyle style)
     {
-        Try(Edits.AddStyle(style));
+        Try(Edits.AddStyle(style, draft.Kind));
         ShowList(draft.Styles.Count - 1);
     }
 
@@ -121,7 +121,7 @@ internal sealed class WallStylesDialog : Dialog<bool>
         }
         List<StyleLayer> layers = [.. style.Layers];
         change(layers);
-        bool done = Try(Edits.ChangeStyle(style.Name, style with { Layers = [.. layers] }));
+        bool done = TryChange(style, style with { Layers = [.. layers] });
         ShowStyle();
         if (done && selected >= 0)
         {
@@ -136,7 +136,7 @@ internal sealed class WallStylesDialog : Dialog<bool>
         {
             return;
         }
-        if (Try(Edits.ChangeStyle(style.Name, style with { Layers = [.. rows.Select(r => r.Layer)] })))
+        if (TryChange(style, style with { Layers = [.. rows.Select(r => r.Layer)] }))
         {
             ShowTotal();
         }
@@ -146,6 +146,8 @@ internal sealed class WallStylesDialog : Dialog<bool>
             Application.Instance.AsyncInvoke(ShowStyle);
         }
     }
+
+    private bool TryChange(LayerStyle old, LayerStyle next) => Try(Edits.ChangeStyle(old.Name, next, draft.Kind));
 
     private bool Try(System.Text.Json.Nodes.JsonObject edit)
     {
@@ -202,7 +204,11 @@ internal sealed class WallStylesDialog : Dialog<bool>
         new TableLayout(new TableRow(
             new Label { Text = "Name", VerticalAlignment = VerticalAlignment.Center }, new TableCell(name, true)))
         { Spacing = new Size(6, 0) },
-        new Label { Text = "The first layer is on the left of a wall, seen from its start to its end." },
+        new Label
+        {
+            Text = draft.Kind == ObjectKind.Slab ? "The first layer is at the top of the slab."
+                : "The first layer is on the left of a wall, seen from its start to its end.",
+        },
         new TableRow(grid) { ScaleHeight = true },
         ButtonRow.Of(
             ButtonRow.Button("Add", () => AddLayer(grid.SelectedRow)), ButtonRow.Button("Remove", () => WithRow(RemoveLayer)),

@@ -4,7 +4,7 @@ using Rhino;
 
 namespace CurvaLite.UI;
 
-/// <summary>A layer of a wall style as a row to edit. Changing a cell calls <c>changed</c>.</summary>
+/// <summary>A layer of a style as a row to edit. Changing a cell calls <c>changed</c>.</summary>
 internal sealed class LayerRow(StyleLayer layer, RhinoDoc doc, Action changed)
 {
     public static string[] Kinds { get; } = ["Core", "Finish"];

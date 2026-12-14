@@ -11,6 +11,7 @@ use crate::levels::{LevelList, LevelPlace};
 use crate::model::{Id, check_place, check_size};
 use crate::plan::{Point, distance, dot, sub};
 use crate::preview::Line;
+use crate::rebuild::Joint;
 use crate::section::Section;
 use crate::{Error, Result, Session};
 
@@ -168,9 +169,11 @@ pub struct Content {
     pub shown: Vec<Id>,
     /// Those of them that are cut.
     pub cut: Vec<Id>,
-    /// What to draw besides the solids, in the model: the lines between the layers of walls that
-    /// are cut, and the swing of doors.
+    /// What to draw besides the solids, in the model: the lines between the layers of walls and
+    /// slabs that are cut, and the swing of doors.
     pub lines: Vec<ObjectLines>,
+    /// The joints between walls that it shows. No line is there.
+    pub joints: Vec<Joint>,
     /// Whether the drawing was made from exactly this.
     pub is_current: bool,
 }
@@ -421,10 +424,21 @@ impl Session {
             stamp.add(&(object.id, &object.shape));
         }
         stamp.add(&lines);
+        let shown: Vec<Id> = shown.iter().map(|o| o.id).collect();
+        let joints = self.joints().iter();
+        let joints: Vec<Joint> = joints
+            .filter(|j| j.walls.iter().all(|w| shown.binary_search(w).is_ok()))
+            .cloned()
+            .collect();
+        // Without any, the text is that of earlier versions, so their drawings stay up to date.
+        if !joints.is_empty() {
+            stamp.add(&joints);
+        }
         let content = Content {
-            shown: shown.iter().map(|o| o.id).collect(),
+            shown,
             cut,
             lines,
+            joints,
             is_current: false,
         };
         (content, stamp.text())
@@ -435,7 +449,9 @@ impl Session {
             let all = self.cut_lines(view.cut.point[2]).into_iter();
             all.map(in_model).collect()
         } else {
-            self.upright_layer_lines(view)
+            let mut lines = self.upright_layer_lines(view);
+            lines.extend(self.level_layer_lines(view));
+            lines
         };
         lines.retain(|l: &ObjectLines| cut.contains(&l.id) && !l.lines.is_empty());
         lines.sort_by_key(|l| l.id);
@@ -472,6 +488,52 @@ impl Session {
             Some(ObjectLines { id: *id, lines })
         });
         walls.collect()
+    }
+
+    /// Where the planes between the layers of slabs meet the plane of a section: level lines, not
+    /// in the holes.
+    fn level_layer_lines(&self, view: &DrawingView) -> Vec<ObjectLines> {
+        let start = [view.origin[0], view.origin[1]];
+        let flat = |v: [f64; 3]| [v[0], v[1]];
+        let away = |p: [f64; 3]| dot(sub(flat(p), start), flat(view.cut.keeps));
+        let slabs = self.built().slabs.iter().filter_map(|(id, slab)| {
+            let shape = slab.shape.as_ref().as_ref().ok()?;
+            // The places along the section where it goes in or out, by the height of the layers.
+            let mut sides: Vec<(f64, Vec<f64>)> = Vec::new();
+            for ring in &shape.layer_lines {
+                let ring: Line = ring
+                    .iter()
+                    .map(|p| slab.frame.in_model(p.map(|v| v * slab.scale)))
+                    .collect();
+                let Some(z) = ring.first().map(|p| p[2]) else {
+                    continue;
+                };
+                let crossings = ring.windows(2).filter_map(|ends| {
+                    let (a, b) = (away(ends[0]), away(ends[1]));
+                    let t = ((a < 0.0) != (b < 0.0)).then(|| a / (a - b))?;
+                    let along = |p| dot(sub(flat(p), start), flat(view.x_axis));
+                    Some(along(ends[0]) + t * (along(ends[1]) - along(ends[0])))
+                });
+                match sides.iter_mut().find(|s| (s.0 - z).abs() < SAME) {
+                    Some((_, all)) => all.extend(crossings),
+                    None => sides.push((z, crossings.collect())),
+                }
+            }
+            let mut lines = Vec::new();
+            for (z, mut all) in sides {
+                all.sort_by(f64::total_cmp);
+                let at = |x: f64| [0, 1].map(|i| start[i] + view.x_axis[i] * x);
+                let point = |x: f64| [at(x)[0], at(x)[1], z];
+                lines.extend(
+                    all.as_chunks::<2>()
+                        .0
+                        .iter()
+                        .map(|s| vec![point(s[0]), point(s[1])]),
+                );
+            }
+            Some(ObjectLines { id: *id, lines })
+        });
+        slabs.collect()
     }
 }
 

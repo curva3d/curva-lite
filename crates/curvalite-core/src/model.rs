@@ -7,7 +7,10 @@ use serde_json::Value as Json;
 
 use crate::plan::{Point, distance, flat, unit};
 use crate::section::Section;
-use crate::styles::{DOOR_STYLE, WALL_STYLE, WallStyle, generic, starting_styles};
+use crate::slab::Slab;
+use crate::styles::{
+    DOOR_STYLE, SlabStyle, Style, Styled, WALL_STYLE, WallStyle, generic, starting_styles,
+};
 use crate::{Error, Result};
 
 /// An object's id. It never changes, and Rhino uses the same kind (a GUID).
@@ -383,15 +386,19 @@ impl<'de> Deserialize<'de> for Door {
     }
 }
 
-/// Every wall, door, opening and section line, by id, and the wall styles.
+/// Every wall, door, opening, slab and section line, by id, and the styles.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Model {
     /// The wall styles, in the order the user sees.
     pub styles: Vec<WallStyle>,
+    /// The slab styles, in the order the user sees.
+    pub slab_styles: Vec<SlabStyle>,
     /// The walls.
     pub walls: BTreeMap<Id, Wall>,
     /// The doors and openings.
     pub doors: BTreeMap<Id, Door>,
+    /// The slabs.
+    pub slabs: BTreeMap<Id, Slab>,
     /// The section lines.
     pub sections: BTreeMap<Id, Section>,
 }
@@ -400,8 +407,10 @@ impl Default for Model {
     fn default() -> Self {
         Model {
             styles: starting_styles().to_vec(),
+            slab_styles: SlabStyle::starting().to_vec(),
             walls: BTreeMap::new(),
             doors: BTreeMap::new(),
+            slabs: BTreeMap::new(),
             sections: BTreeMap::new(),
         }
     }
@@ -410,7 +419,13 @@ impl Default for Model {
 impl Model {
     /// Whether it has an object with this id.
     pub fn has(&self, id: &Id) -> bool {
-        self.walls.contains_key(id) || self.doors.contains_key(id) || self.sections.contains_key(id)
+        self.ids().any(|known| known == id)
+    }
+
+    /// The ids of all objects.
+    pub(crate) fn ids(&self) -> impl Iterator<Item = &Id> {
+        let walls = self.walls.keys().chain(self.doors.keys());
+        walls.chain(self.slabs.keys()).chain(self.sections.keys())
     }
 
     /// The walls as they were drawn, the first one first. Where walls cross, the earlier one
@@ -499,12 +514,6 @@ impl Wall {
         }
     }
 
-    /// Give it a style.
-    pub(crate) fn set_style(&mut self, style: &WallStyle) {
-        self.settings.style.clone_from(&style.name);
-        self.style = (style != generic()).then(|| style.clone());
-    }
-
     /// Its height: its own, or that of its style.
     pub fn height(&self) -> Result<f64> {
         let of_style = self.style()?.height * self.scale;
@@ -548,6 +557,23 @@ impl Wall {
         check_size("The wall's height", s.height)?;
         check_not_negative("The cleanup radius", s.cleanup_radius)?;
         check_not_negative("The maximum extension", Some(s.maximum_extension))
+    }
+}
+
+impl Styled for Wall {
+    type Style = WallStyle;
+
+    fn style_name(&self) -> &str {
+        &self.settings.style
+    }
+
+    fn own_style(&self) -> Result<&WallStyle> {
+        self.style()
+    }
+
+    fn set_style(&mut self, style: &WallStyle) {
+        self.settings.style.clone_from(&style.name);
+        self.style = (style != generic()).then(|| style.clone());
     }
 }
 
@@ -608,11 +634,13 @@ impl Door {
     }
 }
 
-pub(crate) fn check_version(v: u32) -> Result<()> {
+/// What the user reads about data of a later version.
+pub(crate) const NEWER: &str =
+    "This object was made by a newer version of Curva Lite. Update Curva Lite to edit it.";
+
+fn check_version(v: u32) -> Result<()> {
     if v > VERSION {
-        return Err(Error::new(
-            "This object was made by a newer version of Curva Lite. Update Curva Lite to edit it.",
-        ));
+        return Err(Error::new(NEWER));
     }
     Ok(())
 }

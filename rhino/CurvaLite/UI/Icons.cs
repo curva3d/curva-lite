@@ -23,6 +23,17 @@ internal static class Icons
                 g.FillRectangle(Brushes.White, 5, 6, 6, 8);
                 g.DrawRectangle(pen, 5, 6, 6, 8);
             }
+            else if (kind == ObjectKind.Slab)
+            {
+                // A plate with two layers, seen from above and aside.
+                Point[] top = [new(1, 7), new(6, 3), new(15, 3), new(10, 7)];
+                Point[] front = [new(1, 7), new(10, 7), new(15, 3), new(15, 8), new(10, 12), new(1, 12)];
+                g.FillPolygon(Brushes.White, top);
+                g.FillPolygon(fill, front);
+                g.DrawPolygon(pen, top);
+                g.DrawPolygon(pen, front);
+                g.DrawLine(pen, 10, 7, 10, 12);
+            }
             else if (kind == ObjectKind.Section)
             {
                 DrawSection(g, pen, fill);

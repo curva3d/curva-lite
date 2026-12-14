@@ -7,10 +7,11 @@ use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 use curvalite_core::drawing::Source;
 use curvalite_core::level_view::{Band, LevelView, ViewEdit};
 use curvalite_core::model::{DoorKind, SHORTEST_WALL};
-use curvalite_core::styles::{StyleList, starting_styles};
+use curvalite_core::styles::{SlabStyle, Style, StyleList, starting_styles};
 use curvalite_core::{
     Door, DoorSettings, Drawing, DrawingEdit, DrawingSettings, Edit, Error, Id, LevelEdit,
-    LevelList, Result, Section, SectionSettings, Session, Wall, WallSettings,
+    LevelList, Model, Result, Section, SectionSettings, Session, Slab, SlabSettings, Wall,
+    WallSettings,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
@@ -34,7 +35,11 @@ enum Request {
         #[serde(default)]
         sections: Vec<Section>,
         #[serde(default)]
+        slabs: Vec<Slab>,
+        #[serde(default)]
         styles: Option<StyleList>,
+        #[serde(default)]
+        slab_styles: Option<StyleList<SlabStyle>>,
     },
     /// Every saved object.
     Save { session: u64 },
@@ -59,6 +64,8 @@ enum Request {
     },
     /// What a floor plan shows besides the solids, cut at this height.
     CutLines { session: u64, z: f64 },
+    /// Where walls of the same style join.
+    Joints { session: u64 },
     /// The levels of a file, after a change when there is one.
     Levels {
         /// The saved list, or `null` for a file without.
@@ -110,7 +117,7 @@ enum Request {
     },
     /// The materials that solids name.
     Materials { session: u64 },
-    /// The starting settings of walls, doors and openings.
+    /// The starting settings of every kind of object.
     Defaults,
 }
 
@@ -165,35 +172,26 @@ fn text(value: &impl Serialize) -> Result<String> {
 
 fn handle(request: Request) -> Result<String> {
     match request {
-        Request::Open { objects } => {
-            let session = Session::open(&objects)?;
-            let mut all = lock(&SESSIONS);
-            all.last += 1;
-            let number = all.last;
-            all.open.insert(number, Arc::new(Mutex::new(session)));
-            text(&number)
-        }
-        Request::Close { session } => {
-            lock(&SESSIONS).open.remove(&session);
-            text(&Json::Null)
-        }
+        Request::Open { objects } => text(&open(Session::open(&objects)?)),
+        Request::Close { session } => text(&close(session)),
         Request::Load {
             session,
             walls,
             doors,
             sections,
+            slabs,
             styles,
-        } => text(&lock(&*find(session)?).load_with(walls, doors, sections, styles)?),
-        Request::Save { session } => {
-            let shared = find(session)?;
-            let session = lock(&shared);
-            let model = session.model();
-            let walls: Vec<&Wall> = model.walls.values().collect();
-            let doors: Vec<&Door> = model.doors.values().collect();
-            let sections: Vec<&Section> = model.sections.values().collect();
-            let styles = StyleList::new(&model.styles);
-            text(&json!({ "walls": walls, "doors": doors, "sections": sections, "styles": styles }))
-        }
+            slab_styles,
+        } => text(&lock(&*find(session)?).load_all(&Edit::Restore {
+            walls,
+            doors,
+            sections,
+            slabs,
+            removed: Vec::new(),
+            styles,
+            slab_styles,
+        })?),
+        Request::Save { session } => save(lock(&*find(session)?).model()),
         Request::Apply { session, edits } => text(&lock(&*find(session)?).apply(&edits)?),
         Request::Preview { session, edits } => text(&lock(&*find(session)?).preview(&edits)?),
         Request::Shapes { session, ids } => text(&lock(&*find(session)?).shapes(&ids)?),
@@ -212,6 +210,7 @@ fn handle(request: Request) -> Result<String> {
             &hidden,
         )),
         Request::CutLines { session, z } => text(&lock(&*find(session)?).cut_lines(z)),
+        Request::Joints { session } => text(&lock(&*find(session)?).joints()),
         Request::Levels {
             saved,
             edit,
@@ -224,11 +223,7 @@ fn handle(request: Request) -> Result<String> {
             written,
             view,
             edit,
-        } => {
-            let list = LevelList::read(&saved)?.in_unit(written, unit);
-            let view = edit.map_or(Ok(view.clone()), |e| view.apply(&list, &e))?;
-            text(&json!({ "bands": view.bands(&list), "view": view }))
-        }
+        } => level_view(&saved, written, unit, &view, edit.as_ref()),
         Request::Sections { session } => text(&lock(&*find(session)?).model().section_list()),
         Request::Drawing {
             session,
@@ -254,6 +249,48 @@ fn handle(request: Request) -> Result<String> {
     }
 }
 
+/// Keep a session, and give its number.
+fn open(session: Session) -> u64 {
+    let mut all = lock(&SESSIONS);
+    all.last += 1;
+    let number = all.last;
+    all.open.insert(number, Arc::new(Mutex::new(session)));
+    number
+}
+
+fn close(session: u64) {
+    lock(&SESSIONS).open.remove(&session);
+}
+
+/// Every record and style, to save in a file.
+fn save(model: &Model) -> Result<String> {
+    let walls: Vec<&Wall> = model.walls.values().collect();
+    let doors: Vec<&Door> = model.doors.values().collect();
+    let sections: Vec<&Section> = model.sections.values().collect();
+    let slabs: Vec<&Slab> = model.slabs.values().collect();
+    text(&json!({
+        "walls": walls,
+        "doors": doors,
+        "sections": sections,
+        "slabs": slabs,
+        "styles": StyleList::new(&model.styles),
+        "slab_styles": StyleList::new(&model.slab_styles),
+    }))
+}
+
+/// What a view does with the levels after an edit, and the heights it shows.
+fn level_view(
+    saved: &Json,
+    written: f64,
+    unit: f64,
+    view: &LevelView,
+    edit: Option<&ViewEdit>,
+) -> Result<String> {
+    let list = LevelList::read(saved)?.in_unit(written, unit);
+    let view = edit.map_or(Ok(view.clone()), |e| view.apply(&list, e))?;
+    text(&json!({ "bands": view.bands(&list), "view": view }))
+}
+
 /// The list to save, and where its levels are.
 fn levels(saved: &Json, edit: Option<&LevelEdit>, written: f64, unit: f64) -> Result<String> {
     let mut list = LevelList::read(saved)?.in_unit(written, unit);
@@ -263,7 +300,7 @@ fn levels(saved: &Json, edit: Option<&LevelEdit>, written: f64, unit: f64) -> Re
     text(&json!({ "places": list.places(), "note": list.note(), "list": list }))
 }
 
-/// The starting settings, and the wall styles of a new file.
+/// The starting settings, and the styles of a new file.
 fn defaults() -> Result<String> {
     let mut opening = json!(DoorKind::Opening.starting_settings());
     DoorKind::Opening.strip(&mut opening);
@@ -271,9 +308,11 @@ fn defaults() -> Result<String> {
         "wall": WallSettings::default(),
         "door": DoorKind::Door.starting_settings(),
         "opening": opening,
+        "slab": SlabSettings::default(),
         "section": SectionSettings::default(),
         "drawing": DrawingSettings::default(),
         "wall_styles": StyleList::new(starting_styles()),
+        "slab_styles": StyleList::new(SlabStyle::starting()),
         "shortest_wall": SHORTEST_WALL,
     }))
 }

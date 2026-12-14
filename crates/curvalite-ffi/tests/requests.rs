@@ -103,6 +103,40 @@ fn styles_are_made_saved_and_read_back() {
 }
 
 #[test]
+fn slabs_are_drawn_changed_saved_and_read_back() {
+    let s = open();
+    let slab = "00000000-0000-0000-0000-00000000005a";
+    let square =
+        |from: i32, to: i32| json!({"boundary": [[from, from], [to, from], [to, to], [from, to]]});
+    let rectangle = json!({"kind": "rectangle", "from": [0, 0], "to": [6, 4], "along": [1, 0]});
+    for edit in [
+        json!({"do": "add_slab", "id": slab, "outline": rectangle, "settings": {"elevation": 3}}),
+        json!({"do": "subtract_from_slab", "id": slab, "areas": [square(1, 2)]}),
+        json!({"do": "add_to_slab", "id": slab, "areas": [square(-1, 1)]}),
+        json!({"do": "move_slab_corner", "id": slab, "ring": 1, "corner": 0, "to": [1.2, 1.3]}),
+        json!({"do": "add_slab_style", "style":
+            {"name": "A", "layers": [{"name": "Slab", "thickness": 0.1, "kind": "core"}]}}),
+        json!({"do": "change_slabs", "ids": [slab], "settings": {"style": "A", "alignment": "bottom"}}),
+        json!({"do": "change_slab_style", "name": "A", "style":
+            {"name": "B", "layers": [{"name": "Slab", "thickness": 0.15, "kind": "core"}]}}),
+        json!({"do": "delete_slab_style", "name": "Concrete 200 mm"}),
+        json!({"do": "transform", "ids": [slab], "by": {"kind": "rotate", "centre": [0, 0], "angle": 30}}),
+    ] {
+        ok(&json!({"do": "preview", "session": s, "edits": [edit]}));
+        ok(&json!({"do": "apply", "session": s, "edits": [edit]}));
+    }
+    let saved = ok(&json!({"do": "save", "session": s}));
+    assert_eq!(saved["slab_styles"]["styles"][1]["name"], "B");
+    let mut load = saved.clone();
+    (load["do"], load["session"]) = (json!("load"), open());
+    let loaded = ok(&load);
+    assert_eq!(loaded["slab_styles"], saved["slab_styles"]);
+    assert_eq!(loaded["slabs"][0]["record"], saved["slabs"][0]);
+    assert_eq!(loaded["slabs"][0]["thickness"], 0.15);
+    assert_eq!(loaded["slabs"][0]["corners"].as_array().unwrap().len(), 2);
+}
+
+#[test]
 fn the_other_requests_answer() {
     let s = open();
     draw(&s);
@@ -134,6 +168,8 @@ fn the_starting_settings_are_those_of_each_kind() {
     let styles = d["wall_styles"]["styles"].as_array().unwrap();
     assert_eq!((styles.len(), &styles[0]["name"]), (3, &d["wall"]["style"]));
     assert_eq!(d["shortest_wall"], 0.01);
+    let floors = d["slab_styles"]["styles"].as_array().unwrap();
+    assert_eq!((floors.len(), &floors[0]["name"]), (2, &d["slab"]["style"]));
 }
 
 #[test]

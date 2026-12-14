@@ -1,0 +1,70 @@
+using System.Text.Json.Nodes;
+using CurvaLite.Core;
+using Rhino;
+using Rhino.Geometry;
+
+namespace CurvaLite.Commands;
+
+/// <summary>An area in plan, and the height of what it was read from.</summary>
+internal sealed record FlatArea(JsonObject Area, double Height);
+
+/// <summary>Reads closed curves and level surfaces as areas with straight edges, and counts what is not one.</summary>
+internal sealed class FlatAreas(RhinoDoc doc)
+{
+    private readonly Units units = Units.Of(doc);
+
+    public Skipped Skipped { get; } = new();
+
+    /// <summary>The areas of what the user picked.</summary>
+    public List<FlatArea> Of(IEnumerable<GeometryBase> shapes)
+    {
+        Skipped.Clear();
+        return [.. shapes.Select(s => s is Curve curve ? Of(curve) : Of(s)).OfType<FlatArea>()];
+    }
+
+    private FlatArea? Of(Curve curve)
+    {
+        if (!curve.IsClosed)
+        {
+            Skipped.Add("curve that is not closed", "curves that are not closed");
+        }
+        else if (!CurvePicking.IsLevel(curve, doc))
+        {
+            Skipped.Add("curve that is not level", "curves that are not level");
+        }
+        else if (Ring(curve) is { } ring)
+        {
+            return new FlatArea(Edits.Area([ring]), curve.PointAtStart.Z);
+        }
+        else
+        {
+            Skipped.Add("curve with arcs, as slabs have straight edges", "curves with arcs, as slabs have straight edges");
+        }
+        return null;
+    }
+
+    private FlatArea? Of(GeometryBase shape)
+    {
+        Brep? surface = Brep.TryConvertBrep(shape);
+        if (surface is not { Faces.Count: 1 } || !CurvePicking.IsLevel(surface, doc))
+        {
+            Skipped.Add("surface that is not flat and level", "surfaces that are not flat and level");
+            return null;
+        }
+        BrepFace face = surface.Faces[0];
+        double[][]?[] rings = [.. face.Loops.OrderBy(l => l.LoopType != BrepLoopType.Outer).Select(l => Ring(l.To3dCurve()))];
+        if (rings.Contains(null))
+        {
+            Skipped.Add("surface with arcs, as slabs have straight edges", "surfaces with arcs, as slabs have straight edges");
+            return null;
+        }
+        return new FlatArea(Edits.Area([.. rings.OfType<double[][]>()]), surface.Vertices[0].Location.Z);
+    }
+
+    /// <summary>The corners of a closed curve, or null when a part of it is not straight.</summary>
+    private double[][]? Ring(Curve curve)
+    {
+        Line?[] pieces = [.. CurvePicking.Pieces(curve, doc.ModelAbsoluteTolerance)];
+        return pieces.Contains(null) ? null : [.. pieces.OfType<Line>().Select(l => units.Metres(l.From))];
+    }
+}

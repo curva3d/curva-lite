@@ -21,11 +21,23 @@ internal enum FieldKind
     /// <summary>A choice from the wall styles of the document.</summary>
     WallStyle,
 
+    /// <summary>A choice from the slab styles of the document.</summary>
+    SlabStyle,
+
     /// <summary>A choice from the levels of the document.</summary>
     Level,
 
     /// <summary>A choice from the section lines of the document.</summary>
     Section,
+
+    /// <summary>A length that follows from something else, so it is only shown.</summary>
+    ShownLength,
+
+    /// <summary>An area, only shown.</summary>
+    ShownArea,
+
+    /// <summary>A volume, only shown.</summary>
+    ShownVolume,
 }
 
 /// <summary>One setting of the core, for the panels and the command line.</summary>
@@ -75,6 +87,20 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         LinkToLevel,
     ];
 
+    private static readonly SettingField[] SlabFields =
+    [
+        new("name", "Name", FieldKind.Text),
+        new("description", "Description", FieldKind.Text),
+        new("tag", "Tag", FieldKind.Text),
+        new("style", "Style", FieldKind.SlabStyle),
+        new("thickness", "Thickness", FieldKind.ShownLength),
+        new("alignment", "Alignment", FieldKind.Choice, ("top", "Top"), ("centre", "Center"), ("bottom", "Bottom")),
+        new("elevation", "Elevation", FieldKind.Length),
+        LinkToLevel,
+        new("area", "Area", FieldKind.ShownArea),
+        new("volume", "Volume", FieldKind.ShownVolume),
+    ];
+
     private static readonly SettingField[] SectionFields =
     [
         new("reference", "Reference", FieldKind.Text),
@@ -103,6 +129,12 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
 
     private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key))];
 
+    /// <summary>Whether the user cannot type it.</summary>
+    public bool IsOnlyShown => Kind is FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume;
+
+    /// <summary>Whether it is a choice from styles.</summary>
+    public bool IsStyle => Kind is FieldKind.WallStyle or FieldKind.SlabStyle;
+
     /// <summary>The name on the command line, which has no spaces.</summary>
     public string Option => string.Concat(Label.Split(' ').Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
 
@@ -110,6 +142,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     {
         ObjectKind.Wall => WallFields,
         ObjectKind.Door => DoorFields,
+        ObjectKind.Slab => SlabFields,
         ObjectKind.Section => SectionFields,
         _ => OpeningFields,
     };
@@ -118,14 +151,28 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     public static JsonObject Starting(ObjectKind kind) =>
         JsonObject.Create(CoreSession.Defaults.GetProperty(kind.ToString().ToLowerInvariant()).Clone())!;
 
+    /// <summary>The settings of a slab with the sizes that are only shown. Before it is drawn, only its thickness is known.</summary>
+    public static JsonObject WithSizes(JsonObject settings, SlabSizes? sizes, RhinoDoc doc)
+    {
+        JsonObject all = settings.DeepClone().AsObject();
+        LayerStyle? style = StyleStore.Of(doc, ObjectKind.Slab).FirstOrDefault(s => s.Name == settings["style"]?.GetValue<string>());
+        all["thickness"] = sizes?.Thickness ?? style?.Thickness;
+        all["area"] = sizes?.Area;
+        all["volume"] = sizes?.Volume;
+        return all;
+    }
+
     /// <summary>The core's values and their names, for a choice in this document.</summary>
     public (string Value, string Label)[] ChoicesIn(RhinoDoc doc) => Kind switch
     {
-        FieldKind.WallStyle => [.. StyleStore.Of(doc).Select(s => (s.Name, s.Name))],
+        _ when IsStyle => [.. Styles(doc).Select(s => (s.Name, s.Name))],
         FieldKind.Level => Levels(doc),
         FieldKind.Section => Models.Find(doc) is { } model ? Sections(model) : [],
         _ => Choices,
     };
+
+    private IReadOnlyList<LayerStyle> Styles(RhinoDoc doc) =>
+        StyleStore.Of(doc, Kind == FieldKind.SlabStyle ? ObjectKind.Slab : ObjectKind.Wall);
 
     /// <summary>The levels of a document by name. With several buildings, the name of the building comes first.</summary>
     public static (string Value, string Label)[] Levels(RhinoDoc doc)
@@ -156,7 +203,9 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     public string Show(JsonNode? value, RhinoDoc doc) => Kind switch
     {
         _ when value is null => "",
-        FieldKind.Length or FieldKind.AutomaticLength => ShowLength(value.GetValue<double>(), doc),
+        FieldKind.Length or FieldKind.AutomaticLength or FieldKind.ShownLength => ShowLength(value.GetValue<double>(), doc),
+        FieldKind.ShownArea => ShowPower(value.GetValue<double>(), 2, "²", doc),
+        FieldKind.ShownVolume => ShowPower(value.GetValue<double>(), 3, "³", doc),
         FieldKind.Percent => value.GetValue<double>().ToString("0.###", CultureInfo.CurrentCulture) + "%",
         FieldKind.Level or FieldKind.Section =>
             ChoicesIn(doc).FirstOrDefault(c => c.Value == value.GetValue<string>()).Label ?? "",
@@ -171,7 +220,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     /// <param name="scale">How many times larger the object is than its style, or null when that differs.</param>
     public string Automatic(RhinoDoc doc, string? style, double? scale)
     {
-        WallStyle? known = StyleStore.Of(doc).FirstOrDefault(s => s.Name == style);
+        LayerStyle? known = StyleStore.Of(doc).FirstOrDefault(s => s.Name == style);
         double? value = Key switch
         {
             "height" => known?.Height * scale,
@@ -205,8 +254,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
             case FieldKind.Choice or FieldKind.Level or FieldKind.Section:
                 value = ChoicesIn(doc).FirstOrDefault(c => c.Label == typed || c.Value == typed).Value;
                 return value is not null;
-            case FieldKind.WallStyle:
-                string[] names = [.. StyleStore.Of(doc).Select(s => s.Name)];
+            case FieldKind.WallStyle or FieldKind.SlabStyle:
+                string[] names = [.. Styles(doc).Select(s => s.Name)];
                 value = names.FirstOrDefault(n => n == typed)
                     ?? names.FirstOrDefault(n => AsOption(n).Equals(AsOption(typed), StringComparison.OrdinalIgnoreCase));
                 return value is not null;
@@ -241,5 +290,12 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     /// </summary>
     public static string ShowExactly(double metres, RhinoDoc doc) =>
         (metres * Units.Of(doc).Scale).ToString("0.######", CultureInfo.CurrentCulture)
-        + " " + doc.GetUnitSystemName(true, false, true, true);
+        + " " + Unit(doc);
+
+    /// <summary>An area or a volume in the document's unit, with as many digits as Rhino shows of a length.</summary>
+    private static string ShowPower(double metres, int power, string mark, RhinoDoc doc) =>
+        (metres * Math.Pow(Units.Of(doc).Scale, power)).ToString($"0.{new string('#', Math.Max(2, doc.ModelDistanceDisplayPrecision))}", CultureInfo.CurrentCulture)
+        + $" {Unit(doc)}{mark}";
+
+    private static string Unit(RhinoDoc doc) => doc.GetUnitSystemName(true, false, true, true);
 }
