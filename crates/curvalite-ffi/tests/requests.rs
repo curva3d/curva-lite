@@ -177,6 +177,53 @@ fn windows_are_drawn_changed_saved_and_read_back() {
 }
 
 #[test]
+fn stairs_are_drawn_changed_saved_and_read_back() {
+    let s = open();
+    let (stair, slab) = (WALL, DOOR);
+    let levels = ok(&json!({"do": "levels", "unit": 1, "written": 1}))["list"].clone();
+    let settings = json!({"height": null, "width": 1.2});
+    let facts = ok(
+        &json!({"do": "stair_facts", "session": s, "settings": settings,
+        "start": [0, 0, 0], "turns": [[2.5, 0]], "levels": levels}),
+    );
+    assert_eq!(
+        (&facts["steps"], &facts["is_full"]),
+        (&json!(15), &json!(false))
+    );
+    let rectangle = json!({"kind": "rectangle", "from": [-1, -1], "to": [6, 4], "along": [1, 0]});
+    let style = json!({"name": "Thin", "slab_thickness": 0.1, "shows_arrow": true,
+        "shows_numbers": false, "comfort_rule": true});
+    let mut other = style.clone();
+    other["name"] = json!("Other");
+    let mut spare = style.clone();
+    spare["name"] = json!("Spare");
+    for edit in [
+        json!({"do": "add_slab", "id": slab, "outline": rectangle, "settings": {"elevation": 3}}),
+        json!({"do": "add_stair", "id": stair, "start": [0, 0, 0], "turns": [[2.5, 0]],
+            "towards": [2.5, 3], "levels": levels, "settings": settings}),
+        json!({"do": "add_stair_style", "style": style}),
+        json!({"do": "change_stairs", "ids": [stair], "settings": {"style": "Thin", "steps": 16}}),
+        json!({"do": "add_stair_style", "style": spare}),
+        json!({"do": "delete_stair_style", "name": "Spare"}),
+        json!({"do": "change_stair_style", "name": "Thin", "style": other}),
+        json!({"do": "move_stair_point", "id": stair, "point": 1, "to": [2.5, 0.5]}),
+        json!({"do": "subtract_stair", "id": slab, "stair": stair, "free_height": 2}),
+    ] {
+        ok(&json!({"do": "preview", "session": s, "edits": [edit]}));
+        ok(&json!({"do": "apply", "session": s, "edits": [edit]}));
+    }
+    let cut = ok(&json!({"do": "cut_lines", "session": s, "z": 1.2}));
+    assert_eq!(cut[0]["texts"], json!([]));
+    let saved = ok(&json!({"do": "save", "session": s}));
+    let again = open();
+    let loaded = ok(&json!({"do": "load", "session": again, "file": saved}));
+    assert_eq!(loaded["stairs"][0]["steps"], 16);
+    assert_eq!(loaded["stairs"][0]["points"].as_array().unwrap().len(), 3);
+    assert_eq!(loaded["stair_styles"]["styles"][1]["name"], "Other");
+    assert_eq!(ok(&json!({"do": "save", "session": again})), saved);
+}
+
+#[test]
 fn the_other_requests_answer() {
     let s = open();
     draw(&s);

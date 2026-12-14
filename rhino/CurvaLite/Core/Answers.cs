@@ -96,9 +96,10 @@ internal sealed record Problem(Guid Id, string Message);
 /// Everything an edit changed. The styles are null when none changed.
 /// </summary>
 internal sealed record Changes(
-    ChangedWall[] Walls, ChangedDoor[] Doors, ChangedSlab[] Slabs, ChangedMember[] Members, ChangedSection[] Sections, Guid[] Removed,
+    ChangedWall[] Walls, ChangedDoor[] Doors, ChangedSlab[] Slabs, ChangedMember[] Members, ChangedStair[] Stairs,
+    ChangedSection[] Sections, Guid[] Removed,
     StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
-    WindowStyleList? WindowStyles, Problem[] Problems)
+    WindowStyleList? WindowStyles, StairStyleList? StairStyles, Problem[] Problems)
 {
     /// <summary>The styles of a kind of object, or null when none changed.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch
@@ -107,6 +108,7 @@ internal sealed record Changes(
         ObjectKind.Column => ColumnStyles,
         ObjectKind.Beam => BeamStyles,
         ObjectKind.Window => WindowStyles,
+        ObjectKind.Stair => StairStyles,
         _ => Styles,
     };
 }
@@ -117,7 +119,7 @@ internal sealed record PreviewObject(Guid Id, Frame Frame, double[][][] Lines, d
 /// <summary>What an edit would change. The styles are null when none would.</summary>
 internal sealed record Preview(
     PreviewObject[] Objects, StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
-    WindowStyleList? WindowStyles, Guid[] Removed)
+    WindowStyleList? WindowStyles, StairStyleList? StairStyles, Guid[] Removed)
 {
     /// <summary>The styles of a kind of object, or null when none would change.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch
@@ -126,6 +128,7 @@ internal sealed record Preview(
         ObjectKind.Column => ColumnStyles,
         ObjectKind.Beam => BeamStyles,
         ObjectKind.Window => WindowStyles,
+        ObjectKind.Stair => StairStyles,
         _ => Styles,
     };
 }
@@ -151,8 +154,8 @@ internal sealed record FileLevels(LevelList List, LevelPlace[] Places, string? N
     public LevelPlace? Place(Guid? level) => Array.Find(Places, p => p.Id == level);
 }
 
-/// <summary>What a floor plan shows of an object besides its solid.</summary>
-internal sealed record CutLines(Guid Id, Frame Frame, double[][][] Lines);
+/// <summary>What a floor plan shows of an object besides its solid: lines in its frame, and texts in the model.</summary>
+internal sealed record CutLines(Guid Id, Frame Frame, double[][][] Lines, PlanText[] Texts);
 
 /// <summary>A wall a door would snap into.</summary>
 internal sealed record Snap(Guid Wall, double At, double Distance);

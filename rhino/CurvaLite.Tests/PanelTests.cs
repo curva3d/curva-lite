@@ -37,6 +37,7 @@ public sealed class PanelTests : RhinoTest
         {
             TextBox box => box.Text.Length > 0 ? box.Text : $"({box.PlaceholderText})",
             CheckBox check => check.Checked?.ToString() ?? "(Varies)",
+            Label note => note.Visible ? note.Text : "(hidden)",
             DropDown list => list.SelectedValue is ListItem item ? item.Text : "(Varies)",
             _ => "",
         };

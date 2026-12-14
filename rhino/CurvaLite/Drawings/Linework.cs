@@ -21,12 +21,20 @@ internal enum PartKind
     /// <summary>Between the layers of a wall or slab.</summary>
     Layer,
 
-    /// <summary>The open leaf and the swing of a door.</summary>
+    /// <summary>The open leaf and the swing of a door, and the cut line and the arrow of a stair.</summary>
     Symbol,
 
     /// <summary>The line of a beam above the cut of a plan.</summary>
     Above,
+
+    /// <summary>The steps of a stair above the cut of a plan.</summary>
+    StepsAbove,
+
+    /// <summary>A letter of the number of a step of a stair.</summary>
+    Number,
     Boundary,
+
+    /// <summary>A letter of the title.</summary>
     Title,
 }
 
@@ -43,6 +51,7 @@ internal sealed class Linework
 
     private readonly List<Solid> solids = [];
     private readonly List<(Guid Item, PartKind Kind, Curve Line)> lines = [];
+    private readonly List<(Point3d At, GeometryBase[] Letters)> texts = [];
     private readonly Transform flatten = Transform.PlanarProjection(Plane.WorldXY);
     private readonly DrawingView view;
     private readonly HashSet<Guid> isCut;
@@ -62,7 +71,7 @@ internal sealed class Linework
         (unit, isCut, joints) = (units.Scale, [.. content.Cut], new WallJoints(content.Joints, units.Scale));
         // Rhino keeps the number when the file gets another unit: 0.01 mm becomes 0.01 m, which is too coarse here.
         tolerance = Math.Min(doc.ModelAbsoluteTolerance, 0.001 * unit);
-        solidPattern = SolidPattern(doc);
+        solidPattern = FilledText.SolidPattern(doc);
         Transform seen = Transform.PlaneToPlane(
             new Plane(units.Point(view.Origin), Direction(view.XAxis), Direction(view.YAxis)), Plane.WorldXY);
         cut = (seen * units.Point(view.Cut.Point)).Z;
@@ -72,10 +81,12 @@ internal sealed class Linework
         {
             // The lines around the sides of a slab lie under its edges in a plan.
             bool isPlanOfSlab = IsPlan && kinds[item.Id] == ObjectKind.Slab;
+            // A step whose top is in the cut belongs to the lower part of a stair, so it has to be clear of the cut.
+            Transform place = IsPlan && kinds[item.Id] == ObjectKind.Stair ? Transform.Translation(0, 0, -5 * tolerance) * seen : seen;
             foreach (Leaf leaf in DrawingSources.Leaves(item).Where(l => !isPlanOfSlab || l.Geometry is not Curve))
             {
                 GeometryBase copy = leaf.Geometry.Duplicate();
-                if (copy.Transform(seen * leaf.Place))
+                if (copy.Transform(place * leaf.Place))
                 {
                     solids.Add(new Solid(item.Id, copy));
                 }
@@ -85,7 +96,15 @@ internal sealed class Linework
         {
             Add(of, kinds.GetValueOrDefault(of.Id) is ObjectKind.Wall or ObjectKind.Slab ? PartKind.Layer : PartKind.Symbol);
         }
-        Array.ForEach(content.Overhead, beam => Add(beam, PartKind.Above));
+        foreach (ObjectLines of in content.Overhead)
+        {
+            Add(of, ObjectRecord.Read(doc.Objects.FindId(of.Id))?.Kind == ObjectKind.Stair ? PartKind.StepsAbove : PartKind.Above);
+        }
+        foreach (PlanText text in content.Texts)
+        {
+            Point3d at = flatten * seen * units.Point(text.At);
+            texts.Add((at, FilledText.Of(doc, LevelText.Make(text.Text, new Plane(at, Vector3d.ZAxis), text.Height * unit))));
+        }
 
         void Add(ObjectLines of, PartKind kind) =>
             lines.AddRange(units.Lines(seen, of.Lines).Select(l => (of.Id, kind, (Curve)new PolylineCurve(l))));
@@ -110,6 +129,11 @@ internal sealed class Linework
             Curve[] loops = [.. CutFaces.Outlines(solid.Geometry, new Plane(new Point3d(0, 0, cut), -Vector3d.ZAxis), tolerance).Select(Flat)];
             outlines.TryAdd(solid.Item, []);
             outlines[solid.Item].AddRange(loops);
+            if (IsPlan && IsOf(ObjectKind.Stair, solid.Item))
+            {
+                // A plan shows the cut of a stair as a line across it.
+                continue;
+            }
             ILookup<bool, Curve> isFilled = loops.ToLookup(l => IsSolid(solid.Geometry) && l.IsClosed);
             shapes.Add(new CutShape(solid.Item, [.. isFilled[true]]));
             open.AddRange(isFilled[false]);
@@ -132,6 +156,7 @@ internal sealed class Linework
             .. lines.SelectMany(l => InWall(l.Kind, Flat(l.Line), outlines.GetValueOrDefault(l.Item))
                 .SelectMany(c => l.Kind == PartKind.Layer ? columns.Outside(c) : [c]).SelectMany(area.Inside)
                 .Select(c => new DrawnPart(l.Kind, c))),
+            .. texts.Where(t => area.Has(t.At)).SelectMany(t => t.Letters).Select(l => new DrawnPart(PartKind.Number, l)),
             .. heavy.SelectMany(area.Inside).Select(c => new DrawnPart(PartKind.Cut, c)),
         ];
     }
@@ -142,12 +167,6 @@ internal sealed class Linework
 
     private static bool IsSolid(GeometryBase geometry) =>
         geometry is Brep { IsSolid: true } or Extrusion { IsSolid: true } or Mesh { IsClosed: true } or SubD { IsSolid: true };
-
-    private static int SolidPattern(RhinoDoc doc)
-    {
-        HatchPattern solid = HatchPattern.Defaults.Solid;
-        return doc.HatchPatterns.FindName(solid.Name)?.Index ?? doc.HatchPatterns.Add(solid);
-    }
 
     private Curve Flat(Curve curve)
     {

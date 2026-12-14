@@ -132,11 +132,12 @@ impl Area {
         }
     }
 
-    /// This area with others taken away. One whole must be left.
-    pub(crate) fn minus(&self, others: &[Area], size: f64) -> Result<Area> {
+    /// This area with others taken away. One whole must be left. `what` the others are is for the
+    /// user.
+    pub(crate) fn minus(&self, others: &[Area], size: f64, what: &str) -> Result<Area> {
         let (parts, shrunk) = self.combined(others, size, |a, b| a.difference(b));
         if !shrunk {
-            return Err(Error::new("The curve does not overlap the slab."));
+            return Err(Error(format!("{what} does not overlap the slab.")));
         }
         let loose = parts.len() > 1;
         match <[Area; 1]>::try_from(parts) {

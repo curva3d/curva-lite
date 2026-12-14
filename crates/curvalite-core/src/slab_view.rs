@@ -1,0 +1,98 @@
+//! What a user sees of slabs: those that an edit changed, and their previews.
+
+use opo_engine::Body;
+use serde::Serialize;
+
+use crate::model::Id;
+use crate::opo;
+use crate::preview::{Line, solid_lines};
+use crate::rebuild::{BuiltSlab, Frame};
+use crate::session::{Changes, PreviewObject, State, enlarge, problem};
+use crate::slab::{self, Slab};
+use crate::styles::Layered;
+
+/// A slab that changed: what to save and what to draw.
+#[derive(Debug, Clone, Serialize)]
+pub struct ChangedSlab {
+    /// What to save.
+    pub record: Slab,
+    /// Where it lies.
+    pub frame: Frame,
+    /// False when only its place or its settings changed, so the solid is as it was.
+    pub shape_changed: bool,
+    /// The solid is this many times larger than `solid` says.
+    pub scale: f64,
+    /// The solid, in the frame. `None` when it could not be made.
+    pub solid: Option<Body>,
+    /// The lines between its layers, around its sides, in the frame.
+    pub layer_lines: Vec<Line>,
+    /// The material of the solid: that of its core.
+    pub material: &'static str,
+    /// Its thickness.
+    pub thickness: f64,
+    /// Its area, without its holes.
+    pub area: f64,
+    /// Its volume, without its holes.
+    pub volume: f64,
+    /// The points a user drags: the corners of its boundary and then those of each hole.
+    pub corners: Vec<Vec<[f64; 3]>>,
+}
+
+fn same_slab(old: &BuiltSlab, new: &BuiltSlab) -> bool {
+    old.frame == new.frame && old.same_shape(new)
+}
+
+pub(crate) fn changed_slabs(before: &State, after: &State, out: &mut Changes) {
+    for (id, record) in &after.model.slabs {
+        let Some(new) = after.built.slabs.get(id) else {
+            continue;
+        };
+        let old = before.built.slabs.get(id);
+        if old.is_some_and(|o| same_slab(o, new)) && before.model.slabs.get(id) == Some(record) {
+            continue;
+        }
+        let shape = new.shape.as_ref().as_ref();
+        out.problems.extend(problem(*id, shape.err()));
+        let (area, thickness) = shape.map_or((0.0, 0.0), |s| {
+            (s.area * new.scale * new.scale, s.thickness * new.scale)
+        });
+        let z = record.settings.elevation;
+        out.slabs.push(ChangedSlab {
+            record: record.clone(),
+            frame: new.frame,
+            shape_changed: !old.is_some_and(|o| o.same_shape(new)),
+            scale: record.scale,
+            solid: shape.ok().map(|s| s.solid.clone()),
+            layer_lines: shape.map_or(Vec::new(), |s| s.layer_lines.clone()),
+            material: opo::slab_material(record.style.main_kind()),
+            thickness,
+            area,
+            volume: area * thickness,
+            corners: record.area.rings().map(|r| slab::at_height(r, z)).collect(),
+        });
+    }
+}
+
+pub(crate) fn slabs_preview(before: &State, after: &State) -> Vec<PreviewObject> {
+    let known = |id: &Id| before.built.slabs.get(id);
+    let new = after.built.slabs.iter();
+    let changed = new.filter(|(id, s)| !known(id).is_some_and(|o| same_slab(o, s)));
+    let object = |(id, s): (&Id, &BuiltSlab)| {
+        let (mut lines, mut cuts, mut details) = (Vec::new(), Vec::new(), Vec::new());
+        if let Ok(shape) = s.shape.as_ref() {
+            solid_lines(&shape.solid, &mut lines, &mut cuts);
+            lines.append(&mut cuts);
+            details.clone_from(&shape.layer_lines);
+        }
+        let mut object = PreviewObject {
+            id: *id,
+            frame: s.frame,
+            lines,
+            details,
+            length: None,
+        };
+        enlarge(Some(&mut object), s.scale);
+        object
+    };
+    changed.map(object).collect()
+}

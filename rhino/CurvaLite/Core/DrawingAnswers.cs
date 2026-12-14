@@ -15,10 +15,10 @@ internal sealed record ObjectLines(Guid Id, double[][][] Lines);
 
 /// <summary>
 /// What a drawing shows: the objects, those that are cut, lines that are no part of a solid, where walls or beams join, and
-/// the lines of the beams above the cut.
+/// the lines of the beams and stairs above the cut, and the numbers of the steps of stairs.
 /// </summary>
 internal sealed record DrawingContent(
-    Guid[] Shown, Guid[] Cut, ObjectLines[] Lines, Joint[] Joints, ObjectLines[] Overhead, bool IsCurrent);
+    Guid[] Shown, Guid[] Cut, ObjectLines[] Lines, Joint[] Joints, ObjectLines[] Overhead, PlanText[] Texts, bool IsCurrent);
 
 /// <summary>A drawing, and how to make it. When it has no view, <c>Lost</c> says why it cannot be made.</summary>
 /// <param name="Drawing">What to save.</param>

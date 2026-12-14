@@ -8,7 +8,7 @@ using Rhino.Geometry;
 namespace CurvaLite.Drawings;
 
 /// <summary>
-/// Writes drawings to the document. A drawing is an ordinary block with ordinary lines, fills and text, which say
+/// Writes drawings to the document. A drawing is an ordinary block with ordinary lines and fills, which say
 /// themselves how heavy they print, so it also shows and prints where Curva Lite is not installed.
 /// </summary>
 internal static class DrawingBlocks
@@ -39,7 +39,7 @@ internal static class DrawingBlocks
     }
 
     /// <summary>The lines and fills that a drawing has now, in the unit of now and without its title and edge.</summary>
-    public static DrawnPart[] Parts(PlacedDrawing drawing)
+    public static DrawnPart[] Parts(RhinoDoc doc, PlacedDrawing drawing)
     {
         Transform larger = Transform.Scale(Point3d.Origin, drawing.Size);
         List<DrawnPart> found = [];
@@ -49,7 +49,14 @@ internal static class DrawingBlocks
             {
                 GeometryBase copy = part.Geometry.Duplicate();
                 copy.Transform(larger);
-                found.Add(new DrawnPart(kind, copy));
+                GeometryBase[] now = [copy];
+                // Older drawings have real texts.
+                if ((part.Geometry, copy) is (TextEntity old, TextEntity text))
+                {
+                    text.TextHeight = old.TextHeight * drawing.Size;
+                    now = FilledText.Of(doc, text);
+                }
+                found.AddRange(now.Select(g => new DrawnPart(kind, g)));
             }
         }
         return [.. found];
@@ -58,7 +65,7 @@ internal static class DrawingBlocks
     private static int Define(RhinoDoc doc, JsonElement record, IEnumerable<DrawnPart> lines, int layer)
     {
         double unit = Units.Of(doc).Scale;
-        DrawnPart[] parts = [.. lines, .. Around([.. lines], record, unit)];
+        DrawnPart[] parts = [.. lines, .. Around(doc, [.. lines], record, unit)];
         if (parts.Length == 0)
         {
             // Nothing is seen and the title is empty. A point keeps the drawing visible.
@@ -71,7 +78,7 @@ internal static class DrawingBlocks
     }
 
     /// <summary>The edge of the area, and the title under it.</summary>
-    private static IEnumerable<DrawnPart> Around(DrawnPart[] lines, JsonElement record, double unit)
+    private static IEnumerable<DrawnPart> Around(RhinoDoc doc, DrawnPart[] lines, JsonElement record, double unit)
     {
         JsonElement settings = record.GetProperty("settings");
         double bottom = 0;
@@ -90,16 +97,12 @@ internal static class DrawingBlocks
         }
         if (settings.GetProperty("title").GetString()?.Trim() is { Length: > 0 } title)
         {
-            yield return new DrawnPart(PartKind.Title, new TextEntity
+            Plane under = new(new Point3d(0, bottom - (TitleHeight * unit), 0), Vector3d.ZAxis);
+            TextEntity text = LevelText.Make(title, under, TitleHeight * unit, TextJustification.TopLeft);
+            foreach (GeometryBase letter in FilledText.Of(doc, text))
             {
-                Plane = new Plane(new Point3d(0, bottom - (TitleHeight * unit), 0), Vector3d.ZAxis),
-                PlainText = title,
-                Font = new Rhino.DocObjects.Font("Arial"),
-                Justification = TextJustification.TopLeft,
-                TextHeight = TitleHeight * unit,
-                // A template can enlarge all texts. This one belongs with its drawing.
-                DimensionScale = 1,
-            });
+                yield return new DrawnPart(PartKind.Title, letter);
+            }
         }
     }
 
@@ -123,26 +126,34 @@ internal static class DrawingBlocks
             PlotWeight = Weight(kind),
             DisplayOrder = isFill ? -1 : 0,
         };
-        if (kind == PartKind.Above)
+        int? linetype = kind switch
         {
-            (made.LinetypeSource, made.LinetypeIndex) = (ObjectLinetypeSource.LinetypeFromObject, DashDot(doc));
+            PartKind.Above => LinetypeOf(doc, "DashDot", 8, 2, 0.5, 2),
+            PartKind.StepsAbove => LinetypeOf(doc, "Dashed", 3, 1.5),
+            _ => null,
+        };
+        if (linetype is { } index)
+        {
+            (made.LinetypeSource, made.LinetypeIndex) = (ObjectLinetypeSource.LinetypeFromObject, index);
         }
         return made;
     }
 
     /// <summary>The linetype for what is above the cut. Rhino's templates have one with this name, and else it is made.</summary>
-    private static int DashDot(RhinoDoc doc)
+    /// <param name="doc">The document.</param>
+    /// <param name="name">Its name.</param>
+    /// <param name="lengths">A dash and a gap, and then the next ones, in millimetres on paper.</param>
+    private static int LinetypeOf(RhinoDoc doc, string name, params double[] lengths)
     {
-        const string Name = "DashDot";
         // FindName answers the continuous one when there is none with this name.
-        if (doc.Linetypes.Find(Name) is >= 0 and int known)
+        if (doc.Linetypes.Find(name) is >= 0 and int known)
         {
             return known;
         }
-        Linetype made = new() { Name = Name };
-        foreach ((double length, bool isSolid) in new[] { (8.0, true), (2, false), (0.5, true), (2, false) })
+        Linetype made = new() { Name = name };
+        for (int i = 0; i < lengths.Length; i++)
         {
-            made.AppendSegment(length, isSolid);
+            made.AppendSegment(lengths[i], i % 2 == 0);
         }
         return doc.Linetypes.Add(made);
     }
@@ -151,7 +162,7 @@ internal static class DrawingBlocks
     internal static double Weight(PartKind kind) => kind switch
     {
         PartKind.Cut => 0.5,
-        PartKind.Symbol or PartKind.Above or PartKind.Boundary or PartKind.Title => 0.18,
+        PartKind.Symbol or PartKind.Above or PartKind.StepsAbove or PartKind.Number or PartKind.Boundary or PartKind.Title => 0.18,
         _ => 0.13,
     };
 }

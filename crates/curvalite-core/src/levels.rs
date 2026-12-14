@@ -165,6 +165,18 @@ impl LevelList {
             .map_or_else(LevelList::starting, LevelList::sorted))
     }
 
+    /// How far the next level is above this height, in the first building that has one there.
+    pub(crate) fn distance_up(&self, z: f64) -> Option<f64> {
+        let places = self.places();
+        let next = |l: &LevelPlace| l.height.map(|h| sum(l.z, h));
+        let mut tops = places
+            .iter()
+            .filter(|l| z >= l.z - 1e-6)
+            .filter_map(next)
+            .filter(|top| *top > z + 1e-6);
+        tops.next().map(|top| sum(top, -z))
+    }
+
     pub(crate) fn is_usable(&self) -> bool {
         let mut ids: Vec<Id> = self.buildings.iter().map(|b| b.id).collect();
         ids.extend(self.levels().map(|(_, l)| l.id));

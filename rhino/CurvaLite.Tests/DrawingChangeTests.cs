@@ -197,7 +197,7 @@ public sealed class DrawingChangeTests : DrawingsTest
         Assert.That(parts.Select(p => p.Attributes.Name).Distinct(), Is.EquivalentTo(new[] { "Cut", "Fill", "Beyond", "Symbol", "Title" }));
         foreach (File3dmObject part in parts)
         {
-            Assert.That(part.Geometry, Is.InstanceOf<Curve>().Or.InstanceOf<Hatch>().Or.InstanceOf<TextEntity>());
+            Assert.That(part.Geometry, Is.InstanceOf<Curve>().Or.InstanceOf<Hatch>());
             Assert.That(part.Attributes.PlotWeightSource, Is.EqualTo(ObjectPlotWeightSource.PlotWeightFromObject));
             Assert.That(part.Attributes.PlotWeight, Is.EqualTo(DrawingBlocks.Weight(Enum.Parse<PartKind>(part.Attributes.Name))));
         }

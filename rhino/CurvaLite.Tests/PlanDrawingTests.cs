@@ -38,7 +38,7 @@ public sealed class PlanDrawingTests : DrawingsTest
         Assert.That(HasLine(plan, PartKind.Beyond, 2.75, 6), "the table is seen");
         Assert.That(IsFilled(plan, 2.75, 6.5), Is.False, "and not cut");
         Assert.That(Parts(plan, PartKind.Beyond), Has.Length.EqualTo(1), "nothing is drawn twice");
-        Assert.That(Parts(plan, PartKind.Title).Cast<TextEntity>().Single().PlainText, Is.EqualTo(LevelName(GroundFloor)));
+        Assert.That(Says(plan, PartKind.Title, LevelName(GroundFloor), 0.25), "the title");
         Assert.That(Parts(plan, PartKind.Boundary), Is.Empty);
         Assert.That(Reach(plan).Diagonal.Z, Is.LessThan(1e-6), "it is flat");
         Assert.That(Note(plan), Is.EqualTo("Up to date."));
@@ -122,7 +122,7 @@ public sealed class PlanDrawingTests : DrawingsTest
         Assert.That(Reach(plan).Max.Y, Is.EqualTo(2).Within(0.001), "no section line and no dot");
         Guid second = Plan(-1, 10, 14, 30, 0, 40);
         Assert.That(Reach(second).IsValid, Is.False, "a drawing does not show other drawings");
-        Assert.That(Parts(second, PartKind.Title), Has.Length.EqualTo(1));
+        Assert.That(Says(second, PartKind.Title, LevelName(GroundFloor), 0.25), "only its own title");
     }
 
     [Test]
@@ -165,7 +165,7 @@ public sealed class PlanDrawingTests : DrawingsTest
         OneAction(() => Set(plan, "show_boundary", "Yes"));
         Assert.That(HasLine(plan, PartKind.Boundary, 2, 3) && HasLine(plan, PartKind.Boundary, 4, 1));
         OneAction(() => Set(plan, "title", "Ground floor 1:100"));
-        Assert.That(Parts(plan, PartKind.Title).Cast<TextEntity>().Single().PlainText, Is.EqualTo("Ground floor 1:100"));
+        Assert.That(Says(plan, PartKind.Title, "Ground floor 1:100", 0.25), "the title");
         Assert.That(IsFilled(plan, 1.5, 1.5), "the lines stay");
         Set(plan, "title", "");
         Assert.That(Parts(plan, PartKind.Title), Is.Empty);

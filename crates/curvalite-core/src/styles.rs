@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::member::{self, Member};
 use crate::model::{Door, Model, VERSION, WITH_STYLES, Wall};
 use crate::slab::Slab;
+use crate::stair::{self, Stair};
 use crate::{Error, Result};
 
 /// The starting wall style. It is in every file.
@@ -450,6 +451,9 @@ impl Model {
             .partition(|m| m.end.is_some());
         adopt_all(&mut self.column_styles, columns);
         adopt_all(&mut self.beam_styles, beams);
+        let mut stairs: Vec<&mut Stair> = self.stairs.values_mut().collect();
+        stairs.retain(|s| s.version <= stair::VERSION);
+        adopt_all(&mut self.stair_styles, stairs);
         let mut windows: Vec<&mut Door> = self.doors.values_mut().collect();
         windows.retain(|d| d.is_window() && d.version <= VERSION);
         adopt_all(&mut self.window_styles, windows);

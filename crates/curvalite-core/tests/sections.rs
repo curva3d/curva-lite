@@ -134,10 +134,12 @@ fn a_copy_gets_the_next_free_reference_and_a_lone_one_keeps_its_own() {
         sections: pasted.to_vec(),
         slabs: Vec::new(),
         members: Vec::new(),
+        stairs: Vec::new(),
         slab_styles: None,
         column_styles: None,
         beam_styles: None,
         window_styles: None,
+        stair_styles: None,
         removed: Vec::new(),
         styles: None,
     };

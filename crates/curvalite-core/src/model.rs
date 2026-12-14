@@ -11,6 +11,7 @@ use crate::plan::{Point, distance, flat, unit};
 use crate::profile::{MemberKind, ProfileStyle};
 use crate::section::Section;
 use crate::slab::Slab;
+use crate::stair::{Stair, StairStyle, starting_stair_styles};
 use crate::styles::{
     DOOR_STYLE, SlabStyle, Style, Styled, WALL_STYLE, WallStyle, generic, starting_slab_styles,
     starting_styles,
@@ -430,6 +431,8 @@ pub struct Model {
     pub beam_styles: Vec<ProfileStyle>,
     /// The window styles, in the order the user sees.
     pub window_styles: Vec<WindowStyle>,
+    /// The stair styles, in the order the user sees.
+    pub stair_styles: Vec<StairStyle>,
     /// The walls.
     pub walls: BTreeMap<Id, Wall>,
     /// The doors, openings and windows.
@@ -438,6 +441,8 @@ pub struct Model {
     pub slabs: BTreeMap<Id, Slab>,
     /// The columns and beams.
     pub members: BTreeMap<Id, Member>,
+    /// The stairs.
+    pub stairs: BTreeMap<Id, Stair>,
     /// The section lines.
     pub sections: BTreeMap<Id, Section>,
 }
@@ -450,10 +455,12 @@ impl Default for Model {
             column_styles: MemberKind::Column.starting_styles().to_vec(),
             beam_styles: MemberKind::Beam.starting_styles().to_vec(),
             window_styles: starting_window_styles().to_vec(),
+            stair_styles: starting_stair_styles().to_vec(),
             walls: BTreeMap::new(),
             doors: BTreeMap::new(),
             slabs: BTreeMap::new(),
             members: BTreeMap::new(),
+            stairs: BTreeMap::new(),
             sections: BTreeMap::new(),
         }
     }
@@ -469,7 +476,8 @@ impl Model {
     pub(crate) fn ids(&self) -> impl Iterator<Item = &Id> {
         let walls = self.walls.keys().chain(self.doors.keys());
         let others = self.slabs.keys().chain(self.members.keys());
-        walls.chain(others).chain(self.sections.keys())
+        let all = walls.chain(others).chain(self.stairs.keys());
+        all.chain(self.sections.keys())
     }
 
     /// The walls as they were drawn, the first one first. Where walls cross, the earlier one

@@ -4,7 +4,7 @@ mod common;
 
 use common::{id, objects, session};
 use curvalite_core::drawing::{DrawingEdit, Source};
-use curvalite_core::session::ChangedSlab;
+use curvalite_core::slab_view::ChangedSlab;
 use curvalite_core::styles::{
     Layer, LayerKind, Layered, SLAB_STYLE, SlabStyle, StyleList, starting_slab_styles,
 };

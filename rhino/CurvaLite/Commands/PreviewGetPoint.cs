@@ -169,7 +169,7 @@ internal static class SettingPrompt
         FieldKind.Choice => field.Choices.Select(c => SettingField.AsOption(c.Label)),
         _ when field.IsStyle => field.ChoicesIn(doc).Select(c => SettingField.AsOption(c.Label)).Distinct()
             .Where(CommandLineOption.IsValidOptionName),
-        FieldKind.AutomaticLength => ["Automatic"],
+        FieldKind.AutomaticLength or FieldKind.AutomaticCount => ["Automatic"],
         _ => [],
     };
 }

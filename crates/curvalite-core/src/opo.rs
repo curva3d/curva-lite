@@ -1,6 +1,7 @@
 //! The OPO objects behind walls, doors, openings and slabs: loading them, giving them their values,
 //! and getting back solids. All building shapes come from here, and those of columns and beams from
-//! [`crate::opo_profile`].
+//! [`crate::opo_profile`], windows from [`crate::opo_window`] and stairs from
+//! [`crate::opo_stair`].
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -30,6 +31,7 @@ const SLAB: &str = "library/templates/IfcSlab";
 const COLUMN: &str = "library/templates/IfcColumn";
 const BEAM: &str = "library/templates/IfcBeam";
 const WINDOW: &str = "library/objects/window-casement";
+const STAIR: &str = "library/objects/stair-walkline";
 
 /// Parts of doors and windows that are not drawn yet: handles come in a later step.
 pub(crate) const HIDDEN_PART: &str = "Hardware";
@@ -53,6 +55,7 @@ pub struct Engine {
     pub(crate) column: Object,
     pub(crate) beam: Object,
     pub(crate) window: Object,
+    pub(crate) stair: Object,
     doors: Mutex<HashMap<DoorKey, Arc<DoorShape>>>,
 }
 
@@ -281,7 +284,7 @@ impl Engine {
         let (wall, door) = (load(WALL)?, load(DOOR)?);
         let (opening, slab) = (load(OPENING)?, load(SLAB)?);
         let (column, beam) = (load(COLUMN)?, load(BEAM)?);
-        let window = load(WINDOW)?;
+        let (window, stair) = (load(WINDOW)?, load(STAIR)?);
         Ok(Engine {
             library,
             wall,
@@ -291,6 +294,7 @@ impl Engine {
             column,
             beam,
             window,
+            stair,
             doors: Mutex::new(HashMap::new()),
         })
     }
@@ -539,6 +543,7 @@ impl Engine {
             &self.column,
             &self.beam,
             &self.window,
+            &self.stair,
         ] {
             for (key, m) in object.definition().materials.iter().flatten() {
                 if all.iter().all(|x| x.key != *key) {

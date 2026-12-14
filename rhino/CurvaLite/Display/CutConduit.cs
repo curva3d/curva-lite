@@ -10,8 +10,8 @@ namespace CurvaLite.Display;
 /// <summary>
 /// Hides what a view does not show: what is above its cut plane, on its hidden levels and outside its live section. The
 /// clipping planes are only there while the view is drawn, so the document has no objects for them. A floor plan also gets
-/// the lines between the layers of walls, the swing of doors and the lines of beams above the cut: the first are on top of
-/// the wall, and the others are in no solid that is shown. Solids that are cut open are filled.
+/// the lines between the layers of walls, the swing of doors, the arrow and numbers of stairs, and the lines of beams and
+/// stairs above the cut: the first are on top of the wall, and the others are in no solid that is shown. Solids that are cut open are filled.
 /// </summary>
 internal sealed class CutConduit : DisplayConduit
 {
@@ -32,7 +32,8 @@ internal sealed class CutConduit : DisplayConduit
     private bool hasPlanes;
     private bool isDrawingPart;
 
-    private sealed record PlanLine(Point3d[][] Lines, Color Color, bool IsAbove);
+    /// <summary>Lines of a floor plan, dashed for what is above the cut, and texts.</summary>
+    private sealed record PlanLine(Point3d[][] Lines, Color Color, Dashes? Dashes, Text3d[] Texts);
 
     /// <inheritdoc/>
     protected override void PreDrawObjects(DrawEventArgs e)
@@ -78,7 +79,7 @@ internal sealed class CutConduit : DisplayConduit
             return;
         }
         PlanLine[] own = planCut is not null && lines.Cut.TryGetValue(item.Id, out Point3d[][]? found)
-            ? [new(columns.Outside(found), ColorOf(item, e.Viewport), false)] : [];
+            ? [new(columns.Outside(found), ColorOf(item, e.Viewport), null, lines.Texts.GetValueOrDefault(item.Id, []))] : [];
         if (hasPlanes)
         {
             cut[item.Id] = item;
@@ -111,14 +112,14 @@ internal sealed class CutConduit : DisplayConduit
         DrawLines(e.Display, drawn);
     }
 
-    /// <summary>The beams above the cut. Rhino does not ask about those one by one, as nothing of them is in front of the planes.</summary>
+    /// <summary>The beams and stairs above the cut. Rhino does not ask about those one by one, as nothing of them is in front of the planes.</summary>
     private IEnumerable<PlanLine> Above(RhinoDoc doc, RhinoViewport view)
     {
         foreach ((Guid id, Point3d[][] own) in lines.Above)
         {
-            if (Models.Find(doc)?.Block(id) is { } beam && Joints.IsVisible(beam, view))
+            if (Models.Find(doc) is { } model && model.Block(id) is { } item && Joints.IsVisible(item, view))
             {
-                yield return new(own, ColorOf(beam, view), true);
+                yield return new(own, ColorOf(item, view), model.Get(id)?.Kind == ObjectKind.Stair ? Dashes.Dashed : Dashes.DashDot, []);
             }
         }
     }
@@ -132,19 +133,20 @@ internal sealed class CutConduit : DisplayConduit
         }
         List<int> sides = Clip(display, [.. around.Where(l => l.Keeps.Z == 0)]);
         display.PushDepthTesting(false);
-        foreach ((Point3d[][] own, Color color, bool isAbove) in all)
+        foreach ((Point3d[][] own, Color color, Dashes? dashes, Text3d[] texts) in all)
         {
             foreach (Point3d[] line in own)
             {
-                if (isAbove)
+                if (dashes is not null)
                 {
-                    display.DrawLines(DashDot.Of(new Line(line[0], line[^1]), display.Viewport), color, 1);
+                    display.DrawLines(dashes.Of(new Line(line[0], line[^1]), display.Viewport), color, 1);
                 }
                 else
                 {
                     display.DrawPolyline(line, color, 1);
                 }
             }
+            Array.ForEach(texts, t => display.Draw3dText(t, color));
         }
         display.PopDepthTesting();
         Unclip(display, sides);
@@ -152,7 +154,8 @@ internal sealed class CutConduit : DisplayConduit
 
     /// <summary>
     /// Fill what is cut open: at the cut plane, at a hidden level, and on every side of a live section. Each face lies in
-    /// one of the planes of a piece, so it is drawn without that one and the others limit it.
+    /// one of the planes of a piece, so it is drawn without that one and the others limit it. A plan shows the cut of a stair
+    /// as a line, so there it is not filled.
     /// </summary>
     private void FillCuts(DisplayPipeline display, IReadOnlyCollection<RhinoObject> items)
     {
@@ -160,7 +163,7 @@ internal sealed class CutConduit : DisplayConduit
         {
             foreach (Limit limit in piece.Limits)
             {
-                (RhinoObject Item, CutFace Face)[] faces = CutFaces.Of(items, limit);
+                (RhinoObject Item, CutFace Face)[] faces = CutFaces.Of(limit == planCut ? items.Where(i => ObjectRecord.Read(i)?.Kind != ObjectKind.Stair) : items, limit);
                 if (faces.Length == 0)
                 {
                     continue;

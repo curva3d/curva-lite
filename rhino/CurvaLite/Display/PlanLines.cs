@@ -1,11 +1,13 @@
 using CurvaLite.Core;
+using Rhino.Display;
+using Rhino.DocObjects;
 using Rhino.Geometry;
 
 namespace CurvaLite.Display;
 
 /// <summary>
-/// What a floor plan shows besides solids: the lines between the layers of walls, the swing of doors, and the lines of the
-/// beams above the cut. The core is asked again when the model or the cut is another one than last time.
+/// What a floor plan shows besides solids: the lines between the layers of walls, the swing of doors, the arrow and the
+/// step numbers of stairs, and the lines of beams and stairs above the cut. The core is asked again when the model or the cut is another one than last time.
 /// </summary>
 internal sealed class PlanLines
 {
@@ -14,7 +16,10 @@ internal sealed class PlanLines
     /// <summary>The lines of each object that is cut.</summary>
     public Dictionary<Guid, Point3d[][]> Cut { get; private set; } = [];
 
-    /// <summary>The line of each beam above the cut, as far as it is above.</summary>
+    /// <summary>The step numbers of each stair that is cut.</summary>
+    public Dictionary<Guid, Text3d[]> Texts { get; private set; } = [];
+
+    /// <summary>The lines of each beam and stair above the cut, as far as they are above.</summary>
     public Dictionary<Guid, Point3d[][]> Above { get; private set; } = [];
 
     public void Find(DocumentModel? model, LevelPlace level)
@@ -27,12 +32,22 @@ internal sealed class PlanLines
             return;
         }
         last = wanted;
-        (Cut, Above) = ([], []);
+        (Cut, Texts, Above) = ([], [], []);
         if (model is not null)
         {
             Units units = model.Units;
-            Cut = model.Core.CutLines(level.CutZ).ToDictionary(c => c.Id, c => units.Lines(units.Place(c.Frame), c.Lines));
+            CutLines[] cut = model.Core.CutLines(level.CutZ);
+            Cut = cut.ToDictionary(c => c.Id, c => units.Lines(units.Place(c.Frame), c.Lines));
+            Texts = cut.Where(c => c.Texts.Length > 0).ToDictionary(c => c.Id, c => c.Texts.Select(t => Text(t, units)).ToArray());
             Above = model.Core.Overhead(level.CutZ, top).ToDictionary(b => b.Id, b => units.Lines(Transform.Identity, b.Lines));
         }
     }
+
+    private static Text3d Text(PlanText text, Units units) =>
+        new(text.Text, new Plane(units.Point(text.At), Vector3d.ZAxis), text.Height * units.Scale)
+        {
+            FontFace = "Arial",
+            HorizontalAlignment = TextHorizontalAlignment.Center,
+            VerticalAlignment = TextVerticalAlignment.Middle,
+        };
 }

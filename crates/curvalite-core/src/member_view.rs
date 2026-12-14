@@ -12,6 +12,7 @@ use crate::preview::{Line, bounds, solid_lines};
 use crate::profile::MemberKind;
 use crate::rebuild::{BuiltMember, Frame};
 use crate::session::{Changes, PreviewObject, State, enlarge, problem};
+use crate::stair_view::stairs_above;
 
 /// Heights closer than this are the same.
 const SAME: f64 = 1e-6;
@@ -94,7 +95,7 @@ pub(crate) fn members_preview(before: &State, after: &State) -> Vec<PreviewObjec
 }
 
 impl Session {
-    /// The lines of the beams above a cut at this height: as far as the whole depth of a beam is
+    /// The lines of the beams and the stairs above a cut at this height: of a beam as far as the whole depth of a beam is
     /// higher than the cut. With `top`, the height where the next level starts, beams that are
     /// wholly above that are left out.
     pub fn overhead(&self, z: f64, top: Option<f64>) -> Vec<ObjectLines> {
@@ -112,7 +113,9 @@ impl Session {
                 lines: vec![part_above(ends, z - under)?],
             })
         };
-        beams.filter_map(line).collect()
+        let mut all: Vec<ObjectLines> = beams.filter_map(line).collect();
+        all.extend(stairs_above(self, z, top));
+        all
     }
 }
 

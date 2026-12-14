@@ -2,8 +2,6 @@ using CurvaLite.Display;
 using CurvaLite.UI;
 using Eto.Forms;
 using NUnit.Framework;
-using Rhino.Display;
-using Rhino.DocObjects;
 using Rhino.Geometry;
 
 namespace CurvaLite.Tests;
@@ -72,36 +70,6 @@ public sealed class MemberPictureTests : PicturesTest
             Show("Top", new BoundingBox(2.5 - (width / 2.0), 2 - (width / 3.2), 0, 2.5 + (width / 2.0), 2 + (width / 3.2), 1));
             Save($"beam-above-view-{width}-m-wide", "Top", "Wireframe");
         }
-    }
-
-    /// <summary>A layout with a detail at 1:50, as it prints.</summary>
-    private static void OnPaper(string name, BoundingBox box)
-    {
-        RhinoPageView page = null!;
-        OnRhino.Do(() =>
-        {
-            Doc.PageUnitSystem = Rhino.UnitSystem.Millimeters;
-            page = Doc.Views.AddPageView("Plan", 297, 210);
-            DetailViewObject detail = page.AddDetailView("Plan", new Point2d(10, 10), new Point2d(287, 200), DefinedViewportProjection.Top);
-            detail.Viewport.ZoomBoundingBox(box);
-            detail.CommitViewportChanges();
-            detail.DetailGeometry.SetScale(1, Rhino.UnitSystem.Meters, 20, Rhino.UnitSystem.Millimeters);
-            detail.CommitChanges();
-            Doc.Views.ActiveView = page;
-            page.SetPageAsActive();
-            Doc.Views.Redraw();
-        });
-        Thread.Sleep(1000);
-        OnRhino.Do(() =>
-        {
-            using System.Drawing.Bitmap picture = ViewCapture.CaptureToBitmap(new ViewCaptureSettings(page, 150)
-            {
-                OutputColor = ViewCaptureSettings.ColorMode.PrintColor,
-                RasterMode = true,
-            });
-            picture.Save(Path.Combine(Folder, name));
-            page.Close();
-        });
     }
 
     [Test]

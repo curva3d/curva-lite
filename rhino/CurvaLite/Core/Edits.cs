@@ -34,6 +34,7 @@ internal static class Edits
             ObjectKind.Slab => "change_slabs",
             ObjectKind.Column or ObjectKind.Beam => "change_members",
             ObjectKind.Section => "change_sections",
+            ObjectKind.Stair => "change_stairs",
             _ => "change_doors",
         },
         ["ids"] = Ids(ids),
@@ -82,8 +83,8 @@ internal static class Edits
     /// <summary>An area in plan: the corners of its outer edge, and those of each hole.</summary>
     public static JsonObject Area(IReadOnlyList<double[][]> rings) => new()
     {
-        ["boundary"] = Ring(rings[0]),
-        ["holes"] = new JsonArray([.. rings.Skip(1).Select(Ring)]),
+        ["boundary"] = Flats(rings[0]),
+        ["holes"] = new JsonArray([.. rings.Skip(1).Select(Flats)]),
     };
 
     /// <param name="id">The slab.</param>
@@ -109,6 +110,26 @@ internal static class Edits
     /// <summary>Make a beam or a column only longer or shorter. The top of a column is its end.</summary>
     public static JsonObject StretchMember(Guid id, string end, double[] to) =>
         Make("stretch_member", id, ("end", end), ("to", Numbers(to)));
+
+    /// <summary>Draw a stair.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="foot">Where it starts. The elevation of the settings is measured from there.</param>
+    /// <param name="turns">The points that were clicked after it, where each flight stops.</param>
+    /// <param name="towards">Where the last flight goes to. Null is straight on.</param>
+    /// <param name="levels">The levels of the file.</param>
+    /// <param name="settings">Its settings. Without a height it goes up to the next level.</param>
+    public static JsonObject AddStair(
+        Guid id, double[] foot, IEnumerable<double[]> turns, double[]? towards, LevelList levels, JsonObject settings) => Make(
+        "add_stair", id, ("start", Numbers(foot)), ("turns", Flats(turns)), ("towards", towards is null ? null : Flat(towards)),
+        ("levels", Json(levels)), ("settings", settings.DeepClone()));
+
+    /// <summary>Turn the flight of a stair that belongs to a point: 0 is the foot, then each turn, then the end.</summary>
+    public static JsonObject MoveStairPoint(Guid id, int point, double[] to) =>
+        Make("move_stair_point", id, ("point", point), ("to", Flat(to)));
+
+    /// <summary>Cut the hole in a slab that keeps this height free above the steps of a stair.</summary>
+    public static JsonObject SubtractStair(Guid slab, Guid stair, double freeHeight) =>
+        Make("subtract_stair", slab, ("stair", stair.ToString()), ("free_height", freeHeight));
 
     /// <summary>Draw a section line.</summary>
     /// <param name="id">Its id.</param>
@@ -157,7 +178,8 @@ internal static class Edits
         return
         [
             ("walls", Of(ObjectKind.Wall)), ("doors", Of(ObjectKind.Door, ObjectKind.Opening, ObjectKind.Window)), ("slabs", Of(ObjectKind.Slab)),
-            ("members", Of(ObjectKind.Column, ObjectKind.Beam)), ("sections", Of(ObjectKind.Section)),
+            ("members", Of(ObjectKind.Column, ObjectKind.Beam)), ("stairs", Of(ObjectKind.Stair)),
+            ("sections", Of(ObjectKind.Section)),
         ];
     }
 
@@ -212,10 +234,12 @@ internal static class Edits
         ObjectKind.Slab => "slab_style",
         ObjectKind.Column or ObjectKind.Beam => "profile_style",
         ObjectKind.Window => "window_style",
+        ObjectKind.Stair => "stair_style",
         _ => "style",
     };
 
-    private static JsonArray Ring(double[][] corners) => new([.. corners.Select(Flat)]);
+    /// <summary>Points in plan.</summary>
+    public static JsonArray Flats(IEnumerable<double[]> points) => new([.. points.Select(Flat)]);
 
     private static JsonArray Flat(double[] point) => Numbers(point[0], point[1]);
 

@@ -2,6 +2,9 @@ using System.Text.Json.Nodes;
 using CurvaLite.Core;
 using CurvaLite.Display;
 using CurvaLite.UI;
+using NUnit.Framework;
+using Rhino.DocObjects;
+using Rhino.Geometry;
 
 namespace CurvaLite.Tests;
 
@@ -43,4 +46,29 @@ public abstract class MembersTest : SlabsTest
 
     private protected static string[] StyleNames(ObjectKind kind) =>
         OnRhino.Get(() => StyleStore.AllOf(Doc, kind).Select(s => s.Name).ToArray());
+
+    /// <summary>Rhino moves ordinary points with the same command, and every corner must be where those are.</summary>
+    private protected void AssertMovesLikePoints(string command, Guid[] all)
+    {
+        double[] volumes = [.. all.Select(Volume)];
+        Point3d[] corners = OnRhino.Get(() => all.SelectMany(Corners3d).ToArray());
+        Select(all);
+        OneAction(() => Type(command));
+        Assert.That(all.Select(Volume), Is.EqualTo(volumes).Within(1e-6));
+        Point3d[] now = OnRhino.Get(() => all.SelectMany(Corners3d).ToArray());
+        Guid[] plain = OnRhino.Get(() => corners.Select(c => Doc.Objects.AddPoint(c)).ToArray());
+        Select(plain);
+        Type(command);
+        Point3d[] expected = OnRhino.Get(() => plain.Select(p => ((Rhino.Geometry.Point)Doc.Objects.FindId(p).Geometry).Location).ToArray());
+        Assert.That(now, Has.Length.EqualTo(expected.Length));
+        Assert.That(expected.Select(e => now.Min(n => n.DistanceTo(e))), Is.All.LessThan(1e-6));
+    }
+
+    private static Point3d[] Corners3d(Guid id)
+    {
+        InstanceObject block = (InstanceObject)Doc.Objects.FindId(id);
+        Brep solid = ((Brep)block.InstanceDefinition.GetObjects()[0].Geometry).DuplicateBrep();
+        solid.Transform(block.InstanceXform);
+        return [.. solid.Vertices.Select(v => v.Location)];
+    }
 }

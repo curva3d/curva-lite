@@ -11,6 +11,7 @@ internal sealed class SettingsControl : Panel
     private const string Varies = "Varies";
 
     private readonly Dictionary<SettingField, Control> controls = [];
+    private readonly Dictionary<SettingField, Label> labels = [];
     private RhinoDoc? doc;
     private IReadOnlyList<JsonObject> shown = [];
     private double? shownScale;
@@ -24,6 +25,7 @@ internal sealed class SettingsControl : Panel
             Control control = Make(field);
             controls[field] = control;
             Label label = new() { Text = field.Label, VerticalAlignment = VerticalAlignment.Center };
+            labels[field] = label;
             table.Rows.Add(new TableRow(new TableCell(label), new TableCell(control, true)));
         }
         table.Rows.Add(null);
@@ -40,8 +42,6 @@ internal sealed class SettingsControl : Panel
     public void Show(RhinoDoc document, IReadOnlyList<JsonObject> settings, double? scale = 1)
     {
         (doc, shown, shownScale, isLoading) = (document, settings, scale, true);
-        string[] styles = [.. settings.Select(s => s["style"]?.GetValue<string>() ?? "").Distinct()];
-        string? style = styles.Length == 1 ? styles[0] : null;
         foreach ((SettingField field, Control control) in controls)
         {
             string[] values = [.. settings.Select(s => field.Show(s[field.Key], document)).Distinct()];
@@ -49,8 +49,13 @@ internal sealed class SettingsControl : Panel
             switch (control)
             {
                 case TextBox box:
-                    box.PlaceholderText = value is null ? Varies : field.Kind == FieldKind.AutomaticLength ? field.Automatic(document, style, scale) : "";
+                    box.PlaceholderText = value is null ? Varies
+                        : field.Kind is FieldKind.AutomaticLength or FieldKind.AutomaticCount ? field.Automatic(document, settings, scale) : "";
                     box.Text = value ?? "";
+                    break;
+                case Label note:
+                    note.Text = value ?? Varies;
+                    note.Visible = labels[field].Visible = note.Text.Length > 0;
                     break;
                 case CheckBox check:
                     check.ThreeState = value is null;
@@ -126,6 +131,8 @@ internal sealed class SettingsControl : Panel
                 return check;
             case FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume:
                 return new TextBox { ReadOnly = true };
+            case FieldKind.Note:
+                return new Label { Wrap = WrapMode.Word, Width = 200 };
             case var _ when field.IsChoice:
                 DropDown list = new();
                 // The styles or levels can have changed since this was shown.

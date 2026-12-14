@@ -47,6 +47,7 @@ public abstract class StylesCommand : Command
         LayerStyle layers => SettingField.ShowExactly(layers.Thickness, doc),
         ProfileStyle p => $"{SettingField.ShowExactly(p.Profile.Width, doc)} x {SettingField.ShowExactly(p.Profile.Depth, doc)}",
         WindowStyle w => $"{SettingField.ShowExactly(w.Width, doc)} x {SettingField.ShowExactly(w.Height, doc)}",
+        StairStyle s => SettingField.ShowExactly(s.SlabThickness, doc),
         _ => "",
     };
 
@@ -60,6 +61,7 @@ public abstract class StylesCommand : Command
             {
                 ObjectKind.Column or ObjectKind.Beam => new ProfilesDialog(model.Doc, draft),
                 ObjectKind.Window => new WindowsDialog(model.Doc, draft),
+                ObjectKind.Stair => new StairsDialog(model.Doc, draft),
                 _ => new StylesDialog(model.Doc, draft),
             };
             dialog.UseRhinoStyle();

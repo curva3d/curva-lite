@@ -178,26 +178,7 @@ public sealed class MemberTests : MembersTest
     {
         Edit(Edits.AddStyle(new ProfileStyle("beam", "Angle", new Profile("angle", 0.1, 0.2, 0.01, 0.01, 0.01), "steel", null), ObjectKind.Beam));
         Guid[] all = [Column(1, 2, "_Alignment=Top_left"), Beam("0,0,3", "4,1,5", "_Rotation=20"), Beam("0,0,3", "0,4,3", "_Style=Angle")];
-        double[] volumes = [.. all.Select(Volume)];
-        Point3d[] corners = OnRhino.Get(() => all.SelectMany(Corners3d).ToArray());
-        Select(all);
-        OneAction(() => Type(command));
-        Assert.That(all.Select(Volume), Is.EqualTo(volumes).Within(1e-6));
-        Point3d[] now = OnRhino.Get(() => all.SelectMany(Corners3d).ToArray());
-        Guid[] plain = OnRhino.Get(() => corners.Select(c => Doc.Objects.AddPoint(c)).ToArray());
-        Select(plain);
-        Type(command);
-        Point3d[] expected = OnRhino.Get(() => plain.Select(p => ((Rhino.Geometry.Point)Doc.Objects.FindId(p).Geometry).Location).ToArray());
-        Assert.That(now, Has.Length.EqualTo(expected.Length));
-        Assert.That(expected.Select(e => now.Min(n => n.DistanceTo(e))), Is.All.LessThan(1e-6));
-    }
-
-    private static Point3d[] Corners3d(Guid id)
-    {
-        InstanceObject block = (InstanceObject)Doc.Objects.FindId(id);
-        Brep solid = ((Brep)block.InstanceDefinition.GetObjects()[0].Geometry).DuplicateBrep();
-        solid.Transform(block.InstanceXform);
-        return [.. solid.Vertices.Select(v => v.Location)];
+        AssertMovesLikePoints(command, all);
     }
 
     [Test]

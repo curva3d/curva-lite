@@ -1,5 +1,5 @@
-//! What a floor plan shows besides the cut solids: the lines between the layers of walls, and the
-//! swing of doors.
+//! What a floor plan shows besides the cut solids: the lines between the layers of walls, the swing
+//! of doors, and the arrow and the step numbers of stairs.
 
 use opo_engine::Body;
 use serde::Serialize;
@@ -10,6 +10,7 @@ use crate::model::{Id, Model};
 use crate::opo::WallShape;
 use crate::preview::{Line, curve_line};
 use crate::rebuild::{Built, Frame};
+use crate::stair_view::cut_stairs;
 
 /// The lines of one object that is cut.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -20,6 +21,19 @@ pub struct CutLines {
     pub frame: Frame,
     /// The lines, in the frame, at the height of the cut.
     pub lines: Vec<Line>,
+    /// The numbers of the steps of a stair.
+    pub texts: Vec<PlanText>,
+}
+
+/// A text in a plan, level and centred on its place.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct PlanText {
+    /// The text.
+    pub text: String,
+    /// Its place, in the model.
+    pub at: [f64; 3],
+    /// The height of its letters.
+    pub height: f64,
 }
 
 impl Session {
@@ -27,6 +41,7 @@ impl Session {
     pub fn cut_lines(&self, z: f64) -> Vec<CutLines> {
         let mut all = walls(self.model(), self.built(), z);
         all.extend(doors(self.model(), self.built(), z));
+        all.extend(cut_stairs(self, z));
         all.retain(|c| !c.lines.is_empty());
         all
     }
@@ -41,6 +56,7 @@ fn walls(model: &Model, built: &Built, z: f64) -> Vec<CutLines> {
             id: *id,
             frame: wall.frame,
             lines: enlarged(layer_lines(shape, up / wall.scale), wall.scale),
+            texts: Vec::new(),
         })
     };
     built.walls.iter().filter_map(cut).collect()
@@ -64,6 +80,7 @@ fn doors(model: &Model, built: &Built, z: f64) -> Vec<CutLines> {
             id: *id,
             frame: door.frame,
             lines: enlarged(at_height(swing(), up / door.scale), door.scale),
+            texts: Vec::new(),
         })
     };
     built.doors.iter().filter_map(cut).collect()

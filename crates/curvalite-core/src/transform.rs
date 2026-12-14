@@ -5,10 +5,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use crate::member::Member;
-use crate::model::{Door, Id, Model, Wall, check_place};
+use crate::model::{Alignment, Door, Id, Model, Wall, check_place};
 use crate::plan::{Point, add, cross, distance, dot, flat, length, offset, scale, sub, unit};
 use crate::profile::MemberKind;
 use crate::section::Section;
+use crate::stair::Stair;
 use crate::{Error, Result, hosting, rules};
 
 /// A way to transform objects. Everything stays upright.
@@ -218,6 +219,11 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
             transform_member(member, &t);
         }
     }
+    for stair in model.stairs.values_mut() {
+        if ids.contains(&stair.id) {
+            transform_stair(stair, &t);
+        }
+    }
     let walls: Vec<Id> = ids
         .iter()
         .filter(|i| model.walls.contains_key(i))
@@ -267,6 +273,24 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
         }
     }
     Ok(())
+}
+
+/// Its steps keep their size, like the thickness of a wall. Only its height changes with it.
+fn transform_stair(stair: &mut Stair, t: &Ready) {
+    stair.start = t.point(stair.start);
+    for way in &mut stair.directions {
+        *way = unit(t.vector(*way)).unwrap_or(*way);
+    }
+    let s = &mut stair.settings;
+    s.elevation = t.level(s.elevation);
+    s.height *= t.height_factor();
+    if let Ready::Mirror { .. } = t {
+        s.alignment = match s.alignment {
+            Alignment::Left => Alignment::Right,
+            Alignment::Centre => Alignment::Centre,
+            Alignment::Right => Alignment::Left,
+        };
+    }
 }
 
 /// Its profile keeps its size, like the thickness of a wall.
@@ -445,6 +469,9 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
         if let Some(member) = model.members.get_mut(id) {
             member.enlarge(factor, rescaled(member.scale));
         }
+        if let Some(stair) = model.stairs.get_mut(id) {
+            stair.enlarge(factor, rescaled(stair.scale));
+        }
         if let Some(wall) = model.walls.get_mut(id) {
             wall.scale = rescaled(wall.scale);
             let s = &mut wall.settings;
@@ -498,6 +525,9 @@ pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()
         } else if let Some(mut member) = model.members.get(old).cloned() {
             member.id = *new;
             model.members.insert(*new, member);
+        } else if let Some(mut stair) = model.stairs.get(old).cloned() {
+            stair.id = *new;
+            model.stairs.insert(*new, stair);
         } else if let Some(mut section) = model.sections.get(old).cloned() {
             section.id = *new;
             model.sections.insert(*new, section);

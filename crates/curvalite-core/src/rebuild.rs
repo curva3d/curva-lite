@@ -23,9 +23,12 @@ use crate::member::Member;
 use crate::model::{Door, DoorKind, End, Id, Model, Side, Wall};
 use crate::opo::{DoorShape, DoorValues, Engine, SlabPlan, SlabShape, WallPlan, WallShape};
 use crate::opo_profile::{MemberPlan, MemberShape};
+use crate::opo_stair::{StairPlan, StairShape};
 use crate::opo_window::WindowPlan;
 use crate::plan::{Point, dot, flat, left_of, offset, scale, sub};
 use crate::slab::Slab;
+use crate::stair::Stair;
+use crate::stair_layout::Layout;
 use crate::{Result, rules};
 
 /// Where an object stands.
@@ -156,6 +159,18 @@ pub struct BuiltMember {
     pub shape: Arc<Result<MemberShape>>,
 }
 
+/// A stair with its shape.
+#[derive(Debug, Clone)]
+pub struct BuiltStair {
+    /// Where it stands.
+    pub frame: Frame,
+    /// How many times larger it is than its shape.
+    pub scale: f64,
+    pub(crate) plan: Result<StairPlan>,
+    /// Its shape, or why it could not be made.
+    pub shape: Arc<Result<StairShape>>,
+}
+
 /// The shapes of a whole model.
 #[derive(Debug, Clone, Default)]
 pub struct Built {
@@ -167,6 +182,8 @@ pub struct Built {
     pub slabs: BTreeMap<Id, BuiltSlab>,
     /// The columns and beams.
     pub members: BTreeMap<Id, BuiltMember>,
+    /// The stairs.
+    pub stairs: BTreeMap<Id, BuiltStair>,
     /// Where walls or beams of the same style join.
     pub joints: Vec<Joint>,
 }
@@ -202,6 +219,13 @@ impl BuiltDoor {
 impl BuiltMember {
     /// Whether the two have the same solid.
     pub fn same_shape(&self, other: &BuiltMember) -> bool {
+        self.scale == other.scale && self.plan == other.plan
+    }
+}
+
+impl BuiltStair {
+    /// Whether the two have the same solid.
+    pub fn same_shape(&self, other: &BuiltStair) -> bool {
         self.scale == other.scale && self.plan == other.plan
     }
 }
@@ -259,11 +283,14 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built) -> Result<Built> {
     let members = members.map(|(id, m)| (*id, build_member(engine, m, old.members.get(id))));
     let members = members.collect();
     joints.extend(beam_joints(model, &members));
+    let stairs = model.stairs.par_iter();
+    let stairs = stairs.map(|(id, s)| (*id, build_stair(engine, s, old.stairs.get(id))));
     Ok(Built {
         walls,
         doors,
         slabs: slabs.collect(),
         members,
+        stairs: stairs.collect(),
         joints,
     })
 }
@@ -288,6 +315,44 @@ fn build_member(engine: &Engine, member: &Member, old: Option<&BuiltMember>) -> 
     BuiltMember {
         frame: member.frame(),
         scale: member.scale,
+        plan,
+        shape,
+    }
+}
+
+fn build_stair(engine: &Engine, stair: &Stair, old: Option<&BuiltStair>) -> BuiltStair {
+    let size = |v: f64| round(v / stair.scale);
+    let first = stair.directions.first().copied().unwrap_or([1.0, 0.0]);
+    let origin = [stair.start[0], stair.start[1], stair.settings.elevation];
+    let frame = Frame::upright(origin, first);
+    let plan = stair.layout().map(|layout| StairPlan {
+        steps: stair.steps(),
+        height: size(stair.settings.height),
+        slab: stair.style.slab_thickness,
+        layout: Layout {
+            start: [0.0, 0.0],
+            directions: layout
+                .directions
+                .iter()
+                .map(|d| [dot(*d, first), dot(*d, left_of(first))].map(round))
+                .collect(),
+            treads: layout.treads,
+            tread: size(layout.tread),
+            width: size(layout.width),
+            side: size(layout.side),
+        },
+    });
+    let shape = match old.filter(|o| o.plan == plan) {
+        Some(o) => o.shape.clone(),
+        None => Arc::new(
+            plan.as_ref()
+                .map_err(Clone::clone)
+                .and_then(|p| engine.stair_shape(p)),
+        ),
+    };
+    BuiltStair {
+        frame,
+        scale: stair.scale,
         plan,
         shape,
     }

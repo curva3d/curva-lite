@@ -1,9 +1,11 @@
 //! The building rules and calculations of Curva Lite: walls that join, doors that cut their
-//! openings, slabs, columns and beams, and the edits that change them. It knows nothing about Rhino.
+//! openings, slabs, columns, beams and stairs, and the edits that change them. It knows nothing
+//! about Rhino.
 //!
 //! All lengths are metres and all angles are degrees. A [`Session`] holds one model. Give it
 //! [`Edit`]s and it returns the objects that changed, with the solids to draw.
 
+mod apply;
 pub mod area;
 pub mod cleanup;
 mod cut;
@@ -21,6 +23,7 @@ pub mod member_view;
 pub mod model;
 pub mod opo;
 pub mod opo_profile;
+pub mod opo_stair;
 pub mod opo_window;
 pub mod plan;
 pub mod preview;
@@ -30,6 +33,10 @@ pub mod rules;
 pub mod section;
 pub mod session;
 pub mod slab;
+pub mod slab_view;
+pub mod stair;
+mod stair_layout;
+pub mod stair_view;
 pub mod styles;
 mod tidy;
 pub mod transform;
@@ -44,4 +51,5 @@ pub use model::{Door, DoorSettings, Id, Model, Wall, WallSettings};
 pub use section::{Section, SectionSettings};
 pub use session::{Changes, Preview, Session};
 pub use slab::{Slab, SlabSettings};
+pub use stair::{Stair, StairSettings};
 pub use transform::Transform;

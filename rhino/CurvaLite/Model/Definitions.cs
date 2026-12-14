@@ -179,16 +179,7 @@ internal sealed class Definitions(RhinoDoc doc)
         {
             plane.Rotate(Math.PI, Vector3d.ZAxis);
         }
-        return new TextEntity
-        {
-            Plane = plane,
-            PlainText = text.Text,
-            Font = new Rhino.DocObjects.Font("Arial"),
-            Justification = TextJustification.MiddleCenter,
-            TextHeight = text.Height * scale,
-            // A template can enlarge all texts. This one belongs with its arrows.
-            DimensionScale = 1,
-        };
+        return LevelText.Make(text.Text, plane, text.Height * scale);
     }
 
     /// <summary>
@@ -200,8 +191,8 @@ internal sealed class Definitions(RhinoDoc doc)
         Name = name,
         LayerIndex = of.Layer,
         // Rhino draws a line through the middle of each face, which would look like one more layer, like a joint in a
-        // slab or a beam, or like a bar on the glass of a window.
-        WireDensity = of.Shape is { Kind: ObjectKind.Wall, Lines.Length: > 0 } or { Kind: ObjectKind.Slab or ObjectKind.Column or ObjectKind.Beam or ObjectKind.Window }
+        // slab or a beam, like one more step, or like a bar on the glass of a window.
+        WireDensity = of.Shape is { Kind: ObjectKind.Wall, Lines.Length: > 0 } or { Kind: ObjectKind.Slab or ObjectKind.Column or ObjectKind.Beam or ObjectKind.Window or ObjectKind.Stair }
             ? -1 : 1,
         ColorSource = ObjectColorSource.ColorFromParent,
         MaterialSource = ObjectMaterialSource.MaterialFromParent,

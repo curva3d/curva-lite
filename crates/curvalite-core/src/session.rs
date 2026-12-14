@@ -1,13 +1,16 @@
 //! A model being edited, with its shapes: apply edits, preview them, and report what changed.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use opo_engine::{Body, Part};
 use serde::Serialize;
 
-use crate::edit::{self, Edit};
+use crate::apply::apply;
+use crate::edit::Edit;
 use crate::hosting::{self, Snap};
 use crate::level_view::Band;
+use crate::member::Member;
 use crate::member_view::{ChangedMember, changed_members, members_preview};
 use crate::model::{Depth, Door, DoorKind, DoorSettings, Id, Model, Wall};
 use crate::opo::{self, Engine, Material};
@@ -16,9 +19,12 @@ use crate::opo_window::WindowChoices;
 use crate::plan::{distance, flat, offset};
 use crate::preview::{Line, curve_line, solid_lines};
 use crate::profile::{MemberKind, ProfileStyle};
-use crate::rebuild::{Built, BuiltDoor, BuiltSlab, BuiltWall, Frame, Joint, rebuild};
+use crate::rebuild::{Built, BuiltDoor, BuiltWall, Frame, Joint, rebuild};
 use crate::section::{ChangedSection, Section};
-use crate::slab::{self, Slab};
+use crate::slab::Slab;
+use crate::slab_view::{ChangedSlab, changed_slabs, slabs_preview};
+use crate::stair::{Stair, StairStyle};
+use crate::stair_view::{ChangedStair, changed_stairs, stairs_preview};
 use crate::styles::{Layered, SlabStyle, Style, StyleList};
 use crate::window::WindowStyle;
 use crate::{Error, Result, rules};
@@ -109,33 +115,6 @@ pub struct ChangedDoor {
     pub not_shown: Vec<&'static str>,
 }
 
-/// A slab that changed: what to save and what to draw.
-#[derive(Debug, Clone, Serialize)]
-pub struct ChangedSlab {
-    /// What to save.
-    pub record: Slab,
-    /// Where it lies.
-    pub frame: Frame,
-    /// False when only its place or its settings changed, so the solid is as it was.
-    pub shape_changed: bool,
-    /// The solid is this many times larger than `solid` says.
-    pub scale: f64,
-    /// The solid, in the frame. `None` when it could not be made.
-    pub solid: Option<Body>,
-    /// The lines between its layers, around its sides, in the frame.
-    pub layer_lines: Vec<Line>,
-    /// The material of the solid: that of its core.
-    pub material: &'static str,
-    /// Its thickness.
-    pub thickness: f64,
-    /// Its area, without its holes.
-    pub area: f64,
-    /// Its volume, without its holes.
-    pub volume: f64,
-    /// The points a user drags: the corners of its boundary and then those of each hole.
-    pub corners: Vec<Vec<[f64; 3]>>,
-}
-
 /// Something the user must know about an object: usually why its shape could not be made.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Problem {
@@ -156,6 +135,8 @@ pub struct Changes {
     pub slabs: Vec<ChangedSlab>,
     /// Columns and beams that are new or changed.
     pub members: Vec<ChangedMember>,
+    /// Stairs that are new or changed.
+    pub stairs: Vec<ChangedStair>,
     /// Section lines that are new or changed.
     pub sections: Vec<ChangedSection>,
     /// Objects that are gone.
@@ -170,6 +151,8 @@ pub struct Changes {
     pub beam_styles: Option<StyleList<ProfileStyle>>,
     /// The same for the window styles.
     pub window_styles: Option<StyleList<WindowStyle>>,
+    /// The same for the stair styles.
+    pub stair_styles: Option<StyleList<StairStyle>>,
     /// Objects without a shape, and doors that another unit made too large or too small.
     pub problems: Vec<Problem>,
 }
@@ -205,6 +188,8 @@ pub struct Preview {
     pub beam_styles: Option<StyleList<ProfileStyle>>,
     /// The same for the window styles.
     pub window_styles: Option<StyleList<WindowStyle>>,
+    /// The same for the stair styles.
+    pub stair_styles: Option<StyleList<StairStyle>>,
     /// Objects that would be gone.
     pub removed: Vec<Id>,
 }
@@ -229,6 +214,10 @@ impl Session {
             engine: Engine::open(objects)?,
             state: State::default(),
         })
+    }
+
+    pub(crate) fn engine(&self) -> &Engine {
+        &self.engine
     }
 
     /// The saved objects.
@@ -300,12 +289,14 @@ impl Session {
             sections,
             slabs: Vec::new(),
             members: Vec::new(),
+            stairs: Vec::new(),
             removed: Vec::new(),
             styles,
             slab_styles: None,
             column_styles: None,
             beam_styles: None,
             window_styles: None,
+            stair_styles: None,
         })
     }
 
@@ -320,6 +311,7 @@ impl Session {
         changes.column_styles = Some(StyleList::new(&next.model.column_styles));
         changes.beam_styles = Some(StyleList::new(&next.model.beam_styles));
         changes.window_styles = Some(StyleList::new(&next.model.window_styles));
+        changes.stair_styles = Some(StyleList::new(&next.model.stair_styles));
         self.state = next;
         Ok(changes)
     }
@@ -367,6 +359,7 @@ impl Session {
         all.doors.retain(|d| ids.contains(&d.record.id));
         all.slabs.retain(|s| ids.contains(&s.record.id));
         all.members.retain(|m| ids.contains(&m.record.id));
+        all.stairs.retain(|s| ids.contains(&s.record.id));
         all.sections.retain(|s| ids.contains(&s.record.id));
         all.problems.retain(|p| ids.contains(&p.id));
         Ok(all)
@@ -377,33 +370,14 @@ impl Session {
     fn after(&self, before: &State, edits: &[Edit]) -> Result<State> {
         let mut model = before.model.clone();
         for e in edits {
-            edit::apply(&mut model, e)?;
+            apply(&mut model, e)?;
         }
-        for (id, w) in &model.walls {
-            if before.model.walls.get(id) != Some(w) {
-                w.check()?;
-            }
-        }
-        for (id, d) in &model.doors {
-            if before.model.doors.get(id) != Some(d) {
-                d.check()?;
-            }
-        }
-        for (id, s) in &model.slabs {
-            if before.model.slabs.get(id) != Some(s) {
-                s.check()?;
-            }
-        }
-        for (id, m) in &model.members {
-            if before.model.members.get(id) != Some(m) {
-                m.check()?;
-            }
-        }
-        for (id, s) in &model.sections {
-            if before.model.sections.get(id) != Some(s) {
-                s.check()?;
-            }
-        }
+        check_changed(&before.model.walls, &model.walls, Wall::check)?;
+        check_changed(&before.model.doors, &model.doors, Door::check)?;
+        check_changed(&before.model.slabs, &model.slabs, Slab::check)?;
+        check_changed(&before.model.members, &model.members, Member::check)?;
+        check_changed(&before.model.stairs, &model.stairs, Stair::check)?;
+        check_changed(&before.model.sections, &model.sections, Section::check)?;
         let built = rebuild(&self.engine, &model, &before.built)?;
         let next = State { model, built };
         if !edits
@@ -416,7 +390,7 @@ impl Session {
         Ok(next)
     }
 
-    /// Refuse a new or changed style whose profile or window cannot be made, also when nothing has it yet.
+    /// Refuse a new or changed style whose objects cannot be made, also when nothing has it yet.
     fn refuse_styles(&self, before: &Model, after: &Model) -> Result<()> {
         for kind in [MemberKind::Column, MemberKind::Beam] {
             let known = before.profile_styles(kind);
@@ -431,29 +405,49 @@ impl Session {
                 self.engine.check_window_style(style)?;
             }
         }
+        for style in &after.stair_styles {
+            if !before.stair_styles.contains(style) {
+                self.engine.check_stair_style(style)?;
+            }
+        }
         Ok(())
+    }
+}
+
+/// Refuse a new or changed object with values that cannot be used.
+fn check_changed<T: PartialEq>(
+    before: &BTreeMap<Id, T>,
+    after: &BTreeMap<Id, T>,
+    check: fn(&T) -> Result<()>,
+) -> Result<()> {
+    let mut changed = after.iter().filter(|(id, o)| before.get(id) != Some(*o));
+    changed.try_for_each(|(_, object)| check(object))
+}
+
+/// Pass on why a changed object has no shape.
+fn refuse<T>(shape: &Result<T>, is_changed: bool) -> Result<()> {
+    match shape {
+        Err(e) if is_changed => Err(e.clone()),
+        _ => Ok(()),
     }
 }
 
 /// Refuse a change that leaves the changed object without a shape.
 fn refuse_unmade(before: &State, after: &State) -> Result<()> {
+    let (old, new) = (&before.model, &after.model);
     for (id, wall) in &after.built.walls {
-        let changed = before.model.walls.get(id) != after.model.walls.get(id);
-        if let (Err(e), true) = (wall.shape.as_ref(), changed) {
-            return Err(e.clone());
-        }
+        refuse(wall.shape.as_ref(), old.walls.get(id) != new.walls.get(id))?;
     }
     for (id, slab) in &after.built.slabs {
-        let changed = before.model.slabs.get(id) != after.model.slabs.get(id);
-        if let (Err(e), true) = (slab.shape.as_ref(), changed) {
-            return Err(e.clone());
-        }
+        refuse(slab.shape.as_ref(), old.slabs.get(id) != new.slabs.get(id))?;
     }
     for (id, member) in &after.built.members {
-        let changed = before.model.members.get(id) != after.model.members.get(id);
-        if let (Err(e), true) = (member.shape.as_ref(), changed) {
-            return Err(e.clone());
-        }
+        let is_changed = old.members.get(id) != new.members.get(id);
+        refuse(member.shape.as_ref(), is_changed)?;
+    }
+    for (id, stair) in &after.built.stairs {
+        let is_changed = old.stairs.get(id) != new.stairs.get(id);
+        refuse(stair.shape.as_ref(), is_changed)?;
     }
     for (id, door) in &after.built.doors {
         if let Err(e) = &door.shape {
@@ -480,10 +474,6 @@ fn same_wall(old: &BuiltWall, new: &BuiltWall) -> bool {
     old.frame == new.frame && old.same_shape(new)
 }
 
-fn same_slab(old: &BuiltSlab, new: &BuiltSlab) -> bool {
-    old.frame == new.frame && old.same_shape(new)
-}
-
 fn same_door(old: &BuiltDoor, new: &BuiltDoor) -> bool {
     old.frame == new.frame && old.in_wall == new.in_wall && old.same_shape(new)
 }
@@ -496,6 +486,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         column_styles: new_styles(&before.model.column_styles, &after.model.column_styles),
         beam_styles: new_styles(&before.model.beam_styles, &after.model.beam_styles),
         window_styles: new_styles(&before.model.window_styles, &after.model.window_styles),
+        stair_styles: new_styles(&before.model.stair_styles, &after.model.stair_styles),
         ..Changes::default()
     };
     for (id, record) in &after.model.walls {
@@ -543,6 +534,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
     }
     changed_slabs(before, after, &mut out);
     changed_members(before, after, &mut out);
+    changed_stairs(before, after, &mut out);
     for (id, record) in &after.model.sections {
         let old = before.model.sections.get(id);
         if old != Some(record) {
@@ -550,37 +542,6 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         }
     }
     Ok(out)
-}
-
-fn changed_slabs(before: &State, after: &State, out: &mut Changes) {
-    for (id, record) in &after.model.slabs {
-        let Some(new) = after.built.slabs.get(id) else {
-            continue;
-        };
-        let old = before.built.slabs.get(id);
-        if old.is_some_and(|o| same_slab(o, new)) && before.model.slabs.get(id) == Some(record) {
-            continue;
-        }
-        let shape = new.shape.as_ref().as_ref();
-        out.problems.extend(problem(*id, shape.err()));
-        let (area, thickness) = shape.map_or((0.0, 0.0), |s| {
-            (s.area * new.scale * new.scale, s.thickness * new.scale)
-        });
-        let z = record.settings.elevation;
-        out.slabs.push(ChangedSlab {
-            record: record.clone(),
-            frame: new.frame,
-            shape_changed: !old.is_some_and(|o| o.same_shape(new)),
-            scale: record.scale,
-            solid: shape.ok().map(|s| s.solid.clone()),
-            layer_lines: shape.map_or(Vec::new(), |s| s.layer_lines.clone()),
-            material: opo::slab_material(record.style.main_kind()),
-            thickness,
-            area,
-            volume: area * thickness,
-            corners: record.area.rings().map(|r| slab::at_height(r, z)).collect(),
-        });
-    }
 }
 
 pub(crate) fn problem(id: Id, error: Option<&Error>) -> Option<Problem> {
@@ -676,30 +637,6 @@ fn sections_preview(before: &State, after: &State) -> Vec<PreviewObject> {
     changed.map(object).collect()
 }
 
-fn slabs_preview(before: &State, after: &State) -> Vec<PreviewObject> {
-    let known = |id: &Id| before.built.slabs.get(id);
-    let new = after.built.slabs.iter();
-    let changed = new.filter(|(id, s)| !known(id).is_some_and(|o| same_slab(o, s)));
-    let object = |(id, s): (&Id, &BuiltSlab)| {
-        let (mut lines, mut cuts, mut details) = (Vec::new(), Vec::new(), Vec::new());
-        if let Ok(shape) = s.shape.as_ref() {
-            solid_lines(&shape.solid, &mut lines, &mut cuts);
-            lines.append(&mut cuts);
-            details.clone_from(&shape.layer_lines);
-        }
-        let mut object = PreviewObject {
-            id: *id,
-            frame: s.frame,
-            lines,
-            details,
-            length: None,
-        };
-        enlarge(Some(&mut object), s.scale);
-        object
-    };
-    changed.map(object).collect()
-}
-
 fn preview(before: &State, after: &State) -> Preview {
     let mut objects = Vec::new();
     for (id, new) in &after.built.walls {
@@ -754,6 +691,7 @@ fn preview(before: &State, after: &State) -> Preview {
     }
     objects.extend(slabs_preview(before, after));
     objects.extend(members_preview(before, after));
+    objects.extend(stairs_preview(before, after));
     objects.extend(sections_preview(before, after));
     Preview {
         objects,
@@ -762,6 +700,7 @@ fn preview(before: &State, after: &State) -> Preview {
         column_styles: new_styles(&before.model.column_styles, &after.model.column_styles),
         beam_styles: new_styles(&before.model.beam_styles, &after.model.beam_styles),
         window_styles: new_styles(&before.model.window_styles, &after.model.window_styles),
+        stair_styles: new_styles(&before.model.stair_styles, &after.model.stair_styles),
         removed: removed(before, after),
     }
 }

@@ -14,7 +14,7 @@ use crate::{Error, Result};
 /// see them, and nothing else depends on them, so walls and doors need no other version.
 pub(crate) const VERSION: u32 = 1;
 
-const NO_SLAB: &str = "The slab is not in the model.";
+pub(crate) const NO_SLAB: &str = "The slab is not in the model.";
 
 /// Which part of a slab lies on its boundary.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -237,7 +237,7 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             slab.area = slab.area.tidied(slab.scale);
         }
         Edit::AddToSlab { id, areas } => combine(model, *id, areas, Area::plus)?,
-        Edit::SubtractFromSlab { id, areas } => combine(model, *id, areas, Area::minus)?,
+        Edit::SubtractFromSlab { id, areas } => subtract(model, *id, areas, "The curve")?,
         _ => {}
     }
     Ok(())
@@ -284,6 +284,13 @@ fn combine(
     }
     slab.area = with(&slab.area, &areas, slab.scale)?;
     Ok(())
+}
+
+/// Take areas away from a slab. `what` they are is for the user.
+pub(crate) fn subtract(model: &mut Model, id: Id, areas: &[Area], what: &str) -> Result<()> {
+    combine(model, id, areas, |own, areas, size| {
+        own.minus(areas, size, what)
+    })
 }
 
 /// The corners of a ring at a height.

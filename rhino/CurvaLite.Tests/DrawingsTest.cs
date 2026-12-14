@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using CurvaLite.Drawings;
 using CurvaLite.UI;
 using NUnit.Framework;
+using Rhino.Display;
 using Rhino.DocObjects;
 using Rhino.Geometry;
 
@@ -40,6 +41,62 @@ public abstract class DrawingsTest : SectionsTest
     /// <summary>Whether a line of this kind goes through a point of the drawing.</summary>
     private protected static bool HasLine(Guid id, PartKind kind, double x, double y) =>
         Parts(id, kind).OfType<Curve>().Any(c => c.ClosestPoint(new Point3d(x, y, 0), out _, 0.002));
+
+    /// <summary>A layout of 297 by 210 mm, as it prints: a detail with a point of the model in its middle.</summary>
+    /// <param name="centre">That point.</param>
+    /// <param name="scale">50 for 1:50.</param>
+    /// <param name="dpi">The dots in an inch.</param>
+    /// <param name="prepare">What to do with the view of the detail.</param>
+    private protected static System.Drawing.Bitmap Paper(Point3d centre, double scale, double dpi, Action<RhinoViewport>? prepare = null)
+    {
+        RhinoPageView page = null!;
+        OnRhino.Do(() =>
+        {
+            Doc.PageUnitSystem = Rhino.UnitSystem.Millimeters;
+            page = Doc.Views.AddPageView("Plan", 297, 210);
+            DetailViewObject detail = page.AddDetailView("Plan", new Point2d(10, 10), new Point2d(287, 200), DefinedViewportProjection.Top);
+            detail.Viewport.ZoomBoundingBox(new BoundingBox(centre - new Vector3d(1, 1, 0), centre + new Vector3d(1, 1, 0)));
+            prepare?.Invoke(detail.Viewport);
+            detail.CommitViewportChanges();
+            detail.DetailGeometry.SetScale(1, Doc.ModelUnitSystem, 1000 / scale / Units.Of(Doc).Scale, Rhino.UnitSystem.Millimeters);
+            detail.CommitChanges();
+            Doc.Views.ActiveView = page;
+            page.SetPageAsActive();
+            Doc.Views.Redraw();
+        });
+        Thread.Sleep(1000);
+        return OnRhino.Get(() =>
+        {
+            System.Drawing.Bitmap picture = ViewCapture.CaptureToBitmap(new ViewCaptureSettings(page, dpi)
+            {
+                OutputColor = ViewCaptureSettings.ColorMode.PrintColor,
+                RasterMode = true,
+            });
+            page.Close();
+            return picture;
+        });
+    }
+
+    /// <summary>Whether the filled letters of one kind are exactly this text.</summary>
+    /// <param name="id">The drawing.</param>
+    /// <param name="kind">The kind of its parts.</param>
+    /// <param name="text">What they should say.</param>
+    /// <param name="height">How high they should be.</param>
+    /// <param name="near">Only look at the letters in this box.</param>
+    private protected static bool Says(Guid id, PartKind kind, string text, double height, BoundingBox? near = null)
+    {
+        Curve[] found = [.. Parts(id, kind).Cast<Hatch>().Where(h => near?.Contains(h.GetBoundingBox(true).Center) ?? true)
+            .SelectMany(h => h.Get3dCurves(true).Concat(h.Get3dCurves(false)))];
+        Curve[] expected = OnRhino.Get(() =>
+        {
+            TextEntity real = new() { PlainText = text, Font = new Font("Arial"), TextHeight = height, DimensionScale = 1 };
+            return real.CreateCurves(real.GetDimensionStyle(Doc.DimStyles.Current), false, 1, 0);
+        });
+        static double Size(Curve[] all) => all.Aggregate(BoundingBox.Empty, (box, c) => BoundingBox.Union(box, c.GetBoundingBox(true))).Diagonal.Length;
+        double Length(Curve[] all) => all.Sum(c => c.GetLength(1e-4));
+        return found.Length == expected.Length && Math.Abs(Size(found) - Size(expected)) < height / 100
+            && Math.Abs(Length(found) - Length(expected)) < Length(expected) / 100;
+    }
 
     /// <summary>Whether a point of the drawing is filled.</summary>
     private protected static bool IsFilled(Guid id, double x, double y) => Parts(id, PartKind.Fill).OfType<Hatch>().Any(h =>

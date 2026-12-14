@@ -59,7 +59,8 @@ internal sealed class BlockWriter(DocumentModel model)
     public void DeleteUnused() => definitions.DeleteUnused(replaced);
 
     private IEnumerable<Target> ToWrite(Changes changes) => changes.Walls.Select(ToWrite).Concat(changes.Doors.Select(ToWrite))
-        .Concat(changes.Slabs.Select(ToWrite)).Concat(changes.Members.Select(ToWrite)).Concat(changes.Sections.Select(ToWrite));
+        .Concat(changes.Slabs.Select(ToWrite)).Concat(changes.Members.Select(ToWrite)).Concat(changes.Stairs.Select(ToWrite))
+        .Concat(changes.Sections.Select(ToWrite));
 
     private Target ToWrite(ChangedWall w)
     {
@@ -93,6 +94,15 @@ internal sealed class BlockWriter(DocumentModel model)
         ObjectKind kind = ObjectRecord.FromMember(m.Record).Kind;
         return new(kind, [new ShapePart(kind.ToString(), m.Solid)], m.Length / m.Scale, m.Scale);
     }
+
+    private Target ToWrite(ChangedStair s)
+    {
+        bool made = s.ShapeChanged && s.Solid.ValueKind == JsonValueKind.Object;
+        return ToWrite(Tracked.From(s), made ? ShapeOf(s) : null);
+    }
+
+    /// <summary>The shape of a stair that could be made.</summary>
+    internal static Shape ShapeOf(ChangedStair s) => new(ObjectKind.Stair, [new ShapePart("Stair", s.Solid)], 0, s.Scale);
 
     private Target ToWrite(ChangedDoor d)
     {

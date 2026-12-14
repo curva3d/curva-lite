@@ -17,6 +17,9 @@ internal enum FieldKind
     AutomaticLength,
     Percent,
 
+    /// <summary>A whole number that can be left to Curva Lite.</summary>
+    AutomaticCount,
+
     /// <summary>An angle in degrees.</summary>
     Angle,
     Choice,
@@ -36,6 +39,9 @@ internal enum FieldKind
     /// <summary>A choice from the window styles of the document.</summary>
     WindowStyle,
 
+    /// <summary>A choice from the stair styles of the document.</summary>
+    StairStyle,
+
     /// <summary>A choice from the levels of the document.</summary>
     Level,
 
@@ -50,6 +56,9 @@ internal enum FieldKind
 
     /// <summary>A volume, only shown.</summary>
     ShownVolume,
+
+    /// <summary>Something that the user should know, which is there only when there is something to say.</summary>
+    Note,
 }
 
 /// <summary>One setting of the core, for the panels and the command line.</summary>
@@ -131,6 +140,25 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     private static readonly SettingField[] BeamFields =
         [.. MemberFields(ObjectKind.Beam), new("length", "Length", FieldKind.ShownLength), new("volume", "Volume", FieldKind.ShownVolume)];
 
+    private static readonly SettingField[] StairFields =
+    [
+        new("name", "Name", FieldKind.Text),
+        new("description", "Description", FieldKind.Text),
+        new("tag", "Tag", FieldKind.Text),
+        new("style", "Style", FieldKind.StairStyle),
+        // Only before it is drawn it can be left to the levels.
+        new("height", "Height", FieldKind.AutomaticLength),
+        new("width", "Width", FieldKind.Length),
+        new("alignment", "Alignment", FieldKind.Choice, Sides),
+        new("steps", "Number of steps", FieldKind.AutomaticCount),
+        new("tread", "Tread", FieldKind.Length),
+        new("riser", "Riser", FieldKind.ShownLength),
+        new("note", "Comfort rule", FieldKind.Note),
+        new("elevation", "Elevation", FieldKind.Length),
+        LinkToLevel,
+        new("volume", "Volume", FieldKind.ShownVolume),
+    ];
+
     private static readonly SettingField[] SectionFields =
     [
         new("reference", "Reference", FieldKind.Text),
@@ -163,7 +191,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     public ObjectKind? From { get; init; }
 
     /// <summary>Whether the user cannot type it.</summary>
-    public bool IsOnlyShown => Kind is FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume;
+    public bool IsOnlyShown => Kind is FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume or FieldKind.Note;
 
     /// <summary>Whether it is a choice from a list.</summary>
     public bool IsChoice => IsStyle || Kind is FieldKind.Choice or FieldKind.Level or FieldKind.Section;
@@ -178,6 +206,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.ColumnStyle => ObjectKind.Column,
         FieldKind.BeamStyle => ObjectKind.Beam,
         FieldKind.WindowStyle => ObjectKind.Window,
+        FieldKind.StairStyle => ObjectKind.Stair,
         _ => null,
     };
 
@@ -192,6 +221,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         ObjectKind.Slab => SlabFields,
         ObjectKind.Column => ColumnFields,
         ObjectKind.Beam => BeamFields,
+        ObjectKind.Stair => StairFields,
         ObjectKind.Section => SectionFields,
         _ => OpeningFields,
     };
@@ -201,8 +231,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         JsonObject.Create(CoreSession.Defaults.GetProperty(kind.ToString().ToLowerInvariant()).Clone())!;
 
     /// <summary>
-    /// The settings of an object with the sizes that are only shown. Before it is drawn, only the thickness of a slab is
-    /// known.
+    /// The settings of an object with the sizes that are only shown. Before it is drawn, only the thickness of a slab and the
+    /// steps of a stair are known.
     /// </summary>
     public static JsonObject WithSizes(ObjectKind kind, JsonObject settings, ShownSizes? sizes, RhinoDoc doc)
     {
@@ -217,8 +247,30 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         {
             all["length"] = sizes?.Length;
         }
+        if (kind == ObjectKind.Stair && (sizes?.Stair ?? StairFacts(settings, doc)) is { } stair)
+        {
+            (all["riser"], all["note"]) = (stair.Riser, stair.Note);
+            (all[Automatically("height")], all[Automatically("steps")]) = (stair.Height, stair.Steps);
+        }
         all["volume"] = sizes?.Volume;
         return all;
+    }
+
+    /// <summary>Where <see cref="WithSizes"/> puts what an automatic value is for this object.</summary>
+    private static string Automatically(string key) => $"automatic_{key}";
+
+    /// <summary>What follows from the settings of a stair that is drawn on the construction plane of now. Null when they cannot be used.</summary>
+    private static StairFacts? StairFacts(JsonObject settings, RhinoDoc doc)
+    {
+        double plane = doc.Views.ActiveView?.ActiveViewport.ConstructionPlane().OriginZ ?? 0;
+        try
+        {
+            return Models.For(doc).Core.StairFacts(settings, [0, 0, plane / Units.Of(doc).Scale], [], LevelStore.Of(doc).List);
+        }
+        catch (CoreException)
+        {
+            return null;
+        }
     }
 
     /// <summary>The core's values and their names, for a choice in this document.</summary>
@@ -297,6 +349,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     {
         _ when value is null => "",
         FieldKind.Length or FieldKind.AutomaticLength or FieldKind.ShownLength => ShowLength(value.GetValue<double>(), doc),
+        FieldKind.AutomaticCount => value.ToJsonString(),
         FieldKind.ShownArea => ShowPower(value.GetValue<double>(), 2, "²", doc),
         FieldKind.ShownVolume => ShowPower(value.GetValue<double>(), 3, "³", doc),
         FieldKind.Percent => value.GetValue<double>().ToString("0.###", CultureInfo.CurrentCulture) + "%",
@@ -308,12 +361,19 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         _ => value.GetValue<string>(),
     };
 
-    /// <summary>What an automatic value is now, where that does not depend on the object.</summary>
+    /// <summary>What an automatic value is now, as far as that is the same for all objects.</summary>
     /// <param name="doc">The document.</param>
-    /// <param name="style">The name of its style, or null when that differs.</param>
-    /// <param name="scale">How many times larger the object is than its style, or null when that differs.</param>
-    public string Automatic(RhinoDoc doc, string? style, double? scale)
+    /// <param name="settings">The settings of each object.</param>
+    /// <param name="scale">How many times larger the objects are than their style, or null when that differs.</param>
+    public string Automatic(RhinoDoc doc, IReadOnlyList<JsonObject> settings, double? scale)
     {
+        string[] own = [.. settings.Select(s => Show(s[Automatically(Key)], doc)).Distinct()];
+        if (own is [{ Length: > 0 } one])
+        {
+            return $"Automatic ({one})";
+        }
+        string?[] styles = [.. settings.Select(s => s["style"]?.GetValue<string>()).Distinct()];
+        string? style = styles.Length == 1 ? styles[0] : null;
         IStyle? known = From is { } kind ? StyleStore.AllOf(doc, kind).FirstOrDefault(s => s.Name == style) : null;
         double? value = (Key, known) switch
         {
@@ -341,8 +401,12 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         value = null;
         switch (Kind)
         {
-            case FieldKind.AutomaticLength when typed.Length == 0 || typed.StartsWith("Auto", StringComparison.OrdinalIgnoreCase):
+            case FieldKind.AutomaticLength or FieldKind.AutomaticCount when typed.Length == 0 || typed.StartsWith("Auto", StringComparison.OrdinalIgnoreCase):
                 return true;
+            case FieldKind.AutomaticCount:
+                bool isCount = int.TryParse(typed, NumberStyles.None, CultureInfo.CurrentCulture, out int count);
+                value = count;
+                return isCount && count > 0;
             case FieldKind.Length or FieldKind.AutomaticLength:
                 bool isLength = ReadLength(typed, doc, out double length);
                 value = length;

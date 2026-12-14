@@ -48,11 +48,29 @@ internal sealed class SettingsForm : Form
             form.Location = new Point(view.ScreenRectangle.Left + 20, view.ScreenRectangle.Top + 40);
         }
         form.Show();
+        form.Fit();
         return form;
     }
 
     /// <summary>Show the settings again after the command line changed them.</summary>
-    public void Refresh() => control.Show(doc, [SettingField.WithSizes(kind, settings, null, doc)]);
+    public void Refresh()
+    {
+        control.Show(doc, [SettingField.WithSizes(kind, settings, null, doc)]);
+        if (Loaded)
+        {
+            Fit();
+        }
+    }
+
+    /// <summary>A note that comes or goes changes the height. Windows does not count the lines that it wraps to.</summary>
+    private void Fit()
+    {
+        int height = (int)Math.Ceiling(control.GetPreferredSize(new SizeF(ClientSize.Width, float.PositiveInfinity)).Height);
+        if (height != ClientSize.Height)
+        {
+            ClientSize = new Size(ClientSize.Width, height);
+        }
+    }
 
     /// <summary>The control, for tests.</summary>
     internal SettingsControl Settings => control;

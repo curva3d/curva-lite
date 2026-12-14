@@ -50,7 +50,7 @@ internal sealed class CoreSession : IDisposable
     /// <summary>What a floor plan shows besides the solids, cut at a height in metres.</summary>
     public CutLines[] CutLines(double z) => Read<CutLines[]>("cut_lines", ("z", z));
 
-    /// <summary>The lines of the beams above a cut, in the model. Those that are wholly above <paramref name="top"/> are left out.</summary>
+    /// <summary>The lines of the beams and stairs above a cut, in the model. Those that are wholly above <paramref name="top"/> are left out.</summary>
     public ObjectLines[] Overhead(double z, double? top) => Read<ObjectLines[]>("overhead", ("z", z), ("top", top));
 
     /// <summary>The profiles and materials for the styles of columns or beams.</summary>
@@ -58,6 +58,15 @@ internal sealed class CoreSession : IDisposable
 
     /// <summary>The materials for window styles.</summary>
     public WindowChoices WindowChoices() => Read<WindowChoices>("window_choices");
+
+    /// <summary>What follows from the settings and the clicks of a stair that is being drawn.</summary>
+    /// <param name="settings">Its settings. Without a height it goes up to the next level.</param>
+    /// <param name="foot">Where it starts, at the height of the construction plane.</param>
+    /// <param name="turns">The points that were clicked after it.</param>
+    /// <param name="levels">The levels of the file.</param>
+    public StairFacts StairFacts(JsonObject settings, double[] foot, IEnumerable<double[]> turns, LevelList levels) => Read<StairFacts>(
+        "stair_facts", ("settings", settings.DeepClone()), ("start", Edits.Numbers(foot)), ("turns", Edits.Flats(turns)),
+        ("levels", Edits.Json(levels)));
 
     /// <summary>Where walls or beams of the same style join.</summary>
     public Joint[] Joints() => Read<Joint[]>("joints");

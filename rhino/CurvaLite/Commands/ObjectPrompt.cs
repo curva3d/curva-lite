@@ -96,12 +96,20 @@ internal sealed class ObjectPrompt : IDisposable
     }
 
     /// <summary>Make a change, or say why it is not possible.</summary>
-    public bool Make(params JsonObject[] edits)
+    public bool Make(params JsonObject[] edits) => Try(() =>
+    {
+        Model.Edit(edits);
+        Model.Doc.Views.Redraw();
+    });
+
+    /// <summary>Whether a change can be made. It says why not.</summary>
+    public bool IsPossible(JsonObject edit) => Try(() => Model.Core.Preview([edit]));
+
+    private static bool Try(Action change)
     {
         try
         {
-            Model.Edit(edits);
-            Model.Doc.Views.Redraw();
+            change();
             return true;
         }
         catch (CoreException e)

@@ -1,6 +1,7 @@
 using Eto.Forms;
 using NUnit.Framework;
 using Rhino.Display;
+using Rhino.Geometry;
 
 namespace CurvaLite.Tests;
 
@@ -36,6 +37,13 @@ public abstract class PicturesTest : MembersTest
             Draw(window.Content.ControlObject, Path.Combine(Folder, name));
             window.Close();
         });
+    }
+
+    /// <summary>A layout with a detail at 1:50, as it prints.</summary>
+    private protected static void OnPaper(string name, BoundingBox box, Action<RhinoViewport>? prepare = null)
+    {
+        using System.Drawing.Bitmap picture = Paper(box.Center, 50, 150, prepare);
+        picture.Save(Path.Combine(Folder, name));
     }
 
     /// <summary>Windows paints no window while the screen is off, so the contents draw themselves. The tests do not reference WPF.</summary>

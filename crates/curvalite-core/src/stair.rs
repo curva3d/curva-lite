@@ -1,0 +1,471 @@
+//! Stairs: straight flights joined by landings, and their styles. Where the flights lie is in
+//! [`crate::stair_layout`].
+
+use std::sync::LazyLock;
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value as Json, json};
+
+use crate::edit::{Edit, changed};
+use crate::levels::LevelList;
+use crate::model::{Alignment, Id, Model, check_place, check_place_at, check_scale, check_size};
+use crate::plan::{Point, flat};
+use crate::slab::{self, SlabAlignment};
+use crate::stair_layout::{Drawn, Layout, draw};
+use crate::styles::{self, Style, Styled, check_name};
+use crate::{Error, Result};
+
+/// The newest version of a saved stair that can be read.
+pub(crate) const VERSION: u32 = 1;
+
+/// The starting stair style.
+pub const STAIR_STYLE: &str = "Concrete 150 mm";
+
+/// The height of a stair that has no level above it.
+const HEIGHT: f64 = 3.0;
+
+/// How long two risers and one tread are together in a comfortable stair.
+const COMFORTABLE: [f64; 2] = [0.54, 0.70];
+
+/// The lowest and highest riser that a stair gets when the user gives no number of steps.
+const USUAL_RISER: [f64; 2] = [0.1, 0.3];
+
+/// Heights that are closer together than this are the same.
+const SAME: f64 = 1e-6;
+
+const NO_STAIR: &str = "The stair is not in the model.";
+
+/// A stair style.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StairStyle {
+    /// Name. No other stair style in the file has it.
+    pub name: String,
+    /// Thickness of the slab under the steps, square to its slope.
+    pub slab_thickness: f64,
+    /// Whether a plan shows the arrow that points up the stair.
+    pub shows_arrow: bool,
+    /// Whether a plan shows the number of each step.
+    pub shows_numbers: bool,
+    /// Whether the user wants to know about steps that are not comfortable.
+    pub comfort_rule: bool,
+}
+
+static STARTING: LazyLock<[StairStyle; 1]> = LazyLock::new(|| {
+    [StairStyle {
+        name: STAIR_STYLE.into(),
+        slab_thickness: 0.15,
+        shows_arrow: true,
+        shows_numbers: true,
+        comfort_rule: true,
+    }]
+});
+
+/// The stair styles that a new file has.
+pub fn starting_stair_styles() -> &'static [StairStyle] {
+    &*STARTING
+}
+
+impl Style for StairStyle {
+    const VERSION: u32 = VERSION;
+    const PART: &'static str = "values";
+
+    fn of(&self) -> &'static str {
+        "stair"
+    }
+
+    fn starting_like(&self) -> &'static [StairStyle] {
+        starting_stair_styles()
+    }
+
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn set_name(&mut self, name: String) {
+        self.name = name;
+    }
+
+    /// OPO says how thick the slab can be. That needs its objects, so it is asked later.
+    fn check(&self) -> Result<()> {
+        check_name(&self.name)?;
+        check_size("The thickness of the slab", Some(self.slab_thickness))
+    }
+}
+
+/// The settings of a stair.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct StairSettings {
+    /// Name.
+    pub name: String,
+    /// Description.
+    pub description: String,
+    /// Tag.
+    pub tag: String,
+    /// Style name.
+    pub style: String,
+    /// From its foot to its top.
+    pub height: f64,
+    /// Width of every flight.
+    pub width: f64,
+    /// Which side of the stair lies on the points that the user gave, looking up.
+    pub alignment: Alignment,
+    /// The number of steps, which is also the number of risers: the last step is the floor at the
+    /// top. `None` is the fewest that are comfortable.
+    pub steps: Option<u32>,
+    /// Depth of a step.
+    pub tread: f64,
+    /// Height of the foot.
+    pub elevation: f64,
+    /// Whether it moves along with its level.
+    pub link_to_level: bool,
+}
+
+impl Default for StairSettings {
+    fn default() -> Self {
+        StairSettings {
+            name: String::new(),
+            description: String::new(),
+            tag: String::new(),
+            style: STAIR_STYLE.into(),
+            height: HEIGHT,
+            width: 1.0,
+            alignment: Alignment::Centre,
+            steps: None,
+            tread: 0.28,
+            elevation: 0.0,
+            link_to_level: true,
+        }
+    }
+}
+
+impl StairSettings {
+    /// The number of steps of a stair that is `scale` times larger than its style.
+    pub(crate) fn count(&self, scale: f64) -> u32 {
+        self.steps
+            .unwrap_or_else(|| fewest(self.height / scale, self.tread / scale))
+    }
+
+    /// Why the steps are not comfortable, or nothing when they are.
+    pub(crate) fn discomfort(&self, scale: f64) -> Option<String> {
+        let riser = self.height / f64::from(self.count(scale).max(1));
+        let step = (2.0 * riser + self.tread) / scale;
+        let [least, most] = COMFORTABLE;
+        if (least - SAME..=most + SAME).contains(&step) {
+            return None;
+        }
+        Some(format!(
+            "Two risers and one tread are {:.0} mm together. In a comfortable stair that is {:.0} \
+             to {:.0} mm.",
+            step * 1e3,
+            least * 1e3,
+            most * 1e3
+        ))
+    }
+}
+
+/// The fewest steps that are comfortable.
+fn fewest(height: f64, tread: f64) -> u32 {
+    let [lowest, highest] = USUAL_RISER;
+    let riser = ((COMFORTABLE[1] - tread) / 2.0).clamp(lowest, highest);
+    // Unusable sizes are refused later, so here they only must not do harm.
+    let steps = (height / riser - 1e-9).ceil().clamp(2.0, 1e4);
+    if steps.is_finite() { steps as u32 } else { 2 }
+}
+
+fn one() -> f64 {
+    1.0
+}
+
+/// A stair as it is saved.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Stair {
+    /// Version of the saved data.
+    pub version: u32,
+    /// Id.
+    pub id: Id,
+    /// The point at its foot.
+    pub start: Point,
+    /// The direction of each flight, from the foot up.
+    pub directions: Vec<Point>,
+    /// After how many treads each flight stops. The last flight has no number here: it takes the
+    /// treads that are left.
+    #[serde(default)]
+    pub stops: Vec<u32>,
+    /// How many times larger it is than its style says. It is not 1 after the file got another
+    /// unit and kept its numbers.
+    #[serde(default = "one")]
+    pub scale: f64,
+    /// Settings.
+    pub settings: StairSettings,
+    /// Its style, so that it comes along to another file.
+    pub style: StairStyle,
+}
+
+impl Stair {
+    /// The number of steps, which is also that of its risers.
+    pub fn steps(&self) -> u32 {
+        self.settings.count(self.scale)
+    }
+
+    /// The height of one step.
+    pub fn riser(&self) -> f64 {
+        self.settings.height / f64::from(self.steps().max(1))
+    }
+
+    /// What the panel says about its steps, when the style wants that.
+    pub fn note(&self) -> Option<String> {
+        let wanted = self.style.comfort_rule;
+        wanted
+            .then(|| self.settings.discomfort(self.scale))
+            .flatten()
+    }
+
+    /// Where its flights lie.
+    pub(crate) fn layout(&self) -> Result<Layout> {
+        let s = &self.settings;
+        Layout::new(
+            self.start,
+            &self.directions,
+            &self.stops,
+            self.steps(),
+            [s.tread, s.width],
+            s.alignment,
+        )
+    }
+
+    /// The points that a user drags, at the height of its foot: where it starts, where it turns
+    /// and where it ends.
+    pub fn points(&self) -> Result<Vec<[f64; 3]>> {
+        let z = self.settings.elevation;
+        let points = self.layout()?.points();
+        Ok(points.into_iter().map(|[x, y]| [x, y, z]).collect())
+    }
+
+    /// Whether its saved values can be used.
+    pub fn check(&self) -> Result<()> {
+        if self.version > VERSION {
+            return Err(Error::new(crate::model::NEWER));
+        }
+        let s = &self.settings;
+        if self.style.name != s.style {
+            return Err(Error(format!(
+                "There is no stair style named “{}”.",
+                s.style
+            )));
+        }
+        self.style.check()?;
+        check_scale(self.scale)?;
+        check_place_at(self.scale, &[self.start[0], self.start[1], s.elevation])?;
+        check_size("The stair's height", Some(s.height))?;
+        check_size("The stair's width", Some(s.width))?;
+        check_size("The tread", Some(s.tread))?;
+        check_place_at(self.scale, &[s.height, s.width, s.tread])?;
+        self.layout()?.check()
+    }
+
+    /// Make everything about it this many times larger, as after another unit.
+    pub(crate) fn enlarge(&mut self, factor: f64, scale: f64) {
+        self.scale = scale;
+        let s = &mut self.settings;
+        let sizes = [&mut s.height, &mut s.width, &mut s.tread, &mut s.elevation];
+        let all = sizes.into_iter().chain(&mut self.start);
+        all.for_each(|v| *v *= factor);
+    }
+}
+
+impl Styled for Stair {
+    type Style = StairStyle;
+
+    fn style_name(&self) -> &str {
+        &self.settings.style
+    }
+
+    fn own_style(&self) -> Result<&StairStyle> {
+        Ok(&self.style)
+    }
+
+    fn set_style(&mut self, style: &StairStyle) {
+        self.settings.style.clone_from(&style.name);
+        self.style = style.clone();
+    }
+}
+
+/// What follows from the settings of a stair that the user draws.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct StairFacts {
+    /// Its height.
+    pub height: f64,
+    /// The number of its steps.
+    pub steps: u32,
+    /// The height of one step.
+    pub riser: f64,
+    /// Why the steps are not comfortable, when the style wants to say so.
+    pub note: Option<String>,
+    /// Whether the clicks so far use all of its steps, so that the stair is finished.
+    pub is_full: bool,
+}
+
+impl Model {
+    /// What follows from the settings of a stair, and from its points when some are there.
+    pub fn stair_facts(
+        &self,
+        settings: &Map<String, Json>,
+        start: [f64; 3],
+        turns: &[Point],
+        levels: Option<&LevelList>,
+    ) -> Result<StairFacts> {
+        let settings = starting(settings, start[2], levels)?;
+        let style = styles::find(&self.stair_styles, &settings.style)?;
+        let steps = settings.count(1.0);
+        let wanted = style.comfort_rule;
+        // Sizes that cannot be used are refused when the stair is drawn.
+        let drawn = draw(flat(start), turns, None, &settings, style.slab_thickness).ok();
+        Ok(StairFacts {
+            height: settings.height,
+            steps,
+            riser: settings.height / f64::from(steps.max(1)),
+            note: wanted.then(|| settings.discomfort(1.0)).flatten(),
+            is_full: drawn.is_some_and(|d| d.is_full),
+        })
+    }
+}
+
+/// The settings of a new stair on a construction plane at this height. Without a height of its own
+/// it goes up to the next level.
+fn starting(
+    given: &Map<String, Json>,
+    plane: f64,
+    levels: Option<&LevelList>,
+) -> Result<StairSettings> {
+    let mut given = given.clone();
+    if given.get("height").is_none_or(Json::is_null) {
+        let above = given.get("elevation").and_then(Json::as_f64);
+        let foot = plane + above.unwrap_or(0.0);
+        let height = levels.and_then(|l| l.distance_up(foot)).unwrap_or(HEIGHT);
+        given.insert("height".into(), json!(height));
+    }
+    let mut settings = changed(&StairSettings::default(), &given)?;
+    settings.elevation += plane;
+    Ok(settings)
+}
+
+/// Apply an edit that is about stairs or their styles.
+pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
+    let Model {
+        stairs,
+        stair_styles: known,
+        ..
+    } = model;
+    match edit {
+        Edit::AddStairStyle { style } => styles::add(known, style)?,
+        Edit::ChangeStairStyle { name, style } => {
+            styles::change(known, stairs.values_mut(), name, style)?;
+        }
+        Edit::DeleteStairStyle { name } => styles::delete(known, stairs.values(), name)?,
+        Edit::AddStair { .. } => add(model, edit)?,
+        Edit::ChangeStairs { ids, settings } => {
+            if settings.get("height").is_some_and(Json::is_null) {
+                return Err(Error::new("Type the height of the stair."));
+            }
+            for id in ids {
+                change(model, *id, settings)?;
+            }
+        }
+        Edit::MoveStairPoint { id, point, to } => {
+            check_place(to)?;
+            let stair = stair_mut(model, *id)?;
+            let layout = stair.layout()?.turned(*point, *to)?;
+            (stair.start, stair.directions) = (layout.start, layout.directions);
+        }
+        Edit::SubtractStair {
+            id,
+            stair,
+            free_height,
+        } => subtract(model, *id, *stair, *free_height)?,
+        _ => {}
+    }
+    Ok(())
+}
+
+fn stair_mut(model: &mut Model, id: Id) -> Result<&mut Stair> {
+    let stair = model.stairs.get_mut(&id);
+    stair.ok_or_else(|| Error::new(NO_STAIR))
+}
+
+fn add(model: &mut Model, edit: &Edit) -> Result<()> {
+    let Edit::AddStair {
+        id,
+        start,
+        turns,
+        towards,
+        levels,
+        settings,
+    } = edit
+    else {
+        return Ok(());
+    };
+    check_place(start)?;
+    check_place(turns.as_flattened())?;
+    check_place(towards.as_ref().map_or(&[], |t| t))?;
+    let settings = starting(settings, start[2], levels.as_ref())?;
+    check_size("The tread", Some(settings.tread))?;
+    let style = styles::find(&model.stair_styles, &settings.style)?.clone();
+    let foot = flat(*start);
+    let drawn = draw(foot, turns, *towards, &settings, style.slab_thickness)?;
+    let Drawn {
+        directions, stops, ..
+    } = drawn;
+    let stair = Stair {
+        version: VERSION,
+        id: *id,
+        start: foot,
+        directions,
+        stops,
+        scale: 1.0,
+        settings,
+        style,
+    };
+    model.stairs.insert(*id, stair);
+    Ok(())
+}
+
+fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()> {
+    let stair = stair_mut(model, id)?;
+    stair.settings = changed(&stair.settings, settings)?;
+    let name = stair.settings.style.clone();
+    if settings.contains_key("style") {
+        let style = styles::find(&model.stair_styles, &name)?.clone();
+        stair_mut(model, id)?.set_style(&style);
+    }
+    Ok(())
+}
+
+/// Cut the hole in a slab that keeps this height free above each step.
+fn subtract(model: &mut Model, id: Id, stair: Id, free_height: f64) -> Result<()> {
+    if !(free_height.is_finite() && free_height >= 0.0) {
+        return Err(Error::new("The free height cannot be less than zero."));
+    }
+    let stair = model.stairs.get(&stair);
+    let stair = stair.ok_or_else(|| Error::new(NO_STAIR))?;
+    let slab = model.slabs.get(&id);
+    let slab = slab.ok_or_else(|| Error::new(slab::NO_SLAB))?;
+    let (z, thickness) = (slab.settings.elevation, slab.thickness());
+    let bottom = match slab.settings.alignment {
+        SlabAlignment::Top => z - thickness,
+        SlabAlignment::Centre => z - thickness / 2.0,
+        SlabAlignment::Bottom => z,
+    };
+    let foot = stair.settings.elevation;
+    if bottom + thickness <= foot + SAME {
+        return Err(Error::new("The slab is not above the stair."));
+    }
+    let free_steps = ((bottom - free_height - foot) / stair.riser() + SAME).floor();
+    let areas = stair.layout()?.area_above(free_steps);
+    if areas.is_empty() {
+        return Err(Error::new(
+            "The stair has that free height under the slab already, so nothing was changed.",
+        ));
+    }
+    slab::subtract(model, id, &areas, "The stair")
+}

@@ -5,8 +5,6 @@ using Rhino;
 using Rhino.Commands;
 using Rhino.DocObjects;
 using Rhino.Geometry;
-using Rhino.Input;
-using Rhino.Input.Custom;
 
 namespace CurvaLite.Commands;
 
@@ -18,7 +16,7 @@ public abstract class SlabAreaCommand : Command
     /// <inheritdoc/>
     protected override Result RunCommand(RhinoDoc doc, RunMode mode)
     {
-        if (PickSlab(doc) is not { } slab || Models.Find(doc) is not { } model)
+        if (ObjectPicking.One(doc, ObjectKind.Slab) is not { } slab || Models.Find(doc) is not { } model)
         {
             return Result.Cancel;
         }
@@ -58,13 +56,5 @@ public abstract class SlabAreaCommand : Command
             RhinoApp.WriteLine(e.Message);
             return Result.Failure;
         }
-    }
-
-    private static Guid? PickSlab(RhinoDoc doc)
-    {
-        using GetObject get = new() { GeometryFilter = ObjectType.InstanceReference, SubObjectSelect = false };
-        get.SetCommandPrompt("Select slab");
-        get.SetCustomGeometryFilter((item, _, _) => ObjectRecord.Read(item)?.Kind == ObjectKind.Slab);
-        return get.Get() == GetResult.Object ? get.Object(0).ObjectId : null;
     }
 }

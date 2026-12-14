@@ -30,7 +30,7 @@ public sealed class SectionDrawingTests : DrawingsTest
         Assert.That(Parts(drawn, PartKind.Layer), Has.Length.EqualTo(6), "three lines in both outside walls");
         Assert.That(Parts(drawn, PartKind.Layer).Select(p => p.GetBoundingBox(true).Diagonal.Y), Is.All.EqualTo(2.7).Within(0.002));
         Assert.That(Parts(drawn, PartKind.Symbol), Is.Empty, "a swing only shows in a plan");
-        Assert.That(Parts(drawn, PartKind.Title).Cast<TextEntity>().Single().PlainText, Is.EqualTo("A"));
+        Assert.That(Says(drawn, PartKind.Title, "A", 0.25), "the title");
         Assert.That(Parts(drawn, PartKind.Title)[0].GetBoundingBox(true).Max.Y, Is.LessThan(-0.3), "under the floor");
         Assert.That(Reach(drawn).Max.Y, Is.EqualTo(2.7).Within(0.002));
         Assert.That(Note(drawn), Is.EqualTo("Up to date."));

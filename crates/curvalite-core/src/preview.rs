@@ -22,7 +22,8 @@ pub fn curve_line(curve: &NurbsCurve) -> Line {
         .collect()
 }
 
-fn loop_line(l: &Loop) -> Line {
+/// A closed edge as straight lines.
+pub(crate) fn loop_line(l: &Loop) -> Line {
     let mut line = Line::new();
     for curve in &l.0 {
         let skip = usize::from(!line.is_empty());
@@ -84,6 +85,39 @@ pub fn solid_lines(body: &Body, edges: &mut Vec<Line>, cuts: &mut Vec<Line>) {
             minus.iter().for_each(|b| solid_lines(b, cuts, &mut deeper));
         }
     }
+}
+
+/// The volume of extrusions that do not overlap, without what is cut from them.
+pub(crate) fn volume(body: &Body) -> f64 {
+    match body {
+        Body::Extrusion {
+            outer,
+            holes,
+            direction,
+        } => {
+            let size = |l: &Loop| triple(&loop_line(l), *direction).abs();
+            size(outer) - holes.iter().map(size).sum::<f64>()
+        }
+        Body::Union { of } => of.iter().map(volume).sum(),
+        Body::Difference { from, minus } => volume(from) - minus.iter().map(volume).sum::<f64>(),
+    }
+}
+
+/// The area inside a closed flat line, times how far `way` goes square to it.
+fn triple(line: &[[f64; 3]], way: [f64; 3]) -> f64 {
+    let Some(first) = line.first() else {
+        return 0.0;
+    };
+    let from = |p: &[f64; 3]| [0, 1, 2].map(|i| p[i] - first[i]);
+    let part = |pair: &[[f64; 3]]| {
+        let (a, b) = (from(&pair[0]), from(&pair[1]));
+        let cross = [0, 1, 2].map(|i| {
+            let (j, k) = ((i + 1) % 3, (i + 2) % 3);
+            a[j] * b[k] - a[k] * b[j]
+        });
+        (0..3).map(|i| cross[i] * way[i]).sum::<f64>() / 2.0
+    };
+    line.windows(2).map(part).sum()
 }
 
 #[cfg(test)]

@@ -58,6 +58,13 @@ internal static class Icons
                 g.DrawLine(pen, 3, 8, 3, 14);
                 g.DrawLine(pen, 13, 8, 13, 14);
             }
+            else if (kind == ObjectKind.Stair)
+            {
+                // Four steps on their slab, seen from aside.
+                Point[] steps = [new(1, 14), new(1, 11), new(4, 11), new(4, 8), new(7, 8), new(7, 5), new(10, 5), new(10, 2), new(14, 2), new(14, 5), new(5, 14)];
+                g.FillPolygon(fill, steps);
+                g.DrawPolygon(pen, steps);
+            }
             else if (kind == ObjectKind.Section)
             {
                 DrawSection(g, pen, fill);

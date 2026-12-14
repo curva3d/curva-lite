@@ -316,7 +316,7 @@ internal sealed class PickOnlyVisible : MouseCallback
             && SeenSpace.Of(item, look.Viewport, look.Pieces) is { Length: > 0 } pieces && VisiblePart.TouchesCut(item, pieces, pick));
     }
 
-    /// <summary>The beam above the cut of a floor plan whose line is here. Rhino does not know that line, and hides the beam itself.</summary>
+    /// <summary>The beam or stair above the cut of a floor plan that has a line here. Rhino does not know that line, and hides the object itself.</summary>
     private RhinoObject? OnLineAbove(Sight look, Point at)
     {
         if (!LevelViews.IsPlan(look.Viewport) || LevelViews.Cut(look.Doc, look.Viewport) is not { } level || Models.Find(look.Doc) is not { } model)

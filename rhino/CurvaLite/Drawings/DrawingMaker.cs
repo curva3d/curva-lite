@@ -92,7 +92,7 @@ internal static class DrawingMaker
     {
         JsonObject edit = DrawingEdits.Change(setting, value);
         MadeDrawing[]? made = Outside.Contains(setting)
-            ? [.. drawings.Select(d => new MadeDrawing(Ask(doc, d, edit, null, false).Drawing, DrawingBlocks.Parts(d), Vector3d.Zero))]
+            ? [.. drawings.Select(d => new MadeDrawing(Ask(doc, d, edit, null, false).Drawing, DrawingBlocks.Parts(doc, d), Vector3d.Zero))]
             : Make(doc, [.. drawings.Select(d => ((PlacedDrawing?)d, (JsonObject?)edit))]);
         if (made is null)
         {
@@ -129,7 +129,7 @@ internal static class DrawingMaker
     public static void FollowLayer(RhinoDoc doc, PlacedDrawing drawing)
     {
         JsonElement record = Ask(doc, drawing, null, null, false).Drawing;
-        DrawingBlocks.Replace(doc, drawing, record, DrawingBlocks.Parts(drawing), drawing.Place);
+        DrawingBlocks.Replace(doc, drawing, record, DrawingBlocks.Parts(doc, drawing), drawing.Place);
     }
 
     private static DrawingPlan Ask(RhinoDoc doc, PlacedDrawing? old, JsonObject? edit, DrawingObject[]? objects, bool make) =>

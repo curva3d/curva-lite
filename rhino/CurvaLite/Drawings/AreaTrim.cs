@@ -19,6 +19,8 @@ internal sealed class AreaTrim(BoundingBox area, double tolerance)
         new(area.Corner(true, false, true), area.Corner(true, true, true)),
     ];
 
+    public bool Has(Point3d place) => inside.Contains(place);
+
     /// <summary>The pieces of a curve that are inside.</summary>
     public IEnumerable<Curve> Inside(Curve curve)
     {

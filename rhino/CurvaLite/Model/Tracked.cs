@@ -6,7 +6,7 @@ namespace CurvaLite;
 internal sealed record SectionView(double[] Looks, SectionLimit[] Limits);
 
 /// <summary>The sizes of an object that are shown, not typed, in metres. What it does not have is null.</summary>
-internal sealed record ShownSizes(double Volume, double? Thickness = null, double? Area = null, double? Length = null);
+internal sealed record ShownSizes(double Volume, double? Thickness = null, double? Area = null, double? Length = null, StairFacts? Stair = null);
 
 /// <summary>What Curva Lite last wrote for an object, to compare with what Rhino has now.</summary>
 internal sealed record Tracked(
@@ -35,6 +35,9 @@ internal sealed record Tracked(
     /// <summary>The bottom and top of a column, or the ends of the line of a beam, in metres.</summary>
     public double[][]? MemberEnds { get; init; }
 
+    /// <summary>Where a stair starts, where it turns and where it ends, in metres.</summary>
+    public double[][]? StairPoints { get; init; }
+
     /// <summary>What a section line shows.</summary>
     public SectionView? SectionView { get; init; }
 
@@ -58,6 +61,16 @@ internal sealed record Tracked(
         Sizes = new ShownSizes(m.Volume, Length: m.Length),
     };
 
+    public static Tracked From(ChangedStair s)
+    {
+        ObjectRecord record = ObjectRecord.From(ObjectKind.Stair, s.Record);
+        return new(record, s.Frame, 0, null, null)
+        {
+            StairPoints = s.Points,
+            Sizes = new ShownSizes(s.Volume, Stair: new StairFacts(s.Riser * s.Steps, s.Steps, s.Riser, s.Note, true)),
+        };
+    }
+
     public static Tracked From(ChangedSection s) =>
         new(ObjectRecord.From(ObjectKind.Section, s.Record), s.Frame, s.Handles.Length, null, null)
         {
@@ -68,7 +81,7 @@ internal sealed record Tracked(
     /// <summary>Every object that changed.</summary>
     public static IEnumerable<Tracked> From(Changes changes) =>
         [.. changes.Walls.Select(From), .. changes.Doors.Select(From), .. changes.Slabs.Select(From),
-            .. changes.Members.Select(From), .. changes.Sections.Select(From)];
+            .. changes.Members.Select(From), .. changes.Stairs.Select(From), .. changes.Sections.Select(From)];
 
     public static Tracked From(ChangedDoor d)
     {

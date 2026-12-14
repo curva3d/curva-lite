@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
-use crate::cut::CutLines;
+use crate::cut::{CutLines, PlanText};
 use crate::edit::changed;
 use crate::levels::{LevelList, LevelPlace};
 use crate::model::{Id, check_place, check_size};
@@ -174,12 +174,14 @@ pub struct Content {
     /// Those of them that are cut.
     pub cut: Vec<Id>,
     /// What to draw besides the solids, in the model: the lines between the layers of walls and
-    /// slabs that are cut, and the swing of doors.
+    /// slabs that are cut, the swing of doors, and the cut line and the arrow of stairs.
     pub lines: Vec<ObjectLines>,
     /// The joints between walls or beams that it shows. No line is there.
     pub joints: Vec<Joint>,
-    /// The lines of beams above the cut of a plan, in the model.
+    /// The lines of beams and stairs above the cut of a plan, in the model.
     pub overhead: Vec<ObjectLines>,
+    /// The numbers of the steps of stairs that are cut, in the model.
+    pub texts: Vec<PlanText>,
     /// Whether the drawing was made from exactly this.
     pub is_current: bool,
 }
@@ -423,7 +425,7 @@ impl Session {
             .filter(|o| view.cuts(o))
             .map(|o| o.id)
             .collect();
-        let lines = self.lines(view, &cut);
+        let (lines, texts) = self.lines(view, &cut);
         let mut stamp = Stamp::new();
         stamp.add(view);
         for object in &shown {
@@ -440,9 +442,12 @@ impl Session {
         if !joints.is_empty() {
             stamp.add(&joints);
         }
-        let overhead = self.beams_above(view, all);
+        let overhead = self.lines_above(view, all);
         if !overhead.is_empty() {
             stamp.add(&overhead);
+        }
+        if !texts.is_empty() {
+            stamp.add(&texts);
         }
         let content = Content {
             shown,
@@ -450,13 +455,14 @@ impl Session {
             lines,
             joints,
             overhead,
+            texts,
             is_current: false,
         };
         (content, stamp.text())
     }
 
-    /// The lines of beams above the cut of a plan, of the objects that can be drawn.
-    fn beams_above(&self, view: &DrawingView, all: &[Source]) -> Vec<ObjectLines> {
+    /// The lines of beams and stairs above the cut of a plan, of the objects that can be drawn.
+    fn lines_above(&self, view: &DrawingView, all: &[Source]) -> Vec<ObjectLines> {
         if !view.is_plan() {
             return Vec::new();
         }
@@ -465,10 +471,17 @@ impl Session {
         beams
     }
 
-    fn lines(&self, view: &DrawingView, cut: &[Id]) -> Vec<ObjectLines> {
+    /// The lines and the texts of the objects that are cut.
+    fn lines(&self, view: &DrawingView, cut: &[Id]) -> (Vec<ObjectLines>, Vec<PlanText>) {
+        let mut texts = Vec::new();
         let mut lines = if view.is_plan() {
-            let all = self.cut_lines(view.cut.point[2]).into_iter();
-            all.map(in_model).collect()
+            let mut all = self.cut_lines(view.cut.point[2]);
+            all.retain(|l| cut.contains(&l.id));
+            texts = all
+                .iter_mut()
+                .flat_map(|l| std::mem::take(&mut l.texts))
+                .collect();
+            all.into_iter().map(in_model).collect()
         } else {
             let mut lines = self.upright_layer_lines(view);
             lines.extend(self.level_layer_lines(view));
@@ -476,7 +489,7 @@ impl Session {
         };
         lines.retain(|l: &ObjectLines| cut.contains(&l.id) && !l.lines.is_empty());
         lines.sort_by_key(|l| l.id);
-        lines
+        (lines, texts)
     }
 
     /// Where the planes between the layers of walls meet the plane of a section: an upright line
