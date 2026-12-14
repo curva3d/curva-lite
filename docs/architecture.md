@@ -99,7 +99,7 @@ A building has a name, an elevation and levels. A level has a name, an elevation
   plane is above its level.
 - **Another unit.** Lengths are in metres, and `unit` in the list says how many of the file's units were in a metre when
   it was written, like `CurvaLiteUnit` on a block. When the file has another unit, the numbers stay, so every length
-  becomes `unit` / now times larger. Nothing is written for that, so undo works past it. A list of 0.5.0 has no `unit`,
+  becomes `unit` / now times larger. Nothing is written for that, so undo works past it. The first lists had no `unit`,
   and a file without a list has none either: C# then gives the unit the file had when it was opened (`written`), and
   writes the list when the file is saved. Where the records of walls say that unit already, it does not need to. An
   empty file keeps the starting list in real sizes.

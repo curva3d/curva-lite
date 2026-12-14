@@ -347,7 +347,7 @@ public sealed class LevelTests : RhinoTest
         }
     }
 
-    /// <summary>As Curva Lite 0.5.0 wrote it.</summary>
+    /// <summary>As the first version of levels wrote it.</summary>
     [TestCase(true, 2.8, TestName = "AListWithoutAUnitIsScaled")]
     [TestCase(false, 2800, TestName = "AListWithoutAUnitKeepsItsNumbers")]
     public void AListWithoutAUnit(bool scale, double height)

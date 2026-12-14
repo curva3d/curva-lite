@@ -69,6 +69,17 @@ The owner is an architect and expert Rhino user, not a programmer.
 - Never delete, loosen or skip a test to make it pass.
 - Rust tests run on GitHub. Tests inside Rhino run on a PC that has Rhino.
 
+## Versions
+
+The owner's rule, 14 December 2026: version numbers go up slowly.
+
+- 1.0.0 is for when Curva Lite does everything VisualARQ does. Until then every version is 0.x.
+- A new feature does not get a new number by itself. Features gather in the code, and the number goes up only
+  when a package is given to the owner to try.
+- Fixes and small additions raise the last number: 0.2.1 to 0.2.2. The middle number goes up only when a step
+  of `docs/plan.md` is finished.
+- A number that was given to the owner is never used again for other contents.
+
 ## When stuck
 
 After three real attempts, stop, write down what was tried, and tell the owner.
