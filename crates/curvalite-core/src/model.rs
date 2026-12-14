@@ -13,6 +13,7 @@ use crate::profile::{MemberKind, ProfileStyle};
 use crate::railing::{Railing, RailingStyle, starting_railing_styles};
 use crate::section::Section;
 use crate::slab::Slab;
+use crate::space::{Space, SpaceStyle, starting_space_styles};
 use crate::stair::{Stair, StairStyle, starting_stair_styles};
 use crate::styles::{
     DOOR_STYLE, SlabStyle, Style, Styled, WALL_STYLE, WallStyle, generic, starting_slab_styles,
@@ -439,6 +440,8 @@ pub struct Model {
     pub railing_styles: Vec<RailingStyle>,
     /// The curtain wall styles, in the order the user sees.
     pub curtain_wall_styles: Vec<CurtainWallStyle>,
+    /// The space styles, in the order the user sees.
+    pub space_styles: Vec<SpaceStyle>,
     /// The walls.
     pub walls: BTreeMap<Id, Wall>,
     /// The doors, openings and windows.
@@ -453,6 +456,8 @@ pub struct Model {
     pub railings: BTreeMap<Id, Railing>,
     /// The curtain walls.
     pub curtain_walls: BTreeMap<Id, CurtainWall>,
+    /// The spaces.
+    pub spaces: BTreeMap<Id, Space>,
     /// The section lines.
     pub sections: BTreeMap<Id, Section>,
 }
@@ -468,6 +473,7 @@ impl Default for Model {
             stair_styles: starting_stair_styles().to_vec(),
             railing_styles: starting_railing_styles().to_vec(),
             curtain_wall_styles: starting_curtain_wall_styles().to_vec(),
+            space_styles: starting_space_styles().to_vec(),
             walls: BTreeMap::new(),
             doors: BTreeMap::new(),
             slabs: BTreeMap::new(),
@@ -475,6 +481,7 @@ impl Default for Model {
             stairs: BTreeMap::new(),
             railings: BTreeMap::new(),
             curtain_walls: BTreeMap::new(),
+            spaces: BTreeMap::new(),
             sections: BTreeMap::new(),
         }
     }
@@ -492,8 +499,8 @@ impl Model {
         let others = self.slabs.keys().chain(self.members.keys());
         let all = walls.chain(others).chain(self.stairs.keys());
         let all = all.chain(self.railings.keys());
-        all.chain(self.curtain_walls.keys())
-            .chain(self.sections.keys())
+        let all = all.chain(self.curtain_walls.keys());
+        all.chain(self.spaces.keys()).chain(self.sections.keys())
     }
 
     /// Let the records say which version of Curva Lite can read them. One opening, one other style,

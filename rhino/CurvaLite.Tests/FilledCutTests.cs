@@ -54,6 +54,50 @@ public sealed class FilledCutTests : SectionsTest
         Assert.That(cut.Select(p => IsSeen("Top", p, "Wireframe")), Is.All.False, "the cut is off again");
     }
 
+    /// <summary>Rhino draws some modes in several passes, and curves and hatches in the last one.</summary>
+    [TestCaseSource(nameof(Modes))]
+    public void AFloorPlanShowsColumnsCurvesAndHatchesInEveryMode(string mode)
+    {
+        Wall(0, 0, 8, 0);
+        Make("_-Column 2,2 _Enter _Enter", ObjectKind.Column);
+        OnRhino.Do(() =>
+        {
+            ArcCurve ring = new(new Circle(new Point3d(4, 2, 0.5), 0.4));
+            Doc.Objects.AddHatch(Hatch.Create(ring, 0, 0, 1, 0.001)[0]);
+            Doc.Objects.AddLine(new Point3d(6, 1, 0.5), new Point3d(6, 3, 0.5));
+        });
+        Show("Top", Plan);
+        On("Floor 1", (p, _) => p.ToggleCut());
+        (double Column, double Hatch, double Line, double Beside) seen = OnRhino.Get(() =>
+        {
+            RhinoView top = View("Top");
+            top.ActiveViewport.ConstructionGridVisible = top.ActiveViewport.ConstructionAxesVisible = false;
+            using System.Drawing.Bitmap picture = top.CaptureToBitmap(top.ActiveViewport.Size, DisplayModeDescription.FindByName(mode));
+            double Darkest(double x, double y)
+            {
+                Point2d at = top.ActiveViewport.WorldToClient(new Point3d(x, y, 0.5));
+                return Enumerable.Range(-2, 5).Min(d => picture.GetPixel((int)at.X + d, (int)at.Y).GetBrightness());
+            }
+            return (Darkest(2.05, 2.05), Darkest(4, 2), Darkest(6, 2), Darkest(7, 2));
+        });
+        Assert.That(seen.Hatch, Is.LessThan(0.25), "the hatch");
+        Assert.That(seen.Line, Is.LessThan(0.6 * seen.Beside), "the line");
+        Assert.That(Math.Abs(seen.Column - seen.Beside), Is.GreaterThan(0.05), "the column");
+    }
+
+    [TestCase("Shaded")]
+    [TestCase("Rendered")]
+    public void WhereWallsJoinTheirFillGoesOn(string mode)
+    {
+        Wall(0, 0, 8, 0);
+        Wall(4, 0, 4, 3);
+        Show("Top", Plan);
+        On("Floor 1", (p, _) => p.ToggleCut());
+        double beside = Colour("Top", new(3.5, 0.05, 1.4), mode).GetBrightness();
+        double[] across = [.. Enumerable.Range(-4, 9).Select(i => (double)Colour("Top", new(4.04, 0.15 + (i * 0.01), 1.4), mode).GetBrightness())];
+        Assert.That(across, Is.All.EqualTo(beside).Within(0.04));
+    }
+
     /// <summary>The cut is at 1.4 m: at the top of one opening and at the bottom of another. What is below the cut counts.</summary>
     [Test]
     public void ACutAtTheEdgeOfAnOpeningFillsTheRestOfTheWall()

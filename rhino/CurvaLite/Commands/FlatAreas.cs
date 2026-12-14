@@ -9,7 +9,9 @@ namespace CurvaLite.Commands;
 internal sealed record FlatArea(JsonObject Area, double Height);
 
 /// <summary>Reads closed curves and level surfaces as areas with straight edges, and counts what is not one.</summary>
-internal sealed class FlatAreas(RhinoDoc doc)
+/// <param name="doc">The document.</param>
+/// <param name="allowsArcs">Whether something curved becomes short straight edges. Else it is skipped.</param>
+internal sealed class FlatAreas(RhinoDoc doc, bool allowsArcs = false)
 {
     private readonly Units units = Units.Of(doc);
 
@@ -65,6 +67,10 @@ internal sealed class FlatAreas(RhinoDoc doc)
     private double[][]? Ring(Curve curve)
     {
         Line?[] pieces = [.. CurvePicking.Pieces(curve, doc.ModelAbsoluteTolerance)];
+        if (pieces.Contains(null) && allowsArcs)
+        {
+            return [.. SpatialElements.Points(curve, units.Scale).SkipLast(1).Select(units.Metres)];
+        }
         return pieces.Contains(null) ? null : [.. pieces.OfType<Line>().Select(l => units.Metres(l.From))];
     }
 }

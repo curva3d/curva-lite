@@ -49,6 +49,7 @@ internal static class DrawingBlocks
             {
                 GeometryBase copy = part.Geometry.Duplicate();
                 copy.Transform(larger);
+                (copy as Hatch)?.ScalePattern(larger);
                 GeometryBase[] now = [copy];
                 // Older drawings have real texts.
                 if ((part.Geometry, copy) is (TextEntity old, TextEntity text))
@@ -56,11 +57,13 @@ internal static class DrawingBlocks
                     text.TextHeight = old.TextHeight * drawing.Size;
                     now = FilledText.Of(doc, text);
                 }
-                found.AddRange(now.Select(g => new DrawnPart(kind, g)));
+                found.AddRange(now.Select(g => new DrawnPart(kind, g, ColourOf(part.Attributes))));
             }
         }
         return [.. found];
     }
+
+    private static Color? ColourOf(ObjectAttributes of) => of.ColorSource == ObjectColorSource.ColorFromObject ? of.ObjectColor : null;
 
     private static int Define(RhinoDoc doc, JsonElement record, IEnumerable<DrawnPart> lines, int layer)
     {
@@ -73,7 +76,7 @@ internal static class DrawingBlocks
         }
         string name = Definitions.DrawingName();
         int made = Definitions.Add(
-            doc, name, parts.Select(p => p.Geometry), [.. parts.Select(p => Attributes(doc, p.Kind, layer))]);
+            doc, name, parts.Select(p => p.Geometry), [.. parts.Select(p => Attributes(doc, p, layer))]);
         return made >= 0 ? made : throw new CoreException("Rhino could not make a block for the drawing.");
     }
 
@@ -110,21 +113,22 @@ internal static class DrawingBlocks
     /// Parts have the colour of the drawing, but their own weight. They are on its layer, because Rhino hides a block
     /// when the layer of its parts is off.
     /// </summary>
-    private static ObjectAttributes Attributes(RhinoDoc doc, PartKind kind, int layer)
+    private static ObjectAttributes Attributes(RhinoDoc doc, DrawnPart part, int layer)
     {
-        bool isFill = kind == PartKind.Fill;
+        PartKind kind = part.Kind;
+        Color? own = part.Colour ?? (kind == PartKind.Fill ? Grey : null);
         ObjectAttributes made = new()
         {
             Name = kind.ToString(),
             LayerIndex = layer,
-            ColorSource = isFill ? ObjectColorSource.ColorFromObject : ObjectColorSource.ColorFromParent,
-            ObjectColor = isFill ? Grey : Color.Black,
-            PlotColorSource = isFill ? ObjectPlotColorSource.PlotColorFromObject : ObjectPlotColorSource.PlotColorFromParent,
-            PlotColor = isFill ? Grey : Color.Black,
+            ColorSource = own is not null ? ObjectColorSource.ColorFromObject : ObjectColorSource.ColorFromParent,
+            ObjectColor = own ?? Color.Black,
+            PlotColorSource = own is not null ? ObjectPlotColorSource.PlotColorFromObject : ObjectPlotColorSource.PlotColorFromParent,
+            PlotColor = own ?? Color.Black,
             LinetypeSource = ObjectLinetypeSource.LinetypeFromParent,
             PlotWeightSource = ObjectPlotWeightSource.PlotWeightFromObject,
             PlotWeight = Weight(kind),
-            DisplayOrder = isFill ? -1 : 0,
+            DisplayOrder = kind switch { PartKind.SpaceHatch => -2, PartKind.Fill => -1, _ => 0 },
         };
         int? linetype = kind switch
         {
@@ -162,7 +166,7 @@ internal static class DrawingBlocks
     internal static double Weight(PartKind kind) => kind switch
     {
         PartKind.Cut => 0.5,
-        PartKind.Symbol or PartKind.Above or PartKind.StepsAbove or PartKind.Number or PartKind.Boundary or PartKind.Title => 0.18,
+        PartKind.Symbol or PartKind.Above or PartKind.StepsAbove or PartKind.Number or PartKind.SpaceLabel or PartKind.SpaceOutline or PartKind.SpaceBorder or PartKind.Boundary or PartKind.Title => 0.18,
         _ => 0.13,
     };
 }

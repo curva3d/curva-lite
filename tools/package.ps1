@@ -25,7 +25,7 @@ name: curvalite
 version: $version
 authors:
 - Curva Lite contributors
-description: Architecture tools for Rhino. This early version draws walls, curtain walls, slabs, doors, windows, columns, beams, stairs and railings, with plans and sections.
+description: Architecture tools for Rhino. This early version draws walls, curtain walls, slabs, doors, windows, columns, beams, stairs, railings and spaces, with plans and sections.
 url: https://github.com/curva3d/curva-lite
 keywords:
 - architecture

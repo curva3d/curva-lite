@@ -155,6 +155,7 @@ fn restored(walls: Vec<Wall>) -> Edit {
         stairs: Vec::new(),
         railings: Vec::new(),
         curtain_walls: Vec::new(),
+        spaces: Vec::new(),
         slab_styles: None,
         column_styles: None,
         beam_styles: None,
@@ -162,6 +163,7 @@ fn restored(walls: Vec<Wall>) -> Edit {
         stair_styles: None,
         railing_styles: None,
         curtain_wall_styles: None,
+        space_styles: None,
         removed: Vec::new(),
         styles: None,
     }

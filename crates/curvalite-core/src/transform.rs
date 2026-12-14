@@ -11,6 +11,7 @@ use crate::plan::{Point, add, cross, distance, dot, flat, length, offset, scale,
 use crate::profile::MemberKind;
 use crate::railing::Railing;
 use crate::section::Section;
+use crate::space::Space;
 use crate::stair::Stair;
 use crate::{Error, Result, hosting, rules};
 
@@ -236,6 +237,11 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
             transform_curtain_wall(wall, &t);
         }
     }
+    for space in model.spaces.values_mut() {
+        if ids.contains(&space.id) {
+            transform_space(space, &t);
+        }
+    }
     let walls: Vec<Id> = ids
         .iter()
         .filter(|i| model.walls.contains_key(i))
@@ -340,6 +346,15 @@ fn transform_curtain_wall(wall: &mut CurtainWall, t: &Ready) {
     if let Ready::Mirror { .. } = t {
         std::mem::swap(&mut wall.start, &mut wall.end);
     }
+}
+
+/// Its label stays readable: only the place of it changes.
+fn transform_space(space: &mut Space, t: &Ready) {
+    space.point = space.point.map(|p| t.point(p));
+    space.label = t.point(space.label);
+    space.area = space.area.as_ref().map(|a| a.mapped(|p| t.point(p)));
+    space.settings.elevation = t.level(space.settings.elevation);
+    space.settings.height *= t.height_factor();
 }
 
 /// Its profile keeps its size, like the thickness of a wall.
@@ -527,6 +542,9 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
         if let Some(wall) = model.curtain_walls.get_mut(id) {
             wall.enlarge(factor, rescaled(wall.scale));
         }
+        if let Some(space) = model.spaces.get_mut(id) {
+            space.enlarge(factor, rescaled(space.scale));
+        }
         if let Some(wall) = model.walls.get_mut(id) {
             wall.scale = rescaled(wall.scale);
             let s = &mut wall.settings;
@@ -586,6 +604,9 @@ pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()
         } else if let Some(mut wall) = model.curtain_walls.get(old).cloned() {
             wall.id = *new;
             model.curtain_walls.insert(*new, wall);
+        } else if let Some(mut space) = model.spaces.get(old).cloned() {
+            space.id = *new;
+            model.spaces.insert(*new, space);
         } else if let Some(mut railing) = model.railings.get(old).cloned() {
             railing.id = *new;
             model.railings.insert(*new, railing);

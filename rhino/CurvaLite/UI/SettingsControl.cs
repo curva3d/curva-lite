@@ -129,7 +129,7 @@ internal sealed class SettingsControl : Panel
                     }
                 };
                 return check;
-            case FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume:
+            case FieldKind.ShownChoice or FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume:
                 return new TextBox { ReadOnly = true };
             case FieldKind.Note:
                 return new Label { Wrap = WrapMode.Word, Width = 200 };

@@ -107,6 +107,11 @@ internal static class DrawingSources
     /// </summary>
     private static string Shape(RhinoDoc doc, RhinoObject item, double unit)
     {
+        if (ObjectRecord.Read(item)?.Kind == ObjectKind.Space)
+        {
+            // The core knows what a space looks like. Here it only matters whether it is seen.
+            return Prints(item, item.Attributes) ? "space" : "";
+        }
         StringBuilder all = new();
         int index = 0;
         foreach ((RhinoObject part, Transform place, bool isDrawn) in Pieces(item, item.Attributes, Transform.Identity))

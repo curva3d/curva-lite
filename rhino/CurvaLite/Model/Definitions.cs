@@ -27,6 +27,9 @@ internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, do
 
     /// <summary>The reference at the ends of a section line.</summary>
     public SectionText[] Texts { get; init; } = [];
+
+    /// <summary>What is drawn of a space.</summary>
+    public DrawnSpace? Space { get; init; }
 }
 
 /// <summary>
@@ -39,6 +42,12 @@ internal sealed class Definitions(RhinoDoc doc)
     public const string LayerName = "Layer";
 
     private const string Prefix = "Curva Lite ";
+
+    /// <summary>
+    /// How far the hatch, the lines and the letters of a space lie above its floor, in metres. In the floor itself they
+    /// would flicker with the top of a slab.
+    /// </summary>
+    private const double HatchAbove = 0.001, LinesAbove = 0.002, LettersAbove = 0.003;
 
     private readonly double unit = Units.Of(doc).Scale;
 
@@ -77,6 +86,11 @@ internal sealed class Definitions(RhinoDoc doc)
             // Older definitions have real texts, so letters need another name.
             content.Append("letters").Append(JsonSerializer.Serialize(shape.Texts));
         }
+        if (shape.Space is { } space)
+        {
+            // Without its pattern it looks different.
+            content.Append(JsonSerializer.Serialize(space)).Append(SpaceShape.Pattern(doc, space.Hatch) is not null);
+        }
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(content.ToString()));
         return $"{Prefix}{shape.Kind} {Convert.ToHexString(hash, 0, 8)}";
     }
@@ -105,9 +119,56 @@ internal sealed class Definitions(RhinoDoc doc)
                 made[i].Solids.Add(letter);
                 made[i].Names.Add("Reference");
             }
-            Add(doc, missing[i].Name, made[i].Solids, [.. made[i].Names.Select(n => Attributes(n, missing[i]))]);
+            ObjectAttributes[] attributes = [.. made[i].Names.Select(n => Attributes(n, missing[i]))];
+            if (missing[i].Shape.Space is { } space)
+            {
+                AddSpace(space, missing[i], made[i].Solids, ref attributes);
+            }
+            Add(doc, missing[i].Name, made[i].Solids, attributes);
         }
         return failed;
+    }
+
+    /// <summary>Adds the hatch, the lines and the letters of a space. They need the document, like all letters.</summary>
+    private void AddSpace(DrawnSpace space, (string Name, Shape Shape, int Layer) of, List<GeometryBase> parts, ref ObjectAttributes[] attributes)
+    {
+        double scale = Scale(of.Shape);
+        SpaceShape made = SpaceShape.Make(doc, space, scale);
+        List<ObjectAttributes> all = [.. attributes];
+        void Put(GeometryBase part, string name, double above, System.Drawing.Color? colour = null)
+        {
+            part.Translate(0, 0, above * scale);
+            parts.Add(part);
+            ObjectAttributes own = Attributes(name, of);
+            if (colour is { } c)
+            {
+                (own.ColorSource, own.ObjectColor) = (ObjectColorSource.ColorFromObject, c);
+                (own.PlotColorSource, own.PlotColor) = (ObjectPlotColorSource.PlotColorFromObject, c);
+            }
+            all.Add(own);
+        }
+        if (SpaceShape.Pattern(doc, space.Hatch) is { } pattern)
+        {
+            foreach (GeometryBase hatch in made.Floor.SelectMany(f => SpaceShape.Fill(f, space.Hatch, pattern, scale, Point3d.Origin)))
+            {
+                Put(hatch, "Hatch", HatchAbove, SpaceShape.Colour(space.Hatch));
+            }
+        }
+        if (space is { OutlineInPlan: true, OutlineElsewhere: true })
+        {
+            // One that only some views show is drawn by those.
+            Array.ForEach(made.Outline, line => Put(line, "Outline", LinesAbove));
+        }
+        if (made.Border is { } border)
+        {
+            Put(border, "Border", LinesAbove);
+        }
+        Array.ForEach(made.Letters, letter => Put(letter, "Label", LettersAbove));
+        if (parts.Count == 0)
+        {
+            Put(new LineCurve(Point3d.Origin, new Point3d(0.2 * scale, 0, 0)), "Line", 0);
+        }
+        attributes = [.. all];
     }
 
     /// <summary>Adds a definition, and frees the attributes that were made for its parts.</summary>
@@ -177,7 +238,7 @@ internal sealed class Definitions(RhinoDoc doc)
             solids.Add(new PolylineCurve(line.Select(p => new Point3d(p[0], p[1], p[2]) * scale)));
             names.Add(shape.Kind switch { ObjectKind.Wall or ObjectKind.Slab => LayerName, ObjectKind.Section => "Line", _ => "Outline" });
         }
-        if (solids.Count == 0)
+        if (solids.Count == 0 && shape.Space is null)
         {
             // A wall inside another has no solid of its own. Its line keeps it visible and selectable.
             Vector3d way = shape.Kind == ObjectKind.Column ? Vector3d.ZAxis : Vector3d.XAxis;

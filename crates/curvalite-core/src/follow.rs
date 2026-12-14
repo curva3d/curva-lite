@@ -1,4 +1,4 @@
-//! Walls, slabs, columns, beams, stairs, curtain walls, doors and openings that go along when their level moves.
+//! Walls, slabs, columns, beams, stairs, curtain walls, spaces, doors and openings that go along when their level moves.
 
 use crate::hosting;
 use crate::levels::{Building, Level, LevelList, sum};
@@ -26,7 +26,7 @@ struct Storey {
     same: f64,
 }
 
-/// Move what stands on the levels that moved, and give walls, columns and stairs that are exactly as high as
+/// Move what stands on the levels that moved, and give walls, columns, stairs and spaces that are exactly as high as
 /// their level its new height. Doors and openings in a wall follow that wall afterwards, like after any
 /// change.
 pub(crate) fn follow_levels(
@@ -68,6 +68,15 @@ pub(crate) fn follow_levels(
     }
     for stair in model.stairs.values_mut() {
         let s = &mut stair.settings;
+        if let Some(level) = level_of(&buildings, s.elevation)
+            && s.link_to_level
+        {
+            s.height = new_height(level, s.elevation, s.height).unwrap_or(s.height);
+            s.elevation = sum(s.elevation, level.by);
+        }
+    }
+    for space in model.spaces.values_mut() {
+        let s = &mut space.settings;
         if let Some(level) = level_of(&buildings, s.elevation)
             && s.link_to_level
         {

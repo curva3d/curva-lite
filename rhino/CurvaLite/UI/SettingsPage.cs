@@ -17,7 +17,7 @@ internal sealed class SettingsPage : ObjectPropertiesPage
     public SettingsPage(ObjectKind kind)
     {
         this.kind = kind;
-        control = new SettingsControl(SettingField.Of(kind));
+        control = new SettingsControl(SettingField.OfDrawn(kind));
         control.Changed += Change;
     }
 

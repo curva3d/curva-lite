@@ -11,6 +11,7 @@ use common::*;
 use curvalite_core::model::End;
 use curvalite_core::styles::WALL_STYLE;
 use curvalite_core::{Edit, Session};
+use serde_json::json;
 
 const LIMIT: Duration = Duration::from_millis(50);
 const TIMES: u32 = 100;
@@ -103,6 +104,49 @@ fn changing_one(style: &str) {
     });
     if !cfg!(debug_assertions) {
         for took in [applied, previewed, written] {
+            assert!(took < LIMIT, "{took:?} is more than {LIMIT:?}");
+        }
+    }
+}
+
+#[test]
+fn filling_a_room_is_fast() {
+    // 300 walls of 4 m between the points of a grid.
+    let (mut edits, columns, rows) = (Vec::new(), 12, 13);
+    for y in 0..=rows {
+        for x in 0..=columns {
+            let at = |x: i32, y: i32| [f64::from(x) * 4.0, f64::from(y) * 4.0];
+            let n = edits.len() as u128 + 1;
+            if x < columns {
+                edits.push(add_wall(n, at(x, y), at(x + 1, y)));
+            }
+            let n = edits.len() as u128 + 1;
+            if y < rows {
+                edits.push(add_wall(n, at(x, y), at(x, y + 1)));
+            }
+        }
+    }
+    edits.truncate(300);
+    let mut s = session();
+    s.apply(&edits).unwrap();
+    assert_eq!(s.model().walls.len(), 300);
+    let at = |i: u32| [f64::from(i % 10) * 4.0 + 2.0, 6.0];
+    let add = |n: u128, i: u32| common::space::add(n, &common::space::room(at(i)), &json!({}));
+    let previewed = worst("previewing a room among 300 walls", |i| {
+        let preview = s.preview(&[add(9000, i)]).unwrap();
+        assert_eq!(preview.objects[0].lines.len(), 1);
+    });
+    let filled = worst("filling a room among 300 walls", |i| {
+        s.apply(&[add(9001 + u128::from(i), i)]).unwrap();
+    });
+    let ids: Vec<_> = (0..100).map(|i| id(9001 + i)).collect();
+    let update = json!({ "do": "update_spaces", "ids": ids });
+    let update: Edit = serde_json::from_value(update).unwrap();
+    let updated = worst("updating 100 spaces among 300 walls", |_| {
+        s.apply(std::slice::from_ref(&update)).unwrap();
+    });
+    if !cfg!(debug_assertions) {
+        for took in [previewed, filled, updated] {
             assert!(took < LIMIT, "{took:?} is more than {LIMIT:?}");
         }
     }

@@ -292,7 +292,7 @@ public sealed class SlabTests : SlabsTest
         OnRhino.Do(() =>
         {
             using ObjectPrompt ask = new(Doc, ObjectKind.Slab, Rhino.Commands.RunMode.Scripted);
-            SlabsFromShapes picking = new(ask, false);
+            ObjectsFromAreas picking = new(ask, ObjectKind.Slab, false);
             picking.ShowSelected();
             Assert.That(ask.Preview.Last!.Objects, Has.Length.EqualTo(1), "the one that crosses itself does not count");
             Assert.That(ask.Preview.Last.Objects[0].Lines, Is.Not.Empty);

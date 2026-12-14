@@ -60,7 +60,8 @@ internal sealed class BlockWriter(DocumentModel model)
 
     private IEnumerable<Target> ToWrite(Changes changes) => changes.Walls.Select(ToWrite).Concat(changes.Doors.Select(ToWrite))
         .Concat(changes.Slabs.Select(ToWrite)).Concat(changes.Members.Select(ToWrite)).Concat(changes.Stairs.Select(ToWrite))
-        .Concat(changes.Railings.Select(ToWrite)).Concat(changes.CurtainWalls.Select(ToWrite)).Concat(changes.Sections.Select(ToWrite));
+        .Concat(changes.Railings.Select(ToWrite)).Concat(changes.CurtainWalls.Select(ToWrite)).Concat(changes.Spaces.Select(ToWrite))
+        .Concat(changes.Sections.Select(ToWrite));
 
     private Target ToWrite(ChangedWall w)
     {
@@ -115,6 +116,11 @@ internal sealed class BlockWriter(DocumentModel model)
 
     /// <summary>The shape of a curtain wall that could be made.</summary>
     internal static Shape ShapeOf(ChangedCurtainWall w) => new(ObjectKind.CurtainWall, Parts(w.Parts), w.Length / w.Scale, w.Scale);
+
+    private Target ToWrite(ChangedSpace s) => ToWrite(Tracked.From(s), s.ShapeChanged ? ShapeOf(s) : null);
+
+    /// <summary>The shape of a space. It is in real metres, so it has no scale of its own.</summary>
+    internal static Shape ShapeOf(ChangedSpace s) => new(ObjectKind.Space, [], 0, 1) { Space = s.Drawn };
 
     private static ShapePart[] Parts(SolidPart[] parts) => [.. parts.Select(p => new ShapePart(p.Part, p.Body))];
 

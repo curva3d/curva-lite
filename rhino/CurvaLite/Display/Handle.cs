@@ -5,7 +5,7 @@ using Rhino.Geometry;
 
 namespace CurvaLite.Display;
 
-/// <summary>The control points of walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, section lines and plan drawings.</summary>
+/// <summary>The control points of walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces, section lines and plan drawings.</summary>
 internal enum HandleKind
 {
     StartPoint,
@@ -40,6 +40,13 @@ internal enum HandleKind
 
     /// <summary>A point of the path of a railing.</summary>
     RailingPoint,
+
+    /// <summary>The point in the room that a space fills.</summary>
+    SpacePoint,
+    SpaceLabel,
+
+    /// <summary>A corner of the outline that the user gave a space.</summary>
+    SpaceCorner,
     SectionStart,
     SectionEnd,
     SectionDepth,
@@ -62,7 +69,10 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
     private const int Away = 16;
     private const int Length = 22;
 
-    /// <summary>Of a slab: 0 for a corner of its boundary, and from 1 for its holes. Then which corner, from 0.</summary>
+    /// <summary>A line that turns less than this, in degrees, only follows something curved.</summary>
+    private const double Curved = 6;
+
+    /// <summary>Of a slab or a space: 0 for a corner of its boundary, and from 1 for its holes. Then which corner, from 0.</summary>
     public (int Ring, int Number) Corner { get; init; }
 
     /// <summary>Which point of a stair or a railing, from 0 at its start, and its name.</summary>
@@ -74,7 +84,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
     /// <summary>Its name on the command line.</summary>
     public string Name => Kind switch
     {
-        HandleKind.SlabCorner => (Corner.Ring > 0 ? $"Hole{Corner.Ring}" : "") + $"Corner{Corner.Number + 1}",
+        HandleKind.SlabCorner or HandleKind.SpaceCorner => (Corner.Ring > 0 ? $"Hole{Corner.Ring}" : "") + $"Corner{Corner.Number + 1}",
         HandleKind.StairPoint or HandleKind.RailingPoint => OfPath.Name,
         _ => Kind.ToString(),
     };
@@ -114,6 +124,16 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
             {
                 OfPath = (i, !isStair ? $"Point{i + 1}" : i == 0 ? "StairStart" : i == points.Length - 1 ? "StairEnd" : $"StairTurn{i}"),
             })];
+        }
+        if (item.SpaceHandles is { } space)
+        {
+            return
+            [
+                .. space.Point is { } inRoom ? (Handle[])[new(id, HandleKind.SpacePoint, units.Point(inRoom), Vector3d.Zero)] : [],
+                new(id, HandleKind.SpaceLabel, units.Point(space.Label), Vector3d.Zero),
+                .. space.Corners.SelectMany((ring, r) => ring.Select((p, c) => (Place: units.Point(p), Number: c)).Where(p => IsCorner(ring, p.Number))
+                    .Select(p => new Handle(id, HandleKind.SpaceCorner, p.Place, Vector3d.Zero) { Corner = (r, p.Number) })),
+            ];
         }
         if (item.SectionHandles is { } l)
         {
@@ -156,6 +176,15 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         ];
     }
 
+    /// <summary>Whether a ring really turns at a point.</summary>
+    private static bool IsCorner(double[][] ring, int number)
+    {
+        Vector2d To(int a, int b) => new(ring[b % ring.Length][0] - ring[a % ring.Length][0], ring[b % ring.Length][1] - ring[a % ring.Length][1]);
+        (Vector2d before, Vector2d after) = (To(number + ring.Length - 1, number), To(number, number + 1));
+        double turn = Math.Atan2((before.X * after.Y) - (before.Y * after.X), before * after);
+        return Math.Abs(turn) > Rhino.RhinoMath.ToRadians(Curved);
+    }
+
     private static Handle[] OfMember(Guid id, ObjectKind kind, Point3d start, Point3d end)
     {
         Vector3d along = end - start;
@@ -171,8 +200,19 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
             ];
     }
 
-    /// <summary>The core's edit for dragging this point to a place. A door only goes to a wall that is seen.</summary>
-    public JsonObject Edit(double[] to, SeenWalls seen) => Kind switch
+    /// <summary>The core's edit for dragging this point to a place.</summary>
+    /// <param name="to">Where to, in metres.</param>
+    /// <param name="doc">The document. A door only goes to a wall that its active view shows, and it says what is around a room.</param>
+    public JsonObject Edit(double[] to, Rhino.RhinoDoc doc) => Kind switch
+    {
+        HandleKind.SpacePoint => SpaceEdits.MovePoint(Id, to, SpatialElements.Around(doc)),
+        HandleKind.SpaceLabel => SpaceEdits.MoveLabel(Id, to),
+        HandleKind.SpaceCorner => SpaceEdits.MoveCorner(Id, Corner.Ring, Corner.Number, to),
+        HandleKind.DoorPoint or HandleKind.BaseLeft or HandleKind.BaseCentre or HandleKind.BaseRight => Edit(to, SeenSpace.Walls(doc)),
+        _ => Edit(to, SeenWalls.All),
+    };
+
+    private JsonObject Edit(double[] to, SeenWalls seen) => Kind switch
     {
         HandleKind.StartPoint => Edits.MoveWallEnd(Id, "start", to, Wall),
         HandleKind.EndPoint => Edits.MoveWallEnd(Id, "end", to, Wall),

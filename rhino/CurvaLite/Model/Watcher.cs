@@ -166,9 +166,16 @@ internal static class Watcher
                     continue;
                 }
             }
-            if (model.HasOutdated)
+            if (model.HasOutdated || model.FormatChanged)
             {
-                model.Renew();
+                if (model.FormatChanged)
+                {
+                    model.FollowFormat();
+                }
+                if (model.HasOutdated)
+                {
+                    model.Renew();
+                }
                 model.Doc.Views.Redraw();
                 if (!model.Changes.Any && !DrawingLayers.Any(model.Doc))
                 {
@@ -195,7 +202,7 @@ internal static class Watcher
     }
 
     private static bool HasWork(DocumentModel model) =>
-        model.Changes.Any || model.UnitChanged || model.HasOutdated || DrawingLayers.Any(model.Doc);
+        model.Changes.Any || model.UnitChanged || model.HasOutdated || model.FormatChanged || DrawingLayers.Any(model.Doc);
 
     private static void Update(DocumentModel model, string? command)
     {

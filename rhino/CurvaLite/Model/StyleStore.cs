@@ -12,7 +12,7 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
 {
     /// <summary>The kinds of objects that have styles of their own.</summary>
     public static readonly ObjectKind[] Kinds =
-        [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Column, ObjectKind.Beam, ObjectKind.Window, ObjectKind.Stair, ObjectKind.Railing, ObjectKind.CurtainWall];
+        [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Column, ObjectKind.Beam, ObjectKind.Window, ObjectKind.Stair, ObjectKind.Railing, ObjectKind.CurtainWall, ObjectKind.Space];
 
     private static readonly Dictionary<ObjectKind, IStyleList> Starting = Kinds.ToDictionary(
         k => k, k => Read(CoreSession.Defaults.GetProperty($"{k.Key()}_styles").GetRawText(), k) ?? throw new InvalidOperationException());
@@ -70,40 +70,18 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
     {
         try
         {
-            if (text is null)
+            return text is null ? null : kind switch
             {
-                return null;
-            }
-            if (kind is ObjectKind.Column or ObjectKind.Beam)
-            {
-                return JsonSerializer.Deserialize<ProfileList>(text, CoreSession.Names) is { Styles: not null } profiles
-                    && Array.TrueForAll(profiles.Styles, s => s is { Of: not null, Name: not null, Profile.Kind: not null, Material: not null })
-                    ? profiles : null;
-            }
-            if (kind == ObjectKind.Window)
-            {
-                return JsonSerializer.Deserialize<WindowStyleList>(text, CoreSession.Names) is { Styles: not null } windows
-                    && Array.TrueForAll(windows.Styles, s => s is { Name: not null, Leaves.Length: > 0, FrameMaterial: not null })
-                    ? windows : null;
-            }
-            if (kind == ObjectKind.Stair)
-            {
-                return JsonSerializer.Deserialize<StairStyleList>(text, CoreSession.Names) is { Styles: not null } stairs
-                    && Array.TrueForAll(stairs.Styles, s => s is { Name: not null }) ? stairs : null;
-            }
-            if (kind == ObjectKind.Railing)
-            {
-                return JsonSerializer.Deserialize<RailingStyleList>(text, CoreSession.Names) is { Styles: not null } railings
-                    && Array.TrueForAll(railings.Styles, s => s is { Name: not null, Infill: not null }) ? railings : null;
-            }
-            if (kind == ObjectKind.CurtainWall)
-            {
-                return JsonSerializer.Deserialize<CurtainWallStyleList>(text, CoreSession.Names) is { Styles: not null } walls
-                    && Array.TrueForAll(walls.Styles, s => s is { Name: not null, Through: not null }) ? walls : null;
-            }
-            return JsonSerializer.Deserialize<StyleList>(text, CoreSession.Names) is { Styles: not null } list
-                && Array.TrueForAll(list.Styles, s => s is { Name: not null, Layers: not null })
-                ? list : null;
+                ObjectKind.Column or ObjectKind.Beam => Read<ProfileList, ProfileStyle>(
+                    text, s => s is { Of: not null, Name: not null, Profile.Kind: not null, Material: not null }),
+                ObjectKind.Window => Read<WindowStyleList, WindowStyle>(
+                    text, s => s is { Name: not null, Leaves.Length: > 0, FrameMaterial: not null }),
+                ObjectKind.Stair => Read<StairStyleList, StairStyle>(text, s => s is { Name: not null }),
+                ObjectKind.Railing => Read<RailingStyleList, RailingStyle>(text, s => s is { Name: not null, Infill: not null }),
+                ObjectKind.CurtainWall => Read<CurtainWallStyleList, CurtainWallStyle>(text, s => s is { Name: not null, Through: not null }),
+                ObjectKind.Space => Read<SpaceStyleList, SpaceStyle>(text, s => s is { Name: not null, Hatch.Pattern: not null, Text: not null }),
+                _ => Read<StyleList, LayerStyle>(text, s => s is { Name: not null, Layers: not null }),
+            };
         }
         catch (JsonException)
         {
@@ -111,4 +89,10 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
             return null;
         }
     }
+
+    /// <summary>A list of styles, or null when one of them misses something.</summary>
+    private static TList? Read<TList, TStyle>(string text, Predicate<TStyle> isWhole)
+        where TList : class, IStyleList
+        where TStyle : class, IStyle =>
+        JsonSerializer.Deserialize<TList>(text, CoreSession.Names) is { All: { } all } list && all.All(s => isWhole((TStyle)s)) ? list : null;
 }

@@ -85,6 +85,14 @@ internal static class Icons
                 g.DrawLine(pen, 10, 2, 10, 14);
                 g.DrawLine(pen, 1, 11, 15, 11);
             }
+            else if (kind == ObjectKind.Space)
+            {
+                // A room in plan with its label.
+                g.FillRectangle(fill, 2, 2, 12, 12);
+                g.DrawRectangle(pen, 2, 2, 12, 12);
+                g.DrawLine(pen, 5, 7, 11, 7);
+                g.DrawLine(pen, 6, 10, 10, 10);
+            }
             else if (kind == ObjectKind.Section)
             {
                 DrawSection(g, pen, fill);

@@ -33,10 +33,26 @@ internal static class SectionViews
             new Point3d(l.Point[0], l.Point[1], frame.Origin[2]) * unit, new Vector3d(l.Keeps[0], l.Keeps[1], 0), i == 0))];
     }
 
-    /// <summary>Whether an object is a section line in a view with a live section, which shows none.</summary>
-    public static bool Hides(RhinoObject item, RhinoViewport view) =>
-        item is InstanceObject { Document: { } doc } && Models.Find(doc)?.Get(item.Id)?.Kind == ObjectKind.Section
-        && Live(doc, view) is not null;
+    /// <summary>
+    /// Whether a view never shows an object of this kind: a section line or a space in a live section, and a space in the
+    /// floor plan of another level than its own.
+    /// </summary>
+    public static bool Hides(RhinoObject item, RhinoViewport view)
+    {
+        if (item is not InstanceObject { Document: { } doc } || Models.Find(doc)?.Get(item.Id) is not { Kind: ObjectKind.Section or ObjectKind.Space } known)
+        {
+            return false;
+        }
+        return Live(doc, view) is not null || (known.Kind == ObjectKind.Space && !IsOnLevel(doc, view, known.Frame.Origin[2]));
+    }
+
+    /// <summary>Whether a height, in metres, belongs to the level of a floor plan. In another view it always does.</summary>
+    private static bool IsOnLevel(RhinoDoc doc, RhinoViewport view, double z)
+    {
+        const double same = 1e-6;
+        return !LevelViews.IsPlan(view) || LevelViews.Cut(doc, view) is not { } level
+            || (z > level.Z - same && (level.Height is not { } height || z < level.Z + height - same));
+    }
 
     /// <summary>Let a view look straight at a section, with the live section on.</summary>
     public static void Align(RhinoDoc doc, RhinoViewport view, Tracked section)

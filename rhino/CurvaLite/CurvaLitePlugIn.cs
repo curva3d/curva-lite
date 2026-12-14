@@ -35,6 +35,7 @@ public sealed class CurvaLitePlugIn : PlugIn
         Watcher.Start();
         Handles.Start();
         new CutConduit().Enabled = true;
+        new SpaceOutlines().Enabled = true;
         pick.Enabled = true;
         Panels.RegisterPanel(this, typeof(LevelsPanel), "Levels", Icons.Levels(new System.Drawing.Size(32, 32)), PanelType.System);
         Panels.RegisterPanel(this, typeof(SectionsPanel), "Sections", Icons.Sections(new System.Drawing.Size(32, 32)), PanelType.System);

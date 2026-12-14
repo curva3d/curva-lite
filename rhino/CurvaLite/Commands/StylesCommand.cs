@@ -50,6 +50,7 @@ public abstract class StylesCommand : Command
         StairStyle s => SettingField.ShowExactly(s.SlabThickness, doc),
         RailingStyle r => SettingField.ShowExactly(r.Height, doc),
         CurtainWallStyle w => SettingField.ShowExactly(w.Height, doc),
+        SpaceStyle s => s.Text,
         _ => "",
     };
 
@@ -66,6 +67,7 @@ public abstract class StylesCommand : Command
                 ObjectKind.Stair => new StairsDialog(model.Doc, draft),
                 ObjectKind.Railing => new RailingsDialog(model.Doc, draft),
                 ObjectKind.CurtainWall => new CurtainWallsDialog(model.Doc, draft),
+                ObjectKind.Space => new SpacesDialog(model.Doc, draft),
                 _ => new StylesDialog(model.Doc, draft),
             };
             dialog.UseRhinoStyle();

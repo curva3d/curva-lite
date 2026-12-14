@@ -10,6 +10,7 @@ use crate::member::{self, Member};
 use crate::model::{Door, Model, VERSION, WITH_STYLES, Wall};
 use crate::railing::{self, Railing};
 use crate::slab::Slab;
+use crate::space::{self, Space};
 use crate::stair::{self, Stair};
 use crate::{Error, Result};
 
@@ -462,6 +463,9 @@ impl Model {
         let mut walls: Vec<&mut CurtainWall> = self.curtain_walls.values_mut().collect();
         walls.retain(|w| w.version <= curtain_wall::VERSION);
         adopt_all(&mut self.curtain_wall_styles, walls);
+        let mut spaces: Vec<&mut Space> = self.spaces.values_mut().collect();
+        spaces.retain(|s| s.version <= space::VERSION);
+        adopt_all(&mut self.space_styles, spaces);
         let mut windows: Vec<&mut Door> = self.doors.values_mut().collect();
         windows.retain(|d| d.is_window() && d.version <= VERSION);
         adopt_all(&mut self.window_styles, windows);

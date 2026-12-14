@@ -38,6 +38,7 @@ internal static class Edits
             ObjectKind.Stair => "change_stairs",
             ObjectKind.Railing => "change_railings",
             ObjectKind.CurtainWall => "change_curtain_walls",
+            ObjectKind.Space => "change_spaces",
             _ => "change_doors",
         },
         ["ids"] = Ids(ids),
@@ -191,7 +192,7 @@ internal static class Edits
         [
             ("walls", Of(ObjectKind.Wall)), ("doors", Of(ObjectKind.Door, ObjectKind.Opening, ObjectKind.Window)), ("slabs", Of(ObjectKind.Slab)),
             ("members", Of(ObjectKind.Column, ObjectKind.Beam)), ("stairs", Of(ObjectKind.Stair)),
-            ("railings", Of(ObjectKind.Railing)), ("curtain_walls", Of(ObjectKind.CurtainWall)), ("sections", Of(ObjectKind.Section)),
+            ("railings", Of(ObjectKind.Railing)), ("curtain_walls", Of(ObjectKind.CurtainWall)), ("spaces", Of(ObjectKind.Space)), ("sections", Of(ObjectKind.Section)),
         ];
     }
 
@@ -249,15 +250,16 @@ internal static class Edits
         ObjectKind.Stair => "stair_style",
         ObjectKind.Railing => "railing_style",
         ObjectKind.CurtainWall => "curtain_wall_style",
+        ObjectKind.Space => "space_style",
         _ => "style",
     };
 
     /// <summary>Points in plan.</summary>
     public static JsonArray Flats(IEnumerable<double[]> points) => new([.. points.Select(Flat)]);
 
-    private static JsonArray Flat(double[] point) => Numbers(point[0], point[1]);
+    public static JsonArray Flat(double[] point) => Numbers(point[0], point[1]);
 
-    private static JsonObject Make(string what, Guid id, params (string Name, JsonNode? Value)[] fields)
+    public static JsonObject Make(string what, Guid id, params (string Name, JsonNode? Value)[] fields)
     {
         JsonObject edit = new() { ["do"] = what, ["id"] = id.ToString() };
         foreach ((string name, JsonNode? value) in fields)

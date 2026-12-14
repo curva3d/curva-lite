@@ -14,6 +14,9 @@ internal sealed class MoveGroups(DocumentModel model, Transform[] known)
 
     private readonly List<Group> groups = [];
 
+    /// <summary>The objects that moved.</summary>
+    public IEnumerable<Guid> Moved => groups.SelectMany(g => g.Ids);
+
     /// <summary>Objects that were moved in a way that walls and doors do not allow.</summary>
     public List<Guid> Rejected { get; } = [];
 

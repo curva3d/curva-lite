@@ -48,11 +48,17 @@ internal enum FieldKind
     /// <summary>A choice from the curtain wall styles of the document.</summary>
     CurtainWallStyle,
 
+    /// <summary>A choice from the space styles of the document.</summary>
+    SpaceStyle,
+
     /// <summary>A choice from the levels of the document.</summary>
     Level,
 
     /// <summary>A choice from the section lines of the document.</summary>
     Section,
+
+    /// <summary>A choice that was made when the object was drawn, so it is only shown.</summary>
+    ShownChoice,
 
     /// <summary>A length that follows from something else, so it is only shown.</summary>
     ShownLength,
@@ -198,6 +204,22 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("volume", "Volume", FieldKind.ShownVolume),
     ];
 
+    private static readonly SettingField[] SpaceFields =
+    [
+        new("name", "Name", FieldKind.Text),
+        new("description", "Description", FieldKind.Text),
+        new("tag", "Tag", FieldKind.Text),
+        new("style", "Style", FieldKind.SpaceStyle),
+        new("area_type", "Area type", FieldKind.Choice, ("usable", "Usable"), ("built", "Built")),
+        // Only before it is drawn it can be left to the levels.
+        new("height", "Height", FieldKind.AutomaticLength),
+        new("elevation", "Elevation", FieldKind.Length),
+        LinkToLevel,
+        new("area", "Area", FieldKind.ShownArea),
+        new("perimeter", "Perimeter", FieldKind.ShownLength),
+        new("volume", "Volume", FieldKind.ShownVolume),
+    ];
+
     private static readonly SettingField[] SectionFields =
     [
         new("reference", "Reference", FieldKind.Text),
@@ -230,7 +252,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     public ObjectKind? From { get; init; }
 
     /// <summary>Whether the user cannot type it.</summary>
-    public bool IsOnlyShown => Kind is FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume or FieldKind.Note;
+    public bool IsOnlyShown => Kind is FieldKind.ShownChoice or FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume or FieldKind.Note;
 
     /// <summary>Whether it is a choice from a list.</summary>
     public bool IsChoice => IsStyle || Kind is FieldKind.Choice or FieldKind.Level or FieldKind.Section;
@@ -248,6 +270,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.StairStyle => ObjectKind.Stair,
         FieldKind.RailingStyle => ObjectKind.Railing,
         FieldKind.CurtainWallStyle => ObjectKind.CurtainWall,
+        FieldKind.SpaceStyle => ObjectKind.Space,
         _ => null,
     };
 
@@ -265,9 +288,14 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         ObjectKind.Stair => StairFields,
         ObjectKind.Railing => RailingFields,
         ObjectKind.CurtainWall => CurtainWallFields,
+        ObjectKind.Space => SpaceFields,
         ObjectKind.Section => SectionFields,
         _ => OpeningFields,
     };
+
+    /// <summary>The same for an object that is drawn already.</summary>
+    public static IReadOnlyList<SettingField> OfDrawn(ObjectKind kind) =>
+        [.. Of(kind).Select(f => f.Key == "area_type" ? f with { Kind = FieldKind.ShownChoice } : f)];
 
     /// <summary>The settings an object starts with.</summary>
     public static JsonObject Starting(ObjectKind kind) =>
@@ -293,6 +321,10 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         if (kind == ObjectKind.CurtainWall)
         {
             (all["area"], all["thickness"]) = (sizes?.Area, sizes?.Thickness);
+        }
+        if (kind == ObjectKind.Space)
+        {
+            (all["area"], all["perimeter"]) = (sizes?.Area, sizes?.Perimeter);
         }
         if (kind == ObjectKind.Stair && (sizes?.Stair ?? StairFacts(settings, doc)) is { } stair)
         {
@@ -403,7 +435,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.Angle => value.GetValue<double>().ToString("0.######", CultureInfo.CurrentCulture) + "°",
         FieldKind.Level or FieldKind.Section =>
             ChoicesIn(doc).FirstOrDefault(c => c.Value == value.GetValue<string>()).Label ?? "",
-        FieldKind.Choice => Choices.FirstOrDefault(c => c.Value == value.GetValue<string>()).Label ?? value.GetValue<string>(),
+        FieldKind.Choice or FieldKind.ShownChoice => Choices.FirstOrDefault(c => c.Value == value.GetValue<string>()).Label ?? value.GetValue<string>(),
         FieldKind.Toggle => value.GetValue<bool>() ? "Yes" : "No",
         _ => value.GetValue<string>(),
     };

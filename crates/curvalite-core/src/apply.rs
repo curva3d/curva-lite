@@ -9,8 +9,8 @@ use crate::model::{Door, End, Id, Model, Wall, check_place};
 use crate::plan::{Point, unit};
 use crate::styles::{self, Style, StyleList, Styled};
 use crate::{
-    Error, Result, curtain_wall, follow, hosting, member, railing, rules, section, slab, stair,
-    transform, window,
+    Error, Result, curtain_wall, follow, hosting, member, railing, rules, section, slab, space,
+    stair, transform, window,
 };
 
 const NO_WALL: &str = "The wall is not in the model.";
@@ -85,6 +85,16 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::StretchCurtainWall { .. }
         | Edit::MoveCurtainWallTop { .. }
         | Edit::MoveCurtainWallBottom { .. } => curtain_wall::apply(model, edit)?,
+        Edit::AddSpace { .. }
+        | Edit::AddSpaceStyle { .. }
+        | Edit::ChangeSpaceStyle { .. }
+        | Edit::DeleteSpaceStyle { .. }
+        | Edit::ChangeSpaces { .. }
+        | Edit::MoveSpacePoint { .. }
+        | Edit::MoveSpaceLabel { .. }
+        | Edit::MoveSpaceCorner { .. }
+        | Edit::SetSpaceOutline { .. }
+        | Edit::UpdateSpaces { .. } => space::apply(model, edit)?,
         Edit::AddSection { .. }
         | Edit::ChangeSections { .. }
         | Edit::MoveSectionEnd { .. }
@@ -114,6 +124,7 @@ fn new_id(edit: &Edit) -> Option<Id> {
         | Edit::AddStair { id, .. }
         | Edit::AddRailing { id, .. }
         | Edit::AddCurtainWall { id, .. }
+        | Edit::AddSpace { id, .. }
         | Edit::AddSection { id, .. } => Some(*id),
         _ => None,
     }
@@ -285,6 +296,7 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
         stairs,
         railings,
         curtain_walls,
+        spaces,
         removed,
         styles,
         slab_styles,
@@ -294,6 +306,7 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
         stair_styles,
         railing_styles,
         curtain_wall_styles,
+        space_styles,
     } = edit
     else {
         return Ok(());
@@ -306,6 +319,7 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
         model.stairs.remove(id);
         model.railings.remove(id);
         model.curtain_walls.remove(id);
+        model.spaces.remove(id);
         model.sections.remove(id);
     }
     let sections = sections.iter().map(|s| (s.id, s.clone()));
@@ -320,6 +334,8 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
     model.railings.extend(railings);
     let others = curtain_walls.iter().map(|w| (w.id, w.clone()));
     model.curtain_walls.extend(others);
+    let spaces = spaces.iter().map(|s| (s.id, s.clone()));
+    model.spaces.extend(spaces);
     model.walls.extend(walls.iter().map(|w| (w.id, w.clone())));
     model.doors.extend(doors.iter().map(|d| {
         let mut door = d.clone();
@@ -334,6 +350,7 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
     put_back(&mut model.stair_styles, stair_styles.as_ref())?;
     put_back(&mut model.railing_styles, railing_styles.as_ref())?;
     put_back(&mut model.curtain_wall_styles, curtain_wall_styles.as_ref())?;
+    put_back(&mut model.space_styles, space_styles.as_ref())?;
     model.adopt_styles();
     Ok(())
 }
@@ -398,6 +415,7 @@ fn delete(model: &mut Model, ids: &[Id]) {
     model.stairs.retain(|id, _| !ids.contains(id));
     model.railings.retain(|id, _| !ids.contains(id));
     model.curtain_walls.retain(|id, _| !ids.contains(id));
+    model.spaces.retain(|id, _| !ids.contains(id));
     model.sections.retain(|id, _| !ids.contains(id));
     model
         .doors

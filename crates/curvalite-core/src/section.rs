@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::edit::{Edit, changed};
+use crate::label::Text;
 use crate::model::{End, Id, Model, Side, check_place_at, check_scale, check_size};
 use crate::plan::{Point, add, distance, dot, left_of, scale, sub, unit};
 use crate::preview::Line;
@@ -116,19 +117,6 @@ pub struct Limit {
     pub point: Point,
     /// The direction to what stays.
     pub keeps: Point,
-}
-
-/// A text in the frame of its object, level and centred on its place.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct Text {
-    /// What it says.
-    pub text: String,
-    /// The middle.
-    pub at: [f64; 3],
-    /// The height of its letters.
-    pub height: f64,
-    /// Whether it reads against the x axis, so that it is not upside down in plan.
-    pub turned: bool,
 }
 
 /// A section line that changed: what to save and what to draw.

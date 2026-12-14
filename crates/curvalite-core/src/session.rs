@@ -3,7 +3,6 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use opo_engine::{Body, Part};
 use serde::Serialize;
 
 use crate::apply::apply;
@@ -14,110 +13,29 @@ use crate::hosting::{self, Snap};
 use crate::level_view::Band;
 use crate::member::Member;
 use crate::member_view::{ChangedMember, changed_members, members_preview};
-use crate::model::{Depth, Door, DoorKind, DoorSettings, Id, Model, Wall};
-use crate::opo::{self, Engine, Material};
+use crate::model::{Door, DoorSettings, Id, Model, Wall};
+use crate::opo::{Engine, Material};
 use crate::opo_profile::ProfileChoices;
 use crate::opo_window::WindowChoices;
-use crate::plan::{distance, flat, offset};
-use crate::preview::{Line, curve_line, solid_lines};
+use crate::placeholder::Format;
+use crate::plan::distance;
+use crate::preview::Line;
 use crate::profile::{MemberKind, ProfileStyle};
 use crate::railing::{Railing, RailingStyle};
 use crate::railing_view::{ChangedRailing, changed_railings, railings_preview};
-use crate::rebuild::{Built, BuiltDoor, BuiltWall, Frame, Joint, rebuild};
+use crate::rebuild::{Built, Frame, Joint, rebuild};
 use crate::section::{ChangedSection, Section};
 use crate::slab::Slab;
 use crate::slab_view::{ChangedSlab, changed_slabs, slabs_preview};
+use crate::space::{Space, SpaceStyle};
+use crate::space_view::{ChangedSpace, changed_spaces, spaces_preview};
 use crate::stair::{Stair, StairStyle};
 use crate::stair_view::{ChangedStair, changed_stairs, stairs_preview};
-use crate::styles::{Layered, SlabStyle, Style, StyleList};
+use crate::styles::{SlabStyle, Style, StyleList};
+pub use crate::wall_view::{ChangedDoor, ChangedWall, DoorHandles, SideHandles, WallHandles};
+use crate::wall_view::{changed_doors, changed_walls, walls_preview};
 use crate::window::WindowStyle;
-use crate::{Error, Result, rules};
-
-/// The points a user drags on a wall, in the world.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct WallHandles {
-    /// The start of the line, also the place of that side's arrow.
-    pub start: [f64; 3],
-    /// The end of the line, also the place of that side's arrow.
-    pub end: [f64; 3],
-    /// The top arrow.
-    pub top: [f64; 3],
-    /// The bottom arrow.
-    pub bottom: [f64; 3],
-}
-
-/// The points a user drags on a door, in the world.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct DoorHandles {
-    /// The insertion point.
-    pub point: [f64; 3],
-    /// The point on the side it opens to. An opening has none.
-    pub opening_side: Option<[f64; 3]>,
-    /// The left, the centre and the right of the base of a door or a window.
-    pub base: Option<[[f64; 3]; 3]>,
-    /// The sides of an opening. A door has none: it is made in the sizes that doors have.
-    pub sides: Option<SideHandles>,
-}
-
-/// The middle of each side of an opening, in the world.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct SideHandles {
-    /// The side towards the start of the wall.
-    pub start: [f64; 3],
-    /// The side towards the end of the wall.
-    pub end: [f64; 3],
-    /// The top.
-    pub top: [f64; 3],
-    /// The bottom.
-    pub bottom: [f64; 3],
-}
-
-/// A wall that changed: what to save and what to draw.
-#[derive(Debug, Clone, Serialize)]
-pub struct ChangedWall {
-    /// What to save.
-    pub record: Wall,
-    /// Where it stands.
-    pub frame: Frame,
-    /// False when only its place or its settings changed, so the solid is as it was.
-    pub shape_changed: bool,
-    /// The solid is this many times larger than `solid` says.
-    pub scale: f64,
-    /// The solid, in the frame. `None` when it could not be made.
-    pub solid: Option<Body>,
-    /// The lines between its layers, on top of the solid, in the frame. A wall of one layer has
-    /// none.
-    pub layer_lines: Vec<Line>,
-    /// The material of the solid: that of its core.
-    pub material: &'static str,
-    /// Length of the drawn line.
-    pub length: f64,
-    /// Control points.
-    pub handles: WallHandles,
-}
-
-/// A door that changed: what to save and what to draw.
-#[derive(Debug, Clone, Serialize)]
-pub struct ChangedDoor {
-    /// What to save.
-    pub record: Door,
-    /// Where it stands.
-    pub frame: Frame,
-    /// False when only its place or its settings changed, so the solids are as they were.
-    pub shape_changed: bool,
-    /// The solids are this many times larger than `parts` says.
-    pub scale: f64,
-    /// The solids, in the frame. Empty when they could not be made, and for an opening.
-    pub parts: Vec<Part>,
-    /// The edges of an opening on both faces of the wall, in the frame.
-    pub outline: Vec<Line>,
-    /// Whether it is in a wall.
-    pub in_wall: bool,
-    /// Control points.
-    pub handles: DoorHandles,
-    /// Settings the solids do not show yet.
-    pub not_shown: Vec<&'static str>,
-}
+use crate::{Error, Result, space_room};
 
 /// Something the user must know about an object: usually why its shape could not be made.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -145,6 +63,8 @@ pub struct Changes {
     pub railings: Vec<ChangedRailing>,
     /// Curtain walls that are new or changed.
     pub curtain_walls: Vec<ChangedCurtainWall>,
+    /// Spaces that are new or changed.
+    pub spaces: Vec<ChangedSpace>,
     /// Section lines that are new or changed.
     pub sections: Vec<ChangedSection>,
     /// Objects that are gone.
@@ -165,6 +85,8 @@ pub struct Changes {
     pub railing_styles: Option<StyleList<RailingStyle>>,
     /// The same for the curtain wall styles.
     pub curtain_wall_styles: Option<StyleList<CurtainWallStyle>>,
+    /// The same for the space styles.
+    pub space_styles: Option<StyleList<SpaceStyle>>,
     /// Objects without a shape, and doors that another unit made too large or too small.
     pub problems: Vec<Problem>,
 }
@@ -206,6 +128,8 @@ pub struct Preview {
     pub railing_styles: Option<StyleList<RailingStyle>>,
     /// The same for the curtain wall styles.
     pub curtain_wall_styles: Option<StyleList<CurtainWallStyle>>,
+    /// The same for the space styles.
+    pub space_styles: Option<StyleList<SpaceStyle>>,
     /// Objects that would be gone.
     pub removed: Vec<Id>,
 }
@@ -215,6 +139,8 @@ pub struct Preview {
 pub(crate) struct State {
     pub(crate) model: Model,
     pub(crate) built: Built,
+    /// How numbers in texts are written.
+    pub(crate) format: Format,
 }
 
 /// A model and its shapes.
@@ -244,6 +170,11 @@ impl Session {
     /// The shapes of the saved objects.
     pub(crate) fn built(&self) -> &Built {
         &self.state.built
+    }
+
+    /// How numbers in texts are written.
+    pub(crate) fn format(&self) -> Format {
+        self.state.format
     }
 
     /// Where walls or beams of the same style join.
@@ -308,6 +239,7 @@ impl Session {
             stairs: Vec::new(),
             railings: Vec::new(),
             curtain_walls: Vec::new(),
+            spaces: Vec::new(),
             removed: Vec::new(),
             styles,
             slab_styles: None,
@@ -317,12 +249,13 @@ impl Session {
             stair_styles: None,
             railing_styles: None,
             curtain_wall_styles: None,
+            space_styles: None,
         })
     }
 
     /// The same for everything that a file can have: what one edit restores.
     pub fn load_all(&mut self, file: &Edit) -> Result<Changes> {
-        let empty = State::default();
+        let empty = self.empty();
         let next = self.after(&empty, std::slice::from_ref(file), false)?;
         let mut changes = changes(&empty, &next)?;
         changes.removed = removed(&self.state, &next);
@@ -334,6 +267,27 @@ impl Session {
         changes.stair_styles = Some(StyleList::new(&next.model.stair_styles));
         changes.railing_styles = Some(StyleList::new(&next.model.railing_styles));
         changes.curtain_wall_styles = Some(StyleList::new(&next.model.curtain_wall_styles));
+        changes.space_styles = Some(StyleList::new(&next.model.space_styles));
+        self.state = next;
+        Ok(changes)
+    }
+
+    /// Nothing, with numbers written as they are now.
+    fn empty(&self) -> State {
+        State {
+            format: self.state.format,
+            ..State::default()
+        }
+    }
+
+    /// Write the numbers in texts another way. Answers the objects that this changes.
+    pub fn set_format(&mut self, format: Format) -> Result<Changes> {
+        format.check()?;
+        let next = State {
+            format,
+            ..self.state.clone()
+        };
+        let changes = changes(&self.state, &next)?;
         self.state = next;
         Ok(changes)
     }
@@ -376,7 +330,7 @@ impl Session {
 
     /// Objects with their shapes, as if they had just changed.
     pub fn shapes(&self, ids: &[Id]) -> Result<Changes> {
-        let mut all = changes(&State::default(), &self.state)?;
+        let mut all = changes(&self.empty(), &self.state)?;
         all.walls.retain(|w| ids.contains(&w.record.id));
         all.doors.retain(|d| ids.contains(&d.record.id));
         all.slabs.retain(|s| ids.contains(&s.record.id));
@@ -384,6 +338,7 @@ impl Session {
         all.stairs.retain(|s| ids.contains(&s.record.id));
         all.railings.retain(|r| ids.contains(&r.record.id));
         all.curtain_walls.retain(|w| ids.contains(&w.record.id));
+        all.spaces.retain(|s| ids.contains(&s.record.id));
         all.sections.retain(|s| ids.contains(&s.record.id));
         all.problems.retain(|p| ids.contains(&p.id));
         Ok(all)
@@ -405,8 +360,14 @@ impl Session {
         let walls = &before.model.curtain_walls;
         check_changed(walls, &model.curtain_walls, CurtainWall::check)?;
         check_changed(&before.model.sections, &model.sections, Section::check)?;
+        check_changed(&before.model.spaces, &model.spaces, Space::check)?;
         let built = rebuild(&self.engine, &model, &before.built, fast)?;
-        let next = State { model, built };
+        let mut next = State {
+            model,
+            built,
+            format: before.format,
+        };
+        space_room::fill(&mut next, edits)?;
         if !edits
             .iter()
             .any(|e| matches!(e, Edit::Restore { .. } | Edit::ChangeUnit { .. }))
@@ -515,14 +476,6 @@ fn new_styles<S: Style>(old: &[S], new: &[S]) -> Option<StyleList<S>> {
     (old != new).then(|| StyleList::new(new))
 }
 
-fn same_wall(old: &BuiltWall, new: &BuiltWall) -> bool {
-    old.frame == new.frame && old.same_shape(new)
-}
-
-fn same_door(old: &BuiltDoor, new: &BuiltDoor) -> bool {
-    old.frame == new.frame && old.in_wall == new.in_wall && old.same_shape(new)
-}
-
 fn changes(before: &State, after: &State) -> Result<Changes> {
     let mut out = Changes {
         removed: removed(before, after),
@@ -537,56 +490,17 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
             &before.model.curtain_wall_styles,
             &after.model.curtain_wall_styles,
         ),
+        space_styles: new_styles(&before.model.space_styles, &after.model.space_styles),
         ..Changes::default()
     };
-    for (id, record) in &after.model.walls {
-        let Some(new) = after.built.walls.get(id) else {
-            continue;
-        };
-        let old = before.built.walls.get(id);
-        if old.is_some_and(|o| same_wall(o, new)) && before.model.walls.get(id) == Some(record) {
-            continue;
-        }
-        let shape = new.shape.as_ref().as_ref();
-        out.problems.extend(problem(*id, shape.err()));
-        out.walls.push(ChangedWall {
-            record: record.clone(),
-            frame: new.frame,
-            shape_changed: !old.is_some_and(|o| o.same_shape(new)),
-            scale: record.scale,
-            solid: shape.ok().map(|s| s.solid.clone()),
-            layer_lines: shape.map_or(Vec::new(), |s| s.layer_lines.clone()),
-            material: opo::wall_material(record.style()?.main_kind()),
-            length: record.length(),
-            handles: wall_handles(record)?,
-        });
-    }
-    for (id, record) in &after.model.doors {
-        let Some(new) = after.built.doors.get(id) else {
-            continue;
-        };
-        let old = before.built.doors.get(id);
-        if old.is_some_and(|o| same_door(o, new)) && before.model.doors.get(id) == Some(record) {
-            continue;
-        }
-        out.problems.extend(problem(*id, new.shape.as_ref().err()));
-        out.doors.push(ChangedDoor {
-            record: record.clone(),
-            frame: new.frame,
-            shape_changed: !old.is_some_and(|o| o.same_shape(new)),
-            scale: record.scale,
-            parts: new.shape.as_ref().map_or(Vec::new(), |s| s.parts.clone()),
-            outline: new.shape.as_ref().map_or(Vec::new(), |s| s.outline.clone()),
-            in_wall: new.in_wall,
-            handles: door_handles(record, &new.frame),
-            not_shown: not_shown(record, host_thickness(&after.model, record)),
-        });
-    }
+    changed_walls(before, after, &mut out)?;
+    changed_doors(before, after, &mut out);
     changed_slabs(before, after, &mut out);
     changed_members(before, after, &mut out);
     changed_stairs(before, after, &mut out);
     changed_railings(before, after, &mut out);
     changed_curtain_walls(before, after, &mut out);
+    changed_spaces(before, after, &mut out);
     for (id, record) in &after.model.sections {
         let old = before.model.sections.get(id);
         if old != Some(record) {
@@ -601,66 +515,6 @@ pub(crate) fn problem(id: Id, error: Option<&Error>) -> Option<Problem> {
         id,
         message: e.0.clone(),
     })
-}
-
-fn wall_handles(wall: &Wall) -> Result<WallHandles> {
-    let s = &wall.settings;
-    let middle = rules::middle_of_wall(s, wall.thickness()?);
-    let m = offset(wall.start, wall.direction(), wall.length() / 2.0, middle);
-    Ok(WallHandles {
-        start: [wall.start[0], wall.start[1], s.elevation],
-        end: [wall.end[0], wall.end[1], s.elevation],
-        top: [m[0], m[1], s.elevation + wall.height()?],
-        bottom: [m[0], m[1], s.elevation],
-    })
-}
-
-fn door_handles(door: &Door, frame: &Frame) -> DoorHandles {
-    let is_opening = door.kind == DoorKind::Opening;
-    let (width, height) = door.size();
-    let half = width / 2.0;
-    // The frame of an opening is at the middle of its bottom.
-    let at = |along: f64, up: f64| {
-        let p = offset(flat(frame.origin), frame.x_axis, along, 0.0);
-        [p[0], p[1], frame.origin[2] + up]
-    };
-    DoorHandles {
-        point: door.point,
-        opening_side: (!is_opening).then(|| hosting::opening_side_point(door)),
-        base: (!is_opening).then(|| hosting::base_points(door)),
-        sides: is_opening.then(|| SideHandles {
-            start: at(-half, height / 2.0),
-            end: at(half, height / 2.0),
-            top: at(0.0, height),
-            bottom: at(0.0, 0.0),
-        }),
-    }
-}
-
-/// The thickness of the wall a door is in.
-fn host_thickness(model: &Model, door: &Door) -> Option<f64> {
-    let wall = model.walls.get(&door.host.as_ref()?.wall)?;
-    wall.thickness().ok()
-}
-
-/// The settings that the shape does not show yet, for a door in a wall this thick.
-fn not_shown(door: &Door, wall: Option<f64>) -> Vec<&'static str> {
-    let s = &door.settings;
-    if door.is_window() {
-        return Vec::new();
-    }
-    if door.kind == DoorKind::Opening {
-        let part = |t: f64| s.cut_depth.is_some_and(|depth| depth < t - 1e-9);
-        let hidden = s.alignment == Depth::Centre && wall.is_some_and(part);
-        return hidden.then_some("cut_depth").into_iter().collect();
-    }
-    [
-        (rules::opening_angle(s) > 0.0, "aperture"),
-        (s.cut_depth.is_some(), "cut_depth"),
-    ]
-    .into_iter()
-    .filter_map(|(hidden, name)| hidden.then_some(name))
-    .collect()
 }
 
 /// Shapes are made in the sizes of their style.
@@ -690,62 +544,13 @@ fn sections_preview(before: &State, after: &State) -> Vec<PreviewObject> {
 }
 
 fn preview(before: &State, after: &State) -> Preview {
-    let mut objects = Vec::new();
-    for (id, new) in &after.built.walls {
-        if before
-            .built
-            .walls
-            .get(id)
-            .is_some_and(|o| same_wall(o, new))
-        {
-            continue;
-        }
-        let (mut lines, mut details) = (Vec::new(), Vec::new());
-        if let Ok(shape) = new.shape.as_ref() {
-            solid_lines(&shape.solid, &mut lines, &mut details);
-            details.extend(shape.layer_lines.iter().cloned());
-        }
-        objects.push(PreviewObject {
-            id: *id,
-            frame: new.frame,
-            lines,
-            details,
-            length: after.model.walls.get(id).map(Wall::length),
-        });
-        enlarge(objects.last_mut(), new.scale);
-    }
-    for (id, new) in &after.built.doors {
-        if before
-            .built
-            .doors
-            .get(id)
-            .is_some_and(|o| same_door(o, new))
-        {
-            continue;
-        }
-        let (mut lines, mut cuts, mut details) = (Vec::new(), Vec::new(), Vec::new());
-        if let Ok(shape) = &new.shape {
-            for part in &shape.parts {
-                solid_lines(&part.body, &mut lines, &mut cuts);
-            }
-            lines.append(&mut cuts);
-            lines.extend(shape.outline.iter().cloned());
-            details.extend(shape.swing.iter().map(curve_line));
-        }
-        objects.push(PreviewObject {
-            id: *id,
-            frame: new.frame,
-            lines,
-            details,
-            length: None,
-        });
-        enlarge(objects.last_mut(), new.scale);
-    }
+    let mut objects = walls_preview(before, after);
     objects.extend(slabs_preview(before, after));
     objects.extend(members_preview(before, after));
     objects.extend(stairs_preview(before, after));
     objects.extend(railings_preview(before, after));
     objects.extend(curtain_walls_preview(before, after));
+    objects.extend(spaces_preview(before, after));
     objects.extend(sections_preview(before, after));
     Preview {
         objects,
@@ -760,6 +565,7 @@ fn preview(before: &State, after: &State) -> Preview {
             &before.model.curtain_wall_styles,
             &after.model.curtain_wall_styles,
         ),
+        space_styles: new_styles(&before.model.space_styles, &after.model.space_styles),
         removed: removed(before, after),
     }
 }

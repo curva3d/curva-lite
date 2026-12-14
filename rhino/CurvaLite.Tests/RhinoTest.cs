@@ -143,7 +143,7 @@ public abstract class RhinoTest
         IEnumerable<string> definitions = Doc.InstanceDefinitions.Where(d => !d.IsDeleted).Select(d => d.Name);
         IEnumerable<string> layers = Doc.Layers.Where(l => !l.IsDeleted)
             .Select(l => $"{l.Index} {l.FullPath} {l.Color.ToArgb()} {l.IsVisible} {l.IsLocked}");
-        IEnumerable<string> texts = new[] { "WallStyles", "SlabStyles", "ColumnStyles", "BeamStyles", "WindowStyles", "StairStyles", "RailingStyles", "CurtainWallStyles", "Levels" }.Select(e => Doc.Strings.GetValue("CurvaLite", e) ?? "");
+        IEnumerable<string> texts = new[] { "WallStyles", "SlabStyles", "ColumnStyles", "BeamStyles", "WindowStyles", "StairStyles", "RailingStyles", "CurtainWallStyles", "SpaceStyles", "Levels" }.Select(e => Doc.Strings.GetValue("CurvaLite", e) ?? "");
         return string.Join("\n", blocks.Concat(others).Order().Concat(definitions.Order()).Concat(layers.Order()).Concat(texts));
     });
 
@@ -173,6 +173,10 @@ public abstract class RhinoTest
                     Assert.That(part.Geometry, Is.InstanceOf<Curve>().With.Property("IsClosed").True);
                 }
                 else if (known.Kind == ObjectKind.Section)
+                {
+                    Assert.That(part.Geometry, Is.InstanceOf<Curve>().Or.InstanceOf<Hatch>());
+                }
+                else if (known.Kind == ObjectKind.Space)
                 {
                     Assert.That(part.Geometry, Is.InstanceOf<Curve>().Or.InstanceOf<Hatch>());
                 }
@@ -264,6 +268,12 @@ public abstract class RhinoTest
             InstanceObject block = blocks.First(b => b.Id == wall.Record.GetProperty("id").GetGuid());
             string name = definitions.Name(BlockWriter.ShapeOf(wall), block.Attributes.LayerIndex);
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "curtain wall");
+        }
+        foreach (CurvaLite.Core.ChangedSpace space in all.Spaces)
+        {
+            InstanceObject block = blocks.First(b => b.Id == space.Record.GetProperty("id").GetGuid());
+            string name = definitions.Name(BlockWriter.ShapeOf(space), block.Attributes.LayerIndex);
+            Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "space");
         }
         foreach (CurvaLite.Core.ChangedSection line in all.Sections)
         {

@@ -8,17 +8,19 @@ use curvalite_core::curtain_wall::{CurtainWallStyle, starting_curtain_wall_style
 use curvalite_core::drawing::Source;
 use curvalite_core::level_view::{Band, LevelView, ViewEdit};
 use curvalite_core::model::{DoorKind, SHORTEST_WALL};
+use curvalite_core::placeholder::Format;
 use curvalite_core::plan::Point;
 use curvalite_core::profile::{MemberKind, ProfileStyle};
 use curvalite_core::railing::{RailingStyle, starting_railing_styles};
+use curvalite_core::space::{SpaceStyle, starting_space_styles};
 use curvalite_core::stair::{StairStyle, starting_stair_styles};
 use curvalite_core::styles::{SlabStyle, StyleList, starting_slab_styles, starting_styles};
 use curvalite_core::window::{WindowStyle, starting_window_styles};
 use curvalite_core::{
     CurtainWall, CurtainWallSettings, Door, DoorSettings, Drawing, DrawingEdit, DrawingSettings,
     Edit, Error, Id, LevelEdit, LevelList, Member, MemberSettings, Model, Railing, RailingSettings,
-    Result, Section, SectionSettings, Session, Slab, SlabSettings, Stair, StairSettings, Wall,
-    WallSettings,
+    Result, Section, SectionSettings, Session, Slab, SlabSettings, Space, SpaceSettings, Stair,
+    StairSettings, Wall, WallSettings,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json, json};
@@ -44,6 +46,8 @@ enum Request {
     Preview { session: u64, edits: Vec<Edit> },
     /// Objects with their full shapes.
     Shapes { session: u64, ids: Vec<Id> },
+    /// How numbers in texts are written. Answers what this changes.
+    Format { session: u64, format: Format },
     /// The wall a door would snap into.
     FindWall {
         session: u64,
@@ -150,6 +154,7 @@ struct File {
     stairs: Vec<Stair>,
     railings: Vec<Railing>,
     curtain_walls: Vec<CurtainWall>,
+    spaces: Vec<Space>,
     styles: Option<StyleList>,
     slab_styles: Option<StyleList<SlabStyle>>,
     column_styles: Option<StyleList<ProfileStyle>>,
@@ -158,6 +163,7 @@ struct File {
     stair_styles: Option<StyleList<StairStyle>>,
     railing_styles: Option<StyleList<RailingStyle>>,
     curtain_wall_styles: Option<StyleList<CurtainWallStyle>>,
+    space_styles: Option<StyleList<SpaceStyle>>,
 }
 
 impl From<File> for Edit {
@@ -171,6 +177,7 @@ impl From<File> for Edit {
             stairs: file.stairs,
             railings: file.railings,
             curtain_walls: file.curtain_walls,
+            spaces: file.spaces,
             removed: Vec::new(),
             styles: file.styles,
             slab_styles: file.slab_styles,
@@ -180,6 +187,7 @@ impl From<File> for Edit {
             stair_styles: file.stair_styles,
             railing_styles: file.railing_styles,
             curtain_wall_styles: file.curtain_wall_styles,
+            space_styles: file.space_styles,
         }
     }
 }
@@ -244,6 +252,7 @@ fn handle(request: Request) -> Result<String> {
         Request::Apply { session, edits } => text(&lock(&*find(session)?).apply(&edits)?),
         Request::Preview { session, edits } => text(&lock(&*find(session)?).preview(&edits)?),
         Request::Shapes { session, ids } => text(&lock(&*find(session)?).shapes(&ids)?),
+        Request::Format { session, format } => text(&lock(&*find(session)?).set_format(format)?),
         Request::FindWall {
             session,
             point,
@@ -336,6 +345,7 @@ fn save(model: &Model) -> Result<String> {
     let stairs: Vec<&Stair> = model.stairs.values().collect();
     let railings: Vec<&Railing> = model.railings.values().collect();
     let curtain_walls: Vec<&CurtainWall> = model.curtain_walls.values().collect();
+    let spaces: Vec<&Space> = model.spaces.values().collect();
     text(&json!({
         "walls": walls,
         "doors": doors,
@@ -345,6 +355,7 @@ fn save(model: &Model) -> Result<String> {
         "stairs": stairs,
         "railings": railings,
         "curtain_walls": curtain_walls,
+        "spaces": spaces,
         "styles": StyleList::new(&model.styles),
         "slab_styles": StyleList::new(&model.slab_styles),
         "column_styles": StyleList::new(&model.column_styles),
@@ -353,6 +364,7 @@ fn save(model: &Model) -> Result<String> {
         "stair_styles": StyleList::new(&model.stair_styles),
         "railing_styles": StyleList::new(&model.railing_styles),
         "curtain_wall_styles": StyleList::new(&model.curtain_wall_styles),
+        "space_styles": StyleList::new(&model.space_styles),
     }))
 }
 
@@ -388,6 +400,8 @@ fn defaults() -> Result<String> {
     // Before it is drawn, its height is that of its level.
     let mut stair = json!(StairSettings::default());
     stair["height"] = Json::Null;
+    let mut space = json!(SpaceSettings::default());
+    space["height"] = Json::Null;
     text(&json!({
         "wall": WallSettings::default(),
         "door": starting(DoorKind::Door),
@@ -399,6 +413,7 @@ fn defaults() -> Result<String> {
         "stair": stair,
         "railing": RailingSettings::default(),
         "curtain_wall": CurtainWallSettings::default(),
+        "space": space,
         "section": SectionSettings::default(),
         "drawing": DrawingSettings::default(),
         "wall_styles": StyleList::new(starting_styles()),
@@ -409,6 +424,7 @@ fn defaults() -> Result<String> {
         "stair_styles": StyleList::new(starting_stair_styles()),
         "railing_styles": StyleList::new(starting_railing_styles()),
         "curtain_wall_styles": StyleList::new(starting_curtain_wall_styles()),
+        "space_styles": StyleList::new(starting_space_styles()),
         "shortest_wall": SHORTEST_WALL,
     }))
 }

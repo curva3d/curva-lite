@@ -9,6 +9,8 @@ pub type Line = Vec<[f64; 3]>;
 const PIECES: usize = 8;
 /// The same where the size of a round part counts: it is right to a ten thousandth.
 const FINE: usize = 64;
+/// For the edge of a room around a round column: its area is right to a thousandth.
+const SMOOTH: usize = 24;
 
 /// A curve as straight lines.
 pub fn curve_line(curve: &NurbsCurve) -> Line {
@@ -66,6 +68,15 @@ pub fn base_lines(body: &Body) -> Vec<Line> {
             let cut = minus.iter().flat_map(base_lines);
             base_lines(from).into_iter().chain(cut).collect()
         }
+    }
+}
+
+/// The outlines of the pieces of an upright solid, without its holes and without what is cut from it.
+pub(crate) fn outlines(body: &Body) -> Vec<Line> {
+    match body {
+        Body::Extrusion { outer, .. } => vec![closed_line(outer, SMOOTH)],
+        Body::Union { of } => of.iter().flat_map(outlines).collect(),
+        Body::Difference { from, .. } => outlines(from),
     }
 }
 

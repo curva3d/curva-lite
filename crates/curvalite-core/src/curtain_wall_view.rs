@@ -13,7 +13,7 @@ use crate::curtain_wall_corner::{Neighbours, corners, mitre};
 use crate::model::{Alignment, Id, Model};
 use crate::opo::Engine;
 use crate::opo_curtain_wall::{CurtainWallPlan, CurtainWallShape};
-use crate::plan::{add, distance, dot, left_of, offset, scale};
+use crate::plan::{Point, add, distance, dot, flat, left_of, offset, scale};
 use crate::preview::{Line, solid_lines};
 use crate::rebuild::{Frame, round};
 use crate::session::{Changes, PreviewObject, State, WallHandles, enlarge, problem};
@@ -40,6 +40,13 @@ impl BuiltCurtainWall {
 
     fn is_same(&self, other: &BuiltCurtainWall) -> bool {
         self.frame == other.frame && self.same_shape(other)
+    }
+
+    /// The corners of the box that it fills, in the model.
+    pub(crate) fn in_plan(&self) -> [Point; 4] {
+        let ([front, back], length) = (self.sides, self.plan.length);
+        let corners = [[0.0, front], [length, front], [length, back], [0.0, back]];
+        corners.map(|[x, y]| flat(self.frame.in_model([x * self.scale, y * self.scale, 0.0])))
     }
 
     /// From its front to its back.

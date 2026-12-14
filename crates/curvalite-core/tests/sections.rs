@@ -137,6 +137,7 @@ fn a_copy_gets_the_next_free_reference_and_a_lone_one_keeps_its_own() {
         stairs: Vec::new(),
         railings: Vec::new(),
         curtain_walls: Vec::new(),
+        spaces: Vec::new(),
         slab_styles: None,
         column_styles: None,
         beam_styles: None,
@@ -144,6 +145,7 @@ fn a_copy_gets_the_next_free_reference_and_a_lone_one_keeps_its_own() {
         stair_styles: None,
         railing_styles: None,
         curtain_wall_styles: None,
+        space_styles: None,
         removed: Vec::new(),
         styles: None,
     };

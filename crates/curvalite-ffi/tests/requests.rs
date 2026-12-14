@@ -299,6 +299,53 @@ fn curtain_walls_go_through_every_request() {
 }
 
 #[test]
+fn spaces_go_through_every_request() {
+    let s = open();
+    let space = "00000000-0000-4000-8000-0000000000c1";
+    let d = ok(&json!({"do": "defaults"}));
+    assert!(d["space"]["height"].is_null());
+    let mut settings = d["space"].clone();
+    settings["name"] = json!("Hall");
+    let mut own = d["space_styles"]["styles"][1].clone();
+    own["name"] = json!("Own");
+    let mut other = own.clone();
+    other["name"] = json!("Other");
+    let mut spare = own.clone();
+    spare["name"] = json!("Spare");
+    let square = [[0, 0], [4, 0], [4, 3], [0, 3]];
+    let outline = json!({"kind": "outline", "area": {"boundary": square, "holes": []}});
+    let room = json!({"kind": "room", "at": [1, 1]});
+    let ring = json!({"low": 0, "high": 3, "rings": [], "lines": [[[0, 0], [5, 0], [5, 5], [0, 5], [0, 0]]]});
+    let around = json!({"levels": null, "barriers": [ring]});
+    for edit in [
+        json!({"do": "add_space", "id": space, "place": outline, "z": 0.0, "settings": settings}),
+        json!({"do": "add_space_style", "style": own}),
+        json!({"do": "change_spaces", "ids": [space], "settings": {"style": "Own"}}),
+        json!({"do": "add_space_style", "style": spare}),
+        json!({"do": "delete_space_style", "name": "Spare"}),
+        json!({"do": "change_space_style", "name": "Own", "style": other}),
+        json!({"do": "move_space_corner", "id": space, "ring": 0, "corner": 2, "to": [5, 5]}),
+        json!({"do": "set_space_outline", "id": space, "place": room, "around": around}),
+        json!({"do": "move_space_point", "id": space, "to": [2, 2], "around": around}),
+        json!({"do": "move_space_label", "id": space, "to": [3, 3]}),
+        json!({"do": "update_spaces", "ids": [space], "around": around}),
+    ] {
+        ok(&json!({"do": "preview", "session": s, "edits": [edit]}));
+        ok(&json!({"do": "apply", "session": s, "edits": [edit]}));
+    }
+    let format = json!({"decimals": 1, "unit": 1000.0});
+    ok(&json!({"do": "format", "session": s, "format": format}));
+    let saved = ok(&json!({"do": "save", "session": s}));
+    let again = open();
+    let loaded = ok(&json!({"do": "load", "session": again, "file": saved}));
+    let first = &loaded["spaces"][0];
+    assert!((first["area"].as_f64().unwrap() - 25.0).abs() < 1e-6);
+    assert_eq!(first["drawn"]["texts"][0]["text"], "Hall");
+    assert_eq!(loaded["space_styles"]["styles"][2]["name"], "Other");
+    assert_eq!(ok(&json!({"do": "save", "session": again})), saved);
+}
+
+#[test]
 fn the_other_requests_answer() {
     let s = open();
     draw(&s);

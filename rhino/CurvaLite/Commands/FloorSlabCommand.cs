@@ -24,7 +24,7 @@ public sealed class FloorSlabCommand : Command
             PointAnswer first = ask.Ask("First corner of slab", null, false, null, OnEdge, FromCurves, FromSurface);
             if (first.Option is FromCurves or FromSurface)
             {
-                new SlabsFromShapes(ask, first.Option == FromSurface).Run();
+                new ObjectsFromAreas(ask, ObjectKind.Slab, first.Option == FromSurface).Run();
                 return Result.Success;
             }
             return (first.Option == OnEdge ? DrawOnEdge(ask) : DrawRectangle(ask, first)) is { } slab && !ask.Make(slab)

@@ -17,6 +17,7 @@ use crate::profile::{MemberKind, ProfileStyle};
 use crate::railing::{Railing, RailingStyle};
 use crate::section::{Section, SectionSettings};
 use crate::slab::{Outline, Slab, SlabSettings};
+use crate::space::{Around, Space, SpacePlace, SpaceStyle};
 use crate::stair::{Stair, StairStyle};
 use crate::styles::{SlabStyle, StyleList, WallStyle};
 use crate::window::WindowStyle;
@@ -53,6 +54,9 @@ pub enum Edit {
         /// Curtain walls to add or replace.
         #[serde(default)]
         curtain_walls: Vec<CurtainWall>,
+        /// Spaces to add or replace.
+        #[serde(default)]
+        spaces: Vec<Space>,
         /// Objects to take away.
         #[serde(default)]
         removed: Vec<Id>,
@@ -80,6 +84,9 @@ pub enum Edit {
         /// The same for the curtain wall styles.
         #[serde(default)]
         curtain_wall_styles: Option<StyleList<CurtainWallStyle>>,
+        /// The same for the space styles.
+        #[serde(default)]
+        space_styles: Option<StyleList<SpaceStyle>>,
     },
     /// Make a new wall style.
     AddStyle {
@@ -537,6 +544,93 @@ pub enum Edit {
         id: Id,
         /// The height of the cursor.
         z: f64,
+    },
+    /// Make a new space style.
+    AddSpaceStyle {
+        /// The style.
+        style: SpaceStyle,
+    },
+    /// Give a space style another name or other values, and every space that has it too.
+    ChangeSpaceStyle {
+        /// The name it has.
+        name: String,
+        /// What it becomes.
+        style: SpaceStyle,
+    },
+    /// Delete a space style that no space has.
+    DeleteSpaceStyle {
+        /// Its name.
+        name: String,
+    },
+    /// Make a space.
+    AddSpace {
+        /// Id of the new space.
+        id: Id,
+        /// The room or the outline that it fills.
+        place: SpacePlace,
+        /// The height where it is drawn. The elevation of its settings is measured from here.
+        z: f64,
+        /// What the caller knows about the surroundings.
+        #[serde(default)]
+        around: Around,
+        /// The settings that are not the starting ones. Without a height it goes up to the next
+        /// level.
+        #[serde(default)]
+        settings: Map<String, Json>,
+    },
+    /// Change some settings of spaces; the settings that are not named stay.
+    ChangeSpaces {
+        /// The spaces.
+        ids: Vec<Id>,
+        /// The settings to change.
+        settings: Map<String, Json>,
+    },
+    /// Drag the point of a space: it fills the room where that is now. Its label goes along.
+    MoveSpacePoint {
+        /// The space.
+        id: Id,
+        /// Where to.
+        to: Point,
+        /// What the caller knows about the surroundings.
+        #[serde(default)]
+        around: Around,
+    },
+    /// Drag the label of a space.
+    MoveSpaceLabel {
+        /// The space.
+        id: Id,
+        /// Where to.
+        to: Point,
+    },
+    /// Drag a corner of an outline that the user gave.
+    MoveSpaceCorner {
+        /// The space.
+        id: Id,
+        /// 0 for its boundary and then 1 and up for its holes.
+        ring: usize,
+        /// Which corner of that.
+        corner: usize,
+        /// Where to.
+        to: Point,
+    },
+    /// Give a space another room or another outline. Everything else about it stays.
+    SetSpaceOutline {
+        /// The space.
+        id: Id,
+        /// The room or the outline.
+        place: SpacePlace,
+        /// What the caller knows about the surroundings.
+        #[serde(default)]
+        around: Around,
+    },
+    /// Find the rooms of spaces again, after what stands around them changed. A space with an
+    /// outline of its own stays as it is.
+    UpdateSpaces {
+        /// The spaces.
+        ids: Vec<Id>,
+        /// What the caller knows about the surroundings.
+        #[serde(default)]
+        around: Around,
     },
     /// Draw a section line.
     AddSection {

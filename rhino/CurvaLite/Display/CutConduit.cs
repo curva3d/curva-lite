@@ -30,6 +30,15 @@ internal sealed class CutConduit : DisplayConduit
     private List<int> planes = [];
     private bool hidesLevels;
     private bool hasPlanes;
+
+    /// <summary>Whether Rhino is done with all passes, and only draws what is selected once more, on top.</summary>
+    private bool isOnTop;
+
+    /// <summary>
+    /// Whether the mode draws in several passes, as Rendered and Arctic do. They draw no edges of solids, and lines get a
+    /// lighter colour than a fill.
+    /// </summary>
+    private bool hasPasses;
     private bool isDrawingPart;
 
     /// <summary>Lines of a floor plan, dashed for what is above the cut, and texts.</summary>
@@ -38,6 +47,11 @@ internal sealed class CutConduit : DisplayConduit
     /// <inheritdoc/>
     protected override void PreDrawObjects(DrawEventArgs e)
     {
+        // Some display modes begin twice before they end once.
+        hasPasses = hasPlanes || (hasPasses && !isOnTop);
+        Unclip(e.Display, planes);
+        planes = [];
+        hasPlanes = isOnTop = false;
         drawn.Clear();
         planCut = null;
         columns = ColumnCover.None;
@@ -49,8 +63,7 @@ internal sealed class CutConduit : DisplayConduit
         }
         hidesLevels = LevelViews.HiddenText(e.Viewport) is not null;
         around = SeenSpace.Around(pieces);
-        planes = Clip(e.Display, around);
-        hasPlanes = true;
+        ClipAll(e.Display);
         bool isPlan = LevelViews.IsPlan(e.Viewport);
         if (isPlan && LevelViews.Cut(doc, e.Viewport) is { } level
             && Array.Find(around, l => l.Keeps.Z < 0 && l.Place == -level.CutZ * Units.Of(doc).Scale) is { } plane)
@@ -73,6 +86,11 @@ internal sealed class CutConduit : DisplayConduit
         if (item.Attributes.IsInstanceDefinitionObject || !e.DrawObject)
         {
             return;
+        }
+        if (!hasPlanes && !isOnTop)
+        {
+            // Some display modes draw curves and hatches in a pass of their own, after the end of the others.
+            ClipAll(e.Display);
         }
         if (!DrawParts(e, item))
         {
@@ -110,6 +128,16 @@ internal sealed class CutConduit : DisplayConduit
             drawn.AddRange(Above(e.RhinoDoc, e.Viewport));
         }
         DrawLines(e.Display, drawn);
+        drawn.Clear();
+    }
+
+    /// <inheritdoc/>
+    protected override void DrawForeground(DrawEventArgs e) => isOnTop = true;
+
+    private void ClipAll(DisplayPipeline display)
+    {
+        planes = Clip(display, around);
+        hasPlanes = true;
     }
 
     /// <summary>The beams and stairs above the cut. Rhino does not ask about those one by one, as nothing of them is in front of the planes.</summary>
@@ -194,7 +222,7 @@ internal sealed class CutConduit : DisplayConduit
         return limit == planCut && ObjectRecord.Read(item)?.Kind == ObjectKind.Wall ? (columns.Outside(outline), between) : (outline, between);
     }
 
-    private static void Draw(DisplayPipeline display, (RhinoObject Item, CutFace Face, (Line[] Outline, Line[] Between) Edges)[] faces)
+    private void Draw(DisplayPipeline display, (RhinoObject Item, CutFace Face, (Line[] Outline, Line[] Between) Edges)[] faces)
     {
         foreach ((RhinoObject item, CutFace face, (Line[] _, Line[] between)) in faces)
         {
@@ -205,8 +233,11 @@ internal sealed class CutConduit : DisplayConduit
             {
                 display.DrawMeshShaded(mesh, material);
             }
-            // Rhino draws a line in the middle of the end of a wall, and it can lie exactly in the cut. This goes over it.
-            display.DrawLines(between, fill, 2);
+            if (!hasPasses)
+            {
+                // Rhino draws a line in the middle of the end of a wall, and it can lie exactly in the cut. This goes over it.
+                display.DrawLines(between, fill, 2);
+            }
         }
         foreach ((RhinoObject item, CutFace _, (Line[] outline, Line[] _)) in faces)
         {

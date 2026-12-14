@@ -97,10 +97,10 @@ internal sealed record Problem(Guid Id, string Message);
 /// </summary>
 internal sealed record Changes(
     ChangedWall[] Walls, ChangedDoor[] Doors, ChangedSlab[] Slabs, ChangedMember[] Members, ChangedStair[] Stairs,
-    ChangedRailing[] Railings, ChangedCurtainWall[] CurtainWalls, ChangedSection[] Sections, Guid[] Removed,
+    ChangedRailing[] Railings, ChangedCurtainWall[] CurtainWalls, ChangedSpace[] Spaces, ChangedSection[] Sections, Guid[] Removed,
     StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
     WindowStyleList? WindowStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles,
-    CurtainWallStyleList? CurtainWallStyles, Problem[] Problems)
+    CurtainWallStyleList? CurtainWallStyles, SpaceStyleList? SpaceStyles, Problem[] Problems)
 {
     /// <summary>The styles of a kind of object, or null when none changed.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch
@@ -112,6 +112,7 @@ internal sealed record Changes(
         ObjectKind.Stair => StairStyles,
         ObjectKind.Railing => RailingStyles,
         ObjectKind.CurtainWall => CurtainWallStyles,
+        ObjectKind.Space => SpaceStyles,
         _ => Styles,
     };
 }
@@ -123,7 +124,7 @@ internal sealed record PreviewObject(Guid Id, Frame Frame, double[][][] Lines, d
 internal sealed record Preview(
     PreviewObject[] Objects, StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
     WindowStyleList? WindowStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles,
-    CurtainWallStyleList? CurtainWallStyles, Guid[] Removed)
+    CurtainWallStyleList? CurtainWallStyles, SpaceStyleList? SpaceStyles, Guid[] Removed)
 {
     /// <summary>The styles of a kind of object, or null when none would change.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch
@@ -135,6 +136,7 @@ internal sealed record Preview(
         ObjectKind.Stair => StairStyles,
         ObjectKind.Railing => RailingStyles,
         ObjectKind.CurtainWall => CurtainWallStyles,
+        ObjectKind.Space => SpaceStyles,
         _ => Styles,
     };
 }

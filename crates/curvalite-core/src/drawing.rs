@@ -13,6 +13,7 @@ use crate::plan::{Point, distance, dot, sub};
 use crate::preview::Line;
 use crate::rebuild::Joint;
 use crate::section::Section;
+use crate::space_view::PlacedSpace;
 use crate::{Error, Result, Session};
 
 /// The newest version of a saved drawing that can be read.
@@ -164,6 +165,9 @@ pub struct DrawingView {
     /// so drawings of earlier versions stay so.
     #[serde(skip)]
     pub next_level: Option<f64>,
+    /// Where the level of a plan is. It is left out for the same reason.
+    #[serde(skip)]
+    pub level: Option<f64>,
 }
 
 /// What a drawing shows now.
@@ -182,6 +186,8 @@ pub struct Content {
     pub overhead: Vec<ObjectLines>,
     /// The numbers of the steps of stairs that are cut, in the model.
     pub texts: Vec<PlanText>,
+    /// The spaces on the level of a plan.
+    pub spaces: Vec<PlacedSpace>,
     /// Whether the drawing was made from exactly this.
     pub is_current: bool,
 }
@@ -418,7 +424,10 @@ impl Session {
 
     /// What a view shows, and a text that is another one when anything of that changes.
     fn content(&self, view: &DrawingView, all: &[Source]) -> (Content, String) {
-        let mut shown: Vec<&Source> = all.iter().filter(|o| view.shows(o)).collect();
+        // Nothing of a space is drawn like a solid.
+        let is_space = |o: &&Source| self.model().spaces.contains_key(&o.id);
+        let solid = all.iter().filter(|o| !is_space(o));
+        let mut shown: Vec<&Source> = solid.filter(|o| view.shows(o)).collect();
         shown.sort_by_key(|o| o.id);
         let cut: Vec<Id> = shown
             .iter()
@@ -449,6 +458,10 @@ impl Session {
         if !texts.is_empty() {
             stamp.add(&texts);
         }
+        let spaces = self.spaces_in(view, all);
+        if !spaces.is_empty() {
+            stamp.add(&spaces);
+        }
         let content = Content {
             shown,
             cut,
@@ -456,9 +469,24 @@ impl Session {
             joints,
             overhead,
             texts,
+            spaces,
             is_current: false,
         };
         (content, stamp.text())
+    }
+
+    /// The spaces on the level of a plan, of the objects that can be drawn.
+    fn spaces_in(&self, view: &DrawingView, all: &[Source]) -> Vec<PlacedSpace> {
+        let Some(level) = view.level else {
+            return Vec::new();
+        };
+        let is_here = |z: f64| z > level - SAME && view.next_level.is_none_or(|n| z < n - SAME);
+        let mut spaces = self.placed_spaces();
+        spaces.retain(|s| {
+            let mut own = all.iter().filter(|o| o.id == s.id);
+            is_here(s.frame.origin[2]) && own.any(|o| !view.is_beside(o))
+        });
+        spaces
     }
 
     /// The lines of beams and stairs above the cut of a plan, of the objects that can be drawn.
@@ -609,6 +637,7 @@ fn plan_view(
         width: high[0] - low[0],
         height: Some(high[1] - low[1]),
         next_level: level.height.map(|h| level.z + h),
+        level: Some(level.z),
     }
 }
 
@@ -637,6 +666,7 @@ fn section_view(line: &Section) -> DrawingView {
         width: distance(line.start, line.end),
         height: None,
         next_level: None,
+        level: None,
     }
 }
 

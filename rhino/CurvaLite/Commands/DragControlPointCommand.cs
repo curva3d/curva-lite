@@ -52,7 +52,7 @@ public sealed class DragControlPointCommand : Command
         }
         try
         {
-            model.Edit(handle.Edit(model.Units.Metres(to), SeenSpace.Walls(model.Doc)));
+            model.Edit(handle.Edit(model.Units.Metres(to), model.Doc));
             doc.Views.Redraw();
             return Result.Success;
         }
@@ -68,7 +68,7 @@ public sealed class DragControlPointCommand : Command
         Handle[] shown = Handles.Shown(doc);
         if (shown.Length == 0)
         {
-            RhinoApp.WriteLine("Select one wall, door, opening, window, slab, column, beam, stair, railing, curtain wall, section line or plan drawing first.");
+            RhinoApp.WriteLine("Select one wall, door, opening, window, slab, column, beam, stair, railing, curtain wall, space, section line or plan drawing first.");
             return null;
         }
         if (doc.Views.ActiveView is { } view && Handles.Shown(doc, view.ActiveViewport).Length == 0)
@@ -116,7 +116,7 @@ public sealed class DragControlPointCommand : Command
 
     private static void Show(PreviewConduit conduit, DocumentModel model, Handle handle, Tracked? before, Point3d to)
     {
-        conduit.Show(handle.Edit(model.Units.Metres(to), SeenSpace.Walls(model.Doc)), handle.Kind is HandleKind.ColumnPoint or HandleKind.ColumnTop ? null : handle.Id);
+        conduit.Show(handle.Edit(model.Units.Metres(to), model.Doc), handle.Kind is HandleKind.ColumnPoint or HandleKind.ColumnTop ? null : handle.Id);
         if (handle.Kind == HandleKind.TopArrow && before?.WallHandles is { } wall)
         {
             conduit.Measure(model.Units.Point(wall.Bottom), to);

@@ -8,7 +8,7 @@ using Rhino.Geometry;
 namespace CurvaLite;
 
 /// <summary>
-/// The walls, doors, openings, slabs, columns, beams and section lines of one Rhino document: the core's model, and the blocks that show it.
+/// The building objects, spaces and section lines of one Rhino document: the core's model, and the blocks that show it.
 /// The records on the blocks are the truth; the core's model is made again from them when needed.
 /// </summary>
 internal sealed class DocumentModel : IDisposable
@@ -23,6 +23,7 @@ internal sealed class DocumentModel : IDisposable
     private (int Revision, ILookup<Guid, (Guid, double)> Found)? joints;
     private Guid[] outdated = [];
     private double writtenScale;
+    private NumberFormat? writtenFormat;
 
     public DocumentModel(RhinoDoc doc)
     {
@@ -72,6 +73,12 @@ internal sealed class DocumentModel : IDisposable
     /// <summary>Whether the document got another unit since the blocks were written.</summary>
     public bool UnitChanged => Math.Abs((Units.Scale / writtenScale) - 1) > 1e-9;
 
+    /// <summary>Whether the document shows numbers another way since the labels were written.</summary>
+    public bool FormatChanged => writtenFormat != Format;
+
+    /// <summary>Labels have as many decimals as Rhino shows elsewhere.</summary>
+    private NumberFormat Format => new(Math.Clamp(Doc.ModelDistanceDisplayPrecision, 0, 12), Units.Scale);
+
     public IReadOnlyDictionary<Guid, Tracked> Objects => objects;
 
     public Tracked? Get(Guid id) => objects.GetValueOrDefault(id);
@@ -93,6 +100,8 @@ internal sealed class DocumentModel : IDisposable
         Changes.Clear();
         // Rhino adds the blocks of a file before it sets the file's unit.
         writtenScale = Units.Scale;
+        writtenFormat = Format;
+        Core.SetFormat(writtenFormat);
         List<ObjectRecord> records = [];
         List<(Guid Id, double Factor)> factors = [];
         foreach (RhinoObject item in AllBlocks())
@@ -170,6 +179,8 @@ internal sealed class DocumentModel : IDisposable
             Track(larger);
             Report(larger.Problems);
         }
+        writtenFormat = Format;
+        Track(Core.SetFormat(writtenFormat));
         Write(Core.Shapes(objects.Keys));
         return true;
     }
@@ -180,15 +191,29 @@ internal sealed class DocumentModel : IDisposable
     /// </summary>
     public void Renew()
     {
+        Guid[] old = outdated;
+        outdated = [];
+        Unrecorded(() => Write(Core.Shapes(old)));
+    }
+
+    /// <summary>Write the numbers in labels as the document shows numbers now. Rhino cannot undo that setting either.</summary>
+    public void FollowFormat()
+    {
+        writtenFormat = Format;
+        Changes changes = Core.SetFormat(writtenFormat);
+        Unrecorded(() => Write(changes));
+    }
+
+    private void Unrecorded(Action write)
+    {
         bool isRecording = Doc.UndoRecordingEnabled;
         Doc.UndoRecordingEnabled = false;
         try
         {
-            Write(Core.Shapes(outdated));
+            write();
         }
         finally
         {
-            outdated = [];
             Doc.UndoRecordingEnabled = isRecording;
         }
     }

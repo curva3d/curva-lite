@@ -111,6 +111,11 @@ internal sealed class RhinoChanges(DocumentModel model)
             edits.Add(Edits.RenumberSections(added.Where(a => a.Record.Kind == ObjectKind.Section).Select(a => a.Block.Id)));
         }
         edits.AddRange(groups.Edits(added.ToDictionary(a => a.Block.Id, a => a.Record)));
+        Guid[] elsewhere = [.. groups.Moved.Where(id => FillsRoom(added.Find(a => a.Block.Id == id)?.Record ?? model.Get(id)?.Record))];
+        if (elsewhere.Length > 0)
+        {
+            edits.Add(SpaceEdits.Update(elsewhere, SpatialElements.Around(Doc)));
+        }
         edits.AddRange(added.Where(a => StandsAlone(a, added, gone))
             .Select(a => Edits.MoveDoor(a.Block.Id, [.. a.Record.Point().Select(v => v * a.Factor)])));
         if (gone.Length > 0)
@@ -170,6 +175,9 @@ internal sealed class RhinoChanges(DocumentModel model)
             writer.DeleteUnused();
         });
     }
+
+    /// <summary>Whether it is a space that fills the room around its point, so another one after a move.</summary>
+    private static bool FillsRoom(ObjectRecord? record) => record is { Kind: ObjectKind.Space } && record.FillsRoom();
 
     private Transform Move(InstanceObject block, Transform before, bool unitMayDiffer)
     {

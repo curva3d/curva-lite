@@ -40,6 +40,9 @@ internal sealed class CoreSession : IDisposable
         return Read<Changes>("load", ("file", file));
     }
 
+    /// <summary>Write the numbers in labels another way. It answers the objects that this changes.</summary>
+    public Changes SetFormat(NumberFormat format) => Read<Changes>("format", ("format", Edits.Json(format)));
+
     /// <summary>Objects with their full shapes, as if they were new.</summary>
     public Changes Shapes(IEnumerable<Guid> ids) => Read<Changes>("shapes", ("ids", Edits.Ids(ids)));
 

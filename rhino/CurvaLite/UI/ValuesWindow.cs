@@ -1,3 +1,4 @@
+using System.Globalization;
 using CurvaLite.Core;
 using Eto.Drawing;
 using Eto.Forms;
@@ -57,6 +58,21 @@ internal abstract class ValuesWindow<T>(RhinoDoc doc, StyleDraft draft) : Styles
         AddText(key, label, s => SettingField.ShowExactly(read(s), doc),
             (s, text) => write(s, SettingField.ReadLength(text, doc, out double metres) ? metres : 0));
 
+    /// <summary>A number without a unit. What cannot be read changes nothing.</summary>
+    protected void AddNumber(string key, string label, Func<T, double> read, Func<T, double, T> write) =>
+        AddText(key, label, s => read(s).ToString("0.######", CultureInfo.CurrentCulture),
+            (s, text) => double.TryParse(text.Trim().TrimEnd('°'), NumberStyles.Float, CultureInfo.CurrentCulture, out double number) ? write(s, number) : s);
+
+    protected void AddColour(string key, string label, Func<T, string?> read, Func<T, string, T> write)
+    {
+        ColorPicker picker = new() { AllowAlpha = false };
+        static string Text(Color c) => $"#{c.Rb:x2}{c.Gb:x2}{c.Bb:x2}";
+        picker.ValueChanged += (_, _) => Change(s => read(s) is { } now && now != Text(picker.Value) ? write(s, Text(picker.Value)) : s);
+        Add(new Row(key, new Label { Text = label }, picker,
+            s => picker.Value = s is not null && read(s) is { } text && Color.TryParse(text, out Color colour) ? colour : Colors.Black,
+            () => Text(picker.Value), text => picker.Value = Color.Parse(text)));
+    }
+
     protected void AddCount(string key, string label, Func<T, int> read, Func<T, int, T> write) =>
         AddText(key, label, s => $"{read(s)}", (s, text) => int.TryParse(text.Trim(), out int count) && count >= 0 ? write(s, count) : s);
 
@@ -83,7 +99,7 @@ internal abstract class ValuesWindow<T>(RhinoDoc doc, StyleDraft draft) : Styles
             () => list.SelectedValue is ListItem item ? item.Text : "", text => list.SelectedKey = text));
     }
 
-    private void AddText(string key, string label, Func<T, string> show, Func<T, string, T> write)
+    protected void AddText(string key, string label, Func<T, string> show, Func<T, string, T> write)
     {
         TextBox box = new() { Width = 240 };
         void Commit() => Change(s => box.Text == show(s) ? s : write(s, box.Text));

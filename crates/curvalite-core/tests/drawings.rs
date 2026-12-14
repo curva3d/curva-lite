@@ -438,3 +438,42 @@ fn a_drawing_of_a_newer_version_is_left_alone() {
     let refused = s.drawing(&list, Some(d), None, None, false);
     assert!(refused.unwrap_err().0.contains("newer version"));
 }
+
+#[test]
+fn a_plan_shows_the_spaces_on_its_level_and_a_section_none() {
+    let (list, ground) = levels();
+    let mut s = session();
+    let square = |x: f64| [[x, 0.0], [x + 4.0, 0.0], [x + 4.0, 3.0], [x, 3.0]];
+    for (n, x, z) in [(1, 0.0, 0.0), (2, 0.0, 3.0), (3, 50.0, 0.0), (4, 0.0, 1.0)] {
+        let area = json!({ "boundary": square(x), "holes": [] });
+        let add = json!({ "do": "add_space", "id": id(n), "z": z,
+            "place": { "kind": "outline", "area": area } });
+        s.apply(&[serde_json::from_value(add).unwrap()]).unwrap();
+    }
+    s.apply(&[add_section(9, [-1.0, 1.0], [5.0, 1.0], [2.0, 3.0])])
+        .unwrap();
+    let all = [(1, 0.0, 0.0), (2, 0.0, 3.0), (3, 50.0, 0.0), (4, 0.0, 1.0)]
+        .map(|(n, x, z)| object(n, [x, 0.0, z], [x + 4.0, 3.0, z]));
+    let drawn = |d: &Drawing, all: &[Source]| -> Vec<u128> {
+        let now = s.drawing(&list, Some(d.clone()), None, Some(all), false);
+        let content = now.unwrap().content.unwrap();
+        assert!(content.shown.is_empty());
+        content.spaces.iter().map(|s| s.id.as_u128()).collect()
+    };
+    let first = plan(&s, &list, ground, [[-1.0, -1.0], [10.0, 10.0]]).drawing;
+    assert_eq!(drawn(&first, &all), [1, 4]);
+    // One on a layer that is off is not among the objects that can be drawn.
+    assert_eq!(drawn(&first, &all[1..]), [4]);
+    let second = plan(&s, &list, id(FIRST), [[-1.0, -1.0], [10.0, 10.0]]).drawing;
+    assert_eq!(drawn(&second, &all), [2]);
+
+    let new = DrawingEdit::NewSection { section: id(9) };
+    let section = s.drawing(&list, None, Some(&new), None, false).unwrap();
+    assert!(drawn(&section.drawing, &all).is_empty());
+
+    // Another name on the label is another drawing.
+    let before = made(&s, &list, first, &all);
+    let name = json!({ "do": "change_spaces", "ids": [id(1)], "settings": { "name": "Hall" } });
+    s.apply(&[serde_json::from_value(name).unwrap()]).unwrap();
+    assert!(!is_current(&s, &list, &before, &all));
+}

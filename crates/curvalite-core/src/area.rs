@@ -1,6 +1,8 @@
 //! Areas in plan with straight edges and holes: what can be one, and adding and subtracting them.
 
-use geo::{Area as _, BooleanOps, LineString, MultiPolygon, Polygon};
+use geo::{
+    Area as _, BooleanOps, Centroid, Contains, InteriorPoint, LineString, MultiPolygon, Polygon,
+};
 use rstar::{AABB, RTree, primitives::GeomWithData, primitives::Rectangle};
 use serde::{Deserialize, Serialize};
 
@@ -10,11 +12,11 @@ use crate::{Error, Result};
 
 /// Corners closer than this are the same, and edges closer than this touch: a tenth of a
 /// millimetre, for an object of an ordinary size.
-const SAME: f64 = 1e-4;
+pub(crate) const SAME: f64 = 1e-4;
 /// A point that is no further than this from the line between its neighbours is not a corner.
 const STRAIGHT: f64 = 1e-6;
 /// The smallest area: a square centimetre.
-const SMALLEST: f64 = 1e-4;
+pub(crate) const SMALLEST: f64 = 1e-4;
 
 /// Corners joined by straight edges. The last one joins the first.
 pub type Ring = Vec<Point>;
@@ -264,7 +266,7 @@ fn folds(first: [Point; 2], next: [Point; 2], near: f64) -> bool {
         || nearest_on_segment(first[0], next[0], next[1]).1 < near
 }
 
-fn tidy(ring: &mut Ring, size: f64) {
+pub(crate) fn tidy(ring: &mut Ring, size: f64) {
     // A closed curve repeats its first point at its end.
     ring.dedup_by(|b, a| distance(*a, *b) < SAME * size);
     while ring.len() > 1 && distance(ring[0], ring[ring.len() - 1]) < SAME * size {
@@ -283,24 +285,24 @@ fn tidy(ring: &mut Ring, size: f64) {
     }
 }
 
-fn edges(ring: &[Point]) -> impl Iterator<Item = [Point; 2]> + '_ {
+pub(crate) fn edges(ring: &[Point]) -> impl Iterator<Item = [Point; 2]> + '_ {
     let next = ring.iter().cycle().skip(1);
     ring.iter().zip(next).map(|(a, b)| [*a, *b])
 }
 
-fn perimeter(ring: &Ring) -> f64 {
+pub(crate) fn perimeter(ring: &Ring) -> f64 {
     edges(ring).map(|[a, b]| distance(a, b)).sum()
 }
 
-fn line(ring: &Ring) -> LineString {
+pub(crate) fn line(ring: &Ring) -> LineString {
     ring.iter().map(|p| (p[0], p[1])).collect()
 }
 
-fn polygon(area: &Area) -> Polygon {
+pub(crate) fn polygon(area: &Area) -> Polygon {
     Polygon::new(line(&area.boundary), area.holes.iter().map(line).collect())
 }
 
-fn ring_area(ring: &Ring) -> f64 {
+pub(crate) fn ring_area(ring: &Ring) -> f64 {
     let Some(&origin) = ring.first() else {
         return 0.0;
     };
@@ -321,4 +323,13 @@ pub(crate) fn contains(ring: &[Point], p: Point) -> bool {
 pub(crate) fn rectangle(from: Point, to: Point, along: Point) -> Ring {
     let way = scale(along, crate::plan::dot(sub(to, from), along));
     vec![from, add(from, way), to, sub(to, way)]
+}
+
+/// A point in an area, as near to its middle as a point that is surely in it can be.
+pub(crate) fn inside(area: &Area) -> Option<Point> {
+    let origin = *area.boundary.first()?;
+    let near_zero = polygon(&area.mapped(|p| sub(p, origin)));
+    let middle = near_zero.centroid().filter(|c| near_zero.contains(c));
+    let point = middle.or_else(|| near_zero.interior_point())?;
+    Some(add([point.x(), point.y()], origin))
 }

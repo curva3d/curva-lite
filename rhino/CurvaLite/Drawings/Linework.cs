@@ -1,3 +1,4 @@
+using System.Drawing;
 using CurvaLite.Core;
 using CurvaLite.Display;
 using Rhino;
@@ -9,6 +10,16 @@ namespace CurvaLite.Drawings;
 /// <summary>What a part of a drawing is. It is the name of the part in the block.</summary>
 internal enum PartKind
 {
+    /// <summary>The hatch of a space, behind everything else.</summary>
+    SpaceHatch,
+    SpaceOutline,
+
+    /// <summary>The border of the label of a space.</summary>
+    SpaceBorder,
+
+    /// <summary>A letter of the label of a space.</summary>
+    SpaceLabel,
+
     /// <summary>What is cut, behind the lines.</summary>
     Fill,
 
@@ -39,7 +50,10 @@ internal enum PartKind
 }
 
 /// <summary>A part of a drawing, flat in the drawing's own plane.</summary>
-internal sealed record DrawnPart(PartKind Kind, GeometryBase Geometry);
+/// <param name="Kind">What it is.</param>
+/// <param name="Geometry">Its shape.</param>
+/// <param name="Colour">A colour of its own, or null for the one that its kind has.</param>
+internal sealed record DrawnPart(PartKind Kind, GeometryBase Geometry, Color? Colour = null);
 
 /// <summary>
 /// Makes the lines and fills of a drawing. Everything is first placed as the drawing sees it: its plane is the XY plane
@@ -52,6 +66,7 @@ internal sealed class Linework
     private readonly List<Solid> solids = [];
     private readonly List<(Guid Item, PartKind Kind, Curve Line)> lines = [];
     private readonly List<(Point3d At, GeometryBase[] Letters)> texts = [];
+    private readonly PlanSpaces spaces;
     private readonly Transform flatten = Transform.PlanarProjection(Plane.WorldXY);
     private readonly DrawingView view;
     private readonly HashSet<Guid> isCut;
@@ -71,6 +86,7 @@ internal sealed class Linework
         (unit, isCut, joints) = (units.Scale, [.. content.Cut], new WallJoints(content.Joints, units.Scale));
         // Rhino keeps the number when the file gets another unit: 0.01 mm becomes 0.01 m, which is too coarse here.
         tolerance = Math.Min(doc.ModelAbsoluteTolerance, 0.001 * unit);
+        spaces = new PlanSpaces(doc, content.Spaces, view);
         solidPattern = FilledText.SolidPattern(doc);
         Transform seen = Transform.PlaneToPlane(
             new Plane(units.Point(view.Origin), Direction(view.XAxis), Direction(view.YAxis)), Plane.WorldXY);
@@ -150,6 +166,7 @@ internal sealed class Linework
         AreaTrim area = new(Area([.. heavy, .. beyond, .. lines.Select(l => l.Line)]), tolerance);
         return
         [
+            .. spaces.Inside(area),
             .. shapes.SelectMany(s => Brep.CreatePlanarBreps(s.Loops, tolerance) ?? []).SelectMany(area.Inside).Select(Fill).OfType<Hatch>()
                 .Select(h => new DrawnPart(PartKind.Fill, h)),
             .. beyond.SelectMany(area.Inside).Select(c => new DrawnPart(PartKind.Beyond, c)),

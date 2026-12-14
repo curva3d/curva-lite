@@ -23,6 +23,9 @@ internal enum ObjectKind
     Railing,
     CurtainWall,
 
+    /// <summary>A room or an area: a hatch over its floor and a label.</summary>
+    Space,
+
     /// <summary>A section line: a line in plan that stands for an upright cut.</summary>
     Section,
 }
@@ -34,7 +37,7 @@ internal enum ObjectKind
 internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
 {
     /// <summary>All kinds together, for a message.</summary>
-    public const string Everything = "walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls and section lines";
+    public const string Everything = "walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces and section lines";
 
     private const string UnitKey = "CurvaLiteUnit";
 
@@ -88,6 +91,9 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
 
     /// <summary>The wall a door is in.</summary>
     public Guid? Host() => Node()["host"]?["wall"]?.GetValue<string>() is { } id ? Guid.Parse(id) : null;
+
+    /// <summary>Whether a space fills the room around a point. Otherwise the user gave its outline.</summary>
+    public bool FillsRoom() => Node()["point"] is not null;
 
     /// <summary>A door's insertion point, in metres.</summary>
     public double[] Point() => [.. Node()["point"]!.AsArray().Select(v => v!.GetValue<double>())];
