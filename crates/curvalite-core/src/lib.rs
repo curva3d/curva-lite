@@ -6,6 +6,7 @@
 
 pub mod cleanup;
 mod cut;
+pub mod drawing;
 pub mod edit;
 mod error;
 mod follow;
@@ -25,6 +26,7 @@ pub mod styles;
 mod tidy;
 pub mod transform;
 
+pub use drawing::{Drawing, DrawingEdit, DrawingSettings};
 pub use edit::Edit;
 pub use error::{Error, Result};
 pub use levels::{LevelEdit, LevelList};

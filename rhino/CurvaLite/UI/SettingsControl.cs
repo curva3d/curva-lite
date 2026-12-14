@@ -16,10 +16,10 @@ internal sealed class SettingsControl : Panel
     private double? shownScale;
     private bool isLoading;
 
-    public SettingsControl(ObjectKind kind)
+    public SettingsControl(IReadOnlyList<SettingField> fields)
     {
         TableLayout table = new() { Padding = new Padding(8), Spacing = new Size(8, 4) };
-        foreach (SettingField field in SettingField.Of(kind))
+        foreach (SettingField field in fields)
         {
             Control control = Make(field);
             controls[field] = control;
@@ -124,9 +124,9 @@ internal sealed class SettingsControl : Panel
                     }
                 };
                 return check;
-            case FieldKind.Choice or FieldKind.WallStyle:
+            case FieldKind.Choice or FieldKind.WallStyle or FieldKind.Level or FieldKind.Section:
                 DropDown list = new();
-                // The styles can have changed since this was shown.
+                // The styles or levels can have changed since this was shown.
                 list.DropDownOpening += (_, _) => Show();
                 list.SelectedIndexChanged += (_, _) =>
                 {

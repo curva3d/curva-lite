@@ -42,6 +42,9 @@ internal sealed class Definitions(RhinoDoc doc)
     public static bool IsOurs(InstanceDefinition? definition) =>
         definition is { IsDeleted: false } && definition.Name.StartsWith(Prefix, StringComparison.Ordinal);
 
+    /// <summary>A new name for a drawing. It stays as it was made, so it is not named after its content.</summary>
+    public static string DrawingName() => $"{Prefix}Drawing {Guid.NewGuid().ToString("N")[..16].ToUpperInvariant()}";
+
     /// <summary>
     /// How much larger a shape is in the document than in its description. When a file gets another unit and
     /// keeps its numbers, the two factors cancel out: rounded, the definition is then the same one.

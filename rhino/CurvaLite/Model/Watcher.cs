@@ -1,4 +1,5 @@
 using CurvaLite.Core;
+using CurvaLite.Drawings;
 using Rhino;
 using Rhino.Commands;
 using Rhino.DocObjects;
@@ -97,6 +98,7 @@ internal static class Watcher
         }
         Guarded(() =>
         {
+            DrawingLayers.Touch(doc, item);
             DocumentModel? model = Models.Find(doc);
             if (model is { IsWriting: true })
             {
@@ -144,7 +146,7 @@ internal static class Watcher
         {
             UndoChain.Continue();
         }
-        foreach (DocumentModel model in Models.All.Where(m => m.Changes.Any || m.UnitChanged).ToArray())
+        foreach (DocumentModel model in Models.All.Where(m => m.Changes.Any || m.UnitChanged || DrawingLayers.Any(m.Doc)).ToArray())
         {
             if (Command.InCommand() || model.IsWriting)
             {
@@ -159,7 +161,7 @@ internal static class Watcher
                     model.Doc.ClearUndoRecords(false);
                 }
                 model.Doc.Views.Redraw();
-                if (!model.Changes.Any)
+                if (!model.Changes.Any && !DrawingLayers.Any(model.Doc))
                 {
                     continue;
                 }
@@ -186,6 +188,7 @@ internal static class Watcher
     private static void Update(DocumentModel model, string? command)
     {
         bool restoring = Restoring.Remove(model.Doc.RuntimeSerialNumber);
+        DrawingLayers.Follow(model.Doc, restoring);
         if (!model.Changes.Any)
         {
             model.Changes.Clear();

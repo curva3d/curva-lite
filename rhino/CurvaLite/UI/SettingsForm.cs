@@ -22,7 +22,7 @@ internal sealed class SettingsForm : Form
         ShowActivated = false;
         ShowInTaskbar = false;
         Minimizable = Maximizable = false;
-        control = new SettingsControl(kind);
+        control = new SettingsControl(SettingField.Of(kind));
         control.Changed += (field, value) =>
         {
             settings[field.Key] = value;

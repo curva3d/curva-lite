@@ -49,6 +49,15 @@ internal static class Icons
     /// <summary>The icon of the panel with the sections.</summary>
     public static Icon Sections(Size size) => Draw(size, DrawSection);
 
+    /// <summary>The icon of plan and section drawings: a sheet with a few rooms.</summary>
+    public static Icon Drawing(Size size) => Draw(size, (g, pen, _) =>
+    {
+        g.FillRectangle(Brushes.White, 2, 2, 12, 12);
+        g.DrawRectangle(pen, 2, 2, 12, 12);
+        g.DrawLines(pen, (Point[])[new(5, 12), new(5, 5), new(11, 5), new(11, 9)]);
+        g.DrawLine(pen, 5, 9, 8, 9);
+    });
+
     /// <summary>A section line in plan, with an arrow at both ends.</summary>
     private static void DrawSection(Graphics g, Pen pen, Brush fill)
     {

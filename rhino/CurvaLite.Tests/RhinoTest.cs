@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using CurvaLite.Drawings;
 using NUnit.Framework;
 using Rhino;
 using Rhino.DocObjects;
@@ -136,7 +137,7 @@ public abstract class RhinoTest
     private static string State(bool withRecords) => OnRhino.Get(() =>
     {
         IEnumerable<string> blocks = Blocks().Select(b =>
-            $"{b.Id} {b.InstanceDefinition.Name} {Text(b.InstanceXform)} {b.Attributes.LayerIndex} {(withRecords ? ObjectRecord.Read(b)?.Text : "")}");
+            $"{b.Id} {b.InstanceDefinition.Name} {Text(b.InstanceXform)} {b.Attributes.LayerIndex} {(withRecords ? ObjectRecord.Read(b)?.Text ?? DrawingRecord.Read(b)?.Text : "")}");
         IEnumerable<string> others = All().Where(o => o is not InstanceObject).Select(o => $"{o.Id} {o.ObjectType}");
         IEnumerable<string> definitions = Doc.InstanceDefinitions.Where(d => !d.IsDeleted).Select(d => d.Name);
         IEnumerable<string> layers = Doc.Layers.Where(l => !l.IsDeleted)
@@ -186,7 +187,7 @@ public abstract class RhinoTest
             }
         }
         AssertSameAsNew(model, blocks);
-        string[] used = [.. blocks.Select(b => b.InstanceDefinition.Name).Distinct()];
+        string[] used = [.. blocks.Concat(Blocks().Where(b => DrawingRecord.Read(b) is not null)).Select(b => b.InstanceDefinition.Name).Distinct()];
         string[] kept = [.. Doc.InstanceDefinitions.Where(Definitions.IsOurs).Select(d => d.Name)];
         Assert.That(kept, Is.EquivalentTo(used), "block definitions");
     });

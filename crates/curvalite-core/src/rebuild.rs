@@ -33,6 +33,12 @@ pub struct Frame {
 }
 
 impl Frame {
+    /// A point of this frame, in the model.
+    pub(crate) fn in_model(&self, p: [f64; 3]) -> [f64; 3] {
+        let at = offset(flat(self.origin), self.x_axis, p[0], p[1]);
+        [at[0], at[1], self.origin[2] + p[2]]
+    }
+
     /// A point in plan, seen from this frame by something that is `size` times larger.
     fn see(&self, p: Point, size: f64) -> Point {
         let d = sub(p, flat(self.origin));

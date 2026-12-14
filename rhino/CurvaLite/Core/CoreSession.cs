@@ -71,6 +71,19 @@ internal sealed class CoreSession : IDisposable
         ["edit"] = edit,
     }).Deserialize<SeenLevels>(Names)!;
 
+    /// <summary>A plan or section drawing after a change, how to make it, and whether it is up to date.</summary>
+    /// <param name="levels">The levels of the file.</param>
+    /// <param name="drawing">The saved drawing, or null for a new one.</param>
+    /// <param name="factor">How many times larger another unit made it since it was saved.</param>
+    /// <param name="edit">The change.</param>
+    /// <param name="objects">All objects that can be drawn, to know what it shows.</param>
+    /// <param name="make">Whether it is made from them now.</param>
+    public DrawingPlan Drawing(
+        LevelList levels, string? drawing, double factor, JsonObject? edit, DrawingObject[]? objects, bool make) => Read<DrawingPlan>(
+        "drawing", ("saved", Edits.Json(levels)), ("unit", levels.Unit), ("written", levels.Unit),
+        ("drawing", drawing is null ? null : JsonNode.Parse(drawing)), ("factor", factor), ("edit", edit?.DeepClone()),
+        ("objects", objects is null ? null : Edits.Json(objects)), ("make", make));
+
     public void Dispose() => NativeCore.Call(new JsonObject { ["do"] = "close", ["session"] = session });
 
     private static JsonArray List(IEnumerable<JsonObject> edits) => new([.. edits.Select(e => e.DeepClone())]);

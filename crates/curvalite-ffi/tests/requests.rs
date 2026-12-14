@@ -183,6 +183,36 @@ fn levels_are_changed_and_cut_lines_are_read() {
 }
 
 #[test]
+fn a_drawing_is_made_and_read_back() {
+    let s = open();
+    draw(&s);
+    let first = ok(&json!({"do": "levels", "unit": 1, "written": 1, "saved": null}));
+    let level = &first["list"]["buildings"][0]["levels"][0]["id"];
+    let ask_drawing = |fields: Value| {
+        let mut request = json!({"do": "drawing", "session": s, "unit": 1, "written": 1});
+        let fields = fields.as_object().unwrap().clone();
+        request.as_object_mut().unwrap().extend(fields);
+        ask(&request)
+    };
+    let objects = json!([{"id": WALL, "low": [0, -0.2, 0], "high": [4, 0.2, 2.7], "shape": "a"}]);
+    let edit = json!({"do": "new_plan", "level": level, "corners": [[-1, -1], [9, 9]]});
+    let made = ask_drawing(json!({"edit": edit, "objects": objects, "make": true}))["ok"].clone();
+    assert_eq!(made["content"]["shown"], json!([WALL]));
+    assert_eq!(made["drawing"]["settings"]["title"], "Floor 1");
+    assert_eq!(made["view"]["cut"]["keeps"], json!([0.0, 0.0, -1.0]));
+    let read = ask_drawing(json!({"drawing": made["drawing"], "objects": objects}));
+    assert_eq!(read["ok"], made, "read back");
+    let larger = ask_drawing(json!({"drawing": made["drawing"], "factor": 2}));
+    assert_eq!(larger["ok"]["view"]["width"], 20.0);
+    assert!(
+        ask_drawing(json!({}))["error"].is_string(),
+        "nothing to draw"
+    );
+    let damaged = json!({"version": 1, "kind": "plan"});
+    assert!(ask_drawing(json!({"drawing": damaged}))["error"].is_string());
+}
+
+#[test]
 fn objects_follow_levels_and_a_view_hides_them() {
     let s = open();
     draw(&s);

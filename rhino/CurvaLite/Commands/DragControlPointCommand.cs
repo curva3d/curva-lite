@@ -1,5 +1,6 @@
 using CurvaLite.Core;
 using CurvaLite.Display;
+using CurvaLite.Drawings;
 using Rhino;
 using Rhino.Commands;
 using Rhino.Geometry;
@@ -35,6 +36,10 @@ public sealed class DragControlPointCommand : Command
         (Handle? handle, bool isMouseDown) = (pressed, pressed is not null);
         pressed = null;
         handle ??= Choose(doc);
+        if (handle is not null && AreaCorners.Has(handle.Kind))
+        {
+            return DrawingPrompts.Guarded(() => AreaCorners.Drag(doc, handle, isMouseDown));
+        }
         if (handle is null || Models.Find(doc) is not { } model)
         {
             return Result.Nothing;
@@ -63,7 +68,7 @@ public sealed class DragControlPointCommand : Command
         Handle[] shown = Handles.Shown(doc);
         if (shown.Length == 0)
         {
-            RhinoApp.WriteLine("Select one wall, door, opening or section line first.");
+            RhinoApp.WriteLine("Select one wall, door, opening, section line or plan drawing first.");
             return null;
         }
         if (doc.Views.ActiveView is { } view && Handles.Shown(doc, view.ActiveViewport).Length == 0)
@@ -87,19 +92,7 @@ public sealed class DragControlPointCommand : Command
         using PreviewGetPoint get = new("New place", preview, (conduit, to, _) => Show(conduit, model, handle, before, to));
         get.SetBasePoint(handle.Place, true);
         Constrain(get, handle);
-        if (get.Get(isMouseDown) == GetResult.Point)
-        {
-            // A click without a drag picks the point up: the next click puts it down.
-            if (!isMouseDown || get.Point().DistanceTo(handle.Place) > model.Doc.ModelAbsoluteTolerance)
-            {
-                return get.Point();
-            }
-            if (get.Get() == GetResult.Point)
-            {
-                return get.Point();
-            }
-        }
-        return null;
+        return get.Pick(isMouseDown, handle.Place, model.Doc.ModelAbsoluteTolerance);
     }
 
     /// <summary>Keep the cursor on what the control point can change.</summary>

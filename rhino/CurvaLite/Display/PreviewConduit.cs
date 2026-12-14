@@ -71,6 +71,17 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
         hidden.UnionWith(Last.Removed);
     }
 
+    /// <summary>Show lines that are there already, such as those of a drawing.</summary>
+    public void Show(Line[] lines)
+    {
+        Clear();
+        foreach (Line line in lines)
+        {
+            box.Union(line.BoundingBox);
+        }
+        drawn.Add((lines, false));
+    }
+
     /// <summary>Show a live dimension between two points.</summary>
     public void Measure(Point3d from, Point3d to)
     {

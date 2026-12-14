@@ -295,7 +295,10 @@ fn section_mut(model: &mut Model, id: Id) -> Result<&mut Section> {
 }
 
 /// Settings with some values replaced.
-fn changed<T: Serialize + DeserializeOwned>(old: &T, new: &Map<String, Json>) -> Result<T> {
+pub(crate) fn changed<T: Serialize + DeserializeOwned>(
+    old: &T,
+    new: &Map<String, Json>,
+) -> Result<T> {
     let unusable = |e: serde_json::Error| Error(format!("A setting has an unusable value: {e}."));
     let mut all = serde_json::to_value(old).map_err(unusable)?;
     for (name, value) in new {

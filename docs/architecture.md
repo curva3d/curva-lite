@@ -26,6 +26,7 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | `level_view.rs` | What one view does with the levels: which are hidden and current, and which heights are left to see |
 | `cut.rs` | What a floor plan shows besides the cut solids: lines between layers, and the swing of doors |
 | `section.rs` | Section lines: what limits the view (cut, depth and ends), which way it looks, references, and how the line is drawn |
+| `drawing.rs` | Plan and section drawings: what they show by depth and area, when they are out of date, and what happens without their level or section line |
 | `rules.rs` | Choices that may change: joining distance, snapping, alignment, aperture |
 | `cleanup.rs` | Which wall ends meet, and where |
 | `hosting.rs` | Which wall a door is in, and where |
@@ -124,6 +125,26 @@ A building has a name, an elevation and levels. A level has a name, an elevation
 - OPO has no object for a building or a storey: `ifc-coverage.md` leaves them to the application. Where its objects ask
   for the storey, they call it `level`, with `height`, and those are the names here.
 
+## Plan and section drawings
+
+A drawing (`drawing.rs`) is not part of a session and nothing in a session depends on it. Its record has a `version`, its
+`kind` (`plan` or `section`), the `area` of a plan (two corners, in metres), its `settings` and `made_from`.
+
+- **The core decides, Rhino draws.** The `drawing` request gets every object that can be drawn (a box and a text for its
+  shape). It answers how the drawing looks at the model (`view`: where its zero and axes are, the cut, the depth), which
+  objects it shows and cuts, and the lines that are in no solid: between the layers of walls, and the swing of doors.
+- **What is shown.** Something must be in the area and behind the cut for more than its edge, and not past the depth.
+  Something flat that lies on the depth belongs to the drawing, as it does to its level. `level_below` under the lowest level
+  is the same as `level`. A section has no depth of its own: the section line has it.
+- **Out of date.** `made_from` is a short text (64 bit FNV-1a) of the view, the objects that are shown and the lines, rounded
+  to a thousandth of a millimetre. When it differs from that of now, the drawing is out of date. So changes outside the area
+  do not count, and a level that moves does.
+- **Without its level or section line** the answer has no `view` but a text in `lost`. The record stays as it was.
+- The title starts as the name of the level or the reference of the section. It goes along with another level or section as
+  long as the user did not change it.
+- Dragging the first corner, or one beside it, moves the zero of the drawing. The answer says how far (`shift`), so that
+  everything else stays in its place on the sheet.
+
 ## Section lines
 
 OPO has no section line, so a `Section` is a drawing object of Curva Lite itself: `start`, `end`, the side it `looks_to`,
@@ -205,8 +226,9 @@ void          curvalite_free(CurvaliteText text);
 | `levels` | `saved` (the list or `null`), `unit`, `written` (units in a metre: of the file now, and for a list that does not say its own), optional `edit` | `{"list": {...}, "places": [{"id", "height", "z", "cut_z"}], "note": null}`. `note` is a sentence for the user. Save `list` unchanged. `z` and `cut_z` are from zero in the model. |
 | `level_view` | `saved`, `unit`, `written` as for `levels`, `view` (`hidden`: ids, `current`, `cut`: an id or `null`), optional `edit` | `{"view": {...}, "bands": [{"low", "high"}]}`: the heights to show, from zero in the model. `null` is no limit. Without bands nothing shows. |
 | `sections` | `session` | `{"order": [ids], "next": "S3"}`: the section lines by reference (S2 before S10), and the next free one |
+| `drawing` | `session`, `saved`, `unit` and `written` as for `levels`, `drawing` (`null` for a new one), optional `factor` (how many times larger another unit made it), `edit`, `objects` (`[{"id", "low", "high", "shape"}]`) and `make` (it is made from them now) | `{"drawing": {}, "shift": [x, y], "view": {}, "lost": null, "content": {"shown": [ids], "cut": [ids], "lines": [], "is_current": true}}`. The edits are `new_plan` (`level`, `corners`), `new_section` (`section`), `change` (`settings`) and `move_corner` (`corner`, `to`). |
 | `materials` | `session` | `[{"key", "label", "colour"}]` |
-| `defaults` | | Starting settings: `wall`, `door`, `opening`, `section`, `wall_styles`, the list of a new file, and `shortest_wall` |
+| `defaults` | | Starting settings: `wall`, `door`, `opening`, `section`, `drawing`, `wall_styles`, the list of a new file, and `shortest_wall` |
 
 ### Saved objects
 
@@ -374,8 +396,9 @@ A solid (`solid`, `body`) is one of:
 |---|---|
 | `Core/` | Calls `curvalite.dll`: requests, answers and edits |
 | `Model/` | Blocks, records, and finding out what Rhino's own commands did |
-| `Commands/` | `Wall`, `Door`, `Opening`, `WallStyles`, `Levels`, `SectionLine`, `ReverseSection`, `Sections`, and the hidden `DragWallDoorPoint` that moves a control point |
+| `Commands/` | `Wall`, `Door`, `Opening`, `WallStyles`, `Levels`, `SectionLine`, `ReverseSection`, `Sections`, `PlanDrawing`, `SectionDrawing`, `UpdateDrawings`, and the hidden `DragWallDoorPoint` that moves a control point |
 | `Display/` | The live preview, the control points, the cut of a view and what the mouse can pick in it |
+| `Drawings/` | Plan and section drawings: what can be drawn, the linework, and the blocks they are saved as |
 | `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel, and the window with the wall styles. That window only collects changes and previews them; OK makes them as one undo step. The panels with the levels and the sections change things at once. |
 
 ### How an object is stored
@@ -466,6 +489,33 @@ document's tolerance. Of a polycurve only the curved pieces are skipped.
 - An object that a view hides wholly has no control points there, and `DragWallDoorPoint` says so. One that shows in part keeps all.
 - Selecting in another way (`SelAll`, a script, another view) stays as it is in Rhino.
 - `LevelStore` puts back the list when an import took over that of the other file.
+
+### Plan and section drawings
+
+A drawing is an ordinary block with lines, fills and a text. Its record is a text on the block (`CurvaLiteDrawing`, with
+`CurvaLiteUnit`). It is not in the `DocumentModel`: where it lies is the place of the block, so Rhino's own move, copy, undo
+and saving are enough.
+
+- **Where the lines come from.** `Linework` places copies of the objects as the drawing sees them, so that a section also
+  looks straight down. What is cut comes from `CutFaces`, as in the views. What lies behind comes from Rhino's own
+  `HiddenLineDrawing`, which leaves out what is hidden. Lines under the outline of the cut are taken away, and `AreaTrim`
+  cuts everything off at the edge of the area. Rhino cannot do that last part itself without drawing the edge as a cut.
+- **What can be drawn** (`DrawingSources`): solids, surfaces, meshes and curves, also in blocks and linked models. Not what is
+  hidden, on a layer that is off or does not print, and not drawings, section lines, openings, texts, hatches and points.
+- **The parts** are named `Cut`, `Fill`, `Beyond`, `Layer`, `Symbol`, `Boundary` and `Title`, and have their own print width:
+  0.5 mm for the cut, 0.13 mm for what is behind it and the layers, 0.18 mm for the rest. Their colour is that of the block; the
+  fill is grey. They are on the layer of the block, so another layer for the drawing makes its block again
+  (`DrawingLayers`), in the same undo step.
+- **Each time a drawing is made it gets a new definition** ("Curva Lite Drawing …"), and the old one is deleted when nothing
+  uses it. So copies share one until one of them is updated. Another title, name, description or boundary keeps the lines.
+- **Esc.** Copying is done first. The rest runs beside Rhino under `GetCancel`, which listens to Esc. Nothing is written before
+  everything is ready, so after Esc nothing has changed. While one drawing is made, a second one is refused.
+- The tolerance is never more than 1 mm. Rhino keeps the number when a file gets another unit, and 0.01 m is too coarse.
+- The Properties panel asks the core each time whether the drawing is out of date. The text for the shape of an object is made
+  from points on it and kept until the object changes.
+- **Limits.** Joined walls are separate solids, so the cut shows a line where they meet, as it does in the views. A door shows its
+  closed leaf where it is cut, and its open leaf and swing from OPO. Changes of colour or material do not make a drawing out of date.
+  A drawing that the user scales stays scaled when it is updated.
 
 ### Live sections
 

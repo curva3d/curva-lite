@@ -48,5 +48,7 @@ public sealed class CurvaLitePlugIn : PlugIn
         {
             collection.Add(new SettingsPage(kind));
         }
+        collection.Add(new DrawingPage(true));
+        collection.Add(new DrawingPage(false));
     }
 }

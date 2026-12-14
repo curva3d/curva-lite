@@ -4,12 +4,13 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
+use curvalite_core::drawing::Source;
 use curvalite_core::level_view::{Band, LevelView, ViewEdit};
 use curvalite_core::model::{DoorKind, SHORTEST_WALL};
 use curvalite_core::styles::{StyleList, starting_styles};
 use curvalite_core::{
-    Door, DoorSettings, Edit, Error, Id, LevelEdit, LevelList, Result, Section, SectionSettings,
-    Session, Wall, WallSettings,
+    Door, DoorSettings, Drawing, DrawingEdit, DrawingSettings, Edit, Error, Id, LevelEdit,
+    LevelList, Result, Section, SectionSettings, Session, Wall, WallSettings,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
@@ -84,10 +85,37 @@ enum Request {
     },
     /// The section lines by reference, and the reference for a new one.
     Sections { session: u64 },
+    /// A plan or section drawing after a change, how to make it and whether it is up to date.
+    Drawing {
+        session: u64,
+        /// As for `levels`.
+        #[serde(default)]
+        saved: Json,
+        unit: f64,
+        written: f64,
+        /// The saved drawing, or `null` for a new one.
+        #[serde(default)]
+        drawing: Option<Drawing>,
+        /// How many times larger another unit made it since it was saved.
+        #[serde(default = "one")]
+        factor: f64,
+        #[serde(default)]
+        edit: Option<DrawingEdit>,
+        /// All objects that can be drawn, to know what it shows.
+        #[serde(default)]
+        objects: Option<Vec<Source>>,
+        /// Whether it is made from them now.
+        #[serde(default)]
+        make: bool,
+    },
     /// The materials that solids name.
     Materials { session: u64 },
     /// The starting settings of walls, doors and openings.
     Defaults,
+}
+
+fn one() -> f64 {
+    1.0
 }
 
 type Shared = Arc<Mutex<Session>>;
@@ -202,6 +230,25 @@ fn handle(request: Request) -> Result<String> {
             text(&json!({ "bands": view.bands(&list), "view": view }))
         }
         Request::Sections { session } => text(&lock(&*find(session)?).model().section_list()),
+        Request::Drawing {
+            session,
+            saved,
+            unit,
+            written,
+            mut drawing,
+            factor,
+            edit,
+            objects,
+            make,
+        } => {
+            let levels = LevelList::read(&saved)?.in_unit(written, unit);
+            if let Some(drawing) = &mut drawing {
+                drawing.enlarge(factor);
+            }
+            let shared = find(session)?;
+            let session = lock(&shared);
+            text(&session.drawing(&levels, drawing, edit.as_ref(), objects.as_deref(), make)?)
+        }
         Request::Materials { session } => text(&lock(&*find(session)?).materials()),
         Request::Defaults => defaults(),
     }
@@ -225,6 +272,7 @@ fn defaults() -> Result<String> {
         "door": DoorKind::Door.starting_settings(),
         "opening": opening,
         "section": SectionSettings::default(),
+        "drawing": DrawingSettings::default(),
         "wall_styles": StyleList::new(starting_styles()),
         "shortest_wall": SHORTEST_WALL,
     }))

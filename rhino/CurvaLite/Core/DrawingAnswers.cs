@@ -1,0 +1,50 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace CurvaLite.Core;
+
+/// <summary>A plane that limits what a drawing shows: a point on it, and the direction to what stays.</summary>
+internal sealed record DrawingPlane(double[] Point, double[] Keeps);
+
+/// <summary>How a drawing looks at the model. Its height is null when that depends on the model.</summary>
+internal sealed record DrawingView(
+    double[] Origin, double[] XAxis, double[] YAxis, DrawingPlane Cut, DrawingPlane? Depth, bool HasProjection, double Width, double? Height);
+
+/// <summary>Lines of one object, in the model.</summary>
+internal sealed record ObjectLines(Guid Id, double[][][] Lines);
+
+/// <summary>What a drawing shows: the objects, those that are cut, and lines that are no part of a solid.</summary>
+internal sealed record DrawingContent(Guid[] Shown, Guid[] Cut, ObjectLines[] Lines, bool IsCurrent);
+
+/// <summary>A drawing, and how to make it. When it has no view, <c>Lost</c> says why it cannot be made.</summary>
+/// <param name="Drawing">What to save.</param>
+/// <param name="Shift">How far its zero moved, in the drawing.</param>
+/// <param name="View">How it looks at the model.</param>
+/// <param name="Lost">Why it cannot be made.</param>
+/// <param name="Content">What it shows.</param>
+internal sealed record DrawingPlan(JsonElement Drawing, double[] Shift, DrawingView? View, string? Lost, DrawingContent? Content);
+
+/// <summary>An object that can be drawn: its box in metres, and a text that is another one when its shape changes.</summary>
+internal sealed record DrawingObject(Guid Id, double[] Low, double[] High, string Shape);
+
+/// <summary>The changes to a drawing. Distances are in metres.</summary>
+internal static class DrawingEdits
+{
+    public static JsonObject NewPlan(Guid level, double[] a, double[] b) => new()
+    {
+        ["do"] = "new_plan",
+        ["level"] = level.ToString(),
+        ["corners"] = new JsonArray(Edits.Numbers(a[0], a[1]), Edits.Numbers(b[0], b[1])),
+    };
+
+    public static JsonObject NewSection(Guid section) => new() { ["do"] = "new_section", ["section"] = section.ToString() };
+
+    public static JsonObject Change(string setting, JsonNode? value) =>
+        new() { ["do"] = "change", ["settings"] = new JsonObject { [setting] = value?.DeepClone() } };
+
+    /// <param name="corner">Which one: anticlockwise from the lowest.</param>
+    /// <param name="x">Where to, from the first corner.</param>
+    /// <param name="y">The same.</param>
+    public static JsonObject MoveCorner(int corner, double x, double y) =>
+        new() { ["do"] = "move_corner", ["corner"] = corner, ["to"] = Edits.Numbers(x, y) };
+}

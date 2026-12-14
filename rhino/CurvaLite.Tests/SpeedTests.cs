@@ -212,6 +212,35 @@ public sealed class SpeedTests : RhinoTest
         Assert.That(new[] { still - whole, changed - still }, Is.All.LessThan(Limit));
     }
 
+    /// <summary>A plan and a section of 100 walls with layers and 50 doors. They take seconds, so Esc can stop them.</summary>
+    [Test]
+    public void DrawingsOfAWholeModelAreMeasured()
+    {
+        MakeModel("Outside wall 350 mm");
+        Guid line = Guid.NewGuid();
+        var settings = UI.SettingField.Starting(ObjectKind.Section);
+        OnRhino.Do(() => Models.Find(Doc)!.EditAsAction("Section", Core.Edits.AddSection(line, [-1, 13.5], [21, 13.5], [0, 20], settings)));
+        Guid level = OnRhino.Get(() => LevelStore.Of(Doc).Places[0].Id);
+        void Several(string what, System.Text.Json.Nodes.JsonObject edit)
+        {
+            double[] times = [.. Enumerable.Range(0, 5).Select(_ => OnRhino.Get(() => Time(() =>
+            {
+                Drawings.MadeDrawing made = Drawings.DrawingMaker.Make(Doc, null, edit)!;
+                Assert.That(made.Parts, Is.Not.Empty);
+            }))).Order()];
+            TestContext.Out.WriteLine($"{what}: median {times[2]:0} ms, fastest {times[0]:0} ms, slowest {times[4]:0} ms, 5 times");
+            Assert.That(times[2], Is.LessThan(15_000));
+        }
+        Several("Making a plan drawing of 100 walls and 50 doors", Core.DrawingEdits.NewPlan(level, [-2, -2], [23, 33]));
+        Several("Making a section drawing through ten of them", Core.DrawingEdits.NewSection(line));
+        Type("_-PlanDrawing -2,-2 23,33 40,0");
+        AssertRight();
+        Drawings.PlacedDrawing plan = OnRhino.Get(() => Drawings.DrawingMaker.All(Doc).Single());
+        double note = Measure("Finding out whether that plan is out of date", _ => OnRhino.Get(() => Time(() =>
+            Assert.That(Drawings.DrawingMaker.Note(Doc, plan, Drawings.DrawingSources.Of(Doc)), Is.Null))));
+        Assert.That(note, Is.LessThan(Limit * 2));
+    }
+
     private static void TakePicture()
     {
         using System.Drawing.Bitmap picture = Doc.Views.ActiveView.CaptureToBitmap(

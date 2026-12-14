@@ -68,7 +68,6 @@ internal static class CutFaces
 
     private static CutFace Cut((GeometryBase Solid, Transform Place)[] solids, Limit limit, double tolerance)
     {
-        Plane plane = new(limit.Point, limit.Keeps);
         List<Polyline> outlines = [];
         List<Mesh> fills = [];
         foreach ((GeometryBase solid, Transform place) in solids)
@@ -79,14 +78,7 @@ internal static class CutFaces
                 placed = solid.Duplicate();
                 placed.Transform(place);
             }
-            // Rhino leaves gaps where a side of a solid lies in the plane, such as the edge of an opening. Then the cut is
-            // made just inside what stays visible, and its faces are put back in the plane.
-            Vector3d aside = HasCorner(placed, plane, tolerance * 2) ? plane.Normal * tolerance * 3 : Vector3d.Zero;
-            Curve[] loops = [.. Loops(placed, new Plane(plane.Origin + aside, plane.Normal), tolerance).Where(c => c.IsClosed)];
-            foreach (Curve loop in aside.IsZero ? [] : loops)
-            {
-                loop.Translate(-aside);
-            }
+            Curve[] loops = [.. Outlines(placed, new Plane(limit.Point, limit.Keeps), tolerance).Where(c => c.IsClosed)];
             foreach (Brep face in loops.Length == 0 ? [] : Brep.CreatePlanarBreps(loops, tolerance) ?? [])
             {
                 fills.AddRange(Mesh.CreateFromBrep(face, MeshingParameters.FastRenderMesh) ?? []);
@@ -120,6 +112,20 @@ internal static class CutFaces
         Mesh mesh => mesh.Vertices.Any(v => Math.Abs(plane.DistanceTo(v)) < near),
         _ => false,
     };
+
+    /// <summary>The curves where a plane cuts a solid, a surface or a mesh. What its normal points to counts.</summary>
+    public static Curve[] Outlines(GeometryBase solid, Plane plane, double tolerance)
+    {
+        // Rhino leaves gaps where a side of a solid lies in the plane, such as the edge of an opening. Then the cut is
+        // made just inside what stays visible, and its faces are put back in the plane.
+        Vector3d aside = HasCorner(solid, plane, tolerance * 2) ? plane.Normal * tolerance * 3 : Vector3d.Zero;
+        Curve[] loops = [.. Loops(solid, new Plane(plane.Origin + aside, plane.Normal), tolerance)];
+        foreach (Curve loop in aside.IsZero ? [] : loops)
+        {
+            loop.Translate(-aside);
+        }
+        return loops;
+    }
 
     private static IEnumerable<Curve> Loops(GeometryBase solid, Plane plane, double tolerance)
     {

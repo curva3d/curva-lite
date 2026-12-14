@@ -1,0 +1,266 @@
+using CurvaLite.Core;
+using CurvaLite.Display;
+using Rhino;
+using Rhino.DocObjects;
+using Rhino.Geometry;
+
+namespace CurvaLite.Drawings;
+
+/// <summary>What a part of a drawing is. It is the name of the part in the block.</summary>
+internal enum PartKind
+{
+    /// <summary>What is cut, behind the lines.</summary>
+    Fill,
+
+    /// <summary>The outline of what is cut.</summary>
+    Cut,
+
+    /// <summary>The visible edges of what lies further away.</summary>
+    Beyond,
+
+    /// <summary>Between the layers of a wall.</summary>
+    Layer,
+
+    /// <summary>The open leaf and the swing of a door.</summary>
+    Symbol,
+    Boundary,
+    Title,
+}
+
+/// <summary>A part of a drawing, flat in the drawing's own plane.</summary>
+internal sealed record DrawnPart(PartKind Kind, GeometryBase Geometry);
+
+/// <summary>
+/// Makes the lines and fills of a drawing. Everything is first placed as the drawing sees it: its plane is the XY plane
+/// and it looks down, for a section too. It works on copies, so it can run while Rhino stays alive.
+/// </summary>
+internal sealed class Linework
+{
+    private sealed record Solid(Guid Item, GeometryBase Geometry);
+
+    private readonly List<Solid> solids = [];
+    private readonly List<(Guid Item, PartKind Kind, Curve Line)> lines = [];
+    private readonly Transform flatten = Transform.PlanarProjection(Plane.WorldXY);
+    private readonly DrawingView view;
+    private readonly HashSet<Guid> isCut;
+    private readonly int solidPattern;
+    private readonly double tolerance;
+    private readonly double cut;
+    private readonly double? depth;
+    private readonly double unit;
+
+    /// <summary>Copy what is needed from the document.</summary>
+    public Linework(RhinoDoc doc, DrawingView view, DrawingContent content)
+    {
+        Units units = Units.Of(doc);
+        this.view = view;
+        (unit, isCut) = (units.Scale, [.. content.Cut]);
+        // Rhino keeps the number when the file gets another unit: 0.01 mm becomes 0.01 m, which is too coarse here.
+        tolerance = Math.Min(doc.ModelAbsoluteTolerance, 0.001 * unit);
+        solidPattern = SolidPattern(doc);
+        Transform seen = Transform.PlaneToPlane(
+            new Plane(units.Point(view.Origin), Direction(view.XAxis), Direction(view.YAxis)), Plane.WorldXY);
+        cut = (seen * units.Point(view.Cut.Point)).Z;
+        depth = view.Depth is { } limit ? (seen * units.Point(limit.Point)).Z : null;
+        foreach (RhinoObject item in content.Shown.Select(doc.Objects.FindId).Where(o => o is not null))
+        {
+            foreach (Leaf leaf in DrawingSources.Leaves(item))
+            {
+                GeometryBase copy = leaf.Geometry.Duplicate();
+                if (copy.Transform(seen * leaf.Place))
+                {
+                    solids.Add(new Solid(item.Id, copy));
+                }
+            }
+        }
+        foreach (ObjectLines of in content.Lines)
+        {
+            PartKind kind = ObjectRecord.Read(doc.Objects.FindId(of.Id))?.Kind == ObjectKind.Wall ? PartKind.Layer : PartKind.Symbol;
+            lines.AddRange(units.Lines(seen, of.Lines).Select(l => (of.Id, kind, (Curve)new PolylineCurve(l))));
+        }
+    }
+
+    /// <summary>All parts. Null when it was stopped.</summary>
+    /// <exception cref="CoreException">Rhino could not make the lines.</exception>
+    public DrawnPart[]? Make(CancellationToken stop)
+    {
+        Dictionary<Guid, List<Curve>> outlines = [];
+        List<Brep> faces = [];
+        foreach (Solid solid in solids.Where(s => isCut.Contains(s.Item)))
+        {
+            if (stop.IsCancellationRequested)
+            {
+                return null;
+            }
+            Curve[] loops = [.. CutFaces.Outlines(solid.Geometry, new Plane(new Point3d(0, 0, cut), -Vector3d.ZAxis), tolerance).Select(Flat)];
+            outlines.TryAdd(solid.Item, []);
+            outlines[solid.Item].AddRange(loops);
+            if (IsSolid(solid.Geometry) && loops.Where(l => l.IsClosed).ToArray() is { Length: > 0 } closed)
+            {
+                faces.AddRange(Brep.CreatePlanarBreps(closed, tolerance) ?? []);
+            }
+        }
+        Curve[] heavy = [.. outlines.Values.SelectMany(o => o)];
+        Curve[]? beyond = view.HasProjection && solids.Count > 0 ? Beyond(heavy, stop) : [];
+        if (beyond is null)
+        {
+            return null;
+        }
+        AreaTrim area = new(Area([.. heavy, .. beyond, .. lines.Select(l => l.Line)]), tolerance);
+        return
+        [
+            .. faces.SelectMany(area.Inside).Select(Fill).OfType<Hatch>().Select(h => new DrawnPart(PartKind.Fill, h)),
+            .. beyond.SelectMany(area.Inside).Select(c => new DrawnPart(PartKind.Beyond, c)),
+            .. lines.SelectMany(l => InWall(l.Kind, Flat(l.Line), outlines.GetValueOrDefault(l.Item)).SelectMany(area.Inside)
+                .Select(c => new DrawnPart(l.Kind, c))),
+            .. heavy.SelectMany(area.Inside).Select(c => new DrawnPart(PartKind.Cut, c)),
+        ];
+    }
+
+    private static Vector3d Direction(double[] d) => new(d[0], d[1], d[2]);
+
+    private static bool IsSolid(GeometryBase geometry) =>
+        geometry is Brep { IsSolid: true } or Extrusion { IsSolid: true } or Mesh { IsClosed: true } or SubD { IsSolid: true };
+
+    private static int SolidPattern(RhinoDoc doc)
+    {
+        HatchPattern solid = HatchPattern.Defaults.Solid;
+        return doc.HatchPatterns.FindName(solid.Name)?.Index ?? doc.HatchPatterns.Add(solid);
+    }
+
+    private Curve Flat(Curve curve)
+    {
+        Curve flat = curve.DuplicateCurve();
+        flat.Transform(flatten);
+        return flat;
+    }
+
+    private Hatch? Fill(Brep face) => Hatch.CreateFromBrep(face, 0, solidPattern, 0, 1, Point3d.Origin);
+
+    /// <summary>A section has no limit up and down, so its area is as high as what it shows.</summary>
+    private BoundingBox Area(Curve[] all)
+    {
+        double width = view.Width * unit;
+        if (view.Height is { } height)
+        {
+            return new BoundingBox(0, 0, 0, width, height * unit, 0);
+        }
+        BoundingBox box = new(0, 0, 0, width, 1, 0);
+        foreach (Curve curve in all)
+        {
+            box.Union(curve.GetBoundingBox(true));
+        }
+        return new BoundingBox(0, box.Min.Y - 1, 0, width, box.Max.Y + 1, 0);
+    }
+
+    /// <summary>
+    /// The lines between the layers go through the openings in a section, as the core knows no solids there. What is
+    /// outside the cut face of their wall is taken away.
+    /// </summary>
+    private IEnumerable<Curve> InWall(PartKind kind, Curve line, List<Curve>? outline)
+    {
+        if (kind != PartKind.Layer || view.Height is not null || outline is null)
+        {
+            return [line];
+        }
+        double[] cuts = [.. outline.SelectMany(o => Rhino.Geometry.Intersect.Intersection.CurveCurve(line, o, tolerance, tolerance)
+            ?? Enumerable.Empty<Rhino.Geometry.Intersect.IntersectionEvent>()).Select(e => e.ParameterA)];
+        Curve[] pieces = cuts.Length == 0 ? [line] : line.Split(cuts) ?? [line];
+        return pieces.Where(p => outline.Count(o => o.IsClosed
+            && o.Contains(p.PointAt(p.Domain.Mid), Plane.WorldXY, tolerance) == PointContainment.Inside) % 2 == 1);
+    }
+
+    /// <summary>The visible edges behind the cut, without those that lie under its outline. Null when it was stopped.</summary>
+    private Curve[]? Beyond(Curve[] heavy, CancellationToken stop)
+    {
+        HiddenLineDrawing? drawing;
+        try
+        {
+            drawing = HiddenLineDrawing.Compute(Parameters(), true, null, stop);
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        if (stop.IsCancellationRequested)
+        {
+            return null;
+        }
+        if (drawing is null)
+        {
+            throw new CoreException("Rhino could not make the lines of this drawing. An object in it may be damaged.");
+        }
+        using (drawing)
+        {
+            using RTree near = new();
+            for (int i = 0; i < heavy.Length; i++)
+            {
+                near.Insert(heavy[i].GetBoundingBox(true), i);
+            }
+            List<Curve> found = [];
+            foreach (var edges in drawing.Segments.Where(s => s.SegmentVisibility == HiddenLineDrawingSegment.Visibility.Visible)
+                .GroupBy(s => s.ParentCurve?.SourceObject?.Tag))
+            {
+                Curve[] own = [.. edges.Select(s => Flat(s.CurveGeometry)).Where(c => c.GetLength() > tolerance && !IsUnder(c, heavy, near))];
+                found.AddRange(Curve.JoinCurves(own, tolerance));
+                if (stop.IsCancellationRequested)
+                {
+                    return null;
+                }
+            }
+            return [.. found];
+        }
+    }
+
+    private HiddenLineDrawingParameters Parameters()
+    {
+        HiddenLineDrawingParameters all = new()
+        {
+            AbsoluteTolerance = tolerance,
+            Flatten = true,
+            IncludeHiddenCurves = false,
+            IncludeTangentEdges = false,
+            IncludeTangentSeams = false,
+        };
+        BoundingBox box = BoundingBox.Empty;
+        foreach (Solid solid in solids)
+        {
+            box.Union(solid.Geometry.GetBoundingBox(false));
+            GeometryBase shape = solid.Geometry is SubD smooth ? smooth.ToBrep() : solid.Geometry;
+            all.AddGeometry(shape, Transform.Identity, solid.Item, true);
+        }
+        double space = Math.Max(box.Diagonal.Length, unit);
+        ViewportInfo camera = new();
+        camera.ChangeToParallelProjection(true);
+        camera.SetCameraLocation(new Point3d(0, 0, box.Max.Z + space));
+        camera.SetCameraDirection(-Vector3d.ZAxis);
+        camera.SetCameraUp(Vector3d.YAxis);
+        camera.SetFrustum(box.Min.X - space, box.Max.X + space, box.Min.Y - space, box.Max.Y + space, space / 2, box.Max.Z - box.Min.Z + (space * 2));
+        all.SetViewport(camera);
+        // These planes take away what their normal points to. Rhino leaves gaps where an edge lies in the cut, and it
+        // loses lines that lie at the depth, so the one is moved in and the other out.
+        all.AddClippingPlane(new Plane(new Point3d(0, 0, cut - (tolerance * 3)), Vector3d.ZAxis));
+        if (depth is { } low)
+        {
+            all.AddClippingPlane(new Plane(new Point3d(0, 0, low - tolerance), -Vector3d.ZAxis));
+        }
+        return all;
+    }
+
+    /// <summary>Whether a line lies on the outline of what is cut, which is drawn there already.</summary>
+    private bool IsUnder(Curve line, Curve[] heavy, RTree near)
+    {
+        double reach = tolerance * 5;
+        return new[] { 0, 0.25, 0.5, 0.75, 1 }.All(at =>
+        {
+            Point3d place = line.PointAt(line.Domain.ParameterAt(at));
+            bool isOn = false;
+            near.Search(new Sphere(place, reach), (sender, found) =>
+            {
+                isOn = heavy[found.Id].ClosestPoint(place, out _, reach);
+                found.Cancel = isOn;
+            });
+            return isOn;
+        });
+    }
+}

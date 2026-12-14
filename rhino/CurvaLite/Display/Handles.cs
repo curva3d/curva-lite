@@ -1,5 +1,6 @@
 using System.Drawing;
 using CurvaLite.Commands;
+using CurvaLite.Drawings;
 using Rhino;
 using Rhino.Commands;
 using Rhino.Display;
@@ -31,7 +32,12 @@ internal sealed class Handles : MouseCallback
             return [];
         }
         RhinoObject[] selected = [.. doc.Objects.GetSelectedObjects(false, false).Take(2)];
-        return selected.Length == 1 && model.Get(selected[0].Id) is { } item ? Handle.Of(item, model.Units) : [];
+        if (selected.Length != 1)
+        {
+            return [];
+        }
+        return model.Get(selected[0].Id) is { } item ? Handle.Of(item, model.Units)
+            : PlacedDrawing.Of(selected[0]) is { } drawing ? AreaCorners.Of(drawing) : [];
     }
 
     /// <summary>The same for one view. An object that is wholly hidden there has none.</summary>

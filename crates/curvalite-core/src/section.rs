@@ -315,7 +315,7 @@ impl Section {
     }
 
     /// What limits the view, so that only what is between them is seen.
-    fn limits(&self) -> [Limit; 4] {
+    pub(crate) fn limits(&self) -> [Limit; 4] {
         let (along, looks) = (self.direction(), self.looks());
         let limit = |point, keeps| Limit { point, keeps };
         let far = add(self.start, scale(looks, self.settings.depth));

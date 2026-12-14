@@ -20,6 +20,12 @@ internal enum FieldKind
 
     /// <summary>A choice from the wall styles of the document.</summary>
     WallStyle,
+
+    /// <summary>A choice from the levels of the document.</summary>
+    Level,
+
+    /// <summary>A choice from the section lines of the document.</summary>
+    Section,
 }
 
 /// <summary>One setting of the core, for the panels and the command line.</summary>
@@ -78,6 +84,23 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("depth", "Depth", FieldKind.Length),
     ];
 
+    private static readonly SettingField[] DrawingFields =
+        [new("title", "Title", FieldKind.Text), new("name", "Name", FieldKind.Text), new("description", "Description", FieldKind.Text)];
+
+    /// <summary>The settings of a plan drawing.</summary>
+    public static readonly IReadOnlyList<SettingField> PlanFields =
+    [
+        .. DrawingFields,
+        new("level", "Level", FieldKind.Level),
+        new("cut_plane_height", "Cut plane height", FieldKind.AutomaticLength),
+        new("view_depth", "View depth", FieldKind.Choice, ("level", "Level"), ("level_below", "Level below"),
+            ("unlimited", "Unlimited"), ("no_projection", "No projection")),
+        new("show_boundary", "Show boundary", FieldKind.Toggle),
+    ];
+
+    /// <summary>The settings of a section drawing.</summary>
+    public static readonly IReadOnlyList<SettingField> SectionDrawingFields = [.. DrawingFields, new("section", "Section", FieldKind.Section)];
+
     private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key))];
 
     /// <summary>The name on the command line, which has no spaces.</summary>
@@ -96,8 +119,35 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         JsonObject.Create(CoreSession.Defaults.GetProperty(kind.ToString().ToLowerInvariant()).Clone())!;
 
     /// <summary>The core's values and their names, for a choice in this document.</summary>
-    public (string Value, string Label)[] ChoicesIn(RhinoDoc doc) =>
-        Kind == FieldKind.WallStyle ? [.. StyleStore.Of(doc).Select(s => (s.Name, s.Name))] : Choices;
+    public (string Value, string Label)[] ChoicesIn(RhinoDoc doc) => Kind switch
+    {
+        FieldKind.WallStyle => [.. StyleStore.Of(doc).Select(s => (s.Name, s.Name))],
+        FieldKind.Level => Levels(doc),
+        FieldKind.Section => Models.Find(doc) is { } model ? Sections(model) : [],
+        _ => Choices,
+    };
+
+    /// <summary>The levels of a document by name. With several buildings, the name of the building comes first.</summary>
+    public static (string Value, string Label)[] Levels(RhinoDoc doc)
+    {
+        Building[] buildings = LevelStore.Find(doc)?.List.Buildings ?? [];
+        return Distinct(buildings.SelectMany(b => b.Levels.Select(l =>
+            (l.Id.ToString(), buildings.Length > 1 ? $"{b.Name}, {l.Name}" : l.Name))));
+    }
+
+    private static (string Value, string Label)[] Sections(DocumentModel model) => Distinct(model.Core.Sections().Order.Select(id =>
+        (id.ToString(), model.Get(id)?.Record.Settings()["reference"]?.GetValue<string>().Trim() is { Length: > 0 } name ? name : "Section")));
+
+    /// <summary>Number the names that come more than once, so that each can be chosen.</summary>
+    private static (string Value, string Label)[] Distinct(IEnumerable<(string Value, string Label)> all)
+    {
+        Dictionary<string, int> seen = [];
+        return [.. all.Select(c =>
+        {
+            int times = seen[c.Label] = seen.GetValueOrDefault(c.Label) + 1;
+            return (c.Value, times == 1 ? c.Label : $"{c.Label} ({times})");
+        })];
+    }
 
     /// <summary>A text as a name on the command line, where a space ends what is typed.</summary>
     public static string AsOption(string text) => string.Concat(text.Select(c => char.IsLetterOrDigit(c) ? c : '_'));
@@ -108,6 +158,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         _ when value is null => "",
         FieldKind.Length or FieldKind.AutomaticLength => ShowLength(value.GetValue<double>(), doc),
         FieldKind.Percent => value.GetValue<double>().ToString("0.###", CultureInfo.CurrentCulture) + "%",
+        FieldKind.Level or FieldKind.Section =>
+            ChoicesIn(doc).FirstOrDefault(c => c.Value == value.GetValue<string>()).Label ?? "",
         FieldKind.Choice => Choices.FirstOrDefault(c => c.Value == value.GetValue<string>()).Label ?? value.GetValue<string>(),
         FieldKind.Toggle => value.GetValue<bool>() ? "Yes" : "No",
         _ => value.GetValue<string>(),
@@ -150,8 +202,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
             case FieldKind.Toggle:
                 value = typed.StartsWith('Y') || typed.StartsWith('y');
                 return true;
-            case FieldKind.Choice:
-                value = Choices.FirstOrDefault(c => c.Label == typed || c.Value == typed).Value;
+            case FieldKind.Choice or FieldKind.Level or FieldKind.Section:
+                value = ChoicesIn(doc).FirstOrDefault(c => c.Label == typed || c.Value == typed).Value;
                 return value is not null;
             case FieldKind.WallStyle:
                 string[] names = [.. StyleStore.Of(doc).Select(s => s.Name)];

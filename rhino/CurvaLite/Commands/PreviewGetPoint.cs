@@ -16,17 +16,41 @@ namespace CurvaLite.Commands;
 internal sealed class PreviewGetPoint : GetPoint
 {
     private readonly PreviewConduit preview;
-    private readonly Action<PreviewConduit, Point3d, double> show;
+    private readonly Action<PreviewConduit, Point3d, double>? show;
 
     /// <param name="prompt">What to ask.</param>
     /// <param name="preview">Where to draw.</param>
-    /// <param name="show">Shows the preview for a cursor point and the height of its construction plane.</param>
-    public PreviewGetPoint(string prompt, PreviewConduit preview, Action<PreviewConduit, Point3d, double> show)
+    /// <param name="show">Shows the preview for a cursor point and the height of its construction plane. Null when only <see cref="Moved"/> is used.</param>
+    public PreviewGetPoint(string prompt, PreviewConduit preview, Action<PreviewConduit, Point3d, double>? show)
     {
         (this.preview, this.show) = (preview, show);
         SetCommandPrompt(prompt);
         // Walls that the preview changes are drawn differently, so the whole view has to be drawn.
         FullFrameRedrawDuringGet = true;
+    }
+
+    /// <summary>The cursor moved to a point in a view.</summary>
+    public event Action<RhinoViewport, Point3d>? Moved;
+
+    /// <summary>Let a control point be dragged, or picked up with one click and put down with the next.</summary>
+    /// <param name="isMouseDown">Whether the mouse button is down on it already.</param>
+    /// <param name="from">Where it is.</param>
+    /// <param name="near">A move as small as this is none.</param>
+    public Point3d? Pick(bool isMouseDown, Point3d from, double near)
+    {
+        if (Get(isMouseDown) == GetResult.Point)
+        {
+            // A click without a drag picks the point up: the next click puts it down.
+            if (!isMouseDown || Point().DistanceTo(from) > near)
+            {
+                return Point();
+            }
+            if (Get() == GetResult.Point)
+            {
+                return Point();
+            }
+        }
+        return null;
     }
 
     /// <summary>Let the settings be changed on the command line too.</summary>
@@ -58,7 +82,8 @@ internal sealed class PreviewGetPoint : GetPoint
     /// <inheritdoc/>
     protected override void OnMouseMove(GetPointMouseEventArgs e)
     {
-        show(preview, e.Point, HeightIn(e.Viewport));
+        show?.Invoke(preview, e.Point, HeightIn(e.Viewport));
+        Moved?.Invoke(e.Viewport, e.Point);
         base.OnMouseMove(e);
     }
 }

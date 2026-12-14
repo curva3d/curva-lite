@@ -1,0 +1,637 @@
+//! Plan and section drawings: what a drawing is of, which objects it shows, and when it is out of
+//! date. The linework itself is made in Rhino. Drawings stand alone, as levels do: nothing in a
+//! [`Session`] depends on them.
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value as Json};
+
+use crate::cut::CutLines;
+use crate::edit::changed;
+use crate::levels::{LevelList, LevelPlace};
+use crate::model::{Id, check_place, check_size};
+use crate::plan::{Point, distance, dot, sub};
+use crate::preview::Line;
+use crate::section::Section;
+use crate::{Error, Result, Session};
+
+/// The newest version of a saved drawing that can be read.
+const VERSION: u32 = 1;
+
+/// The smallest side of an area.
+const SMALLEST: f64 = 0.01;
+
+/// Places closer than this are the same.
+const SAME: f64 = 1e-6;
+
+/// What a drawing is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DrawingKind {
+    /// A floor plan of a level.
+    Plan,
+    /// What a section line sees.
+    Section,
+}
+
+/// How far down a plan looks.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ViewDepth {
+    /// To the level itself.
+    #[default]
+    Level,
+    /// To the level under it.
+    LevelBelow,
+    /// Everything under the cut.
+    Unlimited,
+    /// Only what is cut.
+    NoProjection,
+}
+
+/// The settings of a drawing.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DrawingSettings {
+    /// The text under it.
+    pub title: String,
+    /// Name.
+    pub name: String,
+    /// Description.
+    pub description: String,
+    /// The level of a plan.
+    pub level: Option<Id>,
+    /// The section line of a section.
+    pub section: Option<Id>,
+    /// The height of the cut from the level, or `None` for that of the level.
+    pub cut_plane_height: Option<f64>,
+    /// How far down a plan looks.
+    pub view_depth: ViewDepth,
+    /// Whether the edge of the area of a plan is drawn.
+    pub show_boundary: bool,
+}
+
+/// A drawing as it is saved. Where it lies is the place of its block.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Drawing {
+    /// Version of the saved data.
+    pub version: u32,
+    /// What it is.
+    pub kind: DrawingKind,
+    /// Two opposite corners of the area of a plan, the lowest first.
+    #[serde(default)]
+    pub area: Option<[Point; 2]>,
+    /// What it was made from, to see whether that changed.
+    #[serde(default)]
+    pub made_from: String,
+    /// Settings.
+    #[serde(default)]
+    pub settings: DrawingSettings,
+}
+
+/// A change to a drawing.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(tag = "do", rename_all = "snake_case", deny_unknown_fields)]
+pub enum DrawingEdit {
+    /// A new plan.
+    NewPlan {
+        /// Its level.
+        level: Id,
+        /// Two opposite corners of its area.
+        corners: [Point; 2],
+    },
+    /// A new section.
+    NewSection {
+        /// Its section line.
+        section: Id,
+    },
+    /// Change some settings; those that are not named stay.
+    Change {
+        /// The settings to change.
+        settings: Map<String, Json>,
+    },
+    /// Drag a corner of the area of a plan.
+    MoveCorner {
+        /// Which: anticlockwise from the lowest.
+        corner: usize,
+        /// Where to, in the drawing: from its first corner.
+        to: Point,
+    },
+}
+
+/// An object that a drawing can show.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Source {
+    /// The object.
+    pub id: Id,
+    /// The lowest corner of its box.
+    pub low: [f64; 3],
+    /// The highest corner of its box.
+    pub high: [f64; 3],
+    /// A text that is another one when the object has another shape.
+    pub shape: String,
+}
+
+/// A plane that limits what a drawing shows.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Plane {
+    /// A point on it.
+    pub point: [f64; 3],
+    /// The direction to what stays.
+    pub keeps: [f64; 3],
+}
+
+/// How a drawing looks at the model.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct DrawingView {
+    /// The place in the model of the drawing's own zero.
+    pub origin: [f64; 3],
+    /// The direction in the model of the drawing's x axis.
+    pub x_axis: [f64; 3],
+    /// The direction in the model of the drawing's y axis.
+    pub y_axis: [f64; 3],
+    /// The cut.
+    pub cut: Plane,
+    /// How far it sees, or `None` for everything.
+    pub depth: Option<Plane>,
+    /// Whether it shows anything besides what is cut.
+    pub has_projection: bool,
+    /// Its width.
+    pub width: f64,
+    /// Its height, or `None` when that depends on the model.
+    pub height: Option<f64>,
+}
+
+/// What a drawing shows now.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Content {
+    /// The objects to draw.
+    pub shown: Vec<Id>,
+    /// Those of them that are cut.
+    pub cut: Vec<Id>,
+    /// What to draw besides the solids, in the model: the lines between the layers of walls that
+    /// are cut, and the swing of doors.
+    pub lines: Vec<ObjectLines>,
+    /// Whether the drawing was made from exactly this.
+    pub is_current: bool,
+}
+
+/// Lines of one object, in the model.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ObjectLines {
+    /// The object.
+    pub id: Id,
+    /// The lines.
+    pub lines: Vec<Line>,
+}
+
+/// A drawing, and how to make it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct DrawingPlan {
+    /// What to save.
+    pub drawing: Drawing,
+    /// How far its zero moved in the drawing, because its first corner did.
+    pub shift: Point,
+    /// How it looks at the model, or `None` when it cannot be made.
+    pub view: Option<DrawingView>,
+    /// Why it cannot be made, for the user.
+    pub lost: Option<String>,
+    /// What it shows, when the objects are known.
+    pub content: Option<Content>,
+}
+
+impl Drawing {
+    /// Check that its saved values can be used.
+    pub fn check(&self) -> Result<()> {
+        if self.version > VERSION {
+            return Err(Error::new(
+                "This drawing was made by a newer version of Curva Lite. Update Curva Lite to \
+                 change it.",
+            ));
+        }
+        if self.kind == DrawingKind::Plan {
+            let Some([low, high]) = self.area else {
+                return Err(Error::new("A plan drawing needs an area."));
+            };
+            check_place(&[low[0], low[1], high[0], high[1]])?;
+            if high[0] - low[0] < SMALLEST || high[1] - low[1] < SMALLEST {
+                return Err(Error::new("The area of the drawing is too small."));
+            }
+        }
+        check_size("The cut plane height", self.settings.cut_plane_height)
+    }
+
+    /// Make everything about it this many times larger, as after another unit.
+    pub fn enlarge(&mut self, factor: f64) {
+        let area = self.area.iter_mut().flatten().flatten();
+        area.chain(&mut self.settings.cut_plane_height)
+            .for_each(|v| *v *= factor);
+    }
+
+    fn new(kind: DrawingKind, settings: DrawingSettings) -> Drawing {
+        Drawing {
+            version: VERSION,
+            kind,
+            area: None,
+            made_from: String::new(),
+            settings,
+        }
+    }
+
+    /// Drag a corner. The opposite one stays. Answers how far the first corner moved.
+    fn move_corner(&mut self, corner: usize, to: Point) -> Result<Point> {
+        let (Some([low, high]), 0..=3) = (self.area, corner) else {
+            return Err(Error::new("This drawing has no such corner."));
+        };
+        let opposite = match corner {
+            0 => high,
+            1 => [low[0], high[1]],
+            2 => low,
+            _ => [high[0], low[1]],
+        };
+        let area = between([low[0] + to[0], low[1] + to[1]], opposite);
+        self.area = Some(area);
+        Ok(sub(area[0], low))
+    }
+}
+
+fn between(a: Point, b: Point) -> [Point; 2] {
+    [
+        [a[0].min(b[0]), a[1].min(b[1])],
+        [a[0].max(b[0]), a[1].max(b[1])],
+    ]
+}
+
+impl LevelList {
+    fn level_name(&self, id: Option<Id>) -> Option<&str> {
+        let mut all = self.buildings.iter().flat_map(|b| &b.levels);
+        all.find(|l| Some(l.id) == id).map(|l| l.name.as_str())
+    }
+
+    /// The level and the one under it in its building.
+    fn level_and_below(&self, id: Option<Id>) -> Option<(LevelPlace, Option<LevelPlace>)> {
+        let places = self.places();
+        let place = |id: Id| places.iter().find(|p| p.id == id).cloned();
+        self.buildings.iter().find_map(|b| {
+            let at = b.levels.iter().position(|l| Some(l.id) == id)?;
+            let below = at.checked_sub(1).and_then(|i| b.levels.get(i));
+            Some((place(b.levels[at].id)?, below.and_then(|l| place(l.id))))
+        })
+    }
+}
+
+impl Session {
+    /// A drawing after a change, with what it shows.
+    ///
+    /// `objects` are all that can be drawn. With `make`, the drawing is said to be made from them.
+    pub fn drawing(
+        &self,
+        levels: &LevelList,
+        drawing: Option<Drawing>,
+        edit: Option<&DrawingEdit>,
+        objects: Option<&[Source]>,
+        make: bool,
+    ) -> Result<DrawingPlan> {
+        if let Some(saved) = &drawing {
+            saved.check()?;
+        }
+        let (mut drawing, shift) = self.edited(levels, drawing, edit)?;
+        drawing.check()?;
+        let (view, lost) = match self.view(levels, &drawing) {
+            Ok(view) => (Some(view), None),
+            Err(e) => (None, Some(e.0)),
+        };
+        let content = match (&view, objects) {
+            (Some(view), Some(all)) => {
+                let (mut content, stamp) = self.content(view, all);
+                if make {
+                    drawing.made_from.clone_from(&stamp);
+                }
+                content.is_current = drawing.made_from == stamp;
+                Some(content)
+            }
+            _ => None,
+        };
+        Ok(DrawingPlan {
+            drawing,
+            shift,
+            view,
+            lost,
+            content,
+        })
+    }
+
+    fn edited(
+        &self,
+        levels: &LevelList,
+        drawing: Option<Drawing>,
+        edit: Option<&DrawingEdit>,
+    ) -> Result<(Drawing, Point)> {
+        let mut shift = [0.0, 0.0];
+        let drawing = match (drawing, edit) {
+            (None, Some(DrawingEdit::NewPlan { level, corners })) => {
+                let mut made = Drawing::new(
+                    DrawingKind::Plan,
+                    DrawingSettings {
+                        title: levels.level_name(Some(*level)).unwrap_or_default().into(),
+                        level: Some(*level),
+                        ..DrawingSettings::default()
+                    },
+                );
+                made.area = Some(between(corners[0], corners[1]));
+                made
+            }
+            (None, Some(DrawingEdit::NewSection { section })) => Drawing::new(
+                DrawingKind::Section,
+                DrawingSettings {
+                    title: self.reference(Some(*section)).unwrap_or_default(),
+                    section: Some(*section),
+                    ..DrawingSettings::default()
+                },
+            ),
+            (Some(mut d), Some(DrawingEdit::Change { settings })) => {
+                let before = d.settings.clone();
+                d.settings = changed(&before, settings)?;
+                self.follow_title(levels, &before, &mut d.settings);
+                d
+            }
+            (Some(mut d), Some(DrawingEdit::MoveCorner { corner, to })) => {
+                shift = d.move_corner(*corner, *to)?;
+                d
+            }
+            (Some(d), None) => d,
+            _ => return Err(Error::new("There is no drawing to change.")),
+        };
+        Ok((drawing, shift))
+    }
+
+    fn reference(&self, section: Option<Id>) -> Option<String> {
+        let section = self.model().sections.get(&section?)?;
+        Some(section.settings.reference.trim().to_owned())
+    }
+
+    /// With another level or section, a title that is still the name of the old one becomes that of
+    /// the new one.
+    fn follow_title(&self, levels: &LevelList, old: &DrawingSettings, new: &mut DrawingSettings) {
+        let subject = |s: &DrawingSettings| {
+            let level = levels.level_name(s.level).map(str::to_owned);
+            level.or_else(|| self.reference(s.section))
+        };
+        if old.title == new.title
+            && subject(old).is_some_and(|name| name == old.title)
+            && let Some(name) = subject(new)
+        {
+            new.title = name;
+        }
+    }
+
+    fn view(&self, levels: &LevelList, drawing: &Drawing) -> Result<DrawingView> {
+        let s = &drawing.settings;
+        let lost = |what: &str, other: &str| {
+            let title = s.title.trim();
+            Err(Error(format!(
+                "The {what} of drawing “{title}” is not in the model any more, so the drawing \
+                 stays as it is and cannot be updated. Choose another {other} in its properties."
+            )))
+        };
+        match drawing.kind {
+            DrawingKind::Plan => match (levels.level_and_below(s.level), drawing.area) {
+                (Some((level, below)), Some(area)) => Ok(plan_view(s, area, &level, below)),
+                _ => lost("level", "level"),
+            },
+            DrawingKind::Section => {
+                let found = s.section.and_then(|id| self.model().sections.get(&id));
+                found.map_or_else(|| lost("section line", "section"), |l| Ok(section_view(l)))
+            }
+        }
+    }
+
+    /// What a view shows, and a text that is another one when anything of that changes.
+    fn content(&self, view: &DrawingView, all: &[Source]) -> (Content, String) {
+        let mut shown: Vec<&Source> = all.iter().filter(|o| view.shows(o)).collect();
+        shown.sort_by_key(|o| o.id);
+        let cut: Vec<Id> = shown
+            .iter()
+            .filter(|o| view.cuts(o))
+            .map(|o| o.id)
+            .collect();
+        let lines = self.lines(view, &cut);
+        let mut stamp = Stamp::new();
+        stamp.add(view);
+        for object in &shown {
+            stamp.add(&(object.id, &object.shape));
+        }
+        stamp.add(&lines);
+        let content = Content {
+            shown: shown.iter().map(|o| o.id).collect(),
+            cut,
+            lines,
+            is_current: false,
+        };
+        (content, stamp.text())
+    }
+
+    fn lines(&self, view: &DrawingView, cut: &[Id]) -> Vec<ObjectLines> {
+        let mut lines = if view.is_plan() {
+            let all = self.cut_lines(view.cut.point[2]).into_iter();
+            all.map(in_model).collect()
+        } else {
+            self.upright_layer_lines(view)
+        };
+        lines.retain(|l: &ObjectLines| cut.contains(&l.id) && !l.lines.is_empty());
+        lines.sort_by_key(|l| l.id);
+        lines
+    }
+
+    /// Where the planes between the layers of walls meet the plane of a section: an upright line
+    /// each, as high as the wall. Openings do not interrupt them.
+    fn upright_layer_lines(&self, view: &DrawingView) -> Vec<ObjectLines> {
+        let start = [view.origin[0], view.origin[1]];
+        let looks = [view.cut.keeps[0], view.cut.keeps[1]];
+        let away = |p: [f64; 3]| dot(sub([p[0], p[1]], start), looks);
+        let walls = self.built().walls.iter().filter_map(|(id, wall)| {
+            let shape = wall.shape.as_ref().as_ref().ok()?;
+            let height = self.model().walls.get(id)?.height().ok()?;
+            let low = wall.frame.origin[2];
+            let mut lines = Vec::new();
+            for line in &shape.whole_layer_lines {
+                let line: Line = line
+                    .iter()
+                    .map(|p| wall.frame.in_model(p.map(|v| v * wall.scale)))
+                    .collect();
+                for ends in line.windows(2) {
+                    let (a, b) = (away(ends[0]), away(ends[1]));
+                    if (a < 0.0) == (b < 0.0) {
+                        continue;
+                    }
+                    let t = a / (a - b);
+                    let at = |i: usize| ends[0][i] + t * (ends[1][i] - ends[0][i]);
+                    let (x, y) = (at(0), at(1));
+                    lines.push(vec![[x, y, low], [x, y, low + height]]);
+                }
+            }
+            Some(ObjectLines { id: *id, lines })
+        });
+        walls.collect()
+    }
+}
+
+fn in_model(cut: CutLines) -> ObjectLines {
+    let place = |line: Line| line.into_iter().map(|p| cut.frame.in_model(p)).collect();
+    ObjectLines {
+        id: cut.id,
+        lines: cut.lines.into_iter().map(place).collect(),
+    }
+}
+
+fn plan_view(
+    s: &DrawingSettings,
+    [low, high]: [Point; 2],
+    level: &LevelPlace,
+    below: Option<LevelPlace>,
+) -> DrawingView {
+    let cut = s.cut_plane_height.map_or(level.cut_z, |h| level.z + h);
+    let depth = match s.view_depth {
+        ViewDepth::Level => Some(level.z),
+        // Under the lowest level there is none to go down to.
+        ViewDepth::LevelBelow => Some(below.map_or(level.z, |b| b.z)),
+        ViewDepth::Unlimited | ViewDepth::NoProjection => None,
+    };
+    DrawingView {
+        origin: [low[0], low[1], 0.0],
+        x_axis: [1.0, 0.0, 0.0],
+        y_axis: [0.0, 1.0, 0.0],
+        cut: Plane {
+            point: [low[0], low[1], cut],
+            keeps: [0.0, 0.0, -1.0],
+        },
+        depth: depth.map(|z| Plane {
+            point: [low[0], low[1], z],
+            keeps: [0.0, 0.0, 1.0],
+        }),
+        has_projection: s.view_depth != ViewDepth::NoProjection,
+        width: high[0] - low[0],
+        height: Some(high[1] - low[1]),
+    }
+}
+
+fn section_view(line: &Section) -> DrawingView {
+    let [cut, depth, ..] = line.limits();
+    let looks = cut.keeps;
+    // To the right for someone who looks in that direction.
+    let right = [looks[1], -looks[0]];
+    let left_end = if dot(sub(line.end, line.start), right) > 0.0 {
+        line.start
+    } else {
+        line.end
+    };
+    let z = line.settings.elevation;
+    let upright = |p: Point, keeps: Point| Plane {
+        point: [p[0], p[1], z],
+        keeps: [keeps[0], keeps[1], 0.0],
+    };
+    DrawingView {
+        origin: [left_end[0], left_end[1], z],
+        x_axis: [right[0], right[1], 0.0],
+        y_axis: [0.0, 0.0, 1.0],
+        cut: upright(cut.point, cut.keeps),
+        depth: Some(upright(depth.point, depth.keeps)),
+        has_projection: true,
+        width: distance(line.start, line.end),
+        height: None,
+    }
+}
+
+impl Plane {
+    /// How far a box reaches on the side that stays: from its nearest to its furthest corner. Less
+    /// than zero is on the other side.
+    fn reach(&self, o: &Source) -> (f64, f64) {
+        reach(self.point, self.keeps, o)
+    }
+}
+
+fn reach(from: [f64; 3], way: [f64; 3], o: &Source) -> (f64, f64) {
+    (0..3).fold((0.0, 0.0), |(near, far), i| {
+        let (a, b) = (
+            way[i] * (o.low[i] - from[i]),
+            way[i] * (o.high[i] - from[i]),
+        );
+        (near + a.min(b), far + a.max(b))
+    })
+}
+
+impl DrawingView {
+    fn is_plan(&self) -> bool {
+        self.cut.keeps[2] != 0.0
+    }
+
+    /// Whether the cut goes through an object. One that only touches it is not cut.
+    fn cuts(&self, o: &Source) -> bool {
+        let (near, far) = self.cut.reach(o);
+        near < -SAME && far > SAME
+    }
+
+    /// Whether it shows an object: not one in front of the cut, past the depth or beside the area.
+    /// One that only touches a limit is outside. Something flat that lies on the depth is inside:
+    /// it belongs to the level that it lies on.
+    fn shows(&self, o: &Source) -> bool {
+        let beside = |size: Option<f64>, axis: [f64; 3]| {
+            let (low, high) = reach(self.origin, axis, o);
+            size.is_some_and(|size| {
+                let is_flat = high - low < SAME;
+                let edge = if is_flat { -SAME } else { SAME };
+                high < edge || low > size - edge
+            })
+        };
+        if beside(Some(self.width), self.x_axis) || beside(self.height, self.y_axis) {
+            return false;
+        }
+        if !self.has_projection {
+            return self.cuts(o);
+        }
+        let in_front = self.cut.reach(o).1 < SAME;
+        let too_far = self.depth.is_some_and(|depth| {
+            let (near, far) = depth.reach(o);
+            far < SAME && (near < -SAME || far < -SAME)
+        });
+        !in_front && !too_far
+    }
+}
+
+/// A short text for a lot of data, the same on every computer (64 bit FNV-1a). Rust's own hashes
+/// can differ between its versions, and this is saved in files.
+struct Stamp(u64);
+
+impl Stamp {
+    fn new() -> Stamp {
+        Stamp(0xcbf2_9ce4_8422_2325)
+    }
+
+    fn add(&mut self, data: &impl Serialize) {
+        let mut value = serde_json::to_value(data).unwrap_or_default();
+        rounded(&mut value);
+        for byte in value.to_string().bytes() {
+            self.0 = (self.0 ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+
+    fn text(&self) -> String {
+        format!("{:016x}", self.0)
+    }
+}
+
+/// Lengths to a thousandth of a millimetre, so that another way of calculating is no change. The shift keeps sizes
+/// such as 1/16 inch away from the place where rounding turns.
+fn rounded(value: &mut Json) {
+    match value {
+        Json::Number(n) => {
+            if let Some(v) = n.as_f64() {
+                #[allow(clippy::cast_possible_truncation)]
+                let whole = (v * 1e6 + 0.1234).round() as i64;
+                *value = whole.into();
+            }
+        }
+        Json::Array(all) => all.iter_mut().for_each(rounded),
+        Json::Object(all) => all.values_mut().for_each(rounded),
+        _ => {}
+    }
+}

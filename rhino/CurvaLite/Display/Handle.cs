@@ -5,7 +5,7 @@ using Rhino.Geometry;
 
 namespace CurvaLite.Display;
 
-/// <summary>The control points of walls, doors, openings and section lines.</summary>
+/// <summary>The control points of walls, doors, openings, section lines and plan drawings.</summary>
 internal enum HandleKind
 {
     StartPoint,
@@ -26,6 +26,12 @@ internal enum HandleKind
 
     /// <summary>On the arrow of a section line. A press on it turns the viewing direction around.</summary>
     SectionTurn,
+
+    /// <summary>The corners of the area of a plan drawing, anticlockwise.</summary>
+    AreaCorner1,
+    AreaCorner2,
+    AreaCorner3,
+    AreaCorner4,
 }
 
 /// <summary>One control point of one object. Its place comes from the core.</summary>
