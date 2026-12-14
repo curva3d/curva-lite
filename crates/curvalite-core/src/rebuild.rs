@@ -16,6 +16,7 @@ use rayon::prelude::*;
 use serde::Serialize;
 
 use crate::cleanup::{CleanLine, WallLine, are_joined, clean, neighbours};
+use crate::curtain_wall_view::{self, BuiltCurtainWall};
 use crate::hosting::middle_of_opening;
 use crate::joints::beam_joints;
 use crate::layers::without_openings;
@@ -86,7 +87,7 @@ impl Frame {
 
 /// Round to a millionth of a millimetre, so that moving everything together gives the same
 /// numbers again.
-fn round(v: f64) -> f64 {
+pub(crate) fn round(v: f64) -> f64 {
     // Adding zero turns -0 into 0.
     (v * 1e9).round() / 1e9 + 0.0
 }
@@ -200,6 +201,8 @@ pub struct Built {
     pub stairs: BTreeMap<Id, BuiltStair>,
     /// The railings.
     pub railings: BTreeMap<Id, BuiltRailing>,
+    /// The curtain walls.
+    pub curtain_walls: BTreeMap<Id, BuiltCurtainWall>,
     /// Where walls or beams of the same style join.
     pub joints: Vec<Joint>,
 }
@@ -260,8 +263,9 @@ impl BuiltSlab {
     }
 }
 
-/// Make the shapes of a model, reusing those of `old` that are still right.
-pub fn rebuild(engine: &Engine, model: &Model, old: &Built) -> Result<Built> {
+/// Make the shapes of a model, reusing those of `old` that are still right. `fast` leaves out the
+/// parts of objects that take too long to follow the cursor.
+pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Result<Built> {
     let doors = model
         .doors
         .values()
@@ -317,6 +321,7 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built) -> Result<Built> {
         members,
         stairs: stairs.collect(),
         railings: railings.collect(),
+        curtain_walls: curtain_wall_view::build(engine, model, &old.curtain_walls, fast),
         joints,
     })
 }

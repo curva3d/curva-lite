@@ -20,7 +20,7 @@ internal static class DrawingBlocks
 
     public static Guid Add(RhinoDoc doc, JsonElement record, IEnumerable<DrawnPart> parts, Transform place)
     {
-        ObjectAttributes attributes = doc.CreateDefaultAttributes();
+        using ObjectAttributes attributes = doc.CreateDefaultAttributes();
         DrawingRecord.Write(attributes, record, Units.Of(doc));
         Guid made = doc.Objects.AddInstanceObject(Define(doc, record, parts, attributes.LayerIndex), place, attributes);
         return made != Guid.Empty ? made : throw new CoreException("Rhino could not add the drawing.");
@@ -32,7 +32,7 @@ internal static class DrawingBlocks
         int definition = Define(doc, record, parts, old.Block.Attributes.LayerIndex);
         doc.Objects.Replace(id, new InstanceReferenceGeometry(doc.InstanceDefinitions[definition].Id, place), true);
         RhinoObject made = doc.Objects.FindId(id);
-        ObjectAttributes attributes = made.Attributes.Duplicate();
+        using ObjectAttributes attributes = made.Attributes.Duplicate();
         DrawingRecord.Write(attributes, record, Units.Of(doc));
         doc.Objects.ModifyAttributes(made, attributes, true);
         new Definitions(doc).DeleteUnused([before]);
@@ -72,8 +72,8 @@ internal static class DrawingBlocks
             parts = [new DrawnPart(PartKind.Boundary, new Rhino.Geometry.Point(Point3d.Origin))];
         }
         string name = Definitions.DrawingName();
-        int made = doc.InstanceDefinitions.Add(
-            name, "", Point3d.Origin, parts.Select(p => p.Geometry), parts.Select(p => Attributes(doc, p.Kind, layer)));
+        int made = Definitions.Add(
+            doc, name, parts.Select(p => p.Geometry), [.. parts.Select(p => Attributes(doc, p.Kind, layer))]);
         return made >= 0 ? made : throw new CoreException("Rhino could not make a block for the drawing.");
     }
 

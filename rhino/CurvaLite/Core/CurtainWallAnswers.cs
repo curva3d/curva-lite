@@ -1,0 +1,29 @@
+using System.Text.Json;
+
+namespace CurvaLite.Core;
+
+/// <summary>
+/// A curtain wall style. The cells are as near to their width as they can be. A spandrel is the closed part at the bottom of a
+/// storey; a height of zero is none. The members that run through are those that do not stop where they meet the others.
+/// </summary>
+internal sealed record CurtainWallStyle(
+    string Name, double Height, double CellWidth, double StoreyHeight, double SpandrelHeight, double MullionWidth, double MullionDepth,
+    double TransomWidth, double TransomDepth, bool MullionCaps, bool TransomCaps, double CapDepth, double GlassThickness,
+    double GlassGap, string Through) : IStyle
+{
+    /// <summary>How the core names the members that can run through.</summary>
+    public const string Mullions = "mullions", Transoms = "transoms";
+
+    public IStyle Named(string name) => this with { Name = name };
+}
+
+/// <summary>The curtain wall styles of a file, as they are saved in it.</summary>
+internal sealed record CurtainWallStyleList(int Version, CurtainWallStyle[] Styles) : IStyleList
+{
+    IReadOnlyList<IStyle> IStyleList.All => Styles;
+}
+
+/// <summary>A curtain wall that changed. It is <c>Scale</c> times larger than its parts say; the other sizes are real ones.</summary>
+internal sealed record ChangedCurtainWall(
+    JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, SolidPart[] Parts, double Length, double Area, double Thickness,
+    double Volume, WallHandles Handles);

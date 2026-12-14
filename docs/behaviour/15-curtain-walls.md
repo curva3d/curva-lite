@@ -53,10 +53,12 @@ above that it lacks.
 ## Joining
 
 Where two curtain walls end in one point, their horizontal frames meet in a mitre **(to confirm)**.
+OPO has no mitre yet and makes a corner post, so that is what we show.
 
 ## Editing
 
-- Control points at the start and the end. Arrows at the top, the bottom and both ends stretch it.
+- Control points at the start and the end. Arrows at the top and both ends stretch it.
+  The arrow at the bottom moves the whole curtain wall up or down.
 - Moving, rotating, copying, undo, saving and units work as for walls. Layer: Curtain walls.
 
 ## In plans, sections and drawings

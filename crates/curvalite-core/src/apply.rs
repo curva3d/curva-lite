@@ -6,10 +6,11 @@ use serde_json::{Map, Value as Json};
 
 use crate::edit::{Edit, changed};
 use crate::model::{Door, End, Id, Model, Wall, check_place};
-use crate::plan::{Point, add, dot, scale, sub, unit};
-use crate::styles::{self, Styled};
+use crate::plan::{Point, unit};
+use crate::styles::{self, Style, StyleList, Styled};
 use crate::{
-    Error, Result, follow, hosting, member, railing, section, slab, stair, transform, window,
+    Error, Result, curtain_wall, follow, hosting, member, railing, rules, section, slab, stair,
+    transform, window,
 };
 
 const NO_WALL: &str = "The wall is not in the model.";
@@ -25,8 +26,102 @@ fn door_mut(model: &mut Model, id: Id) -> Result<&mut Door> {
 
 /// Apply one edit to the saved objects.
 pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
+    if let Some(id) = new_id(edit) {
+        check_new(model, id)?;
+    }
     match edit {
-        Edit::Restore { .. } => restore(model, edit)?,
+        Edit::AddStyle { .. }
+        | Edit::ChangeStyle { .. }
+        | Edit::DeleteStyle { .. }
+        | Edit::AddWall { .. }
+        | Edit::ChangeWalls { .. }
+        | Edit::MoveWallEnd { .. }
+        | Edit::StretchWall { .. }
+        | Edit::MoveWallTop { .. }
+        | Edit::MoveWallBottom { .. } => apply_to_walls(model, edit)?,
+        Edit::AddDoor { .. } => add_door(model, edit)?,
+        Edit::ChangeDoors { ids, settings } => change_doors(model, ids, settings)?,
+        Edit::MoveDoor { .. }
+        | Edit::MoveDoorSide { .. }
+        | Edit::TurnDoor { .. }
+        | Edit::OpenDoor { .. } => move_door(model, edit)?,
+        Edit::AddWindowStyle { .. }
+        | Edit::ChangeWindowStyle { .. }
+        | Edit::DeleteWindowStyle { .. } => window::apply(model, edit)?,
+        Edit::AddSlab { .. }
+        | Edit::AddSlabStyle { .. }
+        | Edit::ChangeSlabStyle { .. }
+        | Edit::DeleteSlabStyle { .. }
+        | Edit::ChangeSlabs { .. }
+        | Edit::MoveSlabCorner { .. }
+        | Edit::AddToSlab { .. }
+        | Edit::SubtractFromSlab { .. } => slab::apply(model, edit)?,
+        Edit::AddMember { .. }
+        | Edit::AddProfileStyle { .. }
+        | Edit::ChangeProfileStyle { .. }
+        | Edit::DeleteProfileStyle { .. }
+        | Edit::ChangeMembers { .. }
+        | Edit::MoveMemberEnd { .. }
+        | Edit::StretchMember { .. } => member::apply(model, edit)?,
+        Edit::AddStair { .. }
+        | Edit::AddStairStyle { .. }
+        | Edit::ChangeStairStyle { .. }
+        | Edit::DeleteStairStyle { .. }
+        | Edit::ChangeStairs { .. }
+        | Edit::MoveStairPoint { .. }
+        | Edit::SubtractStair { .. } => stair::apply(model, edit)?,
+        Edit::AddRailing { .. }
+        | Edit::AddRailingStyle { .. }
+        | Edit::ChangeRailingStyle { .. }
+        | Edit::DeleteRailingStyle { .. }
+        | Edit::ChangeRailings { .. }
+        | Edit::MoveRailingPoint { .. } => railing::apply(model, edit)?,
+        Edit::AddCurtainWall { .. }
+        | Edit::AddCurtainWallStyle { .. }
+        | Edit::ChangeCurtainWallStyle { .. }
+        | Edit::DeleteCurtainWallStyle { .. }
+        | Edit::ChangeCurtainWalls { .. }
+        | Edit::MoveCurtainWallEnd { .. }
+        | Edit::StretchCurtainWall { .. }
+        | Edit::MoveCurtainWallTop { .. }
+        | Edit::MoveCurtainWallBottom { .. } => curtain_wall::apply(model, edit)?,
+        Edit::AddSection { .. }
+        | Edit::ChangeSections { .. }
+        | Edit::MoveSectionEnd { .. }
+        | Edit::MoveSectionDepth { .. }
+        | Edit::ReverseSections { .. }
+        | Edit::RenumberSections { .. } => section::apply(model, edit)?,
+        Edit::Restore { .. }
+        | Edit::Transform { .. }
+        | Edit::ChangeUnit { .. }
+        | Edit::FollowLevels { .. }
+        | Edit::Copy { .. }
+        | Edit::DrawLast { .. }
+        | Edit::Delete { .. } => apply_to_any(model, edit)?,
+    }
+    hosting::follow_walls(model);
+    model.set_versions();
+    Ok(())
+}
+
+/// The id of the object that an edit draws.
+fn new_id(edit: &Edit) -> Option<Id> {
+    match edit {
+        Edit::AddWall { id, .. }
+        | Edit::AddDoor { id, .. }
+        | Edit::AddSlab { id, .. }
+        | Edit::AddMember { id, .. }
+        | Edit::AddStair { id, .. }
+        | Edit::AddRailing { id, .. }
+        | Edit::AddCurtainWall { id, .. }
+        | Edit::AddSection { id, .. } => Some(*id),
+        _ => None,
+    }
+}
+
+/// Apply an edit that is about walls or their styles.
+fn apply_to_walls(model: &mut Model, edit: &Edit) -> Result<()> {
+    match edit {
         Edit::AddStyle { style } => styles::add(&mut model.styles, style)?,
         Edit::ChangeStyle { name, style } => {
             styles::change(&mut model.styles, model.walls.values_mut(), name, style)?;
@@ -34,64 +129,18 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         Edit::DeleteStyle { name } => {
             styles::delete(&mut model.styles, model.walls.values(), name)?;
         }
-        Edit::AddWindowStyle { .. }
-        | Edit::ChangeWindowStyle { .. }
-        | Edit::DeleteWindowStyle { .. } => window::apply(model, edit)?,
-        Edit::AddSlab { id, .. } => {
-            check_new(model, *id)?;
-            slab::apply(model, edit)?;
-        }
-        Edit::AddSlabStyle { .. }
-        | Edit::ChangeSlabStyle { .. }
-        | Edit::DeleteSlabStyle { .. }
-        | Edit::ChangeSlabs { .. }
-        | Edit::MoveSlabCorner { .. }
-        | Edit::AddToSlab { .. }
-        | Edit::SubtractFromSlab { .. } => slab::apply(model, edit)?,
-        Edit::AddMember { id, .. } => {
-            check_new(model, *id)?;
-            member::apply(model, edit)?;
-        }
-        Edit::AddStair { id, .. } => {
-            check_new(model, *id)?;
-            stair::apply(model, edit)?;
-        }
-        Edit::AddStairStyle { .. }
-        | Edit::ChangeStairStyle { .. }
-        | Edit::DeleteStairStyle { .. }
-        | Edit::ChangeStairs { .. }
-        | Edit::MoveStairPoint { .. }
-        | Edit::SubtractStair { .. } => stair::apply(model, edit)?,
-        Edit::AddRailing { id, .. } => {
-            check_new(model, *id)?;
-            railing::apply(model, edit)?;
-        }
-        Edit::AddRailingStyle { .. }
-        | Edit::ChangeRailingStyle { .. }
-        | Edit::DeleteRailingStyle { .. }
-        | Edit::ChangeRailings { .. }
-        | Edit::MoveRailingPoint { .. } => railing::apply(model, edit)?,
-        Edit::AddProfileStyle { .. }
-        | Edit::ChangeProfileStyle { .. }
-        | Edit::DeleteProfileStyle { .. }
-        | Edit::ChangeMembers { .. }
-        | Edit::MoveMemberEnd { .. }
-        | Edit::StretchMember { .. } => member::apply(model, edit)?,
         Edit::AddWall {
             id,
             start,
             end,
             settings,
         } => {
-            check_new(model, *id)?;
             let mut wall = Wall::new(*id, *start, *end);
             wall.settings = settings.clone();
             wall.set_style(model.style(&settings.style)?);
             model.draw(wall);
         }
-        Edit::AddDoor { .. } => add_door(model, edit)?,
         Edit::ChangeWalls { ids, settings } => change_walls(model, ids, settings)?,
-        Edit::ChangeDoors { ids, settings } => change_doors(model, ids, settings)?,
         Edit::MoveWallEnd { id, end, to } => transform::move_end(model, *id, index(*end), *to)?,
         Edit::StretchWall { id, end, to } => stretch(model, *id, *end, *to)?,
         Edit::MoveWallTop { id, z } => {
@@ -99,19 +148,15 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             wall.settings.height = Some(z - wall.settings.elevation);
         }
         Edit::MoveWallBottom { id, z } => wall_mut(model, *id)?.settings.elevation = *z,
-        Edit::MoveDoor { .. }
-        | Edit::MoveDoorSide { .. }
-        | Edit::TurnDoor { .. }
-        | Edit::OpenDoor { .. } => move_door(model, edit)?,
-        Edit::AddSection { id, .. } => {
-            check_new(model, *id)?;
-            section::apply(model, edit)?;
-        }
-        Edit::ChangeSections { .. }
-        | Edit::MoveSectionEnd { .. }
-        | Edit::MoveSectionDepth { .. }
-        | Edit::ReverseSections { .. }
-        | Edit::RenumberSections { .. } => section::apply(model, edit)?,
+        _ => {}
+    }
+    Ok(())
+}
+
+/// Apply an edit that is about objects of any kind.
+fn apply_to_any(model: &mut Model, edit: &Edit) -> Result<()> {
+    match edit {
+        Edit::Restore { .. } => restore(model, edit)?,
         Edit::Transform { ids, by } => {
             check_known(model, ids)?;
             transform::transform(model, &ids.iter().copied().collect(), by)?;
@@ -130,9 +175,8 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             model.draw_last(ids);
         }
         Edit::Delete { ids } => delete(model, ids),
+        _ => {}
     }
-    hosting::follow_walls(model);
-    model.set_versions();
     Ok(())
 }
 
@@ -240,6 +284,7 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
         members,
         stairs,
         railings,
+        curtain_walls,
         removed,
         styles,
         slab_styles,
@@ -248,6 +293,7 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
         window_styles,
         stair_styles,
         railing_styles,
+        curtain_wall_styles,
     } = edit
     else {
         return Ok(());
@@ -259,6 +305,7 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
         model.members.remove(id);
         model.stairs.remove(id);
         model.railings.remove(id);
+        model.curtain_walls.remove(id);
         model.sections.remove(id);
     }
     let sections = sections.iter().map(|s| (s.id, s.clone()));
@@ -271,35 +318,28 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
         .extend(stairs.iter().map(|s| (s.id, s.clone())));
     let railings = railings.iter().map(|r| (r.id, r.clone()));
     model.railings.extend(railings);
+    let others = curtain_walls.iter().map(|w| (w.id, w.clone()));
+    model.curtain_walls.extend(others);
     model.walls.extend(walls.iter().map(|w| (w.id, w.clone())));
     model.doors.extend(doors.iter().map(|d| {
         let mut door = d.clone();
         door.direction = unit(door.direction).unwrap_or(door.direction);
         (door.id, door)
     }));
-    if let Some(list) = styles {
-        styles::restore(&mut model.styles, list)?;
-    }
-    if let Some(list) = slab_styles {
-        styles::restore(&mut model.slab_styles, list)?;
-    }
-    if let Some(list) = column_styles {
-        styles::restore(&mut model.column_styles, list)?;
-    }
-    if let Some(list) = beam_styles {
-        styles::restore(&mut model.beam_styles, list)?;
-    }
-    if let Some(list) = window_styles {
-        styles::restore(&mut model.window_styles, list)?;
-    }
-    if let Some(list) = stair_styles {
-        styles::restore(&mut model.stair_styles, list)?;
-    }
-    if let Some(list) = railing_styles {
-        styles::restore(&mut model.railing_styles, list)?;
-    }
+    put_back(&mut model.styles, styles.as_ref())?;
+    put_back(&mut model.slab_styles, slab_styles.as_ref())?;
+    put_back(&mut model.column_styles, column_styles.as_ref())?;
+    put_back(&mut model.beam_styles, beam_styles.as_ref())?;
+    put_back(&mut model.window_styles, window_styles.as_ref())?;
+    put_back(&mut model.stair_styles, stair_styles.as_ref())?;
+    put_back(&mut model.railing_styles, railing_styles.as_ref())?;
+    put_back(&mut model.curtain_wall_styles, curtain_wall_styles.as_ref())?;
     model.adopt_styles();
     Ok(())
+}
+
+fn put_back<S: Style>(known: &mut Vec<S>, list: Option<&StyleList<S>>) -> Result<()> {
+    list.map_or(Ok(()), |list| styles::restore(known, list))
 }
 
 fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
@@ -317,7 +357,6 @@ fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
     else {
         return Ok(());
     };
-    check_new(model, *id)?;
     check_place(at)?;
     // The settings are about the door as it will stand, so a wall must not turn them round:
     // until the door has a wall or a direction it points the way of the wall it lands in.
@@ -343,19 +382,9 @@ fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
 
 fn stretch(model: &mut Model, id: Id, end: End, to: Point) -> Result<()> {
     let wall = wall_mut(model, id)?;
-    let out = wall.direction();
-    let along = dot(sub(to, wall.start), out);
-    let shortest = wall.shortest();
-    let keeps = match end {
-        End::Start => along <= wall.length() - shortest,
-        End::End => along >= shortest,
-    };
-    if !keeps {
-        return Err(Error::new(
-            "The wall cannot be shortened past its other end.",
-        ));
-    }
-    let point = add(wall.start, scale(out, along));
+    let point = rules::stretched([wall.start, wall.end], end, to, wall.shortest());
+    let point =
+        point.ok_or_else(|| Error::new("The wall cannot be shortened past its other end."))?;
     transform::move_end(model, id, index(end), point)
 }
 
@@ -368,6 +397,7 @@ fn delete(model: &mut Model, ids: &[Id]) {
     model.members.retain(|id, _| !ids.contains(id));
     model.stairs.retain(|id, _| !ids.contains(id));
     model.railings.retain(|id, _| !ids.contains(id));
+    model.curtain_walls.retain(|id, _| !ids.contains(id));
     model.sections.retain(|id, _| !ids.contains(id));
     model
         .doors

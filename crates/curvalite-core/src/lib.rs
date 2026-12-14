@@ -1,6 +1,6 @@
 //! The building rules and calculations of Curva Lite: walls that join, doors that cut their
-//! openings, slabs, columns, beams, stairs and railings, and the edits that change them. It knows nothing
-//! about Rhino.
+//! openings, slabs, columns, beams, stairs, railings and curtain walls, and the edits that change them.
+//! It knows nothing about Rhino.
 //!
 //! All lengths are metres and all angles are degrees. A [`Session`] holds one model. Give it
 //! [`Edit`]s and it returns the objects that changed, with the solids to draw.
@@ -8,6 +8,9 @@
 mod apply;
 pub mod area;
 pub mod cleanup;
+pub mod curtain_wall;
+mod curtain_wall_corner;
+pub mod curtain_wall_view;
 mod cut;
 pub mod drawing;
 pub mod edit;
@@ -22,6 +25,7 @@ pub mod member;
 pub mod member_view;
 pub mod model;
 pub mod opo;
+pub mod opo_curtain_wall;
 pub mod opo_profile;
 pub mod opo_railing;
 pub mod opo_stair;
@@ -47,6 +51,7 @@ mod tidy;
 pub mod transform;
 pub mod window;
 
+pub use curtain_wall::{CurtainWall, CurtainWallSettings};
 pub use drawing::{Drawing, DrawingEdit, DrawingSettings};
 pub use edit::Edit;
 pub use error::{Error, Result};

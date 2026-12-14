@@ -5,7 +5,7 @@ using Rhino.Geometry;
 
 namespace CurvaLite.Display;
 
-/// <summary>The control points of walls, doors, openings, windows, slabs, columns, beams, stairs, railings, section lines and plan drawings.</summary>
+/// <summary>The control points of walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, section lines and plan drawings.</summary>
 internal enum HandleKind
 {
     StartPoint,
@@ -68,6 +68,9 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
     /// <summary>Which point of a stair or a railing, from 0 at its start, and its name.</summary>
     public (int Number, string Name) OfPath { get; init; }
 
+    /// <summary>What an object with the points of a wall is: a wall or a curtain wall.</summary>
+    private ObjectKind Wall { get; init; }
+
     /// <summary>Its name on the command line.</summary>
     public string Name => Kind switch
     {
@@ -84,7 +87,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
             (Point3d start, Point3d end) = (units.Point(w.Start), units.Point(w.End));
             Vector3d along = end - start;
             along.Unitize();
-            return
+            Handle[] all =
             [
                 new(id, HandleKind.StartPoint, start, Vector3d.Zero),
                 new(id, HandleKind.EndPoint, end, Vector3d.Zero),
@@ -93,6 +96,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
                 new(id, HandleKind.TopArrow, units.Point(w.Top), Vector3d.ZAxis),
                 new(id, HandleKind.BottomArrow, units.Point(w.Bottom), -Vector3d.ZAxis),
             ];
+            return [.. all.Select(h => h with { Wall = item.Kind })];
         }
         if (item.SlabCorners is { } rings)
         {
@@ -170,12 +174,12 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
     /// <summary>The core's edit for dragging this point to a place. A door only goes to a wall that is seen.</summary>
     public JsonObject Edit(double[] to, SeenWalls seen) => Kind switch
     {
-        HandleKind.StartPoint => Edits.MoveWallEnd(Id, "start", to),
-        HandleKind.EndPoint => Edits.MoveWallEnd(Id, "end", to),
-        HandleKind.StartArrow => Edits.StretchWall(Id, "start", to),
-        HandleKind.EndArrow => Edits.StretchWall(Id, "end", to),
-        HandleKind.TopArrow => Edits.MoveWallTop(Id, to[2]),
-        HandleKind.BottomArrow => Edits.MoveWallBottom(Id, to[2]),
+        HandleKind.StartPoint => Edits.MoveWallEnd(Id, "start", to, Wall),
+        HandleKind.EndPoint => Edits.MoveWallEnd(Id, "end", to, Wall),
+        HandleKind.StartArrow => Edits.StretchWall(Id, "start", to, Wall),
+        HandleKind.EndArrow => Edits.StretchWall(Id, "end", to, Wall),
+        HandleKind.TopArrow => Edits.MoveWallTop(Id, to[2], Wall),
+        HandleKind.BottomArrow => Edits.MoveWallBottom(Id, to[2], Wall),
         HandleKind.DoorPoint => Edits.MoveDoor(Id, to, seen),
         HandleKind.BaseLeft => Edits.MoveDoor(Id, to, seen, "left"),
         HandleKind.BaseCentre => Edits.MoveDoor(Id, to, seen, "centre"),

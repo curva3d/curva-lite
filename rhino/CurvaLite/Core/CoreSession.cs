@@ -54,7 +54,7 @@ internal sealed class CoreSession : IDisposable
     public ObjectLines[] Overhead(double z, double? top) => Read<ObjectLines[]>("overhead", ("z", z), ("top", top));
 
     /// <summary>The profiles and materials for the styles of columns or beams.</summary>
-    public ProfileChoices Profiles(ObjectKind kind) => Read<ProfileChoices>("profiles", ("of", kind.ToString().ToLowerInvariant()));
+    public ProfileChoices Profiles(ObjectKind kind) => Read<ProfileChoices>("profiles", ("of", kind.Key()));
 
     /// <summary>The materials for window styles.</summary>
     public WindowChoices WindowChoices() => Read<WindowChoices>("window_choices");

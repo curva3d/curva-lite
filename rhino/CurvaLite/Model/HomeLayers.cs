@@ -7,7 +7,7 @@ namespace CurvaLite;
 internal static class HomeLayers
 {
     /// <summary>The name of the layer for a kind of object.</summary>
-    public static string Name(ObjectKind kind) => $"{kind}s";
+    public static string Name(ObjectKind kind) => $"{kind.Words()}s";
 
     /// <summary>
     /// The layer for a new object. It is made when the document does not have it, as part of the undo step

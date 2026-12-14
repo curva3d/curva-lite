@@ -14,31 +14,10 @@ public sealed class BeamCommand : Command
     public override string EnglishName => "Beam";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
-    {
-        try
-        {
-            using ObjectPrompt ask = new(doc, ObjectKind.Beam, mode);
-            PointAnswer first = ask.Ask("Start of beam", null, false, null, "FromCurves");
-            while (first.At is { } start && Draw(ask, start))
-            {
-                first = ask.Ask("Start of beam", null, false, null, "FromCurves");
-            }
-            if (first.Option is not null)
-            {
-                new ObjectsFromCurves(ask.Model, ObjectKind.Beam, ask.Settings, ask.Form, ask.Preview).Run();
-            }
-            return Result.Success;
-        }
-        catch (CoreException e)
-        {
-            RhinoApp.WriteLine(e.Message);
-            return Result.Failure;
-        }
-    }
+    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.FromStarts(doc, mode, ObjectKind.Beam, Draw);
 
     /// <summary>Draw one beam from this point. The answer is whether the user may want another one.</summary>
-    private static bool Draw(ObjectPrompt ask, Point3d start)
+    private static bool Draw(ObjectPrompt ask, Point3d start, double _)
     {
         Guid id = Guid.NewGuid();
         Units units = ask.Model.Units;

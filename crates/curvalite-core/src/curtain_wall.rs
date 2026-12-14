@@ -1,0 +1,388 @@
+//! Curtain walls: grids of panels along a straight line, and their styles. Which of them share a
+//! corner is in [`crate::curtain_wall_corner`].
+
+use std::sync::LazyLock;
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value as Json};
+
+use crate::edit::{Edit, changed};
+use crate::model::{
+    Alignment, End, Id, Model, check_place, check_place_at, check_scale, check_size,
+};
+use crate::plan::{Point, distance, sub, unit};
+use crate::rules;
+use crate::styles::{self, Style, Styled, check_name};
+use crate::{Error, Result};
+
+/// The newest version of a saved curtain wall that can be read.
+pub(crate) const VERSION: u32 = 1;
+
+/// The starting curtain wall style.
+pub const CURTAIN_WALL_STYLE: &str = "Glass";
+
+/// The least that is seen of a panel, in both directions. OPO makes no smaller one.
+pub(crate) const LEAST_PANEL: f64 = 0.0101;
+
+const NO_CURTAIN_WALL: &str = "The curtain wall is not in the model.";
+
+/// The members that run on where a mullion and a transom meet. The others stop against them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Through {
+    /// The upright ones.
+    Mullions,
+    /// The level ones.
+    Transoms,
+    /// A choice of a later version. Its name is kept, so that saving does not lose it.
+    #[serde(untagged)]
+    Other(String),
+}
+
+/// A curtain wall style.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CurtainWallStyle {
+    /// Name. No other curtain wall style in the file has it.
+    pub name: String,
+    /// Height of a curtain wall that has none of its own.
+    pub height: f64,
+    /// The width that its cells are nearest to. They are all equally wide.
+    pub cell_width: f64,
+    /// From one floor to the next. What is left over at the top is a lower storey.
+    pub storey_height: f64,
+    /// Height of the closed part at the bottom of each storey, or 0 without one.
+    pub spandrel_height: f64,
+    /// Width of an upright member.
+    pub mullion_width: f64,
+    /// Depth of an upright member.
+    pub mullion_depth: f64,
+    /// Height of a level member, as it is seen from the front.
+    pub transom_width: f64,
+    /// Depth of a level member.
+    pub transom_depth: f64,
+    /// Whether the upright members have a cap in front of the glass.
+    pub mullion_caps: bool,
+    /// Whether the level members have one.
+    pub transom_caps: bool,
+    /// How far the caps come forward.
+    pub cap_depth: f64,
+    /// Thickness of the glass.
+    pub glass_thickness: f64,
+    /// The space between the glass and the frame.
+    pub glass_gap: f64,
+    /// Which members run on where they meet.
+    pub through: Through,
+}
+
+static STARTING: LazyLock<[CurtainWallStyle; 2]> = LazyLock::new(|| {
+    let first = CurtainWallStyle {
+        name: CURTAIN_WALL_STYLE.into(),
+        height: 3.0,
+        cell_width: 1.5,
+        storey_height: 3.0,
+        spandrel_height: 0.0,
+        mullion_width: 0.05,
+        mullion_depth: 0.15,
+        transom_width: 0.05,
+        transom_depth: 0.12,
+        mullion_caps: true,
+        transom_caps: true,
+        cap_depth: 0.02,
+        glass_thickness: 0.032,
+        glass_gap: 0.0,
+        through: Through::Mullions,
+    };
+    let spandrels = CurtainWallStyle {
+        name: "Glass with spandrels".into(),
+        spandrel_height: 0.9,
+        ..first.clone()
+    };
+    [first, spandrels]
+});
+
+/// The curtain wall styles that a new file has.
+pub fn starting_curtain_wall_styles() -> &'static [CurtainWallStyle] {
+    &*STARTING
+}
+
+impl CurtainWallStyle {
+    /// The shortest that a curtain wall of this style can be: one panel between two mullions.
+    pub(crate) fn shortest(&self) -> f64 {
+        2.0 * self.mullion_width + LEAST_PANEL
+    }
+
+    /// The same for all styles that give the same solids.
+    pub(crate) fn without_names(&self) -> CurtainWallStyle {
+        let mut style = self.clone();
+        style.name.clear();
+        style.height = 1.0;
+        style
+    }
+}
+
+impl Style for CurtainWallStyle {
+    const VERSION: u32 = VERSION;
+    const PART: &'static str = "values";
+
+    fn of(&self) -> &'static str {
+        "curtain wall"
+    }
+
+    fn starting_like(&self) -> &'static [CurtainWallStyle] {
+        starting_curtain_wall_styles()
+    }
+
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn set_name(&mut self, name: String) {
+        self.name = name;
+    }
+
+    /// OPO says how large each part can be. That needs its objects, so it is asked later.
+    fn check(&self) -> Result<()> {
+        check_name(&self.name)?;
+        if let Through::Other(name) = &self.through {
+            return Err(Error(format!(
+                "This version of Curva Lite cannot let “{name}” run through. Update Curva Lite, or \
+                 choose mullions or transoms."
+            )));
+        }
+        for (what, size) in [
+            ("The curtain wall's height", self.height),
+            ("The width of the cells", self.cell_width),
+            ("The storey height", self.storey_height),
+            ("The width of a mullion", self.mullion_width),
+            ("The depth of a mullion", self.mullion_depth),
+            ("The width of a transom", self.transom_width),
+            ("The depth of a transom", self.transom_depth),
+            ("The depth of the caps", self.cap_depth),
+            ("The thickness of the glass", self.glass_thickness),
+        ] {
+            check_size(what, Some(size))?;
+        }
+        for (what, size) in [
+            ("The height of the spandrels", self.spandrel_height),
+            ("The gap behind the glass", self.glass_gap),
+        ] {
+            if !(size.is_finite() && size >= 0.0) {
+                return Err(Error(format!("{what} cannot be less than zero.")));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The settings of a curtain wall.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CurtainWallSettings {
+    /// Name.
+    pub name: String,
+    /// Description.
+    pub description: String,
+    /// Tag.
+    pub tag: String,
+    /// Style name.
+    pub style: String,
+    /// Its height. `None` is that of the style.
+    pub height: Option<f64>,
+    /// Which side of the curtain wall lies on the line, looking along it.
+    pub alignment: Alignment,
+    /// Distance from the line to the aligned side, positive to the left.
+    pub alignment_offset: f64,
+    /// Height of its bottom.
+    pub elevation: f64,
+    /// Whether it moves along with its level.
+    pub link_to_level: bool,
+}
+
+impl Default for CurtainWallSettings {
+    fn default() -> Self {
+        CurtainWallSettings {
+            name: String::new(),
+            description: String::new(),
+            tag: String::new(),
+            style: CURTAIN_WALL_STYLE.into(),
+            height: None,
+            alignment: Alignment::Centre,
+            alignment_offset: 0.0,
+            elevation: 0.0,
+            link_to_level: true,
+        }
+    }
+}
+
+fn one() -> f64 {
+    1.0
+}
+
+/// A curtain wall as it is saved. Its front is to the right of its line.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CurtainWall {
+    /// Version of the saved data.
+    pub version: u32,
+    /// Id.
+    pub id: Id,
+    /// Start of its line.
+    pub start: Point,
+    /// End of its line.
+    pub end: Point,
+    /// How many times larger it is than its style says. It is not 1 after the file got another
+    /// unit and kept its numbers.
+    #[serde(default = "one")]
+    pub scale: f64,
+    /// Settings.
+    pub settings: CurtainWallSettings,
+    /// Its style, so that it comes along to another file.
+    pub style: CurtainWallStyle,
+}
+
+impl CurtainWall {
+    /// The length of its line.
+    pub fn length(&self) -> f64 {
+        distance(self.start, self.end)
+    }
+
+    /// The direction of its line.
+    pub(crate) fn direction(&self) -> Point {
+        unit(sub(self.end, self.start)).unwrap_or([1.0, 0.0])
+    }
+
+    /// Its height: its own, or that of its style.
+    pub fn height(&self) -> f64 {
+        let own = self.settings.height;
+        own.unwrap_or(self.style.height * self.scale)
+    }
+
+    /// Whether its saved values can be used.
+    pub fn check(&self) -> Result<()> {
+        if self.version > VERSION {
+            return Err(Error::new(crate::model::NEWER));
+        }
+        let s = &self.settings;
+        if self.style.name != s.style {
+            return Err(Error(format!(
+                "There is no curtain wall style named “{}”.",
+                s.style
+            )));
+        }
+        self.style.check()?;
+        check_scale(self.scale)?;
+        let places = [self.start, self.end, [s.elevation, s.alignment_offset]];
+        check_place_at(self.scale, places.as_flattened())?;
+        check_size("The curtain wall's height", s.height)
+    }
+
+    /// Make everything about it this many times larger, as after another unit.
+    pub(crate) fn enlarge(&mut self, factor: f64, scale: f64) {
+        self.scale = scale;
+        let s = &mut self.settings;
+        let sizes = [&mut s.elevation, &mut s.alignment_offset];
+        let all = sizes.into_iter().chain(&mut s.height);
+        all.chain(&mut self.start)
+            .chain(&mut self.end)
+            .for_each(|v| *v *= factor);
+    }
+}
+
+impl Styled for CurtainWall {
+    type Style = CurtainWallStyle;
+
+    fn style_name(&self) -> &str {
+        &self.settings.style
+    }
+
+    fn own_style(&self) -> Result<&CurtainWallStyle> {
+        Ok(&self.style)
+    }
+
+    fn set_style(&mut self, style: &CurtainWallStyle) {
+        self.settings.style.clone_from(&style.name);
+        self.style = style.clone();
+    }
+}
+
+/// Apply an edit that is about curtain walls or their styles.
+pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
+    let Model {
+        curtain_walls: walls,
+        curtain_wall_styles: known,
+        ..
+    } = model;
+    match edit {
+        Edit::AddCurtainWallStyle { style } => styles::add(known, style)?,
+        Edit::ChangeCurtainWallStyle { name, style } => {
+            styles::change(known, walls.values_mut(), name, style)?;
+        }
+        Edit::DeleteCurtainWallStyle { name } => styles::delete(known, walls.values(), name)?,
+        Edit::AddCurtainWall {
+            id,
+            start,
+            end,
+            settings,
+        } => {
+            check_place([*start, *end].as_flattened())?;
+            let settings = changed(&CurtainWallSettings::default(), settings)?;
+            let wall = CurtainWall {
+                version: VERSION,
+                id: *id,
+                start: *start,
+                end: *end,
+                scale: 1.0,
+                style: styles::find(known, &settings.style)?.clone(),
+                settings,
+            };
+            walls.insert(*id, wall);
+        }
+        Edit::ChangeCurtainWalls { ids, settings } => {
+            for id in ids {
+                change(model, *id, settings)?;
+            }
+        }
+        Edit::MoveCurtainWallEnd { id, end, to } => {
+            check_place(to)?;
+            *end_of(wall_mut(model, *id)?, *end) = *to;
+        }
+        Edit::StretchCurtainWall { id, end, to } => {
+            check_place(to)?;
+            let wall = wall_mut(model, *id)?;
+            let shortest = wall.style.shortest() * wall.scale;
+            let to = rules::stretched([wall.start, wall.end], *end, *to, shortest);
+            *end_of(wall, *end) = to.ok_or_else(|| {
+                Error::new("The curtain wall cannot be shortened past its other end.")
+            })?;
+        }
+        Edit::MoveCurtainWallTop { id, z } => {
+            let settings = &mut wall_mut(model, *id)?.settings;
+            settings.height = Some(z - settings.elevation);
+        }
+        Edit::MoveCurtainWallBottom { id, z } => wall_mut(model, *id)?.settings.elevation = *z,
+        _ => {}
+    }
+    Ok(())
+}
+
+fn end_of(wall: &mut CurtainWall, end: End) -> &mut Point {
+    match end {
+        End::Start => &mut wall.start,
+        End::End => &mut wall.end,
+    }
+}
+
+fn wall_mut(model: &mut Model, id: Id) -> Result<&mut CurtainWall> {
+    let wall = model.curtain_walls.get_mut(&id);
+    wall.ok_or_else(|| Error::new(NO_CURTAIN_WALL))
+}
+
+fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()> {
+    let wall = wall_mut(model, id)?;
+    wall.settings = changed(&wall.settings, settings)?;
+    let name = wall.settings.style.clone();
+    if settings.contains_key("style") {
+        let style = styles::find(&model.curtain_wall_styles, &name)?.clone();
+        wall_mut(model, id)?.set_style(&style);
+    }
+    Ok(())
+}

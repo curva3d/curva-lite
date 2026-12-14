@@ -68,7 +68,7 @@ public sealed class DragControlPointCommand : Command
         Handle[] shown = Handles.Shown(doc);
         if (shown.Length == 0)
         {
-            RhinoApp.WriteLine("Select one wall, door, opening, window, slab, column, beam, stair, railing, section line or plan drawing first.");
+            RhinoApp.WriteLine("Select one wall, door, opening, window, slab, column, beam, stair, railing, curtain wall, section line or plan drawing first.");
             return null;
         }
         if (doc.Views.ActiveView is { } view && Handles.Shown(doc, view.ActiveViewport).Length == 0)

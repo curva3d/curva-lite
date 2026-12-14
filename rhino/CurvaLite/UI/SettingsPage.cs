@@ -22,7 +22,7 @@ internal sealed class SettingsPage : ObjectPropertiesPage
     }
 
     /// <inheritdoc/>
-    public override string EnglishPageTitle => kind.ToString();
+    public override string EnglishPageTitle => kind.Words();
 
     /// <inheritdoc/>
     public override object PageControl => control;

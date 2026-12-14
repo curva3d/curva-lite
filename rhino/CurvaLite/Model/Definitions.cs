@@ -105,10 +105,20 @@ internal sealed class Definitions(RhinoDoc doc)
                 made[i].Solids.Add(letter);
                 made[i].Names.Add("Reference");
             }
-            IEnumerable<ObjectAttributes> attributes = made[i].Names.Select(n => Attributes(n, missing[i]));
-            doc.InstanceDefinitions.Add(missing[i].Name, "", Point3d.Origin, made[i].Solids, attributes);
+            Add(doc, missing[i].Name, made[i].Solids, [.. made[i].Names.Select(n => Attributes(n, missing[i]))]);
         }
         return failed;
+    }
+
+    /// <summary>Adds a definition, and frees the attributes that were made for its parts.</summary>
+    /// <returns>Its index, or -1 when Rhino refused it.</returns>
+    public static int Add(RhinoDoc doc, string name, IEnumerable<GeometryBase> parts, ObjectAttributes[] attributes)
+    {
+        int made = doc.InstanceDefinitions.Add(name, "", Point3d.Origin, parts, attributes);
+        // Rhino has its own copies now. Left to .NET, ours are freed on another thread while Rhino works, and with the
+        // hundreds of parts of a railing or a curtain wall that crashed Rhino after about ten changes.
+        Array.ForEach(attributes, a => a.Dispose());
+        return made;
     }
 
     /// <summary>
@@ -196,8 +206,8 @@ internal sealed class Definitions(RhinoDoc doc)
         Name = name,
         LayerIndex = of.Layer,
         // Rhino draws a line through the middle of each face, which would look like one more layer, like a joint in a
-        // slab or a beam, like one more step, like a bar on the glass of a window, or like a thinner baluster.
-        WireDensity = of.Shape is { Kind: ObjectKind.Wall, Lines.Length: > 0 } or { Kind: ObjectKind.Slab or ObjectKind.Column or ObjectKind.Beam or ObjectKind.Window or ObjectKind.Stair or ObjectKind.Railing }
+        // slab or a beam, like one more step, like a bar on the glass of a window or a curtain wall, or like a thinner baluster.
+        WireDensity = of.Shape is { Kind: ObjectKind.Wall, Lines.Length: > 0 } or { Kind: ObjectKind.Slab or ObjectKind.Column or ObjectKind.Beam or ObjectKind.Window or ObjectKind.Stair or ObjectKind.Railing or ObjectKind.CurtainWall }
             ? -1 : 1,
         ColorSource = ObjectColorSource.ColorFromParent,
         MaterialSource = ObjectMaterialSource.MaterialFromParent,

@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
+use curvalite_core::curtain_wall::{CurtainWallStyle, starting_curtain_wall_styles};
 use curvalite_core::drawing::Source;
 use curvalite_core::level_view::{Band, LevelView, ViewEdit};
 use curvalite_core::model::{DoorKind, SHORTEST_WALL};
@@ -14,9 +15,10 @@ use curvalite_core::stair::{StairStyle, starting_stair_styles};
 use curvalite_core::styles::{SlabStyle, StyleList, starting_slab_styles, starting_styles};
 use curvalite_core::window::{WindowStyle, starting_window_styles};
 use curvalite_core::{
-    Door, DoorSettings, Drawing, DrawingEdit, DrawingSettings, Edit, Error, Id, LevelEdit,
-    LevelList, Member, MemberSettings, Model, Railing, RailingSettings, Result, Section,
-    SectionSettings, Session, Slab, SlabSettings, Stair, StairSettings, Wall, WallSettings,
+    CurtainWall, CurtainWallSettings, Door, DoorSettings, Drawing, DrawingEdit, DrawingSettings,
+    Edit, Error, Id, LevelEdit, LevelList, Member, MemberSettings, Model, Railing, RailingSettings,
+    Result, Section, SectionSettings, Session, Slab, SlabSettings, Stair, StairSettings, Wall,
+    WallSettings,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json, json};
@@ -147,6 +149,7 @@ struct File {
     members: Vec<Member>,
     stairs: Vec<Stair>,
     railings: Vec<Railing>,
+    curtain_walls: Vec<CurtainWall>,
     styles: Option<StyleList>,
     slab_styles: Option<StyleList<SlabStyle>>,
     column_styles: Option<StyleList<ProfileStyle>>,
@@ -154,6 +157,7 @@ struct File {
     window_styles: Option<StyleList<WindowStyle>>,
     stair_styles: Option<StyleList<StairStyle>>,
     railing_styles: Option<StyleList<RailingStyle>>,
+    curtain_wall_styles: Option<StyleList<CurtainWallStyle>>,
 }
 
 impl From<File> for Edit {
@@ -166,6 +170,7 @@ impl From<File> for Edit {
             members: file.members,
             stairs: file.stairs,
             railings: file.railings,
+            curtain_walls: file.curtain_walls,
             removed: Vec::new(),
             styles: file.styles,
             slab_styles: file.slab_styles,
@@ -174,6 +179,7 @@ impl From<File> for Edit {
             window_styles: file.window_styles,
             stair_styles: file.stair_styles,
             railing_styles: file.railing_styles,
+            curtain_wall_styles: file.curtain_wall_styles,
         }
     }
 }
@@ -329,6 +335,7 @@ fn save(model: &Model) -> Result<String> {
     let members: Vec<&Member> = model.members.values().collect();
     let stairs: Vec<&Stair> = model.stairs.values().collect();
     let railings: Vec<&Railing> = model.railings.values().collect();
+    let curtain_walls: Vec<&CurtainWall> = model.curtain_walls.values().collect();
     text(&json!({
         "walls": walls,
         "doors": doors,
@@ -337,6 +344,7 @@ fn save(model: &Model) -> Result<String> {
         "members": members,
         "stairs": stairs,
         "railings": railings,
+        "curtain_walls": curtain_walls,
         "styles": StyleList::new(&model.styles),
         "slab_styles": StyleList::new(&model.slab_styles),
         "column_styles": StyleList::new(&model.column_styles),
@@ -344,6 +352,7 @@ fn save(model: &Model) -> Result<String> {
         "window_styles": StyleList::new(&model.window_styles),
         "stair_styles": StyleList::new(&model.stair_styles),
         "railing_styles": StyleList::new(&model.railing_styles),
+        "curtain_wall_styles": StyleList::new(&model.curtain_wall_styles),
     }))
 }
 
@@ -389,6 +398,7 @@ fn defaults() -> Result<String> {
         "beam": MemberSettings::starting(MemberKind::Beam),
         "stair": stair,
         "railing": RailingSettings::default(),
+        "curtain_wall": CurtainWallSettings::default(),
         "section": SectionSettings::default(),
         "drawing": DrawingSettings::default(),
         "wall_styles": StyleList::new(starting_styles()),
@@ -398,6 +408,7 @@ fn defaults() -> Result<String> {
         "window_styles": StyleList::new(starting_window_styles()),
         "stair_styles": StyleList::new(starting_stair_styles()),
         "railing_styles": StyleList::new(starting_railing_styles()),
+        "curtain_wall_styles": StyleList::new(starting_curtain_wall_styles()),
         "shortest_wall": SHORTEST_WALL,
     }))
 }

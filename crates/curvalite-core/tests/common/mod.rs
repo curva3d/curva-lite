@@ -1,6 +1,8 @@
 //! Helpers for the tests: small models, and the plan area of walls.
 #![allow(dead_code)]
 
+pub mod curtain;
+
 use std::path::Path;
 
 use curvalite_core::model::DoorKind;

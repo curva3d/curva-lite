@@ -1,7 +1,8 @@
 //! The OPO objects behind walls, doors, openings and slabs: loading them, giving them their values,
 //! and getting back solids. All building shapes come from here, and those of columns and beams from
 //! [`crate::opo_profile`], windows from [`crate::opo_window`], stairs from [`crate::opo_stair`]
-//! and railings from [`crate::opo_railing`].
+//! railings from [`crate::opo_railing`] and curtain
+//! walls from [`crate::opo_curtain_wall`].
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -13,6 +14,7 @@ use serde::Serialize;
 use serde_json::{Map, Value as Json, json};
 
 use crate::area::Area;
+use crate::curtain_wall::CurtainWallStyle;
 use crate::layers::layer_lines;
 use crate::model::{Door, DoorKind, Side};
 use crate::opo_window::WindowPlan;
@@ -33,6 +35,7 @@ const BEAM: &str = "library/templates/IfcBeam";
 const WINDOW: &str = "library/objects/window-casement";
 const STAIR: &str = "library/objects/stair-walkline";
 const RAILING: &str = "library/objects/railing-guard";
+const CURTAIN_WALL: &str = "library/objects/curtain-wall-stick";
 
 /// Parts of doors and windows that are not drawn yet: handles come in a later step.
 pub(crate) const HIDDEN_PART: &str = "Hardware";
@@ -58,6 +61,8 @@ pub struct Engine {
     pub(crate) window: Object,
     pub(crate) stair: Object,
     pub(crate) railing: Object,
+    pub(crate) curtain_wall: Object,
+    pub(crate) curtain_wall_sides: Mutex<Vec<(CurtainWallStyle, [f64; 2])>>,
     doors: Mutex<HashMap<DoorKey, Arc<DoorShape>>>,
 }
 
@@ -287,7 +292,7 @@ impl Engine {
         let (opening, slab) = (load(OPENING)?, load(SLAB)?);
         let (column, beam) = (load(COLUMN)?, load(BEAM)?);
         let (window, stair) = (load(WINDOW)?, load(STAIR)?);
-        let railing = load(RAILING)?;
+        let (railing, curtain_wall) = (load(RAILING)?, load(CURTAIN_WALL)?);
         Ok(Engine {
             library,
             wall,
@@ -299,6 +304,8 @@ impl Engine {
             window,
             stair,
             railing,
+            curtain_wall,
+            curtain_wall_sides: Mutex::new(Vec::new()),
             doors: Mutex::new(HashMap::new()),
         })
     }
@@ -549,6 +556,7 @@ impl Engine {
             &self.window,
             &self.stair,
             &self.railing,
+            &self.curtain_wall,
         ] {
             for (key, m) in object.definition().materials.iter().flatten() {
                 if all.iter().all(|x| x.key != *key) {

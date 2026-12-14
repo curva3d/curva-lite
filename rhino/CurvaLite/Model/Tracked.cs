@@ -77,6 +77,12 @@ internal sealed record Tracked(
         Sizes = new ShownSizes(r.Volume, Length: r.Length),
     };
 
+    public static Tracked From(ChangedCurtainWall w) =>
+        new(ObjectRecord.From(ObjectKind.CurtainWall, w.Record), w.Frame, w.Length, w.Handles, null)
+        {
+            Sizes = new ShownSizes(w.Volume, w.Thickness, w.Area, w.Length),
+        };
+
     public static Tracked From(ChangedSection s) =>
         new(ObjectRecord.From(ObjectKind.Section, s.Record), s.Frame, s.Handles.Length, null, null)
         {
@@ -87,7 +93,8 @@ internal sealed record Tracked(
     /// <summary>Every object that changed.</summary>
     public static IEnumerable<Tracked> From(Changes changes) =>
         [.. changes.Walls.Select(From), .. changes.Doors.Select(From), .. changes.Slabs.Select(From),
-            .. changes.Members.Select(From), .. changes.Stairs.Select(From), .. changes.Railings.Select(From), .. changes.Sections.Select(From)];
+            .. changes.Members.Select(From), .. changes.Stairs.Select(From), .. changes.Railings.Select(From),
+            .. changes.CurtainWalls.Select(From), .. changes.Sections.Select(From)];
 
     public static Tracked From(ChangedDoor d)
     {

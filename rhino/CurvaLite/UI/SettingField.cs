@@ -45,6 +45,9 @@ internal enum FieldKind
     /// <summary>A choice from the railing styles of the document.</summary>
     RailingStyle,
 
+    /// <summary>A choice from the curtain wall styles of the document.</summary>
+    CurtainWallStyle,
+
     /// <summary>A choice from the levels of the document.</summary>
     Level,
 
@@ -178,6 +181,23 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("volume", "Volume", FieldKind.ShownVolume),
     ];
 
+    private static readonly SettingField[] CurtainWallFields =
+    [
+        new("name", "Name", FieldKind.Text),
+        new("description", "Description", FieldKind.Text),
+        new("tag", "Tag", FieldKind.Text),
+        new("style", "Style", FieldKind.CurtainWallStyle),
+        new("height", "Height", FieldKind.AutomaticLength) { From = ObjectKind.CurtainWall },
+        new("alignment", "Alignment", FieldKind.Choice, Sides),
+        new("alignment_offset", "Alignment offset", FieldKind.Length),
+        new("elevation", "Elevation", FieldKind.Length),
+        LinkToLevel,
+        new("length", "Length", FieldKind.ShownLength),
+        new("area", "Area", FieldKind.ShownArea),
+        new("thickness", "Thickness", FieldKind.ShownLength),
+        new("volume", "Volume", FieldKind.ShownVolume),
+    ];
+
     private static readonly SettingField[] SectionFields =
     [
         new("reference", "Reference", FieldKind.Text),
@@ -227,6 +247,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.WindowStyle => ObjectKind.Window,
         FieldKind.StairStyle => ObjectKind.Stair,
         FieldKind.RailingStyle => ObjectKind.Railing,
+        FieldKind.CurtainWallStyle => ObjectKind.CurtainWall,
         _ => null,
     };
 
@@ -243,13 +264,14 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         ObjectKind.Beam => BeamFields,
         ObjectKind.Stair => StairFields,
         ObjectKind.Railing => RailingFields,
+        ObjectKind.CurtainWall => CurtainWallFields,
         ObjectKind.Section => SectionFields,
         _ => OpeningFields,
     };
 
     /// <summary>The settings an object starts with.</summary>
     public static JsonObject Starting(ObjectKind kind) =>
-        JsonObject.Create(CoreSession.Defaults.GetProperty(kind.ToString().ToLowerInvariant()).Clone())!;
+        JsonObject.Create(CoreSession.Defaults.GetProperty(kind.Key()).Clone())!;
 
     /// <summary>
     /// The settings of an object with the sizes that are only shown. Before it is drawn, only the thickness of a slab and the
@@ -264,9 +286,13 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
             all["thickness"] = sizes?.Thickness ?? style?.Thickness;
             all["area"] = sizes?.Area;
         }
-        if (kind is ObjectKind.Beam or ObjectKind.Railing)
+        if (kind is ObjectKind.Beam or ObjectKind.Railing or ObjectKind.CurtainWall)
         {
             all["length"] = sizes?.Length;
+        }
+        if (kind == ObjectKind.CurtainWall)
+        {
+            (all["area"], all["thickness"]) = (sizes?.Area, sizes?.Thickness);
         }
         if (kind == ObjectKind.Stair && (sizes?.Stair ?? StairFacts(settings, doc)) is { } stair)
         {
@@ -406,6 +432,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
             ("width", WindowStyle window) => window.Width,
             ("height", WindowStyle window) => window.Height,
             ("height", RailingStyle railing) => railing.Height,
+            ("height", CurtainWallStyle wall) => wall.Height,
             _ => null,
         };
         return value * scale is { } length ? $"Automatic ({ShowLength(length, doc)})" : "Automatic";

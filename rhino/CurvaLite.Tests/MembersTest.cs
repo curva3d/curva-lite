@@ -64,11 +64,11 @@ public abstract class MembersTest : SlabsTest
         Assert.That(expected.Select(e => now.Min(n => n.DistanceTo(e))), Is.All.LessThan(1e-6));
     }
 
+    /// <summary>Only of the parts with flat sides. A round one has its corners at its seam, which can be anywhere around it.</summary>
     private static Point3d[] Corners3d(Guid id)
     {
         InstanceObject block = (InstanceObject)Doc.Objects.FindId(id);
-        Brep solid = ((Brep)block.InstanceDefinition.GetObjects()[0].Geometry).DuplicateBrep();
-        solid.Transform(block.InstanceXform);
-        return [.. solid.Vertices.Select(v => v.Location)];
+        IEnumerable<Brep> solids = block.InstanceDefinition.GetObjects().Select(p => (Brep)p.Geometry).Where(b => b.Faces.All(f => f.IsPlanar()));
+        return [.. solids.SelectMany(s => s.Vertices).Select(v => block.InstanceXform * v.Location)];
     }
 }

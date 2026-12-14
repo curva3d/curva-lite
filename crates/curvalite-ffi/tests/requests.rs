@@ -261,6 +261,44 @@ fn railings_go_through_every_request() {
 }
 
 #[test]
+fn curtain_walls_go_through_every_request() {
+    let s = open();
+    let wall = "00000000-0000-4000-8000-0000000000b1";
+    let d = ok(&json!({"do": "defaults"}));
+    let mut settings = d["curtain_wall"].clone();
+    settings["style"] = json!("Glass");
+    let mut own = d["curtain_wall_styles"]["styles"][1].clone();
+    own["name"] = json!("Own");
+    let mut other = own.clone();
+    other["name"] = json!("Other");
+    let mut spare = own.clone();
+    spare["name"] = json!("Spare");
+    for edit in [
+        json!({"do": "add_curtain_wall", "id": wall, "start": [0, 0], "end": [6, 0], "settings": settings}),
+        json!({"do": "add_curtain_wall_style", "style": own}),
+        json!({"do": "change_curtain_walls", "ids": [wall], "settings": {"style": "Own", "height": 6.0}}),
+        json!({"do": "add_curtain_wall_style", "style": spare}),
+        json!({"do": "delete_curtain_wall_style", "name": "Spare"}),
+        json!({"do": "change_curtain_wall_style", "name": "Own", "style": other}),
+        json!({"do": "move_curtain_wall_end", "id": wall, "end": "end", "to": [5, 0]}),
+        json!({"do": "stretch_curtain_wall", "id": wall, "end": "start", "to": [1, 1]}),
+        json!({"do": "move_curtain_wall_top", "id": wall, "z": 5.0}),
+        json!({"do": "move_curtain_wall_bottom", "id": wall, "z": 1.0}),
+    ] {
+        ok(&json!({"do": "preview", "session": s, "edits": [edit]}));
+        ok(&json!({"do": "apply", "session": s, "edits": [edit]}));
+    }
+    let saved = ok(&json!({"do": "save", "session": s}));
+    let again = open();
+    let loaded = ok(&json!({"do": "load", "session": again, "file": saved}));
+    let first = &loaded["curtain_walls"][0];
+    assert_eq!(first["handles"]["start"], json!([1.0, 0.0, 1.0]));
+    assert_eq!(first["area"], json!(20.0));
+    assert_eq!(loaded["curtain_wall_styles"]["styles"][2]["name"], "Other");
+    assert_eq!(ok(&json!({"do": "save", "session": again})), saved);
+}
+
+#[test]
 fn the_other_requests_answer() {
     let s = open();
     draw(&s);

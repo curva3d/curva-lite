@@ -36,6 +36,10 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | `railing_path.rs` | Which paths can carry a railing, and the middle of a railing that lies beside its path |
 | `opo_railing.rs` | Railings in OPO: the sizes and slopes that it would get wrong, and the shape |
 | `railing_view.rs` | What a user sees of railings: what changed and the preview |
+| `curtain_wall.rs` | The same for a curtain wall: its settings, its styles and its changes |
+| `curtain_wall_corner.rs` | Which two curtain walls share a corner |
+| `opo_curtain_wall.rs` | Curtain walls in OPO: the sizes that it would get wrong, and the shape |
+| `curtain_wall_view.rs` | What a user sees of curtain walls: what changed and the preview |
 | `joints.rs` | Where walls or beams of the same style join |
 | `slab_view.rs` | What a user sees of slabs: what changed and the preview |
 | `area.rs` | Areas in plan with holes: checking, adding and subtracting them |
@@ -266,6 +270,35 @@ lowest one is 0. OPO makes its shape from `railing-guard` of its library: posts,
 - Scaling changes only the heights: that of the railing and those of its points.
 - Older versions do not know the record of a railing. They show it as an ordinary block and leave it alone.
 
+## Curtain walls
+
+A `CurtainWall` has a `start`, an `end`, its settings and its style, as a wall does, but it is an object of its own. Walls, doors and
+windows do not know about it. OPO makes its shape from `curtain-wall-stick` of its library, which nests `curtain-wall-mullion` and
+`curtain-wall-panel`: mullions, transoms, their caps, panes, and a panel behind the glass of a spandrel.
+
+- **Grid.** OPO divides the length into equal cells, as near to the width of the style as they can be: 3.5 m gives two cells of 1.5 m, and
+  3.7 m gives three. Storeys have their own height, and what is left over is a lower one at the top.
+- **Sizes.** OPO measures from the middle of the outer members. Curva Lite makes its line half a mullion shorter at both ends, so the
+  outside is as long and as high as the user says. Each floor lies at the bottom of its transom.
+- **Sides.** The front is to the right of the line. Alignment needs the front and the back of what OPO makes, so `curtain_wall_sides`
+  asks it once for each style. A mirror image swaps start and end, as its front is then to the left.
+- **Corners.** Two curtain walls share a corner post when one starts where the other ends, nothing else of their kind ends there, and
+  they have the same style, height, elevation, alignment and offset. The turn must be 1° to 90°. Otherwise both keep their own last
+  mullion, and these overlap.
+- **Refused**, with a message, at values that were measured with OPO:
+
+  | What | Limit | Why |
+  |---|---|---|
+  | Too short | Two mullions and 10.1 mm | There is no room for a panel |
+  | The top storey is too low | Its members, its spandrel and 10.1 mm. The message has both heights that do fit. | Members go through each other, or the engine gives an error |
+  | A low spandrel | A transom and 10.1 mm, or 0 for none | The same |
+  | More than 5,000 panels | | It would keep Rhino busy for minutes |
+
+- **Materials.** OPO gives the nested parts none. Curva Lite says aluminium for members, glass for panes and mineral wool for the panel
+  behind a spandrel.
+- **The preview** of more than 40 panels is a box while its size changes, as OPO needs 0.3 seconds for 30 x 12 m. A move shows all parts.
+- The caps of a style are there or not. OPO calls that pressure cap and butt joint, for mullions and transoms apart.
+
 ## Section lines
 
 OPO has no section line, so a `Section` is a drawing object of Curva Lite itself: `start`, `end`, the side it `looks_to`,
@@ -357,8 +390,8 @@ void          curvalite_free(CurvaliteText text);
 |---|---|---|
 | `open` | `objects`: path of the `opo` folder | Session number. One per Rhino document. |
 | `close` | `session` | `null` |
-| `load` | `session`, `file` with optional `walls`, `doors`, `slabs`, `sections`, `members`, `stairs`, `railings`, `styles`, `slab_styles`, `column_styles`, `beam_styles`, `window_styles`, `stair_styles`, `railing_styles` | Changes, for the whole model |
-| `save` | `session` | The same lists, and all six lists of styles |
+| `load` | `session`, `file` with optional `walls`, `doors`, `slabs`, `sections`, `members`, `stairs`, `railings`, `curtain_walls`, `styles`, `slab_styles`, `column_styles`, `beam_styles`, `window_styles`, `stair_styles`, `railing_styles`, `curtain_wall_styles` | Changes, for the whole model |
+| `save` | `session` | The same lists, and all eight lists of styles |
 | `apply` | `session`, `edits` | Changes |
 | `preview` | `session`, `edits` | Preview. The model does not change. |
 | `shapes` | `session`, `ids` | Changes, as if these objects were new |
@@ -374,7 +407,7 @@ void          curvalite_free(CurvaliteText text);
 | `sections` | `session` | `{"order": [ids], "next": "S3"}`: the section lines by reference (S2 before S10), and the next free one |
 | `drawing` | `session`, `saved`, `unit` and `written` as for `levels`, `drawing` (`null` for a new one), optional `factor` (how many times larger another unit made it), `edit`, `objects` (`[{"id", "low", "high", "shape"}]`) and `make` (it is made from them now) | `{"drawing": {}, "shift": [x, y], "view": {}, "lost": null, "content": {"shown": [ids], "cut": [ids], "lines": [], "overhead": [], "texts": [], "joints": [], "is_current": true}}`. The edits are `new_plan` (`level`, `corners`), `new_section` (`section`), `change` (`settings`) and `move_corner` (`corner`, `to`). |
 | `materials` | `session` | `[{"key", "label", "colour"}]` |
-| `defaults` | | Starting settings: `wall`, `door`, `opening`, `window`, `slab`, `section`, `column`, `beam`, `stair`, `railing`, `drawing`, the lists of a new file `wall_styles`, `slab_styles`, `column_styles`, `beam_styles`, `window_styles`, `stair_styles` and `railing_styles`, and `shortest_wall` |
+| `defaults` | | Starting settings: `wall`, `door`, `opening`, `window`, `slab`, `section`, `column`, `beam`, `stair`, `railing`, `curtain_wall`, `drawing`, the lists of a new file `wall_styles`, `slab_styles`, `column_styles`, `beam_styles`, `window_styles`, `stair_styles` and `railing_styles`, and `shortest_wall` |
 
 ### Saved objects
 
@@ -475,6 +508,9 @@ Store each object's `record` on its block, unchanged.
 | `add_railing` | `id`, `points` (each [x,y,z]), `settings`. The `elevation` is measured from the lowest point. | `Railing` |
 | `change_railings` | `ids`, `settings` (only the changed ones) | Properties panel |
 | `move_railing_point` | `id`, `point` (0 is the start), `to` [x,y,z] | The points of a railing |
+| `add_curtain_wall` | `id`, `start`, `end`, `settings` | `CurtainWall` |
+| `change_curtain_walls` | `ids`, `settings` (only the changed ones) | Properties panel |
+| `move_curtain_wall_end`, `stretch_curtain_wall`, `move_curtain_wall_top`, `move_curtain_wall_bottom` | As for walls | The points and arrows of a curtain wall |
 | `subtract_stair` | `id` of the slab, `stair`, `free_height` | `SlabSubtractStair` |
 | `add_section` | `id`, `start`, `end`, optional `towards` (a point on the side to look to, as far away as the depth), `settings` | `SectionLine`. Without a reference it gets the next free one. |
 | `change_sections` | `ids`, `settings` (only the changed ones) | Properties panel |
@@ -490,7 +526,8 @@ Store each object's `record` on its block, unchanged.
 | `add_window_style`, `change_window_style`, `delete_window_style` | As for wall styles | The same for windows |
 | `add_stair_style`, `change_stair_style`, `delete_stair_style` | As for wall styles | The same for stairs |
 | `add_railing_style`, `change_railing_style`, `delete_railing_style` | As for wall styles | The same for railings |
-| `restore` | `walls`, `doors`, `slabs`, `sections`, `members`, `stairs`, `railings`, `removed`, and the seven lists of styles (only for undo and redo) | Undo, redo, paste: puts saved objects back exactly |
+| `add_curtain_wall_style`, `change_curtain_wall_style`, `delete_curtain_wall_style` | As for wall styles | The same for curtain walls |
+| `restore` | `walls`, `doors`, `slabs`, `sections`, `members`, `stairs`, `railings`, `curtain_walls`, `removed`, and the eight lists of styles (only for undo and redo) | Undo, redo, paste: puts saved objects back exactly |
 | `draw_last` | `ids`: pairs `[original, new]` | After `restore`, for a copy, paste or import: these walls are now drawn after all others |
 
 The `edit` of `levels` is one of these. It changes no session.
@@ -546,16 +583,19 @@ That of `level_view` is `hide`, `show`, `make_current` or `isolate`, each with t
  "railings": [{"record": {}, "frame": {}, "shape_changed": true, "scale": 1,
    "parts": [{"part": "Posts", "material": "steel", "body": {}}], "length": 5, "volume": 0.03,
    "points": [[0, 0, 0], [3, 0, 0], [3, 2, 0]]}],
+ "curtain_walls": [{"record": {}, "frame": {}, "shape_changed": true, "scale": 1,
+   "parts": [{"part": "Panels", "material": "glass", "body": {}}], "length": 6, "area": 18, "thickness": 0.202, "volume": 0.7,
+   "handles": {"start": [0, 0, 0], "end": [6, 0, 0], "top": [3, 0, 3], "bottom": [3, 0, 0]}}],
  "removed": ["…"],
  "styles": null, "slab_styles": null, "column_styles": null, "beam_styles": null, "window_styles": null, "stair_styles": null,
- "railing_styles": null,
+ "railing_styles": null, "curtain_wall_styles": null,
  "problems": [{"id": "…", "message": "…"}]}
 ```
 
 - Neighbours that changed are in the list too. Save and redraw everything in it.
 - `solid` is `null`, or `parts` is empty, when a shape could not be made; `problems` says why. This
   happens only after `load` and `restore`. Other edits are refused instead.
-- `styles` and the other five are the whole list when a style changed, and after `load`. Save it.
+- `styles` and the other seven are the whole list when a style changed, and after `load`. Save it.
 - `frame` has `axes` when it does not stand upright: the directions of its x and y axes. `x_axis` does not count then.
 - `corners` of a slab are those of its boundary and then those of each hole. They, `thickness`, `area` and `volume` are real sizes.
 - `not_shown` names settings the solid does not show yet: `opens_to`, `aperture`, `cut_depth`.
@@ -604,19 +644,19 @@ A solid (`solid`, `body`) is one of:
 |---|---|
 | `Core/` | Calls `curvalite.dll`: requests, answers and edits |
 | `Model/` | Blocks, records, and finding out what Rhino's own commands did |
-| `Commands/` | `Wall`, `Door`, `Opening`, `FloorSlab`, `SlabAdd`, `SlabSubtract`, `Column`, `Beam`, `Window`, `Stair`, `SlabSubtractStair`, `Railing`, `WallStyles`, `SlabStyles`, `ColumnStyles`, `BeamStyles`, `WindowStyles`, `StairStyles`, `RailingStyles`, `Levels`, `SectionLine`, `ReverseSection`, `Sections`, `PlanDrawing`, `SectionDrawing`, `UpdateDrawings`, and the hidden `DragWallDoorPoint` that moves a control point. `ObjectPrompt` asks for points with the settings, the panel and the preview, for every command that draws an object. A value typed with an option, as in `_Height=3`, is read at once; an option without one asks for it. |
+| `Commands/` | `Wall`, `Door`, `Opening`, `FloorSlab`, `SlabAdd`, `SlabSubtract`, `Column`, `Beam`, `Window`, `Stair`, `SlabSubtractStair`, `Railing`, `CurtainWall`, `WallStyles`, `SlabStyles`, `ColumnStyles`, `BeamStyles`, `WindowStyles`, `StairStyles`, `RailingStyles`, `CurtainWallStyles`, `Levels`, `SectionLine`, `ReverseSection`, `Sections`, `PlanDrawing`, `SectionDrawing`, `UpdateDrawings`, and the hidden `DragWallDoorPoint` that moves a control point. `ObjectPrompt` asks for points with the settings, the panel and the preview, for every command that draws an object. `DrawingPrompts.FromStarts` is what `Wall`, `Beam` and `CurtainWall` share. A value typed with an option, as in `_Height=3`, is read at once; an option without one asks for it. |
 | `Display/` | The live preview, the control points, the cut of a view and what the mouse can pick in it |
 | `Drawings/` | Plan and section drawings: what can be drawn, the linework, and the blocks they are saved as |
-| `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel, and the windows with styles. `StylesWindow` is what they share: it only collects changes and previews them, and OK makes them as one undo step. `StylesDialog` shows layers. `ProfilesDialog`, `WindowsDialog`, `StairsDialog` and `RailingsDialog` show a list of values, which `ValuesWindow` makes. The panels with the levels and the sections change things at once. |
+| `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel, and the windows with styles. `StylesWindow` is what they share: it only collects changes and previews them, and OK makes them as one undo step. `StylesDialog` shows layers. `ProfilesDialog`, `WindowsDialog`, `StairsDialog`, `RailingsDialog` and `CurtainWallsDialog` show a list of values, which `ValuesWindow` makes. The panels with the levels and the sections change things at once. |
 
 ### How an object is stored
 
-- A wall, door, window, slab, column, beam, stair or railing is a block instance. Its Rhino id is the core's id. Its record is a user string on the
-  block: `CurvaLiteWall`, `CurvaLiteDoor`, `CurvaLiteOpening`, `CurvaLiteWindow`, `CurvaLiteSlab`, `CurvaLiteSection`, `CurvaLiteColumn`, `CurvaLiteBeam`, `CurvaLiteStair` or `CurvaLiteRailing`. The records are the truth; the core is loaded from them.
+- A wall, door, window, slab, column, beam, stair, railing or curtain wall is a block instance. Its Rhino id is the core's id. Its record is a user string on the
+  block: `CurvaLiteWall`, `CurvaLiteDoor`, `CurvaLiteOpening`, `CurvaLiteWindow`, `CurvaLiteSlab`, `CurvaLiteSection`, `CurvaLiteColumn`, `CurvaLiteBeam`, `CurvaLiteStair`, `CurvaLiteRailing` or `CurvaLiteCurtainWall`. The records are the truth; the core is loaded from them.
 - A block definition is named after its content (`Curva Lite Wall 16245CBA…`) and never changes. Objects of
   the same shape share one. A new shape uses another definition, and one that nothing uses is deleted in
   the same undo step.
-- A new wall goes on the layer Walls, a door on Doors, an opening on Openings, a window on Windows, a slab on Slabs, a column on Columns, a beam on Beams, a stair on Stairs, a railing on Railings and a section line on Sections (`HomeLayers`), made in the same undo step when
+- A new wall goes on the layer Walls, a door on Doors, an opening on Openings, a window on Windows, a slab on Slabs, a column on Columns, a beam on Beams, a stair on Stairs, a railing on Railings, a curtain wall on Curtain walls and a section line on Sections (`HomeLayers`), made in the same undo step when
   the document does not have it. Only new objects: what is there stays on the layer the user gave it.
 - The parts of a definition are on the layer of their block. Rhino hides a block when the layer of its parts
   is off, so another layer means another definition.
@@ -639,6 +679,9 @@ A solid (`solid`, `body`) is one of:
 - Exploding a wall deletes its doors, as deleting it does. Its solids keep their openings.
 - `Definitions` builds the parts of a new definition side by side, each with its shading meshes. Left to Rhino, the next shaded view
   waits for those, and it makes them one part after the other: about 110 ms for the 286 parts of a railing of 30 m.
+- **Free what is made for Rhino and copied by it.** `Definitions.Add` disposes the attributes of the parts at once. Left to .NET, they are
+  freed on its own thread while Rhino works. That crashed Rhino after about ten changes to one railing or curtain wall with hundreds
+  of parts. `ManyChangesInARowDoNotCrashRhino` is the test for it.
 
 ### The file's unit
 
@@ -652,15 +695,17 @@ A solid (`solid`, `body`) is one of:
   a message says so. A new width or height for it must be one that OPO allows: its `scale` is then 1 again.
 - This waits until Rhino is idle. While Rhino scales a model, it ends a hidden command after every block.
 
-### Walls, beams and railings from curves
+### Walls, beams, railings and curtain walls from curves
 
-The FromCurves option of `Wall`, `Beam` and `Railing` is `ObjectsFromCurves`. It takes the curves apart into straight pieces and sends one
-`add_wall` or `add_member` for each, all in one call, so the core needs nothing new. The height of a curve is added to the elevation,
+The FromCurves option of `Wall`, `Beam`, `Railing` and `CurtainWall` is `ObjectsFromCurves`. It takes the curves apart into straight pieces and sends one
+`add_wall`, `add_member` or `add_curtain_wall` for each, all in one call, so the core needs nothing new. The height of a curve is added to the elevation,
 as that of a construction plane is when drawing. A curve is level when its heights differ by no more than the
 document's tolerance. Of a polycurve only the curved pieces are skipped.
 
 A railing takes a whole curve, so a curve with a curved piece is skipped. So is a closed one, as a railing has two ends, and one that
 the core refuses, with its reason.
+A curtain wall is made from each straight piece of a level curve, as a wall
+is, and a piece that the core refuses is skipped in the same way.
 
 ### Slabs from curves and surfaces
 
@@ -851,6 +896,13 @@ The core does not hide these.
 | A railing has no rail in the middle or at the bottom, no other profiles, and no offset, turn or distance from the ends for each part | Curva Lite has no settings for them |
 | The balusters of a railing have no gap to the posts or at the top, and always spread evenly over a stretch | Curva Lite has no settings for them |
 | The `gap` that OPO gives for a railing is the smallest of its stretches | Its note says the largest. Curva Lite does not show it. |
+| A curtain wall has no fixed number of columns or rows, no cells of a fixed size with a smaller or larger last one, and no single cell | The cells are always equal, between 0.6 and 4 m wide. Curva Lite has no settings for the others. |
+| A curtain wall has no empty panels, no gap between panels, no other place or material for them, no own profile for the frame around it, and no other profiles than boxes. Leaving out the frame, the mullions or the panels gives an error. | Curva Lite has no settings for them |
+| At an inner corner of two curtain walls the transoms run into the post | With the starting style, for one storey of 3 m: 2,131 cm³ at a right turn of 90°, 1,747 cm³ at 45° |
+| A corner of more than 90° overlaps, and so does one where the transoms run through | At a left turn of 92° 142 cm³, at 120° 3,196 cm³. With transoms running through, 1,440 cm³ at 90°. Curva Lite makes no corner over 90°. |
+| A low top storey of a curtain wall goes wrong | Not higher than the spandrel: "grid: the layout is invalid (no division fits)". Just above it, at 0.91 m with a spandrel of 0.9 m, members share 8,120 cm³ without an error. Refused with a message. |
+| The checks of the nested objects of a curtain wall are not reported | A panel without room or a member that is too short gives a wrong shape without a word |
+| The nested parts of a curtain wall have no material | Curva Lite gives them one |
 | The swing of a window is 9 straight lines | One for each 10° |
 | Several walls that nearly meet, or lie nearly along each other, can keep some overlap | Of walls that lie nearly on top of each other, OPO does not cut one from the other. Near one point, the joint of a wall with two others can have a piece that the third wall has too. About one of 10,000 random plans has some overlap. Of the two looked at, one was 2 mm². The other is 490 cm² between the last two of these walls of 300 mm: (0, 0) to (6, 4.0784), (6, 6) to (6, 4), (8, 0) to (6, 4) and (0, 6) to (8, 4). The commit after the pin makes that one right. It gets a test with the next OPO. |
 

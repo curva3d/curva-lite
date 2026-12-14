@@ -11,7 +11,7 @@ using Rhino.Input.Custom;
 
 namespace CurvaLite.Commands;
 
-/// <summary>What the commands that make drawings ask and do in the same way.</summary>
+/// <summary>What the commands that draw objects and make drawings ask and do in the same way.</summary>
 internal static class DrawingPrompts
 {
     /// <summary>Make a new drawing, ask where it goes and write it.</summary>
@@ -52,6 +52,30 @@ internal static class DrawingPrompts
             return Result.Failure;
         }
     }
+
+    /// <summary>Draw objects on lines: ask where one starts until the user presses Enter, or make them from curves.</summary>
+    /// <param name="doc">The document.</param>
+    /// <param name="mode">How the command runs.</param>
+    /// <param name="kind">What is drawn.</param>
+    /// <param name="draw">
+    /// Draws from a point, with the height of its construction plane. It answers whether the user may want to start somewhere else.
+    /// What is drawn stays, also when the command is cancelled.
+    /// </param>
+    public static Result FromStarts(RhinoDoc doc, RunMode mode, ObjectKind kind, Func<ObjectPrompt, Point3d, double, bool> draw) => Guarded(() =>
+    {
+        using ObjectPrompt ask = new(doc, kind, mode);
+        PointAnswer Start() => ask.Ask($"Start of {kind.Words().ToLowerInvariant()}", null, false, null, "FromCurves");
+        PointAnswer first = Start();
+        while (first.At is { } start && draw(ask, start, first.Level))
+        {
+            first = Start();
+        }
+        if (first.Option is not null)
+        {
+            new ObjectsFromCurves(ask.Model, kind, ask.Settings, ask.Form, ask.Preview).Run();
+        }
+        return Result.Success;
+    });
 
     /// <summary>A drawing lies flat on the construction plane, also when the point was snapped to something above it.</summary>
     private static Transform Place(RhinoViewport view, Point3d at)

@@ -7,6 +7,8 @@ use opo_engine::{Body, Part};
 use serde::Serialize;
 
 use crate::apply::apply;
+use crate::curtain_wall::{CurtainWall, CurtainWallStyle};
+use crate::curtain_wall_view::{ChangedCurtainWall, changed_curtain_walls, curtain_walls_preview};
 use crate::edit::Edit;
 use crate::hosting::{self, Snap};
 use crate::level_view::Band;
@@ -141,6 +143,8 @@ pub struct Changes {
     pub stairs: Vec<ChangedStair>,
     /// Railings that are new or changed.
     pub railings: Vec<ChangedRailing>,
+    /// Curtain walls that are new or changed.
+    pub curtain_walls: Vec<ChangedCurtainWall>,
     /// Section lines that are new or changed.
     pub sections: Vec<ChangedSection>,
     /// Objects that are gone.
@@ -159,6 +163,8 @@ pub struct Changes {
     pub stair_styles: Option<StyleList<StairStyle>>,
     /// The same for the railing styles.
     pub railing_styles: Option<StyleList<RailingStyle>>,
+    /// The same for the curtain wall styles.
+    pub curtain_wall_styles: Option<StyleList<CurtainWallStyle>>,
     /// Objects without a shape, and doors that another unit made too large or too small.
     pub problems: Vec<Problem>,
 }
@@ -198,6 +204,8 @@ pub struct Preview {
     pub stair_styles: Option<StyleList<StairStyle>>,
     /// The same for the railing styles.
     pub railing_styles: Option<StyleList<RailingStyle>>,
+    /// The same for the curtain wall styles.
+    pub curtain_wall_styles: Option<StyleList<CurtainWallStyle>>,
     /// Objects that would be gone.
     pub removed: Vec<Id>,
 }
@@ -299,6 +307,7 @@ impl Session {
             members: Vec::new(),
             stairs: Vec::new(),
             railings: Vec::new(),
+            curtain_walls: Vec::new(),
             removed: Vec::new(),
             styles,
             slab_styles: None,
@@ -307,13 +316,14 @@ impl Session {
             window_styles: None,
             stair_styles: None,
             railing_styles: None,
+            curtain_wall_styles: None,
         })
     }
 
     /// The same for everything that a file can have: what one edit restores.
     pub fn load_all(&mut self, file: &Edit) -> Result<Changes> {
         let empty = State::default();
-        let next = self.after(&empty, std::slice::from_ref(file))?;
+        let next = self.after(&empty, std::slice::from_ref(file), false)?;
         let mut changes = changes(&empty, &next)?;
         changes.removed = removed(&self.state, &next);
         changes.styles = Some(StyleList::new(&next.model.styles));
@@ -323,13 +333,14 @@ impl Session {
         changes.window_styles = Some(StyleList::new(&next.model.window_styles));
         changes.stair_styles = Some(StyleList::new(&next.model.stair_styles));
         changes.railing_styles = Some(StyleList::new(&next.model.railing_styles));
+        changes.curtain_wall_styles = Some(StyleList::new(&next.model.curtain_wall_styles));
         self.state = next;
         Ok(changes)
     }
 
     /// Apply edits as one action. When one of them fails, nothing changes.
     pub fn apply(&mut self, edits: &[Edit]) -> Result<Changes> {
-        let next = self.after(&self.state, edits)?;
+        let next = self.after(&self.state, edits, false)?;
         let mut changes = changes(&self.state, &next)?;
         changes.problems.extend(self.sizes_after(edits, &next));
         self.state = next;
@@ -359,7 +370,7 @@ impl Session {
 
     /// What edits would change, as lines to draw. The model stays as it is.
     pub fn preview(&self, edits: &[Edit]) -> Result<Preview> {
-        let next = self.after(&self.state, edits)?;
+        let next = self.after(&self.state, edits, true)?;
         Ok(preview(&self.state, &next))
     }
 
@@ -372,14 +383,15 @@ impl Session {
         all.members.retain(|m| ids.contains(&m.record.id));
         all.stairs.retain(|s| ids.contains(&s.record.id));
         all.railings.retain(|r| ids.contains(&r.record.id));
+        all.curtain_walls.retain(|w| ids.contains(&w.record.id));
         all.sections.retain(|s| ids.contains(&s.record.id));
         all.problems.retain(|p| ids.contains(&p.id));
         Ok(all)
     }
 
     /// The state after edits. An object that the user changed must be usable; one that is put
-    /// back from a file or by undo may have no shape.
-    fn after(&self, before: &State, edits: &[Edit]) -> Result<State> {
+    /// back from a file or by undo may have no shape. `fast` is for a preview: see [`rebuild`].
+    fn after(&self, before: &State, edits: &[Edit], fast: bool) -> Result<State> {
         let mut model = before.model.clone();
         for e in edits {
             apply(&mut model, e)?;
@@ -390,8 +402,10 @@ impl Session {
         check_changed(&before.model.members, &model.members, Member::check)?;
         check_changed(&before.model.stairs, &model.stairs, Stair::check)?;
         check_changed(&before.model.railings, &model.railings, Railing::check)?;
+        let walls = &before.model.curtain_walls;
+        check_changed(walls, &model.curtain_walls, CurtainWall::check)?;
         check_changed(&before.model.sections, &model.sections, Section::check)?;
-        let built = rebuild(&self.engine, &model, &before.built)?;
+        let built = rebuild(&self.engine, &model, &before.built, fast)?;
         let next = State { model, built };
         if !edits
             .iter()
@@ -426,6 +440,11 @@ impl Session {
         for style in &after.railing_styles {
             if !before.railing_styles.contains(style) {
                 self.engine.check_railing_style(style)?;
+            }
+        }
+        for style in &after.curtain_wall_styles {
+            if !before.curtain_wall_styles.contains(style) {
+                self.engine.check_curtain_wall_style(style)?;
             }
         }
         Ok(())
@@ -471,6 +490,10 @@ fn refuse_unmade(before: &State, after: &State) -> Result<()> {
         let is_changed = old.railings.get(id) != new.railings.get(id);
         refuse(railing.shape.as_ref(), is_changed)?;
     }
+    for (id, wall) in &after.built.curtain_walls {
+        let is_changed = old.curtain_walls.get(id) != new.curtain_walls.get(id);
+        refuse(wall.shape.as_ref(), is_changed)?;
+    }
     for (id, door) in &after.built.doors {
         if let Err(e) = &door.shape {
             let settings = |s: &State| s.model.doors.get(id).map(|d| d.settings.clone());
@@ -510,6 +533,10 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         window_styles: new_styles(&before.model.window_styles, &after.model.window_styles),
         stair_styles: new_styles(&before.model.stair_styles, &after.model.stair_styles),
         railing_styles: new_styles(&before.model.railing_styles, &after.model.railing_styles),
+        curtain_wall_styles: new_styles(
+            &before.model.curtain_wall_styles,
+            &after.model.curtain_wall_styles,
+        ),
         ..Changes::default()
     };
     for (id, record) in &after.model.walls {
@@ -559,6 +586,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
     changed_members(before, after, &mut out);
     changed_stairs(before, after, &mut out);
     changed_railings(before, after, &mut out);
+    changed_curtain_walls(before, after, &mut out);
     for (id, record) in &after.model.sections {
         let old = before.model.sections.get(id);
         if old != Some(record) {
@@ -717,6 +745,7 @@ fn preview(before: &State, after: &State) -> Preview {
     objects.extend(members_preview(before, after));
     objects.extend(stairs_preview(before, after));
     objects.extend(railings_preview(before, after));
+    objects.extend(curtain_walls_preview(before, after));
     objects.extend(sections_preview(before, after));
     Preview {
         objects,
@@ -727,6 +756,10 @@ fn preview(before: &State, after: &State) -> Preview {
         window_styles: new_styles(&before.model.window_styles, &after.model.window_styles),
         stair_styles: new_styles(&before.model.stair_styles, &after.model.stair_styles),
         railing_styles: new_styles(&before.model.railing_styles, &after.model.railing_styles),
+        curtain_wall_styles: new_styles(
+            &before.model.curtain_wall_styles,
+            &after.model.curtain_wall_styles,
+        ),
         removed: removed(before, after),
     }
 }

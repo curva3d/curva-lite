@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value as Json;
 
+use crate::curtain_wall::{CurtainWall, CurtainWallStyle, starting_curtain_wall_styles};
 use crate::member::Member;
 use crate::opo::Mirrored;
 use crate::plan::{Point, distance, flat, unit};
@@ -436,6 +437,8 @@ pub struct Model {
     pub stair_styles: Vec<StairStyle>,
     /// The railing styles, in the order the user sees.
     pub railing_styles: Vec<RailingStyle>,
+    /// The curtain wall styles, in the order the user sees.
+    pub curtain_wall_styles: Vec<CurtainWallStyle>,
     /// The walls.
     pub walls: BTreeMap<Id, Wall>,
     /// The doors, openings and windows.
@@ -448,6 +451,8 @@ pub struct Model {
     pub stairs: BTreeMap<Id, Stair>,
     /// The railings.
     pub railings: BTreeMap<Id, Railing>,
+    /// The curtain walls.
+    pub curtain_walls: BTreeMap<Id, CurtainWall>,
     /// The section lines.
     pub sections: BTreeMap<Id, Section>,
 }
@@ -462,12 +467,14 @@ impl Default for Model {
             window_styles: starting_window_styles().to_vec(),
             stair_styles: starting_stair_styles().to_vec(),
             railing_styles: starting_railing_styles().to_vec(),
+            curtain_wall_styles: starting_curtain_wall_styles().to_vec(),
             walls: BTreeMap::new(),
             doors: BTreeMap::new(),
             slabs: BTreeMap::new(),
             members: BTreeMap::new(),
             stairs: BTreeMap::new(),
             railings: BTreeMap::new(),
+            curtain_walls: BTreeMap::new(),
             sections: BTreeMap::new(),
         }
     }
@@ -484,7 +491,9 @@ impl Model {
         let walls = self.walls.keys().chain(self.doors.keys());
         let others = self.slabs.keys().chain(self.members.keys());
         let all = walls.chain(others).chain(self.stairs.keys());
-        all.chain(self.railings.keys()).chain(self.sections.keys())
+        let all = all.chain(self.railings.keys());
+        all.chain(self.curtain_walls.keys())
+            .chain(self.sections.keys())
     }
 
     /// Let the records say which version of Curva Lite can read them. One opening, one other style,

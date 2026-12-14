@@ -12,10 +12,10 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
 {
     /// <summary>The kinds of objects that have styles of their own.</summary>
     public static readonly ObjectKind[] Kinds =
-        [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Column, ObjectKind.Beam, ObjectKind.Window, ObjectKind.Stair, ObjectKind.Railing];
+        [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Column, ObjectKind.Beam, ObjectKind.Window, ObjectKind.Stair, ObjectKind.Railing, ObjectKind.CurtainWall];
 
     private static readonly Dictionary<ObjectKind, IStyleList> Starting = Kinds.ToDictionary(
-        k => k, k => Read(CoreSession.Defaults.GetProperty($"{k.ToString().ToLowerInvariant()}_styles").GetRawText(), k) ?? throw new InvalidOperationException());
+        k => k, k => Read(CoreSession.Defaults.GetProperty($"{k.Key()}_styles").GetRawText(), k) ?? throw new InvalidOperationException());
 
     private readonly DocumentText text = In(doc, kind);
     private string? saved = In(doc, kind).Value;
@@ -23,7 +23,7 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
     public ObjectKind Kind => kind;
 
     /// <summary>How the core names this list.</summary>
-    public string Name => kind == ObjectKind.Wall ? "styles" : $"{kind.ToString().ToLowerInvariant()}_styles";
+    public string Name => kind == ObjectKind.Wall ? "styles" : $"{kind.Key()}_styles";
 
     /// <summary>The styles that the core has.</summary>
     public IReadOnlyList<IStyle> Styles { get; private set; } = Starting[kind].All;
@@ -95,6 +95,11 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
             {
                 return JsonSerializer.Deserialize<RailingStyleList>(text, CoreSession.Names) is { Styles: not null } railings
                     && Array.TrueForAll(railings.Styles, s => s is { Name: not null, Infill: not null }) ? railings : null;
+            }
+            if (kind == ObjectKind.CurtainWall)
+            {
+                return JsonSerializer.Deserialize<CurtainWallStyleList>(text, CoreSession.Names) is { Styles: not null } walls
+                    && Array.TrueForAll(walls.Styles, s => s is { Name: not null, Through: not null }) ? walls : null;
             }
             return JsonSerializer.Deserialize<StyleList>(text, CoreSession.Names) is { Styles: not null } list
                 && Array.TrueForAll(list.Styles, s => s is { Name: not null, Layers: not null })

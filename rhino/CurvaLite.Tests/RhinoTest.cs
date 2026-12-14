@@ -143,7 +143,7 @@ public abstract class RhinoTest
         IEnumerable<string> definitions = Doc.InstanceDefinitions.Where(d => !d.IsDeleted).Select(d => d.Name);
         IEnumerable<string> layers = Doc.Layers.Where(l => !l.IsDeleted)
             .Select(l => $"{l.Index} {l.FullPath} {l.Color.ToArgb()} {l.IsVisible} {l.IsLocked}");
-        IEnumerable<string> texts = new[] { "WallStyles", "SlabStyles", "ColumnStyles", "BeamStyles", "WindowStyles", "StairStyles", "RailingStyles", "Levels" }.Select(e => Doc.Strings.GetValue("CurvaLite", e) ?? "");
+        IEnumerable<string> texts = new[] { "WallStyles", "SlabStyles", "ColumnStyles", "BeamStyles", "WindowStyles", "StairStyles", "RailingStyles", "CurtainWallStyles", "Levels" }.Select(e => Doc.Strings.GetValue("CurvaLite", e) ?? "");
         return string.Join("\n", blocks.Concat(others).Order().Concat(definitions.Order()).Concat(layers.Order()).Concat(texts));
     });
 
@@ -258,6 +258,12 @@ public abstract class RhinoTest
             InstanceObject block = blocks.First(b => b.Id == railing.Record.GetProperty("id").GetGuid());
             string name = definitions.Name(BlockWriter.ShapeOf(railing), block.Attributes.LayerIndex);
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "railing");
+        }
+        foreach (CurvaLite.Core.ChangedCurtainWall wall in all.CurtainWalls)
+        {
+            InstanceObject block = blocks.First(b => b.Id == wall.Record.GetProperty("id").GetGuid());
+            string name = definitions.Name(BlockWriter.ShapeOf(wall), block.Attributes.LayerIndex);
+            Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "curtain wall");
         }
         foreach (CurvaLite.Core.ChangedSection line in all.Sections)
         {

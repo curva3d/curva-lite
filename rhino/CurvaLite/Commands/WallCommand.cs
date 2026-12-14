@@ -13,29 +13,7 @@ public sealed class WallCommand : Command
     public override string EnglishName => "Wall";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
-    {
-        try
-        {
-            using ObjectPrompt ask = new(doc, ObjectKind.Wall, mode);
-            PointAnswer first = ask.Ask("Start of wall", null, false, null, "FromCurves");
-            // Walls that are drawn stay, also when the command is cancelled.
-            while (first.At is { } start && Draw(ask, start, first.Level))
-            {
-                first = ask.Ask("Start of wall", null, false, null, "FromCurves");
-            }
-            if (first.Option is not null)
-            {
-                new ObjectsFromCurves(ask.Model, ObjectKind.Wall, ask.Settings, ask.Form, ask.Preview).Run();
-            }
-            return Result.Success;
-        }
-        catch (CoreException e)
-        {
-            RhinoApp.WriteLine(e.Message);
-            return Result.Failure;
-        }
-    }
+    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.FromStarts(doc, mode, ObjectKind.Wall, Draw);
 
     /// <summary>Draw walls from this point on. The answer is whether the user may want to start somewhere else.</summary>
     private static bool Draw(ObjectPrompt ask, Point3d start, double level)

@@ -18,7 +18,7 @@ internal sealed class SettingsForm : Form
     private SettingsForm(RhinoDoc doc, ObjectKind kind, JsonObject settings)
     {
         (this.doc, this.kind, this.settings) = (doc, kind, settings);
-        Title = kind.ToString();
+        Title = kind.Words();
         Owner = RhinoEtoApp.MainWindowForDocument(doc);
         ShowActivated = false;
         ShowInTaskbar = false;

@@ -60,7 +60,7 @@ internal sealed class BlockWriter(DocumentModel model)
 
     private IEnumerable<Target> ToWrite(Changes changes) => changes.Walls.Select(ToWrite).Concat(changes.Doors.Select(ToWrite))
         .Concat(changes.Slabs.Select(ToWrite)).Concat(changes.Members.Select(ToWrite)).Concat(changes.Stairs.Select(ToWrite))
-        .Concat(changes.Railings.Select(ToWrite)).Concat(changes.Sections.Select(ToWrite));
+        .Concat(changes.Railings.Select(ToWrite)).Concat(changes.CurtainWalls.Select(ToWrite)).Concat(changes.Sections.Select(ToWrite));
 
     private Target ToWrite(ChangedWall w)
     {
@@ -108,8 +108,15 @@ internal sealed class BlockWriter(DocumentModel model)
         ToWrite(Tracked.From(r), r.ShapeChanged && r.Parts.Length > 0 ? ShapeOf(r) : null);
 
     /// <summary>The shape of a railing that could be made.</summary>
-    internal static Shape ShapeOf(ChangedRailing r) =>
-        new(ObjectKind.Railing, [.. r.Parts.Select(p => new ShapePart(p.Part, p.Body))], r.Length / r.Scale, r.Scale);
+    internal static Shape ShapeOf(ChangedRailing r) => new(ObjectKind.Railing, Parts(r.Parts), r.Length / r.Scale, r.Scale);
+
+    private Target ToWrite(ChangedCurtainWall w) =>
+        ToWrite(Tracked.From(w), w.ShapeChanged && w.Parts.Length > 0 ? ShapeOf(w) : null);
+
+    /// <summary>The shape of a curtain wall that could be made.</summary>
+    internal static Shape ShapeOf(ChangedCurtainWall w) => new(ObjectKind.CurtainWall, Parts(w.Parts), w.Length / w.Scale, w.Scale);
+
+    private static ShapePart[] Parts(SolidPart[] parts) => [.. parts.Select(p => new ShapePart(p.Part, p.Body))];
 
     private Target ToWrite(ChangedDoor d)
     {
@@ -186,7 +193,7 @@ internal sealed class BlockWriter(DocumentModel model)
         Transform place = units.Place(item.Tracked.Frame);
         if (item.Block is not { } block)
         {
-            ObjectAttributes attributes = doc.CreateDefaultAttributes();
+            using ObjectAttributes attributes = doc.CreateDefaultAttributes();
             attributes.ObjectId = item.Id;
             attributes.LayerIndex = item.Layer;
             item.Tracked.Record.Write(attributes, units);
@@ -210,7 +217,7 @@ internal sealed class BlockWriter(DocumentModel model)
         if (model.Block(record.Id) is { } block
             && (ObjectRecord.Read(block) != record || ObjectRecord.ReadUnit(block) != units.Scale))
         {
-            ObjectAttributes attributes = block.Attributes.Duplicate();
+            using ObjectAttributes attributes = block.Attributes.Duplicate();
             record.Write(attributes, units);
             doc.Objects.ModifyAttributes(block, attributes, true);
         }

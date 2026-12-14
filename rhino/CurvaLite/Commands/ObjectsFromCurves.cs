@@ -9,8 +9,8 @@ using Rhino.Geometry;
 namespace CurvaLite.Commands;
 
 /// <summary>
-/// The FromCurves option of <c>Wall</c>, <c>Beam</c> and <c>Railing</c>: one wall or beam for each straight piece of the curves
-/// that the user picks, or one railing for each curve. The curves stay as they are.
+/// The FromCurves option of <c>Wall</c>, <c>CurtainWall</c>, <c>Beam</c> and <c>Railing</c>: one object for each
+/// straight piece of the curves that the user picks, or one railing for each curve. The curves stay as they are.
 /// </summary>
 internal sealed class ObjectsFromCurves(
     DocumentModel model, ObjectKind kind, JsonObject settings, SettingsForm? form, PreviewConduit preview)
@@ -63,12 +63,13 @@ internal sealed class ObjectsFromCurves(
                 AddRailing(curve);
                 continue;
             }
-            if (kind == ObjectKind.Wall && !CurvePicking.IsLevel(curve, doc))
+            bool isWall = kind is ObjectKind.Wall or ObjectKind.CurtainWall;
+            if (isWall && !CurvePicking.IsLevel(curve, doc))
             {
                 skipped.Add("curve that is not level", "curves that are not level");
                 continue;
             }
-            JsonObject placed = kind == ObjectKind.Wall ? ObjectPrompt.OnPlane(settings, curve.PointAtStart.Z, model.Units) : settings;
+            JsonObject placed = isWall ? ObjectPrompt.OnPlane(settings, curve.PointAtStart.Z, model.Units) : settings;
             foreach (Line? piece in CurvePicking.Pieces(curve, doc.ModelAbsoluteTolerance))
             {
                 Add(piece, placed);
@@ -90,18 +91,22 @@ internal sealed class ObjectsFromCurves(
             return;
         }
         Line[] lines = [.. pieces.OfType<Line>()];
-        JsonObject railing = Edits.AddRailing(
-            Guid.NewGuid(), lines.Select(l => l.To).Prepend(lines[0].From).Select(model.Units.Metres), settings);
+        AddIfPossible("curve", Edits.AddRailing(
+            Guid.NewGuid(), lines.Select(l => l.To).Prepend(lines[0].From).Select(model.Units.Metres), settings));
+    }
+
+    /// <summary>One curve or piece that cannot become an object must not keep the others from getting theirs.</summary>
+    private void AddIfPossible(string of, JsonObject edit)
+    {
         try
         {
-            model.Core.Preview([railing]);
-            made.Add(railing);
+            model.Core.Preview([edit]);
+            made.Add(edit);
         }
         catch (CoreException e)
         {
-            // One path that cannot carry a railing must not keep the others from getting theirs.
             string why = e.Message.TrimEnd('.');
-            skipped.Add($"curve ({why})", $"curves ({why})");
+            skipped.Add($"{of} ({why})", $"{of}s ({why})");
         }
     }
 
@@ -113,6 +118,11 @@ internal sealed class ObjectsFromCurves(
             return;
         }
         (double[] from, double[] to) = (model.Units.Metres(line.From), model.Units.Metres(line.To));
+        if (kind == ObjectKind.CurtainWall)
+        {
+            AddIfPossible("piece", Edits.AddWall(Guid.NewGuid(), from, to, placed, kind));
+            return;
+        }
         if (line.Length / model.Units.Scale < Shortest)
         {
             string length = SettingField.ShowLength(Shortest, doc);

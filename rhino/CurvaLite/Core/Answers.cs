@@ -34,7 +34,7 @@ internal sealed record StyleList(int Version, LayerStyle[] Styles) : IStyleList
 /// </summary>
 internal sealed record Frame(double[] Origin, double[] XAxis, double[][]? Axes = null);
 
-/// <summary>The points a user drags on a wall, in metres.</summary>
+/// <summary>The points a user drags on a wall or a curtain wall, in metres.</summary>
 internal sealed record WallHandles(double[] Start, double[] End, double[] Top, double[] Bottom);
 
 /// <summary>The middle of each side of an opening, in metres.</summary>
@@ -51,7 +51,7 @@ internal sealed record ChangedWall(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, double[][][] LayerLines,
     string Material, double Length, WallHandles Handles);
 
-/// <summary>One solid of a door or a railing.</summary>
+/// <summary>One solid of a door, a railing or a curtain wall.</summary>
 internal sealed record SolidPart(JsonElement Body, string Material, string Part);
 
 /// <summary>A door or an opening that changed. It is <c>Scale</c> times larger than its parts and outline say.</summary>
@@ -97,9 +97,10 @@ internal sealed record Problem(Guid Id, string Message);
 /// </summary>
 internal sealed record Changes(
     ChangedWall[] Walls, ChangedDoor[] Doors, ChangedSlab[] Slabs, ChangedMember[] Members, ChangedStair[] Stairs,
-    ChangedRailing[] Railings, ChangedSection[] Sections, Guid[] Removed,
+    ChangedRailing[] Railings, ChangedCurtainWall[] CurtainWalls, ChangedSection[] Sections, Guid[] Removed,
     StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
-    WindowStyleList? WindowStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles, Problem[] Problems)
+    WindowStyleList? WindowStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles,
+    CurtainWallStyleList? CurtainWallStyles, Problem[] Problems)
 {
     /// <summary>The styles of a kind of object, or null when none changed.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch
@@ -110,6 +111,7 @@ internal sealed record Changes(
         ObjectKind.Window => WindowStyles,
         ObjectKind.Stair => StairStyles,
         ObjectKind.Railing => RailingStyles,
+        ObjectKind.CurtainWall => CurtainWallStyles,
         _ => Styles,
     };
 }
@@ -120,7 +122,8 @@ internal sealed record PreviewObject(Guid Id, Frame Frame, double[][][] Lines, d
 /// <summary>What an edit would change. The styles are null when none would.</summary>
 internal sealed record Preview(
     PreviewObject[] Objects, StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
-    WindowStyleList? WindowStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles, Guid[] Removed)
+    WindowStyleList? WindowStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles,
+    CurtainWallStyleList? CurtainWallStyles, Guid[] Removed)
 {
     /// <summary>The styles of a kind of object, or null when none would change.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch
@@ -131,6 +134,7 @@ internal sealed record Preview(
         ObjectKind.Window => WindowStyles,
         ObjectKind.Stair => StairStyles,
         ObjectKind.Railing => RailingStyles,
+        ObjectKind.CurtainWall => CurtainWallStyles,
         _ => Styles,
     };
 }

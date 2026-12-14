@@ -75,6 +75,16 @@ internal static class Icons
                     g.DrawLine(pen, x, 4, x, 14);
                 }
             }
+            else if (kind == ObjectKind.CurtainWall)
+            {
+                // A frame with six panes, seen from the front.
+                g.FillRectangle(Brushes.White, 1, 2, 14, 12);
+                g.FillRectangle(fill, 1, 11, 14, 3);
+                g.DrawRectangle(pen, 1, 2, 14, 12);
+                g.DrawLine(pen, 6, 2, 6, 14);
+                g.DrawLine(pen, 10, 2, 10, 14);
+                g.DrawLine(pen, 1, 11, 15, 11);
+            }
             else if (kind == ObjectKind.Section)
             {
                 DrawSection(g, pen, fill);

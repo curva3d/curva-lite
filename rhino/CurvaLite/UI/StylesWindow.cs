@@ -18,7 +18,7 @@ internal abstract class StylesWindow : Dialog<bool>
     protected StylesWindow(StyleDraft draft)
     {
         Draft = draft;
-        Title = $"{draft.Kind} styles";
+        Title = $"{draft.Kind.Words()} styles";
         Padding = new Padding(12);
         Resizable = true;
         list.SelectedIndexChanged += (_, _) => ShowStyle();

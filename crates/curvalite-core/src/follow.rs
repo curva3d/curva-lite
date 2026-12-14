@@ -1,4 +1,4 @@
-//! Walls, slabs, columns, beams, stairs, doors and openings that go along when their level moves.
+//! Walls, slabs, columns, beams, stairs, curtain walls, doors and openings that go along when their level moves.
 
 use crate::hosting;
 use crate::levels::{Building, Level, LevelList, sum};
@@ -42,6 +42,16 @@ pub(crate) fn follow_levels(
             let height = new_height(level, wall.settings.elevation, wall.height()?);
             wall.settings.height = height.or(wall.settings.height);
             wall.settings.elevation = sum(wall.settings.elevation, level.by);
+        }
+    }
+    for wall in model.curtain_walls.values_mut() {
+        let (bottom, height) = (wall.settings.elevation, wall.height());
+        if let Some(level) = level_of(&buildings, bottom)
+            && wall.settings.link_to_level
+        {
+            let height = new_height(level, bottom, height);
+            wall.settings.height = height.or(wall.settings.height);
+            wall.settings.elevation = sum(bottom, level.by);
         }
     }
     for member in model.members.values_mut() {

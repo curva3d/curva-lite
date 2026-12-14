@@ -6,14 +6,15 @@ namespace CurvaLite.Core;
 /// <summary>The edits of the core's interface. Distances are in metres.</summary>
 internal static class Edits
 {
-    public static JsonObject AddWall(Guid id, double[] start, double[] end, JsonObject settings) =>
-        Make("add_wall", id, ("start", Flat(start)), ("end", Flat(end)), ("settings", settings.DeepClone()));
+    /// <summary>Draw a wall or a curtain wall.</summary>
+    public static JsonObject AddWall(Guid id, double[] start, double[] end, JsonObject settings, ObjectKind kind = ObjectKind.Wall) =>
+        Make($"add_{kind.Key()}", id, ("start", Flat(start)), ("end", Flat(end)), ("settings", settings.DeepClone()));
 
     /// <summary>Place a door, an opening or a window, in a wall that is seen or in none.</summary>
     public static JsonObject AddDoor(
         ObjectKind kind, Guid id, double[] at, double[]? direction, double[]? opensTowards, JsonObject settings, SeenWalls? seen = null)
     {
-        JsonObject edit = Make("add_door", id, ("kind", kind.ToString().ToLowerInvariant()), ("at", Numbers(at)),
+        JsonObject edit = Make("add_door", id, ("kind", kind.Key()), ("at", Numbers(at)),
             ("settings", settings.DeepClone()), Heights(seen), Hidden(seen));
         if (direction is not null)
         {
@@ -36,21 +37,23 @@ internal static class Edits
             ObjectKind.Section => "change_sections",
             ObjectKind.Stair => "change_stairs",
             ObjectKind.Railing => "change_railings",
+            ObjectKind.CurtainWall => "change_curtain_walls",
             _ => "change_doors",
         },
         ["ids"] = Ids(ids),
         ["settings"] = new JsonObject { [setting] = value?.DeepClone() },
     };
 
-    public static JsonObject MoveWallEnd(Guid id, string end, double[] to) =>
-        Make("move_wall_end", id, ("end", end), ("to", Flat(to)));
+    // A curtain wall is dragged like a wall.
+    public static JsonObject MoveWallEnd(Guid id, string end, double[] to, ObjectKind kind = ObjectKind.Wall) =>
+        Make($"move_{kind.Key()}_end", id, ("end", end), ("to", Flat(to)));
 
-    public static JsonObject StretchWall(Guid id, string end, double[] to) =>
-        Make("stretch_wall", id, ("end", end), ("to", Flat(to)));
+    public static JsonObject StretchWall(Guid id, string end, double[] to, ObjectKind kind = ObjectKind.Wall) =>
+        Make($"stretch_{kind.Key()}", id, ("end", end), ("to", Flat(to)));
 
-    public static JsonObject MoveWallTop(Guid id, double z) => Make("move_wall_top", id, ("z", z));
+    public static JsonObject MoveWallTop(Guid id, double z, ObjectKind kind = ObjectKind.Wall) => Make($"move_{kind.Key()}_top", id, ("z", z));
 
-    public static JsonObject MoveWallBottom(Guid id, double z) => Make("move_wall_bottom", id, ("z", z));
+    public static JsonObject MoveWallBottom(Guid id, double z, ObjectKind kind = ObjectKind.Wall) => Make($"move_{kind.Key()}_bottom", id, ("z", z));
 
     /// <summary>Move what is in a wall by a part of its width: the left, the centre or the right. By none, it moves by its own point.</summary>
     public static JsonObject MoveDoor(Guid id, double[] to, SeenWalls? seen = null, string? grip = null) =>
@@ -188,7 +191,7 @@ internal static class Edits
         [
             ("walls", Of(ObjectKind.Wall)), ("doors", Of(ObjectKind.Door, ObjectKind.Opening, ObjectKind.Window)), ("slabs", Of(ObjectKind.Slab)),
             ("members", Of(ObjectKind.Column, ObjectKind.Beam)), ("stairs", Of(ObjectKind.Stair)),
-            ("railings", Of(ObjectKind.Railing)), ("sections", Of(ObjectKind.Section)),
+            ("railings", Of(ObjectKind.Railing)), ("curtain_walls", Of(ObjectKind.CurtainWall)), ("sections", Of(ObjectKind.Section)),
         ];
     }
 
@@ -208,7 +211,7 @@ internal static class Edits
         JsonObject edit = new() { ["do"] = $"delete_{StyleOf(kind)}", ["name"] = name };
         if (kind is ObjectKind.Column or ObjectKind.Beam)
         {
-            edit["of"] = kind.ToString().ToLowerInvariant();
+            edit["of"] = kind.Key();
         }
         return edit;
     }
@@ -245,6 +248,7 @@ internal static class Edits
         ObjectKind.Window => "window_style",
         ObjectKind.Stair => "stair_style",
         ObjectKind.Railing => "railing_style",
+        ObjectKind.CurtainWall => "curtain_wall_style",
         _ => "style",
     };
 

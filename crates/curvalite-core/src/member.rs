@@ -11,6 +11,7 @@ use crate::model::{
 use crate::plan::{Point, flat, left_of, unit};
 use crate::profile::{BEAM_STYLE, COLUMN_STYLE, MemberKind, ProfileStyle};
 use crate::rebuild::Frame;
+use crate::rules;
 use crate::styles::{self, Style, Styled};
 use crate::transform::turn;
 use crate::{Error, Result};
@@ -466,11 +467,7 @@ fn stretch(member: &mut Member, end: End, to: [f64; 3]) -> Result<()> {
     let way = [0, 1, 2].map(|i| (ends[1][i] - ends[0][i]) / length);
     let along: f64 = (0..3).map(|i| (to[i] - ends[0][i]) * way[i]).sum();
     let shortest = SHORTEST_WALL * member.scale;
-    let keeps = match end {
-        End::Start => along <= length - shortest,
-        End::End => along >= shortest,
-    };
-    if !keeps {
+    if !rules::keeps_length(end, along, length, shortest) {
         let name = member.kind.name();
         return Err(Error(format!(
             "The {name} cannot be shortened past its other end."

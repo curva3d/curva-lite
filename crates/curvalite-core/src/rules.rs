@@ -5,6 +5,7 @@ use crate::model::{
     Alignment, Depth, Door, DoorKind, DoorSettings, End, Horizontal, Side, WallSettings,
 };
 use crate::opo::Mirrored;
+use crate::plan::{Point, add, distance, dot, scale, sub, unit};
 
 /// Whether two walls, given by their bottoms and tops, can join. They can when they overlap in
 /// height; a wall that only stands on another does not join it.
@@ -22,6 +23,28 @@ pub fn joining_distance(radius: f64, other: f64) -> f64 {
 /// distance of its own: one wall thickness.
 pub fn snap_distance(thickness: f64) -> f64 {
     thickness + 1e-9
+}
+
+/// Whether `shortest` is left of something when an end of it goes to `along`, measured from its start.
+pub(crate) fn keeps_length(which: End, along: f64, length: f64, shortest: f64) -> bool {
+    match which {
+        End::Start => along <= length - shortest,
+        End::End => along >= shortest,
+    }
+}
+
+/// Where an end of a line goes when it is dragged along that line. `None` when less than `shortest`
+/// is left of it.
+pub(crate) fn stretched(
+    [start, end]: [Point; 2],
+    which: End,
+    to: Point,
+    shortest: f64,
+) -> Option<Point> {
+    let out = unit(sub(end, start)).unwrap_or([1.0, 0.0]);
+    let along = dot(sub(to, start), out);
+    let is_long_enough = keeps_length(which, along, distance(start, end), shortest);
+    is_long_enough.then(|| add(start, scale(out, along)))
 }
 
 /// The distance from a wall's line to the middle of its thickness, positive to the left.

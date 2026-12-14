@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use crate::area::Area;
+use crate::curtain_wall::{CurtainWall, CurtainWallStyle};
 use crate::hosting::DoorSide;
 use crate::level_view::Band;
 use crate::levels::LevelList;
@@ -49,6 +50,9 @@ pub enum Edit {
         /// Railings to add or replace.
         #[serde(default)]
         railings: Vec<Railing>,
+        /// Curtain walls to add or replace.
+        #[serde(default)]
+        curtain_walls: Vec<CurtainWall>,
         /// Objects to take away.
         #[serde(default)]
         removed: Vec<Id>,
@@ -73,6 +77,9 @@ pub enum Edit {
         /// The same for the railing styles.
         #[serde(default)]
         railing_styles: Option<StyleList<RailingStyle>>,
+        /// The same for the curtain wall styles.
+        #[serde(default)]
+        curtain_wall_styles: Option<StyleList<CurtainWallStyle>>,
     },
     /// Make a new wall style.
     AddStyle {
@@ -461,6 +468,75 @@ pub enum Edit {
         point: usize,
         /// Where to.
         to: [f64; 3],
+    },
+    /// Make a new curtain wall style.
+    AddCurtainWallStyle {
+        /// The style.
+        style: CurtainWallStyle,
+    },
+    /// Give a curtain wall style another name or other values, and every curtain wall that has it
+    /// too.
+    ChangeCurtainWallStyle {
+        /// The name it has.
+        name: String,
+        /// What it becomes.
+        style: CurtainWallStyle,
+    },
+    /// Delete a curtain wall style that no curtain wall has.
+    DeleteCurtainWallStyle {
+        /// Its name.
+        name: String,
+    },
+    /// Draw a curtain wall.
+    AddCurtainWall {
+        /// Id of the new curtain wall.
+        id: Id,
+        /// Start of its line.
+        start: Point,
+        /// End of its line.
+        end: Point,
+        /// The settings that are not the starting ones.
+        #[serde(default)]
+        settings: Map<String, Json>,
+    },
+    /// Change some settings of curtain walls; the settings that are not named stay.
+    ChangeCurtainWalls {
+        /// The curtain walls.
+        ids: Vec<Id>,
+        /// The settings to change.
+        settings: Map<String, Json>,
+    },
+    /// Drag an end point of a curtain wall: it stretches or turns.
+    MoveCurtainWallEnd {
+        /// The curtain wall.
+        id: Id,
+        /// Which end.
+        end: End,
+        /// Where to.
+        to: Point,
+    },
+    /// Drag a side arrow of a curtain wall: it gets longer or shorter without turning.
+    StretchCurtainWall {
+        /// The curtain wall.
+        id: Id,
+        /// Which end.
+        end: End,
+        /// The cursor point.
+        to: Point,
+    },
+    /// Drag the top arrow of a curtain wall: the height changes.
+    MoveCurtainWallTop {
+        /// The curtain wall.
+        id: Id,
+        /// The height of the cursor.
+        z: f64,
+    },
+    /// Drag the bottom arrow of a curtain wall: it moves up or down.
+    MoveCurtainWallBottom {
+        /// The curtain wall.
+        id: Id,
+        /// The height of the cursor.
+        z: f64,
     },
     /// Draw a section line.
     AddSection {

@@ -9,12 +9,15 @@ Curva Lite reads these files at run time. The plug-in ships this whole folder ne
 | `library/objects/window-casement` | Casement window | Every window |
 | `library/objects/stair-walkline` | Stair on a walkline | Every stair |
 | `library/objects/railing-guard` | Guard railing | Every railing |
+| `library/objects/curtain-wall-stick` | Stick curtain wall | Every curtain wall |
+| `library/objects/curtain-wall-mullion` | Curtain wall mullion | The members in a curtain wall |
+| `library/objects/curtain-wall-panel` | Curtain wall panel | The panels in a curtain wall |
 | `library/templates/IfcOpeningElement` | Opening (class template) | Every opening |
 | `library/templates/IfcSlab` | Slab (class template) | Every slab |
 | `library/templates/IfcBeam` | Beam (class template) | Every beam |
 | `library/templates/IfcColumn` | Column (class template) | Every column |
 
-All but the column, the window, the stair and the railing are unchanged copies from `conformance/fixtures` in
+All but the column, the window, the stair, the railing and the three of a curtain wall are unchanged copies from `conformance/fixtures` in
 [opo-format/opo](https://github.com/opo-format/opo) at revision
 `f585c3e07868abda21498774683ec54ebe50eee3`, the one that
 [opo-rs](https://github.com/opo-format/opo-rs) `bee4e4b1726cb35fddbd24bccc0ee04b37dab050` uses.
@@ -29,8 +32,8 @@ OPO has no ready copy of the column. Its own tool made this one, and nothing in 
 
 The same run gave files equal to the copies of the beam, the slab and the opening.
 
-The window, the stair and the railing are made in the same way, by `opo build objects/window-casement`,
-`opo build objects/stair-walkline` and `opo build objects/railing-guard` in the library at
+These are made in the same way, by `opo build` of `objects/window-casement`, `objects/stair-walkline`, `objects/railing-guard`,
+`objects/curtain-wall-stick`, `objects/curtain-wall-mullion` and `objects/curtain-wall-panel` in the library at
 `2f3ecc7a53219fa2d3c45b1f9c193bafcecbfea7`, with the tool of opo-rs at `bee4e4b1726cb35fddbd24bccc0ee04b37dab050`
 and the same IFC definitions. Nothing in them was changed by hand.
 

@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
+use crate::curtain_wall::CurtainWall;
 use crate::member::Member;
 use crate::model::{Alignment, Door, Id, Model, Wall, check_place};
 use crate::plan::{Point, add, cross, distance, dot, flat, length, offset, scale, sub, unit};
@@ -230,6 +231,11 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
             transform_railing(railing, &t);
         }
     }
+    for wall in model.curtain_walls.values_mut() {
+        if ids.contains(&wall.id) {
+            transform_curtain_wall(wall, &t);
+        }
+    }
     let walls: Vec<Id> = ids
         .iter()
         .filter(|i| model.walls.contains_key(i))
@@ -318,6 +324,21 @@ fn transform_railing(railing: &mut Railing, t: &Ready) {
     if let Ready::Mirror { .. } = t {
         s.alignment = other_side(s.alignment);
         s.alignment_offset = -s.alignment_offset;
+    }
+}
+
+/// Its front stays to the right of its line, so that of a mirror image runs the other way. Then
+/// nothing about its alignment changes.
+fn transform_curtain_wall(wall: &mut CurtainWall, t: &Ready) {
+    let height = wall.height();
+    wall.start = t.point(wall.start);
+    wall.end = t.point(wall.end);
+    wall.settings.elevation = t.level(wall.settings.elevation);
+    if let Ready::Raise { factor, .. } = t {
+        wall.settings.height = Some(height * factor);
+    }
+    if let Ready::Mirror { .. } = t {
+        std::mem::swap(&mut wall.start, &mut wall.end);
     }
 }
 
@@ -503,6 +524,9 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
         if let Some(railing) = model.railings.get_mut(id) {
             railing.enlarge(factor, rescaled(railing.scale));
         }
+        if let Some(wall) = model.curtain_walls.get_mut(id) {
+            wall.enlarge(factor, rescaled(wall.scale));
+        }
         if let Some(wall) = model.walls.get_mut(id) {
             wall.scale = rescaled(wall.scale);
             let s = &mut wall.settings;
@@ -559,6 +583,9 @@ pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()
         } else if let Some(mut stair) = model.stairs.get(old).cloned() {
             stair.id = *new;
             model.stairs.insert(*new, stair);
+        } else if let Some(mut wall) = model.curtain_walls.get(old).cloned() {
+            wall.id = *new;
+            model.curtain_walls.insert(*new, wall);
         } else if let Some(mut railing) = model.railings.get(old).cloned() {
             railing.id = *new;
             model.railings.insert(*new, railing);
