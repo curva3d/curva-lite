@@ -129,6 +129,8 @@ pub struct WallSettings {
     pub cleanup_radius: Option<f64>,
     /// The most a join may lengthen or shorten the wall at one end.
     pub maximum_extension: f64,
+    /// Whether it moves along with its level.
+    pub link_to_level: bool,
 }
 
 impl Default for WallSettings {
@@ -145,6 +147,7 @@ impl Default for WallSettings {
             alignment_offset: 0.0,
             cleanup_radius: None,
             maximum_extension: 1.0,
+            link_to_level: true,
         }
     }
 }
@@ -245,6 +248,8 @@ pub struct DoorSettings {
     pub maximum_aperture: f64,
     /// How far it is open, in percent of its maximum: 0 is closed.
     pub aperture: f64,
+    /// Whether it moves along with its level. One in a wall always moves with that wall.
+    pub link_to_level: bool,
 }
 
 impl Default for DoorSettings {
@@ -266,6 +271,7 @@ impl Default for DoorSettings {
             hinge: End::Start,
             maximum_aperture: 50.0,
             aperture: 50.0,
+            link_to_level: true,
         }
     }
 }

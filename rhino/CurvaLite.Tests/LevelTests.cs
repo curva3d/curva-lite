@@ -12,59 +12,8 @@ using Environment = System.Environment;
 namespace CurvaLite.Tests;
 
 /// <summary>The panel with the levels, and what it does with the list, the views and the file.</summary>
-public sealed class LevelTests : RhinoTest
+public sealed class LevelTests : LevelsTest
 {
-    private static void InPanel(Action<LevelsPanel> use) => OnRhino.Do(() =>
-    {
-        using LevelsPanel panel = new();
-        panel.Follow(null, EventArgs.Empty);
-        use(panel);
-    });
-
-    /// <summary>The list as the panel shows it, one row in a line.</summary>
-    private static string Shown()
-    {
-        string shown = "";
-        InPanel(p => shown = string.Join("\n", p.Rows.Select(r =>
-            string.Join("|", r.Name.Trim(), r.Current, r.Elevation, r.Height, r.CutPlaneHeight))));
-        return shown;
-    }
-
-    /// <summary>Type in the row with this name.</summary>
-    private static string Type(string row, Action<LevelRow> type)
-    {
-        string said = "";
-        InPanel(p =>
-        {
-            type(p.Rows.First(r => r.Name.Trim() == row));
-            said = p.Message;
-        });
-        return said;
-    }
-
-    private static void On(string row, Action<LevelsPanel, LevelRow> use) => InPanel(p =>
-    {
-        LevelRow found = p.Rows.First(r => r.Name.Trim() == row);
-        p.Select(found.Id);
-        use(p, found);
-    });
-
-    private static RhinoView View(string name) => Doc.Views.First(v => v.ActiveViewport.Name == name);
-
-    private static void Activate(string view) => OnRhino.Do(() => Doc.Views.ActiveView = View(view));
-
-    private static double PlaneOf(string view) => OnRhino.Get(() => View(view).ActiveViewport.ConstructionPlane().OriginZ);
-
-    private static double? CutOf(string view) => OnRhino.Get(() => LevelViews.Cut(Doc, View(view).ActiveViewport)?.CutZ);
-
-    private static string File(string name) => Path.Combine(Environment.GetEnvironmentVariable("CURVALITE_TEST_FOLDER")!, name);
-
-    private static void Open(string file) => OnRhino.Do(() =>
-    {
-        Doc.Modified = false;
-        Assert.That(RhinoDoc.Open(file, out _), Is.Not.Null);
-    });
-
     [Test]
     public void ANewFileHasOneLevelAndLookingChangesNothing()
     {
@@ -148,10 +97,10 @@ public sealed class LevelTests : RhinoTest
         Guid door = Door(2, 0);
         Assert.That(Box(wall).Min.Z, Is.EqualTo(3).Within(1e-5));
         Assert.That(Record(door).Point()[2], Is.EqualTo(3).Within(1e-9));
-        // The plane stays on its level, also by undo. Walls stay where they are.
+        // The plane stays on its level, also by undo. The walls on it go along.
         Type("Floor 1", r => r.Height = "3.5");
         Assert.That(PlaneOf("Top"), Is.EqualTo(3.5).Within(1e-9));
-        Assert.That(Box(wall).Min.Z, Is.EqualTo(3).Within(1e-5));
+        Assert.That(Box(wall).Min.Z, Is.EqualTo(3.5).Within(1e-5));
         Type("_Undo");
         Assert.That(PlaneOf("Top"), Is.EqualTo(3).Within(1e-9));
         Activate("Perspective");
@@ -428,19 +377,6 @@ public sealed class LevelTests : RhinoTest
         Assert.That(OnRhino.Get(() => Doc.Modified), Is.EqualTo(scale));
     }
 
-    /// <summary>Whether something dark is drawn at a point: the edge of a box.</summary>
-    private static bool IsDrawn(string view, Point3d at) => OnRhino.Get(() =>
-    {
-        RhinoView seen = View(view);
-        seen.ActiveViewport.ZoomBoundingBox(new BoundingBox(-1, -1, 0, 4, 2, 3));
-        System.Drawing.Size size = seen.ActiveViewport.Size;
-        Point2d place = seen.ActiveViewport.WorldToClient(at);
-        using System.Drawing.Bitmap picture = seen.CaptureToBitmap(size, DisplayModeDescription.FindByName("Wireframe"));
-        IEnumerable<int> near = Enumerable.Range(-3, 7);
-        return near.SelectMany(x => near.Select(y => (X: (int)place.X + x, Y: (int)place.Y + y)))
-            .Any(p => picture.GetPixel(p.X, p.Y).GetBrightness() < 0.2);
-    });
-
     [Test]
     public void ACutFollowsItsLevel()
     {
@@ -586,6 +522,33 @@ public sealed class LevelTests : RhinoTest
         On("Floor 1", (p, _) => p.ToggleCut());
         OnRhino.Do(() => View("Perspective").ActiveViewport.ZoomExtents());
         Save("perspective-cut", "Perspective", "Shaded");
+        On("Floor 1", (p, _) => p.ToggleCut());
+        Type("_-Wall _Elevation 6.2 _Height 3 0,0 6,0 _Enter _Enter");
+        // A wall through all levels.
+        Type("_-Wall _Elevation 0 _Height 9 10,0 10,4 _Enter _Enter");
+        OnRhino.Do(() =>
+        {
+            // A plain object through all levels.
+            Doc.Objects.AddBrep(new Cylinder(new Circle(new Plane(new Point3d(8, 2, 0), Vector3d.ZAxis), 0.5), 9).ToBrep(true, true));
+            Doc.Objects.UnselectAll();
+            View("Perspective").ActiveViewport.ZoomExtents();
+            View("Front").ActiveViewport.ZoomExtents();
+        });
+        Save("levels-all", "Perspective", "Shaded");
+        foreach (string floor in new[] { "Floor 1", "Floor 2", "Floor 3" })
+        {
+            Type(floor, r => r.Visible = false);
+            foreach (string mode in new[] { "Shaded", "Rendered", "Ghosted", "Wireframe" })
+            {
+                Save($"hidden-{floor[^1]}-{mode.ToLowerInvariant()}", "Perspective", mode);
+            }
+            Type(floor, r => r.Visible = true);
+        }
+        On("Floor 2", (p, _) => p.Isolate());
+        Save("isolated-2", "Perspective", "Shaded");
+        InPanel(p => p.ShowAll());
+        Type("Floor 2", r => r.Visible = false);
+        Type("Floor 3", r => r.Linked = false);
         OnRhino.Do(() => Assert.That(RhinoApp.RunScript(Doc.RuntimeSerialNumber, "_Levels", false), Is.True));
         Thread.Sleep(1500);
         OnRhino.Do(() =>
@@ -598,7 +561,7 @@ public sealed class LevelTests : RhinoTest
         OnRhino.Do(() =>
         {
             // In a window of its own, as it is when it is not docked.
-            window = new Eto.Forms.Form { Title = "Levels", Content = new LevelsPanel(), ClientSize = new Eto.Drawing.Size(480, 300), ShowActivated = false };
+            window = new Eto.Forms.Form { Title = "Levels", Content = new LevelsPanel(), ClientSize = new Eto.Drawing.Size(580, 300), ShowActivated = false };
             window.Show();
         });
         Thread.Sleep(1000);

@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using CurvaLite.Core;
 using Rhino;
 using Rhino.Display;
@@ -7,12 +8,15 @@ using Rhino.Geometry;
 namespace CurvaLite;
 
 /// <summary>
-/// Which level each view works on and which cut it has. Both are texts of the viewport, which Rhino saves with it in
-/// the file. They name the level, so they follow when its height changes.
+/// Which level each view works on, which cut it has and which levels it hides. These are texts of the viewport, which
+/// Rhino saves with it in the file. They name the level, so they follow when its height changes.
 /// </summary>
 internal static class LevelViews
 {
-    private const string CurrentKey = "CurvaLiteLevel", CutKey = "CurvaLiteCut";
+    private const string CurrentKey = "CurvaLiteLevel", CutKey = "CurvaLiteCut", HiddenKey = "CurvaLiteHidden";
+
+    /// <summary>The last answer for each view, as this is asked each time it is drawn.</summary>
+    private static readonly Dictionary<Guid, (FileLevels Levels, string? Hidden, Guid? Cut, Band[]? Bands)> Seen = [];
 
     /// <summary>The level whose cut plane a view has, or null.</summary>
     public static LevelPlace? Cut(RhinoDoc doc, RhinoViewport view) =>
@@ -22,23 +26,69 @@ internal static class LevelViews
     public static void SetCut(RhinoViewport view, Guid? level) => view.SetUserString(CutKey, level?.ToString());
 
     /// <summary>
-    /// The current level of a view: the one that its construction plane is at. Where levels of several buildings are
-    /// at that height, it is the one that the user chose.
+    /// The current level of a view: the one that its construction plane is at, and never a hidden one. Where levels of several
+    /// buildings are at that height, it is the one that the user chose.
     /// </summary>
     public static LevelPlace? Current(RhinoDoc doc, RhinoViewport view)
     {
         double z = view.ConstructionPlane().OriginZ;
         double unit = Units.Of(doc).Scale;
-        LevelPlace[] here = [.. LevelStore.Find(doc)?.Places.Where(p => IsSame(p.Z * unit, z)) ?? []];
+        LevelPlace[] here = [.. LevelStore.Find(doc)?.Places.Where(p => IsSame(p.Z * unit, z) && !IsHidden(view, p.Id)) ?? []];
         Guid? chosen = Named(view, CurrentKey);
         return Array.Find(here, p => p.Id == chosen) ?? here.FirstOrDefault();
     }
 
-    public static void MakeCurrent(RhinoDoc doc, RhinoViewport view, LevelPlace level)
+    /// <summary>Whether a view hides a level.</summary>
+    public static bool IsHidden(RhinoViewport view, Guid level) => Array.IndexOf(Hidden(view), level) >= 0;
+
+    /// <summary>What a view hides, as it is saved with it.</summary>
+    public static string? HiddenText(RhinoViewport view) => view.GetUserString(HiddenKey) is { Length: > 0 } text ? text : null;
+
+    /// <summary>
+    /// The heights that a view shows, from low to high and in the file's unit. Null when it hides nothing and has no cut.
+    /// </summary>
+    public static Band[]? Bands(RhinoDoc doc, RhinoViewport view)
     {
-        view.SetUserString(CurrentKey, level.Id.ToString());
-        MoveTo(view, level.Z * Units.Of(doc).Scale);
+        (string? hidden, Guid? cut) = (HiddenText(view), Named(view, CutKey));
+        if ((hidden is null && cut is null) || LevelStore.Find(doc) is not { } levels)
+        {
+            return null;
+        }
+        if (Seen.TryGetValue(view.Id, out var last) && ReferenceEquals(last.Levels, levels) && last.Hidden == hidden && last.Cut == cut)
+        {
+            return last.Bands;
+        }
+        double unit = Units.Of(doc).Scale;
+        Band[]? bands = [.. CoreSession.LevelView(levels.List, new LevelView(Hidden(view), null, cut), null).Bands
+            .Select(b => new Band(b.Low * unit, b.High * unit))];
+        bands = bands is [{ Low: null, High: null }] ? null : bands;
+        Seen[view.Id] = (levels, hidden, cut, bands);
+        return bands;
     }
+
+    /// <summary>Change what a view shows of the levels.</summary>
+    /// <exception cref="CoreException">The level is not in the list.</exception>
+    public static void Edit(RhinoDoc doc, RhinoViewport view, JsonObject edit)
+    {
+        LevelView before = new(Hidden(view), Current(doc, view)?.Id, Named(view, CutKey));
+        FileLevels levels = LevelStore.Of(doc);
+        LevelView after = CoreSession.LevelView(levels.List, before, edit).View;
+        view.SetUserString(HiddenKey, after.Hidden.Length > 0 ? string.Join(",", after.Hidden) : null);
+        SetCut(view, after.Cut);
+        bool isChosen = edit["id"]?.GetValue<string>() == after.Current?.ToString();
+        if (after.Current != before.Current || isChosen)
+        {
+            view.SetUserString(CurrentKey, after.Current?.ToString());
+            if (levels.Place(after.Current) is { } level)
+            {
+                MoveTo(view, level.Z * Units.Of(doc).Scale);
+            }
+        }
+    }
+
+    /// <summary>Make a level the current one, and show it and the levels above it in its building.</summary>
+    public static void MakeCurrent(RhinoDoc doc, RhinoViewport view, LevelPlace level) =>
+        Edit(doc, view, ViewEdits.MakeCurrent(level.Id));
 
     /// <summary>Turn a view into a floor plan. Its construction plane keeps its height, so its level stays current.</summary>
     public static void MakePlan(RhinoDoc doc, RhinoViewport view, LevelPlace level)
@@ -78,13 +128,16 @@ internal static class LevelViews
         }
     }
 
+    private static Guid[] Hidden(RhinoViewport view) =>
+        [.. (HiddenText(view) ?? "").Split(',').Select(t => Guid.TryParse(t, out Guid id) ? id : Guid.Empty).Where(id => id != Guid.Empty)];
+
     private static Guid? Named(RhinoViewport view, string key) => Guid.TryParse(view.GetUserString(key), out Guid id) ? id : null;
 
     /// <summary>
     /// Whether two heights are the same, allowing for rounding. They are in the file's unit, as another unit can make
     /// the real sizes very small or large.
     /// </summary>
-    private static bool IsSame(double a, double b) => Math.Abs(a - b) <= 1e-6 + (1e-9 * Math.Abs(a));
+    internal static bool IsSame(double a, double b) => Math.Abs(a - b) <= 1e-6 + (1e-9 * Math.Abs(a));
 
     private static void MoveTo(RhinoViewport view, double z)
     {

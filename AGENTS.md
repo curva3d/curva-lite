@@ -71,14 +71,11 @@ The owner is an architect and expert Rhino user, not a programmer.
 
 ## Versions
 
-The owner's rule, 14 December 2026: version numbers go up slowly.
+The owner's rule, 14 December 2026:
 
-- 1.0.0 is for when Curva Lite does everything VisualARQ does. Until then every version is 0.x.
-- A new feature does not get a new number by itself. Features gather in the code, and the number goes up only
-  when a package is given to the owner to try.
-- Fixes and small additions raise the last number: 0.2.1 to 0.2.2. The middle number goes up only when a step
-  of `docs/plan.md` is finished.
-- A number that was given to the owner is never used again for other contents.
+- The version is 0.1.0. Only the owner decides when it goes up. Never raise it yourself, also not for a new
+  feature or a new package.
+- 1.0.0 is for when Curva Lite does everything VisualARQ does.
 
 ## When stuck
 

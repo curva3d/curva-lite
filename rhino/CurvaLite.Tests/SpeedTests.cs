@@ -125,6 +125,25 @@ public sealed class SpeedTests : RhinoTest
         Assert.That(new[] { first, next }, Is.All.LessThan(Limit));
     }
 
+    /// <summary>All walls and doors go along, so every block is moved. The walls are as high as their level.</summary>
+    [Test]
+    public void ALevelThatMovesABuildingIsMeasured()
+    {
+        MakeModel();
+        Core.Building building = OnRhino.Get(() => LevelStore.Of(Doc).List.Buildings[0]);
+        Guid above = Guid.NewGuid();
+        void Edit(System.Text.Json.Nodes.JsonObject edit) => LevelStore.Edit(Doc, edit);
+        OnRhino.Do(() => Edit(Core.LevelEdits.AddLevel(above, building.Id)));
+        OnRhino.Do(() => Edit(Core.LevelEdits.ChangeLevel(building.Levels[0].Id, "height", 2.7)));
+        Measure("The elevation of a building with 100 walls and 50 doors", i => OnRhino.Get(() => Time(() =>
+            Edit(Core.LevelEdits.ChangeBuilding(building.Id, "elevation", 0.1 + (i * 0.013))))));
+        AssertRight();
+        Measure("The height of a level with 100 walls as high as it and 50 doors", i => OnRhino.Get(() => Time(() =>
+            Edit(Core.LevelEdits.ChangeLevel(building.Levels[0].Id, "height", 2.8 + (i * 0.013))))));
+        AssertRight();
+        Assert.That(Ids(ObjectKind.Wall).Select(w => Setting(w, "height")!.GetValue<double>()), Is.All.EqualTo(3.06).Within(1e-9));
+    }
+
     private static void TakePicture()
     {
         using System.Drawing.Bitmap picture = Doc.Views.ActiveView.CaptureToBitmap(

@@ -54,6 +54,18 @@ internal sealed class CoreSession : IDisposable
         ["written"] = written,
     }).Deserialize<FileLevels>(Names)!;
 
+    /// <summary>What a view shows of the levels, after a change when there is one.</summary>
+    public static SeenLevels LevelView(LevelList list, LevelView view, JsonObject? edit) => NativeCore.Call(new JsonObject
+    {
+        ["do"] = "level_view",
+        ["saved"] = Edits.Json(list),
+        // The lengths in a list that was read are right already.
+        ["unit"] = list.Unit,
+        ["written"] = list.Unit,
+        ["view"] = Edits.Json(view),
+        ["edit"] = edit,
+    }).Deserialize<SeenLevels>(Names)!;
+
     public void Dispose() => NativeCore.Call(new JsonObject { ["do"] = "close", ["session"] = session });
 
     private static JsonArray List(IEnumerable<JsonObject> edits) => new([.. edits.Select(e => e.DeepClone())]);

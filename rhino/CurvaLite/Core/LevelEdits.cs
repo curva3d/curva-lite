@@ -17,7 +17,7 @@ internal static class LevelEdits
     public static JsonObject ChangeBuilding(Guid id, string what, JsonNode value) => Make("change_building", id, what, value);
 
     /// <param name="id">The level.</param>
-    /// <param name="what"><c>name</c>, <c>elevation</c>, <c>height</c> or <c>cut_plane_height</c>.</param>
+    /// <param name="what"><c>name</c>, <c>elevation</c>, <c>height</c>, <c>cut_plane_height</c> or <c>linked</c>.</param>
     /// <param name="value">Its new value.</param>
     public static JsonObject ChangeLevel(Guid id, string what, JsonNode value) => Make("change_level", id, what, value);
 

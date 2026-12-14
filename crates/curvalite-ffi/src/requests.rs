@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
+use curvalite_core::level_view::{LevelView, ViewEdit};
 use curvalite_core::model::{DoorKind, SHORTEST_WALL};
 use curvalite_core::styles::{StyleList, starting_styles};
 use curvalite_core::{
@@ -61,6 +62,18 @@ enum Request {
         unit: f64,
         /// The same for when a list was written that does not say it.
         written: f64,
+    },
+    /// What a view shows of the levels, after a change when there is one.
+    LevelView {
+        /// As for `levels`.
+        #[serde(default)]
+        saved: Json,
+        unit: f64,
+        written: f64,
+        /// What the view shows now.
+        view: LevelView,
+        #[serde(default)]
+        edit: Option<ViewEdit>,
     },
     /// The materials that solids name.
     Materials { session: u64 },
@@ -158,6 +171,17 @@ fn handle(request: Request) -> Result<String> {
             unit,
             written,
         } => levels(&saved, edit.as_ref(), written, unit),
+        Request::LevelView {
+            saved,
+            unit,
+            written,
+            view,
+            edit,
+        } => {
+            let list = LevelList::read(&saved)?.in_unit(written, unit);
+            let view = edit.map_or(Ok(view.clone()), |e| view.apply(&list, &e))?;
+            text(&json!({ "bands": view.bands(&list), "view": view }))
+        }
         Request::Materials { session } => text(&lock(&*find(session)?).materials()),
         Request::Defaults => defaults(),
     }

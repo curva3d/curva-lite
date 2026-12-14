@@ -33,13 +33,14 @@ internal static class LevelStore
     /// <summary>The same, or null when they cannot be used.</summary>
     public static FileLevels? Find(RhinoDoc doc) => Look(doc).Levels;
 
-    /// <summary>Change the list as one undo step.</summary>
+    /// <summary>Change the list, and what moves along with it, as one undo step.</summary>
     /// <exception cref="CoreException">The change is not possible. Nothing has changed.</exception>
     public static void Edit(RhinoDoc doc, JsonObject edit)
     {
         FileLevels before = Of(doc);
         double unit = Units.Of(doc).Scale;
-        string text = Text(CoreSession.Levels(Edits.Json(before.List), edit, unit, unit));
+        FileLevels after = CoreSession.Levels(Edits.Json(before.List), edit, unit, unit);
+        string text = Text(after);
         if (text == Text(before))
         {
             return;
@@ -47,6 +48,11 @@ internal static class LevelStore
         uint record = doc.BeginUndoRecord("Levels");
         try
         {
+            if (!before.Places.SequenceEqual(after.Places))
+            {
+                // This can be refused, so it comes first.
+                Models.Find(doc)?.Edit(Edits.FollowLevels(before.List, after.List));
+            }
             In(doc).Write(text);
         }
         finally

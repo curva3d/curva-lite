@@ -8,7 +8,8 @@ namespace CurvaLite.UI;
 /// A building or a level as a row to edit. Typing in a cell calls <c>change</c> with what to change and its new value,
 /// which is null when it cannot be read.
 /// </summary>
-internal sealed class LevelRow(Building building, Level? level, LevelPlace? place, bool isCurrent, RhinoDoc doc, Action<LevelRow, string, JsonNode?> change)
+internal sealed class LevelRow(
+    Building building, Level? level, LevelPlace? place, bool isCurrent, bool isHidden, RhinoDoc doc, Action<LevelRow, string, JsonNode?> change)
 {
     public Building Building => building;
 
@@ -28,6 +29,20 @@ internal sealed class LevelRow(Building building, Level? level, LevelPlace? plac
 
     public string Current => isCurrent ? "✓" : "";
 
+    /// <summary>Whether the active view shows it. A building has no switch.</summary>
+    public bool? Visible
+    {
+        get => level is null ? null : !isHidden;
+        set => Set("visible", value, Visible);
+    }
+
+    /// <summary>Whether the objects on it move along with it.</summary>
+    public bool? Linked
+    {
+        get => level?.Linked;
+        set => Set("linked", value, Linked);
+    }
+
     public string Elevation
     {
         get => SettingField.ShowExactly(level?.Elevation ?? building.Elevation, doc);
@@ -45,6 +60,14 @@ internal sealed class LevelRow(Building building, Level? level, LevelPlace? plac
     {
         get => level is null ? "" : SettingField.ShowExactly(level.CutPlaneHeight, doc);
         set => SetLength("cut_plane_height", value, CutPlaneHeight);
+    }
+
+    private void Set(string what, bool? chosen, bool? shown)
+    {
+        if (chosen is { } isOn && shown is not null && chosen != shown)
+        {
+            change(this, what, isOn);
+        }
     }
 
     private void SetLength(string what, string? typed, string shown) =>

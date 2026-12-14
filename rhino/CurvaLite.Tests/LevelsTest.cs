@@ -1,0 +1,76 @@
+using CurvaLite.UI;
+using NUnit.Framework;
+using Rhino;
+using Rhino.Display;
+using Rhino.Geometry;
+using Environment = System.Environment;
+
+namespace CurvaLite.Tests;
+
+/// <summary>A test that works with the Levels panel and with what views show.</summary>
+public abstract class LevelsTest : RhinoTest
+{
+    private protected static void InPanel(Action<LevelsPanel> use) => OnRhino.Do(() =>
+    {
+        using LevelsPanel panel = new();
+        panel.Follow(null, EventArgs.Empty);
+        use(panel);
+    });
+
+    /// <summary>The list as the panel shows it, one row in a line.</summary>
+    private protected static string Shown()
+    {
+        string shown = "";
+        InPanel(p => shown = string.Join("\n", p.Rows.Select(r =>
+            string.Join("|", r.Name.Trim(), r.Current, r.Elevation, r.Height, r.CutPlaneHeight))));
+        return shown;
+    }
+
+    /// <summary>Type in the row with this name.</summary>
+    private protected static string Type(string row, Action<LevelRow> type)
+    {
+        string said = "";
+        InPanel(p =>
+        {
+            type(p.Rows.First(r => r.Name.Trim() == row));
+            said = p.Message;
+        });
+        return said;
+    }
+
+    private protected static void On(string row, Action<LevelsPanel, LevelRow> use) => InPanel(p =>
+    {
+        LevelRow found = p.Rows.First(r => r.Name.Trim() == row);
+        p.Select(found.Id);
+        use(p, found);
+    });
+
+    private protected static RhinoView View(string name) => Doc.Views.First(v => v.ActiveViewport.Name == name);
+
+    private protected static void Activate(string view) => OnRhino.Do(() => Doc.Views.ActiveView = View(view));
+
+    private protected static double PlaneOf(string view) => OnRhino.Get(() => View(view).ActiveViewport.ConstructionPlane().OriginZ);
+
+    private protected static double? CutOf(string view) => OnRhino.Get(() => LevelViews.Cut(Doc, View(view).ActiveViewport)?.CutZ);
+
+    private protected static string File(string name) => Path.Combine(Environment.GetEnvironmentVariable("CURVALITE_TEST_FOLDER")!, name);
+
+    private protected static void Open(string file) => OnRhino.Do(() =>
+    {
+        Doc.Modified = false;
+        Assert.That(RhinoDoc.Open(file, out _), Is.Not.Null);
+    });
+
+    /// <summary>Whether something dark is drawn at a point: the edge of a box.</summary>
+    private protected static bool IsDrawn(string view, Point3d at) => OnRhino.Get(() =>
+    {
+        RhinoView seen = View(view);
+        seen.ActiveViewport.ZoomBoundingBox(new BoundingBox(-1, -1, 0, 4, 2, 3));
+        System.Drawing.Size size = seen.ActiveViewport.Size;
+        Point2d place = seen.ActiveViewport.WorldToClient(at);
+        using System.Drawing.Bitmap picture = seen.CaptureToBitmap(size, DisplayModeDescription.FindByName("Wireframe"));
+        IEnumerable<int> near = Enumerable.Range(-3, 7);
+        return near.SelectMany(x => near.Select(y => (X: (int)place.X + x, Y: (int)place.Y + y)))
+            .Any(p => picture.GetPixel(p.X, p.Y).GetBrightness() < 0.2);
+    });
+}

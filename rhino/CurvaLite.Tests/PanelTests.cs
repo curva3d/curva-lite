@@ -66,6 +66,7 @@ public sealed class PanelTests : RhinoTest
     [TestCase("alignment_offset", "0.1", "0.1")]
     [TestCase("cleanup_radius", "0.2", "0.2")]
     [TestCase("maximum_extension", "0.5", "0.5")]
+    [TestCase("link_to_level", "No", "False")]
     public void EveryWallSettingCanBeChanged(string key, string typed, string shown)
     {
         Guid[] wall = [Wall(0, 0, 4, 0)];
@@ -85,6 +86,7 @@ public sealed class PanelTests : RhinoTest
     [TestCase("opens_to", "Right", "Right")]
     [TestCase("maximum_aperture", "100", "100%")]
     [TestCase("aperture", "0%", "0%")]
+    [TestCase("link_to_level", "No", "False")]
     public void EveryDoorSettingCanBeChanged(string key, string typed, string shown)
     {
         Wall(0, 0, 4, 0);
@@ -116,7 +118,7 @@ public sealed class PanelTests : RhinoTest
         Is.EqualTo(new[]
         {
             "name", "description", "tag", "width", "height", "cut_depth", "alignment", "alignment_offset",
-            "horizontal_alignment", "vertical_alignment", "elevation",
+            "horizontal_alignment", "vertical_alignment", "elevation", "link_to_level",
         })));
 
     [Test]

@@ -1,0 +1,110 @@
+//! Walls, doors and openings that go along when their level moves.
+
+use crate::hosting;
+use crate::levels::{Building, Level, LevelList, sum};
+use crate::model::{Host, Id, Model, Wall};
+use crate::{Error, Result};
+
+/// Heights that are closer together than this are the same, unless the levels are very close too.
+const SAME: f64 = 1e-6;
+
+/// What a change does to the objects on one level.
+struct Storey {
+    /// Its elevation before the change, from zero in the model.
+    bottom: f64,
+    /// That of the next level of its building. The top level has none.
+    top: Option<f64>,
+    /// How far it moved.
+    by: f64,
+    /// Its height after the change, when it had one before and the same level above it is still
+    /// in the list.
+    height: Option<f64>,
+    /// Whether objects on it follow.
+    linked: bool,
+    /// How much two heights can differ and still be the same.
+    same: f64,
+}
+
+/// Move what stands on the levels that moved, and give walls that are exactly as high as their
+/// level its new height. Doors and openings in a wall follow that wall afterwards, like after any
+/// change.
+pub(crate) fn follow_levels(
+    model: &mut Model,
+    before: &LevelList,
+    after: &LevelList,
+) -> Result<()> {
+    let buildings: Vec<Vec<Storey>> = before.buildings.iter().map(|b| storeys(b, after)).collect();
+    for wall in model.walls.values_mut() {
+        if let Some(level) = level_of(&buildings, wall.settings.elevation)
+            && wall.settings.link_to_level
+        {
+            move_wall(wall, level)?;
+        }
+    }
+    let Model { walls, doors, .. } = model;
+    for door in doors.values_mut() {
+        let is_in_wall = |h: &Host| walls.contains_key(&h.wall);
+        if !door.settings.link_to_level || door.host.as_ref().is_some_and(is_in_wall) {
+            continue;
+        }
+        let bottom = door.point[2] + hosting::middle_of_opening(&door.settings).1;
+        if let Some(level) = level_of(&buildings, bottom) {
+            door.point[2] = sum(door.point[2], level.by);
+        }
+    }
+    Ok(())
+}
+
+fn move_wall(wall: &mut Wall, level: &Storey) -> Result<()> {
+    let (bottom, height) = (wall.settings.elevation, wall.height()?);
+    let stands_on_it = (bottom - level.bottom).abs() <= level.same;
+    if let (Some(top), Some(new)) = (level.top, level.height)
+        && stands_on_it
+        && (height - (top - level.bottom)).abs() <= level.same
+        && (height - new).abs() > level.same
+    {
+        wall.settings.height = Some(new);
+    }
+    wall.settings.elevation = sum(bottom, level.by);
+    Ok(())
+}
+
+/// The level that something with its base at this height belongs to: that of the first building
+/// where it fits. Nothing that does not follow is in the answer.
+fn level_of(buildings: &[Vec<Storey>], base: f64) -> Option<&Storey> {
+    let fits =
+        |s: &&Storey| base >= s.bottom - s.same && s.top.is_none_or(|top| base < top - s.same);
+    let found = buildings.iter().find_map(|levels| levels.iter().find(fits));
+    found.filter(|s| s.linked)
+}
+
+fn storeys(building: &Building, after: &LevelList) -> Vec<Storey> {
+    let places = after.places();
+    let now = |id: Id| places.iter().find(|p| p.id == id);
+    let z = |level: &Level| sum(building.elevation, level.elevation);
+    let nearest = SAME.min(building.smallest_gap() * 1e-3);
+    let next = building.levels.iter().skip(1).map(Some).chain([None]);
+    let storey = |(level, above): (&Level, Option<&Level>)| {
+        let bottom = z(level);
+        // A level that is deleted moves nothing, and neither does one above it that is.
+        let new = now(level.id);
+        let keeps_top = above.is_some_and(|a| now(a.id).is_some());
+        Storey {
+            bottom,
+            top: above.map(z),
+            by: new.map_or(0.0, |p| sum(p.z, -bottom)),
+            height: new.and_then(|p| p.height).filter(|_| keeps_top),
+            linked: level.linked,
+            same: nearest + bottom.abs() * 1e-12,
+        }
+    };
+    building.levels.iter().zip(next).map(storey).collect()
+}
+
+/// Whether the lists can be used: they come from outside.
+pub(crate) fn check(lists: [&LevelList; 2]) -> Result<()> {
+    if lists.iter().all(|l| l.is_usable()) {
+        return Ok(());
+    }
+    Err(Error::new("The list of levels cannot be used."))
+}

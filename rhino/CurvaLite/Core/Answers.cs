@@ -51,8 +51,11 @@ internal sealed record PreviewObject(Guid Id, Frame Frame, double[][][] Lines, d
 /// <summary>What an edit would change. The styles are null when none would.</summary>
 internal sealed record Preview(PreviewObject[] Objects, StyleList? Styles, Guid[] Removed);
 
-/// <summary>A level. Its elevation is from its building, and its cut plane height from the level.</summary>
-internal sealed record Level(Guid Id, string Name, double Elevation, double CutPlaneHeight);
+/// <summary>
+/// A level. Its elevation is from its building, and its cut plane height from the level. When it is linked, objects on it
+/// move along with it.
+/// </summary>
+internal sealed record Level(Guid Id, string Name, double Elevation, double CutPlaneHeight, bool Linked);
 
 /// <summary>A building with its levels, from the lowest to the highest.</summary>
 internal sealed record Building(Guid Id, string Name, double Elevation, Level[] Levels);
@@ -74,3 +77,12 @@ internal sealed record CutLines(Guid Id, Frame Frame, double[][][] Lines);
 
 /// <summary>A wall a door would snap into.</summary>
 internal sealed record Snap(Guid Wall, double At, double Distance);
+
+/// <summary>What a view does with the levels: which it hides, which is current and whose cut plane is on.</summary>
+internal sealed record LevelView(Guid[] Hidden, Guid? Current, Guid? Cut);
+
+/// <summary>Heights that a view shows, from zero in the model. Without a limit it goes on for ever.</summary>
+internal sealed record Band(double? Low, double? High);
+
+/// <summary>What a view does with the levels, and the heights that are left to see, from low to high.</summary>
+internal sealed record SeenLevels(LevelView View, Band[] Bands);

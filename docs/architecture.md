@@ -22,6 +22,8 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | `model.rs` | What is saved for a wall, a door and an opening, and the starting values |
 | `styles.rs` | Wall styles: the ones every file starts with, editing them, and styles from another file |
 | `levels.rs` | The list of buildings and levels, and every change to it. It is not part of a session. |
+| `follow.rs` | Which walls, doors and openings go along when levels move |
+| `level_view.rs` | What one view does with the levels: which are hidden and current, and which heights are left to see |
 | `cut.rs` | What a floor plan shows besides the cut solids: lines between layers, and the swing of doors |
 | `rules.rs` | Choices that may change: joining distance, snapping, alignment, aperture |
 | `cleanup.rs` | Which wall ends meet, and where |
@@ -90,10 +92,11 @@ not matter to them: they do not read the list.
 A building has a name, an elevation and levels. A level has a name, an elevation from its building, and a
 `cut_plane_height` from itself. Its height is not saved: it is the distance to the next level.
 
-- **The list stands alone.** Walls and doors do not name a level, so `levels` takes the saved list and an edit, and
+- **The list stands alone.** Walls and doors do not name a level: their height says on which one they are. So `levels` takes the saved list and an edit, and
   answers the new list. C# keeps it as a text of the document (`CurvaLite`, `Levels`), written with the first change.
   A file without that text has the starting list, so opening and looking changes nothing.
-- **Older versions** do not know the text. They keep it, and can still change the walls. A list of a newer version is
+- **Older versions** do not know the text. They keep it, and can still change the walls. The build of 14 December knows it but not `linked` and
+  `link_to_level`: what it writes again is without them, so those switches are on again. A list of a newer version is
   left alone, with a message. A damaged one counts as none.
 - Two levels of one building are at least 1 mm apart. The last building and the last level of a building stay. A cut
   plane is above its level.
@@ -109,6 +112,14 @@ A building has a name, an elevation and levels. A level has a name, an elevation
 - **Past the limits.** Another unit can bring levels closer together than 1 mm or further away than 100 km. `note` says so,
   no level is lost, and changes to such a list get wider limits: ten times past where the list is.
 - The starting building and level have the same ids in every file, so that a view can name them before the list is saved.
+- **What follows.** After a change of the list that moves levels, C# sends `follow_levels` with the list before and after,
+  in the same undo step. When that is refused, the list does not change either. An object is on the level whose elevation
+  is at or below its base, and below that of the next level, in the list before the change. The base of a free door is its
+  bottom. It goes along when the level has `linked` and the object has `link_to_level`. With several buildings, only the
+  first one where it fits counts, also when its level is not linked.
+- A wall that stands on its level and is exactly as high gets the new height, also when its height came from its style: then
+  it has one of its own. It keeps its height when the level above was deleted. A door or opening in a wall only goes
+  along with that wall, whatever its own switch says. Adding, deleting and renaming move nothing.
 - OPO has no object for a building or a storey: `ifc-coverage.md` leaves them to the application. Where its objects ask
   for the storey, they call it `level`, with `height`, and those are the names here.
 
@@ -176,6 +187,7 @@ void          curvalite_free(CurvaliteText text);
 | `find_wall` | `session`, `point` [x,y,z], optional `settings`, `snap` | `{"wall", "at", "distance"}` or `null` |
 | `cut_lines` | `session`, `z` | `[{"id", "frame", "lines"}]`: what to draw in a plan cut at this height, besides the solids |
 | `levels` | `saved` (the list or `null`), `unit`, `written` (units in a metre: of the file now, and for a list that does not say its own), optional `edit` | `{"list": {...}, "places": [{"id", "height", "z", "cut_z"}], "note": null}`. `note` is a sentence for the user. Save `list` unchanged. `z` and `cut_z` are from zero in the model. |
+| `level_view` | `saved`, `unit`, `written` as for `levels`, `view` (`hidden`: ids, `current`, `cut`: an id or `null`), optional `edit` | `{"view": {...}, "bands": [{"low", "high"}]}`: the heights to show, from zero in the model. `null` is no limit. Without bands nothing shows. |
 | `materials` | `session` | `[{"key", "label", "colour"}]` |
 | `defaults` | | Starting settings: `wall`, `door`, `opening`, `wall_styles`, the list of a new file, and `shortest_wall` |
 
@@ -187,17 +199,18 @@ Store each object's `record` on its block, unchanged.
 {"version": 1, "id": "…", "start": [0, 0], "end": [4, 0], "order": 1,
  "settings": {"name": "", "description": "", "tag": "", "style": "Generic 300 mm",
   "load_bearing": true, "height": null, "elevation": 0, "alignment": "centre",
-  "alignment_offset": 0, "cleanup_radius": null, "maximum_extension": 1}}
+  "alignment_offset": 0, "cleanup_radius": null, "maximum_extension": 1, "link_to_level": true}}
 
 {"version": 1, "id": "…", "point": [2, 0, 0], "direction": [1, 0],
  "host": {"wall": "…", "at": 2},
  "settings": {"name": "", "description": "", "tag": "", "style": "Hinged",
   "width": 0.7, "height": 2, "cut_depth": null, "alignment": "centre", "alignment_offset": 0,
   "horizontal_alignment": "centre", "vertical_alignment": "bottom", "elevation": 0,
-  "opens_to": "left", "hinge": "start", "maximum_aperture": 50, "aperture": 50}}
+  "opens_to": "left", "hinge": "start", "maximum_aperture": 50, "aperture": 50, "link_to_level": true}}
 ```
 
 - `null` means automatic: the style's height, half the thickness, right through the wall.
+- `link_to_level` is `true` where it is missing, as in files from before it existed.
 - `alignment` of a wall is `left`, `centre` or `right`: which face is on the line.
   Of a door it is `exterior`, `centre` or `interior`. The left of the wall is the exterior.
 - `order` is the wall's place in the drawing order; see "Which wall runs through". Files from before 0.1.2
@@ -230,6 +243,7 @@ Store each object's `record` on its block, unchanged.
 | `copy` | `ids`: pairs `[old, new]`, `by` | Copies |
 | `delete` | `ids` | Delete. A wall takes its doors; they are in `removed`. |
 | `change_unit` | `ids`, `factor` | The file got another unit and kept its numbers: everything becomes `factor` times larger, also what comes from the style |
+| `follow_levels` | `before`, `after`: two lists of levels, with real lengths | What stands on levels that moved goes along |
 | `add_style` | `style` | A new wall style |
 | `change_style` | `name`, `style` | Other layers or another name, for the style and every wall that has it |
 | `delete_style` | `name` | Refused while a wall has the style |
@@ -243,8 +257,10 @@ The `edit` of `levels` is one of these. It changes no session.
 | `add_building` | `id`, `level`: the id of its first level |
 | `add_level` | `id`, `building` |
 | `change_building` | `id`, and `name` or `elevation` |
-| `change_level` | `id`, and `name`, `elevation`, `height` (moves the levels above) or `cut_plane_height` |
+| `change_level` | `id`, and `name`, `elevation`, `height` (moves the levels above), `cut_plane_height` or `linked` |
 | `delete_building`, `delete_level` | `id` |
+
+That of `level_view` is `hide`, `show`, `make_current` or `isolate`, each with the `id` of a level, or `show_all`.
 
 `by` in `transform` is one of:
 
@@ -380,18 +396,28 @@ document's tolerance. Of a polycurve only the curved pieces are skipped.
 
 ### Levels in views
 
-`LevelViews` keeps two texts on a viewport: the current level (`CurvaLiteLevel`) and the level whose cut plane it has
-(`CurvaLiteCut`). Rhino saves them with the view in the file. They are not part of undo, like everything about a view.
+`LevelViews` keeps three texts on a viewport: the current level (`CurvaLiteLevel`), the level whose cut plane it has
+(`CurvaLiteCut`) and the hidden levels (`CurvaLiteHidden`, ids with commas). Rhino saves them with the view in the file. They are not part of undo, like everything about a view.
 
 - The current level is the one that the construction plane of the view is at. When its elevation changes, also by undo,
   the plane goes along. It also does when Rhino scales the model, as Rhino leaves construction planes where they are.
 - `CutConduit` adds the clipping plane when Rhino starts to draw the objects of that view, and removes it when they are
-  drawn. So the document and the file have no object for it, and other views are not cut. Rhino does not let the user
-  click on what it hides. It closes the cut of solids only for its own clipping plane objects, so here cut solids look
+  drawn. So the document and the file have no object for it, and other views are not cut. A click
+  can still select what is hidden. Rhino closes the cut of solids only for its own clipping plane objects, so here cut solids look
   open in a shaded 3D view.
 - A view that looks straight down also gets the `cut_lines` of what is visible: the lines between layers are on
   top of a wall, where the cut takes them away, and the swing of a door is in no solid. They are drawn in the colour of
   their object and are not in the model.
+- **Hidden levels.** The core gives the heights that are left to see, the cut included. What any hidden level covers is
+  hidden, except that a building without a visible level does not hide heights of the others. A hidden level that was
+  deleted stays in the text, so undo hides it again.
+- All clipping planes of a view together leave one piece of the heights. So `CutConduit` looks at each object in
+  `PreDrawObject`: outside the visible heights it is not drawn, and one that crosses a hidden level is drawn once for each
+  piece, with planes of its own. Rhino sets `DrawObject` back while it draws a piece, so that is turned off last.
+- Rhino also calls `PreDrawObject` for the parts of a block, at the heights of the definition. Those are skipped.
+- Rhino does not show the selection on an object that is drawn in pieces, so the conduit draws its edges in that colour.
+  That does not show in a Rendered view. In a Ghosted view a wall in pieces has its edges but no fill. Drawing the parts of
+  the block one by one gives the fill, but loses the colour of the wall and the selection in every mode.
 - `LevelStore` puts back the list when an import took over that of the other file.
 
 ### Construction planes

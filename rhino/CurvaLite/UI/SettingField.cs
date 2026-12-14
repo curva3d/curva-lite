@@ -31,6 +31,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
 {
     private static readonly (string, string)[] Sides = [("left", "Left"), ("centre", "Centre"), ("right", "Right")];
 
+    private static readonly SettingField LinkToLevel = new("link_to_level", "Link to level", FieldKind.Toggle);
+
     private static readonly SettingField[] WallFields =
     [
         new("name", "Name", FieldKind.Text),
@@ -44,6 +46,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("alignment_offset", "Alignment offset", FieldKind.Length),
         new("cleanup_radius", "Cleanup radius", FieldKind.AutomaticLength),
         new("maximum_extension", "Maximum extension", FieldKind.Length),
+        LinkToLevel,
     ];
 
     private static readonly SettingField[] DoorFields =
@@ -63,6 +66,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("opens_to", "Opening side", FieldKind.Choice, ("left", "Left"), ("right", "Right")),
         new("maximum_aperture", "Maximum aperture", FieldKind.Percent),
         new("aperture", "Aperture", FieldKind.Percent),
+        LinkToLevel,
     ];
 
     private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key))];

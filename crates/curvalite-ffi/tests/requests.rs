@@ -181,3 +181,40 @@ fn levels_are_changed_and_cut_lines_are_read() {
         "read back"
     );
 }
+
+#[test]
+fn objects_follow_levels_and_a_view_hides_them() {
+    let s = open();
+    draw(&s);
+    let levels = |saved: &Value, edit: Value| {
+        ok(&json!({"do": "levels", "unit": 1, "written": 1, "saved": saved, "edit": edit}))["list"]
+            .clone()
+    };
+    let before = levels(&Value::Null, Value::Null);
+    let building = &before["buildings"][0];
+    let raise = json!({"do": "change_building", "id": building["id"], "elevation": 2});
+    let after = levels(&before, raise);
+    let follow = json!({"do": "follow_levels", "before": before, "after": after});
+    let changes = ok(&json!({"do": "apply", "session": s, "edits": [follow]}));
+    assert_eq!(changes["walls"][0]["record"]["settings"]["elevation"], 2.0);
+    assert_eq!(changes["doors"][0]["record"]["point"][2], 2.0);
+    assert_eq!(changes["walls"][0]["shape_changed"], false);
+    let floor = &building["levels"][0]["id"];
+    let view = |view: Value, edit: Value| {
+        ok(
+            &json!({"do": "level_view", "unit": 1, "written": 1, "saved": before, "view": view,
+            "edit": edit}),
+        )
+    };
+    let cut = view(json!({"cut": floor}), Value::Null);
+    assert_eq!(cut["bands"], json!([{"low": null, "high": 1.4}]));
+    let hidden = view(
+        json!({"current": floor}),
+        json!({"do": "hide", "id": floor}),
+    );
+    assert_eq!(hidden["bands"], json!([]));
+    assert_eq!(
+        hidden["view"],
+        json!({"hidden": [floor], "current": null, "cut": null})
+    );
+}

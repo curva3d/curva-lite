@@ -73,6 +73,10 @@ internal static class Edits
     public static JsonObject ChangeStyle(string name, WallStyle style) =>
         new() { ["do"] = "change_style", ["name"] = name, ["style"] = Json(style) };
 
+    /// <summary>Let the objects on the levels that moved go along.</summary>
+    public static JsonObject FollowLevels(LevelList before, LevelList after) =>
+        new() { ["do"] = "follow_levels", ["before"] = Json(before), ["after"] = Json(after) };
+
     public static JsonObject DeleteStyle(string name) => new() { ["do"] = "delete_style", ["name"] = name };
 
     /// <summary>A value as the core reads it.</summary>

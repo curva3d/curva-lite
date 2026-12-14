@@ -8,10 +8,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use crate::hosting::DoorSide;
+use crate::levels::LevelList;
 use crate::model::{Door, DoorKind, DoorSettings, End, Id, Model, Wall, WallSettings, check_place};
 use crate::plan::{Point, add, dot, scale, sub, unit};
 use crate::styles::{StyleList, WallStyle};
-use crate::{Error, Result, Transform, hosting, transform};
+use crate::{Error, Result, Transform, follow, hosting, transform};
 
 /// One change to the model.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -179,6 +180,13 @@ pub enum Edit {
         /// The factor.
         factor: f64,
     },
+    /// The levels of the file changed: the walls, doors and openings on them go along.
+    FollowLevels {
+        /// The levels as they were.
+        before: LevelList,
+        /// The levels now.
+        after: LevelList,
+    },
     /// Copy objects and transform the copies.
     Copy {
         /// Pairs of the id of an object and the id of its copy.
@@ -284,6 +292,10 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         Edit::ChangeUnit { ids, factor } => {
             check_known(model, ids)?;
             transform::change_unit(model, ids, *factor)?;
+        }
+        Edit::FollowLevels { before, after } => {
+            follow::check([before, after])?;
+            follow::follow_levels(model, before, after)?;
         }
         Edit::Copy { ids, by } => transform::copy(model, ids, by)?,
         Edit::DrawLast { ids } => {

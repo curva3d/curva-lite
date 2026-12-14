@@ -14,7 +14,7 @@ namespace CurvaLite.UI;
 public sealed class LevelsPanel : Panel
 {
     /// <summary>What the rows were made from. When it is another one, they are made again.</summary>
-    private sealed record Source(uint Doc, UnitSystem Unit, FileLevels? Levels, Guid? Current, Guid? Cut);
+    private sealed record Source(uint Doc, UnitSystem Unit, FileLevels? Levels, Guid? Current, Guid? Cut, string? Hidden);
 
     private readonly GridView grid = new() { AllowMultipleSelection = false, ShowHeader = true };
     private readonly ObservableCollection<LevelRow> rows = [];
@@ -37,7 +37,9 @@ public sealed class LevelsPanel : Panel
                 ButtonRow.Button("New building", AddBuilding), ButtonRow.Button("New level", AddLevel),
                 ButtonRow.Button("Delete", Delete, "Take the selected row out of the list. Objects in the model stay.")),
             ButtonRow.Of(
-                cut, ButtonRow.Button("Floor plan", ShowPlan, "Make the active view a top view, cut at the selected level")),
+                cut, ButtonRow.Button("Floor plan", ShowPlan, "Make the active view a top view, cut at the selected level"),
+                ButtonRow.Button("Isolate", Isolate, "Show only the selected level in the active view, and make it current"),
+                ButtonRow.Button("Show all", ShowAll, "Show every level in the active view, without a cut")),
             new TableRow(grid) { ScaleHeight = true },
             message)
         { Spacing = new Size(6, 6), Padding = new Padding(8) };
@@ -69,7 +71,8 @@ public sealed class LevelsPanel : Panel
         RhinoViewport? view = doc.Views.ActiveView?.ActiveViewport;
         FileLevels? levels = LevelStore.Find(doc);
         Source now = new(doc.RuntimeSerialNumber, doc.ModelUnitSystem, levels,
-            view is null ? null : LevelViews.Current(doc, view)?.Id, view is null ? null : LevelViews.Cut(doc, view)?.Id);
+            view is null ? null : LevelViews.Current(doc, view)?.Id, view is null ? null : LevelViews.Cut(doc, view)?.Id,
+            view is null ? null : LevelViews.HiddenText(view));
         if (now == source)
         {
             return;
@@ -122,6 +125,11 @@ public sealed class LevelsPanel : Panel
 
     internal void ShowPlan() => WithLevel(LevelViews.MakePlan);
 
+    /// <summary>Show only the selected level.</summary>
+    internal void Isolate() => WithLevel((doc, view, level) => LevelViews.Edit(doc, view, ViewEdits.Isolate(level.Id)));
+
+    internal void ShowAll() => WithView((doc, view) => LevelViews.Edit(doc, view, ViewEdits.ShowAll()));
+
     private void WithLevel(Action<RhinoDoc, RhinoViewport, LevelPlace> action)
     {
         if (Chosen?.Place is { } level)
@@ -147,9 +155,11 @@ public sealed class LevelsPanel : Panel
             message.Text = "Choose a view of the model first. This is a layout.";
             return;
         }
-        action(doc, view.ActiveViewport);
-        view.Redraw();
-        Follow(this, EventArgs.Empty);
+        if (Try(() => action(doc, view.ActiveViewport)))
+        {
+            view.Redraw();
+            Follow(this, EventArgs.Empty);
+        }
     }
 
     private void Add(Func<Guid, JsonObject> edit)
@@ -167,6 +177,10 @@ public sealed class LevelsPanel : Panel
         if (value is null)
         {
             message.Text = "That is not a length.";
+        }
+        else if (what == "visible")
+        {
+            WithView((doc, view) => LevelViews.Edit(doc, view, value.GetValue<bool>() ? ViewEdits.Show(row.Id) : ViewEdits.Hide(row.Id)));
         }
         else if (row.Level is not null || what is "name" or "elevation")
         {
@@ -206,13 +220,15 @@ public sealed class LevelsPanel : Panel
     private void Show(RhinoDoc doc, Guid? selected)
     {
         rows.Clear();
+        RhinoViewport? view = doc.Views.ActiveView?.ActiveViewport;
         FileLevels? levels = source?.Levels;
         foreach (Building building in levels?.List.Buildings ?? [])
         {
-            rows.Add(new LevelRow(building, null, null, false, doc, Change));
+            rows.Add(new LevelRow(building, null, null, false, false, doc, Change));
             foreach (Level level in building.Levels)
             {
-                rows.Add(new LevelRow(building, level, levels!.Place(level.Id), level.Id == source?.Current, doc, Change));
+                bool isHidden = view is not null && LevelViews.IsHidden(view, level.Id);
+                rows.Add(new LevelRow(building, level, levels!.Place(level.Id), level.Id == source?.Current, isHidden, doc, Change));
             }
         }
         Select(selected ?? source?.Current ?? Guid.Empty);
@@ -229,6 +245,9 @@ public sealed class LevelsPanel : Panel
         TextBoxCell Text(System.Linq.Expressions.Expression<Func<LevelRow, string>> value) => new() { Binding = Binding.Property(value) };
         grid.Columns.Add(Column("Name", Text(r => r.Name), 130));
         grid.Columns.Add(Column("Current", Text(r => r.Current), 55, false));
+        CheckBoxCell Check(System.Linq.Expressions.Expression<Func<LevelRow, bool?>> value) => new() { Binding = Binding.Property(value) };
+        grid.Columns.Add(Column("Visible", Check(r => r.Visible), 50));
+        grid.Columns.Add(Column("Linked", Check(r => r.Linked), 50));
         grid.Columns.Add(Column("Elevation", Text(r => r.Elevation), 75));
         grid.Columns.Add(Column("Height", Text(r => r.Height), 75));
         grid.Columns.Add(Column("Cut plane height", Text(r => r.CutPlaneHeight), 105));

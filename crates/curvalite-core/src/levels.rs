@@ -61,6 +61,13 @@ pub struct Level {
     pub elevation: f64,
     /// How far its cut plane is above it.
     pub cut_plane_height: f64,
+    /// Whether the objects on it move along when its elevation changes.
+    #[serde(default = "yes")]
+    pub linked: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// A change to the list. What a change leaves out stays.
@@ -102,6 +109,8 @@ pub enum LevelEdit {
         height: Option<f64>,
         /// Its new cut plane height.
         cut_plane_height: Option<f64>,
+        /// Whether the objects on it follow it from now on.
+        linked: Option<bool>,
     },
     /// Take a building out of the list, with its levels.
     DeleteBuilding {
@@ -114,6 +123,7 @@ pub enum LevelEdit {
         id: Id,
     },
 }
+
 /// Where a level is, and what follows from the levels around it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct LevelPlace {
@@ -155,7 +165,7 @@ impl LevelList {
             .map_or_else(LevelList::starting, LevelList::sorted))
     }
 
-    fn is_usable(&self) -> bool {
+    pub(crate) fn is_usable(&self) -> bool {
         let mut ids: Vec<Id> = self.buildings.iter().map(|b| b.id).collect();
         ids.extend(self.levels().map(|(_, l)| l.id));
         let count = ids.len();
@@ -255,6 +265,7 @@ impl LevelList {
                 elevation,
                 height,
                 cut_plane_height,
+                linked,
             } => {
                 let building = self.building_of(*id)?;
                 if let Some(height) = height {
@@ -264,6 +275,7 @@ impl LevelList {
                     set(&mut level.name, name.as_ref().map(|n| n.trim().into()));
                     set(&mut level.elevation, *elevation);
                     set(&mut level.cut_plane_height, *cut_plane_height);
+                    set(&mut level.linked, *linked);
                 }
             }
             LevelEdit::DeleteBuilding { id } => {
@@ -378,6 +390,7 @@ impl Building {
             name: free_name("Floor", first, self.levels.iter().map(|l| &l.name)),
             elevation: highest.map_or(0.0, |h| sum(h, STOREY)),
             cut_plane_height: CUT,
+            linked: true,
         });
     }
 
@@ -403,7 +416,7 @@ impl Building {
     }
 
     /// The smallest distance between two levels, or infinity when there is one level.
-    fn smallest_gap(&self) -> f64 {
+    pub(crate) fn smallest_gap(&self) -> f64 {
         let mut heights: Vec<f64> = self.levels.iter().map(|l| l.elevation).collect();
         heights.sort_by(f64::total_cmp);
         let gaps = heights.windows(2).map(|w| w[1] - w[0]);
@@ -495,7 +508,7 @@ fn by_name(a: &Building, b: &Building) -> Ordering {
 }
 
 /// Typed heights are added up and must stay round.
-fn sum(a: f64, b: f64) -> f64 {
+pub(crate) fn sum(a: f64, b: f64) -> f64 {
     round(a + b, a.abs().max(b.abs()))
 }
 
