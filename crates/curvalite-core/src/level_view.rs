@@ -7,6 +7,9 @@ use crate::levels::{Building, LevelList};
 use crate::model::Id;
 use crate::{Error, Result};
 
+/// Heights that are closer together than this are the same.
+const SAME: f64 = 1e-6;
+
 /// What a view does with the levels. The caller keeps it with the view.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct LevelView {
@@ -51,12 +54,21 @@ pub enum ViewEdit {
 }
 
 /// Heights that a view shows, from zero in the model. Without a limit it goes on for ever.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Band {
     /// Where it starts.
     pub low: Option<f64>,
     /// Where it ends.
     pub high: Option<f64>,
+}
+
+impl Band {
+    /// Whether it shows anything that is this low and this high. Something that only touches it is
+    /// not in it.
+    pub(crate) fn shows(&self, low: f64, high: f64) -> bool {
+        self.high.is_none_or(|top| low < top - SAME)
+            && self.low.is_none_or(|bottom| high > bottom + SAME)
+    }
 }
 
 impl LevelView {

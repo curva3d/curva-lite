@@ -14,6 +14,8 @@ namespace CurvaLite;
 /// <summary>The plug-in. It loads with Rhino, because walls and doors must react to Rhino's own commands.</summary>
 public sealed class CurvaLitePlugIn : PlugIn
 {
+    private readonly PickOnlyVisible pick = new();
+
     /// <inheritdoc/>
     public override PlugInLoadTime LoadTime => PlugInLoadTime.AtStartup;
 
@@ -33,6 +35,7 @@ public sealed class CurvaLitePlugIn : PlugIn
         Watcher.Start();
         Handles.Start();
         new CutConduit().Enabled = true;
+        pick.Enabled = true;
         Panels.RegisterPanel(this, typeof(LevelsPanel), "Levels", Icons.Levels(new System.Drawing.Size(32, 32)), PanelType.System);
         return LoadReturnCode.Success;
     }

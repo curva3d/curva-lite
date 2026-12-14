@@ -9,12 +9,12 @@ internal static class Edits
     public static JsonObject AddWall(Guid id, double[] start, double[] end, JsonObject settings) =>
         Make("add_wall", id, ("start", Flat(start)), ("end", Flat(end)), ("settings", settings.DeepClone()));
 
-    /// <summary>Place a door or an opening.</summary>
+    /// <summary>Place a door or an opening, in a wall at one of the heights that are seen or in none.</summary>
     public static JsonObject AddDoor(
-        ObjectKind kind, Guid id, double[] at, double[]? direction, double[]? opensTowards, JsonObject settings)
+        ObjectKind kind, Guid id, double[] at, double[]? direction, double[]? opensTowards, JsonObject settings, Band[]? seen = null)
     {
         JsonObject edit = Make("add_door", id, ("kind", kind == ObjectKind.Opening ? "opening" : "door"), ("at", Numbers(at)),
-            ("settings", settings.DeepClone()));
+            ("settings", settings.DeepClone()), ("seen", seen is null ? null : Json(seen)));
         if (direction is not null)
         {
             edit["direction"] = Flat(direction);
@@ -43,7 +43,8 @@ internal static class Edits
 
     public static JsonObject MoveWallBottom(Guid id, double z) => Make("move_wall_bottom", id, ("z", z));
 
-    public static JsonObject MoveDoor(Guid id, double[] to) => Make("move_door", id, ("to", Numbers(to)));
+    public static JsonObject MoveDoor(Guid id, double[] to, Band[]? seen = null) =>
+        Make("move_door", id, ("to", Numbers(to)), ("seen", seen is null ? null : Json(seen)));
 
     public static JsonObject MoveDoorSide(Guid id, string side, double[] to) =>
         Make("move_door_side", id, ("side", side), ("to", Numbers(to)));
@@ -108,10 +109,10 @@ internal static class Edits
 
     private static JsonArray Flat(double[] point) => Numbers(point[0], point[1]);
 
-    private static JsonObject Make(string what, Guid id, params (string Name, JsonNode Value)[] fields)
+    private static JsonObject Make(string what, Guid id, params (string Name, JsonNode? Value)[] fields)
     {
         JsonObject edit = new() { ["do"] = what, ["id"] = id.ToString() };
-        foreach ((string name, JsonNode value) in fields)
+        foreach ((string name, JsonNode? value) in fields)
         {
             edit[name] = value;
         }

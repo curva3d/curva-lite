@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
-use curvalite_core::level_view::{LevelView, ViewEdit};
+use curvalite_core::level_view::{Band, LevelView, ViewEdit};
 use curvalite_core::model::{DoorKind, SHORTEST_WALL};
 use curvalite_core::styles::{StyleList, starting_styles};
 use curvalite_core::{
@@ -48,6 +48,8 @@ enum Request {
         settings: DoorSettings,
         #[serde(default)]
         snap: Option<f64>,
+        #[serde(default)]
+        seen: Option<Vec<Band>>,
     },
     /// What a floor plan shows besides the solids, cut at this height.
     CutLines { session: u64, z: f64 },
@@ -163,7 +165,8 @@ fn handle(request: Request) -> Result<String> {
             point,
             settings,
             snap,
-        } => text(&lock(&*find(session)?).find_wall(point, &settings, snap)),
+            seen,
+        } => text(&lock(&*find(session)?).find_wall(point, &settings, snap, seen.as_deref())),
         Request::CutLines { session, z } => text(&lock(&*find(session)?).cut_lines(z)),
         Request::Levels {
             saved,

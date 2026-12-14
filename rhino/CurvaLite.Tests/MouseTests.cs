@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using NUnit.Framework;
 using Rhino;
 using Rhino.Display;
@@ -14,28 +13,9 @@ namespace CurvaLite.Tests;
 /// </summary>
 public sealed class MouseTests : RhinoTest
 {
-    private const uint Move = 0x200, Down = 0x201, Up = 0x202;
+    private static void Drag(System.Drawing.Point from, System.Drawing.Point to) => MouseMessages.Drag(Active(), from, to);
 
-    [DllImport("user32.dll")]
-    private static extern bool PostMessage(IntPtr window, uint message, IntPtr keys, IntPtr place);
-
-    private static void Send(uint message, System.Drawing.Point p, bool isDown) => OnRhino.Do(() => PostMessage(
-        Doc.Views.ActiveView.Handle, message, isDown ? 1 : 0, (p.Y << 16) | (p.X & 0xffff)));
-
-    private static void Drag(System.Drawing.Point from, System.Drawing.Point to)
-    {
-        Send(Move, from, false);
-        Send(Down, from, true);
-        Thread.Sleep(400);
-        for (int i = 1; i <= 5; i++)
-        {
-            Send(Move, new(from.X + ((to.X - from.X) * i / 5), from.Y + ((to.Y - from.Y) * i / 5)), true);
-            Thread.Sleep(60);
-        }
-        Send(Up, to, false);
-        Thread.Sleep(400);
-        OnRhino.WaitUntilIdle();
-    }
+    private static RhinoView Active() => OnRhino.Get(() => Doc.Views.ActiveView);
 
     private static void LookFromTop() => OnRhino.Do(() =>
     {
@@ -48,11 +28,7 @@ public sealed class MouseTests : RhinoTest
         Rhino.ApplicationSettings.ModelAidSettings.Ortho = false;
     });
 
-    private static System.Drawing.Point Pixel(Point3d p) => OnRhino.Get(() =>
-    {
-        Point2d c = Doc.Views.ActiveView.ActiveViewport.WorldToClient(p);
-        return new System.Drawing.Point((int)Math.Round(c.X), (int)Math.Round(c.Y));
-    });
+    private static System.Drawing.Point Pixel(Point3d p) => MouseMessages.Pixel(Active(), p);
 
     [Test]
     public void AnEndPointCanBeDraggedWithTheMouse()
@@ -86,12 +62,7 @@ public sealed class MouseTests : RhinoTest
             view.Redraw();
         });
         System.Drawing.Point at = Pixel(new Point3d(x, y, 2.7));
-        Send(Move, at, false);
-        Send(Down, at, true);
-        Thread.Sleep(100);
-        Send(Up, at, false);
-        Thread.Sleep(400);
-        OnRhino.WaitUntilIdle();
+        Drag(at, at);
         Assert.That(OnRhino.Get(() => Doc.Objects.GetSelectedObjects(false, false).Select(o => o.Id).ToArray()), Is.EqualTo(new[] { wall }));
     }
 

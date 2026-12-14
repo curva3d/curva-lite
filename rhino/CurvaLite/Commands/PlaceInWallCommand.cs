@@ -53,12 +53,18 @@ public abstract class PlaceInWallCommand : Command
     {
         Units units = model.Units;
         Guid id = Guid.NewGuid();
+        // The view where the place is given decides which walls count.
+        Band[]? seen = null;
         JsonObject Made(Point3d at, double[]? direction = null, double[]? towards = null) =>
-            Edits.AddDoor(Kind, id, units.Metres(at), direction, towards, settings);
-        bool IsInWall(Point3d to) => model.Core.FindWall(units.Metres(to), settings) is not null;
+            Edits.AddDoor(Kind, id, units.Metres(at), direction, towards, settings, seen);
+        bool IsInWall(Point3d to) => model.Core.FindWall(units.Metres(to), settings, seen) is not null;
         string name = EnglishName.ToLowerInvariant();
         // A free door or opening stands on the construction plane. In a wall, its height is measured from the wall.
-        Point3d Standing(Point3d to, double level) => IsInWall(to) ? to : new Point3d(to.X, to.Y, level);
+        Point3d Standing(Point3d to, double level)
+        {
+            seen = LevelViews.Seen(model.Doc);
+            return IsInWall(to) ? to : new Point3d(to.X, to.Y, level);
+        }
         Point3d? at = Ask($"Place of {name}", null, Standing, to => Made(to), settings, form, preview, model.Doc);
         if (at is not { } place)
         {

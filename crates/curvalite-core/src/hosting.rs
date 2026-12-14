@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::level_view::Band;
 use crate::model::{Door, DoorSettings, End, Horizontal, Host, Id, Model, Side, Vertical, Wall};
 use crate::plan::{Point, cross, dot, flat, left_of, nearest_on_segment, offset, sub, unit};
 use crate::{Error, Result, rules};
@@ -70,12 +71,14 @@ fn snap_to(
 /// The wall a door at this point belongs in. A door stays in its `current` wall for as long as
 /// it can. Otherwise it is the nearest wall, and of walls above each other the one whose
 /// height is nearest to the point.
+/// Walls without any height in `seen` are left out: the user cannot see them.
 pub fn find_wall(
     walls: &BTreeMap<Id, Wall>,
     point: [f64; 3],
     door: &DoorSettings,
     snap: Option<f64>,
     current: Option<Id>,
+    seen: Option<&[Band]>,
 ) -> Option<Snap> {
     let try_wall = |w: &Wall| snap_to(w, point, door, snap).ok().flatten();
     if let Some(found) = current.and_then(|id| walls.get(&id)).and_then(try_wall) {
@@ -86,8 +89,11 @@ pub fn find_wall(
         let (Some(found), Ok(height)) = (try_wall(wall), wall.height()) else {
             continue;
         };
-        let away = nearest_on_segment(flat(point), wall.start, wall.end).1;
         let bottom = wall.settings.elevation;
+        if seen.is_some_and(|bands| !bands.iter().any(|b| b.shows(bottom, bottom + height))) {
+            continue;
+        }
+        let away = nearest_on_segment(flat(point), wall.start, wall.end).1;
         let above = (bottom - point[2]).max(point[2] - bottom - height).max(0.0);
         let better = best.is_none_or(|(_, a, h)| away < a - 1e-6 || (away < a + 1e-6 && above < h));
         if better {
@@ -117,9 +123,15 @@ fn other_end(e: End) -> End {
 
 /// Put a door at a point: into the wall there, or standing free when no wall is near. It keeps
 /// opening to the same side of the room.
-pub fn place(walls: &BTreeMap<Id, Wall>, door: &mut Door, point: [f64; 3], snap: Option<f64>) {
+pub fn place(
+    walls: &BTreeMap<Id, Wall>,
+    door: &mut Door,
+    point: [f64; 3],
+    snap: Option<f64>,
+    seen: Option<&[Band]>,
+) {
     let current = door.host.as_ref().map(|h| h.wall);
-    let Some(found) = find_wall(walls, point, &door.settings, snap, current) else {
+    let Some(found) = find_wall(walls, point, &door.settings, snap, current, seen) else {
         door.host = None;
         door.point = point;
         return;
@@ -271,7 +283,7 @@ mod tests {
 
     fn find(w: &BTreeMap<Id, Wall>, p: [f64; 3], current: Option<u128>) -> Option<Snap> {
         let current = current.map(Id::from_u128);
-        find_wall(w, p, &DoorSettings::default(), None, current)
+        find_wall(w, p, &DoorSettings::default(), None, current, None)
     }
 
     #[test]
@@ -314,11 +326,31 @@ mod tests {
         assert_eq!(at(0.0), Id::from_u128(1));
         assert_eq!(at(3.5), Id::from_u128(2));
     }
+
+    #[test]
+    fn a_wall_that_the_view_hides_is_not_found() {
+        let mut w = walls(&[(1, [0.0, 0.0], [4.0, 0.0]), (2, [0.0, 0.0], [4.0, 0.0])]);
+        w.get_mut(&Id::from_u128(2)).unwrap().settings.elevation = 2.7;
+        let seen = |z, low, high| {
+            let bands = [Band { low, high }];
+            let door = DoorSettings::default();
+            find_wall(&w, [1.0, 0.0, z], &door, None, None, Some(&bands)).map(|f| f.wall)
+        };
+        assert_eq!(seen(3.5, None, Some(2.7)), Some(Id::from_u128(1)));
+        assert_eq!(seen(0.0, Some(2.7), None), Some(Id::from_u128(2)));
+        assert_eq!(
+            seen(3.5, None, Some(2.8)),
+            Some(Id::from_u128(2)),
+            "in part"
+        );
+        assert_eq!(seen(0.0, Some(6.0), None), None);
+    }
+
     #[test]
     fn a_door_keeps_opening_to_the_same_side_of_the_room() {
         let w = walls(&[(1, [4.0, 0.0], [0.0, 0.0])]);
         let mut d = door();
-        place(&w, &mut d, [2.0, 0.1, 0.0], None);
+        place(&w, &mut d, [2.0, 0.1, 0.0], None, None);
         // The wall runs the other way, so up in plan is now on its right.
         assert_eq!(d.settings.opens_to, Side::Right);
         assert_eq!(d.settings.hinge, End::End);

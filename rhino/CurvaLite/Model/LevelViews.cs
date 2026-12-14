@@ -16,7 +16,7 @@ internal static class LevelViews
     private const string CurrentKey = "CurvaLiteLevel", CutKey = "CurvaLiteCut", HiddenKey = "CurvaLiteHidden";
 
     /// <summary>The last answer for each view, as this is asked each time it is drawn.</summary>
-    private static readonly Dictionary<Guid, (FileLevels Levels, string? Hidden, Guid? Cut, Band[]? Bands)> Seen = [];
+    private static readonly Dictionary<Guid, (FileLevels Levels, string? Hidden, Guid? Cut, Band[]? Bands)> Answers = [];
 
     /// <summary>The level whose cut plane a view has, or null.</summary>
     public static LevelPlace? Cut(RhinoDoc doc, RhinoViewport view) =>
@@ -54,7 +54,7 @@ internal static class LevelViews
         {
             return null;
         }
-        if (Seen.TryGetValue(view.Id, out var last) && ReferenceEquals(last.Levels, levels) && last.Hidden == hidden && last.Cut == cut)
+        if (Answers.TryGetValue(view.Id, out var last) && ReferenceEquals(last.Levels, levels) && last.Hidden == hidden && last.Cut == cut)
         {
             return last.Bands;
         }
@@ -62,8 +62,15 @@ internal static class LevelViews
         Band[]? bands = [.. CoreSession.LevelView(levels.List, new LevelView(Hidden(view), null, cut), null).Bands
             .Select(b => new Band(b.Low * unit, b.High * unit))];
         bands = bands is [{ Low: null, High: null }] ? null : bands;
-        Seen[view.Id] = (levels, hidden, cut, bands);
+        Answers[view.Id] = (levels, hidden, cut, bands);
         return bands;
+    }
+
+    /// <summary>The same for the active view, in metres: what a command can choose from.</summary>
+    public static Band[]? Seen(RhinoDoc doc)
+    {
+        double unit = Units.Of(doc).Scale;
+        return doc.Views.ActiveView is { } view ? Bands(doc, view.ActiveViewport)?.Select(b => new Band(b.Low / unit, b.High / unit)).ToArray() : null;
     }
 
     /// <summary>Change what a view shows of the levels.</summary>

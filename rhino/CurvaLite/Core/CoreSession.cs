@@ -34,8 +34,9 @@ internal sealed class CoreSession : IDisposable
     /// <summary>Objects with their full shapes, as if they were new.</summary>
     public Changes Shapes(IEnumerable<Guid> ids) => Read<Changes>("shapes", ("ids", Edits.Ids(ids)));
 
-    public Snap? FindWall(double[] point, JsonObject settings) =>
-        Read<Snap?>("find_wall", ("point", Edits.Numbers(point)), ("settings", settings.DeepClone()));
+    /// <summary>The wall for a door at a point, of those at a height that is seen.</summary>
+    public Snap? FindWall(double[] point, JsonObject settings, Band[]? seen) => Read<Snap?>("find_wall",
+        ("point", Edits.Numbers(point)), ("settings", settings.DeepClone()), ("seen", seen is null ? null : Edits.Json(seen)));
 
     /// <summary>What a floor plan shows besides the solids, cut at a height in metres.</summary>
     public CutLines[] CutLines(double z) => Read<CutLines[]>("cut_lines", ("z", z));
@@ -70,10 +71,10 @@ internal sealed class CoreSession : IDisposable
 
     private static JsonArray List(IEnumerable<JsonObject> edits) => new([.. edits.Select(e => e.DeepClone())]);
 
-    private T Read<T>(string what, params (string Name, JsonNode Value)[] fields)
+    private T Read<T>(string what, params (string Name, JsonNode? Value)[] fields)
     {
         JsonObject request = new() { ["do"] = what, ["session"] = session };
-        foreach ((string name, JsonNode value) in fields)
+        foreach ((string name, JsonNode? value) in fields)
         {
             request[name] = value;
         }

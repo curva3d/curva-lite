@@ -57,6 +57,7 @@ pub fn add_door(n: u128, at: Point) -> Edit {
         direction: None,
         opens_towards: None,
         snap: None,
+        seen: None,
         settings: DoorSettings::default(),
     }
 }

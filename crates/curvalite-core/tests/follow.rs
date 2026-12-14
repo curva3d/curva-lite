@@ -61,6 +61,7 @@ fn free_door(n: u128, z: f64, settings: DoorSettings) -> Edit {
         direction: None,
         opens_towards: None,
         snap: None,
+        seen: None,
         settings,
     }
 }

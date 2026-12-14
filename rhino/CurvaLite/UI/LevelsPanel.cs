@@ -237,6 +237,34 @@ public sealed class LevelsPanel : Panel
 
     private void ShowCut() => cut.Checked = Chosen?.Place is { } level && level.Id == source?.Cut;
 
+    /// <summary>A cell with a check box, and an empty one where there is no switch. Eto's own cell shows a filled box there.</summary>
+    internal static CustomCell Switch(Func<LevelRow, bool?> get, Action<LevelRow, bool?> set) => new()
+    {
+        CreateCell = _ =>
+        {
+            CheckBox box = new();
+            box.CheckedChanged += (_, _) =>
+            {
+                if (box.Tag is LevelRow row)
+                {
+                    set(row, box.Checked);
+                }
+            };
+            return box;
+        },
+        ConfigureCell = (e, control) => Show((CheckBox)control, e.Item as LevelRow, get),
+    };
+
+    /// <summary>Show the switch of a row. The grid uses a check box again for other rows.</summary>
+    internal static void Show(CheckBox box, LevelRow? row, Func<LevelRow, bool?> get)
+    {
+        bool? isOn = row is null ? null : get(row);
+        box.Tag = null;
+        box.Visible = isOn is not null;
+        box.Checked = isOn == true;
+        box.Tag = row;
+    }
+
     private void MakeGrid()
     {
         grid.DataStore = rows;
@@ -245,9 +273,8 @@ public sealed class LevelsPanel : Panel
         TextBoxCell Text(System.Linq.Expressions.Expression<Func<LevelRow, string>> value) => new() { Binding = Binding.Property(value) };
         grid.Columns.Add(Column("Name", Text(r => r.Name), 130));
         grid.Columns.Add(Column("Current", Text(r => r.Current), 55, false));
-        CheckBoxCell Check(System.Linq.Expressions.Expression<Func<LevelRow, bool?>> value) => new() { Binding = Binding.Property(value) };
-        grid.Columns.Add(Column("Visible", Check(r => r.Visible), 50));
-        grid.Columns.Add(Column("Linked", Check(r => r.Linked), 50));
+        grid.Columns.Add(Column("Visible", Switch(r => r.Visible, (r, isOn) => r.Visible = isOn), 50));
+        grid.Columns.Add(Column("Linked", Switch(r => r.Linked, (r, isOn) => r.Linked = isOn), 50));
         grid.Columns.Add(Column("Elevation", Text(r => r.Elevation), 75));
         grid.Columns.Add(Column("Height", Text(r => r.Height), 75));
         grid.Columns.Add(Column("Cut plane height", Text(r => r.CutPlaneHeight), 105));

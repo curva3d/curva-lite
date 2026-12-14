@@ -45,7 +45,7 @@ public sealed class DragControlPointCommand : Command
         }
         try
         {
-            model.Edit(handle.Edit(model.Units.Metres(to)));
+            model.Edit(handle.Edit(model.Units.Metres(to), LevelViews.Seen(model.Doc)));
             doc.Views.Redraw();
             return Result.Success;
         }
@@ -110,7 +110,7 @@ public sealed class DragControlPointCommand : Command
 
     private static void Show(PreviewConduit conduit, DocumentModel model, Handle handle, Tracked? before, Point3d to)
     {
-        conduit.Show(handle.Edit(model.Units.Metres(to)), handle.Id);
+        conduit.Show(handle.Edit(model.Units.Metres(to), LevelViews.Seen(model.Doc)), handle.Id);
         if (handle.Kind == HandleKind.TopArrow && before?.WallHandles is { } wall)
         {
             conduit.Measure(model.Units.Point(wall.Bottom), to);

@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use crate::hosting::DoorSide;
+use crate::level_view::Band;
 use crate::levels::LevelList;
 use crate::model::{Door, DoorKind, DoorSettings, End, Id, Model, Wall, WallSettings, check_place};
 use crate::plan::{Point, add, dot, scale, sub, unit};
@@ -82,6 +83,10 @@ pub enum Edit {
         /// How near a wall's line the point must be, or nothing for automatic.
         #[serde(default)]
         snap: Option<f64>,
+        /// The heights that the view shows, or nothing for all. A wall that it hides is not
+        /// taken.
+        #[serde(default)]
+        seen: Option<Vec<Band>>,
         /// Settings.
         #[serde(default)]
         settings: DoorSettings,
@@ -141,6 +146,10 @@ pub enum Edit {
         /// How near a wall's line the point must be, or nothing for automatic.
         #[serde(default)]
         snap: Option<f64>,
+        /// The heights that the view shows, or nothing for all. A wall that it hides is not
+        /// taken.
+        #[serde(default)]
+        seen: Option<Vec<Band>>,
     },
     /// Drag one side of a door's hole. The opposite side stays.
     MoveDoorSide {
@@ -271,11 +280,11 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             wall.settings.height = Some(z - wall.settings.elevation);
         }
         Edit::MoveWallBottom { id, z } => wall_mut(model, *id)?.settings.elevation = *z,
-        Edit::MoveDoor { id, to, snap } => {
+        Edit::MoveDoor { id, to, snap, seen } => {
             check_place(to)?;
             let Model { walls, doors, .. } = model;
             let door = doors.get_mut(id).ok_or_else(|| Error::new(NO_DOOR))?;
-            hosting::place(walls, door, *to, *snap);
+            hosting::place(walls, door, *to, *snap, seen.as_deref());
         }
         Edit::MoveDoorSide { id, side, to } => {
             check_place(to)?;
@@ -378,6 +387,7 @@ fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
         direction,
         opens_towards,
         snap,
+        seen,
         settings,
     } = edit
     else {
@@ -387,14 +397,15 @@ fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
     check_place(at)?;
     // The settings are about the door as it will stand, so a wall must not turn them round:
     // until the door has a wall or a direction it points the way of the wall it lands in.
-    let found = hosting::find_wall(&model.walls, *at, settings, *snap, None);
+    let seen = seen.as_deref();
+    let found = hosting::find_wall(&model.walls, *at, settings, *snap, None, seen);
     let along = match found.and_then(|f| model.walls.get(&f.wall)) {
         Some(wall) => Some(wall.direction()),
         None => direction.and_then(unit),
     };
     let mut door = Door::new(*id, *kind, *at, along.unwrap_or([1.0, 0.0]));
     door.settings = settings.clone();
-    hosting::place(&model.walls, &mut door, *at, *snap);
+    hosting::place(&model.walls, &mut door, *at, *snap, seen);
     if let Some(p) = opens_towards {
         hosting::open_towards(&mut door, *p);
     }

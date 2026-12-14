@@ -14,6 +14,19 @@ internal static class OnRhino
 
     public static T Get<T>(Func<T> action)
     {
+        try
+        {
+            return Now(action);
+        }
+        finally
+        {
+            WaitUntilIdle();
+        }
+    }
+
+    /// <summary>The same without waiting, for while a command runs: Rhino is not idle then.</summary>
+    public static T Now<T>(Func<T> action)
+    {
         T result = default!;
         Exception? error = null;
         using (ManualResetEventSlim done = new())
@@ -35,7 +48,6 @@ internal static class OnRhino
                 throw new TimeoutException("Rhino did not finish. It may be waiting for an answer.");
             }
         }
-        WaitUntilIdle();
         if (error is not null)
         {
             ExceptionDispatchInfo.Throw(error);

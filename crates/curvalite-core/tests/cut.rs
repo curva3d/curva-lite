@@ -42,6 +42,7 @@ fn opening(n: u128, sill: f64, height: f64) -> Edit {
         direction: None,
         opens_towards: None,
         snap: None,
+        seen: None,
         settings: DoorSettings {
             width: 1.0,
             height,

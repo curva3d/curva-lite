@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using CurvaLite.UI;
 using NUnit.Framework;
 using Rhino;
@@ -185,28 +184,19 @@ public sealed class HiddenLevelTests : LevelsTest
         Assert.That(Bands(), Is.EqualTo(new[] { new Core.Band(null, 3000), new Core.Band(6000, null) }));
     }
 
-    [DllImport("user32.dll")]
-    private static extern bool PostMessage(IntPtr window, uint message, IntPtr keys, IntPtr place);
-
     /// <summary>What a click on the left edge of a box at x selects.</summary>
     private static Guid[] Click(double x, double z)
     {
-        (IntPtr window, int place) = OnRhino.Get(() =>
+        RhinoView view = OnRhino.Get(() =>
         {
-            RhinoView view = View("Front");
+            RhinoView front = View("Front");
             Doc.Objects.UnselectAll();
-            view.ActiveViewport.ZoomBoundingBox(new BoundingBox(-1, -1, -0.5, 12, 2, 9.5));
-            view.Redraw();
-            Point2d at = view.ActiveViewport.WorldToClient(new Point3d(x, 0, z));
-            return (view.Handle, ((int)Math.Round(at.Y) << 16) | (int)Math.Round(at.X));
+            front.ActiveViewport.ZoomBoundingBox(new BoundingBox(-1, -1, -0.5, 12, 2, 9.5));
+            front.Redraw();
+            return front;
         });
-        foreach ((uint message, int keys) in new[] { (0x200u, 0), (0x201u, 1), (0x202u, 0) })
-        {
-            OnRhino.Do(() => PostMessage(window, message, keys, place));
-            Thread.Sleep(150);
-        }
-        Thread.Sleep(300);
-        OnRhino.WaitUntilIdle();
+        System.Drawing.Point at = MouseMessages.Pixel(view, new Point3d(x, 0, z));
+        MouseMessages.Drag(view, at, at);
         return OnRhino.Get(() => Doc.Objects.GetSelectedObjects(false, false).Select(o => o.Id).ToArray());
     }
 

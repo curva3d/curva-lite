@@ -16,9 +16,6 @@ internal sealed class CutConduit : DisplayConduit
 {
     private readonly List<(Point3d[][] Lines, Color Color)> drawn = [];
 
-    /// <summary>How low and how high objects are. Rhino gives an object that changed another serial number.</summary>
-    private readonly Dictionary<uint, (double Low, double High)> heights = [];
-
     private (int Revision, double Z) lastCut;
     private Dictionary<Guid, Point3d[][]> found = [];
 
@@ -30,8 +27,6 @@ internal sealed class CutConduit : DisplayConduit
     private bool hidesLevels;
     private bool hasPlanes;
     private bool isDrawingPart;
-
-    public CutConduit() => RhinoDoc.InstanceDefinitionTableEvent += (_, _) => heights.Clear();
 
     /// <inheritdoc/>
     protected override void PreDrawObjects(DrawEventArgs e)
@@ -107,16 +102,15 @@ internal sealed class CutConduit : DisplayConduit
         {
             return true;
         }
-        (double low, double high) = HeightsOf(item);
-        Band[] parts = [.. bands!.Where(b => IsIn(b, low, high))];
+        Band[] parts = SeenHeights.Of(item, bands!);
         if (parts.Length == 0)
         {
             e.DrawObject = false;
             return false;
         }
         // The planes of the whole view do the outer limits already.
-        bool fits = parts.Length == 1 && (IsAbove(low, parts[0].Low) || (hasPlanes && parts[0] == bands![0]))
-            && (IsBelow(high, parts[0].High) || (hasPlanes && parts[0] == bands![^1]));
+        bool fits = parts.Length == 1 && SeenHeights.Fits(item, new Band(
+            hasPlanes && parts[0] == bands![0] ? null : parts[0].Low, hasPlanes && parts[0] == bands![^1] ? null : parts[0].High));
         if (fits)
         {
             return true;
@@ -173,28 +167,6 @@ internal sealed class CutConduit : DisplayConduit
                 break;
         }
         display.PopModelTransform();
-    }
-
-    /// <summary>
-    /// Whether something between these heights is in a band, for more than its edge. Something flat belongs to the level
-    /// that it lies on.
-    /// </summary>
-    private static bool IsIn(Band band, double low, double high) =>
-        !(band.High is { } top && IsAbove(low, top)) && (!(band.Low is { } bottom && IsBelow(high, bottom)) || IsAbove(low, band.Low));
-
-    private static bool IsAbove(double z, double? limit) => limit is not { } l || z > l || LevelViews.IsSame(l, z);
-
-    private static bool IsBelow(double z, double? limit) => limit is not { } l || z < l || LevelViews.IsSame(l, z);
-
-    private (double Low, double High) HeightsOf(RhinoObject item)
-    {
-        if (!heights.TryGetValue(item.RuntimeSerialNumber, out (double, double) range))
-        {
-            BoundingBox box = item.Geometry?.GetBoundingBox(true) ?? BoundingBox.Unset;
-            range = box.IsValid ? (box.Min.Z, box.Max.Z) : (double.NegativeInfinity, double.PositiveInfinity);
-            heights[item.RuntimeSerialNumber] = range;
-        }
-        return range;
     }
 
     private static List<int> Clip(DisplayPipeline display, Band band)

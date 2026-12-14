@@ -21,6 +21,7 @@ fn add_opening(n: u128, at: [f64; 2]) -> Edit {
         direction: None,
         opens_towards: None,
         snap: None,
+        seen: None,
         settings: DoorKind::Opening.starting_settings(),
     }
 }

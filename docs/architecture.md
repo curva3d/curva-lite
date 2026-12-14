@@ -184,7 +184,7 @@ void          curvalite_free(CurvaliteText text);
 | `apply` | `session`, `edits` | Changes |
 | `preview` | `session`, `edits` | Preview. The model does not change. |
 | `shapes` | `session`, `ids` | Changes, as if these objects were new |
-| `find_wall` | `session`, `point` [x,y,z], optional `settings`, `snap` | `{"wall", "at", "distance"}` or `null` |
+| `find_wall` | `session`, `point` [x,y,z], optional `settings`, `snap`, `seen` | `{"wall", "at", "distance"}` or `null` |
 | `cut_lines` | `session`, `z` | `[{"id", "frame", "lines"}]`: what to draw in a plan cut at this height, besides the solids |
 | `levels` | `saved` (the list or `null`), `unit`, `written` (units in a metre: of the file now, and for a list that does not say its own), optional `edit` | `{"list": {...}, "places": [{"id", "height", "z", "cut_z"}], "note": null}`. `note` is a sentence for the user. Save `list` unchanged. `z` and `cut_z` are from zero in the model. |
 | `level_view` | `saved`, `unit`, `written` as for `levels`, `view` (`hidden`: ids, `current`, `cut`: an id or `null`), optional `edit` | `{"view": {...}, "bands": [{"low", "high"}]}`: the heights to show, from zero in the model. `null` is no limit. Without bands nothing shows. |
@@ -230,12 +230,12 @@ Store each object's `record` on its block, unchanged.
 | `do` | Fields | Used for |
 |---|---|---|
 | `add_wall` | `id`, `start`, `end`, `settings` | `Wall` |
-| `add_door` | `id`, `kind` (`door` or `opening`), `at` [x,y,z], `direction`, `opens_towards`, `snap`, `settings` (all of them, from `defaults`) | `Door`, `Opening` |
+| `add_door` | `id`, `kind` (`door` or `opening`), `at` [x,y,z], `direction`, `opens_towards`, `snap`, `settings` (all of them, from `defaults`), optional `seen` | `Door`, `Opening` |
 | `change_walls`, `change_doors` | `ids`, `settings` (only the changed ones) | Properties panel |
 | `move_wall_end` | `id`, `end` (`start` or `end`), `to` | End points |
 | `stretch_wall` | `id`, `end`, `to` | Side arrows |
 | `move_wall_top`, `move_wall_bottom` | `id`, `z` | Top and bottom arrows |
-| `move_door` | `id`, `to` [x,y,z], `snap` | Dragging a door |
+| `move_door` | `id`, `to` [x,y,z], `snap`, optional `seen` | Dragging a door |
 | `move_door_side` | `id`, `side` (`start`, `end`, `top` or `bottom`), `to` [x,y,z] | Sides of an opening. The opposite side stays. |
 | `open_door` | `id`, `towards` | Opening-side point |
 | `turn_door` | `id`, `towards` | Direction of a free door |
@@ -334,6 +334,8 @@ A solid (`solid`, `body`) is one of:
   on each side) and the lines between its layers, or a door's open leaf and swing in plan. `length` is for the live dimension.
 - Draw these instead of the listed and removed objects, and draw nothing else differently.
 - The `add_wall` and `add_door` edits work in a preview too, for the drawing commands.
+- `seen` is a list of `{"low", "high"}`, as the `bands` of `level_view` but in metres. Only walls with a part at one of these
+  heights can take the door. Without it every wall can. A door that is moved can always stay in its own wall.
 
 ## The Rhino layer
 
@@ -342,7 +344,7 @@ A solid (`solid`, `body`) is one of:
 | `Core/` | Calls `curvalite.dll`: requests, answers and edits |
 | `Model/` | Blocks, records, and finding out what Rhino's own commands did |
 | `Commands/` | `Wall`, `Door`, `Opening`, `WallStyles`, `Levels`, and the hidden `DragWallDoorPoint` that moves a control point |
-| `Display/` | The live preview, the control points and the cut of a view |
+| `Display/` | The live preview, the control points, the cut of a view and what the mouse can pick in it |
 | `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel, and the window with the wall styles. That window only collects changes and previews them; OK makes them as one undo step. The panel with the levels changes the list at once. |
 
 ### How an object is stored
@@ -402,8 +404,7 @@ document's tolerance. Of a polycurve only the curved pieces are skipped.
 - The current level is the one that the construction plane of the view is at. When its elevation changes, also by undo,
   the plane goes along. It also does when Rhino scales the model, as Rhino leaves construction planes where they are.
 - `CutConduit` adds the clipping plane when Rhino starts to draw the objects of that view, and removes it when they are
-  drawn. So the document and the file have no object for it, and other views are not cut. A click
-  can still select what is hidden. Rhino closes the cut of solids only for its own clipping plane objects, so here cut solids look
+  drawn. So the document and the file have no object for it, and other views are not cut. Rhino closes the cut of solids only for its own clipping plane objects, so here cut solids look
   open in a shaded 3D view.
 - A view that looks straight down also gets the `cut_lines` of what is visible: the lines between layers are on
   top of a wall, where the cut takes them away, and the swing of a door is in no solid. They are drawn in the colour of
@@ -418,6 +419,19 @@ document's tolerance. Of a polycurve only the curved pieces are skipped.
 - Rhino does not show the selection on an object that is drawn in pieces, so the conduit draws its edges in that colour.
   That does not show in a Rendered view. In a Ghosted view a wall in pieces has its edges but no fill. Drawing the parts of
   the block one by one gives the fill, but loses the colour of the wall and the selection in every mode.
+- **Picking.** `PickOnlyVisible` keeps the mouse off what a view hides. Nothing in the document changes for it. Rhino has no
+  documented way to leave an object out of a click: an object that a conduit culls is still picked. So Rhino picks as usual, and
+  while it handles the press, the view only reaches from the nearest to the furthest point under the cursor that is at
+  visible heights. When nothing can be picked there, the selection filter lets nothing through for that moment, so a
+  window can start there. Both are put back when Rhino has handled the press.
+- Where something visible and something hidden have an edge in the same place, the plug-in selects the visible one itself.
+- What a window or a crossing changed is put right afterwards: an object stays selected only if its visible part
+  (`VisiblePart`) is in the rectangle. A window needs the whole object, as with a clipping plane of Rhino.
+- While a command asks for objects, clicks work in the same way, except on such a shared edge, where nothing is picked.
+  A window or a crossing is different: the command has its own list, and nothing can be taken out of it. In a view from above
+  it only reaches from the highest to the lowest visible height. Otherwise it can take hidden objects too, and a message says how many.
+- A door only goes into a wall that the active view shows (`seen`).
+- Selecting in another way (`SelAll`, a script, another view) stays as it is in Rhino.
 - `LevelStore` puts back the list when an import took over that of the other file.
 
 ### Construction planes

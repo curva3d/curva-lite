@@ -7,6 +7,7 @@ use serde::Serialize;
 
 use crate::edit::{self, Edit};
 use crate::hosting::{self, Snap};
+use crate::level_view::Band;
 use crate::model::{Depth, Door, DoorKind, DoorSettings, End, Id, Model, Side, Wall};
 use crate::opo::{self, Engine, Material};
 use crate::plan::{flat, offset};
@@ -187,14 +188,15 @@ impl Session {
         self.engine.materials()
     }
 
-    /// The wall a door would snap into at a cursor point.
+    /// The wall a door would snap into at a cursor point, of those that the view shows.
     pub fn find_wall(
         &self,
         point: [f64; 3],
         door: &DoorSettings,
         snap: Option<f64>,
+        seen: Option<&[Band]>,
     ) -> Option<Snap> {
-        hosting::find_wall(&self.state.model.walls, point, door, snap, None)
+        hosting::find_wall(&self.state.model.walls, point, door, snap, None, seen)
     }
 
     /// Replace the whole model, as when a file is opened.
