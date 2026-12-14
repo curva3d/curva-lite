@@ -21,8 +21,8 @@ use crate::{Result, rules};
 
 /// How near ends must be for OPO to join them, with some room to spare (OPO allows 1 mm).
 const MEET: f64 = 5e-4;
-/// Third ends this near to a corner go exactly to it. OPO joins ends up to 1 mm apart, but then
-/// mitres each through its own end, so walls at a sharp angle would overlap.
+/// Third ends this near to a corner go exactly to it. OPO does that itself for ends up to 1 mm
+/// apart. A little further away, they would run against a wall of the corner and leave slivers.
 const SAME_CORNER: f64 = 1.5e-3;
 /// The sine of the angle below which two walls meet sharply (30 degrees).
 const SHARP: f64 = 0.5;

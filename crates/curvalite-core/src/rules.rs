@@ -1,7 +1,10 @@
 //! The choices that decide how walls and doors behave. Each is here once, so it can change
 //! without touching anything else.
 
-use crate::model::{Alignment, Depth, DoorSettings, End, Horizontal, Side, WallSettings};
+use crate::model::{
+    Alignment, Depth, Door, DoorKind, DoorSettings, End, Horizontal, Side, WallSettings,
+};
+use crate::opo::Mirrored;
 
 /// Whether two walls, given by their bottoms and tops, can join. They can when they overlap in
 /// height; a wall that only stands on another does not join it.
@@ -63,6 +66,15 @@ pub fn recess(settings: &DoorSettings, thickness: f64) -> Option<(f64, Side)> {
 /// the aperture is a share of that maximum.
 pub fn opening_angle(settings: &DoorSettings) -> f64 {
     180.0 * settings.maximum_aperture / 100.0 * settings.aperture / 100.0
+}
+
+/// Which mirror image a door is. An opening is the same from all sides.
+pub fn mirrored(door: &Door) -> Mirrored {
+    match (door.kind, door.settings.opens_to, door.settings.hinge) {
+        (DoorKind::Door, Side::Left, End::End) => Mirrored::Along,
+        (DoorKind::Door, Side::Right, End::Start) => Mirrored::Across,
+        _ => Mirrored::No,
+    }
 }
 
 /// The other side.

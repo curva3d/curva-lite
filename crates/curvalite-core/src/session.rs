@@ -8,7 +8,7 @@ use serde::Serialize;
 use crate::edit::{self, Edit};
 use crate::hosting::{self, Snap};
 use crate::level_view::Band;
-use crate::model::{Depth, Door, DoorKind, DoorSettings, End, Id, Model, Side, Wall};
+use crate::model::{Depth, Door, DoorKind, DoorSettings, Id, Model, Wall};
 use crate::opo::{self, Engine, Material};
 use crate::plan::{distance, flat, offset};
 use crate::preview::{Line, curve_line, solid_lines};
@@ -151,6 +151,9 @@ pub struct Changes {
     pub sections: Vec<ChangedSection>,
     /// Objects that are gone.
     pub removed: Vec<Id>,
+    /// Objects in a file that was loaded whose saved shape is not the right one: an older version
+    /// made it.
+    pub outdated: Vec<Id>,
     /// All wall styles, when one of them changed and after loading.
     pub styles: Option<StyleList>,
     /// The same for the slab styles.
@@ -282,6 +285,10 @@ impl Session {
         changes.removed = removed(&self.state, &next);
         changes.styles = Some(StyleList::new(&next.model.styles));
         changes.slab_styles = Some(StyleList::new(&next.model.slab_styles));
+        if let Edit::Restore { doors, .. } = file {
+            let outdated = doors.iter().filter(|d| d.is_outdated());
+            changes.outdated = outdated.map(|d| d.id).collect();
+        }
         self.state = next;
         Ok(changes)
     }
@@ -563,12 +570,7 @@ fn not_shown(door: &Door, wall: Option<f64>) -> Vec<&'static str> {
         let hidden = s.alignment == Depth::Centre && wall.is_some_and(part);
         return hidden.then_some("cut_depth").into_iter().collect();
     }
-    let mirrored = !matches!(
-        (s.opens_to, s.hinge),
-        (Side::Left, End::Start) | (Side::Right, End::End)
-    );
     [
-        (mirrored, "opens_to"),
         (rules::opening_angle(s) > 0.0, "aperture"),
         (s.cut_depth.is_some(), "cut_depth"),
     ]

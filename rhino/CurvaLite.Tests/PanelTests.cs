@@ -84,6 +84,7 @@ public sealed class PanelTests : RhinoTest
     [TestCase("vertical_alignment", "Top", "Top")]
     [TestCase("elevation", "0.5", "0.5")]
     [TestCase("opens_to", "Right", "Right")]
+    [TestCase("hinge", "End", "End")]
     [TestCase("maximum_aperture", "100", "100%")]
     [TestCase("aperture", "0%", "0%")]
     [TestCase("link_to_level", "No", "False")]

@@ -81,9 +81,12 @@ internal sealed record SectionList(Guid[] Order, string Next);
 /// <summary>Something the user must know about an object, such as why its shape could not be made.</summary>
 internal sealed record Problem(Guid Id, string Message);
 
-/// <summary>Everything an edit changed. The styles are null when none changed.</summary>
+/// <summary>
+/// Everything an edit changed. The styles are null when none changed. After loading, an object is outdated when an older
+/// version saved it with another shape than it should have.
+/// </summary>
 internal sealed record Changes(
-    ChangedWall[] Walls, ChangedDoor[] Doors, ChangedSlab[] Slabs, ChangedSection[] Sections, Guid[] Removed,
+    ChangedWall[] Walls, ChangedDoor[] Doors, ChangedSlab[] Slabs, ChangedSection[] Sections, Guid[] Removed, Guid[] Outdated,
     StyleList? Styles, StyleList? SlabStyles, Problem[] Problems);
 
 /// <summary>The light shape of an object for the live preview.</summary>

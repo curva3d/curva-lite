@@ -82,6 +82,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("vertical_alignment", "Vertical alignment", FieldKind.Choice, ("bottom", "Bottom"), ("top", "Top")),
         new("elevation", "Elevation", FieldKind.Length),
         new("opens_to", "Opening side", FieldKind.Choice, ("left", "Left"), ("right", "Right")),
+        new("hinge", "Hinge", FieldKind.Choice, ("start", "Start"), ("end", "End")),
         new("maximum_aperture", "Maximum aperture", FieldKind.Percent),
         new("aperture", "Aperture", FieldKind.Percent),
         LinkToLevel,

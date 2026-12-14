@@ -299,7 +299,10 @@ Store each object's `record` on its block, unchanged.
   Of a door it is `exterior`, `centre` or `interior`. The left of the wall is the exterior.
 - `order` is the wall's place in the drawing order; see "Which wall runs through". Files from before 0.1.2
   do not have it.
-- `version` is 1, 2 for everything in a model with an opening, or 3 in a model with a wall of another style.
+- `version` is 1, 2 for everything in a model with an opening, 3 in a model with a wall of another style, or 4 in a
+  model with a door that is a mirror image of OPO's: one that opens left with its hinges at the end, or right with
+  them at the start. Until version 3 the shape ignored that. `load` lists such doors of older files in `outdated`;
+  the plug-in makes their blocks again when the file opens, without an undo step.
 - A wall of another style than the first one as every file starts with it also has that style:
   `"style": {"name": "A", "height": 2.7, "layers": [{"name": "Board", "thickness": 0.015, "kind": "finish"}]}`.
 - The list of styles is `{"version": 3, "styles": [...]}`.
@@ -636,14 +639,12 @@ The core does not hide these.
 
 | Gap | What happens |
 |---|---|
-| A door cannot change its hinge or its swing side ([opo#48](https://github.com/opo-format/opo/issues/48)) | `opens_to` is saved. The shape does not change, unless the hinge changes too: that is the same door turned round. |
 | A door's leaf is always closed in 3D | `aperture` is saved and shows only in the swing, in the preview and in a floor plan. The plan has the closed leaf as well. |
 | A door has no cut depth | `cut_depth` is saved and not used |
 | A slab has no reference face in its middle | `centre` is the top with an offset of half the thickness |
 | An outline of a slab that crosses itself is not refused | The core refuses it |
 | A slab with many corners is slow | About 5 ms with 100 corners, 0.1 s with 500 and 1.5 s with 2000 |
 | Walls are joined without looking at their heights | The core gives OPO only walls that overlap in height. A corner is cut over the full height of both walls, and three walls in a corner that only partly overlap in height can overlap each other. |
-| Two walls in exactly the same place are not cut from each other | Each loses half its thickness |
 | Several walls that nearly meet, or lie nearly along each other, can keep a sliver of overlap | Seen in about one of 10,000 random plans |
 
 ### Layers

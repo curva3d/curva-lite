@@ -244,7 +244,8 @@ fn a_door_opens_to_the_side_of_its_point() {
     };
     let c = s.apply(&[edit]).unwrap();
     assert_eq!(door(&s, 11).settings.opens_to, Side::Right);
-    assert!(c.doors[0].not_shown.contains(&"opens_to"));
+    assert!(c.doors[0].shape_changed);
+    assert!(!c.doors[0].not_shown.contains(&"opens_to"));
 }
 
 #[test]

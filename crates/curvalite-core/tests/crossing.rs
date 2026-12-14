@@ -66,6 +66,15 @@ fn assert_ids_do_not_matter(lines: &[Line]) {
 }
 
 #[test]
+fn a_wall_drawn_twice_is_there_once() {
+    let line = ([0.0, 0.0], [4.0, 0.0]);
+    let s = drawn(&[1, 2], &[line, line]);
+    let [first, second] = [1, 2].map(|n| shape(&s, n));
+    assert!((area(&first) + area(&second) - 4.0 * T).abs() < 1e-6);
+    assert!(overlap(&first, &second) < 1e-6);
+}
+
+#[test]
 fn the_wall_drawn_first_runs_through() {
     for ids in [[1, 2], [2, 1]] {
         let s = drawn(&ids, &CROSSING);

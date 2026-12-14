@@ -12,7 +12,7 @@ Curva Lite reads these files at run time. The plug-in ships this whole folder ne
 They are unchanged copies from `conformance/fixtures` in
 [opo-format/opo](https://github.com/opo-format/opo) at revision
 `f585c3e07868abda21498774683ec54ebe50eee3`, the one that
-[opo-rs](https://github.com/opo-format/opo-rs) `8de6420ce101787758f6c9753d94548cc229f371` uses.
+[opo-rs](https://github.com/opo-format/opo-rs) `1345e7c49534989007486b7d1750db361cb5edfa` uses.
 Do not edit them here: change them in OPO and copy them again.
 
 ## Licences

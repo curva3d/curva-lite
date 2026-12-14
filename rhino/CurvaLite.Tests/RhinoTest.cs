@@ -179,6 +179,14 @@ public abstract class RhinoTest
                 {
                     Assert.That(part.Geometry, Is.InstanceOf<Curve>().With.Property("IsClosed").False);
                 }
+                else if (known.Kind == ObjectKind.Wall && part.Attributes.Name == "Line")
+                {
+                    // Only a wall inside another has no solid, and then its line is all it has.
+                    Assert.That(block.InstanceDefinition.GetObjects(), Has.Length.EqualTo(1), "only a line");
+                    BoundingBox line = block.Geometry.GetBoundingBox(true);
+                    Assert.That(blocks.Any(b => b.Id != block.Id && model.Get(b.Id)!.Kind == ObjectKind.Wall
+                        && b.Geometry.GetBoundingBox(true).Contains(line)), Is.True, "inside another wall");
+                }
                 else if (known.Kind == ObjectKind.Slab && part.Attributes.Name == "Layer")
                 {
                     Assert.That(part.Geometry, Is.InstanceOf<Curve>().With.Property("IsClosed").True);
@@ -216,12 +224,15 @@ public abstract class RhinoTest
         {
             Guid id = wall.Record.GetProperty("id").GetGuid();
             Assert.That(wall.Solid.GetRawText(), Is.EqualTo(solids[id]), "the core's solid");
-            Shape shape = new(ObjectKind.Wall, [new ShapePart("Wall", wall.Solid)], wall.Length / wall.Scale, wall.Scale)
-            {
-                Lines = wall.LayerLines,
-            };
             InstanceObject block = blocks.First(b => b.Id == id);
-            Assert.That(block.InstanceDefinition.Name, Is.EqualTo(definitions.Name(shape, block.Attributes.LayerIndex)), "shape");
+            string name = definitions.Name(BlockWriter.ShapeOf(wall), block.Attributes.LayerIndex);
+            Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "shape");
+        }
+        foreach (CurvaLite.Core.ChangedDoor door in all.Doors)
+        {
+            InstanceObject block = blocks.First(b => b.Id == door.Record.GetProperty("id").GetGuid());
+            string name = definitions.Name(BlockWriter.ShapeOf(door), block.Attributes.LayerIndex);
+            Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "door");
         }
         foreach (CurvaLite.Core.ChangedSlab slab in all.Slabs)
         {

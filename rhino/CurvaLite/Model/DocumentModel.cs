@@ -21,6 +21,7 @@ internal sealed class DocumentModel : IDisposable
 
     private readonly Dictionary<Guid, Tracked> objects = [];
     private (int Revision, ILookup<Guid, (Guid, double)> Found)? joints;
+    private Guid[] outdated = [];
     private double writtenScale;
 
     public DocumentModel(RhinoDoc doc)
@@ -67,6 +68,9 @@ internal sealed class DocumentModel : IDisposable
     /// <summary>Whether the blocks are being changed by Curva Lite itself.</summary>
     public bool IsWriting { get; private set; }
 
+    /// <summary>Whether an older version saved some objects with another shape than they should have.</summary>
+    public bool HasOutdated => outdated.Length > 0;
+
     public Units Units => Units.Of(Doc);
 
     /// <summary>Whether the document got another unit since the blocks were written.</summary>
@@ -111,6 +115,7 @@ internal sealed class DocumentModel : IDisposable
         }
         Changes loaded = Core.Load(records, Styles.Read(), SlabStyles.Read());
         Track(loaded);
+        outdated = loaded.Outdated;
         Report(loaded.Problems);
         JsonObject[] resized = [.. Edits.ChangeUnit(factors)];
         if (resized.Length > 0)
@@ -167,6 +172,25 @@ internal sealed class DocumentModel : IDisposable
         }
         Write(Core.Shapes(objects.Keys));
         return true;
+    }
+
+    /// <summary>
+    /// Make what an older version saved with the wrong shape again. That is no step to undo: it only brings the file up to
+    /// date.
+    /// </summary>
+    public void Renew()
+    {
+        bool isRecording = Doc.UndoRecordingEnabled;
+        Doc.UndoRecordingEnabled = false;
+        try
+        {
+            Write(Core.Shapes(outdated));
+        }
+        finally
+        {
+            outdated = [];
+            Doc.UndoRecordingEnabled = isRecording;
+        }
     }
 
     /// <summary>Change the model as one user action of its own, outside a command.</summary>

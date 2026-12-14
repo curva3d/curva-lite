@@ -1,5 +1,5 @@
-//! The OPO objects behind walls, doors, openings and slabs: loading them, giving them their values, and
-//! getting back solids. All building shapes come from here.
+//! The OPO objects behind walls, doors, openings and slabs: loading them, giving them their values,
+//! and getting back solids. All building shapes come from here.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -149,17 +149,33 @@ pub struct DoorValues {
     pub angle: f64,
     /// The depth of an opening that does not go right through, and the face it is cut from.
     pub recess: Option<(f64, Side)>,
+    /// Which image it is of OPO's door, whose hinges are at the start and which opens to the left.
+    pub mirrored: Mirrored,
+}
+
+/// A mirror image of a door. The fourth way to hang it, with both the other way round, is the
+/// same door turned half a turn.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum Mirrored {
+    /// As OPO draws it.
+    #[default]
+    No,
+    /// The hinges are at the other end.
+    Along,
+    /// It opens to the other side.
+    Across,
 }
 
 /// The same values in a form that can be looked up.
-type DoorKey = (DoorKind, [u64; 5], bool);
+type DoorKey = (DoorKind, [u64; 5], bool, Mirrored);
 
 impl DoorValues {
     fn key(&self) -> DoorKey {
         let (depth, side) = self.recess.unwrap_or((-1.0, Side::Left));
         let wall = self.wall.unwrap_or(-1.0);
         let numbers = [self.width, self.height, wall, self.angle, depth];
-        (self.kind, numbers.map(f64::to_bits), side == Side::Left)
+        let is_left = side == Side::Left;
+        (self.kind, numbers.map(f64::to_bits), is_left, self.mirrored)
     }
 }
 
@@ -330,6 +346,11 @@ impl Engine {
         // OPO declares 30 to 180 degrees for this angle, so it is added after the limits are
         // checked: a door may be nearly closed.
         values.insert("opening_angle".into(), json!(door.angle));
+        match door.mirrored {
+            Mirrored::No => None,
+            Mirrored::Along => values.insert("flip".into(), json!({ "x": "right" })),
+            Mirrored::Across => values.insert("flip".into(), json!({ "y": "back" })),
+        };
         let host = door.wall.map(|t| map([("thickness", json!(t))]));
         let made = self
             .door

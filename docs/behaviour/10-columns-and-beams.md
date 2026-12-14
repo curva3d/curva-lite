@@ -47,8 +47,8 @@ other curves are skipped with one message, as for walls.
 Commands `ColumnStyles` and `BeamStyles` open the same window as `WallStyles`.
 
 - A style has a name, a kind of profile, its sizes, a material, and for columns a height.
-- The kinds are those of OPO: rectangle, I section, circle, rectangular and circular hollow section, channel
-  and angle. The window only shows the sizes that the kind uses.
+- The kinds are those of OPO: rectangle, I section, circle, and rectangular and circular hollow section. Beams
+  also have channel and angle. The window only shows the sizes that the kind uses.
 - The first styles come from OPO: its default, and its examples where it has them.
 - A size that is impossible, such as walls thicker than half the profile, is refused with a message.
 

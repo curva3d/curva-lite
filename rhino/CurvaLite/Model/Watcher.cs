@@ -146,7 +146,7 @@ internal static class Watcher
         {
             UndoChain.Continue();
         }
-        foreach (DocumentModel model in Models.All.Where(m => m.Changes.Any || m.UnitChanged || DrawingLayers.Any(m.Doc)).ToArray())
+        foreach (DocumentModel model in Models.All.Where(HasWork).ToArray())
         {
             if (Command.InCommand() || model.IsWriting)
             {
@@ -160,6 +160,15 @@ internal static class Watcher
                 {
                     model.Doc.ClearUndoRecords(false);
                 }
+                model.Doc.Views.Redraw();
+                if (!model.Changes.Any && !DrawingLayers.Any(model.Doc))
+                {
+                    continue;
+                }
+            }
+            if (model.HasOutdated)
+            {
+                model.Renew();
                 model.Doc.Views.Redraw();
                 if (!model.Changes.Any && !DrawingLayers.Any(model.Doc))
                 {
@@ -184,6 +193,9 @@ internal static class Watcher
             UndoChain.Link(model.Doc, record);
         }
     }
+
+    private static bool HasWork(DocumentModel model) =>
+        model.Changes.Any || model.UnitChanged || model.HasOutdated || DrawingLayers.Any(model.Doc);
 
     private static void Update(DocumentModel model, string? command)
     {

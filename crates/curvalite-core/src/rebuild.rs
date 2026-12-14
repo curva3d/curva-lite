@@ -356,6 +356,7 @@ fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
         wall: wall.map(|t| round(t / door.scale)),
         angle,
         recess: recess.map(|(depth, side)| (round(depth / door.scale), side)),
+        mirrored: rules::mirrored(door),
     }
 }
 
@@ -412,8 +413,7 @@ fn build_door(engine: &Engine, model: &Model, door: &Door) -> Result<BuiltDoor> 
         .map_or(0.0, |t| rules::door_in_thickness(&door.settings, t, depth));
     let (along, up) = middle_of_opening(&door.settings);
     let origin = offset(door.place(), door.direction, along, aside);
-    // A door with both its hinge and its side the other way round is the same door turned
-    // half a turn. OPO cannot yet make the other two (opo-format/opo#48).
+    // With both its hinge and its side the other way round, it is the same door turned half a turn.
     let turned =
         is_door && (door.settings.opens_to, door.settings.hinge) == (Side::Right, End::End);
     Ok(BuiltDoor {

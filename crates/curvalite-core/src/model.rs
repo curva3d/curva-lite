@@ -5,20 +5,21 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value as Json;
 
+use crate::opo::Mirrored;
 use crate::plan::{Point, distance, flat, unit};
 use crate::section::Section;
 use crate::slab::Slab;
 use crate::styles::{
     DOOR_STYLE, SlabStyle, Style, Styled, WALL_STYLE, WallStyle, generic, starting_styles,
 };
-use crate::{Error, Result};
+use crate::{Error, Result, rules};
 
 /// An object's id. It never changes, and Rhino uses the same kind (a GUID).
 pub type Id = uuid::Uuid;
 
 /// The newest version of the saved data that can be read. An older Curva Lite refuses a newer
 /// one, so raise it when an older one would get something wrong.
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 4;
 /// The version of a model without openings: every Curva Lite can read it.
 const FIRST_VERSION: u32 = 1;
 /// The version of a model with openings. Version 1 does not know them, so it would close the hole
@@ -27,6 +28,10 @@ const WITH_OPENINGS: u32 = 2;
 /// The version of a model with walls of another style than the first one. Version 2 has only that
 /// one, so it would give them another thickness.
 pub(crate) const WITH_STYLES: u32 = 3;
+
+/// The version of a model with a door that is a mirror image. Until version 3 the shape of such a
+/// door ignored its side or its hinges.
+const WITH_MIRRORED: u32 = 4;
 
 /// The shortest wall that can be drawn.
 pub const SHORTEST_WALL: f64 = 0.01;
@@ -460,12 +465,14 @@ impl Model {
         }
     }
 
-    /// Let the records say which version of Curva Lite can read them. One opening or one other
-    /// style counts for the whole model: a version that refuses only some of the walls would still change the
-    /// walls that join them.
+    /// Let the records say which version of Curva Lite can read them. One opening, one other style
+    /// or one mirrored door counts for the whole model: a version that refuses only some of the
+    /// walls would still change the walls that join them.
     pub(crate) fn set_versions(&mut self) {
         let has_opening = self.doors.values().any(|d| d.kind == DoorKind::Opening);
-        let version = if self.walls.values().any(|w| w.style.is_some()) {
+        let version = if self.doors.values().any(Door::is_mirrored) {
+            WITH_MIRRORED
+        } else if self.walls.values().any(|w| w.style.is_some()) {
             WITH_STYLES
         } else if has_opening {
             WITH_OPENINGS
@@ -590,6 +597,15 @@ impl Door {
             scale: 1.0,
             settings: kind.starting_settings(),
         }
+    }
+
+    fn is_mirrored(&self) -> bool {
+        rules::mirrored(self) != Mirrored::No
+    }
+
+    /// Whether it is from a version that made its shape without looking at its side and hinges.
+    pub(crate) fn is_outdated(&self) -> bool {
+        self.is_mirrored() && self.version < WITH_MIRRORED
     }
 
     /// Whether its saved values can be used.

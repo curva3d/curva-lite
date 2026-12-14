@@ -54,10 +54,13 @@ internal sealed class BlockWriter(DocumentModel model)
 
     private Target ToWrite(ChangedWall w)
     {
-        bool made = w.Solid.ValueKind == JsonValueKind.Object;
-        Shape? shape = made ? new Shape(ObjectKind.Wall, Parts(w), w.Length / w.Scale, w.Scale) { Lines = w.LayerLines } : null;
-        return ToWrite(Tracked.From(w), w.ShapeChanged ? shape : null);
+        bool made = w.ShapeChanged && w.Solid.ValueKind == JsonValueKind.Object;
+        return ToWrite(Tracked.From(w), made ? ShapeOf(w) : null);
     }
+
+    /// <summary>The shape of a wall that could be made.</summary>
+    internal static Shape ShapeOf(ChangedWall w) =>
+        new(ObjectKind.Wall, Parts(w), w.Length / w.Scale, w.Scale) { Lines = w.LayerLines };
 
     private Target ToWrite(ChangedSlab s)
     {
@@ -71,11 +74,14 @@ internal sealed class BlockWriter(DocumentModel model)
 
     private Target ToWrite(ChangedDoor d)
     {
-        Tracked tracked = Tracked.From(d);
-        ShapePart[] parts = [.. d.Parts.Select(p => new ShapePart(p.Part, p.Body))];
-        bool made = parts.Length + d.Outline.Length > 0;
-        return ToWrite(tracked, d.ShapeChanged && made ? new Shape(tracked.Kind, parts, 0, d.Scale) { Lines = d.Outline } : null);
+        bool made = d.ShapeChanged && d.Parts.Length + d.Outline.Length > 0;
+        return ToWrite(Tracked.From(d), made ? ShapeOf(d) : null);
     }
+
+    /// <summary>The shape of a door or an opening that could be made.</summary>
+    internal static Shape ShapeOf(ChangedDoor d) => new(
+        ObjectRecord.FromDoor(d.Record).Kind, [.. d.Parts.Select(p => new ShapePart(p.Part, p.Body))], 0, d.Scale)
+    { Lines = d.Outline };
 
     private Target ToWrite(ChangedSection s) => ToWrite(Tracked.From(s), s.ShapeChanged
         ? new Shape(ObjectKind.Section, [], s.Handles.Length / s.Scale, s.Scale) { Lines = s.Lines, Texts = s.Texts } : null);

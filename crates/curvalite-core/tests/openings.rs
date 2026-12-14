@@ -389,9 +389,16 @@ fn a_wall_from_a_version_after_this_one_is_still_refused() {
 
 #[test]
 fn records_from_before_openings_open_as_they_were() {
+    // Such a version ignored that a door opens to the right, so it must not read this one again.
+    for (side, version) in [("left", 1), ("right", 4)] {
+        assert_opens_as_it_was(side, version);
+    }
+}
+
+fn assert_opens_as_it_was(side: &str, version: u32) {
     let w = json!({"version": 1, "id": id(WALL), "start": [0, 0], "end": [4, 0], "settings": {}});
     let d = json!({"version": 1, "id": id(11), "point": [2, 0, 0], "direction": [1, 0],
-        "host": {"wall": id(WALL), "at": 2}, "settings": {"width": 0.8, "opens_to": "right"}});
+        "host": {"wall": id(WALL), "at": 2}, "settings": {"width": 0.8, "opens_to": side}});
     let mut s = session();
     let walls = vec![serde_json::from_value(w).unwrap()];
     s.load(walls, vec![serde_json::from_value(d).unwrap()])
@@ -402,7 +409,7 @@ fn records_from_before_openings_open_as_they_were() {
     assert!(saved.get("kind").is_none());
     assert_eq!(
         (&saved["version"], &saved["settings"]["opens_to"]),
-        (&json!(1), &json!("right"))
+        (&json!(version), &json!(side))
     );
-    assert_eq!(wall(&s, WALL).version, 1);
+    assert_eq!(wall(&s, WALL).version, version);
 }
