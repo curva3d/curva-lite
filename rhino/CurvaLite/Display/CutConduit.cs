@@ -10,18 +10,17 @@ namespace CurvaLite.Display;
 /// <summary>
 /// Hides what a view does not show: what is above its cut plane, on its hidden levels and outside its live section. The
 /// clipping planes are only there while the view is drawn, so the document has no objects for them. A floor plan also gets
-/// the lines between the layers of walls and the swing of doors: the first are on top of the wall, and the second are in
-/// no solid. Solids that are cut open are filled.
+/// the lines between the layers of walls, the swing of doors and the lines of beams above the cut: the first are on top of
+/// the wall, and the others are in no solid that is shown. Solids that are cut open are filled.
 /// </summary>
 internal sealed class CutConduit : DisplayConduit
 {
-    private readonly List<(Point3d[][] Lines, Color Color)> drawn = [];
+    private readonly List<PlanLine> drawn = [];
+    private readonly PlanLines lines = new();
 
-    private (int Revision, double Z) lastCut;
-    private Dictionary<Guid, Point3d[][]> lastLines = [];
-
-    /// <summary>The lines of the cut of the view that is drawn now.</summary>
-    private Dictionary<Guid, Point3d[][]> lines = [];
+    /// <summary>The cut plane of the floor plan that is drawn now, or null in another view.</summary>
+    private Limit? planCut;
+    private ColumnCover columns = ColumnCover.None;
 
     /// <summary>What the view can cut open.</summary>
     private readonly Dictionary<Guid, RhinoObject> cut = [];
@@ -33,11 +32,14 @@ internal sealed class CutConduit : DisplayConduit
     private bool hasPlanes;
     private bool isDrawingPart;
 
+    private sealed record PlanLine(Point3d[][] Lines, Color Color, bool IsAbove);
+
     /// <inheritdoc/>
     protected override void PreDrawObjects(DrawEventArgs e)
     {
         drawn.Clear();
-        lines = [];
+        planCut = null;
+        columns = ColumnCover.None;
         cut.Clear();
         pieces = e.RhinoDoc is { } document ? SeenSpace.In(document, e.Viewport) : null;
         if (pieces is null || e.RhinoDoc is not { } doc)
@@ -50,9 +52,12 @@ internal sealed class CutConduit : DisplayConduit
         hasPlanes = true;
         bool isPlan = LevelViews.IsPlan(e.Viewport);
         if (isPlan && LevelViews.Cut(doc, e.Viewport) is { } level
-            && around.Any(l => l.Keeps.Z < 0 && l.Place == -level.CutZ * Units.Of(doc).Scale))
+            && Array.Find(around, l => l.Keeps.Z < 0 && l.Place == -level.CutZ * Units.Of(doc).Scale) is { } plane)
         {
-            lines = Find(Models.Find(doc), level.CutZ);
+            planCut = plane;
+            DocumentModel? model = Models.Find(doc);
+            lines.Find(model, level);
+            columns = ColumnCover.In(e.Viewport, model, plane, o => SeenSpace.Of(o, e.Viewport, pieces).Length > 0);
         }
     }
 
@@ -64,12 +69,16 @@ internal sealed class CutConduit : DisplayConduit
             return;
         }
         // Rhino also comes here with what is inside a block, at the heights of its definition. The block itself decides.
-        if (item.Attributes.IsInstanceDefinitionObject || !e.DrawObject || !DrawParts(e, item))
+        if (item.Attributes.IsInstanceDefinitionObject || !e.DrawObject)
         {
             return;
         }
-        (Point3d[][] Lines, Color Color)[] own = lines.TryGetValue(item.Id, out Point3d[][]? found)
-            ? [(found, ColorOf(item, e.Viewport))] : [];
+        if (!DrawParts(e, item))
+        {
+            return;
+        }
+        PlanLine[] own = planCut is not null && lines.Cut.TryGetValue(item.Id, out Point3d[][]? found)
+            ? [new(columns.Outside(found), ColorOf(item, e.Viewport), false)] : [];
         if (hasPlanes)
         {
             cut[item.Id] = item;
@@ -95,11 +104,27 @@ internal sealed class CutConduit : DisplayConduit
         planes = [];
         hasPlanes = false;
         FillCuts(e.Display, cut.Values);
+        if (planCut is not null)
+        {
+            drawn.AddRange(Above(e.RhinoDoc, e.Viewport));
+        }
         DrawLines(e.Display, drawn);
     }
 
+    /// <summary>The beams above the cut. Rhino does not ask about those one by one, as nothing of them is in front of the planes.</summary>
+    private IEnumerable<PlanLine> Above(RhinoDoc doc, RhinoViewport view)
+    {
+        foreach ((Guid id, Point3d[][] own) in lines.Above)
+        {
+            if (Models.Find(doc)?.Block(id) is { } beam && Joints.IsVisible(beam, view))
+            {
+                yield return new(own, ColorOf(beam, view), true);
+            }
+        }
+    }
+
     /// <summary>Draw the lines of a floor plan on top of everything. A live section also ends them.</summary>
-    private void DrawLines(DisplayPipeline display, IReadOnlyCollection<(Point3d[][] Lines, Color Color)> all)
+    private void DrawLines(DisplayPipeline display, IReadOnlyCollection<PlanLine> all)
     {
         if (all.Count == 0)
         {
@@ -107,11 +132,18 @@ internal sealed class CutConduit : DisplayConduit
         }
         List<int> sides = Clip(display, [.. around.Where(l => l.Keeps.Z == 0)]);
         display.PushDepthTesting(false);
-        foreach ((Point3d[][] own, Color color) in all)
+        foreach ((Point3d[][] own, Color color, bool isAbove) in all)
         {
             foreach (Point3d[] line in own)
             {
-                display.DrawPolyline(line, color, 1);
+                if (isAbove)
+                {
+                    display.DrawLines(DashDot.Of(new Line(line[0], line[^1]), display.Viewport), color, 1);
+                }
+                else
+                {
+                    display.DrawPolyline(line, color, 1);
+                }
             }
         }
         display.PopDepthTesting();
@@ -134,7 +166,15 @@ internal sealed class CutConduit : DisplayConduit
                     continue;
                 }
                 List<int> others = Clip(display, [.. piece.Limits.Where(l => l != limit)]);
-                Draw(display, [.. faces.Select(f => (f.Item, f.Face, Joints.Open(f.Item, f.Face, limit, display.Viewport)))]);
+                ILookup<bool, (RhinoObject Item, CutFace Face)> sorted = faces.ToLookup(f => ObjectRecord.Read(f.Item)?.Kind == ObjectKind.Column);
+                Draw(display, [.. sorted[false].Select(f => (f.Item, f.Face, Open(f.Item, f.Face, limit, display.Viewport)))]);
+                if (sorted[true].Any())
+                {
+                    // A column can stand in a wall. Both are cut in the same plane, and the column covers the wall.
+                    display.PushModelTransform(Joints.Forwards(limit, Units.Of(faces[0].Item.Document)));
+                    Draw(display, [.. sorted[true].Select(f => (f.Item, f.Face, Open(f.Item, f.Face, limit, display.Viewport)))]);
+                    display.PopModelTransform();
+                }
                 foreach ((RhinoObject item, CutFace face) in faces.Where(f => f.Face.Layers.Length > 0))
                 {
                     display.DrawLines(Joints.InFrontOf(limit, face.Layers, Units.Of(item.Document)), ColorOf(item, display.Viewport), 1);
@@ -142,6 +182,13 @@ internal sealed class CutConduit : DisplayConduit
                 Unclip(display, others);
             }
         }
+    }
+
+    /// <summary>The outline of a face without what is left out of it, and the lines to what joins it.</summary>
+    private (Line[] Outline, Line[] Between) Open(RhinoObject item, CutFace face, Limit limit, RhinoViewport view)
+    {
+        (Line[] outline, Line[] between) = Joints.Open(item, face, limit, view);
+        return limit == planCut && ObjectRecord.Read(item)?.Kind == ObjectKind.Wall ? (columns.Outside(outline), between) : (outline, between);
     }
 
     private static void Draw(DisplayPipeline display, (RhinoObject Item, CutFace Face, (Line[] Outline, Line[] Between) Edges)[] faces)
@@ -262,18 +309,5 @@ internal sealed class CutConduit : DisplayConduit
         {
             display.RemoveClippingPlane(plane);
         }
-    }
-
-    /// <summary>The lines from the core, asked again when the model or the cut is another one than last time.</summary>
-    private Dictionary<Guid, Point3d[][]> Find(DocumentModel? model, double z)
-    {
-        (int Revision, double Z) cut = (model?.Revision ?? 0, z);
-        if (cut != lastCut)
-        {
-            lastCut = cut;
-            lastLines = model is null ? [] : model.Core.CutLines(z)
-                .ToDictionary(c => c.Id, c => model.Units.Lines(model.Units.Place(c.Frame), c.Lines));
-        }
-        return lastLines;
     }
 }

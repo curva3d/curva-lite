@@ -19,8 +19,9 @@ ignore-build-dependencies = true
 ignore-dev-dependencies = true
 
 # These libraries have no licence file in their package, so it comes from their source, at the commit that
-# the package was made from. libm has one, with more in it than cargo-about recognises. When a checksum no
-# longer fits, after an update, read the new file first.
+# the package was made from. libm has one, with more in it than cargo-about recognises, and
+# windows-link and windows-sys have one whose name it does not recognise. When a checksum no longer fits,
+# after an update, read the new file first.
 [geo.clarify]
 license = "MIT"
 [[geo.clarify.git]]
@@ -50,3 +51,15 @@ license = "MIT"
 [[libm.clarify.files]]
 path = "LICENSE.txt"
 checksum = "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7"
+
+[windows-link.clarify]
+license = "MIT"
+[[windows-link.clarify.files]]
+path = "license-mit"
+checksum = "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+
+[windows-sys.clarify]
+license = "MIT"
+[[windows-sys.clarify.files]]
+path = "license-mit"
+checksum = "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"

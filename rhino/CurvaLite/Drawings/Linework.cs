@@ -23,6 +23,9 @@ internal enum PartKind
 
     /// <summary>The open leaf and the swing of a door.</summary>
     Symbol,
+
+    /// <summary>The line of a beam above the cut of a plan.</summary>
+    Above,
     Boundary,
     Title,
 }
@@ -43,6 +46,7 @@ internal sealed class Linework
     private readonly Transform flatten = Transform.PlanarProjection(Plane.WorldXY);
     private readonly DrawingView view;
     private readonly HashSet<Guid> isCut;
+    private readonly Dictionary<Guid, ObjectKind?> kinds;
     private readonly WallJoints joints;
     private readonly int solidPattern;
     private readonly double tolerance;
@@ -63,10 +67,11 @@ internal sealed class Linework
             new Plane(units.Point(view.Origin), Direction(view.XAxis), Direction(view.YAxis)), Plane.WorldXY);
         cut = (seen * units.Point(view.Cut.Point)).Z;
         depth = view.Depth is { } limit ? (seen * units.Point(limit.Point)).Z : null;
+        kinds = content.Shown.ToDictionary(id => id, id => ObjectRecord.Read(doc.Objects.FindId(id))?.Kind);
         foreach (RhinoObject item in content.Shown.Select(doc.Objects.FindId).Where(o => o is not null))
         {
             // The lines around the sides of a slab lie under its edges in a plan.
-            bool isPlanOfSlab = view.Height is not null && ObjectRecord.Read(item)?.Kind == ObjectKind.Slab;
+            bool isPlanOfSlab = IsPlan && kinds[item.Id] == ObjectKind.Slab;
             foreach (Leaf leaf in DrawingSources.Leaves(item).Where(l => !isPlanOfSlab || l.Geometry is not Curve))
             {
                 GeometryBase copy = leaf.Geometry.Duplicate();
@@ -78,11 +83,16 @@ internal sealed class Linework
         }
         foreach (ObjectLines of in content.Lines)
         {
-            bool hasLayers = ObjectRecord.Read(doc.Objects.FindId(of.Id))?.Kind is ObjectKind.Wall or ObjectKind.Slab;
-            PartKind kind = hasLayers ? PartKind.Layer : PartKind.Symbol;
-            lines.AddRange(units.Lines(seen, of.Lines).Select(l => (of.Id, kind, (Curve)new PolylineCurve(l))));
+            Add(of, kinds.GetValueOrDefault(of.Id) is ObjectKind.Wall or ObjectKind.Slab ? PartKind.Layer : PartKind.Symbol);
         }
+        Array.ForEach(content.Overhead, beam => Add(beam, PartKind.Above));
+
+        void Add(ObjectLines of, PartKind kind) =>
+            lines.AddRange(units.Lines(seen, of.Lines).Select(l => (of.Id, kind, (Curve)new PolylineCurve(l))));
     }
+
+    /// <summary>A section has no limit up and down.</summary>
+    private bool IsPlan => view.Height is not null;
 
     /// <summary>All parts. Null when it was stopped.</summary>
     /// <exception cref="CoreException">Rhino could not make the lines.</exception>
@@ -111,18 +121,22 @@ internal sealed class Linework
             return null;
         }
         shapes = joints.Unite(shapes);
-        Curve[] heavy = [.. shapes.SelectMany(s => s.Loops), .. open];
+        ColumnCover columns = new(IsPlan ? shapes.Where(s => IsOf(ObjectKind.Column, s.Item)).SelectMany(s => s.Loops) : [], tolerance);
+        Curve[] heavy = [.. shapes.SelectMany(s => IsOf(ObjectKind.Wall, s.Item) ? s.Loops.SelectMany(columns.Outside) : s.Loops), .. open];
         AreaTrim area = new(Area([.. heavy, .. beyond, .. lines.Select(l => l.Line)]), tolerance);
         return
         [
             .. shapes.SelectMany(s => Brep.CreatePlanarBreps(s.Loops, tolerance) ?? []).SelectMany(area.Inside).Select(Fill).OfType<Hatch>()
                 .Select(h => new DrawnPart(PartKind.Fill, h)),
             .. beyond.SelectMany(area.Inside).Select(c => new DrawnPart(PartKind.Beyond, c)),
-            .. lines.SelectMany(l => InWall(l.Kind, Flat(l.Line), outlines.GetValueOrDefault(l.Item)).SelectMany(area.Inside)
+            .. lines.SelectMany(l => InWall(l.Kind, Flat(l.Line), outlines.GetValueOrDefault(l.Item))
+                .SelectMany(c => l.Kind == PartKind.Layer ? columns.Outside(c) : [c]).SelectMany(area.Inside)
                 .Select(c => new DrawnPart(l.Kind, c))),
             .. heavy.SelectMany(area.Inside).Select(c => new DrawnPart(PartKind.Cut, c)),
         ];
     }
+
+    private bool IsOf(ObjectKind kind, Guid item) => kinds.GetValueOrDefault(item) == kind;
 
     private static Vector3d Direction(double[] d) => new(d[0], d[1], d[2]);
 
@@ -166,14 +180,11 @@ internal sealed class Linework
     /// </summary>
     private IEnumerable<Curve> InWall(PartKind kind, Curve line, List<Curve>? outline)
     {
-        if (kind != PartKind.Layer || view.Height is not null || outline is null)
+        if (kind != PartKind.Layer || IsPlan || outline is null)
         {
             return [line];
         }
-        double[] cuts = [.. outline.SelectMany(o => Rhino.Geometry.Intersect.Intersection.CurveCurve(line, o, tolerance, tolerance)
-            ?? Enumerable.Empty<Rhino.Geometry.Intersect.IntersectionEvent>()).Select(e => e.ParameterA)];
-        Curve[] pieces = cuts.Length == 0 ? [line] : line.Split(cuts) ?? [line];
-        return pieces.Where(p => outline.Count(o => o.IsClosed
+        return ColumnCover.Pieces(line, outline, tolerance).Where(p => outline.Count(o => o.IsClosed
             && o.Contains(p.PointAt(p.Domain.Mid), Plane.WorldXY, tolerance) == PointContainment.Inside) % 2 == 1);
     }
 

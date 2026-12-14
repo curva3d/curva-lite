@@ -39,9 +39,7 @@ fn a_wall_and_a_door_are_drawn_saved_and_read_back() {
     assert_eq!(c["doors"][0]["record"]["settings"]["opens_to"], "right");
     let saved = ok(&json!({"do": "save", "session": s}));
     let other = open();
-    let mut load = saved.clone();
-    load["do"] = json!("load");
-    load["session"] = other.clone();
+    let load = json!({"do": "load", "session": other, "file": saved});
     let loaded = ok(&load);
     assert_eq!(loaded["walls"][0]["solid"], c["walls"][0]["solid"]);
     assert_eq!(ok(&json!({"do": "save", "session": other})), saved);
@@ -95,8 +93,7 @@ fn styles_are_made_saved_and_read_back() {
     assert_eq!(c["walls"][0]["layer_lines"].as_array().unwrap().len(), 1);
     assert_eq!(c["styles"]["styles"][2]["name"], "B");
     let saved = ok(&json!({"do": "save", "session": s}));
-    let mut load = saved.clone();
-    (load["do"], load["session"]) = (json!("load"), open());
+    let load = json!({"do": "load", "session": open(), "file": saved});
     let loaded = ok(&load);
     assert_eq!(loaded["styles"], saved["styles"]);
     assert_eq!(loaded["walls"][0]["record"], c["walls"][0]["record"]);
@@ -127,8 +124,7 @@ fn slabs_are_drawn_changed_saved_and_read_back() {
     }
     let saved = ok(&json!({"do": "save", "session": s}));
     assert_eq!(saved["slab_styles"]["styles"][1]["name"], "B");
-    let mut load = saved.clone();
-    (load["do"], load["session"]) = (json!("load"), open());
+    let load = json!({"do": "load", "session": open(), "file": saved});
     let loaded = ok(&load);
     assert_eq!(loaded["slab_styles"], saved["slab_styles"]);
     assert_eq!(loaded["slabs"][0]["record"], saved["slabs"][0]);

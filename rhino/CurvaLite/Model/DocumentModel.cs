@@ -8,7 +8,7 @@ using Rhino.Geometry;
 namespace CurvaLite;
 
 /// <summary>
-/// The walls, doors, openings, slabs and section lines of one Rhino document: the core's model, and the blocks that show it.
+/// The walls, doors, openings, slabs, columns, beams and section lines of one Rhino document: the core's model, and the blocks that show it.
 /// The records on the blocks are the truth; the core's model is made again from them when needed.
 /// </summary>
 internal sealed class DocumentModel : IDisposable
@@ -28,7 +28,7 @@ internal sealed class DocumentModel : IDisposable
     {
         Doc = doc;
         Changes = new RhinoChanges(this);
-        (Styles, SlabStyles) = (new StyleStore(doc, ObjectKind.Wall), new StyleStore(doc, ObjectKind.Slab));
+        AllStyles = [.. StyleStore.Kinds.Select(kind => new StyleStore(doc, kind))];
         Load();
     }
 
@@ -39,12 +39,8 @@ internal sealed class DocumentModel : IDisposable
     /// <summary>What Rhino did to the blocks since the last time Curva Lite looked.</summary>
     public RhinoChanges Changes { get; }
 
-    /// <summary>The wall styles.</summary>
-    public StyleStore Styles { get; }
-
-    public StyleStore SlabStyles { get; }
-
-    public StyleStore[] AllStyles => [Styles, SlabStyles];
+    /// <summary>The styles of each kind of object that has its own.</summary>
+    public StyleStore[] AllStyles { get; }
 
     /// <summary>
     /// Another number when an object changes, so that what is drawn from the model can be kept until then. No two
@@ -52,7 +48,7 @@ internal sealed class DocumentModel : IDisposable
     /// </summary>
     public int Revision { get; private set; }
 
-    /// <summary>The walls that each wall joins without a line, and how far apart the edges can be that they share.</summary>
+    /// <summary>The walls or beams that each one joins without a line, and how far apart the edges can be that they share.</summary>
     public ILookup<Guid, (Guid Other, double Near)> Joints
     {
         get
@@ -68,7 +64,7 @@ internal sealed class DocumentModel : IDisposable
     /// <summary>Whether the blocks are being changed by Curva Lite itself.</summary>
     public bool IsWriting { get; private set; }
 
-    /// <summary>Whether an older version saved some objects with another shape than they should have.</summary>
+    /// <summary>Whether a version that made other shapes saved some of the objects.</summary>
     public bool HasOutdated => outdated.Length > 0;
 
     public Units Units => Units.Of(Doc);
@@ -80,8 +76,11 @@ internal sealed class DocumentModel : IDisposable
 
     public Tracked? Get(Guid id) => objects.GetValueOrDefault(id);
 
-    /// <summary>The styles of walls or of slabs.</summary>
-    public StyleStore StylesOf(ObjectKind kind) => kind == ObjectKind.Slab ? SlabStyles : Styles;
+    /// <summary>The styles of a kind of object.</summary>
+    public StyleStore StylesOf(ObjectKind kind) => AllStyles.First(s => s.Kind == kind);
+
+    /// <summary>Read the styles in the document, for the core.</summary>
+    public (string Name, JsonNode? Styles)[] ReadStyles() => [.. AllStyles.Select(s => (s.Name, (JsonNode?)Edits.Json(s.Read())))];
 
     /// <summary>The block of an object, or null when it is not in the document.</summary>
     public InstanceObject? Block(Guid id) =>
@@ -113,9 +112,8 @@ internal sealed class DocumentModel : IDisposable
                 Changes.Touch(item.Id);
             }
         }
-        Changes loaded = Core.Load(records, Styles.Read(), SlabStyles.Read());
+        Changes loaded = Core.Load(records, ReadStyles());
         Track(loaded);
-        outdated = loaded.Outdated;
         Report(loaded.Problems);
         JsonObject[] resized = [.. Edits.ChangeUnit(factors)];
         if (resized.Length > 0)
@@ -124,7 +122,9 @@ internal sealed class DocumentModel : IDisposable
             Changes larger = Core.Apply(resized);
             Track(larger);
             Report(larger.Problems);
+            loaded = Core.Shapes(objects.Keys);
         }
+        outdated = [.. new BlockWriter(this).FindOutdated(loaded)];
         foreach ((Guid id, Tracked known) in objects)
         {
             if (Block(id) is { } block && !Units.SamePlace(block.InstanceXform, Units.Place(known.Frame)))
@@ -214,8 +214,7 @@ internal sealed class DocumentModel : IDisposable
         // Only when it starts to be so: moving such an opening should not say it again.
         bool hidesCutDepth = changes.Doors.Select(Tracked.From)
             .Any(d => d.HidesCutDepth && Get(d.Record.Id) is not { HidesCutDepth: true });
-        Styles.Write(changes.Styles);
-        SlabStyles.Write(changes.SlabStyles);
+        Array.ForEach(AllStyles, s => s.Write(changes.StylesOf(s.Kind)));
         Writing(() =>
         {
             BlockWriter writer = new(this);
@@ -257,8 +256,7 @@ internal sealed class DocumentModel : IDisposable
     /// <summary>Remember what the core says about objects whose blocks are right already.</summary>
     public void Track(Changes changes)
     {
-        Styles.Track(changes.Styles);
-        SlabStyles.Track(changes.SlabStyles);
+        Array.ForEach(AllStyles, s => s.Track(changes.StylesOf(s.Kind)));
         foreach (Tracked t in Tracked.From(changes))
         {
             Track(t);

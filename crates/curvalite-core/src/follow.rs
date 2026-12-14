@@ -1,8 +1,9 @@
-//! Walls, slabs, doors and openings that go along when their level moves.
+//! Walls, slabs, columns, beams, doors and openings that go along when their level moves.
 
 use crate::hosting;
 use crate::levels::{Building, Level, LevelList, sum};
-use crate::model::{Host, Id, Model, Wall};
+use crate::model::{Host, Id, Model};
+use crate::profile::MemberKind;
 use crate::{Error, Result};
 
 /// Heights that are closer together than this are the same, unless the levels are very close too.
@@ -25,8 +26,8 @@ struct Storey {
     same: f64,
 }
 
-/// Move what stands on the levels that moved, and give walls that are exactly as high as their
-/// level its new height. Doors and openings in a wall follow that wall afterwards, like after any
+/// Move what stands on the levels that moved, and give walls and columns that are exactly as high as
+/// their level its new height. Doors and openings in a wall follow that wall afterwards, like after any
 /// change.
 pub(crate) fn follow_levels(
     model: &mut Model,
@@ -38,7 +39,21 @@ pub(crate) fn follow_levels(
         if let Some(level) = level_of(&buildings, wall.settings.elevation)
             && wall.settings.link_to_level
         {
-            move_wall(wall, level)?;
+            let height = new_height(level, wall.settings.elevation, wall.height()?);
+            wall.settings.height = height.or(wall.settings.height);
+            wall.settings.elevation = sum(wall.settings.elevation, level.by);
+        }
+    }
+    for member in model.members.values_mut() {
+        let (bottom, height) = (member.settings.elevation, member.height());
+        if let Some(level) = level_of(&buildings, bottom)
+            && member.settings.link_to_level
+        {
+            if member.kind == MemberKind::Column {
+                let height = new_height(level, bottom, height);
+                member.settings.height = height.or(member.settings.height);
+            }
+            member.settings.elevation = sum(bottom, level.by);
         }
     }
     // A slab belongs to the level where its boundary lies, whichever part of it that is.
@@ -64,18 +79,17 @@ pub(crate) fn follow_levels(
     Ok(())
 }
 
-fn move_wall(wall: &mut Wall, level: &Storey) -> Result<()> {
-    let (bottom, height) = (wall.settings.elevation, wall.height()?);
+/// The height for something that stands exactly on its level and is as high as that was.
+fn new_height(level: &Storey, bottom: f64, height: f64) -> Option<f64> {
     let stands_on_it = (bottom - level.bottom).abs() <= level.same;
     if let (Some(top), Some(new)) = (level.top, level.height)
         && stands_on_it
         && (height - (top - level.bottom)).abs() <= level.same
         && (height - new).abs() > level.same
     {
-        wall.settings.height = Some(new);
+        return Some(new);
     }
-    wall.settings.elevation = sum(bottom, level.by);
-    Ok(())
+    None
 }
 
 /// The level that something with its base at this height belongs to: that of the first building

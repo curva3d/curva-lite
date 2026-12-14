@@ -68,7 +68,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         // A record can be from before the file got another unit.
         IEnumerable<(Guid, double)> factors = records.Select(r =>
             (r.Id, (ObjectRecord.ReadUnit(model.Block(r.Id)) ?? Units.Scale) / Units.Scale));
-        JsonObject restore = Edits.Restore(records, removed, model.Styles.Read(), model.SlabStyles.Read());
+        JsonObject restore = Edits.Restore(records, removed, model.ReadStyles());
         model.Track(model.Core.Apply([restore, .. Edits.ChangeUnit(factors)]));
         foreach (Tracked known in records.Select(r => model.Get(r.Id)).OfType<Tracked>())
         {
@@ -235,7 +235,7 @@ internal sealed class RhinoChanges(DocumentModel model)
 
     private static IEnumerable<JsonObject> Restore(IEnumerable<(ObjectRecord Record, double Factor)> saved) =>
         Edits.ChangeUnit(saved.Select(s => (s.Record.Id, s.Factor)))
-            .Prepend(Edits.Restore([.. saved.Select(s => s.Record)], [], null, null));
+            .Prepend(Edits.Restore([.. saved.Select(s => s.Record)], [], null));
 
     /// <summary>
     /// A door that came without its wall and was not moved. It goes into the wall that is here, if any.

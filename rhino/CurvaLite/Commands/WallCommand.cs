@@ -26,7 +26,7 @@ public sealed class WallCommand : Command
             }
             if (first.Option is not null)
             {
-                new WallsFromCurves(ask.Model, ask.Settings, ask.Form, ask.Preview).Run();
+                new ObjectsFromCurves(ask.Model, ObjectKind.Wall, ask.Settings, ask.Form, ask.Preview).Run();
             }
             return Result.Success;
         }

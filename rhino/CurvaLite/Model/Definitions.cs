@@ -15,7 +15,7 @@ internal sealed record ShapePart(string Name, JsonElement Body);
 /// <summary>The shape of an object. Objects with the same shape on the same layer share one block definition.</summary>
 /// <param name="Kind">What it is.</param>
 /// <param name="Parts">Its solids.</param>
-/// <param name="Length">The length of a wall's line.</param>
+/// <param name="Length">The length of the line of a wall or a beam, or the height of a column.</param>
 /// <param name="Scale">How many times larger it is than its parts and length say.</param>
 internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, double Length, double Scale)
 {
@@ -165,7 +165,8 @@ internal sealed class Definitions(RhinoDoc doc)
         if (solids.Count == 0)
         {
             // A wall inside another has no solid of its own. Its line keeps it visible and selectable.
-            solids.Add(new LineCurve(Point3d.Origin, new Point3d(Math.Max(shape.Length, 0.01) * scale, 0, 0)));
+            Vector3d way = shape.Kind == ObjectKind.Column ? Vector3d.ZAxis : Vector3d.XAxis;
+            solids.Add(new LineCurve(Point3d.Origin, Point3d.Origin + (way * Math.Max(shape.Length, 0.01) * scale)));
             names.Add("Line");
         }
         return (solids, names, null);
@@ -199,8 +200,9 @@ internal sealed class Definitions(RhinoDoc doc)
         Name = name,
         LayerIndex = of.Layer,
         // Rhino draws a line through the middle of each face, which would look like one more layer, or like a joint in a
-        // slab.
-        WireDensity = of.Shape is { Kind: ObjectKind.Wall, Lines.Length: > 0 } or { Kind: ObjectKind.Slab } ? -1 : 1,
+        // slab or a beam.
+        WireDensity = of.Shape is { Kind: ObjectKind.Wall, Lines.Length: > 0 } or { Kind: ObjectKind.Slab or ObjectKind.Column or ObjectKind.Beam }
+            ? -1 : 1,
         ColorSource = ObjectColorSource.ColorFromParent,
         MaterialSource = ObjectMaterialSource.MaterialFromParent,
         LinetypeSource = ObjectLinetypeSource.LinetypeFromParent,

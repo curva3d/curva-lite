@@ -236,10 +236,8 @@ impl Section {
 
     /// Where it stands: at its start, along its line.
     pub(crate) fn frame(&self) -> Frame {
-        Frame {
-            origin: [self.start[0], self.start[1], self.settings.elevation],
-            x_axis: self.direction(),
-        }
+        let origin = [self.start[0], self.start[1], self.settings.elevation];
+        Frame::upright(origin, self.direction())
     }
 
     /// Its length in the size of its arrows. It is rounded, so that a section that only moved keeps

@@ -6,88 +6,37 @@ using Rhino;
 
 namespace CurvaLite.UI;
 
-/// <summary>The window with the wall styles or the slab styles. It answers whether the user wants to keep the changes.</summary>
-internal sealed class StylesDialog : Dialog<bool>
+/// <summary>The window with the wall styles or the slab styles, which have layers.</summary>
+internal sealed class StylesDialog : StylesWindow
 {
     private readonly RhinoDoc doc;
-    private readonly StyleDraft draft;
-    private readonly ListBox list = new() { Size = new Size(200, 260) };
-    private readonly TextBox name = new();
     private readonly GridView grid = new() { Size = new Size(360, 200), AllowMultipleSelection = false };
     private readonly Label total = new();
-    private readonly Label message = new() { Wrap = WrapMode.Word, Height = 48 };
     private readonly ObservableCollection<LayerRow> rows = [];
-    private bool isLoading;
 
     public StylesDialog(RhinoDoc doc, StyleDraft draft)
+        : base(draft)
     {
-        (this.doc, this.draft) = (doc, draft);
-        Title = $"{draft.Kind} styles";
-        Padding = new Padding(12);
-        Resizable = true;
-        list.SelectedIndexChanged += (_, _) => ShowStyle();
-        name.LostFocus += (_, _) => Rename();
-        name.KeyDown += (_, e) =>
-        {
-            if (e.Key == Keys.Enter)
-            {
-                Rename();
-                e.Handled = true;
-            }
-        };
+        this.doc = doc;
         MakeGrid();
-        Button ok = new() { Text = "OK" };
-        ok.Click += (_, _) => Close(true);
-        AbortButton = new Button { Text = "Cancel" };
-        AbortButton.Click += (_, _) => Close(false);
-        Content = new TableLayout(
-            new TableRow(new TableCell(StylePart()), new TableCell(LayerPart(), true)) { ScaleHeight = true },
-            new TableRow(new TableCell(), new TableCell(ButtonRow.Of(null, ok, AbortButton))))
-        { Spacing = new Size(12, 8) };
-        ShowList(0);
+        Fill(
+            new Label
+            {
+                Text = draft.Kind == ObjectKind.Slab ? "The first layer is at the top of the slab."
+                    : "The first layer is on the left of a wall, seen from its start to its end.",
+            },
+            new TableRow(grid) { ScaleHeight = true },
+            ButtonRow.Of(
+                ButtonRow.Button("Add", () => AddLayer(grid.SelectedRow)), ButtonRow.Button("Remove", () => WithRow(RemoveLayer)),
+                ButtonRow.Button("Up", () => WithRow(i => MoveLayer(i, -1))), ButtonRow.Button("Down", () => WithRow(i => MoveLayer(i, 1)))),
+            total);
     }
 
     /// <summary>The rows of the style that is shown, for tests.</summary>
     internal IReadOnlyList<LayerRow> Rows => rows;
 
     /// <summary>The style that is shown.</summary>
-    internal LayerStyle? Chosen => list.SelectedIndex >= 0 && list.SelectedIndex < draft.Styles.Count ? draft.Styles[list.SelectedIndex] : null;
-
-    internal void New() => Add(draft.Styles[0] with { Name = draft.FreeName("New style") });
-
-    internal void Duplicate()
-    {
-        if (Chosen is { } style)
-        {
-            Add(style with { Name = draft.FreeName($"{style.Name} copy") });
-        }
-    }
-
-    internal void Delete()
-    {
-        if (Chosen is { } style)
-        {
-            int index = list.SelectedIndex;
-            Try(Edits.DeleteStyle(style.Name, draft.Kind));
-            ShowList(Math.Min(index, draft.Styles.Count - 1));
-        }
-    }
-
-    /// <summary>Give the style the name that was typed.</summary>
-    internal void Rename()
-    {
-        if (!isLoading && Chosen is { } style && name.Text.Trim() != style.Name)
-        {
-            TryChange(style, style with { Name = name.Text });
-            ShowList(list.SelectedIndex);
-        }
-    }
-
-    internal void Select(string style, string? newName = null)
-    {
-        list.SelectedIndex = draft.Styles.ToList().FindIndex(s => s.Name == style);
-        name.Text = newName ?? style;
-    }
+    internal LayerStyle? Chosen => (LayerStyle?)Current;
 
     /// <summary>Put a layer after the selected one, or last.</summary>
     internal void AddLayer(int after)
@@ -107,10 +56,15 @@ internal sealed class StylesDialog : Dialog<bool>
         }
     }
 
-    private void Add(LayerStyle style)
+    /// <inheritdoc/>
+    protected override void ShowParts()
     {
-        Try(Edits.AddStyle(style, draft.Kind));
-        ShowList(draft.Styles.Count - 1);
+        rows.Clear();
+        foreach (StyleLayer layer in Chosen?.Layers ?? [])
+        {
+            rows.Add(new LayerRow(layer, doc, LayersChanged));
+        }
+        ShowTotal();
     }
 
     private void Arrange(Action<List<StyleLayer>> change, int selected)
@@ -147,40 +101,6 @@ internal sealed class StylesDialog : Dialog<bool>
         }
     }
 
-    private bool TryChange(LayerStyle old, LayerStyle next) => Try(Edits.ChangeStyle(old.Name, next, draft.Kind));
-
-    private bool Try(System.Text.Json.Nodes.JsonObject edit)
-    {
-        bool done = draft.Try(edit);
-        message.Text = draft.Error ?? "";
-        return done;
-    }
-
-    private void ShowList(int selected)
-    {
-        isLoading = true;
-        list.Items.Clear();
-        list.Items.AddRange(draft.Styles.Select(s => new ListItem { Text = s.Name }));
-        list.SelectedIndex = selected;
-        isLoading = false;
-        ShowStyle();
-    }
-
-    private void ShowStyle()
-    {
-        if (isLoading)
-        {
-            return;
-        }
-        name.Text = Chosen?.Name ?? "";
-        rows.Clear();
-        foreach (StyleLayer layer in Chosen?.Layers ?? [])
-        {
-            rows.Add(new LayerRow(layer, doc, LayersChanged));
-        }
-        ShowTotal();
-    }
-
     private void ShowTotal() =>
         total.Text = $"Thickness: {SettingField.ShowExactly(Chosen?.Thickness ?? 0, doc)}";
 
@@ -194,28 +114,6 @@ internal sealed class StylesDialog : Dialog<bool>
         grid.Columns.Add(Column(
             "Kind", new ComboBoxCell { DataStore = LayerRow.Kinds, Binding = Binding.Property((LayerRow r) => r.Kind) }, 90));
     }
-
-    private TableLayout StylePart() => new(
-        new TableRow(list) { ScaleHeight = true },
-        ButtonRow.Of(ButtonRow.Button("New", New), ButtonRow.Button("Duplicate", Duplicate), ButtonRow.Button("Delete", Delete)))
-    { Spacing = new Size(6, 6) };
-
-    private TableLayout LayerPart() => new(
-        new TableLayout(new TableRow(
-            new Label { Text = "Name", VerticalAlignment = VerticalAlignment.Center }, new TableCell(name, true)))
-        { Spacing = new Size(6, 0) },
-        new Label
-        {
-            Text = draft.Kind == ObjectKind.Slab ? "The first layer is at the top of the slab."
-                : "The first layer is on the left of a wall, seen from its start to its end.",
-        },
-        new TableRow(grid) { ScaleHeight = true },
-        ButtonRow.Of(
-            ButtonRow.Button("Add", () => AddLayer(grid.SelectedRow)), ButtonRow.Button("Remove", () => WithRow(RemoveLayer)),
-            ButtonRow.Button("Up", () => WithRow(i => MoveLayer(i, -1))), ButtonRow.Button("Down", () => WithRow(i => MoveLayer(i, 1)))),
-        total,
-        message)
-    { Spacing = new Size(6, 6) };
 
     private void WithRow(Action<int> action)
     {

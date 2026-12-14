@@ -5,7 +5,7 @@ using CurvaLite.Display;
 namespace CurvaLite.UI;
 
 /// <summary>
-/// Changes to the wall styles or the slab styles that are only shown yet. The core says each time whether a change is
+/// Changes to the styles of one kind of object that are only shown yet. The core says each time whether a change is
 /// possible, and the preview shows the objects as they would become.
 /// </summary>
 internal sealed class StyleDraft(DocumentModel model, PreviewConduit preview, ObjectKind kind = ObjectKind.Wall)
@@ -19,7 +19,10 @@ internal sealed class StyleDraft(DocumentModel model, PreviewConduit preview, Ob
     public IReadOnlyList<JsonObject> Edits => edits;
 
     /// <summary>The styles with the changes.</summary>
-    public IReadOnlyList<LayerStyle> Styles { get; private set; } = model.StylesOf(kind).Styles;
+    public IReadOnlyList<IStyle> Styles { get; private set; } = model.StylesOf(kind).Styles;
+
+    /// <summary>The profiles and materials that a style of columns or beams can have.</summary>
+    public ProfileChoices Profiles => model.Core.Profiles(kind);
 
     /// <summary>Why the last change was refused, or null.</summary>
     public string? Error { get; private set; }
@@ -32,8 +35,7 @@ internal sealed class StyleDraft(DocumentModel model, PreviewConduit preview, Ob
         if (Error is null)
         {
             edits.Add(edit);
-            StyleList? changed = kind == ObjectKind.Slab ? preview.Last?.SlabStyles : preview.Last?.Styles;
-            Styles = changed?.Styles ?? model.StylesOf(kind).Styles;
+            Styles = preview.Last?.StylesOf(kind)?.All ?? model.StylesOf(kind).Styles;
         }
         else
         {

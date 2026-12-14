@@ -6,6 +6,7 @@ mod common;
 use common::*;
 use curvalite_core::model::DoorKind;
 use curvalite_core::{DoorSettings, Edit, LevelEdit, LevelList, Session, WallSettings};
+use geo::Area;
 use serde_json::{Value, json};
 
 const BUILDING: u128 = 1;
@@ -300,13 +301,17 @@ fn joined_walls_keep_their_corners() {
     let before = [area(&shape(&s, 11)), area(&shape(&s, 12))];
     follow(&mut s, &list, &set(&list, FLOOR_1, "height", 3.5));
     assert_eq!([area(&shape(&s, 11)), area(&shape(&s, 12))], before);
-    // One stays behind, but they still overlap in height, so they are still joined.
+    // One stays behind, but they still overlap in height, so they are still joined there.
     let off = json!({"do": "change_walls", "ids": [id(12)], "settings": {"link_to_level": false}});
     s.apply(&[serde_json::from_value(off).unwrap()]).unwrap();
     let list = set(&list, FLOOR_1, "height", 3.5);
     let high = set(&list, FLOOR_1, "height", 5.0);
     follow(&mut s, &list, &high);
-    assert_eq!([area(&shape(&s, 11)), area(&shape(&s, 12))], before);
+    assert_eq!((sizes(&s, 11).0, sizes(&s, 12).0), (5.0, 3.5));
+    let at = |n, z: f64| plan_at(&shape(&s, n), z).unsigned_area();
+    assert_eq!([at(11, 1.0), at(12, 2.0)], before);
+    // Under and over the other wall, each ends as if it were alone.
+    assert!((at(11, 2.5) - 1.2).abs() < 1e-9 && (at(12, 1.0) - 0.9).abs() < 1e-9);
     // Above each other they are not.
     follow(&mut s, &high, &set(&high, FLOOR_1, "height", 9.0));
     assert!((area(&shape(&s, 11)) - 1.2).abs() < 1e-9);

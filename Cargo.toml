@@ -11,8 +11,8 @@ repository = "https://github.com/curva3d/curva-lite"
 [workspace.dependencies]
 curvalite-core = { path = "crates/curvalite-core" }
 # The revision of the OPO engine that Curva uses.
-opo-engine = { git = "https://github.com/opo-format/opo-rs", rev = "1345e7c49534989007486b7d1750db361cb5edfa" }
-opo-model = { git = "https://github.com/opo-format/opo-rs", rev = "1345e7c49534989007486b7d1750db361cb5edfa" }
+opo-engine = { git = "https://github.com/opo-format/opo-rs", rev = "bee4e4b1726cb35fddbd24bccc0ee04b37dab050" }
+opo-model = { git = "https://github.com/opo-format/opo-rs", rev = "bee4e4b1726cb35fddbd24bccc0ee04b37dab050" }
 rayon = "1"
 rstar = "0.12"
 serde = { version = "1", features = ["derive"] }

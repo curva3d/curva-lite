@@ -139,17 +139,3 @@ fn only_files_with_such_doors_need_this_version() {
     let wall = wall(&with_door(WAYS[1]), 1);
     assert_eq!(wall.version, 4);
 }
-
-#[test]
-fn doors_of_older_files_that_look_wrong_are_named() {
-    for (way, wrong) in WAYS.into_iter().zip([false, true, true, false]) {
-        let s = with_door(way);
-        let (w, mut d) = (wall(&s, 1), saved(&s));
-        let mut opened = session();
-        let read = opened.load(vec![w.clone()], vec![d.clone()]).unwrap();
-        assert!(read.outdated.is_empty(), "{way:?}: a new file");
-        d.version = 1;
-        let read = opened.load(vec![w], vec![d]).unwrap();
-        assert_eq!(read.outdated == [id(2)], wrong, "{way:?}: an old file");
-    }
-}

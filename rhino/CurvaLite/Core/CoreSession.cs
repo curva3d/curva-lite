@@ -28,8 +28,17 @@ internal sealed class CoreSession : IDisposable
 
     public Preview Preview(IEnumerable<JsonObject> edits) => Read<Preview>("preview", ("edits", List(edits)));
 
-    public Changes Load(IReadOnlyCollection<ObjectRecord> records, StyleList styles, StyleList slabStyles) => Read<Changes>(
-        "load", [.. Edits.ByKind(records), ("styles", Edits.Json(styles)), ("slab_styles", Edits.Json(slabStyles))]);
+    /// <param name="records">All objects of the file.</param>
+    /// <param name="styles">Its styles, by their name in the core.</param>
+    public Changes Load(IReadOnlyCollection<ObjectRecord> records, (string Name, JsonNode? Styles)[] styles)
+    {
+        JsonObject file = [];
+        foreach ((string name, JsonNode? all) in Edits.ByKind(records).Concat(styles))
+        {
+            file[name] = all;
+        }
+        return Read<Changes>("load", ("file", file));
+    }
 
     /// <summary>Objects with their full shapes, as if they were new.</summary>
     public Changes Shapes(IEnumerable<Guid> ids) => Read<Changes>("shapes", ("ids", Edits.Ids(ids)));
@@ -41,7 +50,13 @@ internal sealed class CoreSession : IDisposable
     /// <summary>What a floor plan shows besides the solids, cut at a height in metres.</summary>
     public CutLines[] CutLines(double z) => Read<CutLines[]>("cut_lines", ("z", z));
 
-    /// <summary>Where walls of the same style join.</summary>
+    /// <summary>The lines of the beams above a cut, in the model. Those that are wholly above <paramref name="top"/> are left out.</summary>
+    public ObjectLines[] Overhead(double z, double? top) => Read<ObjectLines[]>("overhead", ("z", z), ("top", top));
+
+    /// <summary>The profiles and materials for the styles of columns or beams.</summary>
+    public ProfileChoices Profiles(ObjectKind kind) => Read<ProfileChoices>("profiles", ("of", kind.ToString().ToLowerInvariant()));
+
+    /// <summary>Where walls or beams of the same style join.</summary>
     public Joint[] Joints() => Read<Joint[]>("joints");
 
     /// <summary>The section lines by reference, and the reference for a new one.</summary>

@@ -7,7 +7,7 @@ use crate::area::{Area, Ring, rectangle};
 use crate::edit::{Edit, changed};
 use crate::model::{Id, Model, check_place_at, check_scale};
 use crate::plan::{Point, dot, left_of, scale, sub, unit};
-use crate::styles::{self, SLAB_STYLE, SlabStyle, Style, Styled};
+use crate::styles::{self, Layered, SLAB_STYLE, SlabStyle, Style, Styled};
 use crate::{Error, Result};
 
 /// The newest version of a saved slab that can be read. Versions of Curva Lite without slabs do not

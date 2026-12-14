@@ -1,0 +1,78 @@
+using Rhino;
+using Rhino.Display;
+using Rhino.DocObjects;
+using Rhino.Geometry;
+using Rhino.Geometry.Intersect;
+
+namespace CurvaLite.Display;
+
+/// <summary>
+/// The columns that a plan cuts. The lines of a wall inside such a column are left out, as the column goes through it. What
+/// is inside a hollow column is too.
+/// </summary>
+/// <param name="outlines">The closed outlines of the cut columns, at height zero.</param>
+/// <param name="tolerance">How exactly lines are cut.</param>
+internal sealed class ColumnCover(IEnumerable<Curve> outlines, double tolerance)
+{
+    public static readonly ColumnCover None = new([], 1);
+
+    private readonly (Curve Outline, BoundingBox Box)[] all = [.. outlines.Select(o => (o, Wider(o.GetBoundingBox(true), tolerance)))];
+
+    /// <summary>The columns that a floor plan cuts and shows.</summary>
+    public static ColumnCover In(RhinoViewport view, DocumentModel? model, Limit cut, Func<RhinoObject, bool> isShown)
+    {
+        RhinoObject[] columns = [.. model?.Objects.Values.Where(o => o.Kind == ObjectKind.Column).Select(o => model.Block(o.Record.Id))
+            .OfType<RhinoObject>().Where(o => Joints.IsVisible(o, view) && isShown(o)) ?? []];
+        return columns.Length == 0 ? None : new(
+            CutFaces.Of(columns, cut).SelectMany(f => f.Face.Outlines).Select(o => new PolylineCurve(o.Select(p => new Point3d(p.X, p.Y, 0)))),
+            model!.Doc.ModelAbsoluteTolerance);
+    }
+
+    /// <summary>The pieces of a curve, cut where it meets others.</summary>
+    public static Curve[] Pieces(Curve line, IEnumerable<Curve> others, double tolerance)
+    {
+        double[] cuts = [.. others.SelectMany(o => Intersection.CurveCurve(line, o, tolerance, tolerance) ?? Enumerable.Empty<IntersectionEvent>())
+            .SelectMany(e => e.IsOverlap ? new[] { e.OverlapA.T0, e.OverlapA.T1 } : [e.ParameterA])];
+        return cuts.Length == 0 ? [line] : line.Split(cuts) ?? [line];
+    }
+
+    /// <summary>What is left of a level line.</summary>
+    public Curve[] Outside(Curve line)
+    {
+        BoundingBox box = line.GetBoundingBox(true);
+        Curve[] near = [.. all.Where(o => Meet(o.Box, box)).Select(o => o.Outline)];
+        if (near.Length == 0)
+        {
+            return [line];
+        }
+        double z = line.PointAtStart.Z;
+        Curve flat = line.DuplicateCurve();
+        flat.Translate(0, 0, -z);
+        Curve[] pieces = Pieces(flat, near, tolerance);
+        Curve[] left = [.. pieces.Where(p => near.All(o => o.Contains(p.PointAt(p.Domain.Mid), Plane.WorldXY, tolerance) == PointContainment.Outside))];
+        if (left.Length == pieces.Length)
+        {
+            return [line];
+        }
+        Curve[] joined = left.Length < 2 ? left : Curve.JoinCurves(left, tolerance);
+        Array.ForEach(joined, c => c.Translate(0, 0, z));
+        return joined;
+    }
+
+    /// <summary>The same for lines that are drawn in a view.</summary>
+    public Line[] Outside(IReadOnlyCollection<Line> lines) => all.Length == 0 ? [.. lines]
+        : [.. lines.SelectMany(l => Outside(new LineCurve(l))).Select(c => new Line(c.PointAtStart, c.PointAtEnd))];
+
+    /// <summary>The same for lines through points.</summary>
+    public Point3d[][] Outside(Point3d[][] lines) => all.Length == 0 ? lines
+        : [.. lines.SelectMany(l => Outside(new PolylineCurve(l))).Select(c => c.TryGetPolyline(out Polyline line) ? line.ToArray() : [])];
+
+    private static BoundingBox Wider(BoundingBox box, double by)
+    {
+        box.Inflate(by);
+        return box;
+    }
+
+    private static bool Meet(BoundingBox a, BoundingBox b) =>
+        a.Min.X <= b.Max.X && b.Min.X <= a.Max.X && a.Min.Y <= b.Max.Y && b.Min.Y <= a.Max.Y;
+}

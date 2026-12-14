@@ -5,45 +5,56 @@ using Rhino;
 namespace CurvaLite;
 
 /// <summary>
-/// The wall styles or the slab styles of a document. They are saved as a text of the document, so undo covers them. A
+/// The styles of one kind of object in a document. They are saved as a text of the document, so undo covers them. A
 /// document without that text has the starting styles.
 /// </summary>
 internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
 {
-    private static readonly StyleList StartingWalls = Starting("wall_styles");
-    private static readonly StyleList StartingSlabs = Starting("slab_styles");
+    /// <summary>The kinds of objects that have styles of their own.</summary>
+    public static readonly ObjectKind[] Kinds = [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Column, ObjectKind.Beam];
+
+    private static readonly Dictionary<ObjectKind, IStyleList> Starting = Kinds.ToDictionary(
+        k => k, k => Read(CoreSession.Defaults.GetProperty($"{k.ToString().ToLowerInvariant()}_styles").GetRawText(), k) ?? throw new InvalidOperationException());
 
     private readonly DocumentText text = In(doc, kind);
     private string? saved = In(doc, kind).Value;
 
+    public ObjectKind Kind => kind;
+
+    /// <summary>How the core names this list.</summary>
+    public string Name => kind == ObjectKind.Wall ? "styles" : $"{kind.ToString().ToLowerInvariant()}_styles";
+
     /// <summary>The styles that the core has.</summary>
-    public IReadOnlyList<LayerStyle> Styles { get; private set; } = Starting(kind).Styles;
+    public IReadOnlyList<IStyle> Styles { get; private set; } = Starting[kind].All;
 
     /// <summary>Whether Rhino changed the text: by undo, or by taking it over from an imported file.</summary>
     public bool IsTouched => text.Value != saved;
 
-    /// <summary>The styles of a document, also when Curva Lite has no model of it yet.</summary>
-    public static IReadOnlyList<LayerStyle> Of(RhinoDoc doc, ObjectKind kind = ObjectKind.Wall) =>
-        Models.Find(doc)?.StylesOf(kind).Styles ?? Read(In(doc, kind).Value, kind).Styles;
+    /// <summary>The styles of walls or slabs in a document, also when Curva Lite has no model of it yet.</summary>
+    public static IReadOnlyList<LayerStyle> Of(RhinoDoc doc, ObjectKind kind = ObjectKind.Wall) => [.. AllOf(doc, kind).OfType<LayerStyle>()];
+
+    /// <summary>The same for a kind of object with any styles.</summary>
+    public static IReadOnlyList<IStyle> AllOf(RhinoDoc doc, ObjectKind kind) =>
+        Models.Find(doc)?.StylesOf(kind).Styles ?? (Read(In(doc, kind).Value, kind) ?? Starting[kind]).All;
 
     /// <summary>Read the text in the document.</summary>
-    public StyleList Read()
+    public IStyleList Read()
     {
         saved = text.Value;
-        return Read(saved, kind);
+        return Read(saved, kind) ?? Starting[kind];
     }
 
     /// <summary>Remember what the core says.</summary>
-    public void Track(StyleList? styles) => Styles = styles?.Styles ?? Styles;
+    public void Track(IStyleList? styles) => Styles = styles?.All ?? Styles;
 
     /// <summary>Save changed styles in the document. Without any, nothing changed.</summary>
-    public void Write(StyleList? styles)
+    public void Write(IStyleList? styles)
     {
         if (styles is null)
         {
             return;
         }
-        text.Write(JsonSerializer.Serialize(styles, CoreSession.Names));
+        text.Write(JsonSerializer.Serialize(styles, styles.GetType(), CoreSession.Names));
         saved = text.Value;
         Track(styles);
     }
@@ -53,23 +64,29 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
 
     private static DocumentText In(RhinoDoc doc, ObjectKind kind) => new(doc, $"{kind}Styles");
 
-    private static StyleList Starting(string name) => CoreSession.Defaults.GetProperty(name).Deserialize<StyleList>(CoreSession.Names)!;
-
-    private static StyleList Starting(ObjectKind kind) => kind == ObjectKind.Slab ? StartingSlabs : StartingWalls;
-
-    private static StyleList Read(string? text, ObjectKind kind)
+    /// <summary>The styles in a text, or null without one.</summary>
+    private static IStyleList? Read(string? text, ObjectKind kind)
     {
         try
         {
-            return text is not null && JsonSerializer.Deserialize<StyleList>(text, CoreSession.Names) is { Styles: not null } list
+            if (text is null)
+            {
+                return null;
+            }
+            if (kind is ObjectKind.Column or ObjectKind.Beam)
+            {
+                return JsonSerializer.Deserialize<ProfileList>(text, CoreSession.Names) is { Styles: not null } profiles
+                    && Array.TrueForAll(profiles.Styles, s => s is { Of: not null, Name: not null, Profile.Kind: not null, Material: not null })
+                    ? profiles : null;
+            }
+            return JsonSerializer.Deserialize<StyleList>(text, CoreSession.Names) is { Styles: not null } list
                 && Array.TrueForAll(list.Styles, s => s is { Name: not null, Layers: not null })
-                ? list
-                : Starting(kind);
+                ? list : null;
         }
         catch (JsonException)
         {
             // Damaged data. Objects have their style in their own record too.
-            return Starting(kind);
+            return null;
         }
     }
 }

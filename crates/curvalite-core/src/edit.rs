@@ -11,10 +11,12 @@ use crate::area::Area;
 use crate::hosting::DoorSide;
 use crate::level_view::Band;
 use crate::levels::LevelList;
+use crate::member::{self, Member};
 use crate::model::{
     Door, DoorKind, DoorSettings, End, Id, Model, Side, Wall, WallSettings, check_place,
 };
 use crate::plan::{Point, add, dot, scale, sub, unit};
+use crate::profile::{MemberKind, ProfileStyle};
 use crate::section::{Section, SectionSettings};
 use crate::slab::{self, Outline, Slab, SlabSettings};
 use crate::styles::{self, SlabStyle, StyleList, Styled, WallStyle};
@@ -39,6 +41,9 @@ pub enum Edit {
         /// Slabs to add or replace.
         #[serde(default)]
         slabs: Vec<Slab>,
+        /// Columns and beams to add or replace.
+        #[serde(default)]
+        members: Vec<Member>,
         /// Objects to take away.
         #[serde(default)]
         removed: Vec<Id>,
@@ -48,6 +53,12 @@ pub enum Edit {
         /// The same for the slab styles.
         #[serde(default)]
         slab_styles: Option<StyleList<SlabStyle>>,
+        /// The same for the column styles.
+        #[serde(default)]
+        column_styles: Option<StyleList<ProfileStyle>>,
+        /// The same for the beam styles.
+        #[serde(default)]
+        beam_styles: Option<StyleList<ProfileStyle>>,
     },
     /// Make a new wall style.
     AddStyle {
@@ -253,6 +264,65 @@ pub enum Edit {
         /// The areas.
         areas: Vec<Area>,
     },
+    /// Make a new column or beam style.
+    AddProfileStyle {
+        /// The style. It says what it is for.
+        style: ProfileStyle,
+    },
+    /// Give a column or beam style another name or other sizes, and everything that has it too.
+    ChangeProfileStyle {
+        /// The name it has.
+        name: String,
+        /// What it becomes.
+        style: ProfileStyle,
+    },
+    /// Delete a column or beam style that nothing has.
+    DeleteProfileStyle {
+        /// What it is for.
+        of: MemberKind,
+        /// Its name.
+        name: String,
+    },
+    /// Draw a column or a beam.
+    AddMember {
+        /// Id of the new object.
+        id: Id,
+        /// What it is.
+        kind: MemberKind,
+        /// The point of a column, or where the line of a beam starts.
+        start: [f64; 3],
+        /// Where the line of a beam ends.
+        #[serde(default)]
+        end: Option<[f64; 3]>,
+        /// The settings that are not the starting ones. The elevation is measured from the points.
+        #[serde(default)]
+        settings: Map<String, Json>,
+    },
+    /// Change some settings of columns and beams; the settings that are not named stay.
+    ChangeMembers {
+        /// The columns and beams.
+        ids: Vec<Id>,
+        /// The settings to change.
+        settings: Map<String, Json>,
+    },
+    /// Drag an end of a beam, or a column by its point.
+    MoveMemberEnd {
+        /// The column or beam.
+        id: Id,
+        /// Which end.
+        end: End,
+        /// Where to.
+        to: [f64; 3],
+    },
+    /// Drag the arrow at an end of a beam or at the top of a column: it only gets longer or shorter.
+    StretchMember {
+        /// The column or beam.
+        id: Id,
+        /// Which end. The top of a column is its end.
+        end: End,
+        /// The cursor point.
+        to: [f64; 3],
+    },
     /// Draw a section line.
     AddSection {
         /// Id of the new section line.
@@ -399,6 +469,16 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::MoveSlabCorner { .. }
         | Edit::AddToSlab { .. }
         | Edit::SubtractFromSlab { .. } => slab::apply(model, edit)?,
+        Edit::AddMember { id, .. } => {
+            check_new(model, *id)?;
+            member::apply(model, edit)?;
+        }
+        Edit::AddProfileStyle { .. }
+        | Edit::ChangeProfileStyle { .. }
+        | Edit::DeleteProfileStyle { .. }
+        | Edit::ChangeMembers { .. }
+        | Edit::MoveMemberEnd { .. }
+        | Edit::StretchMember { .. } => member::apply(model, edit)?,
         Edit::AddWall {
             id,
             start,
@@ -581,9 +661,12 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
         doors,
         sections,
         slabs,
+        members,
         removed,
         styles,
         slab_styles,
+        column_styles,
+        beam_styles,
     } = edit
     else {
         return Ok(());
@@ -592,11 +675,14 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
         model.walls.remove(id);
         model.doors.remove(id);
         model.slabs.remove(id);
+        model.members.remove(id);
         model.sections.remove(id);
     }
     let sections = sections.iter().map(|s| (s.id, s.clone()));
     model.sections.extend(sections);
     model.slabs.extend(slabs.iter().map(|s| (s.id, s.clone())));
+    let members = members.iter().map(|m| (m.id, m.clone()));
+    model.members.extend(members);
     model.walls.extend(walls.iter().map(|w| (w.id, w.clone())));
     model.doors.extend(doors.iter().map(|d| {
         let mut door = d.clone();
@@ -608,6 +694,12 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
     }
     if let Some(list) = slab_styles {
         styles::restore(&mut model.slab_styles, list)?;
+    }
+    if let Some(list) = column_styles {
+        styles::restore(&mut model.column_styles, list)?;
+    }
+    if let Some(list) = beam_styles {
+        styles::restore(&mut model.beam_styles, list)?;
     }
     model.adopt_styles();
     Ok(())
@@ -672,6 +764,7 @@ fn delete(model: &mut Model, ids: &[Id]) {
     let in_deleted = |d: &Door| d.host.as_ref().is_some_and(|h| ids.contains(&h.wall));
     model.walls.retain(|id, _| !ids.contains(id));
     model.slabs.retain(|id, _| !ids.contains(id));
+    model.members.retain(|id, _| !ids.contains(id));
     model.sections.retain(|id, _| !ids.contains(id));
     model
         .doors

@@ -44,13 +44,22 @@ internal sealed class BlockWriter(DocumentModel model)
         }
     }
 
+    /// <summary>
+    /// Objects of a file that was opened whose block shows another shape than the core makes: an older version, or the one
+    /// of OPO in it, made it in another way.
+    /// </summary>
+    public IEnumerable<Guid> FindOutdated(Changes all) => ToWrite(all)
+        .Where(i => i.Shape is { } shape && Definitions.IsOurs(i.Block?.InstanceDefinition)
+            && i.Block!.InstanceDefinition.Name != definitions.Name(shape, i.Layer))
+        .Select(i => i.Id);
+
     /// <summary>A definition that may not be needed any more.</summary>
     public void Forget(Guid definition) => replaced.Add(definition);
 
     public void DeleteUnused() => definitions.DeleteUnused(replaced);
 
     private IEnumerable<Target> ToWrite(Changes changes) => changes.Walls.Select(ToWrite).Concat(changes.Doors.Select(ToWrite))
-        .Concat(changes.Slabs.Select(ToWrite)).Concat(changes.Sections.Select(ToWrite));
+        .Concat(changes.Slabs.Select(ToWrite)).Concat(changes.Members.Select(ToWrite)).Concat(changes.Sections.Select(ToWrite));
 
     private Target ToWrite(ChangedWall w)
     {
@@ -71,6 +80,19 @@ internal sealed class BlockWriter(DocumentModel model)
     /// <summary>The shape of a slab that could be made.</summary>
     internal static Shape ShapeOf(ChangedSlab s) =>
         new(ObjectKind.Slab, [new ShapePart("Slab", s.Solid)], 0, s.Scale) { Lines = s.LayerLines };
+
+    private Target ToWrite(ChangedMember m)
+    {
+        bool made = m.ShapeChanged && m.Solid.ValueKind == JsonValueKind.Object;
+        return ToWrite(Tracked.From(m), made ? ShapeOf(m) : null);
+    }
+
+    /// <summary>The shape of a column or a beam that could be made.</summary>
+    internal static Shape ShapeOf(ChangedMember m)
+    {
+        ObjectKind kind = ObjectRecord.FromMember(m.Record).Kind;
+        return new(kind, [new ShapePart(kind.ToString(), m.Solid)], m.Length / m.Scale, m.Scale);
+    }
 
     private Target ToWrite(ChangedDoor d)
     {

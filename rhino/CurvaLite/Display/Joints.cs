@@ -60,9 +60,12 @@ internal static class Joints
     /// <summary>Lines in a cut, moved a little towards who looks at it, so that its fill does not hide them.</summary>
     public static Line[] InFrontOf(Limit limit, IEnumerable<Line> lines, Units units)
     {
-        Transform forwards = Transform.Translation(-limit.Keeps * InFront * units.Scale);
+        Transform forwards = Forwards(limit, units);
         return [.. lines.Select(l => new Line(forwards * l.From, forwards * l.To))];
     }
+
+    /// <summary>The move a little towards who looks at a cut.</summary>
+    public static Transform Forwards(Limit limit, Units units) => Transform.Translation(-limit.Keeps * InFront * units.Scale);
 
     /// <summary>
     /// Give loops the direction that has the shape on their left: the outer ones anticlockwise and holes clockwise, as the
@@ -83,7 +86,8 @@ internal static class Joints
         return loops;
     }
 
-    private static bool IsVisible(RhinoObject item, RhinoViewport view) =>
+    /// <summary>Whether an object is not hidden, by itself, by its layer or by a preview in its place.</summary>
+    public static bool IsVisible(RhinoObject item, RhinoViewport view) =>
         !item.IsHidden && item.Attributes.Visible && !PreviewConduit.Hides(item.Id)
         && item.Document.Layers.FindIndex(item.Attributes.LayerIndex) is { IsVisible: true } layer && layer.PerViewportIsVisible(view.Id);
 

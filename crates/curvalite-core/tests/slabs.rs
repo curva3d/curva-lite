@@ -5,7 +5,9 @@ mod common;
 use common::{id, objects, session};
 use curvalite_core::drawing::{DrawingEdit, Source};
 use curvalite_core::session::ChangedSlab;
-use curvalite_core::styles::{Layer, LayerKind, SLAB_STYLE, SlabStyle, Style, StyleList};
+use curvalite_core::styles::{
+    Layer, LayerKind, Layered, SLAB_STYLE, SlabStyle, StyleList, starting_slab_styles,
+};
 use curvalite_core::{Edit, Id, LevelList, Session, Slab, Transform};
 use opo_engine::Body;
 use serde_json::{Value as Json, json};
@@ -102,7 +104,7 @@ fn the_first_style_is_the_one_of_opo() {
     let parameters = &object["data"][0]["attributes"]["opo::parameters"];
     let layers = parameters.as_array().unwrap().iter();
     let layers = layers.clone().find(|p| p["name"] == "layers").unwrap();
-    check(&SlabStyle::starting()[0], &layers["default"]);
+    check(&starting_slab_styles()[0], &layers["default"]);
     let limits = &layers["limits"]["thickness"];
     assert_eq!(
         json!([limits["min"], limits["max"]]),
@@ -115,7 +117,7 @@ fn the_first_style_is_the_one_of_opo() {
         .iter()
         .find(|t| t["attributes"]["bsi::ifc::prop::TypeName"] == "Concrete 200");
     check(
-        &SlabStyle::starting()[1],
+        &starting_slab_styles()[1],
         &concrete.unwrap()["attributes"]["opo::values"]["layers"],
     );
 }

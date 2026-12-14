@@ -32,6 +32,7 @@ internal static class Edits
         {
             ObjectKind.Wall => "change_walls",
             ObjectKind.Slab => "change_slabs",
+            ObjectKind.Column or ObjectKind.Beam => "change_members",
             ObjectKind.Section => "change_sections",
             _ => "change_doors",
         },
@@ -95,6 +96,19 @@ internal static class Edits
     public static JsonObject ChangeArea(Guid id, bool isAdded, IEnumerable<JsonObject> areas) => Make(
         isAdded ? "add_to_slab" : "subtract_from_slab", id, ("areas", new JsonArray([.. areas.Select(a => a.DeepClone())])));
 
+    /// <summary>Draw a column at a point, or a beam between two. The elevation of the settings is measured from there.</summary>
+    public static JsonObject AddMember(ObjectKind kind, Guid id, double[] start, double[]? end, JsonObject settings) => Make(
+        "add_member", id, ("kind", kind == ObjectKind.Column ? "column" : "beam"), ("start", Numbers(start)),
+        ("end", end is null ? null : Numbers(end)), ("settings", settings.DeepClone()));
+
+    /// <summary>Move an end of a beam, or a column by its point.</summary>
+    public static JsonObject MoveMemberEnd(Guid id, string end, double[] to) =>
+        Make("move_member_end", id, ("end", end), ("to", Numbers(to)));
+
+    /// <summary>Make a beam or a column only longer or shorter. The top of a column is its end.</summary>
+    public static JsonObject StretchMember(Guid id, string end, double[] to) =>
+        Make("stretch_member", id, ("end", end), ("to", Numbers(to)));
+
     /// <summary>Draw a section line.</summary>
     /// <param name="id">Its id.</param>
     /// <param name="start">Its start.</param>
@@ -123,19 +137,12 @@ internal static class Edits
 
     /// <param name="records">What to put back.</param>
     /// <param name="removed">What to take away.</param>
-    /// <param name="styles">The wall styles of the file, or null to keep those of the model.</param>
-    /// <param name="slabStyles">The same for the slab styles.</param>
+    /// <param name="styles">The styles of the file by their name in the core, or null to keep those of the model.</param>
     public static JsonObject Restore(
-        IReadOnlyCollection<ObjectRecord> records, IEnumerable<Guid> removed, StyleList? styles, StyleList? slabStyles)
+        IReadOnlyCollection<ObjectRecord> records, IEnumerable<Guid> removed, (string Name, JsonNode? Styles)[]? styles)
     {
-        JsonObject edit = new()
-        {
-            ["do"] = "restore",
-            ["removed"] = Ids(removed),
-            ["styles"] = styles is null ? null : Json(styles),
-            ["slab_styles"] = slabStyles is null ? null : Json(slabStyles),
-        };
-        foreach ((string name, JsonNode? of) in ByKind(records))
+        JsonObject edit = new() { ["do"] = "restore", ["removed"] = Ids(removed) };
+        foreach ((string name, JsonNode? of) in ByKind(records).Concat(styles ?? []))
         {
             edit[name] = of;
         }
@@ -149,26 +156,33 @@ internal static class Edits
         return
         [
             ("walls", Of(ObjectKind.Wall)), ("doors", Of(ObjectKind.Door, ObjectKind.Opening)), ("slabs", Of(ObjectKind.Slab)),
-            ("sections", Of(ObjectKind.Section)),
+            ("members", Of(ObjectKind.Column, ObjectKind.Beam)), ("sections", Of(ObjectKind.Section)),
         ];
     }
 
-    public static JsonObject AddStyle(LayerStyle style, ObjectKind kind = ObjectKind.Wall) =>
+    public static JsonObject AddStyle(IStyle style, ObjectKind kind = ObjectKind.Wall) =>
         new() { ["do"] = $"add_{StyleOf(kind)}", ["style"] = Json(style) };
 
-    /// <summary>Give a style other layers or another name, also in every object that has it.</summary>
-    public static JsonObject ChangeStyle(string name, LayerStyle style, ObjectKind kind = ObjectKind.Wall) =>
+    /// <summary>Give a style other layers or sizes or another name, also in every object that has it.</summary>
+    public static JsonObject ChangeStyle(string name, IStyle style, ObjectKind kind = ObjectKind.Wall) =>
         new() { ["do"] = $"change_{StyleOf(kind)}", ["name"] = name, ["style"] = Json(style) };
 
     /// <summary>Let the objects on the levels that moved go along.</summary>
     public static JsonObject FollowLevels(LevelList before, LevelList after) =>
         new() { ["do"] = "follow_levels", ["before"] = Json(before), ["after"] = Json(after) };
 
-    public static JsonObject DeleteStyle(string name, ObjectKind kind = ObjectKind.Wall) =>
-        new() { ["do"] = $"delete_{StyleOf(kind)}", ["name"] = name };
+    public static JsonObject DeleteStyle(string name, ObjectKind kind = ObjectKind.Wall)
+    {
+        JsonObject edit = new() { ["do"] = $"delete_{StyleOf(kind)}", ["name"] = name };
+        if (kind is ObjectKind.Column or ObjectKind.Beam)
+        {
+            edit["of"] = kind.ToString().ToLowerInvariant();
+        }
+        return edit;
+    }
 
     /// <summary>A value as the core reads it.</summary>
-    public static JsonNode Json<T>(T value) => JsonSerializer.SerializeToNode(value, CoreSession.Names)!;
+    public static JsonNode Json(object value) => JsonSerializer.SerializeToNode(value, value.GetType(), CoreSession.Names)!;
 
     /// <summary>Make restored walls later than all others, in the order of their originals.</summary>
     public static JsonObject DrawLast(IEnumerable<(Guid Original, Guid Copy)> copies) => new()
@@ -191,8 +205,13 @@ internal static class Edits
 
     public static JsonArray Numbers(params double[] values) => new([.. values.Select(v => (JsonNode)v)]);
 
-    /// <summary>How the core names the styles of walls and of slabs.</summary>
-    private static string StyleOf(ObjectKind kind) => kind == ObjectKind.Slab ? "slab_style" : "style";
+    /// <summary>How the core names a style. One of columns or beams says itself what it is for.</summary>
+    private static string StyleOf(ObjectKind kind) => kind switch
+    {
+        ObjectKind.Slab => "slab_style",
+        ObjectKind.Column or ObjectKind.Beam => "profile_style",
+        _ => "style",
+    };
 
     private static JsonArray Ring(double[][] corners) => new([.. corners.Select(Flat)]);
 

@@ -1,9 +1,9 @@
 //! Rebuilding shapes after an edit. Every shape remembers what it was made from, so only the
-//! walls, doors and slabs whose own input changed are made again.
+//! objects whose own input changed are made again.
 //!
 //! A shape is made in its object's own frame: the start of the wall, the point of the door or the
 //! first corner of the slab is the origin, x runs along it, y to its left and z up. Moving a whole
-//! plan therefore changes frames and no shapes.
+//! plan therefore changes frames and no shapes. The frame of a beam slopes and rolls with it.
 //!
 //! It is also made in the sizes of its style, and its `scale` says how many times larger it is.
 //! A file that gets another unit and keeps its numbers therefore changes no shapes either.
@@ -17,9 +17,12 @@ use serde::Serialize;
 
 use crate::cleanup::{CleanLine, WallLine, are_joined, clean, neighbours};
 use crate::hosting::middle_of_opening;
+use crate::joints::beam_joints;
 use crate::layers::without_openings;
+use crate::member::Member;
 use crate::model::{Door, DoorKind, End, Id, Model, Side, Wall};
 use crate::opo::{DoorShape, DoorValues, Engine, SlabPlan, SlabShape, WallPlan, WallShape};
+use crate::opo_profile::{MemberPlan, MemberShape};
 use crate::plan::{Point, dot, flat, left_of, offset, scale, sub};
 use crate::slab::Slab;
 use crate::{Result, rules};
@@ -29,13 +32,41 @@ use crate::{Result, rules};
 pub struct Frame {
     /// Its origin.
     pub origin: [f64; 3],
-    /// The direction of its x axis. Its z axis is up.
+    /// The direction of its x axis in plan. Its z axis is up.
     pub x_axis: Point,
+    /// The directions of its x and y axes when it does not stand upright.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub axes: Option<[[f64; 3]; 2]>,
 }
 
 impl Frame {
+    /// A frame whose z axis is up.
+    pub(crate) fn upright(origin: [f64; 3], x_axis: Point) -> Frame {
+        Frame {
+            origin,
+            x_axis,
+            axes: None,
+        }
+    }
+
+    /// Its three directions.
+    pub(crate) fn directions(&self) -> [[f64; 3]; 3] {
+        let ([x, y], [lx, ly]) = (self.x_axis, left_of(self.x_axis));
+        let [x, y] = self.axes.unwrap_or([[x, y, 0.0], [lx, ly, 0.0]]);
+        let z = [0, 1, 2].map(|i| {
+            let (j, k) = ((i + 1) % 3, (i + 2) % 3);
+            x[j] * y[k] - x[k] * y[j]
+        });
+        [x, y, z]
+    }
+
     /// A point of this frame, in the model.
     pub(crate) fn in_model(&self, p: [f64; 3]) -> [f64; 3] {
+        if self.axes.is_some() {
+            let d = self.directions();
+            let along = |i: usize| p[0] * d[0][i] + p[1] * d[1][i] + p[2] * d[2][i];
+            return [0, 1, 2].map(|i| self.origin[i] + along(i));
+        }
         let at = offset(flat(self.origin), self.x_axis, p[0], p[1]);
         [at[0], at[1], self.origin[2] + p[2]]
     }
@@ -112,6 +143,18 @@ pub struct BuiltSlab {
     pub shape: Arc<Result<SlabShape>>,
 }
 
+/// A column or a beam with its shape.
+#[derive(Debug, Clone)]
+pub struct BuiltMember {
+    /// Where it stands.
+    pub frame: Frame,
+    /// How many times larger it is than its shape.
+    pub scale: f64,
+    plan: MemberPlan,
+    /// Its shape, or why it could not be made.
+    pub shape: Arc<Result<MemberShape>>,
+}
+
 /// The shapes of a whole model.
 #[derive(Debug, Clone, Default)]
 pub struct Built {
@@ -121,14 +164,17 @@ pub struct Built {
     pub doors: BTreeMap<Id, BuiltDoor>,
     /// The slabs.
     pub slabs: BTreeMap<Id, BuiltSlab>,
-    /// Where walls of the same style join.
+    /// The columns and beams.
+    pub members: BTreeMap<Id, BuiltMember>,
+    /// Where walls or beams of the same style join.
     pub joints: Vec<Joint>,
 }
 
-/// Two walls of the same style that join. No line is between them where they are cut or drawn.
+/// Two walls or two beams of the same style that join. No line is between them where they are cut
+/// or drawn.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Joint {
-    /// The walls, in the order in which they were drawn.
+    /// The walls, in the order in which they were drawn, or the beams.
     pub walls: [Id; 2],
     /// Edges of the two that are no further apart than this are the same.
     pub near: f64,
@@ -136,7 +182,7 @@ pub struct Joint {
 
 /// How near the edges of two walls are where they join, for walls of an ordinary size. OPO makes
 /// them meet to a hundredth of a millimetre.
-const SAME_EDGE: f64 = 1e-4;
+pub(crate) const SAME_EDGE: f64 = 1e-4;
 
 impl BuiltWall {
     /// Whether the two have the same solid.
@@ -149,6 +195,13 @@ impl BuiltDoor {
     /// Whether the two have the same solids.
     pub fn same_shape(&self, other: &BuiltDoor) -> bool {
         self.scale == other.scale && self.values == other.values
+    }
+}
+
+impl BuiltMember {
+    /// Whether the two have the same solid.
+    pub fn same_shape(&self, other: &BuiltMember) -> bool {
+        self.scale == other.scale && self.plan == other.plan
     }
 }
 
@@ -167,7 +220,7 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built) -> Result<Built> {
         .map(|d| Ok((d.id, build_door(engine, model, d)?)))
         .collect::<Result<_>>()?;
     let (mut walls, mut changed) = (BTreeMap::new(), Vec::new());
-    let (inputs, joints) = wall_inputs(model)?;
+    let (inputs, mut joints) = wall_inputs(model)?;
     for (id, frame, input) in inputs {
         let scale = model.walls.get(&id).map_or(1.0, |w| w.scale);
         match old.walls.get(&id).filter(|w| w.input == input) {
@@ -201,20 +254,48 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built) -> Result<Built> {
     walls.par_extend(changed.into_par_iter().map(make));
     let slabs = model.slabs.par_iter();
     let slabs = slabs.map(|(id, s)| (*id, build_slab(engine, s, old.slabs.get(id))));
+    let members = model.members.par_iter();
+    let members = members.map(|(id, m)| (*id, build_member(engine, m, old.members.get(id))));
+    let members = members.collect();
+    joints.extend(beam_joints(model, &members));
     Ok(Built {
         walls,
         doors,
         slabs: slabs.collect(),
+        members,
         joints,
     })
 }
 
+fn build_member(engine: &Engine, member: &Member, old: Option<&BuiltMember>) -> BuiltMember {
+    let (s, size) = (&member.settings, |v: f64| round(v / member.scale));
+    let mut profile = member.style.profile;
+    profile.width = s.width.map_or(profile.width, size);
+    profile.depth = s.depth.map_or(profile.depth, size);
+    let plan = MemberPlan {
+        kind: member.kind,
+        profile,
+        alignment: s.alignment,
+        offset: [size(s.horizontal_offset), size(s.vertical_offset)],
+        mirrored: s.mirrored && !profile.kind.is_symmetrical(),
+        length: size(member.length()),
+    };
+    let shape = match old.filter(|o| o.plan == plan) {
+        Some(o) => o.shape.clone(),
+        None => Arc::new(engine.member_shape(&plan)),
+    };
+    BuiltMember {
+        frame: member.frame(),
+        scale: member.scale,
+        plan,
+        shape,
+    }
+}
+
 fn build_slab(engine: &Engine, slab: &Slab, old: Option<&BuiltSlab>) -> BuiltSlab {
     let start = slab.area.boundary.first().copied().unwrap_or_default();
-    let frame = Frame {
-        origin: [start[0], start[1], slab.settings.elevation],
-        x_axis: slab.direction(),
-    };
+    let origin = [start[0], start[1], slab.settings.elevation];
+    let frame = Frame::upright(origin, slab.direction());
     let layers = slab.style.layers.iter();
     let plan = SlabPlan {
         area: slab.area.mapped(|p| frame.see(p, slab.scale)),
@@ -255,19 +336,17 @@ fn wall_inputs(model: &Model) -> Result<(Inputs, Vec<Joint>)> {
     let mut openings = openings(model)?;
     let mut inputs = Vec::with_capacity(walls.len());
     for (i, wall) in walls.iter().enumerate() {
-        let frame = Frame {
-            origin: [wall.start[0], wall.start[1], wall.settings.elevation],
-            x_axis: wall.direction(),
-        };
+        let origin = [wall.start[0], wall.start[1], wall.settings.elevation];
+        let frame = Frame::upright(origin, wall.direction());
         let mut plans = near[i]
             .iter()
             .map(|&j| wall_plan(walls[j], &cleaned[j], &frame, wall.scale))
             .collect::<Result<Vec<_>>>()?;
-        // OPO has limits for a height. Those of a neighbour of another scale do not apply here, and
-        // its height does not matter for the corner.
+        // OPO has limits for a height. Those of a neighbour of another scale do not apply here, so
+        // it is joined as if it were as high as this wall.
         let own = round(wall.height()? / wall.scale);
         for plan in plans.iter_mut().filter(|p| p.scale != 1.0) {
-            plan.height = own;
+            (plan.bottom, plan.height) = (0.0, own);
         }
         let input = WallInput {
             which: near[i].iter().position(|&j| j == i).unwrap_or(0),
@@ -298,7 +377,9 @@ fn joints(walls: &[&Wall], cleaned: &[CleanLine], near: &[Vec<usize>]) -> Vec<Jo
 
 /// A wall as it is seen by one that is `size` times larger than its style.
 fn wall_plan(wall: &Wall, line: &CleanLine, frame: &Frame, size: f64) -> Result<WallPlan> {
+    let bottom = round((wall.settings.elevation - frame.origin[2]) / size);
     Ok(WallPlan {
+        bottom,
         line: line.ends.map(|p| frame.see(p, size)),
         layers: wall
             .style()?
@@ -417,10 +498,10 @@ fn build_door(engine: &Engine, model: &Model, door: &Door) -> Result<BuiltDoor> 
     let turned =
         is_door && (door.settings.opens_to, door.settings.hinge) == (Side::Right, End::End);
     Ok(BuiltDoor {
-        frame: Frame {
-            origin: [origin[0], origin[1], door.point[2] + up],
-            x_axis: scale(door.direction, if turned { -1.0 } else { 1.0 }),
-        },
+        frame: Frame::upright(
+            [origin[0], origin[1], door.point[2] + up],
+            scale(door.direction, if turned { -1.0 } else { 1.0 }),
+        ),
         scale: door.scale,
         values,
         shape,

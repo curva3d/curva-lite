@@ -55,7 +55,7 @@ public sealed class SectionTests : SectionsTest
         OneAction(() => Type("_Copy 0,0 10,0 _Enter"));
         Assert.That(Ids(ObjectKind.Section).Select(Reference).Order(), Is.EqualTo(new[] { "S1", "S2" }));
         Select(id);
-        OneAction(() => Type("_Mirror 0,0 0,5"));
+        OneAction(() => Type("_Mirror _Copy=_Yes 0,0 0,5"));
         Guid mirrored = Ids(ObjectKind.Section).Single(i => Reference(i) == "S3");
         Assert.That(Looks(mirrored)[0], Is.EqualTo(1).Within(1e-9));
         Select(id);

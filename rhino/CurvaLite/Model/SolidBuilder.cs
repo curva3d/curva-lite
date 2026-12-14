@@ -89,6 +89,11 @@ internal static class SolidBuilder
             return solids;
         }
         Brep[]? joined = Brep.CreateBooleanUnion(solids, Exactness * scale);
+        foreach (Brep solid in joined ?? [])
+        {
+            // Parts on top of each other would keep a line where they meet.
+            solid.MergeCoplanarFaces(Exactness * scale);
+        }
         return Checked(joined) ?? throw new InvalidOperationException("Rhino could not join the parts of this shape.");
     }
 

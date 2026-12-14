@@ -14,6 +14,8 @@ internal enum ObjectKind
     /// <summary>A plain hole in a wall. To the core it is a door without a frame and a leaf.</summary>
     Opening,
     Slab,
+    Column,
+    Beam,
 
     /// <summary>A section line: a line in plan that stands for an upright cut.</summary>
     Section,
@@ -26,7 +28,7 @@ internal enum ObjectKind
 internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
 {
     /// <summary>All kinds together, for a message.</summary>
-    public const string Everything = "walls, doors, openings, slabs and section lines";
+    public const string Everything = "walls, doors, openings, slabs, columns, beams and section lines";
 
     private const string UnitKey = "CurvaLiteUnit";
 
@@ -38,6 +40,10 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
     /// <summary>The record of something that is put in a wall, which says itself what it is.</summary>
     public static ObjectRecord FromDoor(JsonElement record) =>
         From(record.TryGetProperty("kind", out JsonElement kind) && kind.GetString() == "opening" ? ObjectKind.Opening : ObjectKind.Door, record);
+
+    /// <summary>The record of a column or a beam, which says itself what it is.</summary>
+    public static ObjectRecord FromMember(JsonElement record) =>
+        From(record.GetProperty("kind").GetString() == "column" ? ObjectKind.Column : ObjectKind.Beam, record);
 
     /// <summary>The record on a block in the model, or null when it is not one of ours.</summary>
     public static ObjectRecord? Read(RhinoObject? item)

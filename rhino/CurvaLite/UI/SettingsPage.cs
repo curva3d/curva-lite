@@ -81,8 +81,7 @@ internal sealed class SettingsPage : ObjectPropertiesPage
         {
             Tracked[] shown = [.. ids.Select(model.Get).OfType<Tracked>()];
             double[] scales = [.. shown.Select(t => t.Record.Scale()).Distinct()];
-            control.Show(doc, [.. shown.Select(t => t.SlabSizes is { } sizes
-                ? SettingField.WithSizes(t.Record.Settings(), sizes, doc) : t.Record.Settings())], scales.Length == 1 ? scales[0] : null);
+            control.Show(doc, [.. shown.Select(t => SettingField.WithSizes(kind, t.Record.Settings(), t.Sizes, doc))], scales.Length == 1 ? scales[0] : null);
         }
     }
 }

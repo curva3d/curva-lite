@@ -10,7 +10,7 @@ using Rhino.Input.Custom;
 namespace CurvaLite.Commands;
 
 /// <summary>
-/// Drags a control point of the selected wall or door. The mouse starts it; it can also be typed or
+/// Drags a control point of the selected object. The mouse starts it; it can also be typed or
 /// scripted. As a command it has snaps, Ortho, typed input and one undo step.
 /// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a03")]
@@ -68,7 +68,7 @@ public sealed class DragControlPointCommand : Command
         Handle[] shown = Handles.Shown(doc);
         if (shown.Length == 0)
         {
-            RhinoApp.WriteLine("Select one wall, door, opening, slab, section line or plan drawing first.");
+            RhinoApp.WriteLine("Select one wall, door, opening, slab, column, beam, section line or plan drawing first.");
             return null;
         }
         if (doc.Views.ActiveView is { } view && Handles.Shown(doc, view.ActiveViewport).Length == 0)
@@ -91,14 +91,20 @@ public sealed class DragControlPointCommand : Command
         Tracked? before = model.Get(handle.Id);
         using PreviewGetPoint get = new("New place", preview, (conduit, to, _) => Show(conduit, model, handle, before, to));
         get.SetBasePoint(handle.Place, true);
-        Constrain(get, handle);
+        Constrain(get, handle, model.Doc);
         return get.Pick(isMouseDown, handle.Place, model.Doc.ModelAbsoluteTolerance);
     }
 
     /// <summary>Keep the cursor on what the control point can change.</summary>
-    private static void Constrain(GetPoint get, Handle handle)
+    private static void Constrain(GetPoint get, Handle handle, RhinoDoc doc)
     {
-        if (handle.Direction.IsZero)
+        if (handle.Kind is HandleKind.BeamStart or HandleKind.BeamEnd && doc.Views.ActiveView?.ActiveViewport is { } view
+            && view.IsParallelProjection && Math.Abs(view.CameraDirection * Vector3d.ZAxis) < 1e-6 * view.CameraDirection.Length)
+        {
+            // The ends of a beam can have any height, which shows from aside.
+            get.Constrain(new Plane(handle.Place, view.CameraDirection), false);
+        }
+        else if (handle.Direction.IsZero)
         {
             get.Constrain(new Plane(handle.Place, Vector3d.ZAxis), false);
         }
@@ -110,10 +116,14 @@ public sealed class DragControlPointCommand : Command
 
     private static void Show(PreviewConduit conduit, DocumentModel model, Handle handle, Tracked? before, Point3d to)
     {
-        conduit.Show(handle.Edit(model.Units.Metres(to), SeenSpace.Walls(model.Doc)), handle.Id);
+        conduit.Show(handle.Edit(model.Units.Metres(to), SeenSpace.Walls(model.Doc)), handle.Kind is HandleKind.ColumnPoint or HandleKind.ColumnTop ? null : handle.Id);
         if (handle.Kind == HandleKind.TopArrow && before?.WallHandles is { } wall)
         {
             conduit.Measure(model.Units.Point(wall.Bottom), to);
+        }
+        else if (handle.Kind == HandleKind.ColumnTop && before?.MemberEnds is [double[] foot, ..])
+        {
+            conduit.Measure(model.Units.Point(foot), to);
         }
         else if (handle.Kind == HandleKind.BottomArrow)
         {

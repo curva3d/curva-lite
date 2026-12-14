@@ -5,7 +5,7 @@ using Rhino.Geometry;
 
 namespace CurvaLite.Display;
 
-/// <summary>The control points of walls, doors, openings, slabs, section lines and plan drawings.</summary>
+/// <summary>The control points of walls, doors, openings, slabs, columns, beams, section lines and plan drawings.</summary>
 internal enum HandleKind
 {
     StartPoint,
@@ -23,6 +23,12 @@ internal enum HandleKind
 
     /// <summary>A corner of the boundary or of a hole of a slab.</summary>
     SlabCorner,
+    ColumnPoint,
+    ColumnTop,
+    BeamStart,
+    BeamEnd,
+    BeamStartArrow,
+    BeamEndArrow,
     SectionStart,
     SectionEnd,
     SectionDepth,
@@ -75,6 +81,10 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
             return [.. rings.SelectMany((ring, r) => ring.Select((p, c) =>
                 new Handle(id, HandleKind.SlabCorner, units.Point(p), Vector3d.Zero) { Corner = (r, c) }))];
         }
+        if (item.MemberEnds is [double[] first, double[] last])
+        {
+            return OfMember(id, item.Kind, units.Point(first), units.Point(last));
+        }
         if (item.SectionHandles is { } l)
         {
             double[] looks = item.SectionView!.Looks;
@@ -110,6 +120,21 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         ];
     }
 
+    private static Handle[] OfMember(Guid id, ObjectKind kind, Point3d start, Point3d end)
+    {
+        Vector3d along = end - start;
+        along.Unitize();
+        return kind == ObjectKind.Column
+            ? [new(id, HandleKind.ColumnPoint, start, Vector3d.Zero), new(id, HandleKind.ColumnTop, end, along)]
+            :
+            [
+                new(id, HandleKind.BeamStart, start, Vector3d.Zero),
+                new(id, HandleKind.BeamEnd, end, Vector3d.Zero),
+                new(id, HandleKind.BeamStartArrow, start, -along),
+                new(id, HandleKind.BeamEndArrow, end, along),
+            ];
+    }
+
     /// <summary>The core's edit for dragging this point to a place. A door only goes to a wall that is seen.</summary>
     public JsonObject Edit(double[] to, SeenWalls seen) => Kind switch
     {
@@ -126,6 +151,10 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         HandleKind.TopSide => Edits.MoveDoorSide(Id, "top", to),
         HandleKind.BottomSide => Edits.MoveDoorSide(Id, "bottom", to),
         HandleKind.SlabCorner => Edits.MoveSlabCorner(Id, Corner.Ring, Corner.Number, to),
+        HandleKind.ColumnPoint or HandleKind.BeamStart => Edits.MoveMemberEnd(Id, "start", to),
+        HandleKind.BeamEnd => Edits.MoveMemberEnd(Id, "end", to),
+        HandleKind.BeamStartArrow => Edits.StretchMember(Id, "start", to),
+        HandleKind.BeamEndArrow or HandleKind.ColumnTop => Edits.StretchMember(Id, "end", to),
         HandleKind.SectionStart => Edits.MoveSectionEnd(Id, "start", to),
         HandleKind.SectionEnd => Edits.MoveSectionEnd(Id, "end", to),
         HandleKind.SectionDepth => Edits.MoveSectionDepth(Id, to),

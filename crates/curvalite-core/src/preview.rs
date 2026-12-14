@@ -31,6 +31,19 @@ fn loop_line(l: &Loop) -> Line {
     line
 }
 
+/// The lowest and highest place of a solid along each axis, without what is cut from it. `None` for
+/// a solid with nothing in it.
+pub fn bounds(body: &Body) -> Option<[[f64; 3]; 2]> {
+    let mut edges = Vec::new();
+    solid_lines(body, &mut edges, &mut Vec::new());
+    let points = edges.iter().flatten().map(|p| [*p, *p]);
+    points.reduce(|all, p| {
+        let low = [0, 1, 2].map(|i| f64::min(all[0][i], p[0][i]));
+        let high = [0, 1, 2].map(|i| f64::max(all[1][i], p[1][i]));
+        [low, high]
+    })
+}
+
 /// The closed edges of the bottom of a solid.
 pub fn base_lines(body: &Body) -> Vec<Line> {
     match body {

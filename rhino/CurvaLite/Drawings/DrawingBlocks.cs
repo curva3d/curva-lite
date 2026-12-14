@@ -66,7 +66,7 @@ internal static class DrawingBlocks
         }
         string name = Definitions.DrawingName();
         int made = doc.InstanceDefinitions.Add(
-            name, "", Point3d.Origin, parts.Select(p => p.Geometry), parts.Select(p => Attributes(p.Kind, layer)));
+            name, "", Point3d.Origin, parts.Select(p => p.Geometry), parts.Select(p => Attributes(doc, p.Kind, layer)));
         return made >= 0 ? made : throw new CoreException("Rhino could not make a block for the drawing.");
     }
 
@@ -107,10 +107,10 @@ internal static class DrawingBlocks
     /// Parts have the colour of the drawing, but their own weight. They are on its layer, because Rhino hides a block
     /// when the layer of its parts is off.
     /// </summary>
-    private static ObjectAttributes Attributes(PartKind kind, int layer)
+    private static ObjectAttributes Attributes(RhinoDoc doc, PartKind kind, int layer)
     {
         bool isFill = kind == PartKind.Fill;
-        return new ObjectAttributes
+        ObjectAttributes made = new()
         {
             Name = kind.ToString(),
             LayerIndex = layer,
@@ -123,13 +123,35 @@ internal static class DrawingBlocks
             PlotWeight = Weight(kind),
             DisplayOrder = isFill ? -1 : 0,
         };
+        if (kind == PartKind.Above)
+        {
+            (made.LinetypeSource, made.LinetypeIndex) = (ObjectLinetypeSource.LinetypeFromObject, DashDot(doc));
+        }
+        return made;
+    }
+
+    /// <summary>The linetype for what is above the cut. Rhino's templates have one with this name, and else it is made.</summary>
+    private static int DashDot(RhinoDoc doc)
+    {
+        const string Name = "DashDot";
+        // FindName answers the continuous one when there is none with this name.
+        if (doc.Linetypes.Find(Name) is >= 0 and int known)
+        {
+            return known;
+        }
+        Linetype made = new() { Name = Name };
+        foreach ((double length, bool isSolid) in new[] { (8.0, true), (2, false), (0.5, true), (2, false) })
+        {
+            made.AppendSegment(length, isSolid);
+        }
+        return doc.Linetypes.Add(made);
     }
 
     /// <summary>In millimetres on paper.</summary>
     internal static double Weight(PartKind kind) => kind switch
     {
         PartKind.Cut => 0.5,
-        PartKind.Symbol or PartKind.Boundary or PartKind.Title => 0.18,
+        PartKind.Symbol or PartKind.Above or PartKind.Boundary or PartKind.Title => 0.18,
         _ => 0.13,
     };
 }

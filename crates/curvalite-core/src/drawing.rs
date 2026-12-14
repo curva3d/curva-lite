@@ -160,6 +160,10 @@ pub struct DrawingView {
     pub width: f64,
     /// Its height, or `None` when that depends on the model.
     pub height: Option<f64>,
+    /// Where the next level starts. It is left out of what decides whether a drawing is up to date,
+    /// so drawings of earlier versions stay so.
+    #[serde(skip)]
+    pub next_level: Option<f64>,
 }
 
 /// What a drawing shows now.
@@ -172,8 +176,10 @@ pub struct Content {
     /// What to draw besides the solids, in the model: the lines between the layers of walls and
     /// slabs that are cut, and the swing of doors.
     pub lines: Vec<ObjectLines>,
-    /// The joints between walls that it shows. No line is there.
+    /// The joints between walls or beams that it shows. No line is there.
     pub joints: Vec<Joint>,
+    /// The lines of beams above the cut of a plan, in the model.
+    pub overhead: Vec<ObjectLines>,
     /// Whether the drawing was made from exactly this.
     pub is_current: bool,
 }
@@ -434,14 +440,29 @@ impl Session {
         if !joints.is_empty() {
             stamp.add(&joints);
         }
+        let overhead = self.beams_above(view, all);
+        if !overhead.is_empty() {
+            stamp.add(&overhead);
+        }
         let content = Content {
             shown,
             cut,
             lines,
             joints,
+            overhead,
             is_current: false,
         };
         (content, stamp.text())
+    }
+
+    /// The lines of beams above the cut of a plan, of the objects that can be drawn.
+    fn beams_above(&self, view: &DrawingView, all: &[Source]) -> Vec<ObjectLines> {
+        if !view.is_plan() {
+            return Vec::new();
+        }
+        let mut beams = self.overhead(view.cut.point[2], view.next_level);
+        beams.retain(|b| all.iter().any(|o| o.id == b.id && !view.is_beside(o)));
+        beams
     }
 
     fn lines(&self, view: &DrawingView, cut: &[Id]) -> Vec<ObjectLines> {
@@ -466,10 +487,11 @@ impl Session {
         let away = |p: [f64; 3]| dot(sub([p[0], p[1]], start), looks);
         let walls = self.built().walls.iter().filter_map(|(id, wall)| {
             let shape = wall.shape.as_ref().as_ref().ok()?;
-            let height = self.model().walls.get(id)?.height().ok()?;
-            let low = wall.frame.origin[2];
             let mut lines = Vec::new();
-            for line in &shape.whole_layer_lines {
+            let all = shape.layers.iter();
+            for (range, line) in all.flat_map(|r| r.lines.iter().map(move |l| (r, l))) {
+                let [low, high] =
+                    [range.bottom, range.top].map(|z| wall.frame.origin[2] + z * wall.scale);
                 let line: Line = line
                     .iter()
                     .map(|p| wall.frame.in_model(p.map(|v| v * wall.scale)))
@@ -482,7 +504,7 @@ impl Session {
                     let t = a / (a - b);
                     let at = |i: usize| ends[0][i] + t * (ends[1][i] - ends[0][i]);
                     let (x, y) = (at(0), at(1));
-                    lines.push(vec![[x, y, low], [x, y, low + height]]);
+                    lines.push(vec![[x, y, low], [x, y, high]]);
                 }
             }
             Some(ObjectLines { id: *id, lines })
@@ -573,6 +595,7 @@ fn plan_view(
         has_projection: s.view_depth != ViewDepth::NoProjection,
         width: high[0] - low[0],
         height: Some(high[1] - low[1]),
+        next_level: level.height.map(|h| level.z + h),
     }
 }
 
@@ -600,6 +623,7 @@ fn section_view(line: &Section) -> DrawingView {
         has_projection: true,
         width: distance(line.start, line.end),
         height: None,
+        next_level: None,
     }
 }
 
@@ -632,10 +656,8 @@ impl DrawingView {
         near < -SAME && far > SAME
     }
 
-    /// Whether it shows an object: not one in front of the cut, past the depth or beside the area.
-    /// One that only touches a limit is outside. Something flat that lies on the depth is inside:
-    /// it belongs to the level that it lies on.
-    fn shows(&self, o: &Source) -> bool {
+    /// Whether an object is wholly beside the area.
+    fn is_beside(&self, o: &Source) -> bool {
         let beside = |size: Option<f64>, axis: [f64; 3]| {
             let (low, high) = reach(self.origin, axis, o);
             size.is_some_and(|size| {
@@ -644,7 +666,14 @@ impl DrawingView {
                 high < edge || low > size - edge
             })
         };
-        if beside(Some(self.width), self.x_axis) || beside(self.height, self.y_axis) {
+        beside(Some(self.width), self.x_axis) || beside(self.height, self.y_axis)
+    }
+
+    /// Whether it shows an object: not one in front of the cut, past the depth or beside the area.
+    /// One that only touches a limit is outside. Something flat that lies on the depth is inside:
+    /// it belongs to the level that it lies on.
+    fn shows(&self, o: &Source) -> bool {
+        if self.is_beside(o) {
             return false;
         }
         if !self.has_projection {

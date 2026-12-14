@@ -98,11 +98,41 @@ internal sealed class PreviewGetPoint : GetPoint
     }
 }
 
-/// <summary>Asks for the value of a setting on the command line.</summary>
+/// <summary>Reads the value of a setting on the command line.</summary>
 internal static class SettingPrompt
 {
+    /// <summary>What was typed after the = of the option that was chosen, or null when nothing was, as after a click.</summary>
+    public static string? Typed(GetBaseClass get) =>
+        get.Option()?.StringOptionValue?.Trim('"') is { Length: > 0 } typed ? typed : null;
+
+    /// <summary>
+    /// Change the setting whose option was chosen: to the value typed with it, as in Height=3, and else to the answer to
+    /// a question. A typed value that cannot be read changes nothing. Asking then would take what a script gives next.
+    /// </summary>
+    public static void Change(SettingField field, JsonObject settings, RhinoDoc doc, GetBaseClass get)
+    {
+        if (Typed(get) is not { } typed)
+        {
+            Ask(field, settings, doc);
+        }
+        else if (!TrySet(field, settings, doc, typed))
+        {
+            RhinoApp.WriteLine($"“{typed}” is not a value for {field.Label}.");
+        }
+    }
+
+    private static bool TrySet(SettingField field, JsonObject settings, RhinoDoc doc, string typed)
+    {
+        if (!field.Read(typed, doc, out JsonNode? value))
+        {
+            return false;
+        }
+        settings[field.Key] = value;
+        return true;
+    }
+
     /// <summary>Change one setting as the user types it. Nothing changes when the user stops.</summary>
-    public static void Ask(SettingField field, JsonObject settings, RhinoDoc doc)
+    private static void Ask(SettingField field, JsonObject settings, RhinoDoc doc)
     {
         string now = field.Show(settings[field.Key], doc);
         while (true)
@@ -125,13 +155,8 @@ internal static class SettingPrompt
                 GetResult.Option => get.Option().EnglishName,
                 _ => null,
             };
-            if (typed is null)
+            if (typed is null || TrySet(field, settings, doc, typed))
             {
-                return;
-            }
-            if (field.Read(typed, doc, out JsonNode? value))
-            {
-                settings[field.Key] = value;
                 return;
             }
             RhinoApp.WriteLine($"“{typed}” is not a value for {field.Label}.");
@@ -141,8 +166,8 @@ internal static class SettingPrompt
     private static IEnumerable<string> Choices(SettingField field, RhinoDoc doc) => field.Kind switch
     {
         FieldKind.Toggle => ["Yes", "No"],
-        FieldKind.Choice => field.Choices.Select(c => c.Label),
-        FieldKind.WallStyle or FieldKind.SlabStyle => field.ChoicesIn(doc).Select(c => SettingField.AsOption(c.Label)).Distinct()
+        FieldKind.Choice => field.Choices.Select(c => SettingField.AsOption(c.Label)),
+        _ when field.IsStyle => field.ChoicesIn(doc).Select(c => SettingField.AsOption(c.Label)).Distinct()
             .Where(CommandLineOption.IsValidOptionName),
         FieldKind.AutomaticLength => ["Automatic"],
         _ => [],

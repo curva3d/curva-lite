@@ -6,7 +6,7 @@ namespace CurvaLite.Core;
 /// <summary>One layer of a style. Its kind is <c>core</c> or <c>finish</c>.</summary>
 internal sealed record StyleLayer(string Name, double Thickness, string Kind);
 
-/// <summary>Two walls of the same style that join, and how far apart the edges can be that they share.</summary>
+/// <summary>Two walls or beams of the same style that join, and how far apart the edges can be that they share.</summary>
 internal sealed record Joint(Guid[] Walls, double Near);
 
 /// <summary>
@@ -14,17 +14,25 @@ internal sealed record Joint(Guid[] Walls, double Near);
 /// bottom. Only a wall style has a height.
 /// </summary>
 internal sealed record LayerStyle(
-    string Name, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Height, StyleLayer[] Layers)
+    string Name, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Height, StyleLayer[] Layers) : IStyle
 {
     [JsonIgnore]
     public double Thickness => Layers.Sum(l => l.Thickness);
+
+    public IStyle Named(string name) => this with { Name = name };
 }
 
 /// <summary>The wall styles or the slab styles of a file, as they are saved in it.</summary>
-internal sealed record StyleList(int Version, LayerStyle[] Styles);
+internal sealed record StyleList(int Version, LayerStyle[] Styles) : IStyleList
+{
+    IReadOnlyList<IStyle> IStyleList.All => Styles;
+}
 
-/// <summary>Where an object stands, in metres: its block is placed here.</summary>
-internal sealed record Frame(double[] Origin, double[] XAxis);
+/// <summary>
+/// Where an object stands, in metres: its block is placed here. The x axis is level. An object that does not stand upright
+/// also has the directions of its own x and y axes.
+/// </summary>
+internal sealed record Frame(double[] Origin, double[] XAxis, double[][]? Axes = null);
 
 /// <summary>The points a user drags on a wall, in metres.</summary>
 internal sealed record WallHandles(double[] Start, double[] End, double[] Top, double[] Bottom);
@@ -82,18 +90,38 @@ internal sealed record SectionList(Guid[] Order, string Next);
 internal sealed record Problem(Guid Id, string Message);
 
 /// <summary>
-/// Everything an edit changed. The styles are null when none changed. After loading, an object is outdated when an older
-/// version saved it with another shape than it should have.
+/// Everything an edit changed. The styles are null when none changed.
 /// </summary>
 internal sealed record Changes(
-    ChangedWall[] Walls, ChangedDoor[] Doors, ChangedSlab[] Slabs, ChangedSection[] Sections, Guid[] Removed, Guid[] Outdated,
-    StyleList? Styles, StyleList? SlabStyles, Problem[] Problems);
+    ChangedWall[] Walls, ChangedDoor[] Doors, ChangedSlab[] Slabs, ChangedMember[] Members, ChangedSection[] Sections, Guid[] Removed,
+    StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles, Problem[] Problems)
+{
+    /// <summary>The styles of a kind of object, or null when none changed.</summary>
+    public IStyleList? StylesOf(ObjectKind kind) => kind switch
+    {
+        ObjectKind.Slab => SlabStyles,
+        ObjectKind.Column => ColumnStyles,
+        ObjectKind.Beam => BeamStyles,
+        _ => Styles,
+    };
+}
 
 /// <summary>The light shape of an object for the live preview.</summary>
 internal sealed record PreviewObject(Guid Id, Frame Frame, double[][][] Lines, double[][][] Details, double? Length);
 
 /// <summary>What an edit would change. The styles are null when none would.</summary>
-internal sealed record Preview(PreviewObject[] Objects, StyleList? Styles, StyleList? SlabStyles, Guid[] Removed);
+internal sealed record Preview(
+    PreviewObject[] Objects, StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles, Guid[] Removed)
+{
+    /// <summary>The styles of a kind of object, or null when none would change.</summary>
+    public IStyleList? StylesOf(ObjectKind kind) => kind switch
+    {
+        ObjectKind.Slab => SlabStyles,
+        ObjectKind.Column => ColumnStyles,
+        ObjectKind.Beam => BeamStyles,
+        _ => Styles,
+    };
+}
 
 /// <summary>
 /// A level. Its elevation is from its building, and its cut plane height from the level. When it is linked, objects on it

@@ -5,12 +5,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value as Json;
 
+use crate::member::Member;
 use crate::opo::Mirrored;
 use crate::plan::{Point, distance, flat, unit};
+use crate::profile::{MemberKind, ProfileStyle};
 use crate::section::Section;
 use crate::slab::Slab;
 use crate::styles::{
-    DOOR_STYLE, SlabStyle, Style, Styled, WALL_STYLE, WallStyle, generic, starting_styles,
+    DOOR_STYLE, SlabStyle, Styled, WALL_STYLE, WallStyle, generic, starting_slab_styles,
+    starting_styles,
 };
 use crate::{Error, Result, rules};
 
@@ -391,19 +394,25 @@ impl<'de> Deserialize<'de> for Door {
     }
 }
 
-/// Every wall, door, opening, slab and section line, by id, and the styles.
+/// Every object and section line, by id, and the styles.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Model {
     /// The wall styles, in the order the user sees.
     pub styles: Vec<WallStyle>,
     /// The slab styles, in the order the user sees.
     pub slab_styles: Vec<SlabStyle>,
+    /// The column styles, in the order the user sees.
+    pub column_styles: Vec<ProfileStyle>,
+    /// The beam styles, in the order the user sees.
+    pub beam_styles: Vec<ProfileStyle>,
     /// The walls.
     pub walls: BTreeMap<Id, Wall>,
     /// The doors and openings.
     pub doors: BTreeMap<Id, Door>,
     /// The slabs.
     pub slabs: BTreeMap<Id, Slab>,
+    /// The columns and beams.
+    pub members: BTreeMap<Id, Member>,
     /// The section lines.
     pub sections: BTreeMap<Id, Section>,
 }
@@ -412,10 +421,13 @@ impl Default for Model {
     fn default() -> Self {
         Model {
             styles: starting_styles().to_vec(),
-            slab_styles: SlabStyle::starting().to_vec(),
+            slab_styles: starting_slab_styles().to_vec(),
+            column_styles: MemberKind::Column.starting_styles().to_vec(),
+            beam_styles: MemberKind::Beam.starting_styles().to_vec(),
             walls: BTreeMap::new(),
             doors: BTreeMap::new(),
             slabs: BTreeMap::new(),
+            members: BTreeMap::new(),
             sections: BTreeMap::new(),
         }
     }
@@ -430,7 +442,8 @@ impl Model {
     /// The ids of all objects.
     pub(crate) fn ids(&self) -> impl Iterator<Item = &Id> {
         let walls = self.walls.keys().chain(self.doors.keys());
-        walls.chain(self.slabs.keys()).chain(self.sections.keys())
+        let others = self.slabs.keys().chain(self.members.keys());
+        walls.chain(others).chain(self.sections.keys())
     }
 
     /// The walls as they were drawn, the first one first. Where walls cross, the earlier one
@@ -601,11 +614,6 @@ impl Door {
 
     fn is_mirrored(&self) -> bool {
         rules::mirrored(self) != Mirrored::No
-    }
-
-    /// Whether it is from a version that made its shape without looking at its side and hinges.
-    pub(crate) fn is_outdated(&self) -> bool {
-        self.is_mirrored() && self.version < WITH_MIRRORED
     }
 
     /// Whether its saved values can be used.

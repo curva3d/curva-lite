@@ -86,7 +86,7 @@ internal sealed class ObjectPrompt : IDisposable
                 case GetResult.Option when more.TryGetValue(get.OptionIndex(), out string? chosen):
                     return new PointAnswer(null, 0, default, chosen, false);
                 case GetResult.Option:
-                    SettingPrompt.Ask(options[get.OptionIndex()], Settings, doc);
+                    SettingPrompt.Change(options[get.OptionIndex()], Settings, doc, get);
                     Form?.Refresh();
                     continue;
                 default:

@@ -223,11 +223,7 @@ fn gap_nothing_wraps_round_an_opening() {
     let hole = opening
         .evaluate(&lib, &none, &none, Some(&made.provides().unwrap()))
         .unwrap();
-    let placed = Placement {
-        object: &hole,
-        wall: 0,
-        at: 1.5,
-    };
+    let placed = Placement::new(&hole, 0, 1.5);
     let scene = build_scene(&[&made], &[placed], Lod::High).unwrap();
     // The hole is 1 m wide, and so is the gap in every layer.
     for ((layer, _), thickness) in scene.walls[0].layers.iter().zip(THREE) {
@@ -286,13 +282,13 @@ fn gap_walls_of_two_thicknesses_make_no_clean_corner() {
     near(extent(&joined[0].body)[1], 1.15);
 }
 
-/// Wanted: a way to know which layer of the style an area belongs to. The areas have only a
-/// material, and a layer that nothing is left of is missing from the list.
 #[test]
-fn gap_a_layer_that_is_gone_leaves_the_list() {
+fn a_layer_that_is_gone_keeps_its_place_in_the_list() {
     let joined = join(&[
         ([[0.0, 0.0], [1.0, 0.0]], &[0.4], &[0]),
         ([[0.0, 0.2], [1.0, 0.2]], &[0.1, 0.1], &[0, 1]),
     ]);
-    assert_eq!(joined[1].layers.len(), 1);
+    assert_eq!(joined[1].layers.len(), 2);
+    let gone = joined[1].layers.iter().filter(|l| l.unsigned_area() < 1e-9);
+    assert_eq!(gone.count(), 1);
 }

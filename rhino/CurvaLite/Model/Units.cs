@@ -19,10 +19,19 @@ internal readonly record struct Units(double Scale)
     /// <summary>Where a block with this frame is placed.</summary>
     public Transform Place(Frame frame)
     {
-        Vector3d x = new(frame.XAxis[0], frame.XAxis[1], 0);
         Transform place = Transform.Identity;
-        (place.M00, place.M10) = (x.X, x.Y);
-        (place.M01, place.M11) = (-x.Y, x.X);
+        if (frame.Axes is [double[] own, double[] side])
+        {
+            Vector3d up = Vector3d.CrossProduct(new(own[0], own[1], own[2]), new(side[0], side[1], side[2]));
+            (place.M00, place.M10, place.M20) = (own[0], own[1], own[2]);
+            (place.M01, place.M11, place.M21) = (side[0], side[1], side[2]);
+            (place.M02, place.M12, place.M22) = (up.X, up.Y, up.Z);
+        }
+        else
+        {
+            (place.M00, place.M10) = (frame.XAxis[0], frame.XAxis[1]);
+            (place.M01, place.M11) = (-frame.XAxis[1], frame.XAxis[0]);
+        }
         Point3d origin = Point(frame.Origin);
         (place.M03, place.M13, place.M23) = (origin.X, origin.Y, origin.Z);
         return place;

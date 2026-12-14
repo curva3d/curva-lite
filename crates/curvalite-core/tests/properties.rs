@@ -5,7 +5,9 @@ mod common;
 use common::*;
 use curvalite_core::model::End;
 use curvalite_core::plan::{Point, cross, distance, dot, segment_distance, sub};
+use curvalite_core::session::ChangedWall;
 use curvalite_core::{Edit, Id, Session, Transform, Wall};
+use geo::{Area, BooleanOps};
 use proptest::prelude::*;
 use proptest::test_runner::RngSeed;
 
@@ -20,8 +22,7 @@ fn snapped_point() -> impl Strategy<Value = Point> + Clone {
     (0..5i32, 0..5i32).prop_map(|(x, y)| [f64::from(x) * 2.0, f64::from(y) * 2.0])
 }
 
-/// Walls on two storeys. OPO joins walls without knowing their heights, so corners of three
-/// walls that only partly overlap in height are not covered; see docs/architecture.md.
+/// Walls on two storeys.
 fn walls() -> impl Strategy<Value = Vec<Edit>> {
     plan(point())
 }
@@ -89,15 +90,27 @@ fn all_ids(s: &Session) -> Vec<Id> {
     m.walls.keys().chain(m.doors.keys()).copied().collect()
 }
 
-/// Walls that overlap in height share no area in plan.
+/// A height in each range between these two where the same walls are.
+fn between(all: &[ChangedWall], low: f64, high: f64) -> Vec<f64> {
+    let ends = all
+        .iter()
+        .flat_map(|w| [w.handles.bottom[2], w.handles.top[2]]);
+    let mut ends: Vec<f64> = ends.filter(|z| low <= *z && *z <= high).collect();
+    ends.sort_by(f64::total_cmp);
+    let ranges = ends.windows(2).filter(|r| r[1] - r[0] > 1e-5);
+    ranges.map(|r| f64::midpoint(r[0], r[1])).collect()
+}
+
+/// Walls share no area in plan at any height that both have.
 fn check_no_overlap(s: &Session) -> Result<(), TestCaseError> {
     let all = everything(s).walls;
     for (i, a) in all.iter().enumerate() {
         for b in &all[i + 1..] {
             let low = a.handles.bottom[2].max(b.handles.bottom[2]);
             let high = a.handles.top[2].min(b.handles.top[2]);
-            if high - low > 1e-6 {
-                let shared = overlap(a, b);
+            for z in between(&all, low, high) {
+                let plan = |w: &ChangedWall| plan_at(w, z - w.handles.bottom[2]);
+                let shared = plan(a).intersection(&plan(b)).unsigned_area();
                 prop_assert!(
                     shared < 1e-6,
                     "{} and {} share {shared}",
@@ -111,8 +124,8 @@ fn check_no_overlap(s: &Session) -> Result<(), TestCaseError> {
 }
 
 proptest! {
-    // The same plans every time: in about one of 10,000 plans with loose ends, OPO leaves a
-    // sliver of overlap where several walls nearly meet ("What OPO cannot do yet" in
+    // The same plans every time: in about one of 10,000 plans with loose ends, two walls keep a
+    // sliver of overlap where several nearly meet ("What OPO cannot do yet" in
     // docs/architecture.md).
     #![proptest_config(ProptestConfig {
         cases: 500,
@@ -124,6 +137,35 @@ proptest! {
     #[test]
     fn walls_with_loose_ends_never_overlap(edits in walls()) {
         let s = drawn(&edits);
+        prop_assume!(!on_top_of_each_other(&s));
+        check_no_overlap(&s)?;
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig {
+        cases: 200,
+        failure_persistence: None,
+        ..ProptestConfig::default()
+    })]
+
+    /// Walls that start and end at any height share no space, however little of it they have in common.
+    #[test]
+    fn walls_of_any_height_never_overlap(
+        edits in plan(snapped_point()),
+        heights in prop::collection::vec((-2.0..4.0f64, 0.5..6.0f64), 8),
+    ) {
+        let mut edits = edits;
+        for edit in &mut edits {
+            if let Edit::AddWall { id, settings, .. } = edit {
+                settings.height = Some(heights[id.as_u128() as usize % 8].1);
+            }
+            if let Edit::MoveWallBottom { id, z } = edit {
+                *z = heights[id.as_u128() as usize % 8].0;
+            }
+        }
+        let mut s = session();
+        s.apply(&edits).unwrap();
         prop_assume!(!on_top_of_each_other(&s));
         check_no_overlap(&s)?;
     }

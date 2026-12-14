@@ -1,11 +1,13 @@
-//! Moving, rotating, mirroring and scaling walls, doors, slabs and section lines.
+//! Moving, rotating, mirroring and scaling objects.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
+use crate::member::Member;
 use crate::model::{Door, Id, Model, Wall, check_place};
-use crate::plan::{Point, add, distance, dot, flat, length, offset, scale, sub, unit};
+use crate::plan::{Point, add, cross, distance, dot, flat, length, offset, scale, sub, unit};
+use crate::profile::MemberKind;
 use crate::section::Section;
 use crate::{Error, Result, hosting, rules};
 
@@ -108,7 +110,7 @@ impl Transform {
 }
 
 /// Sine and cosine of an angle in degrees, exact for quarter turns.
-fn turn(angle: f64) -> (f64, f64) {
+pub(crate) fn turn(angle: f64) -> (f64, f64) {
     let a = angle.rem_euclid(360.0);
     match a {
         0.0 => (0.0, 1.0),
@@ -133,8 +135,7 @@ fn scaling(centre: [f64; 3], d: [f64; 3], factor: f64) -> Result<Ready> {
             factor,
         }),
         _ => Err(Error::new(
-            "Walls, doors, slabs and section lines can only be scaled along a level or an upright \
-             direction.",
+            "Curva Lite's objects can only be scaled along a level or an upright direction.",
         )),
     }
 }
@@ -212,6 +213,11 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
             slab.settings.elevation = t.level(slab.settings.elevation);
         }
     }
+    for member in model.members.values_mut() {
+        if ids.contains(&member.id) {
+            transform_member(member, &t);
+        }
+    }
     let walls: Vec<Id> = ids
         .iter()
         .filter(|i| model.walls.contains_key(i))
@@ -261,6 +267,62 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
         }
     }
     Ok(())
+}
+
+/// Its profile keeps its size, like the thickness of a wall.
+fn transform_member(member: &mut Member, t: &Ready) {
+    let before = member.level_direction();
+    let is_mirror = matches!(t, Ready::Mirror { .. });
+    if is_mirror {
+        let s = &mut member.settings;
+        s.alignment = s.alignment.mirrored();
+        s.horizontal_offset = -s.horizontal_offset;
+        s.mirrored = !s.mirrored;
+    }
+    let angle = member.settings.rotation;
+    let degrees = |d: Point| d[1].atan2(d[0]).to_degrees();
+    if member.kind == MemberKind::Column {
+        let height = member.height();
+        member.start = t.point(member.start);
+        member.settings.elevation = t.level(member.settings.elevation);
+        if let Ready::Raise { factor, .. } = t {
+            member.settings.height = Some(height * factor);
+        }
+        match t {
+            Ready::Rotate { cos, sin, .. } => {
+                member.settings.rotation = rotated(angle, degrees([*cos, *sin]));
+            }
+            // What was on the right is on the left of its mirror image.
+            Ready::Mirror { direction, .. } => {
+                member.settings.rotation = rotated(-angle, 2.0 * degrees(*direction) + 180.0);
+            }
+            _ => {}
+        }
+        return;
+    }
+    let ends = member.ends().map(|p| {
+        let at = t.point(flat(p));
+        [at[0], at[1], t.level(p[2])]
+    });
+    member.set_ends(ends);
+    if is_mirror {
+        member.settings.rotation = rotated(-angle, 0.0);
+    }
+    // An upright beam has a fixed left side, so what turns it in plan has to turn it around its line.
+    if before.is_none() && !matches!(t, Ready::Stretch { .. }) {
+        let left = t.vector([0.0, 1.0]);
+        let left = if is_mirror { scale(left, -1.0) } else { left };
+        let by = cross([0.0, 1.0], left).atan2(left[1]).to_degrees();
+        let up = if member.rise < 0.0 { -1.0 } else { 1.0 };
+        member.settings.rotation = rotated(member.settings.rotation, by * up);
+    }
+}
+
+/// An angle in degrees after a turn, at most half a turn either way, without the dust of rounding.
+fn rotated(angle: f64, by: f64) -> f64 {
+    let turned = (angle + by).rem_euclid(360.0);
+    let whole = (turned * 1e9).round() / 1e9;
+    if whole > 180.0 { whole - 360.0 } else { whole }
 }
 
 /// Let the line of a mirrored wall run the other way, with everything in its place. The first
@@ -379,6 +441,9 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
         if let Some(slab) = model.slabs.get_mut(id) {
             slab.enlarge(factor, rescaled(slab.scale));
         }
+        if let Some(member) = model.members.get_mut(id) {
+            member.enlarge(factor, rescaled(member.scale));
+        }
         if let Some(wall) = model.walls.get_mut(id) {
             wall.scale = rescaled(wall.scale);
             let s = &mut wall.settings;
@@ -433,6 +498,9 @@ pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()
         } else if let Some(mut slab) = model.slabs.get(old).cloned() {
             slab.id = *new;
             model.slabs.insert(*new, slab);
+        } else if let Some(mut member) = model.members.get(old).cloned() {
+            member.id = *new;
+            model.members.insert(*new, member);
         } else if let Some(mut section) = model.sections.get(old).cloned() {
             section.id = *new;
             model.sections.insert(*new, section);

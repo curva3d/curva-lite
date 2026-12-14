@@ -7,11 +7,12 @@ use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 use curvalite_core::drawing::Source;
 use curvalite_core::level_view::{Band, LevelView, ViewEdit};
 use curvalite_core::model::{DoorKind, SHORTEST_WALL};
-use curvalite_core::styles::{SlabStyle, Style, StyleList, starting_styles};
+use curvalite_core::profile::{MemberKind, ProfileStyle};
+use curvalite_core::styles::{SlabStyle, StyleList, starting_slab_styles, starting_styles};
 use curvalite_core::{
     Door, DoorSettings, Drawing, DrawingEdit, DrawingSettings, Edit, Error, Id, LevelEdit,
-    LevelList, Model, Result, Section, SectionSettings, Session, Slab, SlabSettings, Wall,
-    WallSettings,
+    LevelList, Member, MemberSettings, Model, Result, Section, SectionSettings, Session, Slab,
+    SlabSettings, Wall, WallSettings,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
@@ -27,20 +28,8 @@ enum Request {
     },
     /// Forget a model.
     Close { session: u64 },
-    /// Replace the whole model with saved objects.
-    Load {
-        session: u64,
-        walls: Vec<Wall>,
-        doors: Vec<Door>,
-        #[serde(default)]
-        sections: Vec<Section>,
-        #[serde(default)]
-        slabs: Vec<Slab>,
-        #[serde(default)]
-        styles: Option<StyleList>,
-        #[serde(default)]
-        slab_styles: Option<StyleList<SlabStyle>>,
-    },
+    /// Replace the whole model with what a file has.
+    Load { session: u64, file: File },
     /// Every saved object.
     Save { session: u64 },
     /// Change the model.
@@ -64,7 +53,14 @@ enum Request {
     },
     /// What a floor plan shows besides the solids, cut at this height.
     CutLines { session: u64, z: f64 },
-    /// Where walls of the same style join.
+    /// The lines of beams above a cut at this height, up to where the next level starts.
+    Overhead {
+        session: u64,
+        z: f64,
+        #[serde(default)]
+        top: Option<f64>,
+    },
+    /// Where walls or beams of the same style join.
     Joints { session: u64 },
     /// The levels of a file, after a change when there is one.
     Levels {
@@ -117,8 +113,42 @@ enum Request {
     },
     /// The materials that solids name.
     Materials { session: u64 },
+    /// The profiles and materials for the styles of columns or beams.
+    Profiles { session: u64, of: MemberKind },
     /// The starting settings of every kind of object.
     Defaults,
+}
+
+/// Everything that a file has.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct File {
+    walls: Vec<Wall>,
+    doors: Vec<Door>,
+    sections: Vec<Section>,
+    slabs: Vec<Slab>,
+    members: Vec<Member>,
+    styles: Option<StyleList>,
+    slab_styles: Option<StyleList<SlabStyle>>,
+    column_styles: Option<StyleList<ProfileStyle>>,
+    beam_styles: Option<StyleList<ProfileStyle>>,
+}
+
+impl From<File> for Edit {
+    fn from(file: File) -> Edit {
+        Edit::Restore {
+            walls: file.walls,
+            doors: file.doors,
+            sections: file.sections,
+            slabs: file.slabs,
+            members: file.members,
+            removed: Vec::new(),
+            styles: file.styles,
+            slab_styles: file.slab_styles,
+            column_styles: file.column_styles,
+            beam_styles: file.beam_styles,
+        }
+    }
 }
 
 fn one() -> f64 {
@@ -174,23 +204,9 @@ fn handle(request: Request) -> Result<String> {
     match request {
         Request::Open { objects } => text(&open(Session::open(&objects)?)),
         Request::Close { session } => text(&close(session)),
-        Request::Load {
-            session,
-            walls,
-            doors,
-            sections,
-            slabs,
-            styles,
-            slab_styles,
-        } => text(&lock(&*find(session)?).load_all(&Edit::Restore {
-            walls,
-            doors,
-            sections,
-            slabs,
-            removed: Vec::new(),
-            styles,
-            slab_styles,
-        })?),
+        Request::Load { session, file } => {
+            text(&lock(&*find(session)?).load_all(&Edit::from(file))?)
+        }
         Request::Save { session } => save(lock(&*find(session)?).model()),
         Request::Apply { session, edits } => text(&lock(&*find(session)?).apply(&edits)?),
         Request::Preview { session, edits } => text(&lock(&*find(session)?).preview(&edits)?),
@@ -210,6 +226,7 @@ fn handle(request: Request) -> Result<String> {
             &hidden,
         )),
         Request::CutLines { session, z } => text(&lock(&*find(session)?).cut_lines(z)),
+        Request::Overhead { session, z, top } => text(&lock(&*find(session)?).overhead(z, top)),
         Request::Joints { session } => text(&lock(&*find(session)?).joints()),
         Request::Levels {
             saved,
@@ -245,6 +262,7 @@ fn handle(request: Request) -> Result<String> {
             text(&session.drawing(&levels, drawing, edit.as_ref(), objects.as_deref(), make)?)
         }
         Request::Materials { session } => text(&lock(&*find(session)?).materials()),
+        Request::Profiles { session, of } => text(&lock(&*find(session)?).profile_choices(of)?),
         Request::Defaults => defaults(),
     }
 }
@@ -268,13 +286,17 @@ fn save(model: &Model) -> Result<String> {
     let doors: Vec<&Door> = model.doors.values().collect();
     let sections: Vec<&Section> = model.sections.values().collect();
     let slabs: Vec<&Slab> = model.slabs.values().collect();
+    let members: Vec<&Member> = model.members.values().collect();
     text(&json!({
         "walls": walls,
         "doors": doors,
         "sections": sections,
         "slabs": slabs,
+        "members": members,
         "styles": StyleList::new(&model.styles),
         "slab_styles": StyleList::new(&model.slab_styles),
+        "column_styles": StyleList::new(&model.column_styles),
+        "beam_styles": StyleList::new(&model.beam_styles),
     }))
 }
 
@@ -309,10 +331,14 @@ fn defaults() -> Result<String> {
         "door": DoorKind::Door.starting_settings(),
         "opening": opening,
         "slab": SlabSettings::default(),
+        "column": MemberSettings::starting(MemberKind::Column),
+        "beam": MemberSettings::starting(MemberKind::Beam),
         "section": SectionSettings::default(),
         "drawing": DrawingSettings::default(),
         "wall_styles": StyleList::new(starting_styles()),
-        "slab_styles": StyleList::new(SlabStyle::starting()),
+        "slab_styles": StyleList::new(starting_slab_styles()),
+        "column_styles": StyleList::new(MemberKind::Column.starting_styles()),
+        "beam_styles": StyleList::new(MemberKind::Beam.starting_styles()),
         "shortest_wall": SHORTEST_WALL,
     }))
 }

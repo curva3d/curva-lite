@@ -25,6 +25,7 @@ public abstract class RhinoTest
 
     protected static void NewModel(UnitSystem unit)
     {
+        OnRhino.StopCommand();
         OnRhino.Do(() =>
         {
             Doc.Modified = false;
@@ -142,7 +143,7 @@ public abstract class RhinoTest
         IEnumerable<string> definitions = Doc.InstanceDefinitions.Where(d => !d.IsDeleted).Select(d => d.Name);
         IEnumerable<string> layers = Doc.Layers.Where(l => !l.IsDeleted)
             .Select(l => $"{l.Index} {l.FullPath} {l.Color.ToArgb()} {l.IsVisible} {l.IsLocked}");
-        IEnumerable<string> texts = new[] { "WallStyles", "SlabStyles", "Levels" }.Select(e => Doc.Strings.GetValue("CurvaLite", e) ?? "");
+        IEnumerable<string> texts = new[] { "WallStyles", "SlabStyles", "ColumnStyles", "BeamStyles", "Levels" }.Select(e => Doc.Strings.GetValue("CurvaLite", e) ?? "");
         return string.Join("\n", blocks.Concat(others).Order().Concat(definitions.Order()).Concat(layers.Order()).Concat(texts));
     });
 
@@ -210,7 +211,7 @@ public abstract class RhinoTest
         // A second model of this document reads it as when the file is opened.
         using DocumentModel read = new(Doc);
         Assert.That(read.Changes.Any, Is.False, "the blocks are not where their records say");
-        static string[] Styles(DocumentModel m) => [.. m.AllStyles.Select(s => CurvaLite.Core.Edits.Json(s.Styles).ToJsonString())];
+        static string[] Styles(DocumentModel m) => [.. m.AllStyles.Select(s => CurvaLite.Core.Edits.Json(s.Styles.Cast<object>().ToArray()).ToJsonString())];
         Assert.That(Styles(read), Is.EqualTo(Styles(model)), "the styles");
         foreach (InstanceObject block in blocks)
         {
@@ -239,6 +240,12 @@ public abstract class RhinoTest
             InstanceObject block = blocks.First(b => b.Id == slab.Record.GetProperty("id").GetGuid());
             string name = definitions.Name(BlockWriter.ShapeOf(slab), block.Attributes.LayerIndex);
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "slab");
+        }
+        foreach (CurvaLite.Core.ChangedMember member in all.Members)
+        {
+            InstanceObject block = blocks.First(b => b.Id == member.Record.GetProperty("id").GetGuid());
+            string name = definitions.Name(BlockWriter.ShapeOf(member), block.Attributes.LayerIndex);
+            Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "column or beam");
         }
         foreach (CurvaLite.Core.ChangedSection line in all.Sections)
         {

@@ -52,7 +52,7 @@ internal sealed class SettingsForm : Form
     }
 
     /// <summary>Show the settings again after the command line changed them.</summary>
-    public void Refresh() => control.Show(doc, [kind == ObjectKind.Slab ? SettingField.WithSizes(settings, null, doc) : settings]);
+    public void Refresh() => control.Show(doc, [SettingField.WithSizes(kind, settings, null, doc)]);
 
     /// <summary>The control, for tests.</summary>
     internal SettingsControl Settings => control;

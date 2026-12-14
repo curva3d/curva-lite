@@ -1,0 +1,146 @@
+using System.Text.Json.Nodes;
+using CurvaLite.Core;
+using Eto.Drawing;
+using Eto.Forms;
+
+namespace CurvaLite.UI;
+
+/// <summary>
+/// The window with the styles of one kind of object: the list on the left, and what the chosen one is made of on the right.
+/// It answers whether the user wants to keep the changes.
+/// </summary>
+internal abstract class StylesWindow : Dialog<bool>
+{
+    private readonly ListBox list = new() { Size = new Size(200, 260) };
+    private readonly TextBox name = new();
+    private readonly Label message = new() { Wrap = WrapMode.Word, Height = 48 };
+
+    protected StylesWindow(StyleDraft draft)
+    {
+        Draft = draft;
+        Title = $"{draft.Kind} styles";
+        Padding = new Padding(12);
+        Resizable = true;
+        list.SelectedIndexChanged += (_, _) => ShowStyle();
+        name.LostFocus += (_, _) => Rename();
+        name.KeyDown += (_, e) =>
+        {
+            if (e.Key == Keys.Enter)
+            {
+                Rename();
+                e.Handled = true;
+            }
+        };
+    }
+
+    protected StyleDraft Draft { get; }
+
+    /// <summary>Whether the window is being filled, so that a change is not one of the user.</summary>
+    protected bool IsLoading { get; private set; }
+
+    /// <summary>The style that is shown.</summary>
+    protected IStyle? Current => list.SelectedIndex >= 0 && list.SelectedIndex < Draft.Styles.Count ? Draft.Styles[list.SelectedIndex] : null;
+
+    internal void New() => Add(Draft.Styles[0].Named(Draft.FreeName("New style")));
+
+    internal void Duplicate()
+    {
+        if (Current is { } style)
+        {
+            Add(style.Named(Draft.FreeName($"{style.Name} copy")));
+        }
+    }
+
+    internal void Delete()
+    {
+        if (Current is { } style)
+        {
+            int index = list.SelectedIndex;
+            Try(Edits.DeleteStyle(style.Name, Draft.Kind));
+            ShowList(Math.Min(index, Draft.Styles.Count - 1));
+        }
+    }
+
+    /// <summary>Give the style the name that was typed.</summary>
+    internal void Rename()
+    {
+        if (!IsLoading && Current is { } style && name.Text.Trim() != style.Name)
+        {
+            TryChange(style, style.Named(name.Text));
+            ShowList(list.SelectedIndex);
+        }
+    }
+
+    internal void Select(string style, string? newName = null)
+    {
+        list.SelectedIndex = Draft.Styles.ToList().FindIndex(s => s.Name == style);
+        name.Text = newName ?? style;
+    }
+
+    /// <summary>Put everything in the window. The controls of the derived window are there now.</summary>
+    protected void Fill(params TableRow[] rows)
+    {
+        Button ok = new() { Text = "OK" };
+        ok.Click += (_, _) => Close(true);
+        AbortButton = new Button { Text = "Cancel" };
+        AbortButton.Click += (_, _) => Close(false);
+        TableLayout right = new(
+        [
+            new TableLayout(new TableRow(
+                new Label { Text = "Name", VerticalAlignment = VerticalAlignment.Center }, new TableCell(name, true)))
+            { Spacing = new Size(6, 0) },
+            .. rows,
+            message,
+        ])
+        { Spacing = new Size(6, 6) };
+        TableLayout left = new(
+            new TableRow(list) { ScaleHeight = true },
+            ButtonRow.Of(ButtonRow.Button("New", New), ButtonRow.Button("Duplicate", Duplicate), ButtonRow.Button("Delete", Delete)))
+        { Spacing = new Size(6, 6) };
+        Content = new TableLayout(
+            new TableRow(new TableCell(left), new TableCell(right, true)) { ScaleHeight = true },
+            new TableRow(new TableCell(), new TableCell(ButtonRow.Of(null, ok, AbortButton))))
+        { Spacing = new Size(12, 8) };
+        ShowList(0);
+    }
+
+    /// <summary>Show what the chosen style is made of.</summary>
+    protected abstract void ShowParts();
+
+    protected bool TryChange(IStyle old, IStyle next) => Try(Edits.ChangeStyle(old.Name, next, Draft.Kind));
+
+    protected void ShowStyle()
+    {
+        if (IsLoading)
+        {
+            return;
+        }
+        IsLoading = true;
+        name.Text = Current?.Name ?? "";
+        ShowParts();
+        IsLoading = false;
+    }
+
+    private void Add(IStyle style)
+    {
+        Try(Edits.AddStyle(style, Draft.Kind));
+        ShowList(Draft.Styles.Count - 1);
+    }
+
+    private bool Try(JsonObject edit)
+    {
+        bool done = Draft.Try(edit);
+        message.Text = Draft.Error ?? "";
+        return done;
+    }
+
+    private void ShowList(int selected)
+    {
+        IsLoading = true;
+        list.Items.Clear();
+        list.Items.AddRange(Draft.Styles.Select(s => new ListItem { Text = s.Name }));
+        list.SelectedIndex = selected;
+        IsLoading = false;
+        ShowStyle();
+    }
+}

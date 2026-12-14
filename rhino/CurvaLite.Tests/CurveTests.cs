@@ -173,7 +173,7 @@ public sealed class CurveTests : RhinoTest
         OnRhino.Do(() =>
         {
             using PreviewConduit preview = new(Doc);
-            WallsFromCurves picking = new(Models.For(Doc), SettingField.Starting(ObjectKind.Wall), null, preview);
+            ObjectsFromCurves picking = new(Models.For(Doc), ObjectKind.Wall, SettingField.Starting(ObjectKind.Wall), null, preview);
             picking.ShowSelected();
             Assert.That(preview.Last!.Objects, Has.Length.EqualTo(2));
             Doc.Objects.UnselectAll();

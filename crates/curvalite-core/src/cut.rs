@@ -47,7 +47,7 @@ fn walls(model: &Model, built: &Built, z: f64) -> Vec<CutLines> {
 }
 
 fn layer_lines(wall: &WallShape, height: f64) -> Vec<Line> {
-    let lines = at_height(wall.whole_layer_lines.clone(), height);
+    let lines = wall.layer_lines_at(height);
     match &wall.solid {
         Body::Difference { minus, .. } => without_openings(lines, minus),
         _ => lines,

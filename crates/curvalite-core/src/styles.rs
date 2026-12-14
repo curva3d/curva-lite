@@ -1,10 +1,11 @@
-//! Styles of walls and slabs: their layers, the styles that every file starts with, and what happens
-//! to styles when the user edits them or brings objects from another file.
+//! Styles: the layers of those of walls and slabs, the ones that every file starts with, and what
+//! happens to styles when the user edits them or brings objects from another file.
 
 use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
 
+use crate::member::{self, Member};
 use crate::model::{Model, VERSION, WITH_STYLES, Wall};
 use crate::slab::Slab;
 use crate::{Error, Result};
@@ -71,22 +72,36 @@ pub struct SlabStyle {
 
 /// What the styles of every kind of object have in common.
 pub trait Style: Clone + PartialEq + 'static {
-    /// What has such a style, for the user.
-    const OF: &'static str;
     /// The newest version of a saved list that can be read.
     const VERSION: u32;
-    /// The styles that a new file has. The first one is in every file.
-    fn starting() -> &'static [Self];
+    /// What it is made of, for the user.
+    const PART: &'static str;
+    /// What has such a style, for the user.
+    fn of(&self) -> &'static str;
+    /// The styles for the same kind of object that a new file has. The first one is in every file.
+    fn starting_like(&self) -> &'static [Self];
     /// Its name.
     fn name(&self) -> &str;
     /// Give it a name.
     fn set_name(&mut self, name: String);
+    /// Whether its values can be used.
+    fn check(&self) -> Result<()>;
+}
+
+/// Whether a style can have this name.
+pub(crate) fn check_name(name: &str) -> Result<()> {
+    if name.trim().is_empty() {
+        return Err(Error::new("A style needs a name."));
+    }
+    Ok(())
+}
+
+/// A style that is made of layers.
+pub trait Layered: Style {
     /// Its layers.
     fn layers(&self) -> &[Layer];
     /// The thinnest and the thickest that a layer can be.
     fn limits() -> [f64; 2];
-    /// Whether the values that only this kind of style has can be used.
-    fn check_own(&self) -> Result<()>;
 
     /// Total thickness.
     fn thickness(&self) -> f64 {
@@ -103,11 +118,9 @@ pub trait Style: Clone + PartialEq + 'static {
         }
     }
 
-    /// Whether its values can be used.
-    fn check(&self) -> Result<()> {
-        if self.name().trim().is_empty() {
-            return Err(Error::new("A style needs a name."));
-        }
+    /// Whether its name and its layers can be used.
+    fn check_layers(&self) -> Result<()> {
+        check_name(self.name())?;
         if self.layers().is_empty() {
             return Err(Error::new("A style needs at least one layer."));
         }
@@ -119,7 +132,7 @@ pub trait Style: Clone + PartialEq + 'static {
                 thinnest * 1e3,
             )));
         }
-        self.check_own()
+        Ok(())
     }
 }
 
@@ -224,7 +237,7 @@ pub(crate) fn generic() -> &'static WallStyle {
 impl WallStyle {
     /// Total thickness.
     pub fn thickness(&self) -> f64 {
-        Style::thickness(self)
+        Layered::thickness(self)
     }
 
     /// Whether the wall looks the same from both sides.
@@ -239,10 +252,14 @@ impl WallStyle {
 }
 
 impl Style for WallStyle {
-    const OF: &'static str = "wall";
     const VERSION: u32 = WITH_STYLES;
+    const PART: &'static str = "layers";
 
-    fn starting() -> &'static [WallStyle] {
+    fn of(&self) -> &'static str {
+        "wall"
+    }
+
+    fn starting_like(&self) -> &'static [WallStyle] {
         starting_styles()
     }
 
@@ -254,15 +271,8 @@ impl Style for WallStyle {
         self.name = name;
     }
 
-    fn layers(&self) -> &[Layer] {
-        &self.layers
-    }
-
-    fn limits() -> [f64; 2] {
-        [THINNEST, THICKEST]
-    }
-
-    fn check_own(&self) -> Result<()> {
+    fn check(&self) -> Result<()> {
+        self.check_layers()?;
         if !(self.height.is_finite() && self.height > 0.0) {
             return Err(Error::new("The style's height must be more than zero."));
         }
@@ -270,12 +280,31 @@ impl Style for WallStyle {
     }
 }
 
-impl Style for SlabStyle {
-    const OF: &'static str = "slab";
-    const VERSION: u32 = 1;
+impl Layered for WallStyle {
+    fn layers(&self) -> &[Layer] {
+        &self.layers
+    }
 
-    fn starting() -> &'static [SlabStyle] {
-        &*STARTING_SLABS
+    fn limits() -> [f64; 2] {
+        [THINNEST, THICKEST]
+    }
+}
+
+/// The slab styles that a new file has.
+pub fn starting_slab_styles() -> &'static [SlabStyle] {
+    &*STARTING_SLABS
+}
+
+impl Style for SlabStyle {
+    const VERSION: u32 = 1;
+    const PART: &'static str = "layers";
+
+    fn of(&self) -> &'static str {
+        "slab"
+    }
+
+    fn starting_like(&self) -> &'static [SlabStyle] {
+        starting_slab_styles()
     }
 
     fn name(&self) -> &str {
@@ -286,6 +315,12 @@ impl Style for SlabStyle {
         self.name = name;
     }
 
+    fn check(&self) -> Result<()> {
+        self.check_layers()
+    }
+}
+
+impl Layered for SlabStyle {
     fn layers(&self) -> &[Layer] {
         &self.layers
     }
@@ -294,16 +329,17 @@ impl Style for SlabStyle {
     fn limits() -> [f64; 2] {
         [0.001, 3.0]
     }
+}
 
-    fn check_own(&self) -> Result<()> {
-        Ok(())
-    }
+/// What has the styles of a list. A list always has its first style.
+fn of<S: Style>(styles: &[S]) -> &'static str {
+    styles.first().map_or("", Style::of)
 }
 
 /// The style with this name.
 pub(crate) fn find<'a, S: Style>(styles: &'a [S], name: &str) -> Result<&'a S> {
     let found = styles.iter().find(|s| s.name() == name);
-    found.ok_or_else(|| Error(format!("There is no {} style named “{name}”.", S::OF)))
+    found.ok_or_else(|| Error(format!("There is no {} style named “{name}”.", of(styles))))
 }
 
 /// Whether a style has this name, or one that looks the same to a user.
@@ -316,7 +352,7 @@ fn check_new_name<S: Style>(styles: &[S], name: &str) -> Result<()> {
     if has(styles, name) {
         return Err(Error(format!(
             "There is already a {} style named “{name}”.",
-            S::OF
+            of(styles)
         )));
     }
     Ok(())
@@ -339,7 +375,7 @@ pub(crate) fn change<'a, O: Styled + 'a>(
     let style = tidied(style)?;
     find(styles, name)?;
     if style.name() != name {
-        check_not_first::<O::Style>(name)?;
+        check_not_first(styles, name)?;
         // Only the capitals may change.
         if style.name().to_lowercase() != name.to_lowercase() {
             check_new_name(styles, style.name())?;
@@ -360,11 +396,11 @@ pub(crate) fn delete<'a, O: Styled + 'a>(
     name: &str,
 ) -> Result<()> {
     find(styles, name)?;
-    check_not_first::<O::Style>(name)?;
+    check_not_first(styles, name)?;
     if objects.any(|o| o.style_name() == name) {
         return Err(Error(format!(
             "“{name}” cannot be deleted, because a {} uses it.",
-            O::Style::OF
+            of(styles)
         )));
     }
     styles.retain(|s| s.name() != name);
@@ -377,13 +413,14 @@ pub(crate) fn restore<S: Style>(styles: &mut Vec<S>, list: &StyleList<S>) -> Res
     if list.version > S::VERSION {
         return Err(Error::new(crate::model::NEWER));
     }
+    let first = styles.first().and_then(|s| s.starting_like().first());
     styles.clear();
     for style in list.styles.iter().filter(|s| s.check().is_ok()) {
         if !has(styles, style.name()) {
             styles.push(style.clone());
         }
     }
-    if let Some(first) = S::starting().first()
+    if let Some(first) = first
         && find(styles, first.name()).is_err()
     {
         styles.insert(0, first.clone());
@@ -407,6 +444,12 @@ impl Model {
         let mut slabs: Vec<&mut Slab> = self.slabs.values_mut().collect();
         slabs.retain(|s| s.version <= crate::slab::VERSION);
         adopt_all(&mut self.slab_styles, slabs);
+        let members = self.members.values_mut();
+        let (beams, columns): (Vec<&mut Member>, Vec<&mut Member>) = members
+            .filter(|m| m.version <= member::VERSION && m.style.of == m.kind)
+            .partition(|m| m.end.is_some());
+        adopt_all(&mut self.column_styles, columns);
+        adopt_all(&mut self.beam_styles, beams);
     }
 }
 
@@ -443,12 +486,14 @@ fn tidied<S: Style>(style: &S) -> Result<S> {
 }
 
 /// New objects start with this style, and records of walls that have it do not describe it.
-fn check_not_first<S: Style>(name: &str) -> Result<()> {
-    if S::starting().first().is_some_and(|s| s.name() == name) {
+fn check_not_first<S: Style>(styles: &[S], name: &str) -> Result<()> {
+    let first = styles.first().and_then(|s| s.starting_like().first());
+    if first.is_some_and(|s| s.name() == name) {
         return Err(Error(format!(
             "“{name}” is the style that new {}s start with, so it keeps its name and cannot be \
-             deleted. Its layers can be changed.",
-            S::OF
+             deleted. Its {} can be changed.",
+            of(styles),
+            S::PART
         )));
     }
     Ok(())

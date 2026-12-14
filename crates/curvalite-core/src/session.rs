@@ -8,14 +8,17 @@ use serde::Serialize;
 use crate::edit::{self, Edit};
 use crate::hosting::{self, Snap};
 use crate::level_view::Band;
+use crate::member_view::{ChangedMember, changed_members, members_preview};
 use crate::model::{Depth, Door, DoorKind, DoorSettings, Id, Model, Wall};
 use crate::opo::{self, Engine, Material};
+use crate::opo_profile::ProfileChoices;
 use crate::plan::{distance, flat, offset};
 use crate::preview::{Line, curve_line, solid_lines};
+use crate::profile::{MemberKind, ProfileStyle};
 use crate::rebuild::{Built, BuiltDoor, BuiltSlab, BuiltWall, Frame, Joint, rebuild};
 use crate::section::{ChangedSection, Section};
 use crate::slab::{self, Slab};
-use crate::styles::{SlabStyle, Style, StyleList};
+use crate::styles::{Layered, SlabStyle, Style, StyleList};
 use crate::{Error, Result, rules};
 
 /// The points a user drags on a wall, in the world.
@@ -147,17 +150,20 @@ pub struct Changes {
     pub doors: Vec<ChangedDoor>,
     /// Slabs that are new or changed.
     pub slabs: Vec<ChangedSlab>,
+    /// Columns and beams that are new or changed.
+    pub members: Vec<ChangedMember>,
     /// Section lines that are new or changed.
     pub sections: Vec<ChangedSection>,
     /// Objects that are gone.
     pub removed: Vec<Id>,
-    /// Objects in a file that was loaded whose saved shape is not the right one: an older version
-    /// made it.
-    pub outdated: Vec<Id>,
     /// All wall styles, when one of them changed and after loading.
     pub styles: Option<StyleList>,
     /// The same for the slab styles.
     pub slab_styles: Option<StyleList<SlabStyle>>,
+    /// The same for the column styles.
+    pub column_styles: Option<StyleList<ProfileStyle>>,
+    /// The same for the beam styles.
+    pub beam_styles: Option<StyleList<ProfileStyle>>,
     /// Objects without a shape, and doors that another unit made too large or too small.
     pub problems: Vec<Problem>,
 }
@@ -174,7 +180,7 @@ pub struct PreviewObject {
     /// The edges of a wall's openings and the lines between its layers, or the swing of a door's
     /// leaf.
     pub details: Vec<Line>,
-    /// Length of a wall's drawn line, for the live dimension.
+    /// Length of the drawn line of a wall or a beam, for the live dimension.
     pub length: Option<f64>,
 }
 
@@ -187,15 +193,19 @@ pub struct Preview {
     pub styles: Option<StyleList>,
     /// The same for the slab styles.
     pub slab_styles: Option<StyleList<SlabStyle>>,
+    /// The same for the column styles.
+    pub column_styles: Option<StyleList<ProfileStyle>>,
+    /// The same for the beam styles.
+    pub beam_styles: Option<StyleList<ProfileStyle>>,
     /// Objects that would be gone.
     pub removed: Vec<Id>,
 }
 
 /// The saved objects with their shapes.
 #[derive(Debug, Clone, Default)]
-struct State {
-    model: Model,
-    built: Built,
+pub(crate) struct State {
+    pub(crate) model: Model,
+    pub(crate) built: Built,
 }
 
 /// A model and its shapes.
@@ -223,7 +233,7 @@ impl Session {
         &self.state.built
     }
 
-    /// Where walls of the same style join.
+    /// Where walls or beams of the same style join.
     pub fn joints(&self) -> &[Joint] {
         &self.state.built.joints
     }
@@ -231,6 +241,11 @@ impl Session {
     /// The materials that solids can name.
     pub fn materials(&self) -> Vec<Material> {
         self.engine.materials()
+    }
+
+    /// The profiles and materials for the styles of columns or beams.
+    pub fn profile_choices(&self, kind: MemberKind) -> Result<ProfileChoices> {
+        self.engine.profile_choices(kind)
     }
 
     /// The wall a door would snap into at a cursor point, of those that the view shows.
@@ -271,9 +286,12 @@ impl Session {
             doors,
             sections,
             slabs: Vec::new(),
+            members: Vec::new(),
             removed: Vec::new(),
             styles,
             slab_styles: None,
+            column_styles: None,
+            beam_styles: None,
         })
     }
 
@@ -285,10 +303,8 @@ impl Session {
         changes.removed = removed(&self.state, &next);
         changes.styles = Some(StyleList::new(&next.model.styles));
         changes.slab_styles = Some(StyleList::new(&next.model.slab_styles));
-        if let Edit::Restore { doors, .. } = file {
-            let outdated = doors.iter().filter(|d| d.is_outdated());
-            changes.outdated = outdated.map(|d| d.id).collect();
-        }
+        changes.column_styles = Some(StyleList::new(&next.model.column_styles));
+        changes.beam_styles = Some(StyleList::new(&next.model.beam_styles));
         self.state = next;
         Ok(changes)
     }
@@ -335,6 +351,7 @@ impl Session {
         all.walls.retain(|w| ids.contains(&w.record.id));
         all.doors.retain(|d| ids.contains(&d.record.id));
         all.slabs.retain(|s| ids.contains(&s.record.id));
+        all.members.retain(|m| ids.contains(&m.record.id));
         all.sections.retain(|s| ids.contains(&s.record.id));
         all.problems.retain(|p| ids.contains(&p.id));
         Ok(all)
@@ -362,6 +379,11 @@ impl Session {
                 s.check()?;
             }
         }
+        for (id, m) in &model.members {
+            if before.model.members.get(id) != Some(m) {
+                m.check()?;
+            }
+        }
         for (id, s) in &model.sections {
             if before.model.sections.get(id) != Some(s) {
                 s.check()?;
@@ -373,9 +395,23 @@ impl Session {
             .iter()
             .any(|e| matches!(e, Edit::Restore { .. } | Edit::ChangeUnit { .. }))
         {
+            self.refuse_styles(&before.model, &next.model)?;
             refuse_unmade(before, &next)?;
         }
         Ok(next)
+    }
+
+    /// Refuse a new or changed style whose profile cannot be made, also when nothing has it yet.
+    fn refuse_styles(&self, before: &Model, after: &Model) -> Result<()> {
+        for kind in [MemberKind::Column, MemberKind::Beam] {
+            let known = before.profile_styles(kind);
+            for style in after.profile_styles(kind) {
+                if !known.contains(style) {
+                    self.engine.check_style(style)?;
+                }
+            }
+        }
+        Ok(())
     }
 }
 
@@ -390,6 +426,12 @@ fn refuse_unmade(before: &State, after: &State) -> Result<()> {
     for (id, slab) in &after.built.slabs {
         let changed = before.model.slabs.get(id) != after.model.slabs.get(id);
         if let (Err(e), true) = (slab.shape.as_ref(), changed) {
+            return Err(e.clone());
+        }
+    }
+    for (id, member) in &after.built.members {
+        let changed = before.model.members.get(id) != after.model.members.get(id);
+        if let (Err(e), true) = (member.shape.as_ref(), changed) {
             return Err(e.clone());
         }
     }
@@ -431,6 +473,8 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         removed: removed(before, after),
         styles: new_styles(&before.model.styles, &after.model.styles),
         slab_styles: new_styles(&before.model.slab_styles, &after.model.slab_styles),
+        column_styles: new_styles(&before.model.column_styles, &after.model.column_styles),
+        beam_styles: new_styles(&before.model.beam_styles, &after.model.beam_styles),
         ..Changes::default()
     };
     for (id, record) in &after.model.walls {
@@ -477,6 +521,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         });
     }
     changed_slabs(before, after, &mut out);
+    changed_members(before, after, &mut out);
     for (id, record) in &after.model.sections {
         let old = before.model.sections.get(id);
         if old != Some(record) {
@@ -517,7 +562,7 @@ fn changed_slabs(before: &State, after: &State, out: &mut Changes) {
     }
 }
 
-fn problem(id: Id, error: Option<&Error>) -> Option<Problem> {
+pub(crate) fn problem(id: Id, error: Option<&Error>) -> Option<Problem> {
     error.map(|e| Problem {
         id,
         message: e.0.clone(),
@@ -580,7 +625,7 @@ fn not_shown(door: &Door, wall: Option<f64>) -> Vec<&'static str> {
 }
 
 /// Shapes are made in the sizes of their style.
-fn enlarge(object: Option<&mut PreviewObject>, by: f64) {
+pub(crate) fn enlarge(object: Option<&mut PreviewObject>, by: f64) {
     let lines = object.map(|o| o.lines.iter_mut().chain(&mut o.details));
     for value in lines.into_iter().flatten().flatten().flatten() {
         *value *= by;
@@ -682,11 +727,14 @@ fn preview(before: &State, after: &State) -> Preview {
         enlarge(objects.last_mut(), new.scale);
     }
     objects.extend(slabs_preview(before, after));
+    objects.extend(members_preview(before, after));
     objects.extend(sections_preview(before, after));
     Preview {
         objects,
         styles: new_styles(&before.model.styles, &after.model.styles),
         slab_styles: new_styles(&before.model.slab_styles, &after.model.slab_styles),
+        column_styles: new_styles(&before.model.column_styles, &after.model.column_styles),
+        beam_styles: new_styles(&before.model.beam_styles, &after.model.beam_styles),
         removed: removed(before, after),
     }
 }

@@ -1,5 +1,6 @@
 //! The OPO objects behind walls, doors, openings and slabs: loading them, giving them their values,
-//! and getting back solids. All building shapes come from here.
+//! and getting back solids. All building shapes come from here, and those of columns and beams from
+//! [`crate::opo_profile`].
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -25,6 +26,8 @@ const WALL: &str = "library/templates/IfcWall";
 const DOOR: &str = "examples/door/single-swing-door";
 const OPENING: &str = "library/templates/IfcOpeningElement";
 const SLAB: &str = "library/templates/IfcSlab";
+const COLUMN: &str = "library/templates/IfcColumn";
+const BEAM: &str = "library/templates/IfcBeam";
 
 /// Door parts that are not drawn yet: handles come in a later step.
 const HIDDEN_PART: &str = "Hardware";
@@ -32,16 +35,21 @@ const HIDDEN_PART: &str = "Hardware";
 /// The thickness an opening outside a wall is drawn with: the one OPO itself starts with.
 const FREE_THICKNESS: f64 = 0.2;
 
+/// Heights closer together than this are the same.
+const SAME_HEIGHT: f64 = 1e-6;
+
 /// Door shapes kept for reuse. Dragging a size makes many that are never used again.
 const KEPT_SHAPES: usize = 256;
 
 /// The OPO engine with the objects Curva Lite uses.
 pub struct Engine {
-    library: Library,
+    pub(crate) library: Library,
     wall: Object,
     door: Object,
     opening: Object,
     slab: Object,
+    pub(crate) column: Object,
+    pub(crate) beam: Object,
     doors: Mutex<HashMap<DoorKey, Arc<DoorShape>>>,
 }
 
@@ -52,6 +60,8 @@ pub struct WallPlan {
     pub line: [Point; 2],
     /// The layers of its style, from left to right. Their names do not change its shape.
     pub layers: Vec<(f64, LayerKind)>,
+    /// How much higher its bottom is than that of the wall whose shape is asked for.
+    pub bottom: f64,
     /// The height.
     pub height: f64,
     /// How many times thicker it is than its style.
@@ -65,8 +75,31 @@ pub struct WallShape {
     pub solid: Body,
     /// The lines between its layers, on top of it. Openings that go through the top interrupt them.
     pub layer_lines: Vec<Line>,
-    /// The same lines without any opening.
-    pub whole_layer_lines: Vec<Line>,
+    /// The same lines at every height, without any opening.
+    pub layers: Vec<LayersBetween>,
+}
+
+/// The lines between the layers of a wall over a range of heights where the same walls join it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LayersBetween {
+    /// Where the range starts.
+    pub bottom: f64,
+    /// Where it ends.
+    pub top: f64,
+    /// The lines, at that height.
+    pub lines: Vec<Line>,
+}
+
+impl WallShape {
+    /// The lines between its layers at a height, without any opening.
+    pub fn layer_lines_at(&self, height: f64) -> Vec<Line> {
+        let range = self.layers.iter().find(|r| height <= r.top);
+        let mut lines = range
+            .or(self.layers.last())
+            .map_or(Vec::new(), |r| r.lines.clone());
+        lines.iter_mut().flatten().for_each(|p| p[2] = height);
+        lines
+    }
 }
 
 impl WallPlan {
@@ -74,6 +107,21 @@ impl WallPlan {
     pub fn thickness(&self) -> f64 {
         self.layers.iter().map(|l| l.0).sum()
     }
+
+    fn top(&self) -> f64 {
+        self.bottom + self.height
+    }
+}
+
+/// The heights where another wall that joins this one starts or ends, with its own bottom and top.
+fn heights(walls: &[WallPlan], own: &WallPlan) -> Vec<f64> {
+    let between = |z: &f64| *z > SAME_HEIGHT && *z < own.height - SAME_HEIGHT;
+    let ends = walls.iter().flat_map(|w| [w.bottom, w.top()]);
+    let mut all: Vec<f64> = ends.filter(between).collect();
+    all.extend([0.0, own.height]);
+    all.sort_by(f64::total_cmp);
+    all.dedup_by(|a, b| (*a - *b).abs() < SAME_HEIGHT);
+    all
 }
 
 /// What decides the shape of a slab.
@@ -219,12 +267,15 @@ impl Engine {
         };
         let (wall, door) = (load(WALL)?, load(DOOR)?);
         let (opening, slab) = (load(OPENING)?, load(SLAB)?);
+        let (column, beam) = (load(COLUMN)?, load(BEAM)?);
         Ok(Engine {
             library,
             wall,
             door,
             opening,
             slab,
+            column,
+            beam,
             doors: Mutex::new(HashMap::new()),
         })
     }
@@ -244,16 +295,67 @@ impl Engine {
             return Err(Error::new("The wall is not among the walls to join."));
         };
         let solid = tidy(made.body);
-        let lines = layer_lines(&made.layers, &solid, plan.height);
+        let heights = heights(walls, plan);
+        let layers = if heights.len() > 2 && plan.layers.len() > 1 {
+            self.layers_by_height(walls, which, &heights)?
+        } else {
+            vec![LayersBetween {
+                bottom: 0.0,
+                top: plan.height,
+                lines: layer_lines(&made.layers, &solid, plan.height),
+            }]
+        };
         Ok(WallShape {
-            layer_lines: lines.clone(),
-            whole_layer_lines: lines,
+            layer_lines: layers.last().map_or(Vec::new(), |l| l.lines.clone()),
+            layers,
             solid,
         })
     }
 
+    /// OPO gives the layers of a wall once, joined with every wall that it joins at any height. So
+    /// each range of heights is asked for with only the walls that are there.
+    fn layers_by_height(
+        &self,
+        walls: &[WallPlan],
+        which: usize,
+        heights: &[f64],
+    ) -> Result<Vec<LayersBetween>> {
+        let mut ranges: Vec<LayersBetween> = Vec::new();
+        for (bottom, top) in heights.iter().zip(&heights[1..]) {
+            let (mut there, mut own) = (Vec::new(), 0);
+            for (i, wall) in walls.iter().enumerate() {
+                let is_there =
+                    wall.bottom <= bottom + SAME_HEIGHT && *top <= wall.top() + SAME_HEIGHT;
+                if i == which {
+                    own = there.len();
+                }
+                if is_there || i == which {
+                    there.push(WallPlan {
+                        bottom: 0.0,
+                        height: walls[which].height,
+                        ..wall.clone()
+                    });
+                }
+            }
+            let mut lines = self.wall_shape(&there, own)?.layer_lines;
+            lines.iter_mut().flatten().for_each(|p| p[2] = *top);
+            let flat = |l: &Line| l.iter().map(|p| [p[0], p[1]]).collect::<Vec<_>>();
+            match ranges.last_mut() {
+                Some(last) if last.lines.iter().map(flat).eq(lines.iter().map(flat)) => {
+                    (last.top, last.lines) = (*top, lines);
+                }
+                _ => ranges.push(LayersBetween {
+                    bottom: *bottom,
+                    top: *top,
+                    lines,
+                }),
+            }
+        }
+        Ok(ranges)
+    }
+
     fn evaluate_wall(&self, wall: &WallPlan) -> Result<Evaluated<'_>> {
-        let values = map([
+        let mut values = map([
             (
                 "layers",
                 layer_values(&wall.layers, wall.scale, wall_material),
@@ -263,6 +365,8 @@ impl Engine {
             ("unconnected_height", json!(wall.height)),
         ]);
         check_limits(&self.wall, &values)?;
+        // Where another wall starts is no setting of it, so a limit does not apply.
+        values.insert("base_offset".into(), json!(wall.bottom));
         let line = map([("path", json!(wall.line))]);
         Ok(self.wall.evaluate(&self.library, &values, &line, None)?)
     }
@@ -405,7 +509,7 @@ impl Engine {
     /// The materials that solids can name.
     pub fn materials(&self) -> Vec<Material> {
         let mut all: Vec<Material> = Vec::new();
-        for object in [&self.wall, &self.door, &self.slab] {
+        for object in [&self.wall, &self.door, &self.slab, &self.column, &self.beam] {
             for (key, m) in object.definition().materials.iter().flatten() {
                 if all.iter().all(|x| x.key != *key) {
                     all.push(Material {
@@ -432,7 +536,7 @@ fn outline(hole: &Body, half: f64) -> Vec<Line> {
     edges
 }
 
-fn map<const N: usize>(entries: [(&str, Json); N]) -> Map<String, Json> {
+pub(crate) fn map<const N: usize>(entries: [(&str, Json); N]) -> Map<String, Json> {
     entries
         .into_iter()
         .map(|(k, v)| (k.to_owned(), v))
@@ -440,7 +544,7 @@ fn map<const N: usize>(entries: [(&str, Json); N]) -> Map<String, Json> {
 }
 
 /// Refuse a value outside the limits its object declares.
-fn check_limits(object: &Object, values: &Map<String, Json>) -> Result<()> {
+pub(crate) fn check_limits(object: &Object, values: &Map<String, Json>) -> Result<()> {
     for p in &object.definition().parameters {
         let (Some(Limits { min, max, .. }), Some(v)) =
             (&p.limits, values.get(&p.name).and_then(Json::as_f64))
@@ -461,7 +565,7 @@ fn check_limits(object: &Object, values: &Map<String, Json>) -> Result<()> {
 }
 
 /// Refuse an object whose own checks fail.
-fn check(object: &Object, made: &Evaluated<'_>) -> Result<()> {
+pub(crate) fn check(object: &Object, made: &Evaluated<'_>) -> Result<()> {
     let rules = object.definition().rules.iter();
     for c in rules.flat_map(|r| r.checks.iter().flatten()) {
         if c.severity == Severity::Error && made.value(&c.expr)? != Json::Bool(true) {

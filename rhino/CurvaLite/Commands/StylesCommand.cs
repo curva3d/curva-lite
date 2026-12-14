@@ -8,7 +8,7 @@ using Rhino.UI;
 namespace CurvaLite.Commands;
 
 /// <summary>
-/// Opens the window with the styles of walls or of slabs. The views show the objects as they would
+/// Opens the window with the styles of one kind of object. The views show the objects as they would
 /// become. OK makes all changes as one undo step.
 /// </summary>
 public abstract class StylesCommand : Command
@@ -27,9 +27,9 @@ public abstract class StylesCommand : Command
             if (mode != RunMode.Interactive)
             {
                 // A script cannot use a window.
-                foreach (LayerStyle style in model.StylesOf(Kind).Styles)
+                foreach (IStyle style in model.StylesOf(Kind).Styles)
                 {
-                    RhinoApp.WriteLine($"{style.Name}: {SettingField.ShowExactly(style.Thickness, doc)}");
+                    RhinoApp.WriteLine($"{style.Name}: {SizeOf(style, doc)}");
                 }
                 return Result.Success;
             }
@@ -42,13 +42,21 @@ public abstract class StylesCommand : Command
         }
     }
 
+    private static string SizeOf(IStyle style, RhinoDoc doc) => style switch
+    {
+        LayerStyle layers => SettingField.ShowExactly(layers.Thickness, doc),
+        ProfileStyle p => $"{SettingField.ShowExactly(p.Profile.Width, doc)} x {SettingField.ShowExactly(p.Profile.Depth, doc)}",
+        _ => "",
+    };
+
     private Result Change(DocumentModel model)
     {
         StyleDraft draft;
         using (PreviewConduit preview = new(model.Doc))
         {
             draft = new StyleDraft(model, preview, Kind);
-            using StylesDialog dialog = new(model.Doc, draft);
+            using StylesWindow dialog = Kind is ObjectKind.Column or ObjectKind.Beam
+                ? new ProfilesDialog(model.Doc, draft) : new StylesDialog(model.Doc, draft);
             dialog.UseRhinoStyle();
             if (!dialog.ShowSemiModal(model.Doc, RhinoEtoApp.MainWindowForDocument(model.Doc)))
             {

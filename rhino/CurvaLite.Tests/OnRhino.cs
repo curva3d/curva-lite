@@ -1,5 +1,6 @@
 using System.Runtime.ExceptionServices;
 using Rhino;
+using Rhino.Commands;
 
 namespace CurvaLite.Tests;
 
@@ -53,6 +54,23 @@ internal static class OnRhino
             ExceptionDispatchInfo.Throw(error);
         }
         return result;
+    }
+
+    /// <summary>
+    /// Stop a command that still waits for an answer, as Esc does. A test that failed can leave one, and Rhino can crash
+    /// when a program replaces the document under it.
+    /// </summary>
+    public static void StopCommand()
+    {
+        for (int i = 0; Now(() => Command.InCommand()); i++)
+        {
+            if (i == 50)
+            {
+                throw new InvalidOperationException("A command does not stop.");
+            }
+            RhinoApp.SendKeystrokes("!", true);
+            Thread.Sleep(100);
+        }
     }
 
     public static void WaitUntilIdle()

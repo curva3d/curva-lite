@@ -147,6 +147,30 @@ pub fn collect(
     }
 }
 
+/// The same at one height above the wall's bottom: walls that join it can end lower or start higher.
+pub fn plan_at(w: &ChangedWall, height: f64) -> MultiPolygon<f64> {
+    fn keep(b: &Body, z: f64) -> Body {
+        match b {
+            Body::Union { of } => Body::Union {
+                of: of.iter().map(|b| keep(b, z)).collect(),
+            },
+            Body::Difference { from, .. } => keep(from, z),
+            Body::Extrusion {
+                outer, direction, ..
+            } => {
+                let low = outer.0[0].points[0][2];
+                if low <= z && z <= low + direction[2] {
+                    b.clone()
+                } else {
+                    Body::Union { of: Vec::new() }
+                }
+            }
+        }
+    }
+    let solid = w.solid.as_ref().map(|b| keep(b, height / w.scale));
+    plan(&ChangedWall { solid, ..w.clone() })
+}
+
 pub fn area(w: &ChangedWall) -> f64 {
     plan(w).unsigned_area()
 }

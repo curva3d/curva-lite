@@ -1,0 +1,229 @@
+//! The OPO objects behind columns and beams. Both have the same profiles.
+
+use opo_engine::{Body, Evaluated, Object};
+use opo_model::{Lod, Options};
+use serde::Serialize;
+use serde_json::{Map, Value as Json, json};
+
+use crate::member::{ProfileAlignment, Upright, other_side};
+use crate::model::Horizontal;
+use crate::opo::{Engine, check, check_limits, map};
+use crate::profile::{MemberKind, Profile, ProfileStyle};
+use crate::{Error, Result};
+
+/// The sizes of a profile, by the names that OPO gives them.
+const SIZES: [&str; 5] = [
+    "width",
+    "depth",
+    "web_thickness",
+    "flange_thickness",
+    "wall_thickness",
+];
+
+/// What decides the shape of a column or a beam.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MemberPlan {
+    /// What it is.
+    pub kind: MemberKind,
+    /// Its profile.
+    pub profile: Profile,
+    /// Which place of the profile is at the origin, before the offset.
+    pub alignment: ProfileAlignment,
+    /// How far that place is from the origin, through the width and through the depth.
+    pub offset: [f64; 2],
+    /// Whether the profile is the mirror image of the one that OPO draws.
+    pub mirrored: bool,
+    /// Its length.
+    pub length: f64,
+}
+
+/// The shape of a column or a beam. A column stands on the origin, with its width along x and its
+/// depth along y. A beam runs along x, with its width along y and its depth along z.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MemberShape {
+    /// The solid.
+    pub solid: Body,
+    /// The area of its profile.
+    pub area: f64,
+}
+
+/// A kind of profile or a material that OPO offers.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Choice {
+    /// Its key.
+    pub key: String,
+    /// Its name, for the user.
+    pub label: String,
+    /// The sizes that this kind of profile uses. A material has none.
+    pub sizes: Vec<&'static str>,
+}
+
+/// What a style of columns or beams can be made of.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ProfileChoices {
+    /// The kinds of profile.
+    pub kinds: Vec<Choice>,
+    /// The materials.
+    pub materials: Vec<Choice>,
+}
+
+impl Engine {
+    fn object(&self, kind: MemberKind) -> &Object {
+        match kind {
+            MemberKind::Column => &self.column,
+            MemberKind::Beam => &self.beam,
+        }
+    }
+
+    /// The shape of a column or a beam.
+    pub fn member_shape(&self, plan: &MemberPlan) -> Result<MemberShape> {
+        let is_column = plan.kind == MemberKind::Column;
+        let (up, side) = plan.alignment.parts();
+        // OPO's left is the +y side of a beam, and the +x side of a column, which is on the right in
+        // plan.
+        let is_turned = is_column != plan.mirrored;
+        let side = if is_turned { other_side(side) } else { side };
+        let [across, through] = plan.offset;
+        let across = if plan.mirrored { -across } else { across };
+        let path = if is_column {
+            [[across, through, 0.0], [across, through, plan.length]]
+        } else {
+            [[0.0, across, through], [plan.length, across, through]]
+        };
+        let mut values = profile_values(&plan.profile)?;
+        values.extend(map([
+            ("justification_h", json!(horizontal(side))),
+            ("justification_v", json!(vertical(up))),
+            // With this, the width of something upright is along x.
+            ("roll", json!(if is_column { 90.0 } else { 0.0 })),
+        ]));
+        let object = self.object(plan.kind);
+        let made = self.profiled(object, &values, json!(path))?;
+        let parts = made.model(Lod::High)?.into_iter();
+        let mut bodies: Vec<Body> = parts.map(|p| p.body).collect();
+        let solid = match bodies.len() {
+            0 => return Err(Error::new("OPO made no solid for the profile.")),
+            1 => bodies.remove(0),
+            _ => Body::Union { of: bodies },
+        };
+        let mirror = |[x, y, z]: [f64; 3]| if is_column { [-x, y, z] } else { [x, -y, z] };
+        Ok(MemberShape {
+            solid: if plan.mirrored {
+                solid.mapped(&mirror)
+            } else {
+                solid
+            },
+            area: made.value("area")?.as_f64().unwrap_or(0.0),
+        })
+    }
+
+    fn profiled<'a>(
+        &'a self,
+        object: &'a Object,
+        values: &Map<String, Json>,
+        path: Json,
+    ) -> Result<Evaluated<'a>> {
+        check_limits(object, values)?;
+        let made = object.evaluate(&self.library, values, &map([("path", path)]), None)?;
+        check(object, &made)?;
+        Ok(made)
+    }
+
+    /// Whether OPO can make the profile of a style in this material.
+    pub fn check_style(&self, style: &ProfileStyle) -> Result<()> {
+        let object = self.object(style.of);
+        let mut values = profile_values(&style.profile)?;
+        values.insert("material".into(), json!(style.material));
+        for (name, what) in [("profile_kind", "profile"), ("material", "material")] {
+            let wanted = values.get(name).and_then(Json::as_str).unwrap_or_default();
+            if !options(object, name).iter().any(|o| o.key == wanted) {
+                return Err(Error(format!(
+                    "A {} cannot have this {what}: {wanted}.",
+                    style.of.name()
+                )));
+            }
+        }
+        let path = json!([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]);
+        self.profiled(object, &values, path).map(|_| ())
+    }
+
+    /// The profiles and materials for the styles of columns or beams.
+    pub fn profile_choices(&self, kind: MemberKind) -> Result<ProfileChoices> {
+        let object = self.object(kind);
+        let mut kinds = options(object, "profile_kind");
+        for choice in &mut kinds {
+            let values = map([("profile_kind", json!(choice.key))]);
+            let made = object.evaluate(&self.library, &values, &Map::new(), None)?;
+            for size in SIZES {
+                let mut all = object.definition().parameters.iter();
+                let visible = all
+                    .find(|p| p.name == size)
+                    .and_then(|p| p.visible.as_ref());
+                let is_used = match visible {
+                    Some(rule) => made.value(rule)? == json!(true),
+                    None => true,
+                };
+                if is_used {
+                    choice.sizes.push(size);
+                }
+            }
+        }
+        Ok(ProfileChoices {
+            kinds,
+            materials: options(object, "material"),
+        })
+    }
+}
+
+/// What a parameter can be.
+fn options(object: &Object, name: &str) -> Vec<Choice> {
+    let choice = |key: &str, label: Option<&str>| Choice {
+        key: key.into(),
+        label: label.unwrap_or(key).into(),
+        sizes: Vec::new(),
+    };
+    if name == "material" {
+        let all = object.definition().materials.iter().flatten();
+        return all.map(|(key, m)| choice(key, Some(&m.label))).collect();
+    }
+    let mut parameters = object.definition().parameters.iter();
+    let parameter = parameters.find(|p| p.name == name);
+    let Some(Options::List(keys)) = parameter.and_then(|p| p.options.as_ref()) else {
+        return Vec::new();
+    };
+    let labels = parameter.and_then(|p| p.option_labels.as_ref());
+    let label = |key: &str| labels.and_then(|l| l.get(key)).and_then(Json::as_str);
+    keys.iter().map(|k| choice(k, label(k))).collect()
+}
+
+fn profile_values(profile: &Profile) -> Result<Map<String, Json>> {
+    let kind = serde_json::to_value(profile.kind)
+        .map_err(|e| Error(format!("The profile cannot be used: {e}.")))?;
+    let sizes = [
+        profile.width,
+        profile.depth,
+        profile.web_thickness,
+        profile.flange_thickness,
+        profile.wall_thickness,
+    ];
+    let mut values = map([("profile_kind", kind)]);
+    let sizes = sizes.map(|v| json!(v));
+    values.extend(SIZES.map(str::to_owned).into_iter().zip(sizes));
+    Ok(values)
+}
+
+fn horizontal(side: Horizontal) -> &'static str {
+    match side {
+        Horizontal::Left => "left",
+        Horizontal::Centre => "centre",
+        Horizontal::Right => "right",
+    }
+}
+
+fn vertical(up: Upright) -> &'static str {
+    match up {
+        Upright::Top => "top",
+        Upright::Middle => "centre",
+        Upright::Bottom => "bottom",
+    }
+}

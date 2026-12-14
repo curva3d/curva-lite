@@ -183,7 +183,7 @@ public sealed class SlabViewTests : SlabsTest
         {
             Tracked known = Models.Find(Doc)!.Get(slab)!;
             window = UI.SettingsForm.Open(Doc, ObjectKind.Slab, known.Record.Settings(), true)!;
-            window.Settings.Show(Doc, [UI.SettingField.WithSizes(known.Record.Settings(), known.SlabSizes, Doc)]);
+            window.Settings.Show(Doc, [UI.SettingField.WithSizes(ObjectKind.Slab, known.Record.Settings(), known.Sizes, Doc)]);
         });
         Thread.Sleep(1000);
         OnRhino.Do(() =>

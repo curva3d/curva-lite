@@ -34,6 +34,21 @@ internal static class Icons
                 g.DrawPolygon(pen, front);
                 g.DrawLine(pen, 10, 7, 10, 12);
             }
+            else if (kind == ObjectKind.Column)
+            {
+                // Seen from the front, on a base.
+                g.FillRectangle(fill, 5, 2, 6, 11);
+                g.DrawRectangle(pen, 5, 2, 6, 11);
+                g.DrawLine(pen, 1, 13, 15, 13);
+            }
+            else if (kind == ObjectKind.Beam)
+            {
+                // On two supports, seen from the front.
+                g.FillRectangle(fill, 1, 4, 14, 4);
+                g.DrawRectangle(pen, 1, 4, 14, 4);
+                g.DrawLine(pen, 3, 8, 3, 14);
+                g.DrawLine(pen, 13, 8, 13, 14);
+            }
             else if (kind == ObjectKind.Section)
             {
                 DrawSection(g, pen, fill);

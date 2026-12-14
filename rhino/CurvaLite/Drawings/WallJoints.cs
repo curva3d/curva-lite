@@ -7,7 +7,7 @@ namespace CurvaLite.Drawings;
 /// <summary>The outline of a solid that is cut, flat in the drawing.</summary>
 internal sealed record CutShape(Guid Item, Curve[] Loops);
 
-/// <summary>Leaves out the lines of a drawing that are only there because two walls of the same style join.</summary>
+/// <summary>Leaves out the lines of a drawing that are only there because two walls or beams of the same style join.</summary>
 internal sealed class WallJoints(Joint[] joints, double unit)
 {
     private readonly ILookup<Guid, (Guid Other, double Near)> joined = Joints.ByObject(joints, unit);

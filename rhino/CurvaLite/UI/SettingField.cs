@@ -16,6 +16,9 @@ internal enum FieldKind
     /// <summary>A length that can be left to Curva Lite.</summary>
     AutomaticLength,
     Percent,
+
+    /// <summary>An angle in degrees.</summary>
+    Angle,
     Choice,
 
     /// <summary>A choice from the wall styles of the document.</summary>
@@ -23,6 +26,12 @@ internal enum FieldKind
 
     /// <summary>A choice from the slab styles of the document.</summary>
     SlabStyle,
+
+    /// <summary>A choice from the column styles of the document.</summary>
+    ColumnStyle,
+
+    /// <summary>A choice from the beam styles of the document.</summary>
+    BeamStyle,
 
     /// <summary>A choice from the levels of the document.</summary>
     Level,
@@ -51,18 +60,28 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
 
     private static readonly SettingField LinkToLevel = new("link_to_level", "Link to level", FieldKind.Toggle);
 
+    private static readonly SettingField LoadBearing = new("load_bearing", "Load bearing", FieldKind.Toggle);
+
+    /// <summary>The places of a profile that can be on its point or line.</summary>
+    private static readonly (string, string)[] Places =
+    [
+        ("top_left", "Top left"), ("top_centre", "Top centre"), ("top_right", "Top right"),
+        ("middle_left", "Middle left"), ("middle_centre", "Middle centre"), ("middle_right", "Middle right"),
+        ("bottom_left", "Bottom left"), ("bottom_centre", "Bottom centre"), ("bottom_right", "Bottom right"),
+    ];
+
     private static readonly SettingField[] WallFields =
     [
         new("name", "Name", FieldKind.Text),
         new("description", "Description", FieldKind.Text),
         new("tag", "Tag", FieldKind.Text),
         new("style", "Style", FieldKind.WallStyle),
-        new("load_bearing", "Load bearing", FieldKind.Toggle),
-        new("height", "Height", FieldKind.AutomaticLength),
+        LoadBearing,
+        new("height", "Height", FieldKind.AutomaticLength) { From = ObjectKind.Wall },
         new("elevation", "Elevation", FieldKind.Length),
         new("alignment", "Alignment", FieldKind.Choice, Sides),
         new("alignment_offset", "Alignment offset", FieldKind.Length),
-        new("cleanup_radius", "Cleanup radius", FieldKind.AutomaticLength),
+        new("cleanup_radius", "Cleanup radius", FieldKind.AutomaticLength) { From = ObjectKind.Wall },
         new("maximum_extension", "Maximum extension", FieldKind.Length),
         LinkToLevel,
     ];
@@ -102,6 +121,11 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("volume", "Volume", FieldKind.ShownVolume),
     ];
 
+    private static readonly SettingField[] ColumnFields = [.. MemberFields(ObjectKind.Column), new("volume", "Volume", FieldKind.ShownVolume)];
+
+    private static readonly SettingField[] BeamFields =
+        [.. MemberFields(ObjectKind.Beam), new("length", "Length", FieldKind.ShownLength), new("volume", "Volume", FieldKind.ShownVolume)];
+
     private static readonly SettingField[] SectionFields =
     [
         new("reference", "Reference", FieldKind.Text),
@@ -130,11 +154,23 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
 
     private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key))];
 
+    /// <summary>The kind of object whose style gives an automatic length its value. Null when no style does.</summary>
+    public ObjectKind? From { get; init; }
+
     /// <summary>Whether the user cannot type it.</summary>
     public bool IsOnlyShown => Kind is FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume;
 
     /// <summary>Whether it is a choice from styles.</summary>
-    public bool IsStyle => Kind is FieldKind.WallStyle or FieldKind.SlabStyle;
+    public bool IsStyle => StyleOf is not null;
+
+    private ObjectKind? StyleOf => Kind switch
+    {
+        FieldKind.WallStyle => ObjectKind.Wall,
+        FieldKind.SlabStyle => ObjectKind.Slab,
+        FieldKind.ColumnStyle => ObjectKind.Column,
+        FieldKind.BeamStyle => ObjectKind.Beam,
+        _ => null,
+    };
 
     /// <summary>The name on the command line, which has no spaces.</summary>
     public string Option => string.Concat(Label.Split(' ').Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
@@ -144,6 +180,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         ObjectKind.Wall => WallFields,
         ObjectKind.Door => DoorFields,
         ObjectKind.Slab => SlabFields,
+        ObjectKind.Column => ColumnFields,
+        ObjectKind.Beam => BeamFields,
         ObjectKind.Section => SectionFields,
         _ => OpeningFields,
     };
@@ -152,13 +190,23 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     public static JsonObject Starting(ObjectKind kind) =>
         JsonObject.Create(CoreSession.Defaults.GetProperty(kind.ToString().ToLowerInvariant()).Clone())!;
 
-    /// <summary>The settings of a slab with the sizes that are only shown. Before it is drawn, only its thickness is known.</summary>
-    public static JsonObject WithSizes(JsonObject settings, SlabSizes? sizes, RhinoDoc doc)
+    /// <summary>
+    /// The settings of an object with the sizes that are only shown. Before it is drawn, only the thickness of a slab is
+    /// known.
+    /// </summary>
+    public static JsonObject WithSizes(ObjectKind kind, JsonObject settings, ShownSizes? sizes, RhinoDoc doc)
     {
         JsonObject all = settings.DeepClone().AsObject();
-        LayerStyle? style = StyleStore.Of(doc, ObjectKind.Slab).FirstOrDefault(s => s.Name == settings["style"]?.GetValue<string>());
-        all["thickness"] = sizes?.Thickness ?? style?.Thickness;
-        all["area"] = sizes?.Area;
+        if (kind == ObjectKind.Slab)
+        {
+            LayerStyle? style = StyleStore.Of(doc, kind).FirstOrDefault(s => s.Name == settings["style"]?.GetValue<string>());
+            all["thickness"] = sizes?.Thickness ?? style?.Thickness;
+            all["area"] = sizes?.Area;
+        }
+        if (kind == ObjectKind.Beam)
+        {
+            all["length"] = sizes?.Length;
+        }
         all["volume"] = sizes?.Volume;
         return all;
     }
@@ -166,14 +214,31 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     /// <summary>The core's values and their names, for a choice in this document.</summary>
     public (string Value, string Label)[] ChoicesIn(RhinoDoc doc) => Kind switch
     {
-        _ when IsStyle => [.. Styles(doc).Select(s => (s.Name, s.Name))],
+        _ when StyleOf is { } kind => [.. StyleStore.AllOf(doc, kind).Select(s => (s.Name, s.Name))],
         FieldKind.Level => Levels(doc),
         FieldKind.Section => Models.Find(doc) is { } model ? Sections(model) : [],
         _ => Choices,
     };
 
-    private IReadOnlyList<LayerStyle> Styles(RhinoDoc doc) =>
-        StyleStore.Of(doc, Kind == FieldKind.SlabStyle ? ObjectKind.Slab : ObjectKind.Wall);
+    /// <summary>What a column and a beam have both.</summary>
+    private static SettingField[] MemberFields(ObjectKind kind) =>
+    [
+        new("name", "Name", FieldKind.Text),
+        new("description", "Description", FieldKind.Text),
+        new("tag", "Tag", FieldKind.Text),
+        new("style", "Style", kind == ObjectKind.Column ? FieldKind.ColumnStyle : FieldKind.BeamStyle),
+        LoadBearing,
+        new("width", "Width", FieldKind.AutomaticLength) { From = kind },
+        new("depth", "Depth", FieldKind.AutomaticLength) { From = kind },
+        .. kind == ObjectKind.Column ? (SettingField[])[new("height", "Height", FieldKind.AutomaticLength) { From = kind }] : [],
+        new("alignment", "Alignment", FieldKind.Choice, Places),
+        new("horizontal_offset", "Horizontal offset", FieldKind.Length),
+        new("vertical_offset", "Vertical offset", FieldKind.Length),
+        new("rotation", "Rotation", FieldKind.Angle),
+        new("mirrored", "Mirrored", FieldKind.Toggle),
+        new("elevation", "Elevation", FieldKind.Length),
+        LinkToLevel,
+    ];
 
     /// <summary>The levels of a document by name. With several buildings, the name of the building comes first.</summary>
     public static (string Value, string Label)[] Levels(RhinoDoc doc)
@@ -200,6 +265,13 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     /// <summary>A text as a name on the command line, where a space ends what is typed.</summary>
     public static string AsOption(string text) => string.Concat(text.Select(c => char.IsLetterOrDigit(c) ? c : '_'));
 
+    /// <summary>
+    /// Whether a typed text means a name. On the command line a space is an underscore, and an underscore in front says
+    /// that a word is English.
+    /// </summary>
+    public static bool Means(string typed, string name) =>
+        AsOption(typed).TrimStart('_').Equals(AsOption(name).TrimStart('_'), StringComparison.OrdinalIgnoreCase);
+
     /// <summary>A value as the user sees it. Empty for an automatic one.</summary>
     public string Show(JsonNode? value, RhinoDoc doc) => Kind switch
     {
@@ -208,6 +280,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.ShownArea => ShowPower(value.GetValue<double>(), 2, "²", doc),
         FieldKind.ShownVolume => ShowPower(value.GetValue<double>(), 3, "³", doc),
         FieldKind.Percent => value.GetValue<double>().ToString("0.###", CultureInfo.CurrentCulture) + "%",
+        FieldKind.Angle => value.GetValue<double>().ToString("0.######", CultureInfo.CurrentCulture) + "°",
         FieldKind.Level or FieldKind.Section =>
             ChoicesIn(doc).FirstOrDefault(c => c.Value == value.GetValue<string>()).Label ?? "",
         FieldKind.Choice => Choices.FirstOrDefault(c => c.Value == value.GetValue<string>()).Label ?? value.GetValue<string>(),
@@ -217,18 +290,21 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
 
     /// <summary>What an automatic value is now, where that does not depend on the object.</summary>
     /// <param name="doc">The document.</param>
-    /// <param name="style">The name of the wall style, or null when that differs and for a door.</param>
+    /// <param name="style">The name of its style, or null when that differs.</param>
     /// <param name="scale">How many times larger the object is than its style, or null when that differs.</param>
     public string Automatic(RhinoDoc doc, string? style, double? scale)
     {
-        LayerStyle? known = StyleStore.Of(doc).FirstOrDefault(s => s.Name == style);
-        double? value = Key switch
+        IStyle? known = From is { } kind ? StyleStore.AllOf(doc, kind).FirstOrDefault(s => s.Name == style) : null;
+        double? value = (Key, known) switch
         {
-            "height" => known?.Height * scale,
-            "cleanup_radius" => known?.Thickness / 2 * scale,
+            ("height", LayerStyle wall) => wall.Height,
+            ("cleanup_radius", LayerStyle wall) => wall.Thickness / 2,
+            ("height", ProfileStyle column) => column.Height,
+            ("width", ProfileStyle member) => member.Profile.Width,
+            ("depth", ProfileStyle member) => member.Profile.Depth,
             _ => null,
         };
-        return value is { } length ? $"Automatic ({ShowLength(length, doc)})" : "Automatic";
+        return value * scale is { } length ? $"Automatic ({ShowLength(length, doc)})" : "Automatic";
     }
 
     /// <summary>What the user typed as a value for the core.</summary>
@@ -236,6 +312,10 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     public bool Read(string typed, RhinoDoc doc, out JsonNode? value)
     {
         typed = typed.Trim();
+        if (Kind is FieldKind.Length or FieldKind.AutomaticLength or FieldKind.Percent or FieldKind.Angle or FieldKind.Toggle)
+        {
+            typed = typed.Replace('_', ' ').Trim();
+        }
         value = null;
         switch (Kind)
         {
@@ -245,20 +325,19 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
                 bool isLength = ReadLength(typed, doc, out double length);
                 value = length;
                 return isLength;
-            case FieldKind.Percent:
-                bool isNumber = double.TryParse(typed.TrimEnd('%', ' '), NumberStyles.Float, CultureInfo.CurrentCulture, out double number);
+            case FieldKind.Percent or FieldKind.Angle:
+                bool isNumber = double.TryParse(typed.TrimEnd('%', '°', ' '), NumberStyles.Float, CultureInfo.CurrentCulture, out double number);
                 value = number;
-                return isNumber;
+                return isNumber && double.IsFinite(number);
             case FieldKind.Toggle:
-                value = typed.StartsWith('Y') || typed.StartsWith('y');
-                return true;
-            case FieldKind.Choice or FieldKind.Level or FieldKind.Section:
-                value = ChoicesIn(doc).FirstOrDefault(c => c.Label == typed || c.Value == typed).Value;
-                return value is not null;
-            case FieldKind.WallStyle or FieldKind.SlabStyle:
-                string[] names = [.. Styles(doc).Select(s => s.Name)];
-                value = names.FirstOrDefault(n => n == typed)
-                    ?? names.FirstOrDefault(n => AsOption(n).Equals(AsOption(typed), StringComparison.OrdinalIgnoreCase));
+                bool isYes = typed.StartsWith("Y", StringComparison.OrdinalIgnoreCase);
+                value = isYes;
+                return isYes || typed.StartsWith("N", StringComparison.OrdinalIgnoreCase);
+            case FieldKind.Choice or FieldKind.Level or FieldKind.Section or FieldKind.WallStyle or FieldKind.SlabStyle
+                or FieldKind.ColumnStyle or FieldKind.BeamStyle:
+                (string Value, string Label)[] all = ChoicesIn(doc);
+                value = all.FirstOrDefault(c => c.Label == typed || c.Value == typed).Value
+                    ?? all.FirstOrDefault(c => Means(typed, c.Label)).Value;
                 return value is not null;
             default:
                 value = typed;

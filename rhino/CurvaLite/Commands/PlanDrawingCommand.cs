@@ -56,7 +56,7 @@ public sealed class PlanDrawingCommand : Command
                 case GetResult.Point:
                     return get.Point();
                 case GetResult.Option:
-                    level = AskLevel(levels) ?? level;
+                    level = AskLevel(levels, SettingPrompt.Typed(get)) ?? level;
                     break;
                 default:
                     return null;
@@ -64,8 +64,24 @@ public sealed class PlanDrawingCommand : Command
         }
     }
 
-    /// <summary>Ask for a level by its name. Null keeps the one that is chosen.</summary>
-    private static Guid? AskLevel((string Value, string Label)[] levels)
+    /// <summary>Find a level by the name that was typed, or ask for one. Null keeps the one that is chosen.</summary>
+    private static Guid? AskLevel((string Value, string Label)[] levels, string? typed)
+    {
+        typed ??= AskName(levels);
+        if (typed is null)
+        {
+            return null;
+        }
+        string? found = levels.FirstOrDefault(l => SettingField.Means(typed, l.Label)).Value;
+        if (found is null)
+        {
+            RhinoApp.WriteLine($"There is no level “{typed}”.");
+            return null;
+        }
+        return Guid.Parse(found);
+    }
+
+    private static string? AskName((string Value, string Label)[] levels)
     {
         using GetString get = new();
         get.SetCommandPrompt("Level");
@@ -74,22 +90,11 @@ public sealed class PlanDrawingCommand : Command
         {
             get.AddOption(name);
         }
-        string? typed = get.Get() switch
+        return get.Get() switch
         {
             GetResult.String => get.StringResult(),
             GetResult.Option => get.Option().EnglishName,
             _ => null,
         };
-        if (typed is null)
-        {
-            return null;
-        }
-        string wanted = SettingField.AsOption(typed);
-        string? found = levels.FirstOrDefault(l => SettingField.AsOption(l.Label).Equals(wanted, StringComparison.OrdinalIgnoreCase)).Value;
-        if (found is null)
-        {
-            RhinoApp.WriteLine($"There is no level “{typed}”.");
-        }
-        return found is null ? null : Guid.Parse(found);
     }
 }

@@ -1,0 +1,50 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace CurvaLite.Core;
+
+/// <summary>A style of any kind of object.</summary>
+internal interface IStyle
+{
+    string Name { get; }
+
+    /// <summary>The same style with another name.</summary>
+    IStyle Named(string name);
+}
+
+/// <summary>The styles of one kind of object, as they are saved in a file.</summary>
+internal interface IStyleList
+{
+    IReadOnlyList<IStyle> All { get; }
+}
+
+/// <summary>A profile with its sizes. Which of them its kind uses is for the core to say.</summary>
+internal sealed record Profile(string Kind, double Width, double Depth, double WebThickness, double FlangeThickness, double WallThickness);
+
+/// <summary>A style of columns or beams. Only a column style has a height.</summary>
+internal sealed record ProfileStyle(
+    string Of, string Name, Profile Profile, string Material,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Height) : IStyle
+{
+    public IStyle Named(string name) => this with { Name = name };
+}
+
+/// <summary>The column styles or the beam styles of a file, as they are saved in it.</summary>
+internal sealed record ProfileList(int Version, ProfileStyle[] Styles) : IStyleList
+{
+    IReadOnlyList<IStyle> IStyleList.All => Styles;
+}
+
+/// <summary>A kind of profile, with the sizes that it uses, or a material.</summary>
+internal sealed record ProfileChoice(string Key, string Label, string[] Sizes);
+
+/// <summary>What a style of columns or beams can be made of.</summary>
+internal sealed record ProfileChoices(ProfileChoice[] Kinds, ProfileChoice[] Materials);
+
+/// <summary>
+/// A column or a beam that changed. It is <c>Scale</c> times larger than its solid says; the other sizes are real ones. The
+/// ends are the bottom and top of a column, or those of the line of a beam.
+/// </summary>
+internal sealed record ChangedMember(
+    JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, string Material, double Length,
+    double Volume, double[][] Ends);
