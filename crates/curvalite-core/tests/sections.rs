@@ -5,6 +5,7 @@ mod common;
 use common::{add_wall, id, session};
 use curvalite_core::model::{End, Side};
 use curvalite_core::plan::Point;
+use curvalite_core::saved::Saved;
 use curvalite_core::session::Changes;
 use curvalite_core::{Edit, Section, SectionSettings, Session, Transform};
 use serde_json::json;
@@ -128,27 +129,10 @@ fn a_copy_gets_the_next_free_reference_and_a_lone_one_keeps_its_own() {
     let mut pasted = [section(&s, 1), section(&s, 2)];
     (pasted[0].id, pasted[1].id) = (id(4), id(5));
     pasted[1].settings.reference = "B".into();
-    let restore = Edit::Restore {
-        walls: Vec::new(),
-        doors: Vec::new(),
+    let restore = Edit::Restore(Box::new(Saved {
         sections: pasted.to_vec(),
-        slabs: Vec::new(),
-        members: Vec::new(),
-        stairs: Vec::new(),
-        railings: Vec::new(),
-        curtain_walls: Vec::new(),
-        spaces: Vec::new(),
-        slab_styles: None,
-        column_styles: None,
-        beam_styles: None,
-        window_styles: None,
-        stair_styles: None,
-        railing_styles: None,
-        curtain_wall_styles: None,
-        space_styles: None,
-        removed: Vec::new(),
-        styles: None,
-    };
+        ..Saved::default()
+    }));
     let ids = vec![id(4), id(5)];
     s.apply(&[restore, Edit::RenumberSections { ids }]).unwrap();
     assert_eq!([4, 5].map(|n| reference(&s, n)), ["S3", "B"]);

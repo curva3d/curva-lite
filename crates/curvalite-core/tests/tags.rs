@@ -1,0 +1,599 @@
+//! Tags: where they go, how they follow their objects, and what they show.
+
+mod common;
+
+use common::curtain::edit;
+use common::space::{near, room, walls};
+use common::*;
+use curvalite_core::placeholder::Format;
+use curvalite_core::saved::Saved;
+use curvalite_core::tag_view::ChangedTag;
+use curvalite_core::{Edit, LevelList, Session, Tag};
+use serde_json::{Value as Json, json};
+
+const TAG: u128 = 50;
+
+/// A wall along x with a door in its middle that has the mark D3.
+fn door_in_wall() -> Session {
+    let mut s = session();
+    let mark = json!({ "do": "change_doors", "ids": [id(2)], "settings": { "tag": "D3" } });
+    s.apply(&[
+        add_wall(1, [0.0, 0.0], [6.0, 0.0]),
+        add_door(2, [3.0, 0.0]),
+        edit(mark),
+    ])
+    .unwrap();
+    s
+}
+
+/// The same with a tag on the door.
+fn tagged() -> Session {
+    let mut s = door_in_wall();
+    s.apply(&[add(TAG, 2, &json!({}))]).unwrap();
+    s
+}
+
+fn add(n: u128, element: u128, settings: &Json) -> Edit {
+    edit(json!({ "do": "add_tag", "id": id(n), "element": id(element), "settings": settings }))
+}
+
+fn change(settings: &Json) -> Edit {
+    edit(json!({ "do": "change_tags", "ids": [id(TAG)], "settings": settings }))
+}
+
+fn transform(ids: &[u128], by: &Json) -> Edit {
+    let ids: Vec<_> = ids.iter().map(|n| id(*n)).collect();
+    edit(json!({ "do": "transform", "ids": ids, "by": by }))
+}
+
+fn shift(by: [f64; 3]) -> Json {
+    json!({ "kind": "move", "by": by })
+}
+
+fn tag(s: &Session, n: u128) -> &Tag {
+    &s.model().tags[&id(n)]
+}
+
+fn at(s: &Session, n: u128) -> [f64; 3] {
+    tag(s, n).point
+}
+
+fn seen(s: &Session, n: u128) -> ChangedTag {
+    s.shapes(&[id(n)]).unwrap().tags.remove(0)
+}
+
+/// What a tag says, line by line.
+fn says(s: &Session, n: u128) -> Vec<String> {
+    let texts = seen(s, n).drawn.texts;
+    texts.into_iter().map(|t| t.text).collect()
+}
+
+/// What this text shows for an object.
+fn shows(s: &mut Session, element: u128, text: &str) -> String {
+    s.apply(&[add(77, element, &json!({ "text": text }))])
+        .unwrap();
+    let said = says(s, 77).join("|");
+    s.apply(&[Edit::Delete { ids: vec![id(77)] }]).unwrap();
+    said
+}
+
+fn assert_at(found: [f64; 3], expected: [f64; 3]) {
+    let same = found
+        .iter()
+        .zip(expected)
+        .all(|(a, b)| (a - b).abs() < 1e-9);
+    assert!(same, "{found:?} is not {expected:?}");
+}
+
+fn plus(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+}
+
+/// Everything, as a file has it.
+fn saved(s: &Session) -> Saved {
+    let m = s.model();
+    let file = json!({
+        "walls": m.walls.values().collect::<Vec<_>>(),
+        "doors": m.doors.values().collect::<Vec<_>>(),
+        "tags": m.tags.values().collect::<Vec<_>>(),
+    });
+    serde_json::from_str(&file.to_string()).unwrap()
+}
+
+fn opened(file: Saved) -> Session {
+    let mut s = session();
+    s.load_all(&Edit::Restore(Box::new(file))).unwrap();
+    s
+}
+
+fn refused(s: &mut Session, edit: Edit) -> String {
+    let before = s.model().clone();
+    let message = s.apply(&[edit]).unwrap_err().0;
+    assert_eq!(*s.model(), before);
+    message
+}
+
+#[test]
+fn a_new_tag_lies_beside_its_object() {
+    let s = tagged();
+    let [x, y, z] = at(&s, TAG);
+    assert!(near(x, 3.0) && near(z, 0.0));
+    // The door opens to the left of the wall, so the tag is on the other side, clear of the wall.
+    assert!(y < -0.15 - 0.15 && y > -1.0, "{y}");
+    assert_eq!(says(&s, TAG), ["D3"]);
+    assert_eq!(tag(&s, TAG).settings.text, None);
+}
+
+#[test]
+fn more_tags_of_one_object_do_not_lie_on_each_other() {
+    let mut s = tagged();
+    s.apply(&[add(51, 2, &json!({})), add(52, 2, &json!({}))])
+        .unwrap();
+    let ys = [TAG, 51, 52].map(|n| at(&s, n)[1]);
+    assert!(
+        ys[1] < ys[0] - 0.15 && ys[2] < ys[1] - 0.15 || ys[1] > ys[0],
+        "{ys:?}"
+    );
+    assert!((ys[0] - ys[2]).abs() > 0.15 && (ys[1] - ys[2]).abs() > 0.15);
+}
+
+/// A wall that runs up has its tags beside each other, where the width of their texts counts.
+#[test]
+fn a_tag_with_a_long_text_is_clear_of_its_object_and_its_other_tags() {
+    let mut s = door_in_wall();
+    let wall = json!({ "do": "add_wall", "id": id(3), "start": [20.0, 0.0], "end": [20.0, 6.0],
+        "settings": { "name": "The wall between the hall and the garden" } });
+    let long = json!({ "text": "%<name>%" });
+    s.apply(&[
+        edit(wall),
+        add(51, 3, &json!({ "text": "A" })),
+        add(52, 3, &long),
+        add(53, 3, &long),
+    ])
+    .unwrap();
+    let mut free = 20.15;
+    for n in [51, 52, 53] {
+        // A letter is at least half as wide as it is high.
+        let half = says(&s, n)[0].len() as f64 * 0.15 * 0.5 / 2.0;
+        let x = at(&s, n)[0];
+        assert!(
+            x - half > free,
+            "{n} at {x}, half as wide as {half}, after {free}"
+        );
+        free = x + half;
+    }
+}
+
+#[test]
+fn a_tag_can_get_its_place_and_lies_on_the_floor() {
+    let mut s = door_in_wall();
+    let levels = LevelList::starting();
+    let raised = json!({ "do": "change_walls", "ids": [id(1)], "settings": { "elevation": 0.4 } });
+    let add = json!({ "do": "add_tag", "id": id(TAG), "element": id(1), "at": [9.0, 8.0], "levels": levels });
+    s.apply(&[edit(raised), edit(add)]).unwrap();
+    assert_at(at(&s, TAG), [9.0, 8.0, 0.0]);
+}
+
+#[test]
+fn a_tag_follows_its_object() {
+    for (ids, by) in [(vec![1], [1.0, 2.0, 0.5]), (vec![1, 2], [1.0, 2.0, 0.5])] {
+        let mut s = tagged();
+        let old = at(&s, TAG);
+        s.apply(&[transform(&ids, &shift(by))]).unwrap();
+        assert_at(at(&s, TAG), plus(old, by));
+    }
+    // Only the door: it slides along its wall.
+    let mut s = tagged();
+    let old = at(&s, TAG);
+    let c = s
+        .apply(&[transform(&[2], &shift([1.0, 0.0, 0.0]))])
+        .unwrap();
+    assert_at(at(&s, TAG), plus(old, [1.0, 0.0, 0.0]));
+    assert_eq!(c.tags.len(), 1);
+    assert!(!c.tags[0].shape_changed, "only its place is another");
+}
+
+#[test]
+fn a_tag_that_is_moved_together_with_its_object_moves_once() {
+    for ids in [vec![1, 2, TAG], vec![TAG, 1], vec![2, TAG]] {
+        let mut s = tagged();
+        let old = at(&s, TAG);
+        s.apply(&[transform(&ids, &shift([1.0, 0.0, 0.0]))])
+            .unwrap();
+        assert_at(at(&s, TAG), plus(old, [1.0, 0.0, 0.0]));
+    }
+}
+
+#[test]
+fn a_tag_keeps_the_place_that_the_user_gives_it() {
+    let mut s = tagged();
+    s.apply(&[transform(&[TAG], &shift([0.5, -1.0, 0.0]))])
+        .unwrap();
+    let own = at(&s, TAG);
+    s.apply(&[transform(&[1], &shift([2.0, 0.0, 0.0]))])
+        .unwrap();
+    assert_at(at(&s, TAG), plus(own, [2.0, 0.0, 0.0]));
+    s.apply(&[change(&json!({ "position": [7.0, 8.0, 0.0] }))])
+        .unwrap();
+    assert_at(at(&s, TAG), [7.0, 8.0, 0.0]);
+}
+
+#[test]
+fn a_tag_turns_and_mirrors_with_its_object() {
+    let quarter = json!({ "kind": "rotate", "centre": [0.0, 0.0], "angle": 90.0 });
+    let mut s = tagged();
+    let [x, y, _] = at(&s, TAG);
+    s.apply(&[transform(&[1], &quarter)]).unwrap();
+    assert_at(at(&s, TAG), [-y, x, 0.0]);
+
+    let mirror = json!({ "kind": "mirror", "point": [0.0, 1.0], "direction": [1.0, 0.0] });
+    let mut s = tagged();
+    s.apply(&[transform(&[1], &mirror)]).unwrap();
+    assert_at(at(&s, TAG), [x, 2.0 - y, 0.0]);
+}
+
+#[test]
+fn a_tag_follows_when_its_object_gets_another_shape() {
+    let mut s = tagged();
+    let old = at(&s, TAG);
+    // The wall turns around its start, and the door with it.
+    let end = json!({ "do": "move_wall_end", "id": id(1), "end": "end", "to": [0.0, 6.0] });
+    s.apply(&[edit(end)]).unwrap();
+    assert_at(at(&s, TAG), [-old[1], old[0], 0.0]);
+    // Higher: the tag keeps its distance.
+    let up = json!({ "do": "change_walls", "ids": [id(1)], "settings": { "elevation": 3.0 } });
+    s.apply(&[edit(up)]).unwrap();
+    assert_at(at(&s, TAG), [-old[1], old[0], 3.0]);
+}
+
+#[test]
+fn a_scaled_object_does_not_scale_the_distance_of_its_tag() {
+    let mut s = tagged();
+    let (old, door_at) = (at(&s, TAG), door(&s, 2).point[0]);
+    let by = json!({ "kind": "scale", "centre": [0.0, 0.0, 0.0], "direction": [1.0, 0.0, 0.0], "factor": 2.0 });
+    s.apply(&[transform(&[1], &by)]).unwrap();
+    let by = door(&s, 2).point[0] - door_at;
+    assert!(by > 1.0);
+    assert_at(at(&s, TAG), plus(old, [by, 0.0, 0.0]));
+}
+
+#[test]
+fn a_fixed_tag_stays() {
+    let mut s = tagged();
+    s.apply(&[change(&json!({ "fixed_position": true }))])
+        .unwrap();
+    let old = at(&s, TAG);
+    s.apply(&[transform(&[1], &shift([1.0, 2.0, 3.0]))])
+        .unwrap();
+    assert_at(at(&s, TAG), old);
+    // The user can still move it.
+    s.apply(&[transform(&[TAG], &shift([1.0, 0.0, 0.0]))])
+        .unwrap();
+    assert_at(at(&s, TAG), plus(old, [1.0, 0.0, 0.0]));
+}
+
+#[test]
+fn a_tag_goes_with_its_object_and_comes_back() {
+    for deleted in [1, 2] {
+        let mut s = tagged();
+        let before = saved(&s);
+        let c = s
+            .apply(&[Edit::Delete {
+                ids: vec![id(deleted)],
+            }])
+            .unwrap();
+        assert!(c.removed.contains(&id(TAG)));
+        assert!(s.model().tags.is_empty());
+        // Undo.
+        s.apply(&[Edit::Restore(Box::new(before.clone()))]).unwrap();
+        assert_eq!(saved(&s), before);
+    }
+    // Its tag alone.
+    let mut s = tagged();
+    s.apply(&[Edit::Delete { ids: vec![id(TAG)] }]).unwrap();
+    assert_eq!((s.model().tags.len(), s.model().doors.len()), (0, 1));
+    // The same after saving and opening.
+    let mut s = opened(saved(&tagged()));
+    s.apply(&[Edit::Delete { ids: vec![id(1)] }]).unwrap();
+    assert!(s.model().tags.is_empty());
+}
+
+fn copy(pairs: &[(u128, u128)], by: [f64; 3]) -> Edit {
+    let ids: Vec<_> = pairs.iter().map(|(a, b)| (id(*a), id(*b))).collect();
+    edit(json!({ "do": "copy", "ids": ids, "by": shift(by) }))
+}
+
+#[test]
+fn a_copied_tag_belongs_to_the_copy_of_its_object() {
+    for mut s in [tagged(), opened(saved(&tagged()))] {
+        let old = at(&s, TAG);
+        s.apply(&[copy(&[(TAG, 60), (1, 11), (2, 12)], [0.0, 9.0, 0.0])])
+            .unwrap();
+        assert_eq!(tag(&s, 60).element, id(12));
+        assert_at(at(&s, 60), plus(old, [0.0, 9.0, 0.0]));
+        assert_eq!(tag(&s, TAG).element, id(2));
+        assert_at(at(&s, TAG), old);
+        // Each shows its own object, and only follows that one.
+        let mark = json!({ "do": "change_doors", "ids": [id(12)], "settings": { "tag": "D4" } });
+        s.apply(&[edit(mark), transform(&[11], &shift([1.0, 0.0, 0.0]))])
+            .unwrap();
+        assert_eq!(
+            (says(&s, TAG), says(&s, 60)),
+            (vec!["D3".into()], vec!["D4".into()])
+        );
+        assert_at(at(&s, TAG), old);
+        assert_at(at(&s, 60), plus(old, [1.0, 9.0, 0.0]));
+    }
+}
+
+#[test]
+fn a_tag_copied_alone_stays_with_its_object() {
+    let mut s = tagged();
+    let old = at(&s, TAG);
+    s.apply(&[copy(&[(TAG, 60)], [0.0, 1.0, 0.0])]).unwrap();
+    assert_eq!(tag(&s, 60).element, id(2));
+    assert_at(at(&s, 60), plus(old, [0.0, 1.0, 0.0]));
+    // An object copied without its tag has none.
+    s.apply(&[copy(&[(1, 11), (2, 12)], [0.0, 9.0, 0.0])])
+        .unwrap();
+    assert_eq!(s.model().tags.len(), 2);
+}
+
+#[test]
+fn a_door_that_jumps_to_another_wall_takes_its_tag() {
+    let mut s = tagged();
+    s.apply(&[add_wall(3, [9.0, 6.0], [9.0, 0.0])]).unwrap();
+    let away = at(&s, TAG)[1].abs();
+    s.apply(&[transform(&[2], &shift([6.0, 3.0, 0.0]))])
+        .unwrap();
+    assert_eq!(door(&s, 2).host.unwrap().wall, id(3));
+    let [x, y, _] = at(&s, TAG);
+    assert!(near((x - 9.0).abs(), away) && near(y, 3.0), "{x} {y}");
+}
+
+#[test]
+fn a_tag_shows_what_its_object_has() {
+    let mut s = door_in_wall();
+    let door = &s.model().doors[&id(2)];
+    let (width, height) = door.size();
+    let style = door.settings.style.clone();
+    let expected = format!("D3|{width} x {height}|{style}");
+    let text = "%<tag>%\\n%<element.width>% x %<height>%\\n%<element.style.name>%";
+    assert_eq!(shows(&mut s, 2, text), expected);
+    let wall = "%<length>%|%<height>%|%<element.layerThicknesses[0]>%|%<layerTopOffsets[0]>%|%<layerBottomOffsets[0]>%";
+    assert_eq!(shows(&mut s, 1, wall), "6|2.7|0.3|0|0");
+    assert_eq!(shows(&mut s, 1, "[%<layerThicknesses[9]>%]"), "[]");
+}
+
+#[test]
+fn a_value_that_an_object_does_not_have_shows_nothing() {
+    let mut s = door_in_wall();
+    for (element, value) in [
+        (1, "profile.width"),
+        (1, "width"),
+        (1, "area"),
+        (1, "tag"),
+        (1, "description"),
+        (2, "length"),
+        (2, "volume"),
+        (2, "layerThicknesses[0]"),
+        (2, "element.profile.height"),
+    ] {
+        assert_eq!(
+            shows(&mut s, element, &format!("[%<{value}>%]")),
+            "[]",
+            "{value}"
+        );
+    }
+    // What no object can have is a mistake in the text, which the user should see.
+    assert_eq!(shows(&mut s, 1, "%<colour>%"), "%<colour>%");
+    assert!(shows(&mut s, 1, "%<width>%").is_empty());
+}
+
+#[test]
+fn every_kind_of_object_can_have_a_tag() {
+    let mut s = session();
+    let square = json!([[0.0, 0.0], [2.0, 0.0], [2.0, 3.0], [0.0, 3.0]]);
+    let mut edits = walls(1, [0.0, 10.0], [6.0, 14.0]);
+    edits.extend([
+        edit(json!({ "do": "add_slab", "id": id(10), "settings": {},
+            "outline": { "kind": "area", "area": { "boundary": square, "holes": [] } } })),
+        edit(
+            json!({ "do": "add_member", "id": id(11), "kind": "column", "start": [0.0, 0.0, 0.0],
+            "settings": { "height": 3.0 } }),
+        ),
+        edit(
+            json!({ "do": "add_member", "id": id(12), "kind": "beam", "start": [0.0, 0.0, 0.0],
+            "end": [4.0, 0.0, 0.0], "settings": {} }),
+        ),
+        edit(
+            json!({ "do": "add_stair", "id": id(13), "start": [0.0, 0.0, 0.0],
+            "towards": [5.0, 0.0], "settings": { "height": 2.8 } }),
+        ),
+        edit(json!({ "do": "add_railing", "id": id(14), "settings": {},
+            "points": [[0.0, 0.0, 0.0], [4.0, 0.0, 0.0]] })),
+        common::curtain::curtain(15, [0.0, 0.0], [5.0, 0.0], &json!({ "height": 3.0 })),
+        common::space::add(16, &room([1.0, 11.0]), &json!({ "name": "Hall" })),
+        edit(
+            json!({ "do": "add_section", "id": id(17), "start": [0.0, 0.0], "end": [7.0, 0.0],
+            "towards": [3.0, 2.0] }),
+        ),
+    ]);
+    s.apply(&edits).unwrap();
+    let mut seen = |n, text: &str| shows(&mut s, n, text);
+    let volume = seen(10, "%<volume>%");
+    assert!(seen(10, "%<area>%").starts_with('6') && !volume.is_empty() && volume != "0");
+    let profile = seen(11, "%<profile.width>%x%<profile.height>%");
+    assert!(profile.len() > 3, "{profile}");
+    assert_eq!(seen(11, "%<height>%"), "3");
+    assert_eq!(seen(12, "%<length>% %<height>%"), "4");
+    assert_eq!(seen(13, "%<height>%"), "2.8");
+    assert_eq!(seen(14, "%<length>%"), "4");
+    assert_eq!(seen(15, "%<length>%x%<height>%=%<area>%"), "5x3=15");
+    assert_eq!(seen(16, "%<name>%"), "Hall");
+    assert_eq!(seen(17, "%<length>%"), "7");
+    for n in [11, 12, 13, 14, 15, 16] {
+        assert!(!seen(n, "%<volume>%").is_empty(), "{n}");
+    }
+}
+
+#[test]
+fn a_tag_changes_when_its_object_does() {
+    let mut s = tagged();
+    let mark = json!({ "do": "change_doors", "ids": [id(2)], "settings": { "tag": "D9" } });
+    let preview = s.preview(&[edit(mark.clone())]).unwrap();
+    assert!(preview.objects.iter().any(|o| o.id == id(TAG)));
+    let c = s.apply(&[edit(mark)]).unwrap();
+    assert_eq!(c.tags.len(), 1);
+    assert!(c.tags[0].shape_changed && c.tags[0].drawn.texts[0].text == "D9");
+    // What the tag does not show leaves it alone.
+    let name = json!({ "do": "change_doors", "ids": [id(2)], "settings": { "name": "Front" } });
+    assert!(s.apply(&[edit(name)]).unwrap().tags.is_empty());
+    // Another way to write numbers.
+    s.apply(&[change(&json!({ "text": "%<width>%" }))]).unwrap();
+    let c = s
+        .set_format(Format {
+            decimals: 0,
+            ..Format::default()
+        })
+        .unwrap();
+    assert_eq!(c.tags.len(), 1);
+}
+
+#[test]
+fn a_tag_has_the_text_of_its_style_or_its_own() {
+    let mut s = tagged();
+    let style =
+        json!({ "name": "Wide", "text": "W %<width>%", "text_height": 0.3, "frame": "hexagon" });
+    s.apply(&[edit(json!({ "do": "add_tag_style", "style": style }))])
+        .unwrap();
+    s.apply(&[change(&json!({ "style": "Wide" }))]).unwrap();
+    let drawn = seen(&s, TAG).drawn;
+    assert!(drawn.texts[0].text.starts_with("W ") && near(drawn.height, 0.3));
+    assert_eq!(json!(drawn.frame), "hexagon");
+
+    s.apply(&[change(&json!({ "text": "Mine" }))]).unwrap();
+    assert_eq!(says(&s, TAG), ["Mine"]);
+    // The text of the style again, or none, is not one of its own.
+    for text in [json!("W %<width>%"), json!(""), Json::Null] {
+        s.apply(&[
+            change(&json!({ "text": "Mine" })),
+            change(&json!({ "text": text })),
+        ])
+        .unwrap();
+        assert_eq!(tag(&s, TAG).settings.text, None);
+    }
+    let renamed = json!({ "name": "Narrow", "text": "N", "text_height": 0.2, "frame": "none" });
+    s.apply(&[edit(
+        json!({ "do": "change_tag_style", "name": "Wide", "style": renamed }),
+    )])
+    .unwrap();
+    assert_eq!(tag(&s, TAG).settings.style, "Narrow");
+    assert_eq!(says(&s, TAG), ["N"]);
+    let delete = json!({ "do": "delete_tag_style", "name": "Narrow" });
+    refused(&mut s, edit(delete));
+}
+
+#[test]
+fn a_tag_can_run_along_its_object() {
+    let mut s = session();
+    s.apply(&[
+        add_wall(1, [0.0, 0.0], [-3.0, -4.0]),
+        add(TAG, 1, &json!({ "orientation": "aligned" })),
+    ])
+    .unwrap();
+    // It reads from the left, although the wall runs the other way.
+    let axis = seen(&s, TAG).frame.x_axis;
+    assert!(near(axis[0], 0.6) && near(axis[1], 0.8), "{axis:?}");
+    for (orientation, x, y) in [("horizontal", 1.0, 0.0), ("vertical", 0.0, 1.0)] {
+        s.apply(&[change(&json!({ "orientation": orientation }))])
+            .unwrap();
+        let axis = seen(&s, TAG).frame.x_axis;
+        assert!(near(axis[0], x) && near(axis[1], y));
+    }
+}
+
+#[test]
+fn a_tag_survives_saving_and_opening() {
+    let s = tagged();
+    let mut again = opened(saved(&s));
+    assert_eq!(tag(&again, TAG), tag(&s, TAG));
+    assert_eq!(says(&again, TAG), ["D3"]);
+    let old = at(&s, TAG);
+    again
+        .apply(&[transform(&[1], &shift([1.0, 0.0, 0.0]))])
+        .unwrap();
+    assert_at(at(&again, TAG), plus(old, [1.0, 0.0, 0.0]));
+}
+
+#[test]
+fn another_unit_keeps_the_tag_where_and_as_large_as_it_is() {
+    let mut s = tagged();
+    let (old, height) = (at(&s, TAG), seen(&s, TAG).drawn.height);
+    let unit = json!({ "do": "change_unit", "ids": [id(1), id(2), id(TAG)], "factor": 1000.0 });
+    s.apply(&[edit(unit)]).unwrap();
+    assert_at(at(&s, TAG), old.map(|v| v * 1000.0));
+    assert!(near(seen(&s, TAG).drawn.height, height * 1000.0));
+}
+
+#[test]
+fn a_tag_without_its_object_is_kept() {
+    let mut file = saved(&tagged());
+    file.doors.clear();
+    let mut s = opened(file);
+    assert!(says(&s, TAG).join("").is_empty());
+    let old = at(&s, TAG);
+    s.apply(&[transform(&[1], &shift([1.0, 0.0, 0.0]))])
+        .unwrap();
+    assert_at(at(&s, TAG), old);
+    s.apply(&[change(&json!({ "text": "Still here" }))])
+        .unwrap();
+    assert_eq!(says(&s, TAG), ["Still here"]);
+}
+
+#[test]
+fn what_cannot_be_is_refused() {
+    let mut s = tagged();
+    let style = |height: f64| {
+        let style = json!({ "name": "A", "text": "", "text_height": height, "frame": "none" });
+        edit(json!({ "do": "add_tag_style", "style": style }))
+    };
+    for (edit, says) in [
+        (add(60, 99, &json!({})), "not in the model"),
+        (add(60, TAG, &json!({})), "cannot have a tag"),
+        (add(60, 2, &json!({ "style": "Nothing" })), "Nothing"),
+        (
+            change(&json!({ "position": [1.0, 2.0] })),
+            "an X, a Y and a Z",
+        ),
+        (change(&json!({ "position": [1e300, 0.0, 0.0] })), "too far"),
+        (change(&json!({ "colour": "red" })), "no setting"),
+        (style(0.0), "text height"),
+    ] {
+        let message = refused(&mut s, edit);
+        assert!(message.contains(says), "{message}");
+    }
+}
+
+#[test]
+fn damaged_tags_are_refused_and_do_not_crash() {
+    let good = saved(&tagged());
+    for spoil in [
+        (|t: &mut Tag| t.version = 99) as fn(&mut Tag),
+        |t| t.point[0] = 1e300,
+        |t| t.scale = 0.0,
+        |t| t.style.text_height = -1.0,
+    ] {
+        let mut file = good.clone();
+        spoil(&mut file.tags[0]);
+        let restore = Edit::Restore(Box::new(file));
+        assert!(session().load_all(&restore).is_err());
+    }
+    // One that says it belongs to itself has nothing to follow or to show.
+    let mut file = good;
+    file.tags[0].element = id(TAG);
+    let mut s = opened(file);
+    s.apply(&[transform(&[TAG, 1], &shift([1.0, 0.0, 0.0]))])
+        .unwrap();
+    assert!(says(&s, TAG).join("").is_empty());
+}

@@ -208,7 +208,7 @@ internal sealed class RhinoChanges(DocumentModel model)
             Transform move = before is null ? Transform.Identity : Move(block, Units.Place(before), !copied[i]);
             added.Add(new Added(block, records[i], saved, factors[i], move));
         }
-        return [.. added.Select(a => a with { Record = WithCopiedWall(a, added) })];
+        return [.. added.Select(a => a with { Record = WithCopiedHost(a, added) })];
     }
 
     /// <summary>
@@ -224,16 +224,19 @@ internal sealed class RhinoChanges(DocumentModel model)
         return isCopy ? (unit ?? Units.Scale) / Units.Scale : Units.FromUnit(block.InstanceXform, unit).Factor;
     }
 
-    /// <summary>Several copies at once, as an array makes: a door belongs to the wall that moved as it did.</summary>
-    private ObjectRecord WithCopiedWall(Added door, List<Added> all)
+    /// <summary>
+    /// Several copies at once, as an array makes: a door belongs to the wall that moved as it did, and a tag to the object
+    /// that did.
+    /// </summary>
+    private ObjectRecord WithCopiedHost(Added door, List<Added> all)
     {
         Guid? host = door.Saved.Host();
         if (host is null || all.Count(a => a.Saved.Id == host) < 2)
         {
             return door.Record;
         }
-        Added? wall = all.FirstOrDefault(a => a.Saved.Id == host && Units.SamePlace(a.Move, door.Move));
-        return wall is null ? door.Record : door.Record.WithIds(door.Block.Id, wall.Block.Id);
+        Added? copy = all.FirstOrDefault(a => a.Saved.Id == host && Units.SamePlace(a.Move, door.Move));
+        return copy is null ? door.Record : door.Record.WithIds(door.Block.Id, copy.Block.Id);
     }
 
     /// <summary>Where the core would put these records, without adding them.</summary>

@@ -6,20 +6,21 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use crate::area::Area;
-use crate::curtain_wall::{CurtainWall, CurtainWallStyle};
+use crate::curtain_wall::CurtainWallStyle;
 use crate::hosting::DoorSide;
 use crate::level_view::Band;
 use crate::levels::LevelList;
-use crate::member::Member;
-use crate::model::{Door, DoorKind, DoorSettings, End, Horizontal, Id, Wall, WallSettings};
+use crate::model::{DoorKind, DoorSettings, End, Horizontal, Id, WallSettings};
 use crate::plan::Point;
 use crate::profile::{MemberKind, ProfileStyle};
-use crate::railing::{Railing, RailingStyle};
-use crate::section::{Section, SectionSettings};
-use crate::slab::{Outline, Slab, SlabSettings};
-use crate::space::{Around, Space, SpacePlace, SpaceStyle};
-use crate::stair::{Stair, StairStyle};
-use crate::styles::{SlabStyle, StyleList, WallStyle};
+use crate::railing::RailingStyle;
+use crate::saved::Saved;
+use crate::section::SectionSettings;
+use crate::slab::{Outline, SlabSettings};
+use crate::space::{Around, SpacePlace, SpaceStyle};
+use crate::stair::StairStyle;
+use crate::styles::{SlabStyle, WallStyle};
+use crate::tag::TagStyle;
 use crate::window::WindowStyle;
 use crate::{Error, Result, Transform};
 
@@ -29,65 +30,7 @@ use crate::{Error, Result, Transform};
 pub enum Edit {
     /// Put back saved objects and take others away, exactly as given: undo and redo. For a
     /// paste or an import, `DrawLast` goes after it.
-    Restore {
-        /// Walls to add or replace.
-        #[serde(default)]
-        walls: Vec<Wall>,
-        /// Doors to add or replace.
-        #[serde(default)]
-        doors: Vec<Door>,
-        /// Section lines to add or replace.
-        #[serde(default)]
-        sections: Vec<Section>,
-        /// Slabs to add or replace.
-        #[serde(default)]
-        slabs: Vec<Slab>,
-        /// Columns and beams to add or replace.
-        #[serde(default)]
-        members: Vec<Member>,
-        /// Stairs to add or replace.
-        #[serde(default)]
-        stairs: Vec<Stair>,
-        /// Railings to add or replace.
-        #[serde(default)]
-        railings: Vec<Railing>,
-        /// Curtain walls to add or replace.
-        #[serde(default)]
-        curtain_walls: Vec<CurtainWall>,
-        /// Spaces to add or replace.
-        #[serde(default)]
-        spaces: Vec<Space>,
-        /// Objects to take away.
-        #[serde(default)]
-        removed: Vec<Id>,
-        /// The wall styles of the file, or nothing to keep those of the model.
-        #[serde(default)]
-        styles: Option<StyleList>,
-        /// The same for the slab styles.
-        #[serde(default)]
-        slab_styles: Option<StyleList<SlabStyle>>,
-        /// The same for the column styles.
-        #[serde(default)]
-        column_styles: Option<StyleList<ProfileStyle>>,
-        /// The same for the beam styles.
-        #[serde(default)]
-        beam_styles: Option<StyleList<ProfileStyle>>,
-        /// The same for the window styles.
-        #[serde(default)]
-        window_styles: Option<StyleList<WindowStyle>>,
-        /// The same for the stair styles.
-        #[serde(default)]
-        stair_styles: Option<StyleList<StairStyle>>,
-        /// The same for the railing styles.
-        #[serde(default)]
-        railing_styles: Option<StyleList<RailingStyle>>,
-        /// The same for the curtain wall styles.
-        #[serde(default)]
-        curtain_wall_styles: Option<StyleList<CurtainWallStyle>>,
-        /// The same for the space styles.
-        #[serde(default)]
-        space_styles: Option<StyleList<SpaceStyle>>,
-    },
+    Restore(Box<Saved>),
     /// Make a new wall style.
     AddStyle {
         /// The style.
@@ -582,8 +525,11 @@ pub enum Edit {
     ChangeSpaces {
         /// The spaces.
         ids: Vec<Id>,
-        /// The settings to change.
+        /// The settings to change. Without a height, it goes up to the next level again.
         settings: Map<String, Json>,
+        /// What the caller knows about the surroundings.
+        #[serde(default)]
+        around: Around,
     },
     /// Drag the point of a space: it fills the room where that is now. Its label goes along.
     MoveSpacePoint {
@@ -631,6 +577,46 @@ pub enum Edit {
         /// What the caller knows about the surroundings.
         #[serde(default)]
         around: Around,
+    },
+    /// Make a new tag style.
+    AddTagStyle {
+        /// The style.
+        style: TagStyle,
+    },
+    /// Give a tag style another name or other values, and every tag that has it too.
+    ChangeTagStyle {
+        /// The name it has.
+        name: String,
+        /// What it becomes.
+        style: TagStyle,
+    },
+    /// Delete a tag style that no tag has.
+    DeleteTagStyle {
+        /// Its name.
+        name: String,
+    },
+    /// Give an object a tag.
+    AddTag {
+        /// Id of the new tag.
+        id: Id,
+        /// The object.
+        element: Id,
+        /// Where it goes, or nothing for beside the object.
+        #[serde(default)]
+        at: Option<Point>,
+        /// The levels, to let it lie on the floor where its object is.
+        #[serde(default)]
+        levels: Option<LevelList>,
+        /// The settings that are not the starting ones.
+        #[serde(default)]
+        settings: Map<String, Json>,
+    },
+    /// Change some settings of tags; the settings that are not named stay.
+    ChangeTags {
+        /// The tags.
+        ids: Vec<Id>,
+        /// The settings to change. `position` is the place itself.
+        settings: Map<String, Json>,
     },
     /// Draw a section line.
     AddSection {

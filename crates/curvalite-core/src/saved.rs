@@ -1,0 +1,119 @@
+//! What a file has of Curva Lite, and putting it in a model: when a file opens, and for undo and redo.
+
+use serde::{Deserialize, Serialize};
+
+use crate::Result;
+use crate::curtain_wall::{CurtainWall, CurtainWallStyle};
+use crate::member::Member;
+use crate::model::{Door, Id, Model, Wall};
+use crate::plan::unit;
+use crate::profile::ProfileStyle;
+use crate::railing::{Railing, RailingStyle};
+use crate::section::Section;
+use crate::slab::Slab;
+use crate::space::{Space, SpaceStyle};
+use crate::stair::{Stair, StairStyle};
+use crate::styles::{self, SlabStyle, Style, StyleList};
+use crate::tag::{Tag, TagStyle};
+use crate::window::WindowStyle;
+
+/// Saved objects and styles.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Saved {
+    /// Walls to add or replace.
+    pub walls: Vec<Wall>,
+    /// Doors to add or replace.
+    pub doors: Vec<Door>,
+    /// Section lines to add or replace.
+    pub sections: Vec<Section>,
+    /// Slabs to add or replace.
+    pub slabs: Vec<Slab>,
+    /// Columns and beams to add or replace.
+    pub members: Vec<Member>,
+    /// Stairs to add or replace.
+    pub stairs: Vec<Stair>,
+    /// Railings to add or replace.
+    pub railings: Vec<Railing>,
+    /// Curtain walls to add or replace.
+    pub curtain_walls: Vec<CurtainWall>,
+    /// Spaces to add or replace.
+    pub spaces: Vec<Space>,
+    /// Tags to add or replace.
+    pub tags: Vec<Tag>,
+    /// Objects to take away.
+    pub removed: Vec<Id>,
+    /// The wall styles of the file, or nothing to keep those of the model.
+    pub styles: Option<StyleList>,
+    /// The same for the slab styles.
+    pub slab_styles: Option<StyleList<SlabStyle>>,
+    /// The same for the column styles.
+    pub column_styles: Option<StyleList<ProfileStyle>>,
+    /// The same for the beam styles.
+    pub beam_styles: Option<StyleList<ProfileStyle>>,
+    /// The same for the window styles.
+    pub window_styles: Option<StyleList<WindowStyle>>,
+    /// The same for the stair styles.
+    pub stair_styles: Option<StyleList<StairStyle>>,
+    /// The same for the railing styles.
+    pub railing_styles: Option<StyleList<RailingStyle>>,
+    /// The same for the curtain wall styles.
+    pub curtain_wall_styles: Option<StyleList<CurtainWallStyle>>,
+    /// The same for the space styles.
+    pub space_styles: Option<StyleList<SpaceStyle>>,
+    /// The same for the tag styles.
+    pub tag_styles: Option<StyleList<TagStyle>>,
+}
+
+impl Saved {
+    /// Put everything in a model, and take away what is removed.
+    pub(crate) fn restore(&self, model: &mut Model) -> Result<()> {
+        for id in &self.removed {
+            model.remove(id);
+        }
+        let Model {
+            walls,
+            doors,
+            slabs,
+            members,
+            stairs,
+            railings,
+            curtain_walls,
+            spaces,
+            tags,
+            sections,
+            ..
+        } = model;
+        walls.extend(self.walls.iter().map(|w| (w.id, w.clone())));
+        doors.extend(self.doors.iter().map(|d| {
+            let mut door = d.clone();
+            door.direction = unit(door.direction).unwrap_or(door.direction);
+            (door.id, door)
+        }));
+        slabs.extend(self.slabs.iter().map(|s| (s.id, s.clone())));
+        members.extend(self.members.iter().map(|m| (m.id, m.clone())));
+        stairs.extend(self.stairs.iter().map(|s| (s.id, s.clone())));
+        railings.extend(self.railings.iter().map(|r| (r.id, r.clone())));
+        curtain_walls.extend(self.curtain_walls.iter().map(|w| (w.id, w.clone())));
+        spaces.extend(self.spaces.iter().map(|s| (s.id, s.clone())));
+        tags.extend(self.tags.iter().map(|t| (t.id, t.clone())));
+        sections.extend(self.sections.iter().map(|s| (s.id, s.clone())));
+        put_back(&mut model.styles, self.styles.as_ref())?;
+        put_back(&mut model.slab_styles, self.slab_styles.as_ref())?;
+        put_back(&mut model.column_styles, self.column_styles.as_ref())?;
+        put_back(&mut model.beam_styles, self.beam_styles.as_ref())?;
+        put_back(&mut model.window_styles, self.window_styles.as_ref())?;
+        put_back(&mut model.stair_styles, self.stair_styles.as_ref())?;
+        put_back(&mut model.railing_styles, self.railing_styles.as_ref())?;
+        let curtain_wall_styles = self.curtain_wall_styles.as_ref();
+        put_back(&mut model.curtain_wall_styles, curtain_wall_styles)?;
+        put_back(&mut model.space_styles, self.space_styles.as_ref())?;
+        put_back(&mut model.tag_styles, self.tag_styles.as_ref())?;
+        model.adopt_styles();
+        Ok(())
+    }
+}
+
+fn put_back<S: Style>(known: &mut Vec<S>, list: Option<&StyleList<S>>) -> Result<()> {
+    list.map_or(Ok(()), |list| styles::restore(known, list))
+}

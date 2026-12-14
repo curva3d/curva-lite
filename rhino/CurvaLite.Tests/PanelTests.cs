@@ -13,7 +13,7 @@ public sealed class PanelTests : RhinoTest
     {
         SettingsPage page = new(kind);
         page.Show(Doc, ids);
-        SettingField field = SettingField.Of(kind).Single(f => f.Key == key);
+        SettingField field = SettingField.OfDrawn(kind).Single(f => f.Key == key);
         switch (page.Settings.Control(key))
         {
             case TextBox box:

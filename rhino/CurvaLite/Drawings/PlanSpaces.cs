@@ -17,8 +17,7 @@ internal sealed class PlanSpaces
     {
         Units units = Units.Of(doc);
         unit = units.Scale;
-        Transform seen = Transform.PlanarProjection(Plane.WorldXY) * Transform.PlaneToPlane(
-            new Plane(units.Point(view.Origin), Direction(view.XAxis), Direction(view.YAxis)), Plane.WorldXY);
+        Transform seen = Seen(units, view);
         foreach (PlacedSpace space in spaces)
         {
             Transform place = seen * units.Place(space.Frame);
@@ -63,6 +62,10 @@ internal sealed class PlanSpaces
             }
         }
     }
+
+    /// <summary>How a drawing sees the model, flat in its own plane.</summary>
+    internal static Transform Seen(Units units, DrawingView view) => Transform.PlanarProjection(Plane.WorldXY) * Transform.PlaneToPlane(
+        new Plane(units.Point(view.Origin), Direction(view.XAxis), Direction(view.YAxis)), Plane.WorldXY);
 
     private static Vector3d Direction(double[] d) => new(d[0], d[1], d[2]);
 }

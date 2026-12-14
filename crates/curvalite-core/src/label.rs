@@ -40,12 +40,17 @@ pub(crate) fn lines(texts: Vec<String>, middle: Point, height: f64) -> Vec<Text>
     texts.into_iter().enumerate().map(line).collect()
 }
 
+/// About how wide a text is, in heights of its letters.
+pub(crate) fn width(text: &str) -> f64 {
+    text.chars().count() as f64 * LETTER
+}
+
 /// About the edge of texts that stand below each other, for a preview.
 pub(crate) fn about(texts: &[Text]) -> Option<Line> {
     let (first, last) = (texts.first()?, texts.last()?);
-    let longest = texts.iter().map(|t| t.text.chars().count()).max()?;
+    let widest = texts.iter().map(|t| width(&t.text)).reduce(f64::max)?;
     let height = first.height;
-    let half = longest as f64 * LETTER * height / 2.0;
+    let half = widest * height / 2.0;
     let [x, top, z] = first.at;
     let (top, bottom) = (top + height, last.at[1] - height);
     let corners = [

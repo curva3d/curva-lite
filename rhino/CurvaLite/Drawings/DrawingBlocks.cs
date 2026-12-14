@@ -166,7 +166,7 @@ internal static class DrawingBlocks
     internal static double Weight(PartKind kind) => kind switch
     {
         PartKind.Cut => 0.5,
-        PartKind.Symbol or PartKind.Above or PartKind.StepsAbove or PartKind.Number or PartKind.SpaceLabel or PartKind.SpaceOutline or PartKind.SpaceBorder or PartKind.Boundary or PartKind.Title => 0.18,
+        PartKind.Symbol or PartKind.Above or PartKind.StepsAbove or PartKind.Number or PartKind.SpaceLabel or PartKind.SpaceOutline or PartKind.SpaceBorder or PartKind.TagFrame or PartKind.TagLabel or PartKind.Boundary or PartKind.Title => 0.18,
         _ => 0.13,
     };
 }

@@ -177,6 +177,14 @@ impl LevelList {
         tops.next().map(|top| sum(top, -z))
     }
 
+    /// The level that this height belongs to, in the first building that has one there.
+    pub(crate) fn floor_of(&self, z: f64) -> Option<f64> {
+        let places = self.places();
+        let fits =
+            |l: &&LevelPlace| z >= l.z - 1e-6 && l.height.is_none_or(|h| z < sum(l.z, h) - 1e-6);
+        places.iter().find(fits).map(|l| l.z)
+    }
+
     pub(crate) fn is_usable(&self) -> bool {
         let mut ids: Vec<Id> = self.buildings.iter().map(|b| b.id).collect();
         ids.extend(self.levels().map(|(_, l)| l.id));

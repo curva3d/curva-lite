@@ -346,6 +346,44 @@ fn spaces_go_through_every_request() {
 }
 
 #[test]
+fn tags_go_through_every_request() {
+    let s = open();
+    draw(&s);
+    let tag = "00000000-0000-4000-8000-0000000000d1";
+    let d = ok(&json!({"do": "defaults"}));
+    let mut own = d["tag_styles"]["styles"][0].clone();
+    assert_eq!(own["text"], "%<tag>%");
+    own["name"] = json!("Own");
+    let mut other = own.clone();
+    other["name"] = json!("Other");
+    let mut spare = own.clone();
+    spare["name"] = json!("Spare");
+    let mark = json!({"tag": "D3"});
+    let place = json!({"position": [5.0, -2.0, 0.0], "orientation": "vertical"});
+    for edit in [
+        json!({"do": "add_tag", "id": tag, "element": DOOR, "levels": null, "settings": d["tag"]}),
+        json!({"do": "change_doors", "ids": [DOOR], "settings": mark}),
+        json!({"do": "add_tag_style", "style": own}),
+        json!({"do": "change_tags", "ids": [tag], "settings": {"style": "Own"}}),
+        json!({"do": "add_tag_style", "style": spare}),
+        json!({"do": "delete_tag_style", "name": "Spare"}),
+        json!({"do": "change_tag_style", "name": "Own", "style": other}),
+        json!({"do": "change_tags", "ids": [tag], "settings": place}),
+    ] {
+        ok(&json!({"do": "preview", "session": s, "edits": [edit]}));
+        ok(&json!({"do": "apply", "session": s, "edits": [edit]}));
+    }
+    let saved = ok(&json!({"do": "save", "session": s}));
+    let again = open();
+    let loaded = ok(&json!({"do": "load", "session": again, "file": saved}));
+    let first = &loaded["tags"][0];
+    assert_eq!(first["frame"]["origin"], json!([5.0, -2.0, 0.0]));
+    assert_eq!(first["drawn"]["texts"][0]["text"], "D3");
+    assert_eq!(loaded["tag_styles"]["styles"][1]["name"], "Other");
+    assert_eq!(ok(&json!({"do": "save", "session": again})), saved);
+}
+
+#[test]
 fn the_other_requests_answer() {
     let s = open();
     draw(&s);

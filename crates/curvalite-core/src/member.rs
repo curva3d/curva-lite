@@ -224,6 +224,13 @@ impl Member {
         self.settings.height.or(of_style).unwrap_or(0.0)
     }
 
+    /// The width and depth of its profile: its own, or those of its style.
+    pub(crate) fn profile_size(&self) -> [f64; 2] {
+        let (s, of) = (&self.settings, &self.style.profile);
+        let width = s.width.unwrap_or(of.width * self.scale);
+        [width, s.depth.unwrap_or(of.depth * self.scale)]
+    }
+
     /// The length of its axis.
     pub fn length(&self) -> f64 {
         let [a, b] = self.ends();

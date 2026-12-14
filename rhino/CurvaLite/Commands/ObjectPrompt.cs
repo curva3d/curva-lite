@@ -67,7 +67,7 @@ internal sealed class ObjectPrompt : IDisposable
         {
             using PreviewGetPoint get = new(prompt, Preview, show);
             get.AcceptNothing(true);
-            Dictionary<int, SettingField> options = get.AddSettings(kind, Settings, doc);
+            Dictionary<int, SettingField> options = SettingPrompt.AddOptions(get, kind, Settings, doc);
             Dictionary<int, string> more = others.ToDictionary(o => get.AddOption(o));
             if (from is { } start)
             {

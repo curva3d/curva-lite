@@ -30,6 +30,9 @@ internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, do
 
     /// <summary>What is drawn of a space.</summary>
     public DrawnSpace? Space { get; init; }
+
+    /// <summary>What is drawn of a tag.</summary>
+    public DrawnTag? Tag { get; init; }
 }
 
 /// <summary>
@@ -48,6 +51,9 @@ internal sealed class Definitions(RhinoDoc doc)
     /// would flicker with the top of a slab.
     /// </summary>
     private const double HatchAbove = 0.001, LinesAbove = 0.002, LettersAbove = 0.003;
+
+    /// <summary>The same for a tag, which can lie on a space.</summary>
+    private const double TagAbove = 0.004;
 
     private readonly double unit = Units.Of(doc).Scale;
 
@@ -91,6 +97,10 @@ internal sealed class Definitions(RhinoDoc doc)
             // Without its pattern it looks different.
             content.Append(JsonSerializer.Serialize(space)).Append(SpaceShape.Pattern(doc, space.Hatch) is not null);
         }
+        if (shape.Tag is { } tag)
+        {
+            content.Append(JsonSerializer.Serialize(tag));
+        }
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(content.ToString()));
         return $"{Prefix}{shape.Kind} {Convert.ToHexString(hash, 0, 8)}";
     }
@@ -123,6 +133,10 @@ internal sealed class Definitions(RhinoDoc doc)
             if (missing[i].Shape.Space is { } space)
             {
                 AddSpace(space, missing[i], made[i].Solids, ref attributes);
+            }
+            if (missing[i].Shape.Tag is { } tag)
+            {
+                attributes = AddTag(tag, missing[i], made[i].Solids);
             }
             Add(doc, missing[i].Name, made[i].Solids, attributes);
         }
@@ -169,6 +183,31 @@ internal sealed class Definitions(RhinoDoc doc)
             Put(new LineCurve(Point3d.Origin, new Point3d(0.2 * scale, 0, 0)), "Line", 0);
         }
         attributes = [.. all];
+    }
+
+    /// <summary>Adds the letters and the frame of a tag.</summary>
+    /// <returns>The attributes of these parts.</returns>
+    private ObjectAttributes[] AddTag(DrawnTag tag, (string Name, Shape Shape, int Layer) of, List<GeometryBase> parts)
+    {
+        double scale = Scale(of.Shape);
+        TagShape made = TagShape.Make(doc, tag, scale);
+        parts.AddRange(made.Letters);
+        List<ObjectAttributes> all = [.. made.Letters.Select(_ => Attributes("Text", of))];
+        if (made.Border is { } border)
+        {
+            parts.Add(border);
+            all.Add(Attributes("Frame", of));
+        }
+        if (parts.Count == 0)
+        {
+            // Something to select, which does not print.
+            parts.Add(new Rhino.Geometry.Point(Point3d.Origin));
+            ObjectAttributes unseen = Attributes("Place", of);
+            (unseen.PlotWeightSource, unseen.PlotWeight) = (ObjectPlotWeightSource.PlotWeightFromObject, -1);
+            all.Add(unseen);
+        }
+        parts.ForEach(p => p.Translate(0, 0, TagAbove * scale));
+        return [.. all];
     }
 
     /// <summary>Adds a definition, and frees the attributes that were made for its parts.</summary>
@@ -238,7 +277,7 @@ internal sealed class Definitions(RhinoDoc doc)
             solids.Add(new PolylineCurve(line.Select(p => new Point3d(p[0], p[1], p[2]) * scale)));
             names.Add(shape.Kind switch { ObjectKind.Wall or ObjectKind.Slab => LayerName, ObjectKind.Section => "Line", _ => "Outline" });
         }
-        if (solids.Count == 0 && shape.Space is null)
+        if (solids.Count == 0 && shape is { Space: null, Tag: null })
         {
             // A wall inside another has no solid of its own. Its line keeps it visible and selectable.
             Vector3d way = shape.Kind == ObjectKind.Column ? Vector3d.ZAxis : Vector3d.XAxis;

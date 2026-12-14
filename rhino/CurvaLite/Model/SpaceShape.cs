@@ -25,8 +25,7 @@ internal sealed record SpaceShape(Brep[] Floor, Curve[] Outline, Curve? Border, 
     {
         // Rhino keeps the number when the file gets another unit: 0.01 mm becomes 0.01 m, which is too coarse here.
         double tolerance = Math.Min(doc.ModelAbsoluteTolerance, 0.001 * Units.Of(doc).Scale);
-        GeometryBase[] letters = [.. space.Texts.SelectMany(t => FilledText.Of(doc, LevelText.Make(
-            t.Text, new Plane(new Point3d(t.At[0], t.At[1], 0) * scale, Vector3d.ZAxis), t.Height * scale)))];
+        GeometryBase[] letters = FilledText.Of(doc, space.Texts, scale);
         Curve[] outline = [.. space.Rings.Select(r => new PolylineCurve(r.Select(p => new Point3d(p[0], p[1], 0) * scale)))];
         Rectangle3d? around = Around(letters, space.Texts.FirstOrDefault()?.Height * scale ?? 0);
         Brep[] floor = space.Hatch.Pattern.Length > 0 && outline.Length > 0 ? Brep.CreatePlanarBreps(outline, tolerance) ?? [] : [];

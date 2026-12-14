@@ -39,6 +39,7 @@ internal static class Edits
             ObjectKind.Railing => "change_railings",
             ObjectKind.CurtainWall => "change_curtain_walls",
             ObjectKind.Space => "change_spaces",
+            ObjectKind.Tag => "change_tags",
             _ => "change_doors",
         },
         ["ids"] = Ids(ids),
@@ -192,7 +193,8 @@ internal static class Edits
         [
             ("walls", Of(ObjectKind.Wall)), ("doors", Of(ObjectKind.Door, ObjectKind.Opening, ObjectKind.Window)), ("slabs", Of(ObjectKind.Slab)),
             ("members", Of(ObjectKind.Column, ObjectKind.Beam)), ("stairs", Of(ObjectKind.Stair)),
-            ("railings", Of(ObjectKind.Railing)), ("curtain_walls", Of(ObjectKind.CurtainWall)), ("spaces", Of(ObjectKind.Space)), ("sections", Of(ObjectKind.Section)),
+            ("railings", Of(ObjectKind.Railing)), ("curtain_walls", Of(ObjectKind.CurtainWall)), ("spaces", Of(ObjectKind.Space)), ("tags", Of(ObjectKind.Tag)),
+            ("sections", Of(ObjectKind.Section)),
         ];
     }
 
@@ -251,6 +253,7 @@ internal static class Edits
         ObjectKind.Railing => "railing_style",
         ObjectKind.CurtainWall => "curtain_wall_style",
         ObjectKind.Space => "space_style",
+        ObjectKind.Tag => "tag_style",
         _ => "style",
     };
 

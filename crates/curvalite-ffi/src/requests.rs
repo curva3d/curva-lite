@@ -4,23 +4,25 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
-use curvalite_core::curtain_wall::{CurtainWallStyle, starting_curtain_wall_styles};
+use curvalite_core::curtain_wall::starting_curtain_wall_styles;
 use curvalite_core::drawing::Source;
 use curvalite_core::level_view::{Band, LevelView, ViewEdit};
 use curvalite_core::model::{DoorKind, SHORTEST_WALL};
 use curvalite_core::placeholder::Format;
 use curvalite_core::plan::Point;
-use curvalite_core::profile::{MemberKind, ProfileStyle};
-use curvalite_core::railing::{RailingStyle, starting_railing_styles};
-use curvalite_core::space::{SpaceStyle, starting_space_styles};
-use curvalite_core::stair::{StairStyle, starting_stair_styles};
-use curvalite_core::styles::{SlabStyle, StyleList, starting_slab_styles, starting_styles};
-use curvalite_core::window::{WindowStyle, starting_window_styles};
+use curvalite_core::profile::MemberKind;
+use curvalite_core::railing::starting_railing_styles;
+use curvalite_core::saved::Saved;
+use curvalite_core::space::starting_space_styles;
+use curvalite_core::stair::starting_stair_styles;
+use curvalite_core::styles::{StyleList, starting_slab_styles, starting_styles};
+use curvalite_core::tag::starting_tag_styles;
+use curvalite_core::window::starting_window_styles;
 use curvalite_core::{
     CurtainWall, CurtainWallSettings, Door, DoorSettings, Drawing, DrawingEdit, DrawingSettings,
     Edit, Error, Id, LevelEdit, LevelList, Member, MemberSettings, Model, Railing, RailingSettings,
     Result, Section, SectionSettings, Session, Slab, SlabSettings, Space, SpaceSettings, Stair,
-    StairSettings, Wall, WallSettings,
+    StairSettings, Tag, TagSettings, Wall, WallSettings,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json, json};
@@ -37,7 +39,7 @@ enum Request {
     /// Forget a model.
     Close { session: u64 },
     /// Replace the whole model with what a file has.
-    Load { session: u64, file: File },
+    Load { session: u64, file: Box<Saved> },
     /// Every saved object.
     Save { session: u64 },
     /// Change the model.
@@ -142,56 +144,6 @@ enum Request {
     Defaults,
 }
 
-/// Everything that a file has.
-#[derive(Debug, Default, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-struct File {
-    walls: Vec<Wall>,
-    doors: Vec<Door>,
-    sections: Vec<Section>,
-    slabs: Vec<Slab>,
-    members: Vec<Member>,
-    stairs: Vec<Stair>,
-    railings: Vec<Railing>,
-    curtain_walls: Vec<CurtainWall>,
-    spaces: Vec<Space>,
-    styles: Option<StyleList>,
-    slab_styles: Option<StyleList<SlabStyle>>,
-    column_styles: Option<StyleList<ProfileStyle>>,
-    beam_styles: Option<StyleList<ProfileStyle>>,
-    window_styles: Option<StyleList<WindowStyle>>,
-    stair_styles: Option<StyleList<StairStyle>>,
-    railing_styles: Option<StyleList<RailingStyle>>,
-    curtain_wall_styles: Option<StyleList<CurtainWallStyle>>,
-    space_styles: Option<StyleList<SpaceStyle>>,
-}
-
-impl From<File> for Edit {
-    fn from(file: File) -> Edit {
-        Edit::Restore {
-            walls: file.walls,
-            doors: file.doors,
-            sections: file.sections,
-            slabs: file.slabs,
-            members: file.members,
-            stairs: file.stairs,
-            railings: file.railings,
-            curtain_walls: file.curtain_walls,
-            spaces: file.spaces,
-            removed: Vec::new(),
-            styles: file.styles,
-            slab_styles: file.slab_styles,
-            column_styles: file.column_styles,
-            beam_styles: file.beam_styles,
-            window_styles: file.window_styles,
-            stair_styles: file.stair_styles,
-            railing_styles: file.railing_styles,
-            curtain_wall_styles: file.curtain_wall_styles,
-            space_styles: file.space_styles,
-        }
-    }
-}
-
 fn one() -> f64 {
     1.0
 }
@@ -246,7 +198,7 @@ fn handle(request: Request) -> Result<String> {
         Request::Open { objects } => text(&open(Session::open(&objects)?)),
         Request::Close { session } => text(&close(session)),
         Request::Load { session, file } => {
-            text(&lock(&*find(session)?).load_all(&Edit::from(file))?)
+            text(&lock(&*find(session)?).load_all(&Edit::Restore(file))?)
         }
         Request::Save { session } => save(lock(&*find(session)?).model()),
         Request::Apply { session, edits } => text(&lock(&*find(session)?).apply(&edits)?),
@@ -346,6 +298,7 @@ fn save(model: &Model) -> Result<String> {
     let railings: Vec<&Railing> = model.railings.values().collect();
     let curtain_walls: Vec<&CurtainWall> = model.curtain_walls.values().collect();
     let spaces: Vec<&Space> = model.spaces.values().collect();
+    let tags: Vec<&Tag> = model.tags.values().collect();
     text(&json!({
         "walls": walls,
         "doors": doors,
@@ -356,6 +309,7 @@ fn save(model: &Model) -> Result<String> {
         "railings": railings,
         "curtain_walls": curtain_walls,
         "spaces": spaces,
+        "tags": tags,
         "styles": StyleList::new(&model.styles),
         "slab_styles": StyleList::new(&model.slab_styles),
         "column_styles": StyleList::new(&model.column_styles),
@@ -365,6 +319,7 @@ fn save(model: &Model) -> Result<String> {
         "railing_styles": StyleList::new(&model.railing_styles),
         "curtain_wall_styles": StyleList::new(&model.curtain_wall_styles),
         "space_styles": StyleList::new(&model.space_styles),
+        "tag_styles": StyleList::new(&model.tag_styles),
     }))
 }
 
@@ -414,6 +369,7 @@ fn defaults() -> Result<String> {
         "railing": RailingSettings::default(),
         "curtain_wall": CurtainWallSettings::default(),
         "space": space,
+        "tag": TagSettings::default(),
         "section": SectionSettings::default(),
         "drawing": DrawingSettings::default(),
         "wall_styles": StyleList::new(starting_styles()),
@@ -425,6 +381,7 @@ fn defaults() -> Result<String> {
         "railing_styles": StyleList::new(starting_railing_styles()),
         "curtain_wall_styles": StyleList::new(starting_curtain_wall_styles()),
         "space_styles": StyleList::new(starting_space_styles()),
+        "tag_styles": StyleList::new(starting_tag_styles()),
         "shortest_wall": SHORTEST_WALL,
     }))
 }

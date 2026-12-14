@@ -5,6 +5,7 @@ mod common;
 use common::*;
 use curvalite_core::model::{End, Horizontal, Side};
 use curvalite_core::plan::{Point, distance, offset};
+use curvalite_core::saved::Saved;
 use curvalite_core::styles::{Layer, LayerKind, StyleList, WALL_STYLE, WallStyle, starting_styles};
 use curvalite_core::{Edit, Id, Session, Transform};
 use serde_json::json;
@@ -291,27 +292,11 @@ fn a_model_with_another_style_needs_a_newer_version() {
 }
 
 fn restore(walls: Vec<curvalite_core::Wall>, styles: Option<StyleList>) -> Edit {
-    Edit::Restore {
+    Edit::Restore(Box::new(Saved {
         walls,
-        doors: Vec::new(),
-        sections: Vec::new(),
-        slabs: Vec::new(),
-        members: Vec::new(),
-        stairs: Vec::new(),
-        railings: Vec::new(),
-        curtain_walls: Vec::new(),
-        spaces: Vec::new(),
-        slab_styles: None,
-        column_styles: None,
-        beam_styles: None,
-        window_styles: None,
-        stair_styles: None,
-        railing_styles: None,
-        curtain_wall_styles: None,
-        space_styles: None,
-        removed: Vec::new(),
         styles,
-    }
+        ..Saved::default()
+    }))
 }
 
 #[test]

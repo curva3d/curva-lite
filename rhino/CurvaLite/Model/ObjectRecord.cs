@@ -26,6 +26,9 @@ internal enum ObjectKind
     /// <summary>A room or an area: a hatch over its floor and a label.</summary>
     Space,
 
+    /// <summary>A label beside another object that shows something about it.</summary>
+    Tag,
+
     /// <summary>A section line: a line in plan that stands for an upright cut.</summary>
     Section,
 }
@@ -37,7 +40,7 @@ internal enum ObjectKind
 internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
 {
     /// <summary>All kinds together, for a message.</summary>
-    public const string Everything = "walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces and section lines";
+    public const string Everything = "walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces, tags and section lines";
 
     private const string UnitKey = "CurvaLiteUnit";
 
@@ -89,8 +92,8 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
     /// <summary>The settings, to change or show.</summary>
     public JsonObject Settings() => Node()["settings"]?.AsObject().DeepClone().AsObject() ?? [];
 
-    /// <summary>The wall a door is in.</summary>
-    public Guid? Host() => Node()["host"]?["wall"]?.GetValue<string>() is { } id ? Guid.Parse(id) : null;
+    /// <summary>The object that this one belongs to: the wall a door is in, or what a tag is about.</summary>
+    public Guid? Host() => (Kind == ObjectKind.Tag ? Node()["element"] : Node()["host"]?["wall"])?.GetValue<string>() is { } id ? Guid.Parse(id) : null;
 
     /// <summary>Whether a space fills the room around a point. Otherwise the user gave its outline.</summary>
     public bool FillsRoom() => Node()["point"] is not null;
@@ -98,12 +101,16 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
     /// <summary>A door's insertion point, in metres.</summary>
     public double[] Point() => [.. Node()["point"]!.AsArray().Select(v => v!.GetValue<double>())];
 
-    /// <summary>The same object under another id, and for a door in another wall.</summary>
+    /// <summary>The same object under another id, and for a door in another wall or a tag of another object.</summary>
     public ObjectRecord WithIds(Guid id, Guid? host)
     {
         JsonObject node = Node();
         node["id"] = id.ToString();
-        if (host is { } wall && node["host"] is JsonObject old)
+        if (host is { } element && Kind == ObjectKind.Tag)
+        {
+            node["element"] = element.ToString();
+        }
+        else if (host is { } wall && node["host"] is JsonObject old)
         {
             old["wall"] = wall.ToString();
         }

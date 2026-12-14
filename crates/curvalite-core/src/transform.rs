@@ -73,6 +73,13 @@ enum Ready {
 }
 
 impl Transform {
+    /// Where a point goes.
+    pub(crate) fn point(&self, p: [f64; 3]) -> Result<[f64; 3]> {
+        let t = self.ready()?;
+        let [x, y] = t.point(flat(p));
+        Ok([x, y, t.level(p[2])])
+    }
+
     fn ready(&self) -> Result<Ready> {
         Ok(match self {
             Transform::Move { by } => {
@@ -545,6 +552,9 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
         if let Some(space) = model.spaces.get_mut(id) {
             space.enlarge(factor, rescaled(space.scale));
         }
+        if let Some(tag) = model.tags.get_mut(id) {
+            tag.enlarge(factor, rescaled(tag.scale));
+        }
         if let Some(wall) = model.walls.get_mut(id) {
             wall.scale = rescaled(wall.scale);
             let s = &mut wall.settings;
@@ -607,6 +617,10 @@ pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()
         } else if let Some(mut space) = model.spaces.get(old).cloned() {
             space.id = *new;
             model.spaces.insert(*new, space);
+        } else if let Some(mut tag) = model.tags.get(old).cloned() {
+            tag.id = *new;
+            tag.element = new_id(&tag.element).unwrap_or(tag.element);
+            model.tags.insert(*new, tag);
         } else if let Some(mut railing) = model.railings.get(old).cloned() {
             railing.id = *new;
             model.railings.insert(*new, railing);

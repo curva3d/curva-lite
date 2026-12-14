@@ -4,6 +4,7 @@ mod common;
 
 use common::*;
 use curvalite_core::model::{End, Side};
+use curvalite_core::saved::Saved;
 use curvalite_core::{Edit, Session, Transform, Wall};
 use serde_json::json;
 
@@ -322,27 +323,11 @@ fn deleting_a_door_closes_its_opening_and_a_wall_takes_its_doors() {
     assert!(s.model().doors.is_empty());
     // Undo puts the saved objects back, in any order.
     for (walls, doors) in [(vec![], saved.1.clone()), (saved.0.clone(), vec![])] {
-        s.apply(&[Edit::Restore {
+        s.apply(&[Edit::Restore(Box::new(Saved {
             walls,
             doors,
-            sections: Vec::new(),
-            slabs: Vec::new(),
-            members: Vec::new(),
-            stairs: Vec::new(),
-            railings: Vec::new(),
-            curtain_walls: Vec::new(),
-            spaces: Vec::new(),
-            slab_styles: None,
-            column_styles: None,
-            beam_styles: None,
-            window_styles: None,
-            stair_styles: None,
-            railing_styles: None,
-            curtain_wall_styles: None,
-            space_styles: None,
-            removed: vec![],
-            styles: None,
-        }])
+            ..Saved::default()
+        }))])
         .unwrap();
     }
     assert_eq!(openings(&s, 1), 1);

@@ -265,9 +265,12 @@ public sealed class SpaceTests : SpacesTest
         Set("elevation", "0.5");
         Assert.That(Box(spaces[1]).Min.Z, Is.EqualTo(0.5).Within(0.01));
         Set("link_to_level", "No");
-        string before = State();
-        PanelTests.Change(ObjectKind.Space, spaces, "height", "");
-        Assert.That(State(), Is.EqualTo(before));
+        // Without a height, it goes up to the next level again.
+        Set("height", "");
+        Assert.That(spaces.Select(s => Number(s, "height")), Is.All.EqualTo(3).Within(1e-9));
+        AddLevel(2.9);
+        Set("height", "Automatic");
+        Assert.That(spaces.Select(s => Number(s, "height")), Is.All.EqualTo(2.4).Within(1e-9));
     }
 
     [Test]

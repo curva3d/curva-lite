@@ -12,6 +12,7 @@ use crate::railing::{self, Railing};
 use crate::slab::Slab;
 use crate::space::{self, Space};
 use crate::stair::{self, Stair};
+use crate::tag::{self, Tag};
 use crate::{Error, Result};
 
 /// The starting wall style. It is in every file.
@@ -466,6 +467,9 @@ impl Model {
         let mut spaces: Vec<&mut Space> = self.spaces.values_mut().collect();
         spaces.retain(|s| s.version <= space::VERSION);
         adopt_all(&mut self.space_styles, spaces);
+        let mut tags: Vec<&mut Tag> = self.tags.values_mut().collect();
+        tags.retain(|t| t.version <= tag::VERSION);
+        adopt_all(&mut self.tag_styles, tags);
         let mut windows: Vec<&mut Door> = self.doors.values_mut().collect();
         windows.retain(|d| d.is_window() && d.version <= VERSION);
         adopt_all(&mut self.window_styles, windows);

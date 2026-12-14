@@ -61,7 +61,7 @@ internal sealed class BlockWriter(DocumentModel model)
     private IEnumerable<Target> ToWrite(Changes changes) => changes.Walls.Select(ToWrite).Concat(changes.Doors.Select(ToWrite))
         .Concat(changes.Slabs.Select(ToWrite)).Concat(changes.Members.Select(ToWrite)).Concat(changes.Stairs.Select(ToWrite))
         .Concat(changes.Railings.Select(ToWrite)).Concat(changes.CurtainWalls.Select(ToWrite)).Concat(changes.Spaces.Select(ToWrite))
-        .Concat(changes.Sections.Select(ToWrite));
+        .Concat(changes.Tags.Select(ToWrite)).Concat(changes.Sections.Select(ToWrite));
 
     private Target ToWrite(ChangedWall w)
     {
@@ -121,6 +121,11 @@ internal sealed class BlockWriter(DocumentModel model)
 
     /// <summary>The shape of a space. It is in real metres, so it has no scale of its own.</summary>
     internal static Shape ShapeOf(ChangedSpace s) => new(ObjectKind.Space, [], 0, 1) { Space = s.Drawn };
+
+    private Target ToWrite(ChangedTag t) => ToWrite(Tracked.From(t), t.ShapeChanged ? ShapeOf(t) : null);
+
+    /// <summary>The shape of a tag. Like that of a space, it is in real metres.</summary>
+    internal static Shape ShapeOf(ChangedTag t) => new(ObjectKind.Tag, [], 0, 1) { Tag = t.Drawn };
 
     private static ShapePart[] Parts(SolidPart[] parts) => [.. parts.Select(p => new ShapePart(p.Part, p.Body))];
 

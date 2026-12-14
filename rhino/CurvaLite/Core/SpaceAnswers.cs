@@ -80,6 +80,14 @@ internal static class SpaceEdits
     public static JsonObject Add(Guid id, JsonObject place, double z, Surroundings around, JsonObject settings) => Edits.Make(
         "add_space", id, ("place", place.DeepClone()), ("z", z), ("around", Edits.Json(around)), ("settings", settings.DeepClone()));
 
+    /// <summary>Let spaces go up to the next level again, whatever height the user gave them.</summary>
+    public static JsonObject AutomaticHeight(IEnumerable<Guid> ids, LevelList levels)
+    {
+        JsonObject edit = Edits.Change(ObjectKind.Space, ids, "height", null);
+        edit["around"] = Edits.Json(new Surroundings(levels, []));
+        return edit;
+    }
+
     /// <summary>Let a space fill the room around another point.</summary>
     public static JsonObject MovePoint(Guid id, double[] to, Surroundings around) =>
         Edits.Make("move_space_point", id, ("to", Edits.Flat(to)), ("around", Edits.Json(around)));

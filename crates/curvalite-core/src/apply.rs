@@ -7,10 +7,10 @@ use serde_json::{Map, Value as Json};
 use crate::edit::{Edit, changed};
 use crate::model::{Door, End, Id, Model, Wall, check_place};
 use crate::plan::{Point, unit};
-use crate::styles::{self, Style, StyleList, Styled};
+use crate::styles::{self, Styled};
 use crate::{
     Error, Result, curtain_wall, follow, hosting, member, railing, rules, section, slab, space,
-    stair, transform, window,
+    stair, tag, tag_follow, transform, window,
 };
 
 const NO_WALL: &str = "The wall is not in the model.";
@@ -29,6 +29,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
     if let Some(id) = new_id(edit) {
         check_new(model, id)?;
     }
+    let places = tag_follow::places(model, edit);
     match edit {
         Edit::AddStyle { .. }
         | Edit::ChangeStyle { .. }
@@ -95,13 +96,18 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::MoveSpaceCorner { .. }
         | Edit::SetSpaceOutline { .. }
         | Edit::UpdateSpaces { .. } => space::apply(model, edit)?,
+        Edit::AddTag { .. }
+        | Edit::AddTagStyle { .. }
+        | Edit::ChangeTagStyle { .. }
+        | Edit::DeleteTagStyle { .. }
+        | Edit::ChangeTags { .. } => tag::apply(model, edit)?,
         Edit::AddSection { .. }
         | Edit::ChangeSections { .. }
         | Edit::MoveSectionEnd { .. }
         | Edit::MoveSectionDepth { .. }
         | Edit::ReverseSections { .. }
         | Edit::RenumberSections { .. } => section::apply(model, edit)?,
-        Edit::Restore { .. }
+        Edit::Restore(_)
         | Edit::Transform { .. }
         | Edit::ChangeUnit { .. }
         | Edit::FollowLevels { .. }
@@ -110,6 +116,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::Delete { .. } => apply_to_any(model, edit)?,
     }
     hosting::follow_walls(model);
+    tag_follow::follow(model, &places, edit)?;
     model.set_versions();
     Ok(())
 }
@@ -125,6 +132,7 @@ fn new_id(edit: &Edit) -> Option<Id> {
         | Edit::AddRailing { id, .. }
         | Edit::AddCurtainWall { id, .. }
         | Edit::AddSpace { id, .. }
+        | Edit::AddTag { id, .. }
         | Edit::AddSection { id, .. } => Some(*id),
         _ => None,
     }
@@ -167,7 +175,7 @@ fn apply_to_walls(model: &mut Model, edit: &Edit) -> Result<()> {
 /// Apply an edit that is about objects of any kind.
 fn apply_to_any(model: &mut Model, edit: &Edit) -> Result<()> {
     match edit {
-        Edit::Restore { .. } => restore(model, edit)?,
+        Edit::Restore(saved) => saved.restore(model)?,
         Edit::Transform { ids, by } => {
             check_known(model, ids)?;
             transform::transform(model, &ids.iter().copied().collect(), by)?;
@@ -286,79 +294,6 @@ fn check_known(model: &Model, ids: &[Id]) -> Result<()> {
     }
 }
 
-fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
-    let Edit::Restore {
-        walls,
-        doors,
-        sections,
-        slabs,
-        members,
-        stairs,
-        railings,
-        curtain_walls,
-        spaces,
-        removed,
-        styles,
-        slab_styles,
-        column_styles,
-        beam_styles,
-        window_styles,
-        stair_styles,
-        railing_styles,
-        curtain_wall_styles,
-        space_styles,
-    } = edit
-    else {
-        return Ok(());
-    };
-    for id in removed {
-        model.walls.remove(id);
-        model.doors.remove(id);
-        model.slabs.remove(id);
-        model.members.remove(id);
-        model.stairs.remove(id);
-        model.railings.remove(id);
-        model.curtain_walls.remove(id);
-        model.spaces.remove(id);
-        model.sections.remove(id);
-    }
-    let sections = sections.iter().map(|s| (s.id, s.clone()));
-    model.sections.extend(sections);
-    model.slabs.extend(slabs.iter().map(|s| (s.id, s.clone())));
-    let members = members.iter().map(|m| (m.id, m.clone()));
-    model.members.extend(members);
-    model
-        .stairs
-        .extend(stairs.iter().map(|s| (s.id, s.clone())));
-    let railings = railings.iter().map(|r| (r.id, r.clone()));
-    model.railings.extend(railings);
-    let others = curtain_walls.iter().map(|w| (w.id, w.clone()));
-    model.curtain_walls.extend(others);
-    let spaces = spaces.iter().map(|s| (s.id, s.clone()));
-    model.spaces.extend(spaces);
-    model.walls.extend(walls.iter().map(|w| (w.id, w.clone())));
-    model.doors.extend(doors.iter().map(|d| {
-        let mut door = d.clone();
-        door.direction = unit(door.direction).unwrap_or(door.direction);
-        (door.id, door)
-    }));
-    put_back(&mut model.styles, styles.as_ref())?;
-    put_back(&mut model.slab_styles, slab_styles.as_ref())?;
-    put_back(&mut model.column_styles, column_styles.as_ref())?;
-    put_back(&mut model.beam_styles, beam_styles.as_ref())?;
-    put_back(&mut model.window_styles, window_styles.as_ref())?;
-    put_back(&mut model.stair_styles, stair_styles.as_ref())?;
-    put_back(&mut model.railing_styles, railing_styles.as_ref())?;
-    put_back(&mut model.curtain_wall_styles, curtain_wall_styles.as_ref())?;
-    put_back(&mut model.space_styles, space_styles.as_ref())?;
-    model.adopt_styles();
-    Ok(())
-}
-
-fn put_back<S: Style>(known: &mut Vec<S>, list: Option<&StyleList<S>>) -> Result<()> {
-    list.map_or(Ok(()), |list| styles::restore(known, list))
-}
-
 fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
     let Edit::AddDoor {
         id,
@@ -405,19 +340,21 @@ fn stretch(model: &mut Model, id: Id, end: End, to: Point) -> Result<()> {
     transform::move_end(model, id, index(end), point)
 }
 
-/// Deleting a wall deletes its doors too.
+/// Deleting a wall deletes its doors too, and deleting an object its tags.
 fn delete(model: &mut Model, ids: &[Id]) {
-    let ids: BTreeSet<Id> = ids.iter().copied().collect();
-    let in_deleted = |d: &Door| d.host.as_ref().is_some_and(|h| ids.contains(&h.wall));
-    model.walls.retain(|id, _| !ids.contains(id));
-    model.slabs.retain(|id, _| !ids.contains(id));
-    model.members.retain(|id, _| !ids.contains(id));
-    model.stairs.retain(|id, _| !ids.contains(id));
-    model.railings.retain(|id, _| !ids.contains(id));
-    model.curtain_walls.retain(|id, _| !ids.contains(id));
-    model.spaces.retain(|id, _| !ids.contains(id));
-    model.sections.retain(|id, _| !ids.contains(id));
-    model
+    let mut gone: BTreeSet<Id> = ids.iter().copied().collect();
+    let in_deleted = |d: &&Door| d.host.as_ref().is_some_and(|h| gone.contains(&h.wall));
+    let doors: Vec<Id> = model
         .doors
-        .retain(|id, d| !ids.contains(id) && !in_deleted(d));
+        .values()
+        .filter(in_deleted)
+        .map(|d| d.id)
+        .collect();
+    gone.extend(doors);
+    let tags = model.tags.values().filter(|t| gone.contains(&t.element));
+    let tags: Vec<Id> = tags.map(|t| t.id).collect();
+    gone.extend(tags);
+    for id in &gone {
+        model.remove(id);
+    }
 }

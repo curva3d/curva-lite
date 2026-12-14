@@ -15,6 +15,9 @@ internal enum FieldKind
 
     /// <summary>A length that can be left to Curva Lite.</summary>
     AutomaticLength,
+
+    /// <summary>A place in the model as X, Y and Z.</summary>
+    Position,
     Percent,
 
     /// <summary>A whole number that can be left to Curva Lite.</summary>
@@ -50,6 +53,9 @@ internal enum FieldKind
 
     /// <summary>A choice from the space styles of the document.</summary>
     SpaceStyle,
+
+    /// <summary>A choice from the tag styles of the document.</summary>
+    TagStyle,
 
     /// <summary>A choice from the levels of the document.</summary>
     Level,
@@ -211,13 +217,23 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("tag", "Tag", FieldKind.Text),
         new("style", "Style", FieldKind.SpaceStyle),
         new("area_type", "Area type", FieldKind.Choice, ("usable", "Usable"), ("built", "Built")),
-        // Only before it is drawn it can be left to the levels.
+        // Without a height it goes up to the next level.
         new("height", "Height", FieldKind.AutomaticLength),
         new("elevation", "Elevation", FieldKind.Length),
         LinkToLevel,
         new("area", "Area", FieldKind.ShownArea),
         new("perimeter", "Perimeter", FieldKind.ShownLength),
         new("volume", "Volume", FieldKind.ShownVolume),
+    ];
+
+    private static readonly SettingField[] TagFields =
+    [
+        new("name", "Name", FieldKind.Text),
+        new("description", "Description", FieldKind.Text),
+        new("style", "Style", FieldKind.TagStyle),
+        new("fixed_position", "Fixed position", FieldKind.Toggle),
+        new("orientation", "Orientation", FieldKind.Choice, ("horizontal", "Horizontal"), ("vertical", "Vertical"), ("aligned", "Aligned with object")),
+        new("text", "Text", FieldKind.Text),
     ];
 
     private static readonly SettingField[] SectionFields =
@@ -271,6 +287,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.RailingStyle => ObjectKind.Railing,
         FieldKind.CurtainWallStyle => ObjectKind.CurtainWall,
         FieldKind.SpaceStyle => ObjectKind.Space,
+        FieldKind.TagStyle => ObjectKind.Tag,
         _ => null,
     };
 
@@ -289,13 +306,15 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         ObjectKind.Railing => RailingFields,
         ObjectKind.CurtainWall => CurtainWallFields,
         ObjectKind.Space => SpaceFields,
+        ObjectKind.Tag => TagFields,
         ObjectKind.Section => SectionFields,
         _ => OpeningFields,
     };
 
     /// <summary>The same for an object that is drawn already.</summary>
-    public static IReadOnlyList<SettingField> OfDrawn(ObjectKind kind) =>
-        [.. Of(kind).Select(f => f.Key == "area_type" ? f with { Kind = FieldKind.ShownChoice } : f)];
+    public static IReadOnlyList<SettingField> OfDrawn(ObjectKind kind) => kind == ObjectKind.Tag
+        ? [.. TagFields.Take(3), new("position", "Position", FieldKind.Position), .. TagFields.Skip(3)]
+        : [.. Of(kind).Select(f => f.Key == "area_type" ? f with { Kind = FieldKind.ShownChoice } : f)];
 
     /// <summary>The settings an object starts with.</summary>
     public static JsonObject Starting(ObjectKind kind) =>
@@ -325,6 +344,12 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         if (kind == ObjectKind.Space)
         {
             (all["area"], all["perimeter"]) = (sizes?.Area, sizes?.Perimeter);
+        }
+        if (kind == ObjectKind.Tag)
+        {
+            all["position"] = sizes?.Position is { } at ? Edits.Numbers(at) : null;
+            // Without one of its own it shows that of its style.
+            all["text"] ??= StyleStore.AllOf(doc, kind).OfType<TagStyle>().FirstOrDefault(s => s.Name == settings["style"]?.GetValue<string>())?.Text;
         }
         if (kind == ObjectKind.Stair && (sizes?.Stair ?? StairFacts(settings, doc)) is { } stair)
         {
@@ -429,6 +454,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         _ when value is null => "",
         FieldKind.Length or FieldKind.AutomaticLength or FieldKind.ShownLength => ShowLength(value.GetValue<double>(), doc),
         FieldKind.AutomaticCount => value.ToJsonString(),
+        FieldKind.Position => string.Join(", ", value.AsArray().Select(v => ShowCoordinate(v!.GetValue<double>(), doc))),
         FieldKind.ShownArea => ShowPower(value.GetValue<double>(), 2, "²", doc),
         FieldKind.ShownVolume => ShowPower(value.GetValue<double>(), 3, "³", doc),
         FieldKind.Percent => value.GetValue<double>().ToString("0.###", CultureInfo.CurrentCulture) + "%",
@@ -492,6 +518,10 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
                 bool isLength = ReadLength(typed, doc, out double length);
                 value = length;
                 return isLength;
+            case FieldKind.Position:
+                bool isPlace = ReadPosition(typed, doc, out double[] place);
+                value = Edits.Numbers(place);
+                return isPlace;
             case FieldKind.Percent or FieldKind.Angle:
                 bool isNumber = double.TryParse(typed.TrimEnd('%', '°', ' '), NumberStyles.Float, CultureInfo.CurrentCulture, out double number);
                 value = number;
@@ -525,6 +555,26 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         metres = length / Units.Of(doc).Scale;
         return true;
     }
+
+    /// <summary>The X, Y and Z that the user typed, in metres.</summary>
+    /// <returns>False when they cannot be read.</returns>
+    private static bool ReadPosition(string typed, RhinoDoc doc, out double[] metres)
+    {
+        string[] parts = typed.Split(',', ';');
+        metres = new double[3];
+        for (int i = 0; i < 3 && parts.Length == 3; i++)
+        {
+            if (!ReadLength(parts[i], doc, out metres[i]))
+            {
+                return false;
+            }
+        }
+        return parts.Length == 3;
+    }
+
+    /// <summary>A coordinate as Rhino writes those, with a point also where others write a comma, as commas stand between them.</summary>
+    private static string ShowCoordinate(double metres, RhinoDoc doc) =>
+        (metres * Units.Of(doc).Scale).ToString("0.######", CultureInfo.InvariantCulture);
 
     /// <summary>A length in the document's unit, written as Rhino writes lengths.</summary>
     public static string ShowLength(double metres, RhinoDoc doc) =>

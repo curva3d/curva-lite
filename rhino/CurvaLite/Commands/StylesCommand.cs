@@ -51,6 +51,7 @@ public abstract class StylesCommand : Command
         RailingStyle r => SettingField.ShowExactly(r.Height, doc),
         CurtainWallStyle w => SettingField.ShowExactly(w.Height, doc),
         SpaceStyle s => s.Text,
+        TagStyle t => t.Text,
         _ => "",
     };
 
@@ -68,6 +69,7 @@ public abstract class StylesCommand : Command
                 ObjectKind.Railing => new RailingsDialog(model.Doc, draft),
                 ObjectKind.CurtainWall => new CurtainWallsDialog(model.Doc, draft),
                 ObjectKind.Space => new SpacesDialog(model.Doc, draft),
+                ObjectKind.Tag => new TagsDialog(model.Doc, draft),
                 _ => new StylesDialog(model.Doc, draft),
             };
             dialog.UseRhinoStyle();

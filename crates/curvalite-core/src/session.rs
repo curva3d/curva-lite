@@ -24,6 +24,7 @@ use crate::profile::{MemberKind, ProfileStyle};
 use crate::railing::{Railing, RailingStyle};
 use crate::railing_view::{ChangedRailing, changed_railings, railings_preview};
 use crate::rebuild::{Built, Frame, Joint, rebuild};
+use crate::saved::Saved;
 use crate::section::{ChangedSection, Section};
 use crate::slab::Slab;
 use crate::slab_view::{ChangedSlab, changed_slabs, slabs_preview};
@@ -32,6 +33,8 @@ use crate::space_view::{ChangedSpace, changed_spaces, spaces_preview};
 use crate::stair::{Stair, StairStyle};
 use crate::stair_view::{ChangedStair, changed_stairs, stairs_preview};
 use crate::styles::{SlabStyle, Style, StyleList};
+use crate::tag::{Tag, TagStyle};
+use crate::tag_view::{ChangedTag, changed_tags, tags_preview};
 pub use crate::wall_view::{ChangedDoor, ChangedWall, DoorHandles, SideHandles, WallHandles};
 use crate::wall_view::{changed_doors, changed_walls, walls_preview};
 use crate::window::WindowStyle;
@@ -65,6 +68,8 @@ pub struct Changes {
     pub curtain_walls: Vec<ChangedCurtainWall>,
     /// Spaces that are new or changed.
     pub spaces: Vec<ChangedSpace>,
+    /// Tags that are new or changed, or whose objects now have other values.
+    pub tags: Vec<ChangedTag>,
     /// Section lines that are new or changed.
     pub sections: Vec<ChangedSection>,
     /// Objects that are gone.
@@ -87,6 +92,8 @@ pub struct Changes {
     pub curtain_wall_styles: Option<StyleList<CurtainWallStyle>>,
     /// The same for the space styles.
     pub space_styles: Option<StyleList<SpaceStyle>>,
+    /// The same for the tag styles.
+    pub tag_styles: Option<StyleList<TagStyle>>,
     /// Objects without a shape, and doors that another unit made too large or too small.
     pub problems: Vec<Problem>,
 }
@@ -130,6 +137,8 @@ pub struct Preview {
     pub curtain_wall_styles: Option<StyleList<CurtainWallStyle>>,
     /// The same for the space styles.
     pub space_styles: Option<StyleList<SpaceStyle>>,
+    /// The same for the tag styles.
+    pub tag_styles: Option<StyleList<TagStyle>>,
     /// Objects that would be gone.
     pub removed: Vec<Id>,
 }
@@ -170,6 +179,10 @@ impl Session {
     /// The shapes of the saved objects.
     pub(crate) fn built(&self) -> &Built {
         &self.state.built
+    }
+
+    pub(crate) fn state(&self) -> &State {
+        &self.state
     }
 
     /// How numbers in texts are written.
@@ -230,27 +243,13 @@ impl Session {
         sections: Vec<Section>,
         styles: Option<StyleList>,
     ) -> Result<Changes> {
-        self.load_all(&Edit::Restore {
+        self.load_all(&Edit::Restore(Box::new(Saved {
             walls,
             doors,
             sections,
-            slabs: Vec::new(),
-            members: Vec::new(),
-            stairs: Vec::new(),
-            railings: Vec::new(),
-            curtain_walls: Vec::new(),
-            spaces: Vec::new(),
-            removed: Vec::new(),
             styles,
-            slab_styles: None,
-            column_styles: None,
-            beam_styles: None,
-            window_styles: None,
-            stair_styles: None,
-            railing_styles: None,
-            curtain_wall_styles: None,
-            space_styles: None,
-        })
+            ..Saved::default()
+        })))
     }
 
     /// The same for everything that a file can have: what one edit restores.
@@ -268,6 +267,7 @@ impl Session {
         changes.railing_styles = Some(StyleList::new(&next.model.railing_styles));
         changes.curtain_wall_styles = Some(StyleList::new(&next.model.curtain_wall_styles));
         changes.space_styles = Some(StyleList::new(&next.model.space_styles));
+        changes.tag_styles = Some(StyleList::new(&next.model.tag_styles));
         self.state = next;
         Ok(changes)
     }
@@ -339,6 +339,7 @@ impl Session {
         all.railings.retain(|r| ids.contains(&r.record.id));
         all.curtain_walls.retain(|w| ids.contains(&w.record.id));
         all.spaces.retain(|s| ids.contains(&s.record.id));
+        all.tags.retain(|t| ids.contains(&t.record.id));
         all.sections.retain(|s| ids.contains(&s.record.id));
         all.problems.retain(|p| ids.contains(&p.id));
         Ok(all)
@@ -361,6 +362,7 @@ impl Session {
         check_changed(walls, &model.curtain_walls, CurtainWall::check)?;
         check_changed(&before.model.sections, &model.sections, Section::check)?;
         check_changed(&before.model.spaces, &model.spaces, Space::check)?;
+        check_changed(&before.model.tags, &model.tags, Tag::check)?;
         let built = rebuild(&self.engine, &model, &before.built, fast)?;
         let mut next = State {
             model,
@@ -370,7 +372,7 @@ impl Session {
         space_room::fill(&mut next, edits)?;
         if !edits
             .iter()
-            .any(|e| matches!(e, Edit::Restore { .. } | Edit::ChangeUnit { .. }))
+            .any(|e| matches!(e, Edit::Restore(_) | Edit::ChangeUnit { .. }))
         {
             self.refuse_styles(&before.model, &next.model)?;
             refuse_unmade(before, &next)?;
@@ -491,6 +493,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
             &after.model.curtain_wall_styles,
         ),
         space_styles: new_styles(&before.model.space_styles, &after.model.space_styles),
+        tag_styles: new_styles(&before.model.tag_styles, &after.model.tag_styles),
         ..Changes::default()
     };
     changed_walls(before, after, &mut out)?;
@@ -501,6 +504,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
     changed_railings(before, after, &mut out);
     changed_curtain_walls(before, after, &mut out);
     changed_spaces(before, after, &mut out);
+    changed_tags(before, after, &mut out);
     for (id, record) in &after.model.sections {
         let old = before.model.sections.get(id);
         if old != Some(record) {
@@ -551,6 +555,7 @@ fn preview(before: &State, after: &State) -> Preview {
     objects.extend(railings_preview(before, after));
     objects.extend(curtain_walls_preview(before, after));
     objects.extend(spaces_preview(before, after));
+    objects.extend(tags_preview(before, after));
     objects.extend(sections_preview(before, after));
     Preview {
         objects,
@@ -566,6 +571,7 @@ fn preview(before: &State, after: &State) -> Preview {
             &after.model.curtain_wall_styles,
         ),
         space_styles: new_styles(&before.model.space_styles, &after.model.space_styles),
+        tag_styles: new_styles(&before.model.tag_styles, &after.model.tag_styles),
         removed: removed(before, after),
     }
 }

@@ -41,6 +41,7 @@ internal sealed class MoveGroups(DocumentModel model, Transform[] known)
         ObjectRecord? Record(Guid id) => added.GetValueOrDefault(id) ?? model.Get(id)?.Record;
         bool HasWall(Group g) => g.Ids.Exists(id => Record(id)?.Kind == ObjectKind.Wall);
         List<JsonObject> edits = [];
+        List<Guid[]> moves = [];
         foreach (Group group in groups.OrderByDescending(HasWall))
         {
             // A door that is scaled without its wall is scaled along itself, as its wall keeps its direction.
@@ -53,6 +54,7 @@ internal sealed class MoveGroups(DocumentModel model, Transform[] known)
                 if (Movement.Describe(group.Move, model.Units, Along(ids[0])) is { } steps)
                 {
                     edits.AddRange(steps.Select(by => Core.Edits.Transform(ids, by)));
+                    moves.Add(ids);
                 }
                 else
                 {
@@ -60,7 +62,28 @@ internal sealed class MoveGroups(DocumentModel model, Transform[] known)
                 }
             }
         }
+        edits.AddRange(MovedTwice(moves, Record).Select(tag => TagEdits.Move(tag, model.Units.Metres(model.Block(tag)!.InsertionPoint))));
         return edits;
+    }
+
+    /// <summary>
+    /// The tags that the user moved, and whose object moved in another way. They went along with that too, so they have to be
+    /// put where the user left them.
+    /// </summary>
+    private static IEnumerable<Guid> MovedTwice(List<Guid[]> moves, Func<Guid, ObjectRecord?> record)
+    {
+        foreach (Guid[] ids in moves)
+        {
+            foreach (Guid tag in ids.Where(id => record(id)?.Kind == ObjectKind.Tag))
+            {
+                Guid? element = record(tag)!.Host();
+                Guid?[] hosts = [element, element is { } e ? record(e)?.Host() : null];
+                if (moves.Exists(m => m != ids && m.Any(id => hosts.Contains(id))))
+                {
+                    yield return tag;
+                }
+            }
+        }
     }
 
     private Vector3d Along(Guid id)

@@ -66,7 +66,9 @@ internal sealed class SettingsPage : ObjectPropertiesPage
         }
         try
         {
-            model.EditAsAction($"Change {field.Label}", Edits.Change(kind, ids, field.Key, value));
+            bool isBackToLevel = kind == ObjectKind.Space && field.Key == "height" && value is null;
+            model.EditAsAction($"Change {field.Label}", isBackToLevel
+                ? SpaceEdits.AutomaticHeight(ids, LevelStore.Of(model.Doc).List) : Edits.Change(kind, ids, field.Key, value));
         }
         catch (CoreException e)
         {

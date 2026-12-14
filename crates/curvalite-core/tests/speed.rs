@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use common::*;
 use curvalite_core::model::End;
 use curvalite_core::styles::WALL_STYLE;
-use curvalite_core::{Edit, Session};
+use curvalite_core::{Edit, Session, Transform};
 use serde_json::json;
 
 const LIMIT: Duration = Duration::from_millis(50);
@@ -150,4 +150,40 @@ fn filling_a_room_is_fast() {
             assert!(took < LIMIT, "{took:?} is more than {LIMIT:?}");
         }
     }
+}
+
+#[test]
+fn moving_a_hundred_tagged_doors_is_fast() {
+    let walls = (0..100_u32).map(|i| {
+        let y = f64::from(i) * 3.0;
+        add_wall(u128::from(i) + 1, [0.0, y], [40.0, y])
+    });
+    let doors = (0..100_u32).map(|i| add_door(u128::from(i) + 1001, [5.0, f64::from(i) * 3.0]));
+    let tags = (0..100_u128).map(|i| {
+        let tag = json!({ "do": "add_tag", "id": id(2001 + i), "element": id(1001 + i),
+            "settings": { "text": "%<width>% x %<height>%" } });
+        serde_json::from_value(tag).unwrap()
+    });
+    let mut s = session();
+    s.apply(&walls.chain(doors).chain(tags).collect::<Vec<Edit>>())
+        .unwrap();
+    let moved = |i: u32| {
+        let by = if i.is_multiple_of(2) { 0.5 } else { -0.5 };
+        Edit::Transform {
+            ids: (1001..1101).map(id).collect(),
+            by: Transform::Move { by: [by, 0.0, 0.0] },
+        }
+    };
+    let before = s.model().tags[&id(2001)].point;
+    worst("previewing 100 tagged doors that move", |i| {
+        s.preview(&[moved(i)]).unwrap();
+    });
+    worst("moving 100 tagged doors, with their JSON", |i| {
+        let c = s.apply(&[moved(i)]).unwrap();
+        assert_eq!((c.doors.len(), c.tags.len()), (100, 100));
+        serde_json::to_string(&c).unwrap();
+    });
+    s.apply(&[moved(0)]).unwrap();
+    let after = s.model().tags[&id(2001)].point;
+    assert!((after[0] - before[0] - 0.5).abs() < 1e-9);
 }

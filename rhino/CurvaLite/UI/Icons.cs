@@ -93,6 +93,15 @@ internal static class Icons
                 g.DrawLine(pen, 5, 7, 11, 7);
                 g.DrawLine(pen, 6, 10, 10, 10);
             }
+            else if (kind == ObjectKind.Tag)
+            {
+                // A label with a line to what it belongs to.
+                Point[] frame = [new(1, 5), new(4, 1), new(12, 1), new(15, 5), new(12, 9), new(4, 9)];
+                g.FillPolygon(fill, frame);
+                g.DrawPolygon(pen, frame);
+                g.DrawLine(pen, 5, 5, 11, 5);
+                g.DrawLine(pen, 8, 9, 8, 15);
+            }
             else if (kind == ObjectKind.Section)
             {
                 DrawSection(g, pen, fill);

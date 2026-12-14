@@ -1,0 +1,177 @@
+//! What a tag can show of each kind of object.
+
+use crate::model::{Door, DoorKind, Id, Model, Wall};
+use crate::placeholder::Value;
+use crate::plan::distance;
+use crate::rebuild::Built;
+
+/// The values of an object. `None` for what it does not have.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) struct Values {
+    name: String,
+    description: String,
+    tag: String,
+    style: String,
+    elevation: Option<f64>,
+    height: Option<f64>,
+    width: Option<f64>,
+    length: Option<f64>,
+    area: Option<f64>,
+    perimeter: Option<f64>,
+    volume: Option<f64>,
+    profile: Option<[f64; 2]>,
+    /// The thickness of each layer of a wall.
+    layers: Vec<f64>,
+}
+
+/// The values that almost every kind has in its settings.
+macro_rules! common {
+    ($settings:expr) => {
+        Values {
+            name: $settings.name.clone(),
+            description: $settings.description.clone(),
+            tag: $settings.tag.clone(),
+            style: $settings.style.clone(),
+            elevation: Some($settings.elevation),
+            ..Values::default()
+        }
+    };
+}
+
+impl Values {
+    /// Those of an object. They are all empty when it is not in the model.
+    pub(crate) fn of(model: &Model, built: &Built, id: &Id) -> Values {
+        if let Some(door) = model.doors.get(id) {
+            return of_door(door);
+        }
+        if let Some(wall) = model.walls.get(id) {
+            return of_wall(wall);
+        }
+        if let Some(slab) = model.slabs.get(id) {
+            let area = slab.area.size();
+            return Values {
+                area: Some(area),
+                volume: Some(area * slab.thickness()),
+                ..common!(slab.settings)
+            };
+        }
+        if let Some(member) = model.members.get(id) {
+            let shape = built.members.get(id).map(|m| m.shape.as_ref());
+            let area = shape.and_then(|s| Some(s.as_ref().ok()?.area * member.scale.powi(2)));
+            let profile = member.profile_size();
+            return Values {
+                height: member.end.is_none().then(|| member.height()),
+                width: Some(profile[0]),
+                length: Some(member.length()),
+                volume: area.map(|a| a * member.length()),
+                profile: Some(profile),
+                ..common!(member.settings)
+            };
+        }
+        if let Some(stair) = model.stairs.get(id) {
+            let shape = built.stairs.get(id).map(|s| s.shape.as_ref());
+            return Values {
+                height: Some(stair.settings.height),
+                width: Some(stair.settings.width),
+                volume: shape.and_then(|s| Some(s.as_ref().ok()?.volume * stair.scale.powi(3))),
+                ..common!(stair.settings)
+            };
+        }
+        if let Some(railing) = model.railings.get(id) {
+            let shape = built.railings.get(id).map(|r| r.shape.as_ref());
+            return Values {
+                height: Some(railing.height()),
+                length: Some(railing.length()),
+                volume: shape.and_then(|s| Some(s.as_ref().ok()?.volume * railing.scale.powi(3))),
+                ..common!(railing.settings)
+            };
+        }
+        if let Some(wall) = model.curtain_walls.get(id) {
+            let shape = built.curtain_walls.get(id).map(|w| w.shape.as_ref());
+            return Values {
+                height: Some(wall.height()),
+                length: Some(wall.length()),
+                area: Some(wall.length() * wall.height()),
+                volume: shape.and_then(|s| Some(s.as_ref().ok()?.volume * wall.scale.powi(3))),
+                ..common!(wall.settings)
+            };
+        }
+        if let Some(space) = model.spaces.get(id) {
+            return Values {
+                height: Some(space.settings.height),
+                area: Some(space.size()),
+                perimeter: Some(space.perimeter()),
+                volume: Some(space.volume()),
+                ..common!(space.settings)
+            };
+        }
+        let Some(line) = model.sections.get(id) else {
+            return Values::default();
+        };
+        Values {
+            name: line.settings.name.clone(),
+            description: line.settings.description.clone(),
+            elevation: Some(line.settings.elevation),
+            length: Some(distance(line.start, line.end)),
+            ..Values::default()
+        }
+    }
+
+    /// The value with this name, for a text. `None` when no object has one with that name.
+    pub(crate) fn get(&self, name: &str) -> Option<Value> {
+        let length = |v: Option<f64>| v.map_or(Value::Nothing, Value::Length);
+        let metres = |v: Option<f64>| v.map_or(Value::Nothing, Value::Metres);
+        Some(match name {
+            "name" => Value::text(&self.name),
+            "description" => Value::text(&self.description),
+            "tag" => Value::text(&self.tag),
+            "style.name" => Value::text(&self.style),
+            "elevation" => length(self.elevation),
+            "height" => length(self.height),
+            "width" => length(self.width),
+            "length" => length(self.length),
+            "area" => metres(self.area),
+            "perimeter" => length(self.perimeter),
+            "volume" => metres(self.volume),
+            "profile.width" => length(self.profile.map(|p| p[0])),
+            "profile.height" => length(self.profile.map(|p| p[1])),
+            _ => return self.of_layer(name),
+        })
+    }
+
+    /// A value of one layer, such as `layerThicknesses[0]`.
+    fn of_layer(&self, name: &str) -> Option<Value> {
+        let (what, number) = name.strip_suffix(']')?.split_once('[')?;
+        let layer = self.layers.get(number.trim().parse::<usize>().ok()?);
+        let value = match what {
+            "layerThicknesses" => layer.copied(),
+            // Every layer is as high as its wall.
+            "layerTopOffsets" | "layerBottomOffsets" => layer.map(|_| 0.0),
+            _ => return None,
+        };
+        Some(value.map_or(Value::Nothing, Value::Length))
+    }
+}
+
+fn of_door(door: &Door) -> Values {
+    let (width, height) = door.size();
+    let mut values = Values {
+        width: Some(width),
+        height: Some(height),
+        ..common!(door.settings)
+    };
+    if door.kind == DoorKind::Opening {
+        values.style.clear();
+    }
+    values
+}
+
+fn of_wall(wall: &Wall) -> Values {
+    let layers = wall.style().into_iter().flat_map(|s| &s.layers);
+    Values {
+        height: wall.height().ok(),
+        length: Some(wall.length()),
+        layers: layers.map(|l| l.thickness * wall.scale).collect(),
+        ..common!(wall.settings)
+    }
+}

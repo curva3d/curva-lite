@@ -107,10 +107,10 @@ internal static class DrawingSources
     /// </summary>
     private static string Shape(RhinoDoc doc, RhinoObject item, double unit)
     {
-        if (ObjectRecord.Read(item)?.Kind == ObjectKind.Space)
+        if (ObjectRecord.Read(item)?.Kind is ObjectKind.Space or ObjectKind.Tag)
         {
-            // The core knows what a space looks like. Here it only matters whether it is seen.
-            return Prints(item, item.Attributes) ? "space" : "";
+            // The core knows what a space or a tag looks like. Here it only matters whether it is seen.
+            return Prints(item, item.Attributes) ? "seen" : "";
         }
         StringBuilder all = new();
         int index = 0;

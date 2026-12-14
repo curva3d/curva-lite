@@ -34,17 +34,21 @@ internal static class SectionViews
     }
 
     /// <summary>
-    /// Whether a view never shows an object of this kind: a section line or a space in a live section, and a space in the
-    /// floor plan of another level than its own.
+    /// Whether a view never shows an object of this kind: a section line, a space or a tag in a live section, a space or a tag
+    /// in the floor plan of another level than its own, and a tag in a view from aside.
     /// </summary>
     public static bool Hides(RhinoObject item, RhinoViewport view)
     {
-        if (item is not InstanceObject { Document: { } doc } || Models.Find(doc)?.Get(item.Id) is not { Kind: ObjectKind.Section or ObjectKind.Space } known)
+        if (item is not InstanceObject { Document: { } doc } || Models.Find(doc)?.Get(item.Id) is not { Kind: ObjectKind.Section or ObjectKind.Space or ObjectKind.Tag } known)
         {
             return false;
         }
-        return Live(doc, view) is not null || (known.Kind == ObjectKind.Space && !IsOnLevel(doc, view, known.Frame.Origin[2]));
+        return Live(doc, view) is not null || (known.Kind != ObjectKind.Section && !IsOnLevel(doc, view, known.Base))
+            || (known.Kind == ObjectKind.Tag && IsElevation(view));
     }
+
+    /// <summary>Whether a view shows the model straight from aside. What lies flat is only a line there.</summary>
+    private static bool IsElevation(RhinoViewport view) => view.IsParallelProjection && Math.Abs(view.CameraZ.Z) < 1e-6;
 
     /// <summary>Whether a height, in metres, belongs to the level of a floor plan. In another view it always does.</summary>
     private static bool IsOnLevel(RhinoDoc doc, RhinoViewport view, double z)

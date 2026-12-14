@@ -43,6 +43,11 @@ internal enum PartKind
 
     /// <summary>A letter of the number of a step of a stair.</summary>
     Number,
+    /// <summary>What is around the text of a tag.</summary>
+    TagFrame,
+
+    /// <summary>A letter of a tag.</summary>
+    TagLabel,
     Boundary,
 
     /// <summary>A letter of the title.</summary>
@@ -67,6 +72,7 @@ internal sealed class Linework
     private readonly List<(Guid Item, PartKind Kind, Curve Line)> lines = [];
     private readonly List<(Point3d At, GeometryBase[] Letters)> texts = [];
     private readonly PlanSpaces spaces;
+    private readonly PlanTags tags;
     private readonly Transform flatten = Transform.PlanarProjection(Plane.WorldXY);
     private readonly DrawingView view;
     private readonly HashSet<Guid> isCut;
@@ -87,6 +93,7 @@ internal sealed class Linework
         // Rhino keeps the number when the file gets another unit: 0.01 mm becomes 0.01 m, which is too coarse here.
         tolerance = Math.Min(doc.ModelAbsoluteTolerance, 0.001 * unit);
         spaces = new PlanSpaces(doc, content.Spaces, view);
+        tags = new PlanTags(doc, content.Tags, view);
         solidPattern = FilledText.SolidPattern(doc);
         Transform seen = Transform.PlaneToPlane(
             new Plane(units.Point(view.Origin), Direction(view.XAxis), Direction(view.YAxis)), Plane.WorldXY);
@@ -175,6 +182,7 @@ internal sealed class Linework
                 .Select(c => new DrawnPart(l.Kind, c))),
             .. texts.Where(t => area.Has(t.At)).SelectMany(t => t.Letters).Select(l => new DrawnPart(PartKind.Number, l)),
             .. heavy.SelectMany(area.Inside).Select(c => new DrawnPart(PartKind.Cut, c)),
+            .. tags.Inside(area),
         ];
     }
 

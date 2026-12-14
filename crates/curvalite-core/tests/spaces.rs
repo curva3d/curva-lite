@@ -7,7 +7,7 @@ use common::space::{add, near, room, seen, space, texts, walls};
 use common::*;
 use curvalite_core::placeholder::Format;
 use curvalite_core::room::AreaType;
-use curvalite_core::{Edit, Session, Space};
+use curvalite_core::{Edit, LevelList, Session, Space};
 use serde_json::{Value as Json, json};
 
 /// Two rooms next to each other, each 3 by 4 m between the lines of its walls.
@@ -262,7 +262,6 @@ fn settings_that_cannot_be_are_refused() {
     for (settings, says) in [
         (json!({ "area_type": "built" }), "cannot be changed"),
         (json!({ "height": 0.0 }), "more than zero"),
-        (json!({ "height": null }), "Type the height"),
         (json!({ "height": -1.0 }), "more than zero"),
         (json!({ "style": "Nothing" }), "Nothing"),
         (json!({ "colour": "red" }), "no setting"),
@@ -277,6 +276,40 @@ fn settings_that_cannot_be_are_refused() {
     assert!(refused(&mut s, nobody).contains("not in the model"));
     let wall = edit(json!({ "do": "change_spaces", "ids": [id(1)], "settings": {} }));
     refused(&mut s, wall);
+}
+
+#[test]
+fn a_space_can_go_up_to_the_next_level_again() {
+    let mut s = hall();
+    let height = |s: &Session| space(s, 9).settings.height;
+    // Without levels it is as high as a new one.
+    s.apply(&[
+        change(&json!({ "height": 2.6 })),
+        change(&json!({ "height": null })),
+    ])
+    .unwrap();
+    assert!(near(height(&s), 3.0));
+
+    let list = LevelList::starting();
+    let building = list.buildings[0].id;
+    let add = json!({ "do": "add_level", "id": id(50), "building": building });
+    let raise = json!({ "do": "change_level", "id": id(50), "elevation": 2.8 });
+    let list = [add, raise].into_iter().fold(list, |list, change| {
+        list.apply(&serde_json::from_value(change).unwrap())
+            .unwrap()
+    });
+    let automatic = |settings: Json| {
+        edit(
+            json!({ "do": "change_spaces", "ids": [id(9)], "settings": settings,
+            "around": { "levels": list } }),
+        )
+    };
+    s.apply(&[automatic(json!({ "height": null }))]).unwrap();
+    assert!(near(height(&s), 2.8));
+    // From where its floor goes with the same change.
+    s.apply(&[automatic(json!({ "height": null, "elevation": 0.3 }))])
+        .unwrap();
+    assert!(near(height(&s), 2.5));
 }
 
 #[test]

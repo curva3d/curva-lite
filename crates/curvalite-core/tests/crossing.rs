@@ -5,6 +5,7 @@ mod common;
 
 use common::*;
 use curvalite_core::plan::Point;
+use curvalite_core::saved::Saved;
 use curvalite_core::session::ChangedWall;
 use curvalite_core::{Edit, Session, Transform, Wall};
 use geo::{Area, BooleanOps};
@@ -146,27 +147,10 @@ fn saved(s: &Session) -> Vec<Wall> {
 }
 
 fn restored(walls: Vec<Wall>) -> Edit {
-    Edit::Restore {
+    Edit::Restore(Box::new(Saved {
         walls,
-        doors: Vec::new(),
-        sections: Vec::new(),
-        slabs: Vec::new(),
-        members: Vec::new(),
-        stairs: Vec::new(),
-        railings: Vec::new(),
-        curtain_walls: Vec::new(),
-        spaces: Vec::new(),
-        slab_styles: None,
-        column_styles: None,
-        beam_styles: None,
-        window_styles: None,
-        stair_styles: None,
-        railing_styles: None,
-        curtain_wall_styles: None,
-        space_styles: None,
-        removed: Vec::new(),
-        styles: None,
-    }
+        ..Saved::default()
+    }))
 }
 
 fn moved(n: u128, x: f64) -> Edit {

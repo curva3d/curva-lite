@@ -53,23 +53,6 @@ internal sealed class PreviewGetPoint : GetPoint
         return null;
     }
 
-    /// <summary>Let the settings be changed on the command line too.</summary>
-    /// <returns>The field of each option, by its index.</returns>
-    public Dictionary<int, SettingField> AddSettings(ObjectKind kind, JsonObject settings, RhinoDoc doc)
-    {
-        Dictionary<int, SettingField> options = [];
-        foreach (SettingField field in SettingField.Of(kind).Where(f => !f.IsOnlyShown && (f.Kind != FieldKind.Choice || f.Choices.Length > 1)))
-        {
-            string shown = field.Show(settings[field.Key], doc);
-            string value = field.IsStyle ? SettingField.AsOption(shown) : shown.Replace(' ', '_');
-            int index = value.Length > 0 && field.Kind != FieldKind.Text
-                ? AddOption(field.Option, value)
-                : AddOption(field.Option);
-            options[index] = field;
-        }
-        return options;
-    }
-
     /// <summary>The height of the construction plane on which the point was given.</summary>
     public double PlaneHeight(RhinoDoc doc) => HeightIn(ViewportOf(doc));
 
@@ -101,6 +84,23 @@ internal sealed class PreviewGetPoint : GetPoint
 /// <summary>Reads the value of a setting on the command line.</summary>
 internal static class SettingPrompt
 {
+    /// <summary>Let the settings be changed on the command line too.</summary>
+    /// <returns>The field of each option, by its index.</returns>
+    public static Dictionary<int, SettingField> AddOptions(GetBaseClass get, ObjectKind kind, JsonObject settings, RhinoDoc doc)
+    {
+        Dictionary<int, SettingField> options = [];
+        foreach (SettingField field in SettingField.Of(kind).Where(f => !f.IsOnlyShown && (f.Kind != FieldKind.Choice || f.Choices.Length > 1)))
+        {
+            string shown = field.Show(settings[field.Key], doc);
+            string value = field.IsStyle ? SettingField.AsOption(shown) : shown.Replace(' ', '_');
+            int index = value.Length > 0 && field.Kind != FieldKind.Text
+                ? get.AddOption(field.Option, value)
+                : get.AddOption(field.Option);
+            options[index] = field;
+        }
+        return options;
+    }
+
     /// <summary>What was typed after the = of the option that was chosen, or null when nothing was, as after a click.</summary>
     public static string? Typed(GetBaseClass get) =>
         get.Option()?.StringOptionValue?.Trim('"') is { Length: > 0 } typed ? typed : null;

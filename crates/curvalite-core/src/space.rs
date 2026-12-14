@@ -345,7 +345,7 @@ impl Space {
     }
 
     /// A point in it that its label goes along with.
-    fn anchor(&self) -> Point {
+    pub(crate) fn anchor(&self) -> Point {
         let inside = || self.area.as_ref().and_then(area::inside);
         self.point.or_else(inside).unwrap_or(self.label)
     }
@@ -392,12 +392,14 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         }
         Edit::DeleteSpaceStyle { name } => styles::delete(known, spaces.values(), name)?,
         Edit::AddSpace { .. } => add_space(model, edit)?,
-        Edit::ChangeSpaces { ids, settings } => {
-            if settings.get("height").is_some_and(Json::is_null) {
-                return Err(Error::new("Type the height of the space."));
-            }
+        Edit::ChangeSpaces {
+            ids,
+            settings,
+            around,
+        } => {
+            around.check()?;
             for id in ids {
-                change(model, *id, settings)?;
+                change(model, *id, settings, around)?;
             }
         }
         Edit::MoveSpacePoint { id, to, around } => {
@@ -482,14 +484,21 @@ fn add_space(model: &mut Model, edit: &Edit) -> Result<()> {
     Ok(())
 }
 
-fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()> {
+fn change(model: &mut Model, id: Id, settings: &Map<String, Json>, around: &Around) -> Result<()> {
     if settings.contains_key("area_type") {
         return Err(Error::new(
             "The area type of a space cannot be changed. Make a new space for that.",
         ));
     }
     let space = space_mut(model, id)?;
-    space.settings = changed(&space.settings, settings)?;
+    let mut settings = settings.clone();
+    if settings.get("height").is_some_and(Json::is_null) {
+        // Back to that of its level.
+        let floor = settings.get("elevation").and_then(Json::as_f64);
+        let height = around.height(floor.unwrap_or(space.settings.elevation));
+        settings.insert("height".into(), json!(height));
+    }
+    space.settings = changed(&space.settings, &settings)?;
     let name = space.settings.style.clone();
     if settings.contains_key("style") {
         let style = styles::find(&model.space_styles, &name)?.clone();

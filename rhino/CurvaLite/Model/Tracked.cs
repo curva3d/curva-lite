@@ -6,7 +6,7 @@ namespace CurvaLite;
 internal sealed record SectionView(double[] Looks, SectionLimit[] Limits);
 
 /// <summary>The sizes of an object that are shown, not typed, in metres. What it does not have is null.</summary>
-internal sealed record ShownSizes(double Volume, double? Thickness = null, double? Area = null, double? Length = null, double? Perimeter = null, StairFacts? Stair = null);
+internal sealed record ShownSizes(double Volume, double? Thickness = null, double? Area = null, double? Length = null, double? Perimeter = null, StairFacts? Stair = null, double[]? Position = null);
 
 /// <summary>What Curva Lite last wrote for an object, to compare with what Rhino has now.</summary>
 internal sealed record Tracked(
@@ -43,6 +43,12 @@ internal sealed record Tracked(
 
     /// <summary>What is drawn of a space, in its frame.</summary>
     public DrawnSpace? Space { get; init; }
+
+    /// <summary>What is drawn of a tag, in its frame.</summary>
+    public DrawnTag? Tag { get; init; }
+
+    /// <summary>The height, in metres, that says on which level it is: for a tag that of its object.</summary>
+    public double Base { get; init; }
 
     /// <summary>What a section line shows.</summary>
     public SectionView? SectionView { get; init; }
@@ -93,7 +99,15 @@ internal sealed record Tracked(
     {
         SpaceHandles = s.Handles,
         Space = s.Drawn,
+        Base = s.Frame.Origin[2],
         Sizes = new ShownSizes(s.Volume, Area: s.Area, Perimeter: s.Perimeter),
+    };
+
+    public static Tracked From(ChangedTag t) => new(ObjectRecord.From(ObjectKind.Tag, t.Record), t.Frame, 0, null, null)
+    {
+        Tag = t.Drawn,
+        Base = t.Base,
+        Sizes = new ShownSizes(0, Position: t.Frame.Origin),
     };
 
     public static Tracked From(ChangedSection s) =>
@@ -107,7 +121,8 @@ internal sealed record Tracked(
     public static IEnumerable<Tracked> From(Changes changes) =>
         [.. changes.Walls.Select(From), .. changes.Doors.Select(From), .. changes.Slabs.Select(From),
             .. changes.Members.Select(From), .. changes.Stairs.Select(From), .. changes.Railings.Select(From),
-            .. changes.CurtainWalls.Select(From), .. changes.Spaces.Select(From), .. changes.Sections.Select(From)];
+            .. changes.CurtainWalls.Select(From), .. changes.Spaces.Select(From), .. changes.Tags.Select(From),
+            .. changes.Sections.Select(From)];
 
     public static Tracked From(ChangedDoor d)
     {

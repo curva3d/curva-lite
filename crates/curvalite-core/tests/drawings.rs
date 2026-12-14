@@ -477,3 +477,54 @@ fn a_plan_shows_the_spaces_on_its_level_and_a_section_none() {
     s.apply(&[serde_json::from_value(name).unwrap()]).unwrap();
     assert!(!is_current(&s, &list, &before, &all));
 }
+
+#[test]
+fn a_plan_shows_the_tags_of_objects_on_its_level_and_a_section_none() {
+    let (list, ground) = levels();
+    let mut s = session();
+    let tag = |n: u128, of: u128| {
+        json!({ "do": "add_tag", "id": id(n), "element": id(of),
+        "at": [1.0, -2.0], "settings": { "text": "Wall %<name>%" } })
+    };
+    let up = json!({ "do": "change_walls", "ids": [id(2)], "settings": { "elevation": 3.0 } });
+    let edits = [up, tag(11, 1), tag(12, 2)].map(|e| serde_json::from_value(e).unwrap());
+    s.apply(&[
+        add_wall(1, [0.0, 0.0], [4.0, 0.0]),
+        add_wall(2, [0.0, 0.0], [4.0, 0.0]),
+    ])
+    .unwrap();
+    s.apply(&edits).unwrap();
+    // Both lie at the same height: the level of the object counts, not that of the tag.
+    let move_down = json!({ "do": "change_tags", "ids": [id(12)],
+        "settings": { "position": [1.0, -2.0, 0.0] } });
+    s.apply(&[
+        serde_json::from_value(move_down).unwrap(),
+        add_section(9, [-1.0, -2.0], [5.0, -2.0], [2.0, 3.0]),
+    ])
+    .unwrap();
+    let all = [11, 12].map(|n| object(n, [0.5, -2.1, 0.0], [1.5, -1.9, 0.0]));
+    let drawn = |d: &Drawing, all: &[Source]| -> Vec<u128> {
+        let now = s.drawing(&list, Some(d.clone()), None, Some(all), false);
+        let content = now.unwrap().content.unwrap();
+        assert!(content.shown.is_empty());
+        content.tags.iter().map(|t| t.id.as_u128()).collect()
+    };
+    let area = [[-1.0, -3.0], [10.0, 10.0]];
+    let first = plan(&s, &list, ground, area).drawing;
+    assert_eq!(drawn(&first, &all), [11]);
+    assert!(drawn(&first, &all[1..]).is_empty());
+    let second = plan(&s, &list, id(FIRST), area).drawing;
+    assert_eq!(drawn(&second, &all), [12]);
+    let beside = plan(&s, &list, ground, [[2.0, -3.0], [10.0, 10.0]]).drawing;
+    assert!(drawn(&beside, &all).is_empty());
+
+    let new = DrawingEdit::NewSection { section: id(9) };
+    let section = s.drawing(&list, None, Some(&new), None, false).unwrap();
+    assert!(drawn(&section.drawing, &all).is_empty());
+
+    // What the tag shows is part of the drawing.
+    let before = made(&s, &list, first, &all);
+    let name = json!({ "do": "change_walls", "ids": [id(1)], "settings": { "name": "North" } });
+    s.apply(&[serde_json::from_value(name).unwrap()]).unwrap();
+    assert!(!is_current(&s, &list, &before, &all));
+}

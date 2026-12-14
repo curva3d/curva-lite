@@ -14,6 +14,7 @@ use crate::preview::Line;
 use crate::rebuild::Joint;
 use crate::section::Section;
 use crate::space_view::PlacedSpace;
+use crate::tag_view::PlacedTag;
 use crate::{Error, Result, Session};
 
 /// The newest version of a saved drawing that can be read.
@@ -188,6 +189,8 @@ pub struct Content {
     pub texts: Vec<PlanText>,
     /// The spaces on the level of a plan.
     pub spaces: Vec<PlacedSpace>,
+    /// The tags of objects on the level of a plan.
+    pub tags: Vec<PlacedTag>,
     /// Whether the drawing was made from exactly this.
     pub is_current: bool,
 }
@@ -424,9 +427,10 @@ impl Session {
 
     /// What a view shows, and a text that is another one when anything of that changes.
     fn content(&self, view: &DrawingView, all: &[Source]) -> (Content, String) {
-        // Nothing of a space is drawn like a solid.
-        let is_space = |o: &&Source| self.model().spaces.contains_key(&o.id);
-        let solid = all.iter().filter(|o| !is_space(o));
+        // Nothing of a space or a tag is drawn like a solid.
+        let model = self.model();
+        let is_flat = |id: &Id| model.spaces.contains_key(id) || model.tags.contains_key(id);
+        let solid = all.iter().filter(|o| !is_flat(&o.id));
         let mut shown: Vec<&Source> = solid.filter(|o| view.shows(o)).collect();
         shown.sort_by_key(|o| o.id);
         let cut: Vec<Id> = shown
@@ -462,6 +466,10 @@ impl Session {
         if !spaces.is_empty() {
             stamp.add(&spaces);
         }
+        let tags = self.tags_in(view, all);
+        if !tags.is_empty() {
+            stamp.add(&tags);
+        }
         let content = Content {
             shown,
             cut,
@@ -470,6 +478,7 @@ impl Session {
             overhead,
             texts,
             spaces,
+            tags,
             is_current: false,
         };
         (content, stamp.text())
@@ -477,16 +486,16 @@ impl Session {
 
     /// The spaces on the level of a plan, of the objects that can be drawn.
     fn spaces_in(&self, view: &DrawingView, all: &[Source]) -> Vec<PlacedSpace> {
-        let Some(level) = view.level else {
-            return Vec::new();
-        };
-        let is_here = |z: f64| z > level - SAME && view.next_level.is_none_or(|n| z < n - SAME);
         let mut spaces = self.placed_spaces();
-        spaces.retain(|s| {
-            let mut own = all.iter().filter(|o| o.id == s.id);
-            is_here(s.frame.origin[2]) && own.any(|o| !view.is_beside(o))
-        });
+        spaces.retain(|s| view.is_on_level(s.frame.origin[2]) && view.has(s.id, all));
         spaces
+    }
+
+    /// The tags of objects on the level of a plan, of those that can be drawn.
+    fn tags_in(&self, view: &DrawingView, all: &[Source]) -> Vec<PlacedTag> {
+        let mut tags = self.placed_tags(|base| view.is_on_level(base));
+        tags.retain(|t| view.has(t.id, all));
+        tags
     }
 
     /// The lines of beams and stairs above the cut of a plan, of the objects that can be drawn.
@@ -691,6 +700,17 @@ fn reach(from: [f64; 3], way: [f64; 3], o: &Source) -> (f64, f64) {
 impl DrawingView {
     fn is_plan(&self) -> bool {
         self.cut.keeps[2] != 0.0
+    }
+
+    /// Whether something that starts at this height is on the level of a plan.
+    fn is_on_level(&self, z: f64) -> bool {
+        let is_below_next = self.next_level.is_none_or(|n| z < n - SAME);
+        self.level.is_some_and(|l| z > l - SAME) && is_below_next
+    }
+
+    /// Whether the area has some of this object.
+    fn has(&self, id: Id, all: &[Source]) -> bool {
+        all.iter().any(|o| o.id == id && !self.is_beside(o))
     }
 
     /// Whether the cut goes through an object. One that only touches it is not cut.
