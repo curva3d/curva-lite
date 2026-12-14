@@ -8,6 +8,7 @@ use crate::member::Member;
 use crate::model::{Alignment, Door, Id, Model, Wall, check_place};
 use crate::plan::{Point, add, cross, distance, dot, flat, length, offset, scale, sub, unit};
 use crate::profile::MemberKind;
+use crate::railing::Railing;
 use crate::section::Section;
 use crate::stair::Stair;
 use crate::{Error, Result, hosting, rules};
@@ -224,6 +225,11 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
             transform_stair(stair, &t);
         }
     }
+    for railing in model.railings.values_mut() {
+        if ids.contains(&railing.id) {
+            transform_railing(railing, &t);
+        }
+    }
     let walls: Vec<Id> = ids
         .iter()
         .filter(|i| model.walls.contains_key(i))
@@ -285,11 +291,33 @@ fn transform_stair(stair: &mut Stair, t: &Ready) {
     s.elevation = t.level(s.elevation);
     s.height *= t.height_factor();
     if let Ready::Mirror { .. } = t {
-        s.alignment = match s.alignment {
-            Alignment::Left => Alignment::Right,
-            Alignment::Centre => Alignment::Centre,
-            Alignment::Right => Alignment::Left,
-        };
+        s.alignment = other_side(s.alignment);
+    }
+}
+
+fn other_side(alignment: Alignment) -> Alignment {
+    match alignment {
+        Alignment::Left => Alignment::Right,
+        Alignment::Centre => Alignment::Centre,
+        Alignment::Right => Alignment::Left,
+    }
+}
+
+/// Its parts keep their size, like the thickness of a wall. Only its height changes with it.
+fn transform_railing(railing: &mut Railing, t: &Ready) {
+    let (height, factor) = (railing.height(), t.height_factor());
+    for point in &mut railing.path {
+        let [x, y] = t.point(flat(*point));
+        *point = [x, y, point[2] * factor];
+    }
+    let s = &mut railing.settings;
+    s.elevation = t.level(s.elevation);
+    if let Ready::Raise { .. } = t {
+        s.height = Some(height * factor);
+    }
+    if let Ready::Mirror { .. } = t {
+        s.alignment = other_side(s.alignment);
+        s.alignment_offset = -s.alignment_offset;
     }
 }
 
@@ -472,6 +500,9 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
         if let Some(stair) = model.stairs.get_mut(id) {
             stair.enlarge(factor, rescaled(stair.scale));
         }
+        if let Some(railing) = model.railings.get_mut(id) {
+            railing.enlarge(factor, rescaled(railing.scale));
+        }
         if let Some(wall) = model.walls.get_mut(id) {
             wall.scale = rescaled(wall.scale);
             let s = &mut wall.settings;
@@ -528,6 +559,9 @@ pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()
         } else if let Some(mut stair) = model.stairs.get(old).cloned() {
             stair.id = *new;
             model.stairs.insert(*new, stair);
+        } else if let Some(mut railing) = model.railings.get(old).cloned() {
+            railing.id = *new;
+            model.railings.insert(*new, railing);
         } else if let Some(mut section) = model.sections.get(old).cloned() {
             section.id = *new;
             model.sections.insert(*new, section);

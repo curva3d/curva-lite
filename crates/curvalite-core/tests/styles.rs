@@ -298,11 +298,13 @@ fn restore(walls: Vec<curvalite_core::Wall>, styles: Option<StyleList>) -> Edit 
         slabs: Vec::new(),
         members: Vec::new(),
         stairs: Vec::new(),
+        railings: Vec::new(),
         slab_styles: None,
         column_styles: None,
         beam_styles: None,
         window_styles: None,
         stair_styles: None,
+        railing_styles: None,
         removed: Vec::new(),
         styles,
     }

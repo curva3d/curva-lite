@@ -2,10 +2,10 @@ using Rhino;
 using Rhino.DocObjects;
 using Rhino.Geometry;
 
-namespace CurvaLite.Drawings;
+namespace CurvaLite;
 
 /// <summary>
-/// Texts of drawings as filled letters. Rhino shows a real text in a layout at its height on paper when the document
+/// Texts of drawings and section lines as filled letters. Rhino shows a real text in a layout at its height on paper when the document
 /// scales annotations there, so a text that has a size in the model would be too small to see.
 /// </summary>
 internal static class FilledText

@@ -20,6 +20,7 @@ internal enum ObjectKind
     Column,
     Beam,
     Stair,
+    Railing,
 
     /// <summary>A section line: a line in plan that stands for an upright cut.</summary>
     Section,
@@ -32,7 +33,7 @@ internal enum ObjectKind
 internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
 {
     /// <summary>All kinds together, for a message.</summary>
-    public const string Everything = "walls, doors, openings, windows, slabs, columns, beams, stairs and section lines";
+    public const string Everything = "walls, doors, openings, windows, slabs, columns, beams, stairs, railings and section lines";
 
     private const string UnitKey = "CurvaLiteUnit";
 

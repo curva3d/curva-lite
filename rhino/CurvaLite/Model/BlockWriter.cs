@@ -60,7 +60,7 @@ internal sealed class BlockWriter(DocumentModel model)
 
     private IEnumerable<Target> ToWrite(Changes changes) => changes.Walls.Select(ToWrite).Concat(changes.Doors.Select(ToWrite))
         .Concat(changes.Slabs.Select(ToWrite)).Concat(changes.Members.Select(ToWrite)).Concat(changes.Stairs.Select(ToWrite))
-        .Concat(changes.Sections.Select(ToWrite));
+        .Concat(changes.Railings.Select(ToWrite)).Concat(changes.Sections.Select(ToWrite));
 
     private Target ToWrite(ChangedWall w)
     {
@@ -103,6 +103,13 @@ internal sealed class BlockWriter(DocumentModel model)
 
     /// <summary>The shape of a stair that could be made.</summary>
     internal static Shape ShapeOf(ChangedStair s) => new(ObjectKind.Stair, [new ShapePart("Stair", s.Solid)], 0, s.Scale);
+
+    private Target ToWrite(ChangedRailing r) =>
+        ToWrite(Tracked.From(r), r.ShapeChanged && r.Parts.Length > 0 ? ShapeOf(r) : null);
+
+    /// <summary>The shape of a railing that could be made.</summary>
+    internal static Shape ShapeOf(ChangedRailing r) =>
+        new(ObjectKind.Railing, [.. r.Parts.Select(p => new ShapePart(p.Part, p.Body))], r.Length / r.Scale, r.Scale);
 
     private Target ToWrite(ChangedDoor d)
     {

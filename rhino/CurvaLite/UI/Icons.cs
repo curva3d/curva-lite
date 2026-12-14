@@ -65,6 +65,16 @@ internal static class Icons
                 g.FillPolygon(fill, steps);
                 g.DrawPolygon(pen, steps);
             }
+            else if (kind == ObjectKind.Railing)
+            {
+                // Two posts with a rail and balusters, seen from the front.
+                g.FillRectangle(fill, 1, 2, 14, 2);
+                g.DrawRectangle(pen, 1, 2, 14, 2);
+                foreach (int x in new[] { 2, 6, 10, 14 })
+                {
+                    g.DrawLine(pen, x, 4, x, 14);
+                }
+            }
             else if (kind == ObjectKind.Section)
             {
                 DrawSection(g, pen, fill);

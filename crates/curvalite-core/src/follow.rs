@@ -65,6 +65,14 @@ pub(crate) fn follow_levels(
             s.elevation = sum(s.elevation, level.by);
         }
     }
+    for railing in model.railings.values_mut() {
+        let settings = &mut railing.settings;
+        if let Some(level) = level_of(&buildings, settings.elevation)
+            && settings.link_to_level
+        {
+            settings.elevation = sum(settings.elevation, level.by);
+        }
+    }
     // A slab belongs to the level where its boundary lies, whichever part of it that is.
     for slab in model.slabs.values_mut() {
         let settings = &mut slab.settings;

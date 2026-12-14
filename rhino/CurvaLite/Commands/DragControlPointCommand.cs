@@ -68,7 +68,7 @@ public sealed class DragControlPointCommand : Command
         Handle[] shown = Handles.Shown(doc);
         if (shown.Length == 0)
         {
-            RhinoApp.WriteLine("Select one wall, door, opening, window, slab, column, beam, stair, section line or plan drawing first.");
+            RhinoApp.WriteLine("Select one wall, door, opening, window, slab, column, beam, stair, railing, section line or plan drawing first.");
             return null;
         }
         if (doc.Views.ActiveView is { } view && Handles.Shown(doc, view.ActiveViewport).Length == 0)
@@ -98,10 +98,10 @@ public sealed class DragControlPointCommand : Command
     /// <summary>Keep the cursor on what the control point can change.</summary>
     private static void Constrain(GetPoint get, Handle handle, RhinoDoc doc)
     {
-        if (handle.Kind is HandleKind.BeamStart or HandleKind.BeamEnd && doc.Views.ActiveView?.ActiveViewport is { } view
+        if (handle.Kind is HandleKind.BeamStart or HandleKind.BeamEnd or HandleKind.RailingPoint && doc.Views.ActiveView?.ActiveViewport is { } view
             && view.IsParallelProjection && Math.Abs(view.CameraDirection * Vector3d.ZAxis) < 1e-6 * view.CameraDirection.Length)
         {
-            // The ends of a beam can have any height, which shows from aside.
+            // The ends of a beam and the points of a railing can have any height, which shows from aside.
             get.Constrain(new Plane(handle.Place, view.CameraDirection), false);
         }
         else if (handle.Direction.IsZero)

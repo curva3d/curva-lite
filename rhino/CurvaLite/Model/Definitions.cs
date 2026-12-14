@@ -74,7 +74,8 @@ internal sealed class Definitions(RhinoDoc doc)
         }
         if (shape.Texts.Length > 0)
         {
-            content.Append(JsonSerializer.Serialize(shape.Texts));
+            // Older definitions have real texts, so letters need another name.
+            content.Append("letters").Append(JsonSerializer.Serialize(shape.Texts));
         }
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(content.ToString()));
         return $"{Prefix}{shape.Kind} {Convert.ToHexString(hash, 0, 8)}";
@@ -88,7 +89,8 @@ internal sealed class Definitions(RhinoDoc doc)
     {
         var missing = wanted.DistinctBy(w => w.Name).Where(w => doc.InstanceDefinitions.Find(w.Name) is null).ToArray();
         var made = new (List<GeometryBase> Solids, List<string> Names, string? Error)[missing.Length];
-        Parallel.For(0, missing.Length, i => made[i] = Make(missing[i].Shape));
+        MeshingParameters meshes = MeshingParameters.DocumentCurrentSetting(doc);
+        Parallel.For(0, missing.Length, i => made[i] = Make(missing[i].Shape, meshes));
         Dictionary<string, string> failed = [];
         for (int i = 0; i < missing.Length; i++)
         {
@@ -97,25 +99,29 @@ internal sealed class Definitions(RhinoDoc doc)
                 failed[missing[i].Name] = error;
                 continue;
             }
-            IEnumerable<ObjectAttributes> attributes = made[i].Names.Select(n => Attributes(n, missing[i]));
-            int index = doc.InstanceDefinitions.Add(missing[i].Name, "", Point3d.Origin, made[i].Solids, attributes);
-            if (index >= 0)
+            // Letters need the document, so they are not made side by side.
+            foreach (GeometryBase letter in missing[i].Shape.Texts.SelectMany(t => FilledText.Of(doc, Text(t, Scale(missing[i].Shape)))))
             {
-                Mesh(doc.InstanceDefinitions[index]);
+                made[i].Solids.Add(letter);
+                made[i].Names.Add("Reference");
             }
+            IEnumerable<ObjectAttributes> attributes = made[i].Names.Select(n => Attributes(n, missing[i]));
+            doc.InstanceDefinitions.Add(missing[i].Name, "", Point3d.Origin, made[i].Solids, attributes);
         }
         return failed;
     }
 
     /// <summary>
-    /// Makes the meshes that shaded views draw. That takes a millisecond or two here. Left to Rhino, the next
-    /// shaded view waits about 50 ms for them.
+    /// Gives a solid the meshes that shaded views draw. Left to Rhino, the next shaded view waits for them, and it makes
+    /// them one solid after the other, which takes 100 ms for a railing of 30 m.
     /// </summary>
-    private static void Mesh(InstanceDefinition definition)
+    private static void AddMeshes(Brep solid, MeshingParameters how)
     {
-        foreach (RhinoObject part in definition.GetObjects())
+        Mesh[] faces = Mesh.CreateFromBrep(solid, how) ?? [];
+        // With a mesh for each face they are in the order of the faces. Otherwise Rhino still makes its own.
+        for (int i = 0; i < faces.Length && faces.Length == solid.Faces.Count; i++)
         {
-            part.CreateMeshes(MeshType.Render, part.GetRenderMeshParameters(), false);
+            solid.Faces[i].SetMesh(MeshType.Render, faces[i]);
         }
     }
 
@@ -132,35 +138,34 @@ internal sealed class Definitions(RhinoDoc doc)
         }
     }
 
-    private (List<GeometryBase> Solids, List<string> Names, string? Error) Make(Shape shape)
+    private (List<GeometryBase> Solids, List<string> Names, string? Error) Make(Shape shape, MeshingParameters meshes)
     {
         List<GeometryBase> solids = [];
         List<string> names = [];
         double scale = Scale(shape);
+        List<Brep> Build(ShapePart part)
+        {
+            List<Brep> built = SolidBuilder.Build(part.Body, scale);
+            built.ForEach(b => AddMeshes(b, meshes));
+            return built;
+        }
         try
         {
-            foreach (ShapePart part in shape.Parts)
+            // Side by side too, as a railing of 30 m has 286 parts.
+            foreach ((string name, List<Brep> built) in shape.Parts.AsParallel().AsOrdered().Select(p => (p.Name, Build(p))).ToArray())
             {
-                foreach (Brep solid in SolidBuilder.Build(part.Body, scale))
-                {
-                    solids.Add(solid);
-                    names.Add(part.Name);
-                }
+                solids.AddRange(built);
+                names.AddRange(built.Select(_ => name));
             }
         }
-        catch (Exception e) when (e is InvalidOperationException or JsonException or KeyNotFoundException)
+        catch (AggregateException all) when (all.InnerExceptions[0] is InvalidOperationException or JsonException or KeyNotFoundException)
         {
-            return ([], [], e.Message);
+            return ([], [], all.InnerExceptions[0].Message);
         }
         foreach (double[][] line in shape.Lines)
         {
             solids.Add(new PolylineCurve(line.Select(p => new Point3d(p[0], p[1], p[2]) * scale)));
             names.Add(shape.Kind switch { ObjectKind.Wall or ObjectKind.Slab => LayerName, ObjectKind.Section => "Line", _ => "Outline" });
-        }
-        foreach (SectionText text in shape.Texts)
-        {
-            solids.Add(Text(text, scale));
-            names.Add("Reference");
         }
         if (solids.Count == 0)
         {
@@ -191,8 +196,8 @@ internal sealed class Definitions(RhinoDoc doc)
         Name = name,
         LayerIndex = of.Layer,
         // Rhino draws a line through the middle of each face, which would look like one more layer, like a joint in a
-        // slab or a beam, like one more step, or like a bar on the glass of a window.
-        WireDensity = of.Shape is { Kind: ObjectKind.Wall, Lines.Length: > 0 } or { Kind: ObjectKind.Slab or ObjectKind.Column or ObjectKind.Beam or ObjectKind.Window or ObjectKind.Stair }
+        // slab or a beam, like one more step, like a bar on the glass of a window, or like a thinner baluster.
+        WireDensity = of.Shape is { Kind: ObjectKind.Wall, Lines.Length: > 0 } or { Kind: ObjectKind.Slab or ObjectKind.Column or ObjectKind.Beam or ObjectKind.Window or ObjectKind.Stair or ObjectKind.Railing }
             ? -1 : 1,
         ColorSource = ObjectColorSource.ColorFromParent,
         MaterialSource = ObjectMaterialSource.MaterialFromParent,

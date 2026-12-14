@@ -17,8 +17,7 @@ public sealed class SectionTests : SectionsTest
         Assert.That((Reference(id), Number(id, "depth")), Is.EqualTo(("S1", 3.0)), History);
         Assert.That(Looks(id), Is.EqualTo(new[] { 0.0, 1.0 }));
         Assert.That(OnRhino.Get(() => Doc.Layers[Doc.Objects.FindId(id).Attributes.LayerIndex].Name), Is.EqualTo("Sections"));
-        Assert.That(OnRhino.Get(() => ((InstanceObject)Doc.Objects.FindId(id)).InstanceDefinition.GetObjects()
-            .Select(o => o.Geometry).OfType<TextEntity>().Select(t => t.PlainText).ToArray()), Is.EqualTo(new[] { "S1", "S1" }));
+        Assert.That(ShowsAtBothEnds(PartsOf(id), "S1", 0.25));
         Assert.That(Reference(Line(0, 5, 4, 5, 2, 3, "North")), Is.EqualTo("North"));
         Assert.That(Reference(Line(0, 5, 4, 5, 2, 3)), Is.EqualTo("S2"));
     }
@@ -144,7 +143,7 @@ public sealed class SectionTests : SectionsTest
         using File3dm plain = File3dm.Read(file);
         InstanceReferenceGeometry block = (InstanceReferenceGeometry)plain.Objects.FindId(id).Geometry;
         GeometryBase[] parts = [.. plain.AllInstanceDefinitions.FindId(block.ParentIdefId).GetObjectIds().Select(p => plain.Objects.FindId(p).Geometry)];
-        Assert.That(parts.OfType<TextEntity>().Select(t => (t.PlainText, t.TextHeight)), Is.EqualTo(new[] { ("S1", 0.25), ("S1", 0.25) }));
+        Assert.That(ShowsAtBothEnds(parts, "S1", 0.25));
         Assert.That(parts.OfType<Curve>().Count(), Is.EqualTo(5));
         Assert.That(plain.Objects.Count(o => o.Geometry is ClippingPlaneSurface), Is.Zero);
     }
@@ -171,16 +170,13 @@ public sealed class SectionTests : SectionsTest
     public void AnotherUnit(bool scale, double length, double depth)
     {
         Guid id = Line(0, 0, 4, 0, 2, 3);
-        double Text() => OnRhino.Get(() => ((InstanceObject)Doc.Objects.FindId(id)).InstanceDefinition.GetObjects()
-            .Select(o => o.Geometry).OfType<TextEntity>().First().TextHeight);
-        double before = Text();
         OnRhino.Do(() => Doc.AdjustModelUnitSystem(UnitSystem.Millimeters, scale));
         OnRhino.WaitUntilIdle();
         AssertRight();
         // The text on the block can be from before, as with walls. What counts is the depth in the model.
         Assert.That(OnRhino.Get(() => Models.Find(Doc)!.Get(id)!.Record.Settings()["depth"]!.GetValue<double>()), Is.EqualTo(depth).Within(1e-9));
         Assert.That(Box(id).Diagonal.X, Is.EqualTo(length).Within(length * 0.2));
-        Assert.That(Text(), Is.EqualTo(before * length / 4).Within(1e-6 * length));
+        Assert.That(ShowsAtBothEnds(PartsOf(id), "S1", 0.25 * length / 4));
         Select(id);
         OneAction(() => Type("_Move 0,0 1,0"));
     }
@@ -188,9 +184,11 @@ public sealed class SectionTests : SectionsTest
     [Test]
     public void ExplodingLeavesLinesAndTexts()
     {
-        Select(Line(0, 0, 4, 0, 2, 3));
+        Guid id = Line(0, 0, 4, 0, 2, 3);
+        Select(id);
         OneAction(() => Type("_Explode"));
         Assert.That(Ids(ObjectKind.Section), Is.Empty);
-        Assert.That(OnRhino.Get(() => Doc.Objects.Count(o => o.Geometry is TextEntity)), Is.EqualTo(2));
+        Assert.That(OnRhino.Get(() => Doc.Objects.GetObjectList(ObjectType.Annotation).Count()), Is.Zero);
+        Assert.That(ShowsAtBothEnds(OnRhino.Get(() => Doc.Objects.GetObjectList(ObjectType.Curve | ObjectType.Hatch).Select(o => o.Geometry.Duplicate()).ToArray()), "S1", 0.25));
     }
 }

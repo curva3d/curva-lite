@@ -35,8 +35,8 @@ internal sealed record Tracked(
     /// <summary>The bottom and top of a column, or the ends of the line of a beam, in metres.</summary>
     public double[][]? MemberEnds { get; init; }
 
-    /// <summary>Where a stair starts, where it turns and where it ends, in metres.</summary>
-    public double[][]? StairPoints { get; init; }
+    /// <summary>Where a stair starts, turns and ends, or the points of the path of a railing, in metres.</summary>
+    public double[][]? PathPoints { get; init; }
 
     /// <summary>What a section line shows.</summary>
     public SectionView? SectionView { get; init; }
@@ -66,10 +66,16 @@ internal sealed record Tracked(
         ObjectRecord record = ObjectRecord.From(ObjectKind.Stair, s.Record);
         return new(record, s.Frame, 0, null, null)
         {
-            StairPoints = s.Points,
+            PathPoints = s.Points,
             Sizes = new ShownSizes(s.Volume, Stair: new StairFacts(s.Riser * s.Steps, s.Steps, s.Riser, s.Note, true)),
         };
     }
+
+    public static Tracked From(ChangedRailing r) => new(ObjectRecord.From(ObjectKind.Railing, r.Record), r.Frame, r.Length, null, null)
+    {
+        PathPoints = r.Points,
+        Sizes = new ShownSizes(r.Volume, Length: r.Length),
+    };
 
     public static Tracked From(ChangedSection s) =>
         new(ObjectRecord.From(ObjectKind.Section, s.Record), s.Frame, s.Handles.Length, null, null)
@@ -81,7 +87,7 @@ internal sealed record Tracked(
     /// <summary>Every object that changed.</summary>
     public static IEnumerable<Tracked> From(Changes changes) =>
         [.. changes.Walls.Select(From), .. changes.Doors.Select(From), .. changes.Slabs.Select(From),
-            .. changes.Members.Select(From), .. changes.Stairs.Select(From), .. changes.Sections.Select(From)];
+            .. changes.Members.Select(From), .. changes.Stairs.Select(From), .. changes.Railings.Select(From), .. changes.Sections.Select(From)];
 
     public static Tracked From(ChangedDoor d)
     {

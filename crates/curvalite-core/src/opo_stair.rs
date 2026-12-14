@@ -4,7 +4,7 @@ use opo_engine::{Body, Context, Evaluated, Profile};
 use opo_model::Lod;
 use serde_json::{Value as Json, json};
 
-use crate::opo::{Engine, check, map};
+use crate::opo::{Engine, check, check_between, map};
 use crate::plan::{Point, add, scale, sub};
 use crate::preview::{Line, curve_line, loop_line, volume};
 use crate::stair::StairStyle;
@@ -137,25 +137,8 @@ impl Engine {
         self.check_stair("waist_thickness", what, thickness, 1.0)
     }
 
-    /// Refuse a size outside the limits of one of OPO's values. The size is `parts` of those.
     fn check_stair(&self, value: &str, what: &str, size: f64, parts: f64) -> Result<()> {
-        let all = &self.stair.definition().parameters;
-        let limits = all.iter().find(|p| p.name == value);
-        let Some(limits) = limits.and_then(|p| p.limits.as_ref()) else {
-            return Ok(());
-        };
-        let least = limits.min.unwrap_or(0.0) * parts;
-        let most = limits.max.unwrap_or(f64::INFINITY) * parts;
-        if (least - 1e-9..=most + 1e-9).contains(&size) {
-            return Ok(());
-        }
-        let mm = |v: f64| (v * 1e4).round() / 10.0;
-        Err(Error(format!(
-            "{what} must be between {} and {} mm. It is {} mm.",
-            mm(least),
-            mm(most),
-            mm(size)
-        )))
+        check_between(&self.stair, value, what, size, parts)
     }
 }
 

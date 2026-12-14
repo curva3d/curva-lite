@@ -23,9 +23,11 @@ use crate::member::Member;
 use crate::model::{Door, DoorKind, End, Id, Model, Side, Wall};
 use crate::opo::{DoorShape, DoorValues, Engine, SlabPlan, SlabShape, WallPlan, WallShape};
 use crate::opo_profile::{MemberPlan, MemberShape};
+use crate::opo_railing::{RailingPlan, RailingShape};
 use crate::opo_stair::{StairPlan, StairShape};
 use crate::opo_window::WindowPlan;
-use crate::plan::{Point, dot, flat, left_of, offset, scale, sub};
+use crate::plan::{Point, dot, flat, left_of, offset, scale, sub, unit};
+use crate::railing::Railing;
 use crate::slab::Slab;
 use crate::stair::Stair;
 use crate::stair_layout::Layout;
@@ -171,6 +173,18 @@ pub struct BuiltStair {
     pub shape: Arc<Result<StairShape>>,
 }
 
+/// A railing with its shape.
+#[derive(Debug, Clone)]
+pub struct BuiltRailing {
+    /// Where it stands.
+    pub frame: Frame,
+    /// How many times larger it is than its shape.
+    pub scale: f64,
+    plan: Result<RailingPlan>,
+    /// Its shape, or why it could not be made.
+    pub shape: Arc<Result<RailingShape>>,
+}
+
 /// The shapes of a whole model.
 #[derive(Debug, Clone, Default)]
 pub struct Built {
@@ -184,6 +198,8 @@ pub struct Built {
     pub members: BTreeMap<Id, BuiltMember>,
     /// The stairs.
     pub stairs: BTreeMap<Id, BuiltStair>,
+    /// The railings.
+    pub railings: BTreeMap<Id, BuiltRailing>,
     /// Where walls or beams of the same style join.
     pub joints: Vec<Joint>,
 }
@@ -226,6 +242,13 @@ impl BuiltMember {
 impl BuiltStair {
     /// Whether the two have the same solid.
     pub fn same_shape(&self, other: &BuiltStair) -> bool {
+        self.scale == other.scale && self.plan == other.plan
+    }
+}
+
+impl BuiltRailing {
+    /// Whether the two have the same solids.
+    pub fn same_shape(&self, other: &BuiltRailing) -> bool {
         self.scale == other.scale && self.plan == other.plan
     }
 }
@@ -285,12 +308,15 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built) -> Result<Built> {
     joints.extend(beam_joints(model, &members));
     let stairs = model.stairs.par_iter();
     let stairs = stairs.map(|(id, s)| (*id, build_stair(engine, s, old.stairs.get(id))));
+    let railings = model.railings.par_iter();
+    let railings = railings.map(|(id, r)| (*id, build_railing(engine, r, old.railings.get(id))));
     Ok(Built {
         walls,
         doors,
         slabs: slabs.collect(),
         members,
         stairs: stairs.collect(),
+        railings: railings.collect(),
         joints,
     })
 }
@@ -353,6 +379,44 @@ fn build_stair(engine: &Engine, stair: &Stair, old: Option<&BuiltStair>) -> Buil
     BuiltStair {
         frame,
         scale: stair.scale,
+        plan,
+        shape,
+    }
+}
+
+fn build_railing(engine: &Engine, railing: &Railing, old: Option<&BuiltRailing>) -> BuiltRailing {
+    let size = |v: f64| round(v / railing.scale);
+    let middle = railing.middle();
+    let line = middle.as_deref().unwrap_or_default();
+    let start = line.first().copied().unwrap_or_default();
+    let first = line.get(1).and_then(|p| unit(sub(flat(*p), flat(start))));
+    let origin = [start[0], start[1], railing.settings.elevation];
+    let frame = Frame::upright(origin, first.unwrap_or([1.0, 0.0]));
+    let mut style = railing.style.clone();
+    // Neither changes the shape.
+    style.name.clear();
+    style.height = 0.0;
+    let seen = |p: &[f64; 3]| {
+        let [x, y] = frame.see(flat(*p), railing.scale);
+        [x, y, size(p[2])]
+    };
+    let plan = middle.as_ref().map_err(Clone::clone);
+    let plan = plan.map(|line| RailingPlan {
+        middle: line.iter().map(seen).collect(),
+        height: size(railing.height()),
+        style,
+    });
+    let shape = match old.filter(|o| o.plan == plan) {
+        Some(o) => o.shape.clone(),
+        None => Arc::new(
+            plan.as_ref()
+                .map_err(Clone::clone)
+                .and_then(|p| engine.railing_shape(p)),
+        ),
+    };
+    BuiltRailing {
+        frame,
+        scale: railing.scale,
         plan,
         shape,
     }

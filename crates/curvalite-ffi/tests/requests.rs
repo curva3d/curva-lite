@@ -224,6 +224,43 @@ fn stairs_are_drawn_changed_saved_and_read_back() {
 }
 
 #[test]
+fn railings_go_through_every_request() {
+    let s = open();
+    let railing = "00000000-0000-4000-8000-0000000000a1";
+    let d = ok(&json!({"do": "defaults"}));
+    let mut settings = d["railing"].clone();
+    settings["style"] = json!("Balusters");
+    let mut bars = d["railing_styles"]["styles"][1].clone();
+    bars["name"] = json!("Bars");
+    bars["top_rail"] = json!(null);
+    let mut other = bars.clone();
+    other["name"] = json!("Other");
+    let mut spare = bars.clone();
+    spare["name"] = json!("Spare");
+    for edit in [
+        json!({"do": "add_railing", "id": railing, "points": [[0, 0, 0], [3, 0, 0], [3, 2, 0]], "settings": settings}),
+        json!({"do": "add_railing_style", "style": bars}),
+        json!({"do": "change_railings", "ids": [railing], "settings": {"style": "Bars", "height": 1.1}}),
+        json!({"do": "add_railing_style", "style": spare}),
+        json!({"do": "delete_railing_style", "name": "Spare"}),
+        json!({"do": "change_railing_style", "name": "Bars", "style": other}),
+        json!({"do": "move_railing_point", "id": railing, "point": 2, "to": [3, 2, 1]}),
+    ] {
+        ok(&json!({"do": "preview", "session": s, "edits": [edit]}));
+        ok(&json!({"do": "apply", "session": s, "edits": [edit]}));
+    }
+    let saved = ok(&json!({"do": "save", "session": s}));
+    let again = open();
+    let loaded = ok(&json!({"do": "load", "session": again, "file": saved}));
+    assert_eq!(
+        loaded["railings"][0]["points"],
+        json!([[0.0, 0.0, 0.0], [3.0, 0.0, 0.0], [3.0, 2.0, 1.0]])
+    );
+    assert_eq!(loaded["railing_styles"]["styles"][2]["name"], "Other");
+    assert_eq!(ok(&json!({"do": "save", "session": again})), saved);
+}
+
+#[test]
 fn the_other_requests_answer() {
     let s = open();
     draw(&s);

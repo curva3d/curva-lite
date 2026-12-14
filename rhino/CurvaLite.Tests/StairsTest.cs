@@ -35,7 +35,7 @@ public abstract class StairsTest : PicturesTest
 
     /// <summary>The points of a stair in plan, rounded.</summary>
     private protected static (double X, double Y)[] Points(Guid stair) =>
-        [.. Known(stair).StairPoints!.Select(p => (Math.Round(p[0], 4), Math.Round(p[1], 4)))];
+        [.. Known(stair).PathPoints!.Select(p => (Math.Round(p[0], 4), Math.Round(p[1], 4)))];
 
     /// <summary>How high the solid of an object is at a place in plan, or null where it is not.</summary>
     private protected static double? TopAt(Guid id, double x, double y) => OnRhino.Get(() =>

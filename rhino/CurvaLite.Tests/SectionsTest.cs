@@ -66,4 +66,31 @@ public abstract class SectionsTest : LevelsTest
         seen.ActiveViewport.ZoomBoundingBox(box);
         seen.Redraw();
     });
+
+    /// <summary>Whether these are the filled letters of exactly this text, at this height.</summary>
+    private protected static bool AreLetters(IEnumerable<GeometryBase> letters, string text, double height)
+    {
+        Curve[] found = [.. letters.Cast<Hatch>().SelectMany(h => h.Get3dCurves(true).Concat(h.Get3dCurves(false)))];
+        Curve[] expected = OnRhino.Get(() =>
+        {
+            TextEntity real = new() { PlainText = text, Font = new Font("Arial"), TextHeight = height, DimensionScale = 1 };
+            return real.CreateCurves(real.GetDimensionStyle(Doc.DimStyles.Current), false, 1, 0);
+        });
+        static double Size(Curve[] all) => all.Aggregate(BoundingBox.Empty, (box, c) => BoundingBox.Union(box, c.GetBoundingBox(true))).Diagonal.Length;
+        double Length(Curve[] all) => all.Sum(c => c.GetLength(height * 1e-4));
+        return found.Length == expected.Length && Math.Abs(Size(found) - Size(expected)) < height / 100
+            && Math.Abs(Length(found) - Length(expected)) < Length(expected) / 100;
+    }
+
+    /// <summary>Whether a section line along x shows this text once at each end.</summary>
+    private protected static bool ShowsAtBothEnds(IEnumerable<GeometryBase> parts, string text, double height)
+    {
+        GeometryBase[] all = [.. parts];
+        double middle = all.OfType<Curve>().Aggregate(BoundingBox.Empty, (box, c) => BoundingBox.Union(box, c.GetBoundingBox(true))).Center.X;
+        ILookup<bool, GeometryBase> ends = all.Where(p => p is not Curve).ToLookup(p => p.GetBoundingBox(true).Center.X < middle);
+        return AreLetters(ends[true], text, height) && AreLetters(ends[false], text, height);
+    }
+
+    private protected static GeometryBase[] PartsOf(Guid id) => OnRhino.Get(() =>
+        ((InstanceObject)Doc.Objects.FindId(id)).InstanceDefinition.GetObjects().Select(o => o.Geometry.Duplicate()).ToArray());
 }

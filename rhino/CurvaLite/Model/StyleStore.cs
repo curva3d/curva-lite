@@ -12,7 +12,7 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
 {
     /// <summary>The kinds of objects that have styles of their own.</summary>
     public static readonly ObjectKind[] Kinds =
-        [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Column, ObjectKind.Beam, ObjectKind.Window, ObjectKind.Stair];
+        [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Column, ObjectKind.Beam, ObjectKind.Window, ObjectKind.Stair, ObjectKind.Railing];
 
     private static readonly Dictionary<ObjectKind, IStyleList> Starting = Kinds.ToDictionary(
         k => k, k => Read(CoreSession.Defaults.GetProperty($"{k.ToString().ToLowerInvariant()}_styles").GetRawText(), k) ?? throw new InvalidOperationException());
@@ -90,6 +90,11 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
             {
                 return JsonSerializer.Deserialize<StairStyleList>(text, CoreSession.Names) is { Styles: not null } stairs
                     && Array.TrueForAll(stairs.Styles, s => s is { Name: not null }) ? stairs : null;
+            }
+            if (kind == ObjectKind.Railing)
+            {
+                return JsonSerializer.Deserialize<RailingStyleList>(text, CoreSession.Names) is { Styles: not null } railings
+                    && Array.TrueForAll(railings.Styles, s => s is { Name: not null, Infill: not null }) ? railings : null;
             }
             return JsonSerializer.Deserialize<StyleList>(text, CoreSession.Names) is { Styles: not null } list
                 && Array.TrueForAll(list.Styles, s => s is { Name: not null, Layers: not null })

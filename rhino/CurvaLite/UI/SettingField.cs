@@ -42,6 +42,9 @@ internal enum FieldKind
     /// <summary>A choice from the stair styles of the document.</summary>
     StairStyle,
 
+    /// <summary>A choice from the railing styles of the document.</summary>
+    RailingStyle,
+
     /// <summary>A choice from the levels of the document.</summary>
     Level,
 
@@ -159,6 +162,22 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("volume", "Volume", FieldKind.ShownVolume),
     ];
 
+    private static readonly SettingField[] RailingFields =
+    [
+        new("name", "Name", FieldKind.Text),
+        new("description", "Description", FieldKind.Text),
+        new("tag", "Tag", FieldKind.Text),
+        new("style", "Style", FieldKind.RailingStyle),
+        LoadBearing,
+        new("height", "Height", FieldKind.AutomaticLength) { From = ObjectKind.Railing },
+        new("alignment", "Alignment", FieldKind.Choice, Sides),
+        new("alignment_offset", "Alignment offset", FieldKind.Length),
+        new("elevation", "Elevation", FieldKind.Length),
+        LinkToLevel,
+        new("length", "Length", FieldKind.ShownLength),
+        new("volume", "Volume", FieldKind.ShownVolume),
+    ];
+
     private static readonly SettingField[] SectionFields =
     [
         new("reference", "Reference", FieldKind.Text),
@@ -207,6 +226,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.BeamStyle => ObjectKind.Beam,
         FieldKind.WindowStyle => ObjectKind.Window,
         FieldKind.StairStyle => ObjectKind.Stair,
+        FieldKind.RailingStyle => ObjectKind.Railing,
         _ => null,
     };
 
@@ -222,6 +242,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         ObjectKind.Column => ColumnFields,
         ObjectKind.Beam => BeamFields,
         ObjectKind.Stair => StairFields,
+        ObjectKind.Railing => RailingFields,
         ObjectKind.Section => SectionFields,
         _ => OpeningFields,
     };
@@ -243,7 +264,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
             all["thickness"] = sizes?.Thickness ?? style?.Thickness;
             all["area"] = sizes?.Area;
         }
-        if (kind == ObjectKind.Beam)
+        if (kind is ObjectKind.Beam or ObjectKind.Railing)
         {
             all["length"] = sizes?.Length;
         }
@@ -384,6 +405,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
             ("depth", ProfileStyle member) => member.Profile.Depth,
             ("width", WindowStyle window) => window.Width,
             ("height", WindowStyle window) => window.Height,
+            ("height", RailingStyle railing) => railing.Height,
             _ => null,
         };
         return value * scale is { } length ? $"Automatic ({ShowLength(length, doc)})" : "Automatic";

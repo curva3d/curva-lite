@@ -85,17 +85,8 @@ public abstract class DrawingsTest : SectionsTest
     /// <param name="near">Only look at the letters in this box.</param>
     private protected static bool Says(Guid id, PartKind kind, string text, double height, BoundingBox? near = null)
     {
-        Curve[] found = [.. Parts(id, kind).Cast<Hatch>().Where(h => near?.Contains(h.GetBoundingBox(true).Center) ?? true)
-            .SelectMany(h => h.Get3dCurves(true).Concat(h.Get3dCurves(false)))];
-        Curve[] expected = OnRhino.Get(() =>
-        {
-            TextEntity real = new() { PlainText = text, Font = new Font("Arial"), TextHeight = height, DimensionScale = 1 };
-            return real.CreateCurves(real.GetDimensionStyle(Doc.DimStyles.Current), false, 1, 0);
-        });
-        static double Size(Curve[] all) => all.Aggregate(BoundingBox.Empty, (box, c) => BoundingBox.Union(box, c.GetBoundingBox(true))).Diagonal.Length;
-        double Length(Curve[] all) => all.Sum(c => c.GetLength(1e-4));
-        return found.Length == expected.Length && Math.Abs(Size(found) - Size(expected)) < height / 100
-            && Math.Abs(Length(found) - Length(expected)) < Length(expected) / 100;
+        IEnumerable<GeometryBase> letters = Parts(id, kind).Where(h => near?.Contains(h.GetBoundingBox(true).Center) ?? true);
+        return AreLetters(letters, text, height);
     }
 
     /// <summary>Whether a point of the drawing is filled.</summary>

@@ -19,6 +19,8 @@ use crate::opo_window::WindowChoices;
 use crate::plan::{distance, flat, offset};
 use crate::preview::{Line, curve_line, solid_lines};
 use crate::profile::{MemberKind, ProfileStyle};
+use crate::railing::{Railing, RailingStyle};
+use crate::railing_view::{ChangedRailing, changed_railings, railings_preview};
 use crate::rebuild::{Built, BuiltDoor, BuiltWall, Frame, Joint, rebuild};
 use crate::section::{ChangedSection, Section};
 use crate::slab::Slab;
@@ -137,6 +139,8 @@ pub struct Changes {
     pub members: Vec<ChangedMember>,
     /// Stairs that are new or changed.
     pub stairs: Vec<ChangedStair>,
+    /// Railings that are new or changed.
+    pub railings: Vec<ChangedRailing>,
     /// Section lines that are new or changed.
     pub sections: Vec<ChangedSection>,
     /// Objects that are gone.
@@ -153,6 +157,8 @@ pub struct Changes {
     pub window_styles: Option<StyleList<WindowStyle>>,
     /// The same for the stair styles.
     pub stair_styles: Option<StyleList<StairStyle>>,
+    /// The same for the railing styles.
+    pub railing_styles: Option<StyleList<RailingStyle>>,
     /// Objects without a shape, and doors that another unit made too large or too small.
     pub problems: Vec<Problem>,
 }
@@ -190,6 +196,8 @@ pub struct Preview {
     pub window_styles: Option<StyleList<WindowStyle>>,
     /// The same for the stair styles.
     pub stair_styles: Option<StyleList<StairStyle>>,
+    /// The same for the railing styles.
+    pub railing_styles: Option<StyleList<RailingStyle>>,
     /// Objects that would be gone.
     pub removed: Vec<Id>,
 }
@@ -290,6 +298,7 @@ impl Session {
             slabs: Vec::new(),
             members: Vec::new(),
             stairs: Vec::new(),
+            railings: Vec::new(),
             removed: Vec::new(),
             styles,
             slab_styles: None,
@@ -297,6 +306,7 @@ impl Session {
             beam_styles: None,
             window_styles: None,
             stair_styles: None,
+            railing_styles: None,
         })
     }
 
@@ -312,6 +322,7 @@ impl Session {
         changes.beam_styles = Some(StyleList::new(&next.model.beam_styles));
         changes.window_styles = Some(StyleList::new(&next.model.window_styles));
         changes.stair_styles = Some(StyleList::new(&next.model.stair_styles));
+        changes.railing_styles = Some(StyleList::new(&next.model.railing_styles));
         self.state = next;
         Ok(changes)
     }
@@ -360,6 +371,7 @@ impl Session {
         all.slabs.retain(|s| ids.contains(&s.record.id));
         all.members.retain(|m| ids.contains(&m.record.id));
         all.stairs.retain(|s| ids.contains(&s.record.id));
+        all.railings.retain(|r| ids.contains(&r.record.id));
         all.sections.retain(|s| ids.contains(&s.record.id));
         all.problems.retain(|p| ids.contains(&p.id));
         Ok(all)
@@ -377,6 +389,7 @@ impl Session {
         check_changed(&before.model.slabs, &model.slabs, Slab::check)?;
         check_changed(&before.model.members, &model.members, Member::check)?;
         check_changed(&before.model.stairs, &model.stairs, Stair::check)?;
+        check_changed(&before.model.railings, &model.railings, Railing::check)?;
         check_changed(&before.model.sections, &model.sections, Section::check)?;
         let built = rebuild(&self.engine, &model, &before.built)?;
         let next = State { model, built };
@@ -408,6 +421,11 @@ impl Session {
         for style in &after.stair_styles {
             if !before.stair_styles.contains(style) {
                 self.engine.check_stair_style(style)?;
+            }
+        }
+        for style in &after.railing_styles {
+            if !before.railing_styles.contains(style) {
+                self.engine.check_railing_style(style)?;
             }
         }
         Ok(())
@@ -449,6 +467,10 @@ fn refuse_unmade(before: &State, after: &State) -> Result<()> {
         let is_changed = old.stairs.get(id) != new.stairs.get(id);
         refuse(stair.shape.as_ref(), is_changed)?;
     }
+    for (id, railing) in &after.built.railings {
+        let is_changed = old.railings.get(id) != new.railings.get(id);
+        refuse(railing.shape.as_ref(), is_changed)?;
+    }
     for (id, door) in &after.built.doors {
         if let Err(e) = &door.shape {
             let settings = |s: &State| s.model.doors.get(id).map(|d| d.settings.clone());
@@ -487,6 +509,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         beam_styles: new_styles(&before.model.beam_styles, &after.model.beam_styles),
         window_styles: new_styles(&before.model.window_styles, &after.model.window_styles),
         stair_styles: new_styles(&before.model.stair_styles, &after.model.stair_styles),
+        railing_styles: new_styles(&before.model.railing_styles, &after.model.railing_styles),
         ..Changes::default()
     };
     for (id, record) in &after.model.walls {
@@ -535,6 +558,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
     changed_slabs(before, after, &mut out);
     changed_members(before, after, &mut out);
     changed_stairs(before, after, &mut out);
+    changed_railings(before, after, &mut out);
     for (id, record) in &after.model.sections {
         let old = before.model.sections.get(id);
         if old != Some(record) {
@@ -692,6 +716,7 @@ fn preview(before: &State, after: &State) -> Preview {
     objects.extend(slabs_preview(before, after));
     objects.extend(members_preview(before, after));
     objects.extend(stairs_preview(before, after));
+    objects.extend(railings_preview(before, after));
     objects.extend(sections_preview(before, after));
     Preview {
         objects,
@@ -701,6 +726,7 @@ fn preview(before: &State, after: &State) -> Preview {
         beam_styles: new_styles(&before.model.beam_styles, &after.model.beam_styles),
         window_styles: new_styles(&before.model.window_styles, &after.model.window_styles),
         stair_styles: new_styles(&before.model.stair_styles, &after.model.stair_styles),
+        railing_styles: new_styles(&before.model.railing_styles, &after.model.railing_styles),
         removed: removed(before, after),
     }
 }

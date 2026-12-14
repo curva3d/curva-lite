@@ -8,7 +8,9 @@ use crate::edit::{Edit, changed};
 use crate::model::{Door, End, Id, Model, Wall, check_place};
 use crate::plan::{Point, add, dot, scale, sub, unit};
 use crate::styles::{self, Styled};
-use crate::{Error, Result, follow, hosting, member, section, slab, stair, transform, window};
+use crate::{
+    Error, Result, follow, hosting, member, railing, section, slab, stair, transform, window,
+};
 
 const NO_WALL: &str = "The wall is not in the model.";
 const NO_DOOR: &str = "The door is not in the model.";
@@ -60,6 +62,15 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::ChangeStairs { .. }
         | Edit::MoveStairPoint { .. }
         | Edit::SubtractStair { .. } => stair::apply(model, edit)?,
+        Edit::AddRailing { id, .. } => {
+            check_new(model, *id)?;
+            railing::apply(model, edit)?;
+        }
+        Edit::AddRailingStyle { .. }
+        | Edit::ChangeRailingStyle { .. }
+        | Edit::DeleteRailingStyle { .. }
+        | Edit::ChangeRailings { .. }
+        | Edit::MoveRailingPoint { .. } => railing::apply(model, edit)?,
         Edit::AddProfileStyle { .. }
         | Edit::ChangeProfileStyle { .. }
         | Edit::DeleteProfileStyle { .. }
@@ -228,6 +239,7 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
         slabs,
         members,
         stairs,
+        railings,
         removed,
         styles,
         slab_styles,
@@ -235,6 +247,7 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
         beam_styles,
         window_styles,
         stair_styles,
+        railing_styles,
     } = edit
     else {
         return Ok(());
@@ -245,6 +258,7 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
         model.slabs.remove(id);
         model.members.remove(id);
         model.stairs.remove(id);
+        model.railings.remove(id);
         model.sections.remove(id);
     }
     let sections = sections.iter().map(|s| (s.id, s.clone()));
@@ -255,6 +269,8 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
     model
         .stairs
         .extend(stairs.iter().map(|s| (s.id, s.clone())));
+    let railings = railings.iter().map(|r| (r.id, r.clone()));
+    model.railings.extend(railings);
     model.walls.extend(walls.iter().map(|w| (w.id, w.clone())));
     model.doors.extend(doors.iter().map(|d| {
         let mut door = d.clone();
@@ -278,6 +294,9 @@ fn restore(model: &mut Model, edit: &Edit) -> Result<()> {
     }
     if let Some(list) = stair_styles {
         styles::restore(&mut model.stair_styles, list)?;
+    }
+    if let Some(list) = railing_styles {
+        styles::restore(&mut model.railing_styles, list)?;
     }
     model.adopt_styles();
     Ok(())
@@ -348,6 +367,7 @@ fn delete(model: &mut Model, ids: &[Id]) {
     model.slabs.retain(|id, _| !ids.contains(id));
     model.members.retain(|id, _| !ids.contains(id));
     model.stairs.retain(|id, _| !ids.contains(id));
+    model.railings.retain(|id, _| !ids.contains(id));
     model.sections.retain(|id, _| !ids.contains(id));
     model
         .doors

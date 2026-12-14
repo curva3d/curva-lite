@@ -1,0 +1,374 @@
+//! Railings: guards along a path, and their styles. Where the middle of one runs is in
+//! [`crate::railing_path`].
+
+use std::sync::LazyLock;
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value as Json};
+
+use crate::edit::{Edit, changed};
+use crate::model::{Alignment, Id, Model, check_place, check_place_at, check_scale, check_size};
+use crate::plan::flat;
+use crate::railing_path::{self, SAME, Space, moved_aside};
+use crate::styles::{self, Style, Styled, check_name};
+use crate::{Error, Result};
+
+/// The newest version of a saved railing that can be read.
+pub(crate) const VERSION: u32 = 1;
+
+/// The starting railing style.
+pub const RAILING_STYLE: &str = "Balusters";
+
+const NO_RAILING: &str = "The railing is not in the model.";
+
+/// What fills the space between the posts.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Infill {
+    /// Round upright bars.
+    Balusters,
+    /// Round bars along the path.
+    Bars,
+    /// One of a later version. Its name is kept, so that saving does not lose it.
+    #[serde(untagged)]
+    Other(String),
+}
+
+/// A railing style.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RailingStyle {
+    /// Name. No other railing style in the file has it.
+    pub name: String,
+    /// Height of a railing that has none of its own, up to the top of its top rail.
+    pub height: f64,
+    /// Diameter of the top rail, or `None` without one.
+    pub top_rail: Option<f64>,
+    /// The most that posts are apart.
+    pub post_spacing: f64,
+    /// Width and depth of a post.
+    pub post_size: f64,
+    /// What is between the posts.
+    pub infill: Infill,
+    /// The space between two balusters or bars.
+    pub clear_gap: f64,
+    /// Diameter of a baluster or a bar.
+    pub infill_diameter: f64,
+    /// The space under the infill.
+    pub bottom_gap: f64,
+}
+
+static STARTING: LazyLock<[RailingStyle; 2]> = LazyLock::new(|| {
+    let first = RailingStyle {
+        name: RAILING_STYLE.into(),
+        height: 1.0,
+        top_rail: Some(0.05),
+        post_spacing: 1.2,
+        post_size: 0.05,
+        infill: Infill::Balusters,
+        clear_gap: 0.1,
+        infill_diameter: 0.016,
+        bottom_gap: 0.05,
+    };
+    let bars = RailingStyle {
+        name: "Horizontal bars".into(),
+        infill: Infill::Bars,
+        ..first.clone()
+    };
+    [first, bars]
+});
+
+/// The railing styles that a new file has.
+pub fn starting_railing_styles() -> &'static [RailingStyle] {
+    &*STARTING
+}
+
+impl RailingStyle {
+    /// The width of its widest part.
+    fn width(&self) -> f64 {
+        let rail = self.top_rail.unwrap_or(0.0);
+        self.post_size.max(rail).max(self.infill_diameter)
+    }
+}
+
+impl Style for RailingStyle {
+    const VERSION: u32 = VERSION;
+    const PART: &'static str = "values";
+
+    fn of(&self) -> &'static str {
+        "railing"
+    }
+
+    fn starting_like(&self) -> &'static [RailingStyle] {
+        starting_railing_styles()
+    }
+
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn set_name(&mut self, name: String) {
+        self.name = name;
+    }
+
+    /// OPO says how large each part can be. That needs its objects, so it is asked later.
+    fn check(&self) -> Result<()> {
+        check_name(&self.name)?;
+        if let Infill::Other(name) = &self.infill {
+            return Err(Error(format!(
+                "This version of Curva Lite cannot make the infill “{name}”. Update Curva Lite, or \
+                 choose balusters or horizontal bars."
+            )));
+        }
+        check_size("The railing's height", Some(self.height))?;
+        check_size("The diameter of the top rail", self.top_rail)?;
+        check_size("The distance between posts", Some(self.post_spacing))?;
+        check_size("The size of a post", Some(self.post_size))?;
+        check_size("The gap", Some(self.clear_gap))?;
+        check_size("The diameter of the infill", Some(self.infill_diameter))?;
+        if !(self.bottom_gap.is_finite() && self.bottom_gap >= 0.0) {
+            return Err(Error::new(
+                "The gap under the infill cannot be less than zero.",
+            ));
+        }
+        if self.infill == Infill::Balusters && self.top_rail.is_none() {
+            return Err(Error::new(
+                "Balusters hang from the top rail, so a railing with balusters needs one.",
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// The settings of a railing.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RailingSettings {
+    /// Name.
+    pub name: String,
+    /// Description.
+    pub description: String,
+    /// Tag.
+    pub tag: String,
+    /// Style name.
+    pub style: String,
+    /// Whether it carries loads. Information only.
+    pub load_bearing: bool,
+    /// Its height. `None` is that of the style.
+    pub height: Option<f64>,
+    /// Which side of the railing lies on the path, looking along it.
+    pub alignment: Alignment,
+    /// How far it is moved to the left of that.
+    pub alignment_offset: f64,
+    /// Height of the lowest point of the path.
+    pub elevation: f64,
+    /// Whether it moves along with its level.
+    pub link_to_level: bool,
+}
+
+impl Default for RailingSettings {
+    fn default() -> Self {
+        RailingSettings {
+            name: String::new(),
+            description: String::new(),
+            tag: String::new(),
+            style: RAILING_STYLE.into(),
+            load_bearing: false,
+            height: None,
+            alignment: Alignment::Centre,
+            alignment_offset: 0.0,
+            elevation: 0.0,
+            link_to_level: true,
+        }
+    }
+}
+
+fn one() -> f64 {
+    1.0
+}
+
+/// A railing as it is saved.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Railing {
+    /// Version of the saved data.
+    pub version: u32,
+    /// Id.
+    pub id: Id,
+    /// The points of its path. Their heights are measured from the elevation, so that of the
+    /// lowest one is 0.
+    pub path: Vec<Space>,
+    /// How many times larger it is than its style says. It is not 1 after the file got another
+    /// unit and kept its numbers.
+    #[serde(default = "one")]
+    pub scale: f64,
+    /// Settings.
+    pub settings: RailingSettings,
+    /// Its style, so that it comes along to another file.
+    pub style: RailingStyle,
+}
+
+impl Railing {
+    /// The points of its path, in the model. These are the points that a user drags.
+    pub fn points(&self) -> Vec<Space> {
+        let z = self.settings.elevation;
+        self.path.iter().map(|p| [p[0], p[1], z + p[2]]).collect()
+    }
+
+    /// Give it another path. Its elevation is that of the lowest point.
+    fn set_points(&mut self, points: &[Space]) {
+        let lowest = points.iter().map(|p| p[2]).fold(f64::INFINITY, f64::min);
+        self.settings.elevation = lowest;
+        self.path = points.iter().map(|p| [p[0], p[1], p[2] - lowest]).collect();
+    }
+
+    /// Its height: its own, or that of its style.
+    pub fn height(&self) -> f64 {
+        let own = self.settings.height;
+        own.unwrap_or(self.style.height * self.scale)
+    }
+
+    /// The length of its path.
+    pub fn length(&self) -> f64 {
+        railing_path::length(&self.path)
+    }
+
+    /// The line that its parts stand on: the path, moved sideways as its alignment says.
+    pub(crate) fn middle(&self) -> Result<Vec<Space>> {
+        let half = self.style.width() * self.scale / 2.0;
+        let aside = match self.settings.alignment {
+            Alignment::Left => -half,
+            Alignment::Centre => 0.0,
+            Alignment::Right => half,
+        };
+        moved_aside(&self.path, aside + self.settings.alignment_offset)
+    }
+
+    /// Whether its saved values can be used.
+    pub fn check(&self) -> Result<()> {
+        if self.version > VERSION {
+            return Err(Error::new(crate::model::NEWER));
+        }
+        let s = &self.settings;
+        if self.style.name != s.style {
+            return Err(Error(format!(
+                "There is no railing style named “{}”.",
+                s.style
+            )));
+        }
+        self.style.check()?;
+        check_scale(self.scale)?;
+        check_place_at(self.scale, self.path.as_flattened())?;
+        check_place_at(self.scale, &[s.elevation, s.alignment_offset])?;
+        check_size("The railing's height", s.height)?;
+        self.middle().map(|_| ())
+    }
+
+    /// Make everything about it this many times larger, as after another unit.
+    pub(crate) fn enlarge(&mut self, factor: f64, scale: f64) {
+        self.scale = scale;
+        let s = &mut self.settings;
+        let sizes = [&mut s.elevation, &mut s.alignment_offset];
+        let all = sizes.into_iter().chain(&mut s.height);
+        all.chain(self.path.as_flattened_mut())
+            .for_each(|v| *v *= factor);
+    }
+}
+
+impl Styled for Railing {
+    type Style = RailingStyle;
+
+    fn style_name(&self) -> &str {
+        &self.settings.style
+    }
+
+    fn own_style(&self) -> Result<&RailingStyle> {
+        Ok(&self.style)
+    }
+
+    fn set_style(&mut self, style: &RailingStyle) {
+        self.settings.style.clone_from(&style.name);
+        self.style = style.clone();
+    }
+}
+
+/// Apply an edit that is about railings or their styles.
+pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
+    let Model {
+        railings,
+        railing_styles: known,
+        ..
+    } = model;
+    match edit {
+        Edit::AddRailingStyle { style } => styles::add(known, style)?,
+        Edit::ChangeRailingStyle { name, style } => {
+            styles::change(known, railings.values_mut(), name, style)?;
+        }
+        Edit::DeleteRailingStyle { name } => styles::delete(known, railings.values(), name)?,
+        Edit::AddRailing {
+            id,
+            points,
+            settings,
+        } => add(model, *id, points, settings)?,
+        Edit::ChangeRailings { ids, settings } => {
+            for id in ids {
+                change(model, *id, settings)?;
+            }
+        }
+        Edit::MoveRailingPoint { id, point, to } => {
+            check_place(to)?;
+            let railing = railing_mut(model, *id)?;
+            let mut points = railing.points();
+            let moved = points.get_mut(*point);
+            *moved.ok_or_else(|| Error::new("The railing has no such point."))? = *to;
+            railing.set_points(&points);
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+fn railing_mut(model: &mut Model, id: Id) -> Result<&mut Railing> {
+    let railing = model.railings.get_mut(&id);
+    railing.ok_or_else(|| Error::new(NO_RAILING))
+}
+
+fn add(model: &mut Model, id: Id, points: &[Space], settings: &Map<String, Json>) -> Result<()> {
+    check_place(points.as_flattened())?;
+    let settings = changed(&RailingSettings::default(), settings)?;
+    let style = styles::find(&model.railing_styles, &settings.style)?.clone();
+    // Clicking a point twice does not make a stretch.
+    let mut points = points.to_vec();
+    points.dedup_by(|a, b| {
+        let apart = crate::plan::distance(flat(*a), flat(*b));
+        apart < SAME && (a[2] - b[2]).abs() < SAME
+    });
+    if points.len() < 2 {
+        return Err(Error::new(
+            "The path of a railing needs at least two points.",
+        ));
+    }
+    // The elevation of the settings is measured from where it is drawn.
+    let above = settings.elevation;
+    let mut railing = Railing {
+        version: VERSION,
+        id,
+        path: Vec::new(),
+        scale: 1.0,
+        settings,
+        style,
+    };
+    railing.set_points(&points);
+    railing.settings.elevation += above;
+    model.railings.insert(id, railing);
+    Ok(())
+}
+
+fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()> {
+    let railing = railing_mut(model, id)?;
+    railing.settings = changed(&railing.settings, settings)?;
+    let name = railing.settings.style.clone();
+    if settings.contains_key("style") {
+        let style = styles::find(&model.railing_styles, &name)?.clone();
+        railing_mut(model, id)?.set_style(&style);
+    }
+    Ok(())
+}

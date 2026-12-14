@@ -35,6 +35,7 @@ internal static class Edits
             ObjectKind.Column or ObjectKind.Beam => "change_members",
             ObjectKind.Section => "change_sections",
             ObjectKind.Stair => "change_stairs",
+            ObjectKind.Railing => "change_railings",
             _ => "change_doors",
         },
         ["ids"] = Ids(ids),
@@ -127,6 +128,14 @@ internal static class Edits
     public static JsonObject MoveStairPoint(Guid id, int point, double[] to) =>
         Make("move_stair_point", id, ("point", point), ("to", Flat(to)));
 
+    /// <summary>Draw a railing along these points. The elevation of the settings is measured from them.</summary>
+    public static JsonObject AddRailing(Guid id, IEnumerable<double[]> points, JsonObject settings) => Make(
+        "add_railing", id, ("points", new JsonArray([.. points.Select(p => Numbers(p))])), ("settings", settings.DeepClone()));
+
+    /// <summary>Move a point of the path of a railing, from 0 at its start, also up or down.</summary>
+    public static JsonObject MoveRailingPoint(Guid id, int point, double[] to) =>
+        Make("move_railing_point", id, ("point", point), ("to", Numbers(to)));
+
     /// <summary>Cut the hole in a slab that keeps this height free above the steps of a stair.</summary>
     public static JsonObject SubtractStair(Guid slab, Guid stair, double freeHeight) =>
         Make("subtract_stair", slab, ("stair", stair.ToString()), ("free_height", freeHeight));
@@ -179,7 +188,7 @@ internal static class Edits
         [
             ("walls", Of(ObjectKind.Wall)), ("doors", Of(ObjectKind.Door, ObjectKind.Opening, ObjectKind.Window)), ("slabs", Of(ObjectKind.Slab)),
             ("members", Of(ObjectKind.Column, ObjectKind.Beam)), ("stairs", Of(ObjectKind.Stair)),
-            ("sections", Of(ObjectKind.Section)),
+            ("railings", Of(ObjectKind.Railing)), ("sections", Of(ObjectKind.Section)),
         ];
     }
 
@@ -235,6 +244,7 @@ internal static class Edits
         ObjectKind.Column or ObjectKind.Beam => "profile_style",
         ObjectKind.Window => "window_style",
         ObjectKind.Stair => "stair_style",
+        ObjectKind.Railing => "railing_style",
         _ => "style",
     };
 

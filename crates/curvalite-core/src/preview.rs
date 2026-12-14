@@ -7,14 +7,20 @@ pub type Line = Vec<[f64; 3]>;
 
 /// Straight pieces for each span of a curve (at most a quarter turn).
 const PIECES: usize = 8;
+/// The same where the size of a round part counts: it is right to a ten thousandth.
+const FINE: usize = 64;
 
 /// A curve as straight lines.
 pub fn curve_line(curve: &NurbsCurve) -> Line {
+    line_of(curve, PIECES)
+}
+
+fn line_of(curve: &NurbsCurve, pieces: usize) -> Line {
     if curve.degree <= 1 {
         return curve.points.clone();
     }
     let spans = curve.points.len().saturating_sub(1) / curve.degree;
-    let count = (spans * PIECES).max(PIECES);
+    let count = (spans * pieces).max(pieces);
     let first = curve.knots.first().copied().unwrap_or(0.0);
     let last = curve.knots.last().copied().unwrap_or(0.0);
     (0..=count)
@@ -24,10 +30,14 @@ pub fn curve_line(curve: &NurbsCurve) -> Line {
 
 /// A closed edge as straight lines.
 pub(crate) fn loop_line(l: &Loop) -> Line {
+    closed_line(l, PIECES)
+}
+
+fn closed_line(l: &Loop, pieces: usize) -> Line {
     let mut line = Line::new();
     for curve in &l.0 {
         let skip = usize::from(!line.is_empty());
-        line.extend(curve_line(curve).into_iter().skip(skip));
+        line.extend(line_of(curve, pieces).into_iter().skip(skip));
     }
     line
 }
@@ -71,9 +81,13 @@ pub fn solid_lines(body: &Body, edges: &mut Vec<Line>, cuts: &mut Vec<Line>) {
             let up = |p: &[f64; 3]| [p[0] + d[0], p[1] + d[1], p[2] + d[2]];
             for l in std::iter::once(outer).chain(holes) {
                 let line = loop_line(l);
+                if let [_round] = l.0.as_slice() {
+                    // A round edge has no corners to connect, so its two sides show how far it goes.
+                    let sides = [line.first(), line.get(line.len() / 2)];
+                    edges.extend(sides.into_iter().flatten().map(|p| vec![*p, up(p)]));
+                }
                 edges.push(line.iter().map(up).collect());
                 edges.push(line);
-                // A round edge has no corners to connect.
                 let corners = l.0.iter().filter(|_| l.0.len() > 1);
                 edges.extend(corners.filter_map(|c| c.points.first().map(|p| vec![*p, up(p)])));
             }
@@ -95,7 +109,7 @@ pub(crate) fn volume(body: &Body) -> f64 {
             holes,
             direction,
         } => {
-            let size = |l: &Loop| triple(&loop_line(l), *direction).abs();
+            let size = |l: &Loop| triple(&closed_line(l, FINE), *direction).abs();
             size(outer) - holes.iter().map(size).sum::<f64>()
         }
         Body::Union { of } => of.iter().map(volume).sum(),

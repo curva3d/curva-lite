@@ -329,11 +329,13 @@ fn deleting_a_door_closes_its_opening_and_a_wall_takes_its_doors() {
             slabs: Vec::new(),
             members: Vec::new(),
             stairs: Vec::new(),
+            railings: Vec::new(),
             slab_styles: None,
             column_styles: None,
             beam_styles: None,
             window_styles: None,
             stair_styles: None,
+            railing_styles: None,
             removed: vec![],
             styles: None,
         }])

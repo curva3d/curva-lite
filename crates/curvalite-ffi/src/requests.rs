@@ -9,13 +9,14 @@ use curvalite_core::level_view::{Band, LevelView, ViewEdit};
 use curvalite_core::model::{DoorKind, SHORTEST_WALL};
 use curvalite_core::plan::Point;
 use curvalite_core::profile::{MemberKind, ProfileStyle};
+use curvalite_core::railing::{RailingStyle, starting_railing_styles};
 use curvalite_core::stair::{StairStyle, starting_stair_styles};
 use curvalite_core::styles::{SlabStyle, StyleList, starting_slab_styles, starting_styles};
 use curvalite_core::window::{WindowStyle, starting_window_styles};
 use curvalite_core::{
     Door, DoorSettings, Drawing, DrawingEdit, DrawingSettings, Edit, Error, Id, LevelEdit,
-    LevelList, Member, MemberSettings, Model, Result, Section, SectionSettings, Session, Slab,
-    SlabSettings, Stair, StairSettings, Wall, WallSettings,
+    LevelList, Member, MemberSettings, Model, Railing, RailingSettings, Result, Section,
+    SectionSettings, Session, Slab, SlabSettings, Stair, StairSettings, Wall, WallSettings,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json, json};
@@ -145,12 +146,14 @@ struct File {
     slabs: Vec<Slab>,
     members: Vec<Member>,
     stairs: Vec<Stair>,
+    railings: Vec<Railing>,
     styles: Option<StyleList>,
     slab_styles: Option<StyleList<SlabStyle>>,
     column_styles: Option<StyleList<ProfileStyle>>,
     beam_styles: Option<StyleList<ProfileStyle>>,
     window_styles: Option<StyleList<WindowStyle>>,
     stair_styles: Option<StyleList<StairStyle>>,
+    railing_styles: Option<StyleList<RailingStyle>>,
 }
 
 impl From<File> for Edit {
@@ -162,6 +165,7 @@ impl From<File> for Edit {
             slabs: file.slabs,
             members: file.members,
             stairs: file.stairs,
+            railings: file.railings,
             removed: Vec::new(),
             styles: file.styles,
             slab_styles: file.slab_styles,
@@ -169,6 +173,7 @@ impl From<File> for Edit {
             beam_styles: file.beam_styles,
             window_styles: file.window_styles,
             stair_styles: file.stair_styles,
+            railing_styles: file.railing_styles,
         }
     }
 }
@@ -323,6 +328,7 @@ fn save(model: &Model) -> Result<String> {
     let slabs: Vec<&Slab> = model.slabs.values().collect();
     let members: Vec<&Member> = model.members.values().collect();
     let stairs: Vec<&Stair> = model.stairs.values().collect();
+    let railings: Vec<&Railing> = model.railings.values().collect();
     text(&json!({
         "walls": walls,
         "doors": doors,
@@ -330,12 +336,14 @@ fn save(model: &Model) -> Result<String> {
         "slabs": slabs,
         "members": members,
         "stairs": stairs,
+        "railings": railings,
         "styles": StyleList::new(&model.styles),
         "slab_styles": StyleList::new(&model.slab_styles),
         "column_styles": StyleList::new(&model.column_styles),
         "beam_styles": StyleList::new(&model.beam_styles),
         "window_styles": StyleList::new(&model.window_styles),
         "stair_styles": StyleList::new(&model.stair_styles),
+        "railing_styles": StyleList::new(&model.railing_styles),
     }))
 }
 
@@ -380,6 +388,7 @@ fn defaults() -> Result<String> {
         "column": MemberSettings::starting(MemberKind::Column),
         "beam": MemberSettings::starting(MemberKind::Beam),
         "stair": stair,
+        "railing": RailingSettings::default(),
         "section": SectionSettings::default(),
         "drawing": DrawingSettings::default(),
         "wall_styles": StyleList::new(starting_styles()),
@@ -388,6 +397,7 @@ fn defaults() -> Result<String> {
         "beam_styles": StyleList::new(MemberKind::Beam.starting_styles()),
         "window_styles": StyleList::new(starting_window_styles()),
         "stair_styles": StyleList::new(starting_stair_styles()),
+        "railing_styles": StyleList::new(starting_railing_styles()),
         "shortest_wall": SHORTEST_WALL,
     }))
 }

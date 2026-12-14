@@ -55,6 +55,61 @@ public sealed class DrawingTextTests : StairsTest
     [TestCase(50, false)]
     [TestCase(100, true)]
     [TestCase(100, false)]
+    public void NamesOfSectionLinesHaveTheirOwnSizeOnPaper(double scale, bool isScaled)
+    {
+        Line(-1, 0, 5, 0, 3, 6, "H");
+        SetScaling(isScaled);
+        Point3d centre = new(2, 0, 0);
+        using System.Drawing.Bitmap paper = Paper(centre, scale, 600);
+        double[] names = [.. new[] { -1.0, 5 }.Select(x => Height(paper, centre, scale, new BoundingBox(x - 0.2, -0.6, 0, x + 0.2, -0.05, 0)))];
+        TestContext.Out.WriteLine($"1:{scale}, scaling {isScaled}: names {names[0]:0.00} and {names[1]:0.00} mm");
+        Assert.That(names, Is.All.EqualTo(0.25 * 1000 / scale).Within(0.15));
+    }
+
+    /// <summary>An older version made the name as a text.</summary>
+    [Test]
+    public void AnOldSectionLineGetsLettersWhenItChanges()
+    {
+        Guid id = Line(0, 0, 4, 0, 2, 3);
+        MakeOld(id);
+        Select(id);
+        Type("_DragWallDoorPoint _SectionEnd 5,0");
+        AssertRight();
+        Assert.That(ShowsAtBothEnds(PartsOf(id), "S1", 0.25));
+        Type("_Undo");
+        Assert.That(PartsOf(id).OfType<TextEntity>().Count(), Is.EqualTo(2), "one step back");
+    }
+
+    [Test]
+    public void AnOldFileGetsLettersWhenItIsOpened()
+    {
+        Guid id = Line(0, 0, 4, 0, 2, 3);
+        MakeOld(id);
+        string file = File("old-section.3dm");
+        OnRhino.Do(() => Assert.That(Doc.WriteFile(file, new Rhino.FileIO.FileWriteOptions()), Is.True));
+        Open(file);
+        AssertRight();
+        Assert.That(ShowsAtBothEnds(PartsOf(id), "S1", 0.25));
+    }
+
+    private static void MakeOld(Guid id)
+    {
+        OnRhino.Do(() =>
+        {
+            InstanceDefinition made = ((InstanceObject)Doc.Objects.FindId(id)).InstanceDefinition;
+            List<(GeometryBase, ObjectAttributes)> old = [.. made.GetObjects().Where(p => p.Geometry is Curve).Select(p => (p.Geometry.Duplicate(), p.Attributes.Duplicate()))];
+            old.AddRange(new[] { 0.0, 4 }.Select(x => ((GeometryBase)LevelText.Make("S1", new Plane(new Point3d(x, -0.3, 0), Vector3d.ZAxis), 0.25),
+                made.GetObjects()[0].Attributes.Duplicate())));
+            Doc.InstanceDefinitions.ModifyGeometry(made.Index, old.Select(o => o.Item1), old.Select(o => o.Item2));
+            Doc.InstanceDefinitions.Modify(made.Index, "Curva Lite Section 0123456789ABCDEF", "", true);
+        });
+        Assert.That(PartsOf(id).OfType<TextEntity>().Count(), Is.EqualTo(2));
+    }
+
+    [TestCase(50, true)]
+    [TestCase(50, false)]
+    [TestCase(100, true)]
+    [TestCase(100, false)]
     public void StepNumbersOfALivePlanHaveTheirOwnSizeOnPaper(double scale, bool isScaled)
     {
         OneFlight();

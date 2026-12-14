@@ -1,7 +1,7 @@
 //! The OPO objects behind walls, doors, openings and slabs: loading them, giving them their values,
 //! and getting back solids. All building shapes come from here, and those of columns and beams from
-//! [`crate::opo_profile`], windows from [`crate::opo_window`] and stairs from
-//! [`crate::opo_stair`].
+//! [`crate::opo_profile`], windows from [`crate::opo_window`], stairs from [`crate::opo_stair`]
+//! and railings from [`crate::opo_railing`].
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -32,6 +32,7 @@ const COLUMN: &str = "library/templates/IfcColumn";
 const BEAM: &str = "library/templates/IfcBeam";
 const WINDOW: &str = "library/objects/window-casement";
 const STAIR: &str = "library/objects/stair-walkline";
+const RAILING: &str = "library/objects/railing-guard";
 
 /// Parts of doors and windows that are not drawn yet: handles come in a later step.
 pub(crate) const HIDDEN_PART: &str = "Hardware";
@@ -56,6 +57,7 @@ pub struct Engine {
     pub(crate) beam: Object,
     pub(crate) window: Object,
     pub(crate) stair: Object,
+    pub(crate) railing: Object,
     doors: Mutex<HashMap<DoorKey, Arc<DoorShape>>>,
 }
 
@@ -285,6 +287,7 @@ impl Engine {
         let (opening, slab) = (load(OPENING)?, load(SLAB)?);
         let (column, beam) = (load(COLUMN)?, load(BEAM)?);
         let (window, stair) = (load(WINDOW)?, load(STAIR)?);
+        let railing = load(RAILING)?;
         Ok(Engine {
             library,
             wall,
@@ -295,6 +298,7 @@ impl Engine {
             beam,
             window,
             stair,
+            railing,
             doors: Mutex::new(HashMap::new()),
         })
     }
@@ -544,6 +548,7 @@ impl Engine {
             &self.beam,
             &self.window,
             &self.stair,
+            &self.railing,
         ] {
             for (key, m) in object.definition().materials.iter().flatten() {
                 if all.iter().all(|x| x.key != *key) {
@@ -597,6 +602,33 @@ pub(crate) fn check_limits(object: &Object, values: &Map<String, Json>) -> Resul
         }
     }
     Ok(())
+}
+
+/// Refuse a size outside the limits of one of OPO's values. The size is `parts` of those.
+pub(crate) fn check_between(
+    object: &Object,
+    value: &str,
+    what: &str,
+    size: f64,
+    parts: f64,
+) -> Result<()> {
+    let all = &object.definition().parameters;
+    let limits = all.iter().find(|p| p.name == value);
+    let Some(limits) = limits.and_then(|p| p.limits.as_ref()) else {
+        return Ok(());
+    };
+    let least = limits.min.unwrap_or(0.0) * parts;
+    let most = limits.max.unwrap_or(f64::INFINITY) * parts;
+    if (least - 1e-9..=most + 1e-9).contains(&size) {
+        return Ok(());
+    }
+    let mm = |v: f64| (v * 1e4).round() / 10.0;
+    Err(Error(format!(
+        "{what} must be between {} and {} mm. It is {} mm.",
+        mm(least),
+        mm(most),
+        mm(size)
+    )))
 }
 
 /// Refuse an object whose own checks fail.

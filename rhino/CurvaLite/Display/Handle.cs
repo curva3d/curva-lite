@@ -5,7 +5,7 @@ using Rhino.Geometry;
 
 namespace CurvaLite.Display;
 
-/// <summary>The control points of walls, doors, openings, windows, slabs, columns, beams, stairs, section lines and plan drawings.</summary>
+/// <summary>The control points of walls, doors, openings, windows, slabs, columns, beams, stairs, railings, section lines and plan drawings.</summary>
 internal enum HandleKind
 {
     StartPoint,
@@ -37,6 +37,9 @@ internal enum HandleKind
 
     /// <summary>The foot of a stair, where it turns, or its end.</summary>
     StairPoint,
+
+    /// <summary>A point of the path of a railing.</summary>
+    RailingPoint,
     SectionStart,
     SectionEnd,
     SectionDepth,
@@ -62,14 +65,14 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
     /// <summary>Of a slab: 0 for a corner of its boundary, and from 1 for its holes. Then which corner, from 0.</summary>
     public (int Ring, int Number) Corner { get; init; }
 
-    /// <summary>Which point of a stair, from 0 at its foot, and its name.</summary>
-    public (int Number, string Name) OfStair { get; init; }
+    /// <summary>Which point of a stair or a railing, from 0 at its start, and its name.</summary>
+    public (int Number, string Name) OfPath { get; init; }
 
     /// <summary>Its name on the command line.</summary>
     public string Name => Kind switch
     {
         HandleKind.SlabCorner => (Corner.Ring > 0 ? $"Hole{Corner.Ring}" : "") + $"Corner{Corner.Number + 1}",
-        HandleKind.StairPoint => OfStair.Name,
+        HandleKind.StairPoint or HandleKind.RailingPoint => OfPath.Name,
         _ => Kind.ToString(),
     };
 
@@ -100,11 +103,12 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         {
             return OfMember(id, item.Kind, units.Point(first), units.Point(last));
         }
-        if (item.StairPoints is { } points)
+        if (item.PathPoints is { } points)
         {
-            return [.. points.Select((p, i) => new Handle(id, HandleKind.StairPoint, units.Point(p), Vector3d.Zero)
+            bool isStair = item.Kind == ObjectKind.Stair;
+            return [.. points.Select((p, i) => new Handle(id, isStair ? HandleKind.StairPoint : HandleKind.RailingPoint, units.Point(p), Vector3d.Zero)
             {
-                OfStair = (i, i == 0 ? "StairStart" : i == points.Length - 1 ? "StairEnd" : $"StairTurn{i}"),
+                OfPath = (i, !isStair ? $"Point{i + 1}" : i == 0 ? "StairStart" : i == points.Length - 1 ? "StairEnd" : $"StairTurn{i}"),
             })];
         }
         if (item.SectionHandles is { } l)
@@ -186,7 +190,8 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         HandleKind.BeamEnd => Edits.MoveMemberEnd(Id, "end", to),
         HandleKind.BeamStartArrow => Edits.StretchMember(Id, "start", to),
         HandleKind.BeamEndArrow or HandleKind.ColumnTop => Edits.StretchMember(Id, "end", to),
-        HandleKind.StairPoint => Edits.MoveStairPoint(Id, OfStair.Number, to),
+        HandleKind.StairPoint => Edits.MoveStairPoint(Id, OfPath.Number, to),
+        HandleKind.RailingPoint => Edits.MoveRailingPoint(Id, OfPath.Number, to),
         HandleKind.SectionStart => Edits.MoveSectionEnd(Id, "start", to),
         HandleKind.SectionEnd => Edits.MoveSectionEnd(Id, "end", to),
         HandleKind.SectionDepth => Edits.MoveSectionDepth(Id, to),

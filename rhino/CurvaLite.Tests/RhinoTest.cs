@@ -101,11 +101,11 @@ public abstract class RhinoTest
 
     protected static Guid? Host(Guid id) => Record(id).Host();
 
-    protected static void AssertBox(Guid id, Point3d min, Point3d max)
+    protected static void AssertBox(Guid id, Point3d min, Point3d max, double within = 1e-5)
     {
         BoundingBox box = Box(id);
-        Assert.That(box.Min.DistanceTo(min), Is.LessThan(1e-5), $"from {box.Min}, not {min}");
-        Assert.That(box.Max.DistanceTo(max), Is.LessThan(1e-5), $"to {box.Max}, not {max}");
+        Assert.That(box.Min.DistanceTo(min), Is.LessThan(within), $"from {box.Min}, not {min}");
+        Assert.That(box.Max.DistanceTo(max), Is.LessThan(within), $"to {box.Max}, not {max}");
     }
 
     protected static void AssertVolume(Guid id, double volume) => Assert.That(Volume(id), Is.EqualTo(volume).Within(1e-5));
@@ -143,7 +143,7 @@ public abstract class RhinoTest
         IEnumerable<string> definitions = Doc.InstanceDefinitions.Where(d => !d.IsDeleted).Select(d => d.Name);
         IEnumerable<string> layers = Doc.Layers.Where(l => !l.IsDeleted)
             .Select(l => $"{l.Index} {l.FullPath} {l.Color.ToArgb()} {l.IsVisible} {l.IsLocked}");
-        IEnumerable<string> texts = new[] { "WallStyles", "SlabStyles", "ColumnStyles", "BeamStyles", "WindowStyles", "StairStyles", "Levels" }.Select(e => Doc.Strings.GetValue("CurvaLite", e) ?? "");
+        IEnumerable<string> texts = new[] { "WallStyles", "SlabStyles", "ColumnStyles", "BeamStyles", "WindowStyles", "StairStyles", "RailingStyles", "Levels" }.Select(e => Doc.Strings.GetValue("CurvaLite", e) ?? "");
         return string.Join("\n", blocks.Concat(others).Order().Concat(definitions.Order()).Concat(layers.Order()).Concat(texts));
     });
 
@@ -174,7 +174,7 @@ public abstract class RhinoTest
                 }
                 else if (known.Kind == ObjectKind.Section)
                 {
-                    Assert.That(part.Geometry, Is.InstanceOf<Curve>().Or.InstanceOf<TextEntity>());
+                    Assert.That(part.Geometry, Is.InstanceOf<Curve>().Or.InstanceOf<Hatch>());
                 }
                 else if (known.Kind == ObjectKind.Wall && part.Attributes.Name == "Layer")
                 {
@@ -252,6 +252,12 @@ public abstract class RhinoTest
             InstanceObject block = blocks.First(b => b.Id == stair.Record.GetProperty("id").GetGuid());
             string name = definitions.Name(BlockWriter.ShapeOf(stair), block.Attributes.LayerIndex);
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "stair");
+        }
+        foreach (CurvaLite.Core.ChangedRailing railing in all.Railings)
+        {
+            InstanceObject block = blocks.First(b => b.Id == railing.Record.GetProperty("id").GetGuid());
+            string name = definitions.Name(BlockWriter.ShapeOf(railing), block.Attributes.LayerIndex);
+            Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "railing");
         }
         foreach (CurvaLite.Core.ChangedSection line in all.Sections)
         {

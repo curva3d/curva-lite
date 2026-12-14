@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::member::{self, Member};
 use crate::model::{Door, Model, VERSION, WITH_STYLES, Wall};
+use crate::railing::{self, Railing};
 use crate::slab::Slab;
 use crate::stair::{self, Stair};
 use crate::{Error, Result};
@@ -454,6 +455,9 @@ impl Model {
         let mut stairs: Vec<&mut Stair> = self.stairs.values_mut().collect();
         stairs.retain(|s| s.version <= stair::VERSION);
         adopt_all(&mut self.stair_styles, stairs);
+        let mut railings: Vec<&mut Railing> = self.railings.values_mut().collect();
+        railings.retain(|r| r.version <= railing::VERSION);
+        adopt_all(&mut self.railing_styles, railings);
         let mut windows: Vec<&mut Door> = self.doors.values_mut().collect();
         windows.retain(|d| d.is_window() && d.version <= VERSION);
         adopt_all(&mut self.window_styles, windows);

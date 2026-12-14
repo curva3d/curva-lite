@@ -13,6 +13,7 @@ use crate::member::Member;
 use crate::model::{Door, DoorKind, DoorSettings, End, Horizontal, Id, Wall, WallSettings};
 use crate::plan::Point;
 use crate::profile::{MemberKind, ProfileStyle};
+use crate::railing::{Railing, RailingStyle};
 use crate::section::{Section, SectionSettings};
 use crate::slab::{Outline, Slab, SlabSettings};
 use crate::stair::{Stair, StairStyle};
@@ -45,6 +46,9 @@ pub enum Edit {
         /// Stairs to add or replace.
         #[serde(default)]
         stairs: Vec<Stair>,
+        /// Railings to add or replace.
+        #[serde(default)]
+        railings: Vec<Railing>,
         /// Objects to take away.
         #[serde(default)]
         removed: Vec<Id>,
@@ -66,6 +70,9 @@ pub enum Edit {
         /// The same for the stair styles.
         #[serde(default)]
         stair_styles: Option<StyleList<StairStyle>>,
+        /// The same for the railing styles.
+        #[serde(default)]
+        railing_styles: Option<StyleList<RailingStyle>>,
     },
     /// Make a new wall style.
     AddStyle {
@@ -411,6 +418,49 @@ pub enum Edit {
         stair: Id,
         /// The height to keep free above each step.
         free_height: f64,
+    },
+    /// Make a new railing style.
+    AddRailingStyle {
+        /// The style.
+        style: RailingStyle,
+    },
+    /// Give a railing style another name or other values, and every railing that has it too.
+    ChangeRailingStyle {
+        /// The name it has.
+        name: String,
+        /// What it becomes.
+        style: RailingStyle,
+    },
+    /// Delete a railing style that no railing has.
+    DeleteRailingStyle {
+        /// Its name.
+        name: String,
+    },
+    /// Draw a railing.
+    AddRailing {
+        /// Id of the new railing.
+        id: Id,
+        /// The points of its path. A point that comes twice counts once.
+        points: Vec<[f64; 3]>,
+        /// The settings that are not the starting ones. The elevation is measured from the points.
+        #[serde(default)]
+        settings: Map<String, Json>,
+    },
+    /// Change some settings of railings; the settings that are not named stay.
+    ChangeRailings {
+        /// The railings.
+        ids: Vec<Id>,
+        /// The settings to change.
+        settings: Map<String, Json>,
+    },
+    /// Drag a point of the path of a railing, also up or down.
+    MoveRailingPoint {
+        /// The railing.
+        id: Id,
+        /// Which point, from 0.
+        point: usize,
+        /// Where to.
+        to: [f64; 3],
     },
     /// Draw a section line.
     AddSection {

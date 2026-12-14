@@ -9,8 +9,8 @@ using Rhino.Geometry;
 namespace CurvaLite.Commands;
 
 /// <summary>
-/// The FromCurves option of <c>Wall</c> and <c>Beam</c>: one object for each straight piece of the curves that the user
-/// picks. The curves stay as they are.
+/// The FromCurves option of <c>Wall</c>, <c>Beam</c> and <c>Railing</c>: one wall or beam for each straight piece of the curves
+/// that the user picks, or one railing for each curve. The curves stay as they are.
 /// </summary>
 internal sealed class ObjectsFromCurves(
     DocumentModel model, ObjectKind kind, JsonObject settings, SettingsForm? form, PreviewConduit preview)
@@ -58,6 +58,11 @@ internal sealed class ObjectsFromCurves(
         skipped.Clear();
         foreach (Curve curve in curves)
         {
+            if (kind == ObjectKind.Railing)
+            {
+                AddRailing(curve);
+                continue;
+            }
             if (kind == ObjectKind.Wall && !CurvePicking.IsLevel(curve, doc))
             {
                 skipped.Add("curve that is not level", "curves that are not level");
@@ -68,6 +73,35 @@ internal sealed class ObjectsFromCurves(
             {
                 Add(piece, placed);
             }
+        }
+    }
+
+    private void AddRailing(Curve curve)
+    {
+        if (curve.IsClosed)
+        {
+            skipped.Add("closed curve, as a railing has two ends", "closed curves, as railings have two ends");
+            return;
+        }
+        Line?[] pieces = [.. CurvePicking.Pieces(curve, doc.ModelAbsoluteTolerance)];
+        if (pieces.Length == 0 || pieces.Contains(null))
+        {
+            skipped.Add($"curve that is not straight, as {names} are", $"curves that are not straight, as {names} are");
+            return;
+        }
+        Line[] lines = [.. pieces.OfType<Line>()];
+        JsonObject railing = Edits.AddRailing(
+            Guid.NewGuid(), lines.Select(l => l.To).Prepend(lines[0].From).Select(model.Units.Metres), settings);
+        try
+        {
+            model.Core.Preview([railing]);
+            made.Add(railing);
+        }
+        catch (CoreException e)
+        {
+            // One path that cannot carry a railing must not keep the others from getting theirs.
+            string why = e.Message.TrimEnd('.');
+            skipped.Add($"curve ({why})", $"curves ({why})");
         }
     }
 
