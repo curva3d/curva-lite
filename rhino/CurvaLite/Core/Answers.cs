@@ -39,11 +39,34 @@ internal sealed record ChangedDoor(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, DoorPart[] Parts, double[][][] Outline,
     bool InWall, DoorHandles Handles, string[] NotShown);
 
+/// <summary>The points a user drags on a section line, in metres.</summary>
+internal sealed record SectionHandles(double[] Start, double[] End, double[] Depth, double[] Turn)
+{
+    public double Length => Math.Sqrt(Math.Pow(End[0] - Start[0], 2) + Math.Pow(End[1] - Start[1], 2));
+}
+
+/// <summary>An upright plane that limits what a section shows: a point on it, and the direction to what stays.</summary>
+internal sealed record SectionLimit(double[] Point, double[] Keeps);
+
+/// <summary>A text, level and centred on its place. When it is turned, it reads against the x axis.</summary>
+internal sealed record SectionText(string Text, double[] At, double Height, bool Turned);
+
+/// <summary>
+/// A section line that changed. It is <c>Scale</c> times larger than its lines and texts say. The first limit is the cut.
+/// </summary>
+internal sealed record ChangedSection(
+    JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, double[][][] Lines, SectionText[] Texts,
+    SectionHandles Handles, double[] Looks, SectionLimit[] Limits);
+
+/// <summary>The section lines by reference, and the reference for a new one.</summary>
+internal sealed record SectionList(Guid[] Order, string Next);
+
 /// <summary>Something the user must know about an object, such as why its shape could not be made.</summary>
 internal sealed record Problem(Guid Id, string Message);
 
 /// <summary>Everything an edit changed. The styles are null when none changed.</summary>
-internal sealed record Changes(ChangedWall[] Walls, ChangedDoor[] Doors, Guid[] Removed, StyleList? Styles, Problem[] Problems);
+internal sealed record Changes(
+    ChangedWall[] Walls, ChangedDoor[] Doors, ChangedSection[] Sections, Guid[] Removed, StyleList? Styles, Problem[] Problems);
 
 /// <summary>The light shape of an object for the live preview.</summary>
 internal sealed record PreviewObject(Guid Id, Frame Frame, double[][][] Lines, double[][][] Details, double? Length);

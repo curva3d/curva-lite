@@ -6,6 +6,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value as Json;
 
 use crate::plan::{Point, distance, flat, unit};
+use crate::section::Section;
 use crate::styles::{DOOR_STYLE, WALL_STYLE, WallStyle, generic, starting_styles};
 use crate::{Error, Result};
 
@@ -382,7 +383,7 @@ impl<'de> Deserialize<'de> for Door {
     }
 }
 
-/// Every wall, door and opening, by id, and the wall styles.
+/// Every wall, door, opening and section line, by id, and the wall styles.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Model {
     /// The wall styles, in the order the user sees.
@@ -391,6 +392,8 @@ pub struct Model {
     pub walls: BTreeMap<Id, Wall>,
     /// The doors and openings.
     pub doors: BTreeMap<Id, Door>,
+    /// The section lines.
+    pub sections: BTreeMap<Id, Section>,
 }
 
 impl Default for Model {
@@ -399,11 +402,17 @@ impl Default for Model {
             styles: starting_styles().to_vec(),
             walls: BTreeMap::new(),
             doors: BTreeMap::new(),
+            sections: BTreeMap::new(),
         }
     }
 }
 
 impl Model {
+    /// Whether it has an object with this id.
+    pub fn has(&self, id: &Id) -> bool {
+        self.walls.contains_key(id) || self.doors.contains_key(id) || self.sections.contains_key(id)
+    }
+
     /// The walls as they were drawn, the first one first. Where walls cross, the earlier one
     /// runs through.
     pub fn in_drawing_order(&self) -> Vec<&Wall> {
@@ -608,7 +617,7 @@ pub(crate) fn check_version(v: u32) -> Result<()> {
     Ok(())
 }
 
-fn check_scale(scale: f64) -> Result<()> {
+pub(crate) fn check_scale(scale: f64) -> Result<()> {
     if scale.is_finite() && scale > 0.0 {
         Ok(())
     } else {
@@ -633,7 +642,7 @@ pub(crate) fn check_place_at(scale: f64, values: &[f64]) -> Result<()> {
     }
 }
 
-fn check_size(what: &str, v: Option<f64>) -> Result<()> {
+pub(crate) fn check_size(what: &str, v: Option<f64>) -> Result<()> {
     match v {
         Some(v) if !(v.is_finite() && v > 0.0) => {
             Err(Error(format!("{what} must be more than zero.")))

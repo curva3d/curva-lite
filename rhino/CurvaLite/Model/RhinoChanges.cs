@@ -92,7 +92,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         MoveGroups groups = new(model, known);
         if (deformed)
         {
-            RhinoApp.WriteLine($"{command} does not work on walls, doors and openings.");
+            RhinoApp.WriteLine($"{command} does not work on walls, doors, openings and section lines.");
         }
         foreach (Guid id in deformed ? [] : ids.Except(gone))
         {
@@ -107,6 +107,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         {
             edits.AddRange(Restore(added.Select(a => (a.Record, a.Factor))));
             edits.Add(Edits.DrawLast(added.Select(a => (a.Saved.Id, a.Block.Id))));
+            edits.Add(Edits.RenumberSections(added.Where(a => a.Record.Kind == ObjectKind.Section).Select(a => a.Block.Id)));
         }
         edits.AddRange(groups.Edits(added.ToDictionary(a => a.Block.Id, a => a.Record)));
         edits.AddRange(added.Where(a => StandsAlone(a, added, gone))
@@ -120,7 +121,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         Guid[] unwanted = [.. rejected.Where(id => model.Get(id) is null)];
         if (rejected.Length > 0)
         {
-            RhinoApp.WriteLine("Walls, doors and openings stay upright, so they cannot be tilted or turned over.");
+            RhinoApp.WriteLine("Walls, doors, openings and section lines stay upright, so they cannot be tilted or turned over.");
         }
         Send(edits, unwanted, gone, ids.Except(gone).Except(unwanted), [.. fromElsewhere], old);
     }
@@ -240,6 +241,6 @@ internal sealed class RhinoChanges(DocumentModel model)
     /// A door that was moved looks for a wall already.
     /// </summary>
     private bool StandsAlone(Added a, List<Added> all, Guid[] gone) =>
-        a.Record.Kind != ObjectKind.Wall && a.Move == Transform.Identity && a.Record.Host() is { } host
+        a.Record.Kind is ObjectKind.Door or ObjectKind.Opening && a.Move == Transform.Identity && a.Record.Host() is { } host
         && all.TrueForAll(other => other.Block.Id != host) && (model.Get(host) is null || gone.Contains(host));
 }

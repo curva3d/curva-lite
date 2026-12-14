@@ -8,7 +8,8 @@ use curvalite_core::level_view::{Band, LevelView, ViewEdit};
 use curvalite_core::model::{DoorKind, SHORTEST_WALL};
 use curvalite_core::styles::{StyleList, starting_styles};
 use curvalite_core::{
-    Door, DoorSettings, Edit, Error, Id, LevelEdit, LevelList, Result, Session, Wall, WallSettings,
+    Door, DoorSettings, Edit, Error, Id, LevelEdit, LevelList, Result, Section, SectionSettings,
+    Session, Wall, WallSettings,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
@@ -29,6 +30,8 @@ enum Request {
         session: u64,
         walls: Vec<Wall>,
         doors: Vec<Door>,
+        #[serde(default)]
+        sections: Vec<Section>,
         #[serde(default)]
         styles: Option<StyleList>,
     },
@@ -77,6 +80,8 @@ enum Request {
         #[serde(default)]
         edit: Option<ViewEdit>,
     },
+    /// The section lines by reference, and the reference for a new one.
+    Sections { session: u64 },
     /// The materials that solids name.
     Materials { session: u64 },
     /// The starting settings of walls, doors and openings.
@@ -146,16 +151,18 @@ fn handle(request: Request) -> Result<String> {
             session,
             walls,
             doors,
+            sections,
             styles,
-        } => text(&lock(&*find(session)?).load_with(walls, doors, styles)?),
+        } => text(&lock(&*find(session)?).load_with(walls, doors, sections, styles)?),
         Request::Save { session } => {
             let shared = find(session)?;
             let session = lock(&shared);
             let model = session.model();
             let walls: Vec<&Wall> = model.walls.values().collect();
             let doors: Vec<&Door> = model.doors.values().collect();
+            let sections: Vec<&Section> = model.sections.values().collect();
             let styles = StyleList::new(&model.styles);
-            text(&json!({ "walls": walls, "doors": doors, "styles": styles }))
+            text(&json!({ "walls": walls, "doors": doors, "sections": sections, "styles": styles }))
         }
         Request::Apply { session, edits } => text(&lock(&*find(session)?).apply(&edits)?),
         Request::Preview { session, edits } => text(&lock(&*find(session)?).preview(&edits)?),
@@ -185,6 +192,7 @@ fn handle(request: Request) -> Result<String> {
             let view = edit.map_or(Ok(view.clone()), |e| view.apply(&list, &e))?;
             text(&json!({ "bands": view.bands(&list), "view": view }))
         }
+        Request::Sections { session } => text(&lock(&*find(session)?).model().section_list()),
         Request::Materials { session } => text(&lock(&*find(session)?).materials()),
         Request::Defaults => defaults(),
     }
@@ -207,6 +215,7 @@ fn defaults() -> Result<String> {
         "wall": WallSettings::default(),
         "door": DoorKind::Door.starting_settings(),
         "opening": opening,
+        "section": SectionSettings::default(),
         "wall_styles": StyleList::new(starting_styles()),
         "shortest_wall": SHORTEST_WALL,
     }))

@@ -39,7 +39,9 @@ public sealed class DragControlPointCommand : Command
         {
             return Result.Nothing;
         }
-        if (Ask(model, handle, isMouseDown) is not { } to)
+        // There is nothing to choose for turning around.
+        Point3d? chosen = handle.Kind == HandleKind.SectionTurn ? handle.Place : Ask(model, handle, isMouseDown);
+        if (chosen is not { } to)
         {
             return Result.Cancel;
         }
@@ -61,7 +63,7 @@ public sealed class DragControlPointCommand : Command
         Handle[] shown = Handles.Shown(doc);
         if (shown.Length == 0)
         {
-            RhinoApp.WriteLine("Select one wall, door or opening first.");
+            RhinoApp.WriteLine("Select one wall, door, opening or section line first.");
             return null;
         }
         using GetOption get = new();

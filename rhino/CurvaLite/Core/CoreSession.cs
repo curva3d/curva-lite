@@ -29,7 +29,8 @@ internal sealed class CoreSession : IDisposable
     public Preview Preview(IEnumerable<JsonObject> edits) => Read<Preview>("preview", ("edits", List(edits)));
 
     public Changes Load(IReadOnlyCollection<ObjectRecord> records, StyleList styles) => Read<Changes>(
-        "load", ("walls", Edits.Walls(records)), ("doors", Edits.Doors(records)), ("styles", Edits.Json(styles)));
+        "load", ("walls", Edits.Walls(records)), ("doors", Edits.Doors(records)), ("sections", Edits.Sections(records)),
+        ("styles", Edits.Json(styles)));
 
     /// <summary>Objects with their full shapes, as if they were new.</summary>
     public Changes Shapes(IEnumerable<Guid> ids) => Read<Changes>("shapes", ("ids", Edits.Ids(ids)));
@@ -40,6 +41,9 @@ internal sealed class CoreSession : IDisposable
 
     /// <summary>What a floor plan shows besides the solids, cut at a height in metres.</summary>
     public CutLines[] CutLines(double z) => Read<CutLines[]>("cut_lines", ("z", z));
+
+    /// <summary>The section lines by reference, and the reference for a new one.</summary>
+    public SectionList Sections() => Read<SectionList>("sections");
 
     /// <summary>The levels of a file, after a change when there is one.</summary>
     /// <param name="saved">The list in the file, or null when it has none.</param>

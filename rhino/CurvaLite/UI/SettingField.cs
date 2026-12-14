@@ -69,6 +69,15 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         LinkToLevel,
     ];
 
+    private static readonly SettingField[] SectionFields =
+    [
+        new("reference", "Reference", FieldKind.Text),
+        new("name", "Name", FieldKind.Text),
+        new("description", "Description", FieldKind.Text),
+        new("elevation", "Elevation", FieldKind.Length),
+        new("depth", "Depth", FieldKind.Length),
+    ];
+
     private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key))];
 
     /// <summary>The name on the command line, which has no spaces.</summary>
@@ -78,6 +87,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     {
         ObjectKind.Wall => WallFields,
         ObjectKind.Door => DoorFields,
+        ObjectKind.Section => SectionFields,
         _ => OpeningFields,
     };
 

@@ -25,6 +25,7 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | `follow.rs` | Which walls, doors and openings go along when levels move |
 | `level_view.rs` | What one view does with the levels: which are hidden and current, and which heights are left to see |
 | `cut.rs` | What a floor plan shows besides the cut solids: lines between layers, and the swing of doors |
+| `section.rs` | Section lines: what limits the view (cut, depth and ends), which way it looks, references, and how the line is drawn |
 | `rules.rs` | Choices that may change: joining distance, snapping, alignment, aperture |
 | `cleanup.rs` | Which wall ends meet, and where |
 | `hosting.rs` | Which wall a door is in, and where |
@@ -123,6 +124,21 @@ A building has a name, an elevation and levels. A level has a name, an elevation
 - OPO has no object for a building or a storey: `ifc-coverage.md` leaves them to the application. Where its objects ask
   for the storey, they call it `level`, with `height`, and those are the names here.
 
+## Section lines
+
+OPO has no section line, so a `Section` is a drawing object of Curva Lite itself: `start`, `end`, the side it `looks_to`,
+and its settings. Walls and doors do not know about it.
+
+- **What it shows** are four upright planes (`limits`): the cut itself first, then the depth and the two ends. Each has a
+  point and the direction that it `keeps`. The elevation of the line does not change them.
+- **References.** The next free one is the lowest S1, S2 … that no line has, without looking at capitals or spaces. `copy`
+  gives every copy a new one when its own is taken, and so does `renumber_sections` for a paste or an import. A user can
+  type a reference that another line has.
+- Mirroring keeps it looking at the same things. A stretch along the viewing direction changes the depth too.
+- It does not follow levels.
+- Its record has a `version` of its own. A newer one is left alone, with a message. Versions without sections do not read
+  it: to them it is an ordinary block.
+
 ## Openings are doors without a frame and a leaf
 
 In the core, an opening is a `Door` with `kind` `opening`. So finding its wall, moving, copying, mirroring,
@@ -179,8 +195,8 @@ void          curvalite_free(CurvaliteText text);
 |---|---|---|
 | `open` | `objects`: path of the `opo` folder | Session number. One per Rhino document. |
 | `close` | `session` | `null` |
-| `load` | `session`, `walls`, `doors`, optional `styles` | Changes, for the whole model |
-| `save` | `session` | `{"walls": [...], "doors": [...], "styles": {...}}` |
+| `load` | `session`, `walls`, `doors`, optional `sections`, `styles` | Changes, for the whole model |
+| `save` | `session` | `{"walls": [...], "doors": [...], "sections": [...], "styles": {...}}` |
 | `apply` | `session`, `edits` | Changes |
 | `preview` | `session`, `edits` | Preview. The model does not change. |
 | `shapes` | `session`, `ids` | Changes, as if these objects were new |
@@ -188,8 +204,9 @@ void          curvalite_free(CurvaliteText text);
 | `cut_lines` | `session`, `z` | `[{"id", "frame", "lines"}]`: what to draw in a plan cut at this height, besides the solids |
 | `levels` | `saved` (the list or `null`), `unit`, `written` (units in a metre: of the file now, and for a list that does not say its own), optional `edit` | `{"list": {...}, "places": [{"id", "height", "z", "cut_z"}], "note": null}`. `note` is a sentence for the user. Save `list` unchanged. `z` and `cut_z` are from zero in the model. |
 | `level_view` | `saved`, `unit`, `written` as for `levels`, `view` (`hidden`: ids, `current`, `cut`: an id or `null`), optional `edit` | `{"view": {...}, "bands": [{"low", "high"}]}`: the heights to show, from zero in the model. `null` is no limit. Without bands nothing shows. |
+| `sections` | `session` | `{"order": [ids], "next": "S3"}`: the section lines by reference (S2 before S10), and the next free one |
 | `materials` | `session` | `[{"key", "label", "colour"}]` |
-| `defaults` | | Starting settings: `wall`, `door`, `opening`, `wall_styles`, the list of a new file, and `shortest_wall` |
+| `defaults` | | Starting settings: `wall`, `door`, `opening`, `section`, `wall_styles`, the list of a new file, and `shortest_wall` |
 
 ### Saved objects
 
@@ -207,6 +224,9 @@ Store each object's `record` on its block, unchanged.
   "width": 0.7, "height": 2, "cut_depth": null, "alignment": "centre", "alignment_offset": 0,
   "horizontal_alignment": "centre", "vertical_alignment": "bottom", "elevation": 0,
   "opens_to": "left", "hinge": "start", "maximum_aperture": 50, "aperture": 50, "link_to_level": true}}
+
+{"version": 1, "id": "…", "start": [0, 0], "end": [4, 0], "looks_to": "left",
+ "settings": {"reference": "S1", "name": "", "description": "", "elevation": 0, "depth": 5}}
 ```
 
 - `null` means automatic: the style's height, half the thickness, right through the wall.
@@ -244,10 +264,16 @@ Store each object's `record` on its block, unchanged.
 | `delete` | `ids` | Delete. A wall takes its doors; they are in `removed`. |
 | `change_unit` | `ids`, `factor` | The file got another unit and kept its numbers: everything becomes `factor` times larger, also what comes from the style |
 | `follow_levels` | `before`, `after`: two lists of levels, with real lengths | What stands on levels that moved goes along |
+| `add_section` | `id`, `start`, `end`, optional `towards` (a point on the side to look to, as far away as the depth), `settings` | `SectionLine`. Without a reference it gets the next free one. |
+| `change_sections` | `ids`, `settings` (only the changed ones) | Properties panel |
+| `move_section_end` | `id`, `end`, `to` | End points |
+| `move_section_depth` | `id`, `to` | The depth. On the other side of the line, it looks to that side. |
+| `reverse_sections` | `ids` | `ReverseSection`, and the point on the arrow |
+| `renumber_sections` | `ids` | After `restore`, for a copy, paste or import |
 | `add_style` | `style` | A new wall style |
 | `change_style` | `name`, `style` | Other layers or another name, for the style and every wall that has it |
 | `delete_style` | `name` | Refused while a wall has the style |
-| `restore` | `walls`, `doors`, `removed`, `styles` (only for undo and redo) | Undo, redo, paste: puts saved objects back exactly |
+| `restore` | `walls`, `doors`, `sections`, `removed`, `styles` (only for undo and redo) | Undo, redo, paste: puts saved objects back exactly |
 | `draw_last` | `ids`: pairs `[original, new]` | After `restore`, for a copy, paste or import: these walls are now drawn after all others |
 
 The `edit` of `levels` is one of these. It changes no session.
@@ -290,6 +316,10 @@ That of `level_view` is `hide`, `show`, `make_current` or `isolate`, each with t
    "outline": [], "in_wall": true,
    "handles": {"point": [2, 0, 0], "opening_side": [2, 0.7, 0], "sides": null},
    "not_shown": ["aperture"]}],
+ "sections": [{"record": {}, "frame": {}, "shape_changed": true, "scale": 1, "lines": [],
+   "texts": [{"text": "S1", "at": [0, -0.3, 0], "height": 0.25, "turned": false}],
+   "handles": {"start": [0, 0, 0], "end": [4, 0, 0], "depth": [2, 5, 0], "turn": [0, 0.6, 0]},
+   "looks": [0, 1], "limits": [{"point": [0, 0], "keeps": [0, 1]}]}],
  "removed": ["…"],
  "styles": null,
  "problems": [{"id": "…", "message": "…"}]}
@@ -331,7 +361,7 @@ A solid (`solid`, `body`) is one of:
 ```
 
 - `lines` are the edges, as points to connect. `details` are a wall's openings (10 mm deeper than the wall
-  on each side) and the lines between its layers, or a door's open leaf and swing in plan. `length` is for the live dimension.
+  on each side) and the lines between its layers, or a door's open leaf and swing in plan, or the edge of what a section line sees. `length` is for the live dimension.
 - Draw these instead of the listed and removed objects, and draw nothing else differently.
 - The `add_wall` and `add_door` edits work in a preview too, for the drawing commands.
 - `seen` is a list of `{"low", "high"}`, as the `bands` of `level_view` but in metres. Only walls with a part at one of these
@@ -343,18 +373,18 @@ A solid (`solid`, `body`) is one of:
 |---|---|
 | `Core/` | Calls `curvalite.dll`: requests, answers and edits |
 | `Model/` | Blocks, records, and finding out what Rhino's own commands did |
-| `Commands/` | `Wall`, `Door`, `Opening`, `WallStyles`, `Levels`, and the hidden `DragWallDoorPoint` that moves a control point |
+| `Commands/` | `Wall`, `Door`, `Opening`, `WallStyles`, `Levels`, `SectionLine`, `ReverseSection`, `Sections`, and the hidden `DragWallDoorPoint` that moves a control point |
 | `Display/` | The live preview, the control points, the cut of a view and what the mouse can pick in it |
-| `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel, and the window with the wall styles. That window only collects changes and previews them; OK makes them as one undo step. The panel with the levels changes the list at once. |
+| `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel, and the window with the wall styles. That window only collects changes and previews them; OK makes them as one undo step. The panels with the levels and the sections change things at once. |
 
 ### How an object is stored
 
 - A wall or door is a block instance. Its Rhino id is the core's id. Its record is a user string on the
-  block: `CurvaLiteWall`, `CurvaLiteDoor` or `CurvaLiteOpening`. The records are the truth; the core is loaded from them.
+  block: `CurvaLiteWall`, `CurvaLiteDoor`, `CurvaLiteOpening` or `CurvaLiteSection`. The records are the truth; the core is loaded from them.
 - A block definition is named after its content (`Curva Lite Wall 16245CBA…`) and never changes. Objects of
   the same shape share one. A new shape uses another definition, and one that nothing uses is deleted in
   the same undo step.
-- A new wall goes on the layer Walls, a door on Doors and an opening on Openings (`HomeLayers`), made in the same undo step when
+- A new wall goes on the layer Walls, a door on Doors, an opening on Openings and a section line on Sections (`HomeLayers`), made in the same undo step when
   the document does not have it. Only new objects: what is there stays on the layer the user gave it.
 - The parts of a definition are on the layer of their block. Rhino hides a block when the layer of its parts
   is off, so another layer means another definition.
@@ -433,6 +463,31 @@ document's tolerance. Of a polycurve only the curved pieces are skipped.
 - A door only goes into a wall that the active view shows (`seen`).
 - Selecting in another way (`SelAll`, a script, another view) stays as it is in Rhino.
 - `LevelStore` puts back the list when an import took over that of the other file.
+
+### Live sections
+
+`SectionViews` keeps the id of a section line in a text on the viewport (`CurvaLiteSection`). It is saved with the view, and
+it is not part of undo. When the line is deleted the text stays, so undo turns the section on again.
+
+- **One description of what a view shows.** `SeenSpace` makes a list of pieces of space from the heights of the levels and
+  the cut, and the limits of the section. Drawing, picking and filling all use it, so a floor plan cut and a section work
+  together in one view.
+- **Filled cuts.** Rhino only fills the cuts of its own clipping plane objects, and those would be in the document. So
+  `CutFaces` cuts every closed solid itself, with public functions of RhinoCommon, also inside blocks, and `CutConduit`
+  draws the faces. Open surfaces and open meshes have no fill. The faces are kept until the object or the plane changes. They
+  are made one by one: side by side, Rhino's cutting is about 40 times slower. A floor plan cut can use the same later.
+- The fill is halfway between the colour of the object and white, without light, and has an edge in the colour of the
+  object. Solids are also filled where the depth and the ends cut them.
+- Rhino draws what is selected after `PostDrawObjects`, so its faces are drawn together with that object.
+- Section lines are not drawn and not picked in a live section, and their control points are not there.
+- `Align` and `Set` put the camera in front of the whole model and tell the view how deep it is. Otherwise Rhino picks
+  nothing until it has drawn the view again.
+- **Picking** works as for levels. Rhino does not know the edges of the faces, so the plug-in picks those itself. Limits that stay:
+  - While a command asks for objects, a click on the edge of a cut finds nothing. The object's own edges can be clicked.
+  - A window or crossing in a command only keeps to the limits that the view looks straight at: the cut and the depth when it
+    is aligned. It can take what is past the ends and the section lines, and in a slanted view everything. A message says how many.
+  - A selected object is dragged by its own edges, not by the edge of its cut.
+  - A door or opening can go into a wall that the section hides. Only hidden heights are looked at there.
 
 ### Construction planes
 

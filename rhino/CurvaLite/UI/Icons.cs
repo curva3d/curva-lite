@@ -23,6 +23,10 @@ internal static class Icons
                 g.FillRectangle(Brushes.White, 5, 6, 6, 8);
                 g.DrawRectangle(pen, 5, 6, 6, 8);
             }
+            else if (kind == ObjectKind.Section)
+            {
+                DrawSection(g, pen, fill);
+            }
             else
             {
                 // A door in plan: the leaf and its swing.
@@ -41,6 +45,22 @@ internal static class Icons
             g.DrawRectangle(pen, 2, top, 12, 2);
         }
     });
+
+    /// <summary>The icon of the panel with the sections.</summary>
+    public static Icon Sections(Size size) => Draw(size, DrawSection);
+
+    /// <summary>A section line in plan, with an arrow at both ends.</summary>
+    private static void DrawSection(Graphics g, Pen pen, Brush fill)
+    {
+        g.DrawLine(pen, 3, 12, 13, 12);
+        foreach (int x in new[] { 3, 13 })
+        {
+            Point[] head = [new(x - 2, 7), new(x, 2), new(x + 2, 7)];
+            g.DrawLine(pen, x, 12, x, 7);
+            g.FillPolygon(fill, head);
+            g.DrawPolygon(pen, head);
+        }
+    }
 
     private static Icon Draw(Size size, Action<Graphics, Pen, Brush> draw)
     {

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using CurvaLite.UI;
 using NUnit.Framework;
 using Rhino;
@@ -44,6 +45,23 @@ public abstract class LevelsTest : RhinoTest
         p.Select(found.Id);
         use(p, found);
     });
+
+    [DllImport("user32.dll")]
+    private static extern bool PrintWindow(IntPtr window, IntPtr target, uint flags);
+
+    /// <summary>Save a picture of a window.</summary>
+    private protected static void SavePanel(Eto.Forms.Form window, string file)
+    {
+        float scale = window.LogicalPixelSize;
+        using System.Drawing.Bitmap picture = new((int)(window.Width * scale), (int)(window.Height * scale));
+        using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(picture))
+        {
+            IntPtr target = g.GetHdc();
+            PrintWindow(window.NativeHandle, target, 2);
+            g.ReleaseHdc(target);
+        }
+        picture.Save(file);
+    }
 
     private protected static RhinoView View(string name) => Doc.Views.First(v => v.ActiveViewport.Name == name);
 

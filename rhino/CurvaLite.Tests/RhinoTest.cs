@@ -170,6 +170,10 @@ public abstract class RhinoTest
                 {
                     Assert.That(part.Geometry, Is.InstanceOf<Curve>().With.Property("IsClosed").True);
                 }
+                else if (known.Kind == ObjectKind.Section)
+                {
+                    Assert.That(part.Geometry, Is.InstanceOf<Curve>().Or.InstanceOf<TextEntity>());
+                }
                 else if (known.Kind == ObjectKind.Wall && part.Attributes.Name == "Layer")
                 {
                     Assert.That(part.Geometry, Is.InstanceOf<Curve>().With.Property("IsClosed").False);
@@ -213,6 +217,12 @@ public abstract class RhinoTest
             };
             InstanceObject block = blocks.First(b => b.Id == id);
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(definitions.Name(shape, block.Attributes.LayerIndex)), "shape");
+        }
+        foreach (CurvaLite.Core.ChangedSection line in all.Sections)
+        {
+            InstanceObject block = blocks.First(b => b.Id == line.Record.GetProperty("id").GetGuid());
+            Shape shape = new(ObjectKind.Section, [], line.Handles.Length / line.Scale, line.Scale) { Lines = line.Lines, Texts = line.Texts };
+            Assert.That(block.InstanceDefinition.Name, Is.EqualTo(definitions.Name(shape, block.Attributes.LayerIndex)), "section line");
         }
     }
 

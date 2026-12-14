@@ -45,6 +45,12 @@ internal sealed class PickOnlyVisible : MouseCallback
         {
             return;
         }
+        if (!Command.InCommand() && OnCut(look, e.ViewportPoint) is { } item)
+        {
+            e.Cancel = true;
+            Select(look.Doc, item, e.ShiftKeyDown, e.CtrlKeyDown);
+            return;
+        }
         depth = DepthOf(look.Viewport);
         if (Reach(look, e))
         {
@@ -84,7 +90,7 @@ internal sealed class PickOnlyVisible : MouseCallback
         before = Selected(look.Doc);
         if (from != e.ViewportPoint && Command.InCommand())
         {
-            ReachInPlan(look);
+            ReachStraight(look);
         }
     }
 
@@ -124,36 +130,37 @@ internal sealed class PickOnlyVisible : MouseCallback
     }
 
     /// <summary>
-    /// For a rectangle during a command: let a view from above reach only from the highest to the lowest visible height.
-    /// In other views, heights are no depths.
+    /// For a rectangle during a command: let the view reach only as deep as it shows things. That works for limits that the
+    /// view looks straight at: heights from above, and a section that it is aligned with. Others are no depths.
     /// </summary>
-    private void ReachInPlan(Sight look)
+    private void ReachStraight(Sight look)
     {
         Vector3d way = look.Viewport.CameraDirection;
         way.Unitize();
-        if (Math.Abs(way.Z) < 1 - 1e-9 || look.Bands.Length == 0)
+        if (!look.Viewport.IsParallelProjection || look.Pieces.Length == 0)
         {
             return;
         }
-        depth = DepthOf(look.Viewport);
-        double Depth(double z) => (z - look.Viewport.CameraLocation.Z) / way.Z;
-        (double? low, double? high) = (look.Bands[0].Low, look.Bands[^1].High);
-        (double? first, double? last) = way.Z < 0 ? (high, low) : (low, high);
-        double near = Math.Max(depth.Value.Near, first is { } a ? Depth(a) : double.NegativeInfinity);
-        double far = Math.Min(depth.Value.Far, last is { } b ? Depth(b) : double.PositiveInfinity);
+        (double near, double far) = DepthOf(look.Viewport);
+        depth = (near, far);
+        foreach (Limit limit in SeenSpace.Around(look.Pieces).Where(l => Math.Abs(l.Keeps * way) > 1 - 1e-9))
+        {
+            double at = way * (limit.Point - look.Viewport.CameraLocation);
+            (near, far) = limit.Keeps * way > 0 ? (Math.Max(near, at), far) : (near, Math.Min(far, at));
+        }
         if (near < far)
         {
             ReachOnly(look.Viewport, (near, far));
         }
     }
 
-    private sealed record Sight(RhinoDoc Doc, RhinoView View, RhinoViewport Viewport, Band[] Bands);
+    private sealed record Sight(RhinoDoc Doc, RhinoView View, RhinoViewport Viewport, Piece[] Pieces);
 
     /// <summary>The view under the mouse, when it hides something and objects can be picked now.</summary>
     private static Sight? Look(MouseCallbackEventArgs e) =>
         e.MouseButton == MouseButton.Left && e.View is { Document: { } doc } view && (!Command.InCommand() || RhinoGet.InGetObject(doc))
-        && LevelViews.Bands(doc, view.ActiveViewport) is { } bands
-            ? new(doc, view, view.ActiveViewport, bands) : null;
+        && SeenSpace.In(doc, view.ActiveViewport) is { } pieces
+            ? new(doc, view, view.ActiveViewport, pieces) : null;
 
     /// <summary>
     /// Let the view reach only the nearest visible heights under the cursor with something to pick. Behind one pixel,
@@ -211,18 +218,16 @@ internal sealed class PickOnlyVisible : MouseCallback
     {
         int radius = ModelAidSettings.MousePickboxRadius;
         Ray[] rays = [.. new[] { 0, -radius, radius }.Select(y => RayAt(look.Viewport, at.X, at.Y + y)).OfType<Ray>()];
-        if (rays.Length == 0)
+        List<(double Near, double Far)> ranges = [];
+        foreach (Piece piece in look.Pieces)
         {
-            yield break;
-        }
-        foreach (Band band in rays[0].Line.ToZ < rays[0].Line.FromZ ? look.Bands.Reverse() : look.Bands)
-        {
-            (double Near, double Far)[] parts = [.. rays.Select(r => r.In(band)).OfType<(double, double)>()];
+            (double Near, double Far)[] parts = [.. rays.Select(r => r.In(piece)).OfType<(double, double)>()];
             if (parts.Length > 0)
             {
-                yield return (parts.Min(p => p.Near), parts.Max(p => p.Far));
+                ranges.Add((parts.Min(p => p.Near), parts.Max(p => p.Far)));
             }
         }
+        return ranges.OrderBy(r => r.Near);
     }
 
     private static Ray? RayAt(RhinoViewport viewport, int x, int y)
@@ -239,20 +244,16 @@ internal sealed class PickOnlyVisible : MouseCallback
     /// <summary>The line behind a pixel through all that the view reaches, with the depths of its ends.</summary>
     private sealed record Ray(Line Line, double Start, double End)
     {
-        /// <summary>The depths where it is at visible heights.</summary>
-        public (double, double)? In(Band band)
+        /// <summary>The depths where it is in a piece that can be seen.</summary>
+        public (double, double)? In(Piece piece)
         {
-            (double low, double high) = (band.Low ?? double.NegativeInfinity, band.High ?? double.PositiveInfinity);
-            double rise = Line.ToZ - Line.FromZ;
-            if (Math.Abs(rise) < RhinoMath.ZeroTolerance * Line.Length)
+            if (piece.Along(Line) is not { } part || part.From >= part.To)
             {
-                return Line.FromZ >= low && Line.FromZ <= high ? (Start, End) : null;
+                return null;
             }
-            (double a, double b) = ((low - Line.FromZ) / rise, (high - Line.FromZ) / rise);
-            (double from, double to) = (Math.Max(0, Math.Min(a, b)), Math.Min(1, Math.Max(a, b)));
             // What lies exactly on the border counts.
             double more = Border * (End - Start);
-            return from < to ? (Start + (from * (End - Start)) - more, Start + (to * (End - Start)) + more) : null;
+            return (Start + (part.From * (End - Start)) - more, Start + (part.To * (End - Start)) + more);
         }
     }
 
@@ -298,10 +299,25 @@ internal sealed class PickOnlyVisible : MouseCallback
 
     private sealed record Found(RhinoObject[] Visible, bool HasHidden);
 
-    /// <summary>What Rhino would find at a pixel with the view as it is now. Its clicks only look at edges, also in a shaded view.</summary>
-    private static Found Find(Sight look, Point at)
+    /// <summary>
+    /// The object whose cut face has its edge here, in a live section. Rhino does not know that edge. One that is selected
+    /// already is left to Rhino, so that it can be dragged where Rhino does find it.
+    /// </summary>
+    private static RhinoObject? OnCut(Sight look, Point at)
     {
-        using PickContext pick = new()
+        if (SectionViews.Live(look.Doc, look.Viewport) is null)
+        {
+            return null;
+        }
+        using PickContext pick = At(look, at);
+        ObjectEnumeratorSettings shown = new() { HiddenObjects = false, LockedObjects = false, ViewportFilter = look.Viewport };
+        return look.Doc.Objects.GetObjectList(shown).FirstOrDefault(item => item.IsSelectable() && item.IsSelected(false) == 0
+            && SeenSpace.Of(item, look.Viewport, look.Pieces) is { Length: > 0 } pieces && VisiblePart.TouchesCut(item, pieces, pick));
+    }
+
+    private static PickContext At(Sight look, Point at)
+    {
+        PickContext pick = new()
         {
             View = look.View,
             PickStyle = PickStyle.PointPick,
@@ -312,11 +328,18 @@ internal sealed class PickOnlyVisible : MouseCallback
         look.Viewport.GetFrustumLine(at.X, at.Y, out Line line);
         pick.PickLine = line;
         pick.UpdateClippingPlanes();
+        return pick;
+    }
+
+    /// <summary>What Rhino would find at a pixel with the view as it is now. Its clicks only look at edges, also in a shaded view.</summary>
+    private static Found Find(Sight look, Point at)
+    {
+        using PickContext pick = At(look, at);
         ILookup<bool, RhinoObject> found = (look.Doc.Objects.PickObjects(pick) ?? []).Select(p => p.Object()).OfType<RhinoObject>()
-            .DistinctBy(o => o.Id).ToLookup(o => SeenHeights.Of(o, look.Bands).Length > 0);
+            .DistinctBy(o => o.Id).ToLookup(o => SeenSpace.Of(o, look.Viewport, look.Pieces).Length > 0);
         // That leaves out what is selected already, which can be dragged or taken away. Their boxes are near enough.
         IEnumerable<RhinoObject> selected = look.Doc.Objects.GetSelectedObjects(true, true)
-            .Where(o => SeenHeights.Of(o, look.Bands).Length > 0 && pick.PickFrustumTest(o.Geometry.GetBoundingBox(true), out _));
+            .Where(o => SeenSpace.Of(o, look.Viewport, look.Pieces).Length > 0 && pick.PickFrustumTest(o.Geometry.GetBoundingBox(true), out _));
         return new([.. found[true], .. selected], found[false].Any());
     }
 
@@ -371,9 +394,9 @@ internal sealed class PickOnlyVisible : MouseCallback
         pick.UpdateClippingPlanes();
         bool IsRight(RhinoObject item)
         {
-            Band[] parts = SeenHeights.Of(item, look.Bands);
+            Piece[] parts = SeenSpace.Of(item, look.Viewport, look.Pieces);
             return parts.Length > 0
-                && (!crosses || parts.Any(p => SeenHeights.Fits(item, p)) || VisiblePart.Touches(item, parts, pick));
+                && (!crosses || parts.Any(p => p.Fits(item)) || VisiblePart.Touches(item, parts, pick));
         }
         ILookup<bool, RhinoObject> sorted = changed.ToLookup(IsRight);
         // Objects of a group go together.

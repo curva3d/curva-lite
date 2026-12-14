@@ -28,7 +28,12 @@ internal static class Edits
 
     public static JsonObject Change(ObjectKind kind, IEnumerable<Guid> ids, string setting, JsonNode? value) => new()
     {
-        ["do"] = kind == ObjectKind.Wall ? "change_walls" : "change_doors",
+        ["do"] = kind switch
+        {
+            ObjectKind.Wall => "change_walls",
+            ObjectKind.Section => "change_sections",
+            _ => "change_doors",
+        },
         ["ids"] = Ids(ids),
         ["settings"] = new JsonObject { [setting] = value?.DeepClone() },
     };
@@ -51,6 +56,27 @@ internal static class Edits
 
     public static JsonObject OpenDoor(Guid id, double[] towards) => Make("open_door", id, ("towards", Flat(towards)));
 
+    /// <summary>Draw a section line.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="start">Its start.</param>
+    /// <param name="end">Its end.</param>
+    /// <param name="towards">A point on the side to look to, as far away as the depth. Null while that is not known.</param>
+    /// <param name="settings">Its settings.</param>
+    public static JsonObject AddSection(Guid id, double[] start, double[] end, double[]? towards, JsonObject settings) =>
+        Make("add_section", id, ("start", Flat(start)), ("end", Flat(end)), ("towards", towards is null ? null : Flat(towards)),
+            ("settings", settings.DeepClone()));
+
+    public static JsonObject MoveSectionEnd(Guid id, string end, double[] to) =>
+        Make("move_section_end", id, ("end", end), ("to", Flat(to)));
+
+    public static JsonObject MoveSectionDepth(Guid id, double[] to) => Make("move_section_depth", id, ("to", Flat(to)));
+
+    /// <summary>Turn the viewing direction of section lines around.</summary>
+    public static JsonObject ReverseSections(IEnumerable<Guid> ids) => new() { ["do"] = "reverse_sections", ["ids"] = Ids(ids) };
+
+    /// <summary>Give copies a reference of their own.</summary>
+    public static JsonObject RenumberSections(IEnumerable<Guid> ids) => new() { ["do"] = "renumber_sections", ["ids"] = Ids(ids) };
+
     public static JsonObject Transform(IEnumerable<Guid> ids, JsonObject by) =>
         new() { ["do"] = "transform", ["ids"] = Ids(ids), ["by"] = by };
 
@@ -64,6 +90,7 @@ internal static class Edits
         ["do"] = "restore",
         ["walls"] = Walls(records),
         ["doors"] = Doors(records),
+        ["sections"] = Sections(records),
         ["removed"] = Ids(removed),
         ["styles"] = styles is null ? null : Json(styles),
     };
@@ -99,7 +126,10 @@ internal static class Edits
     public static JsonArray Walls(IEnumerable<ObjectRecord> records) => Records(records.Where(r => r.Kind == ObjectKind.Wall));
 
     /// <summary>The doors and openings.</summary>
-    public static JsonArray Doors(IEnumerable<ObjectRecord> records) => Records(records.Where(r => r.Kind != ObjectKind.Wall));
+    public static JsonArray Doors(IEnumerable<ObjectRecord> records) =>
+        Records(records.Where(r => r.Kind is ObjectKind.Door or ObjectKind.Opening));
+
+    public static JsonArray Sections(IEnumerable<ObjectRecord> records) => Records(records.Where(r => r.Kind == ObjectKind.Section));
 
     public static JsonArray Ids(IEnumerable<Guid> ids) => new([.. ids.Select(i => (JsonNode)i.ToString())]);
 

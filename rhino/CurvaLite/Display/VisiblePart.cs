@@ -10,28 +10,32 @@ namespace CurvaLite.Display;
 internal static class VisiblePart
 {
     /// <param name="item">An object that the view shows in part.</param>
-    /// <param name="parts">The heights where it shows it.</param>
+    /// <param name="pieces">The pieces that show it.</param>
     /// <param name="pick">The rectangle.</param>
-    public static bool Touches(RhinoObject item, Band[] parts, PickContext pick) =>
-        Edges(item, Transform.Identity).Any(edge => parts.Any(part => Cut(edge, part) is { } line && IsIn(pick, line)));
+    public static bool Touches(RhinoObject item, Piece[] pieces, PickContext pick) =>
+        IsIn(pick, Edges(item, Transform.Identity), pieces) || IsIn(pick, CutEdges(item, pieces), pieces);
+
+    /// <summary>
+    /// Whether the edge of a face where a live section cuts an object is here. Rhino does not know these edges, and a
+    /// wall that goes through the whole section has no others there.
+    /// </summary>
+    public static bool TouchesCut(RhinoObject item, Piece[] pieces, PickContext pick) => IsIn(pick, CutEdges(item, pieces), pieces);
+
+    private static IEnumerable<Line> CutEdges(RhinoObject item, Piece[] pieces) =>
+        pieces.SelectMany(p => p.Limits).Where(l => l.Keeps.Z == 0).Distinct()
+            .SelectMany(l => CutFaces.Of([item], l)).SelectMany(f => f.Face.Edges);
+
+    private static bool IsIn(PickContext pick, IEnumerable<Line> edges, Piece[] pieces) =>
+        edges.Any(edge => pieces.Any(piece => Cut(edge, piece) is { } line && IsIn(pick, line)));
 
     private static bool IsIn(PickContext pick, Line line) => line.Length > 0
         ? pick.PickFrustumTest(line, out _, out _, out _)
         : pick.PickFrustumTest(line.From, out _, out _);
 
-    /// <summary>The piece of a line between two heights.</summary>
-    private static Line? Cut(Line line, Band band)
-    {
-        (double from, double rise) = (line.FromZ, line.ToZ - line.FromZ);
-        (double low, double high) = (band.Low ?? double.NegativeInfinity, band.High ?? double.PositiveInfinity);
-        if (Math.Abs(rise) < RhinoMath.ZeroTolerance)
-        {
-            return from >= low && from <= high ? line : null;
-        }
-        (double a, double b) = ((low - from) / rise, (high - from) / rise);
-        (double start, double end) = (Math.Max(0, Math.Min(a, b)), Math.Min(1, Math.Max(a, b)));
-        return start <= end ? new Line(line.PointAt(start), line.PointAt(end)) : null;
-    }
+    /// <summary>The part of a line in a piece. What lies on the border counts.</summary>
+    private static Line? Cut(Line line, Piece piece) =>
+        piece.Along(line, RhinoMath.SqrtEpsilon * (1 + line.From.MaximumCoordinate)) is { } part
+            ? new Line(line.PointAt(part.From), line.PointAt(part.To)) : null;
 
     /// <summary>The lines that Rhino draws for an object, and those of its box for what has none.</summary>
     private static IEnumerable<Line> Edges(RhinoObject item, Transform place)

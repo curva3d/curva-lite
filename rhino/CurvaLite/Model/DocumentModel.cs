@@ -8,7 +8,7 @@ using Rhino.Geometry;
 namespace CurvaLite;
 
 /// <summary>
-/// The walls, doors and openings of one Rhino document: the core's model, and the blocks that show it. The records on
+/// The walls, doors, openings and section lines of one Rhino document: the core's model, and the blocks that show it. The records on
 /// the blocks are the truth; the core's model is made again from them when needed.
 /// </summary>
 internal sealed class DocumentModel : IDisposable
@@ -215,7 +215,7 @@ internal sealed class DocumentModel : IDisposable
     public void Track(Changes changes)
     {
         Styles.Track(changes.Styles);
-        foreach (Tracked t in changes.Walls.Select(Tracked.From).Concat(changes.Doors.Select(Tracked.From)))
+        foreach (Tracked t in Tracked.From(changes))
         {
             Track(t);
         }

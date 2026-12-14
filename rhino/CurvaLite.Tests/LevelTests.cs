@@ -476,8 +476,6 @@ public sealed class LevelTests : LevelsTest
         Assert.That(OnRhino.Get(() => Doc.Strings.GetValue("CurvaLite", "Levels")), Is.EqualTo(newer));
     }
 
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern bool PrintWindow(IntPtr window, IntPtr target, uint how);
 
     /// <summary>The panel, and floor plans with layered walls and doors, with and without the cut.</summary>
     [Test]
@@ -567,15 +565,7 @@ public sealed class LevelTests : LevelsTest
         Thread.Sleep(1000);
         OnRhino.Do(() =>
         {
-            float scale = window.LogicalPixelSize;
-            using System.Drawing.Bitmap picture = new((int)(window.Width * scale), (int)(window.Height * scale));
-            using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(picture))
-            {
-                IntPtr target = g.GetHdc();
-                PrintWindow(window.NativeHandle, target, 2);
-                g.ReleaseHdc(target);
-            }
-            picture.Save(Path.Combine(folder!, "panel.png"));
+            SavePanel(window, Path.Combine(folder!, "panel.png"));
             window.Close();
         });
     }

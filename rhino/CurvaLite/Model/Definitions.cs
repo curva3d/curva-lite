@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using CurvaLite.Core;
 using Rhino;
 using Rhino.DocObjects;
 using Rhino.Geometry;
@@ -23,6 +24,9 @@ internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, do
     /// a wall. They are ordinary curves, so they also show where Curva Lite is not installed.
     /// </summary>
     public double[][][] Lines { get; init; } = [];
+
+    /// <summary>The reference at the ends of a section line.</summary>
+    public SectionText[] Texts { get; init; } = [];
 }
 
 /// <summary>
@@ -61,6 +65,10 @@ internal sealed class Definitions(RhinoDoc doc)
         else if (shape.Parts.Count == 0)
         {
             content.Append(shape.Length.ToString("R", CultureInfo.InvariantCulture));
+        }
+        if (shape.Texts.Length > 0)
+        {
+            content.Append(JsonSerializer.Serialize(shape.Texts));
         }
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(content.ToString()));
         return $"{Prefix}{shape.Kind} {Convert.ToHexString(hash, 0, 8)}";
@@ -141,7 +149,12 @@ internal sealed class Definitions(RhinoDoc doc)
         foreach (double[][] line in shape.Lines)
         {
             solids.Add(new PolylineCurve(line.Select(p => new Point3d(p[0], p[1], p[2]) * scale)));
-            names.Add(shape.Kind == ObjectKind.Wall ? "Layer" : "Outline");
+            names.Add(shape.Kind switch { ObjectKind.Wall => "Layer", ObjectKind.Section => "Line", _ => "Outline" });
+        }
+        foreach (SectionText text in shape.Texts)
+        {
+            solids.Add(Text(text, scale));
+            names.Add("Reference");
         }
         if (solids.Count == 0)
         {
@@ -150,6 +163,25 @@ internal sealed class Definitions(RhinoDoc doc)
             names.Add("Line");
         }
         return (solids, names, null);
+    }
+
+    private static TextEntity Text(SectionText text, double scale)
+    {
+        Plane plane = new(new Point3d(text.At[0], text.At[1], text.At[2]) * scale, Vector3d.ZAxis);
+        if (text.Turned)
+        {
+            plane.Rotate(Math.PI, Vector3d.ZAxis);
+        }
+        return new TextEntity
+        {
+            Plane = plane,
+            PlainText = text.Text,
+            Font = new Rhino.DocObjects.Font("Arial"),
+            Justification = TextJustification.MiddleCenter,
+            TextHeight = text.Height * scale,
+            // A template can enlarge all texts. This one belongs with its arrows.
+            DimensionScale = 1,
+        };
     }
 
     /// <summary>

@@ -144,6 +144,37 @@ public sealed class SpeedTests : RhinoTest
         Assert.That(Ids(ObjectKind.Wall).Select(w => Setting(w, "height")!.GetValue<double>()), Is.All.EqualTo(3.06).Within(1e-9));
     }
 
+    /// <summary>A live section through ten walls, along the whole model. A change must not make the next picture much slower.</summary>
+    [TestCase("Generic 300 mm")]
+    [TestCase("Outside wall 350 mm")]
+    public void ALiveSectionKeepsUpWithTheModel(string style)
+    {
+        MakeModel(style);
+        Guid line = Guid.NewGuid();
+        var settings = UI.SettingField.Starting(ObjectKind.Section);
+        OnRhino.Do(() => Models.Find(Doc)!.EditAsAction("Section", Core.Edits.AddSection(line, [-1, 13.5], [21, 13.5], [0, 20], settings)));
+        double Picture(string what) => Measure(what, _ => OnRhino.Get(() => Time(TakePicture)));
+        double whole = Picture("A shaded 1600 x 900 picture of the whole model");
+        double first = OnRhino.Get(() =>
+        {
+            SectionViews.Set(Doc, Doc.Views.ActiveView.ActiveViewport, Models.Find(Doc)!.Get(line)!);
+            return Time(TakePicture);
+        });
+        TestContext.Out.WriteLine($"The first picture of the live section: {first:0.0} ms");
+        double live = Picture("The same picture of the live section");
+        double Change(string what, Func<int, System.Text.Json.Nodes.JsonObject> edit) => Measure(what, i => OnRhino.Get(() => Time(() =>
+        {
+            Models.Find(Doc)!.EditAsAction("Change", edit(i));
+            TakePicture();
+        }))) - live;
+        double wall = Change("It and changing one wall", i => Core.Edits.MoveWallEnd(middle, "end", [12, 15.5 + (i * 0.011)]));
+        double moved = Change("It and another depth of the line", i => Core.Edits.MoveSectionDepth(line, [0, 19 + (i * 0.011)]));
+        double cut = Change("It and another place of the line", i => Core.Edits.MoveSectionEnd(line, "end", [21, 13.4 + (i * 0.011)]));
+        TestContext.Out.WriteLine($"What they add: {wall:0.0} ms, {moved:0.0} ms and {cut:0.0} ms; the live section itself {live - whole:0.0} ms");
+        AssertRight();
+        Assert.That(new[] { live - whole, wall }, Is.All.LessThan(Limit));
+    }
+
     private static void TakePicture()
     {
         using System.Drawing.Bitmap picture = Doc.Views.ActiveView.CaptureToBitmap(

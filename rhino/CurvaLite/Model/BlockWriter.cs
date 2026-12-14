@@ -21,7 +21,7 @@ internal sealed class BlockWriter(DocumentModel model)
 
     public void Write(Changes changes)
     {
-        List<Target> items = [.. changes.Walls.Select(ToWrite), .. changes.Doors.Select(ToWrite)];
+        List<Target> items = [.. changes.Walls.Select(ToWrite), .. changes.Doors.Select(ToWrite), .. changes.Sections.Select(ToWrite)];
         FindMissingShapes(items);
         Dictionary<Target, string> names = items.Where(i => i.Shape is not null)
             .ToDictionary(i => i, i => definitions.Name(i.Shape!, i.Layer));
@@ -64,6 +64,9 @@ internal sealed class BlockWriter(DocumentModel model)
         return ToWrite(tracked, d.ShapeChanged && made ? new Shape(tracked.Kind, parts, 0, d.Scale) { Lines = d.Outline } : null);
     }
 
+    private Target ToWrite(ChangedSection s) => ToWrite(Tracked.From(s), s.ShapeChanged
+        ? new Shape(ObjectKind.Section, [], s.Handles.Length / s.Scale, s.Scale) { Lines = s.Lines, Texts = s.Texts } : null);
+
     private Target ToWrite(Tracked tracked, Shape? shape)
     {
         InstanceObject? block = model.Block(tracked.Record.Id);
@@ -88,7 +91,8 @@ internal sealed class BlockWriter(DocumentModel model)
             return;
         }
         Changes full = model.Core.Shapes(ids);
-        Dictionary<Guid, Target> found = full.Walls.Select(ToWrite).Concat(full.Doors.Select(ToWrite)).ToDictionary(i => i.Id);
+        Dictionary<Guid, Target> found = full.Walls.Select(ToWrite).Concat(full.Doors.Select(ToWrite))
+            .Concat(full.Sections.Select(ToWrite)).ToDictionary(i => i.Id);
         for (int i = 0; i < items.Count; i++)
         {
             items[i] = found.GetValueOrDefault(items[i].Id, items[i]);

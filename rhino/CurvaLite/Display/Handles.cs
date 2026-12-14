@@ -34,11 +34,15 @@ internal sealed class Handles : MouseCallback
         return selected.Length == 1 && model.Get(selected[0].Id) is { } item ? Handle.Of(item, model.Units) : [];
     }
 
+    /// <summary>Those that a view shows. A live section shows no section lines.</summary>
+    private static Handle[] Shown(RhinoDoc? doc, RhinoViewport viewport) =>
+        [.. Shown(doc).Where(h => doc!.Objects.FindId(h.Id) is { } item && !SectionViews.Hides(item, viewport))];
+
     /// <summary>The control point at a place in a view.</summary>
     public static Handle? Hit(RhinoDoc doc, RhinoViewport viewport, System.Drawing.Point pixel)
     {
         Point3d cursor = new(pixel.X, pixel.Y, 0);
-        return Shown(doc)
+        return Shown(doc, viewport)
             .Select(h => (Handle: h, Line: h.OnScreen(viewport)))
             .Where(h => h.Line is not null)
             .Select(h => (h.Handle, Distance: h.Line!.Value.DistanceTo(cursor, true)))
@@ -73,7 +77,7 @@ internal sealed class Handles : MouseCallback
                 return;
             }
             Color color = Rhino.ApplicationSettings.AppearanceSettings.SelectedObjectColor;
-            foreach (Handle handle in Shown(e.RhinoDoc))
+            foreach (Handle handle in Shown(e.RhinoDoc, e.Viewport))
             {
                 if (handle.OnScreen(e.Viewport) is not { } line)
                 {

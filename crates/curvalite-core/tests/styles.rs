@@ -294,6 +294,7 @@ fn restore(walls: Vec<curvalite_core::Wall>, styles: Option<StyleList>) -> Edit 
     Edit::Restore {
         walls,
         doors: Vec::new(),
+        sections: Vec::new(),
         removed: Vec::new(),
         styles,
     }
@@ -312,7 +313,9 @@ fn a_saved_file_opens_with_its_styles() {
     .unwrap();
     let (walls, styles) = serde_json::from_str(&text).unwrap();
     let mut opened = session();
-    opened.load_with(walls, Vec::new(), Some(styles)).unwrap();
+    opened
+        .load_with(walls, Vec::new(), Vec::new(), Some(styles))
+        .unwrap();
     assert_eq!(opened.model(), s.model());
     assert_eq!(shape(&opened, 1).layer_lines, shape(&s, 1).layer_lines);
 }
@@ -371,12 +374,12 @@ fn damaged_styles_are_left_out_and_the_first_one_is_always_there() {
         styles: vec![style("Bad", &[]), three("A"), three("a")],
     };
     let mut s = session();
-    s.load_with(Vec::new(), Vec::new(), Some(list.clone()))
+    s.load_with(Vec::new(), Vec::new(), Vec::new(), Some(list.clone()))
         .unwrap();
     assert_eq!(names(&s), [WALL_STYLE, "A"]);
     let newer = StyleList { version: 4, ..list };
     let error = s
-        .load_with(Vec::new(), Vec::new(), Some(newer))
+        .load_with(Vec::new(), Vec::new(), Vec::new(), Some(newer))
         .unwrap_err();
     assert!(error.0.contains("newer version"));
 }

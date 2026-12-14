@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::model::{Door, Id, Model, Wall, check_place};
 use crate::plan::{Point, add, distance, dot, flat, length, offset, scale, sub, unit};
+use crate::section::Section;
 use crate::{Error, Result, hosting, rules};
 
 /// A way to transform objects. Everything stays upright.
@@ -132,7 +133,7 @@ fn scaling(centre: [f64; 3], d: [f64; 3], factor: f64) -> Result<Ready> {
             factor,
         }),
         _ => Err(Error::new(
-            "Walls and doors can only be scaled along a level or an upright direction.",
+            "Walls, doors and section lines can only be scaled along a level or an upright direction.",
         )),
     }
 }
@@ -183,9 +184,26 @@ impl Ready {
     }
 }
 
+/// A section line keeps looking at what it looked at.
+fn transform_section(section: &mut Section, t: &Ready) {
+    let looks = section.looks();
+    section.start = t.point(section.start);
+    section.end = t.point(section.end);
+    section.settings.elevation = t.level(section.settings.elevation);
+    section.settings.depth *= t.stretch(looks);
+    if let Ready::Mirror { .. } = t {
+        section.reverse();
+    }
+}
+
 /// Transform the objects in `ids`.
 pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Result<()> {
     let t = by.ready()?;
+    for section in model.sections.values_mut() {
+        if ids.contains(&section.id) {
+            transform_section(section, &t);
+        }
+    }
     let walls: Vec<Id> = ids
         .iter()
         .filter(|i| model.walls.contains_key(i))
@@ -347,6 +365,9 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
         if (new - 1.0).abs() < 1e-9 { 1.0 } else { new }
     };
     for id in ids {
+        if let Some(section) = model.sections.get_mut(id) {
+            section.enlarge(factor, rescaled(section.scale));
+        }
         if let Some(wall) = model.walls.get_mut(id) {
             wall.scale = rescaled(wall.scale);
             let s = &mut wall.settings;
@@ -386,7 +407,7 @@ pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()
     let new_id = |old: &Id| copies.iter().find(|c| c.0 == *old).map(|c| c.1);
     let mut added = BTreeSet::new();
     for (old, new) in copies {
-        if !added.insert(*new) || model.walls.contains_key(new) || model.doors.contains_key(new) {
+        if !added.insert(*new) || model.has(new) {
             return Err(Error::new("A copy has the id of another object."));
         }
         if let Some(mut wall) = model.walls.get(old).cloned() {
@@ -398,11 +419,15 @@ pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()
                 host.wall = new_id(&host.wall).unwrap_or(host.wall);
             }
             model.doors.insert(*new, door);
+        } else if let Some(mut section) = model.sections.get(old).cloned() {
+            section.id = *new;
+            model.sections.insert(*new, section);
         } else {
             return Err(Error::new("An object to copy is not in the model."));
         }
     }
     model.draw_last(copies);
+    model.renumber(&copies.iter().map(|c| c.1).collect::<Vec<_>>());
     transform(model, &added, by)
 }
 

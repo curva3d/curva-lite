@@ -5,7 +5,7 @@ using Rhino.Geometry;
 
 namespace CurvaLite.Display;
 
-/// <summary>The control points of walls, doors and openings.</summary>
+/// <summary>The control points of walls, doors, openings and section lines.</summary>
 internal enum HandleKind
 {
     StartPoint,
@@ -20,6 +20,12 @@ internal enum HandleKind
     EndSide,
     TopSide,
     BottomSide,
+    SectionStart,
+    SectionEnd,
+    SectionDepth,
+
+    /// <summary>On the arrow of a section line. A press on it turns the viewing direction around.</summary>
+    SectionTurn,
 }
 
 /// <summary>One control point of one object. Its place comes from the core.</summary>
@@ -46,6 +52,17 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
                 new(id, HandleKind.EndArrow, end, along),
                 new(id, HandleKind.TopArrow, units.Point(w.Top), Vector3d.ZAxis),
                 new(id, HandleKind.BottomArrow, units.Point(w.Bottom), -Vector3d.ZAxis),
+            ];
+        }
+        if (item.SectionHandles is { } l)
+        {
+            double[] looks = item.SectionView!.Looks;
+            return
+            [
+                new(id, HandleKind.SectionStart, units.Point(l.Start), Vector3d.Zero),
+                new(id, HandleKind.SectionEnd, units.Point(l.End), Vector3d.Zero),
+                new(id, HandleKind.SectionDepth, units.Point(l.Depth), new Vector3d(looks[0], looks[1], 0)),
+                new(id, HandleKind.SectionTurn, units.Point(l.Turn), Vector3d.Zero),
             ];
         }
         if (item.DoorHandles is not { } d)
@@ -87,6 +104,10 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         HandleKind.EndSide => Edits.MoveDoorSide(Id, "end", to),
         HandleKind.TopSide => Edits.MoveDoorSide(Id, "top", to),
         HandleKind.BottomSide => Edits.MoveDoorSide(Id, "bottom", to),
+        HandleKind.SectionStart => Edits.MoveSectionEnd(Id, "start", to),
+        HandleKind.SectionEnd => Edits.MoveSectionEnd(Id, "end", to),
+        HandleKind.SectionDepth => Edits.MoveSectionDepth(Id, to),
+        HandleKind.SectionTurn => Edits.ReverseSections([Id]),
         _ => throw new InvalidOperationException(),
     };
 

@@ -10,9 +10,10 @@ use crate::hosting::{self, Snap};
 use crate::level_view::Band;
 use crate::model::{Depth, Door, DoorKind, DoorSettings, End, Id, Model, Side, Wall};
 use crate::opo::{self, Engine, Material};
-use crate::plan::{flat, offset};
+use crate::plan::{distance, flat, offset};
 use crate::preview::{Line, curve_line, solid_lines};
 use crate::rebuild::{Built, BuiltDoor, BuiltWall, Frame, rebuild};
+use crate::section::{ChangedSection, Section};
 use crate::styles::{LayerKind, StyleList};
 use crate::{Error, Result, rules};
 
@@ -116,6 +117,8 @@ pub struct Changes {
     pub walls: Vec<ChangedWall>,
     /// Doors that are new or changed.
     pub doors: Vec<ChangedDoor>,
+    /// Section lines that are new or changed.
+    pub sections: Vec<ChangedSection>,
     /// Objects that are gone.
     pub removed: Vec<Id>,
     /// All wall styles, when one of them changed and after loading.
@@ -201,19 +204,21 @@ impl Session {
 
     /// Replace the whole model, as when a file is opened.
     pub fn load(&mut self, walls: Vec<Wall>, doors: Vec<Door>) -> Result<Changes> {
-        self.load_with(walls, doors, None)
+        self.load_with(walls, doors, Vec::new(), None)
     }
 
-    /// The same for a file that has wall styles of its own.
+    /// The same for a file that has section lines, or wall styles of its own.
     pub fn load_with(
         &mut self,
         walls: Vec<Wall>,
         doors: Vec<Door>,
+        sections: Vec<Section>,
         styles: Option<StyleList>,
     ) -> Result<Changes> {
         let edit = Edit::Restore {
             walls,
             doors,
+            sections,
             removed: Vec::new(),
             styles,
         };
@@ -267,6 +272,7 @@ impl Session {
         let mut all = changes(&State::default(), &self.state)?;
         all.walls.retain(|w| ids.contains(&w.record.id));
         all.doors.retain(|d| ids.contains(&d.record.id));
+        all.sections.retain(|s| ids.contains(&s.record.id));
         all.problems.retain(|p| ids.contains(&p.id));
         Ok(all)
     }
@@ -286,6 +292,11 @@ impl Session {
         for (id, d) in &model.doors {
             if before.model.doors.get(id) != Some(d) {
                 d.check()?;
+            }
+        }
+        for (id, s) in &model.sections {
+            if before.model.sections.get(id) != Some(s) {
+                s.check()?;
             }
         }
         let built = rebuild(&self.engine, &model, &before.built)?;
@@ -320,9 +331,12 @@ fn refuse_unmade(before: &State, after: &State) -> Result<()> {
 }
 
 fn removed(before: &State, after: &State) -> Vec<Id> {
-    let kept = |id: &&Id| after.model.walls.contains_key(id) || after.model.doors.contains_key(id);
-    let all = before.model.walls.keys().chain(before.model.doors.keys());
-    all.filter(|id| !kept(id)).copied().collect()
+    let model = &before.model;
+    let all = model.walls.keys().chain(model.doors.keys());
+    all.chain(model.sections.keys())
+        .filter(|id| !after.model.has(id))
+        .copied()
+        .collect()
 }
 
 /// All wall styles, when one of them changed.
@@ -397,6 +411,12 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
             handles: door_handles(record, &new.frame),
             not_shown: not_shown(record, host_thickness(&after.model, record)),
         });
+    }
+    for (id, record) in &after.model.sections {
+        let old = before.model.sections.get(id);
+        if old != Some(record) {
+            out.sections.push(record.changed(old));
+        }
     }
     Ok(out)
 }
@@ -476,6 +496,24 @@ fn enlarge(object: Option<&mut PreviewObject>, by: f64) {
     }
 }
 
+/// The section lines that change, with the edge of what they see.
+fn sections_preview(before: &State, after: &State) -> Vec<PreviewObject> {
+    let new = after.model.sections.iter();
+    let changed = new.filter(|(id, s)| before.model.sections.get(id) != Some(*s));
+    let object = |(id, s): (&Id, &Section)| {
+        let mut object = PreviewObject {
+            id: *id,
+            frame: s.frame(),
+            lines: s.lines(),
+            details: vec![s.area()],
+            length: Some(distance(s.start, s.end)),
+        };
+        enlarge(Some(&mut object), s.scale);
+        object
+    };
+    changed.map(object).collect()
+}
+
 fn preview(before: &State, after: &State) -> Preview {
     let mut objects = Vec::new();
     for (id, new) in &after.built.walls {
@@ -528,6 +566,7 @@ fn preview(before: &State, after: &State) -> Preview {
         });
         enlarge(objects.last_mut(), new.scale);
     }
+    objects.extend(sections_preview(before, after));
     Preview {
         objects,
         styles: new_styles(before, after),

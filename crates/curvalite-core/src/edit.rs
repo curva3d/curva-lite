@@ -10,8 +10,11 @@ use serde_json::{Map, Value as Json};
 use crate::hosting::DoorSide;
 use crate::level_view::Band;
 use crate::levels::LevelList;
-use crate::model::{Door, DoorKind, DoorSettings, End, Id, Model, Wall, WallSettings, check_place};
+use crate::model::{
+    Door, DoorKind, DoorSettings, End, Id, Model, Side, Wall, WallSettings, check_place,
+};
 use crate::plan::{Point, add, dot, scale, sub, unit};
+use crate::section::{Section, SectionSettings};
 use crate::styles::{StyleList, WallStyle};
 use crate::{Error, Result, Transform, follow, hosting, transform};
 
@@ -28,6 +31,9 @@ pub enum Edit {
         /// Doors to add or replace.
         #[serde(default)]
         doors: Vec<Door>,
+        /// Section lines to add or replace.
+        #[serde(default)]
+        sections: Vec<Section>,
         /// Objects to take away.
         #[serde(default)]
         removed: Vec<Id>,
@@ -174,6 +180,55 @@ pub enum Edit {
         /// The point.
         towards: Point,
     },
+    /// Draw a section line.
+    AddSection {
+        /// Id of the new section line.
+        id: Id,
+        /// Start of the line.
+        start: Point,
+        /// End of the line.
+        end: Point,
+        /// A point on the side to look to, as far from the line as you see. Without it, it looks
+        /// to the left as far as the settings say.
+        #[serde(default)]
+        towards: Option<Point>,
+        /// Settings. Without a reference it gets the next free one.
+        #[serde(default)]
+        settings: SectionSettings,
+    },
+    /// Change some settings of section lines; the settings that are not named stay.
+    ChangeSections {
+        /// The section lines.
+        ids: Vec<Id>,
+        /// The settings to change.
+        settings: Map<String, Json>,
+    },
+    /// Drag an end of a section line.
+    MoveSectionEnd {
+        /// The section line.
+        id: Id,
+        /// Which end.
+        end: End,
+        /// Where to.
+        to: Point,
+    },
+    /// Drag the depth of a section line. On the other side of the line, it looks to that side.
+    MoveSectionDepth {
+        /// The section line.
+        id: Id,
+        /// The cursor point.
+        to: Point,
+    },
+    /// Turn the viewing direction of section lines around.
+    ReverseSections {
+        /// The section lines.
+        ids: Vec<Id>,
+    },
+    /// Give restored section lines that are copies a reference of their own: the next free one.
+    RenumberSections {
+        /// The copies, in their order. Other objects are passed over.
+        ids: Vec<Id>,
+    },
     /// Move, rotate, mirror or scale objects.
     Transform {
         /// The objects.
@@ -218,6 +273,7 @@ pub enum Edit {
 
 const NO_WALL: &str = "The wall is not in the model.";
 const NO_DOOR: &str = "The door is not in the model.";
+const NO_SECTION: &str = "The section line is not in the model.";
 
 fn wall_mut(model: &mut Model, id: Id) -> Result<&mut Wall> {
     model.walls.get_mut(&id).ok_or_else(|| Error::new(NO_WALL))
@@ -225,6 +281,11 @@ fn wall_mut(model: &mut Model, id: Id) -> Result<&mut Wall> {
 
 fn door_mut(model: &mut Model, id: Id) -> Result<&mut Door> {
     model.doors.get_mut(&id).ok_or_else(|| Error::new(NO_DOOR))
+}
+
+fn section_mut(model: &mut Model, id: Id) -> Result<&mut Section> {
+    let section = model.sections.get_mut(&id);
+    section.ok_or_else(|| Error::new(NO_SECTION))
 }
 
 /// Settings with some values replaced.
@@ -246,10 +307,11 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         Edit::Restore {
             walls,
             doors,
+            sections,
             removed,
             styles,
         } => {
-            restore(model, walls, doors, removed);
+            restore(model, walls, doors, sections, removed);
             if let Some(list) = styles {
                 model.restore_styles(list)?;
             }
@@ -294,6 +356,12 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             hosting::turn_towards(door_mut(model, *id)?, *towards)?;
         }
         Edit::OpenDoor { id, towards } => hosting::open_towards(door_mut(model, *id)?, *towards),
+        Edit::AddSection { .. }
+        | Edit::ChangeSections { .. }
+        | Edit::MoveSectionEnd { .. }
+        | Edit::MoveSectionDepth { .. }
+        | Edit::ReverseSections { .. }
+        | Edit::RenumberSections { .. } => apply_to_sections(model, edit)?,
         Edit::Transform { ids, by } => {
             check_known(model, ids)?;
             transform::transform(model, &ids.iter().copied().collect(), by)?;
@@ -315,6 +383,52 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
     }
     hosting::follow_walls(model);
     model.set_versions();
+    Ok(())
+}
+
+fn apply_to_sections(model: &mut Model, edit: &Edit) -> Result<()> {
+    match edit {
+        Edit::AddSection {
+            id,
+            start,
+            end,
+            towards,
+            settings,
+        } => {
+            check_new(model, *id)?;
+            let mut section = Section {
+                version: 1,
+                id: *id,
+                start: *start,
+                end: *end,
+                looks_to: Side::Left,
+                scale: 1.0,
+                settings: settings.clone(),
+            };
+            if section.settings.reference.trim().is_empty() {
+                section.settings.reference = model.next_reference();
+            }
+            if let Some(point) = towards {
+                section.look_at(*point)?;
+            }
+            model.sections.insert(*id, section);
+        }
+        Edit::ChangeSections { ids, settings } => {
+            for id in ids {
+                let section = section_mut(model, *id)?;
+                section.settings = changed(&section.settings, settings)?;
+            }
+        }
+        Edit::MoveSectionEnd { id, end, to } => section_mut(model, *id)?.move_end(*end, *to),
+        Edit::MoveSectionDepth { id, to } => section_mut(model, *id)?.look_at(*to)?,
+        Edit::ReverseSections { ids } => {
+            for id in ids {
+                section_mut(model, *id)?.reverse();
+            }
+        }
+        Edit::RenumberSections { ids } => model.renumber(ids),
+        _ => {}
+    }
     Ok(())
 }
 
@@ -351,26 +465,34 @@ fn index(end: End) -> usize {
 }
 
 fn check_new(model: &Model, id: Id) -> Result<()> {
-    if model.walls.contains_key(&id) || model.doors.contains_key(&id) {
+    if model.has(&id) {
         return Err(Error::new("The new object has the id of another object."));
     }
     Ok(())
 }
 
 fn check_known(model: &Model, ids: &[Id]) -> Result<()> {
-    let known = |id| model.walls.contains_key(id) || model.doors.contains_key(id);
-    if ids.iter().all(known) {
+    if ids.iter().all(|id| model.has(id)) {
         Ok(())
     } else {
         Err(Error::new("An object is not in the model."))
     }
 }
 
-fn restore(model: &mut Model, walls: &[Wall], doors: &[Door], removed: &[Id]) {
+fn restore(
+    model: &mut Model,
+    walls: &[Wall],
+    doors: &[Door],
+    sections: &[Section],
+    removed: &[Id],
+) {
     for id in removed {
         model.walls.remove(id);
         model.doors.remove(id);
+        model.sections.remove(id);
     }
+    let sections = sections.iter().map(|s| (s.id, s.clone()));
+    model.sections.extend(sections);
     model.walls.extend(walls.iter().map(|w| (w.id, w.clone())));
     model.doors.extend(doors.iter().map(|d| {
         let mut door = d.clone();
@@ -436,6 +558,7 @@ fn delete(model: &mut Model, ids: &[Id]) {
     let ids: BTreeSet<Id> = ids.iter().copied().collect();
     let in_deleted = |d: &Door| d.host.as_ref().is_some_and(|h| ids.contains(&h.wall));
     model.walls.retain(|id, _| !ids.contains(id));
+    model.sections.retain(|id, _| !ids.contains(id));
     model
         .doors
         .retain(|id, d| !ids.contains(id) && !in_deleted(d));

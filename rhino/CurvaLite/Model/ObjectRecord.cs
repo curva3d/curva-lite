@@ -13,6 +13,9 @@ internal enum ObjectKind
 
     /// <summary>A plain hole in a wall. To the core it is a door without a frame and a leaf.</summary>
     Opening,
+
+    /// <summary>A section line: a line in plan that stands for an upright cut.</summary>
+    Section,
 }
 
 /// <summary>

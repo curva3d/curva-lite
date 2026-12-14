@@ -2,6 +2,9 @@ using CurvaLite.Core;
 
 namespace CurvaLite;
 
+/// <summary>Where a section looks, and what limits it. The first limit is the cut.</summary>
+internal sealed record SectionView(double[] Looks, SectionLimit[] Limits);
+
 /// <summary>What Curva Lite last wrote for an object, to compare with what Rhino has now.</summary>
 internal sealed record Tracked(
     ObjectRecord Record,
@@ -19,6 +22,11 @@ internal sealed record Tracked(
     /// <summary>Whether it is an opening with a cut depth that its shape does not show.</summary>
     public bool HidesCutDepth { get; init; }
 
+    public SectionHandles? SectionHandles { get; init; }
+
+    /// <summary>What a section line shows.</summary>
+    public SectionView? SectionView { get; init; }
+
     /// <summary>The layer its parts are on.</summary>
     public int Layer { get; init; } = -1;
 
@@ -26,6 +34,17 @@ internal sealed record Tracked(
 
     public static Tracked From(ChangedWall w) =>
         new(ObjectRecord.From(ObjectKind.Wall, w.Record), w.Frame, w.Length, w.Handles, null);
+
+    public static Tracked From(ChangedSection s) =>
+        new(ObjectRecord.From(ObjectKind.Section, s.Record), s.Frame, s.Handles.Length, null, null)
+        {
+            SectionHandles = s.Handles,
+            SectionView = new SectionView(s.Looks, s.Limits),
+        };
+
+    /// <summary>Every object that changed.</summary>
+    public static IEnumerable<Tracked> From(Changes changes) =>
+        [.. changes.Walls.Select(From), .. changes.Doors.Select(From), .. changes.Sections.Select(From)];
 
     public static Tracked From(ChangedDoor d)
     {

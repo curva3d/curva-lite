@@ -1,0 +1,107 @@
+using CurvaLite.Core;
+using Rhino;
+using Rhino.Display;
+using Rhino.DocObjects;
+using Rhino.Geometry;
+
+namespace CurvaLite;
+
+/// <summary>
+/// Which live section each view shows. It is a text of the viewport with the id of the section line, so it follows the
+/// line, and Rhino saves it with the view in the file.
+/// </summary>
+internal static class SectionViews
+{
+    private const string LiveKey = "CurvaLiteSection";
+
+    /// <summary>The section line whose live section a view shows, or null. One that is deleted shows nothing.</summary>
+    public static Tracked? Live(RhinoDoc doc, RhinoViewport view) =>
+        Guid.TryParse(view.GetUserString(LiveKey), out Guid id) && Models.Find(doc)?.Get(id) is { SectionView: not null } line ? line : null;
+
+    /// <summary>Show a live section in a view. Null turns it off.</summary>
+    public static void SetLive(RhinoViewport view, Guid? section) => view.SetUserString(LiveKey, section?.ToString());
+
+    /// <summary>What limits the live section of a view: the cut, how far it sees, and its two ends. Null without one.</summary>
+    public static Limit[]? Limits(RhinoDoc doc, RhinoViewport view)
+    {
+        if (Live(doc, view) is not { SectionView: { } seen, Frame: { } frame })
+        {
+            return null;
+        }
+        double unit = Units.Of(doc).Scale;
+        return [.. seen.Limits.Select((l, i) => new Limit(
+            new Point3d(l.Point[0], l.Point[1], frame.Origin[2]) * unit, new Vector3d(l.Keeps[0], l.Keeps[1], 0), i == 0))];
+    }
+
+    /// <summary>Whether an object is a section line in a view with a live section, which shows none.</summary>
+    public static bool Hides(RhinoObject item, RhinoViewport view) =>
+        item is InstanceObject { Document: { } doc } && Models.Find(doc)?.Get(item.Id)?.Kind == ObjectKind.Section
+        && Live(doc, view) is not null;
+
+    /// <summary>Let a view look straight at a section, with the live section on.</summary>
+    public static void Align(RhinoDoc doc, RhinoViewport view, Tracked section)
+    {
+        Scene scene = Scene.Of(doc, view, section);
+        view.PushViewProjection();
+        view.ChangeToParallelProjection(true);
+        StandBack(doc, view, scene, scene.Box.Center);
+        SetLive(view, section.Record.Id);
+    }
+
+    /// <summary>The same, zoomed to the width of the section and the height of the model, and without a floor plan cut.</summary>
+    public static void Set(RhinoDoc doc, RhinoViewport view, Tracked section)
+    {
+        Align(doc, view, section);
+        LevelViews.SetCut(view, null);
+        Scene scene = Scene.Of(doc, view, section);
+        view.ZoomBoundingBox(scene.Box);
+        // Zooming goes so near that the camera stands in what is cut, and Rhino picks nothing behind it.
+        StandBack(doc, view, scene, view.CameraTarget);
+    }
+
+    /// <summary>Look from in front of the whole model. In a parallel view, that does not change what is how large.</summary>
+    private static void StandBack(RhinoDoc doc, RhinoViewport view, Scene scene, Point3d target)
+    {
+        target += scene.Looks * (scene.Looks * (scene.Box.Center - target));
+        view.SetCameraLocations(target, target - (scene.Looks * scene.Away));
+        view.CameraUp = Vector3d.ZAxis;
+        // Until Rhino draws the view again, it would look as deep as from the old place, and pick nothing here.
+        BoundingBox all = doc.Objects.BoundingBox;
+        all.Union(scene.Box);
+        view.SetClippingPlanes(all);
+    }
+
+    /// <summary>What a view looks at: the section line as high as what can be seen of the model.</summary>
+    /// <param name="Box">The section line with that height.</param>
+    /// <param name="Looks">The direction to look in.</param>
+    /// <param name="Away">How far from the line nothing of the model is behind the camera.</param>
+    private sealed record Scene(BoundingBox Box, Vector3d Looks, double Away)
+    {
+        public static Scene Of(RhinoDoc doc, RhinoViewport view, Tracked section)
+        {
+            Units units = Units.Of(doc);
+            SectionHandles line = section.SectionHandles!;
+            Vector3d looks = new(section.SectionView!.Looks[0], section.SectionView.Looks[1], 0);
+            BoundingBox box = new([units.Point(line.Start), units.Point(line.End)]);
+            double cut = looks * (Vector3d)box.Center;
+            (double low, double high, double front) = (double.MaxValue, double.MinValue, cut);
+            ObjectEnumeratorSettings shown = new() { HiddenObjects = false, ViewportFilter = view };
+            foreach (RhinoObject item in doc.Objects.GetObjectList(shown).Where(o => Models.Find(doc)?.Get(o.Id)?.Kind != ObjectKind.Section))
+            {
+                (double bottom, double top) = SeenSpace.Reach(item, Vector3d.ZAxis);
+                if (double.IsFinite(bottom) && double.IsFinite(top))
+                {
+                    (low, high) = (Math.Min(low, bottom), Math.Max(high, top));
+                    front = Math.Min(front, SeenSpace.Reach(item, looks).Low);
+                }
+            }
+            if (low > high)
+            {
+                // Nothing to see yet: one storey.
+                (low, high) = (box.Min.Z, box.Min.Z + (3 * units.Scale));
+            }
+            (box.Min, box.Max) = (new Point3d(box.Min.X, box.Min.Y, low), new Point3d(box.Max.X, box.Max.Y, high));
+            return new Scene(box, looks, cut - front + box.Diagonal.Length);
+        }
+    }
+}
