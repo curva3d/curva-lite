@@ -1,0 +1,171 @@
+# Parity: levels
+
+Checked on 15 December 2026 against VisualARQ's public help, descriptions 05 and 06, and the code and tests of Curva Lite.
+Not tried by hand.
+
+Statuses: **done** (with command and test), **differs** (how), **missing**, **waits on OPO**, **unsure** (why).
+"Not in description" means `docs/behaviour` leaves it out. "To try in VisualARQ" means its help does not say.
+
+## Commands and buttons
+
+- `Levels` opens a panel that can be docked — **done** (`Levels`; `LevelTests.LevelsLookRight`)
+- Toolbar button — **missing**
+- In Rhino's menu of panels — **done** (registered in `CurvaLitePlugIn.cs`, no test)
+- In the menu of a viewport title — **missing**. Not in description
+- A command that sets a view to a level or back to the model, from any view (`SetView` in VisualARQ, options Level and Model) — **missing**: ours is only in the panel. Not in description
+
+## Ways of making one
+
+### New building
+
+1. Press New building.
+2. It comes with one level. Give it a name and an elevation in the list.
+
+- The steps — **done** (`levels.rs a_new_building_has_one_level_and_a_free_name`)
+- Starting elevation: to try in VisualARQ — **unsure**
+
+### New level
+
+1. Select a building.
+2. Press New level, or use its right-click menu.
+3. It stands 3 m above the highest level of that building.
+
+- The button — **done** (`levels.rs a_new_level_is_three_metres_above_the_highest`)
+- The right-click menu — **missing**
+
+### Several levels at once
+
+1. Right-click a building and choose to add levels.
+2. Fill in the window:
+   - number of levels;
+   - name format, with a place for the number;
+   - start number;
+   - height, cut plane height, top and bottom offset for all of them;
+   - direction: up or down, and the starting elevation.
+3. Check the list in the preview. OK.
+
+- All of it — **missing**. Listed under "Later", without the options. Starting values: to try in VisualARQ
+
+### New sub-level
+
+1. Select a level or another sub-level.
+2. Press New sub-level, or use the right-click menu.
+3. It stands 1 m above its level, with its cut plane at 10 cm.
+
+- Sub-levels — **missing**. Listed under "Later", without these values
+- Several sub-levels at once, with the same window — **missing**. Not in description
+
+### Duplicate
+
+- A building with its levels — **missing**. Not in description
+- A level with its settings — **missing**. Not in description
+- A sub-level — **missing**. Not in description
+
+### Starting values
+
+| Value | VisualARQ | Curva Lite | Status |
+|---|---|---|---|
+| First level in a new file | to try in VisualARQ, as its templates decide | Floor 1 at 0 | **unsure** |
+| Height of a new level | 3 m | 3 m | **done** |
+| Cut plane height | to try in VisualARQ | 1.4 m | **unsure** |
+| Objects follow the level | to try in VisualARQ | on | **unsure** |
+| Top and bottom offset | to try in VisualARQ | none | **missing** |
+
+## The list
+
+- Buildings by name, levels by elevation — **done** (`levels.rs levels_are_by_elevation_and_buildings_by_name`)
+- Rename a building or level — **done** (`LevelTests.EveryChangeIsOneStep`)
+- Elevation of a level — **done** (same)
+- Elevation of a building takes its levels along — **done** (`levels.rs a_building_takes_its_levels_along`)
+- Height of a level moves the ones above; none for the top level — **done** (`levels.rs a_height_moves_the_levels_above`)
+- Cut plane height — **done** (`LevelTests.ACutFollowsItsLevel`)
+- Top offset: how far the upper limit moves when levels are hidden — **missing**. Listed under "Later"
+- Bottom offset — **missing**. Listed under "Later"
+- A row for the surroundings of the buildings, which can be hidden — **missing**. Not in description
+- Delete a level or building; objects stay — **done** (`follow.rs adding_deleting_and_renaming_move_nothing`)
+- The last level and the last building cannot be deleted — **unsure**, to try in VisualARQ (`levels.rs the_last_level_and_the_last_building_stay`)
+- The current level is marked — **done**
+
+## Switches and buttons
+
+### For each level
+
+- Set the construction plane to it, with its own button — **differs**: ours has only the double click
+- Double click: current level, turned on, and the levels above it in that building shown — **done** (`level_view.rs making_a_level_current_shows_it_and_those_above_it`)
+- Visible on or off, in the active view only — **done** (`HiddenLevelTests.ALevelIsHiddenInOneViewAndOnlyThere`)
+- Several levels selected and hidden at once — **missing**: one row can be selected, so one switch at a time
+- Hiding the current level moves the plane to the level below — **done** (`level_view.rs hiding_the_current_level_makes_the_one_below_current`)
+- Its plan shown as a faint reference on the construction plane of the view, in the color of locked objects — **missing**. Not in description
+- Objects follow it or not — **done** (`FollowLevelTests.BothSwitchesMustBeOn`)
+
+### For the view
+
+- Cut plane on or off — **done** (`LevelTests.ACutIsOnlyInOneViewAndIsNoObject`)
+- With the cut on from above, objects show as a 2D plan — **done** (`LevelTests.APlanShowsTheLayersAndTheSwing`)
+- Align floor plan: top view with the cut on, nothing else changes — **missing** as a button of its own. Not in description
+- Set floor plan: top view, cut on, hidden-line display, zoom to the building, live section off — **differs**: ours makes a top view with the cut and zooms to the model (`LevelTests.AFloorPlanIsATopViewWithTheCut`). It does not change the display mode. Whether it turns a live section off: not tried
+- Insert the plan of this level as a drawing, from the panel — **missing** in the panel. `PlanDrawing` does it. Not in description
+- Align ceiling plan: view from below as in a mirror, cut on — **missing**. Listed under "Later", without the parts
+- Set ceiling plan: the same with display mode and zoom — **missing**
+- Insert a ceiling plan as a drawing — **missing**
+- One switch that keeps the levels the same in all views — **missing**. Not in description
+- Elevations measured from the building or from zero — **missing**: ours are from the building. Not in description
+- Level states: save, load and delete what is hidden under a name — **missing**. Listed under "Later"
+
+### Right-click menu of the list
+
+- Show all — **differs**: a button, also turns the cut off (`level_view.rs isolate_shows_one_level_and_show_all_everything`)
+- Isolate a level — **differs**: a button (same test)
+- Isolate a building — **missing**. Not in description
+- Show a building — **missing**. Not in description
+- Set, extract and remove the boundary — **missing**
+- Add, duplicate and delete — **missing** in a menu; delete and add are buttons
+
+## Boundary of a building
+
+1. Press the boundary button of a building.
+2. Pick two opposite corners of a rectangle; or choose `FromCurves` and pick a closed curve with straight edges, no inner corners and at most 8 edges; or choose `None` to remove it.
+
+- A rectangle — **missing**
+- From a curve — **missing**
+- Remove it — **missing**
+- Extract it as a curve in the model — **missing**. Not in description
+- It shows dotted on the ground while the building is selected — **missing**. Not in description
+- With it, hiding a level or building works only inside it — **missing**. Listed under "Later"
+
+## Links of objects
+
+- Objects on a level move when its elevation or that of its building changes — **done** (`FollowLevelTests.ABuildingMovesWithEverythingOnIt`)
+- Objects as high as their level get its new height — **done** for walls (`follow.rs a_height_moves_what_stands_above_and_stretches_walls_as_high_as_their_level`)
+- The same for columns, curtain walls, stairs and spaces — **unsure**: the help says "objects". Description 06 names only walls
+- Switch for each object: link to levels — **done** (same tests)
+- Switch for each object: link to guides — **differs**: ours is the other way round (`GuideTests.WhatWasLetGoStays`)
+- Both switches on one page, for Rhino objects too — **differs**: link to level is among the settings of each kind, and the guide switch has a page of its own
+- Plain Rhino objects follow a level — **unsure**: ours do not. The help says objects, without more
+
+## With other objects
+
+- New objects start on the current level — **done** (`LevelTests.NewWallsStandOnTheCurrentLevelOfTheView`)
+- A hidden level hides parts of objects, also plain Rhino objects — **done** (`HiddenLevelTests.WhatIsLeftOfAnObjectCanBeClicked`)
+- Saved, imported and in other units — **done** (`LevelTests.AFileKeepsItsLevelsAndTheCutsOfItsViews`, `AnImportKeepsTheLevelsOfThisFile`, `ANewUnitWithTheModelScaledKeepsTheRealSizes`)
+
+## In plans, sections and drawings
+
+- Marks with name and elevation in front and side views, the current one highlighted — **missing**. Listed under "Later"
+- Those marks on or off in the options — **missing**. Not in description
+- The name of the level as the name of the view — **differs**: ours is called Top (`LevelViews.MakePlan`). Not in description
+- Levels as a choice for plan drawings — **done** (`TypedOptionTests.APlanDrawingReadsItsLevel`)
+
+## Missing, in order of importance for an architect
+
+1. Elevation marks in front and side views.
+2. Add several levels at once, and duplicate a level.
+3. The plan of another level as a faint reference under the one being drawn.
+4. Top and bottom offset, to hide a floor together with its slab.
+5. Ceiling plans.
+6. Level states, and the same levels in all views.
+7. Align floor plan, hidden-line display in set floor plan, and the plan drawing from the panel.
+8. Sub-levels.
+9. Building boundaries.
+10. Right-click menu, several rows at once, and a button for the construction plane.
+11. Elevations from zero as well as from the building.

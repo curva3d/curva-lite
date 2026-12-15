@@ -1,0 +1,293 @@
+# Parity: what every object shares
+
+Checked on 15 December 2026 against VisualARQ's public help, descriptions 22, 24 and 25, and the code and tests of Curva
+Lite. Not tried by hand. Toolbars, menus, keys and double clicks are in `00-toolbar-and-menu.md`.
+
+Statuses: **done** (with command and test), **differs** (how), **missing**, **waits on OPO**, **unsure** (why).
+"Not in description" means `docs/behaviour` leaves it out. "To try in VisualARQ" means its help does not say.
+
+# Commands and buttons
+
+| VisualARQ | Curva Lite | Status |
+|---|---|---|
+| Object properties | none. The settings are in Rhino's Properties panel | **missing** |
+| Style properties, for what is selected | none. `WallStyles` and the like open on the first style | **missing** |
+| Flip direction | none (description 22) | **missing** |
+| Split | none (description 22) | **missing** |
+| Fillet | none (description 22) | **missing** |
+| Add, subtract and extract solids | none (description 22) | **missing** |
+| Add and remove interferences | none (description 22) | **missing** |
+| Update | `UpdateDrawings`, `UpdateSpaces`, `UpdateTables` | **differs**: three commands, not one for what is selected |
+| Profile from curve, profile manager | none (description 24) | **missing** |
+| Document parameters | none | **missing** |
+| Select commands | none (description 24) | **missing** |
+| Clashes, clash tests | none | **missing**. Not in description |
+| Help, about | none | **missing**. Not in description |
+
+# The insert dialog
+
+- Opens while a command runs that makes an object, and closes with it — **done** (`PanelTests.TheCommandOpensItsPanelAndClosesItAgain`)
+- Dockable — **missing**: a loose window near the view (`SettingsForm`)
+- Groups General, Display, Geometry and Location — **missing**: one list
+- Groups fold with a small arrow — **missing**
+- Preview below: from above and in perspective — **missing**
+- The preview can be folded, and is then not worked out — **missing**
+- The values come back the next time the same kind is made — **missing**: each command starts from the same values (`SettingField.Starting`)
+- The same settings afterwards in the properties panel — **done** (`SettingsPage`, the same list of fields)
+- Follows options typed on the command line — **done** (`TypedOptionTests.SeveralOptionsWorkTogetherAndBetweenPoints`)
+
+# The object properties dialog
+
+The window of the properties command and of a double click. Description 25 names only the double click.
+
+1. Select one or more objects and start the command, or start it and select them.
+2. Choose an object in the list, at the top left.
+3. Change its values in the tabs, on the right.
+
+- The window — **missing**
+- The list of the selected objects — **missing**. Not in description
+- A preview of the chosen one, from above or in perspective, that turns, zooms and moves with the right mouse button, and can be hidden — **missing**. Not in description
+- Tabs, by kind: Style, Location, Geometry, Profile, Intersections, Opening, Steps, Mark — **missing**. Not in description
+
+# The properties panel
+
+- A page with the icon of the kind in Rhino's panel — **done** (`SettingsPage`; `PanelTests.EveryWallSettingCanBeChanged`)
+- Several objects of one kind change together, in one step — **done** (`PanelTests.SeveralWallsChangeTogetherInOneStep`)
+- Different values say so — **done** (`SettingsControl`, "Varies")
+- Wrong values change nothing and say why — **done** (`PanelTests.AValueThatCannotBeUsedChangesNothing`)
+- Name, description, style and tag for each kind — **differs**: doors have one style and openings none; section lines have no style
+- Insertion point, with a button to pick another — **missing**. Not in description
+- Path, with a button to pick another curve — **missing**. Not in description
+- Groups as in the insert dialog — **missing**
+- Page with parameters — **missing**. Not in description
+- Page with constraints: link to levels and link to guides — **differs**: link to level is among the settings, and the guide switch is on a page of its own and the other way round (`GuideTests.WhatWasLetGoStays`)
+- Page with the IFC tag: type and values — **missing**. Not in description
+- Page with section attributes — **missing**. Not in description
+- Render material and texture mapping of an object — **unsure**: Rhino's own pages are there for a block, but nobody tried whether our shapes follow them
+- Button "More" with delete, duplicate, isolate, hide, lock, control points, flip, select, update, style properties and properties — **missing**. Not in description
+
+# Display settings of each object
+
+No object of ours has these, and no description names them.
+
+- Show isocurves, or not — **missing**
+- Density of isocurves — **missing**
+- Plan visibility: hidden in plan — **missing**
+- Plan visibility: shown when at or below the cut. Whether this is the starting value: to try in VisualARQ — **differs**: ours always does this
+- Plan visibility: also shown when above the cut but within its level, with the look set in the options — **missing**
+- Plan cut elevation, for doors, windows and openings: by level, middle, or a height — **missing**
+
+# The style window
+
+Ours: one window for each kind (`StylesWindow`). Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesStyles`, `TheCommandOpensItsWindowAndOkOrCancelDecides`.
+
+- List of styles — **done**
+- New style — **done**, but see the next line
+- New style in steps, for walls, columns, doors, windows, stairs and tables — **missing**. Not in description
+- New style from a Grasshopper definition: choose the file, general values, geometry, parameters — **missing**. Not in description
+- Duplicate — **done**
+- Rename — **done**
+- Delete, refused when in use — **done** (`StyleTests.TheWindowRefusesWhatCannotBe`)
+- Parts of a style as a tree that opens, with new, delete, up and down for parts — **differs**: rows or boxes for each kind
+- Right-click menu in the tree — **missing**. Not in description
+- Preview from above or in perspective, that can be turned and hidden — **missing**: ours shows the change on the objects in the model (`StyleTests.ThePreviewShowsTheLayers`)
+- Click a part in the preview to choose it — **missing**. Not in description
+- Change is seen before OK, and Cancel puts all back — **done** (`StyleTests.TheCommandOpensItsWindowAndOkOrCancelDecides`)
+- Open on the style of the selected object — **missing**
+- Tab Attributes, see below — **missing**
+- Tab Geometry — **differs**: there for what each kind has
+- Tab Sizes, with named sizes for a profile: columns, doors, windows, openings — **missing**. Not in description
+- Tab Blocks: a 2D and a 3D block as the look of doors, windows, openings, columns, furniture, elements and annotations — **missing**
+- Tab Parameters — **missing**. Not in description
+- Import and export styles to other files — **unsure**: the help speaks of it without saying where. In ours a style comes along with its objects (`StyleTests.Imported`)
+
+## Attributes of a style and of each part
+
+No style of ours has them. Not in description, except where 03 puts colors and materials off.
+
+- Layer, and visible or not — **missing**
+- Render material — **missing**. Beams, columns, windows and curtain walls have a material from OPO, which is not the same
+- Seen: color, linetype and its scale, print color, print width — **missing**
+- Cut: section style — **missing**
+- For spaces (hatch) and documentation (text style, scale, font, height, alignment): see `15-spaces.md` and `16-tags.md`
+- Each by object, by parent, by layer, or by what is seen — **missing**
+
+# Parameters
+
+Values of one's own, on any object, also plain Rhino objects. Nothing of this exists in Curva Lite, and no description names it.
+
+- For the document: add, edit, remove, in Rhino's document properties — **missing**
+- For a style, with a value that an object can change — **missing**
+- For one object, in the properties panel — **missing**
+- Each has a name, a category, a kind of value and a description — **missing**
+- Limited to kinds of objects — **missing**
+- Limited to layers — **missing**
+- Shown in tags, labels of spaces and tables — **missing**
+
+# Options
+
+Nothing of this exists in Curva Lite, and no description names it.
+
+- For the document: look of what is above the cut — **missing**
+- For the document: a layer for each kind of object — **differs**: ours has fixed layers such as Walls, whatever is current (`LayerTests.EveryWallOfARunIsOnTheLayerWhateverIsCurrent`)
+- For Rhino: language, 11 of them — **missing**: English only
+- For Rhino: level marks in side views on or off — **missing**, as there are none
+- For Rhino: messages in another color — **missing**
+- For Rhino: welcome window — **missing**. Nothing to copy here
+- For Rhino: scale symbol in parallel views — **missing**
+- For Rhino: look for a newer version — **differs**: Rhino's Package Manager does that
+
+# Profiles
+
+1. Start profile from curve.
+2. Select a flat closed curve.
+3. Type a name. A name that is taken asks for another, or to replace it.
+
+- From a curve — **missing**
+- Profile manager: list, new, duplicate, rename, delete when unused — **missing**
+- Give a profile another curve from the model — **missing**
+- Put its curve back in the model — **missing**. Not in description
+- Choose what it can be used for: beam, column, railing parts, door, window, curtain wall parts — **missing**. Not in description
+- Preview — **missing**. Not in description
+
+# Control points and arrows
+
+- They come on when one object is selected — **done** (`ChangingTests.SelectingAWallOrDoorShowsItsControlPoints`)
+- Rhino's control points on and off, also for several objects — **missing**: only for one selected object, and without Rhino's command. Not in description
+- Object snaps, grid and ortho while dragging or drawing — **done** (`DrawingTests.TypedPointsWorkAsInRhinosOwnLine` for typed points; `PreviewGetPoint` is Rhino's own). No test for object snaps
+
+# Edit tools
+
+None exist. Description 22 has all of them.
+
+## Flip
+
+1. Select walls, curtain walls, beams, railings, doors or windows. Also in the right-click menu.
+
+- Start and end change places, and inside and outside — **missing**
+- Doors and windows in a wall stay where they are, but may open to the other side — **missing**
+
+## Split
+
+By points:
+
+1. Select walls, curtain walls, beams or railings.
+2. Choose `Point`.
+3. Click points. They lie on the path.
+
+By curves:
+
+1. Select walls, curtain walls, beams, railings or slabs.
+2. Select the curves. They cut where they seem to cross in the view.
+
+- By points — **missing**
+- By curves — **missing**
+
+## Fillet
+
+1. Select the first object near its end: wall, curtain wall, beam or railing.
+2. Select the second one, of the same kind and in the same plane, near its end.
+
+| Option | Choices | Starting value |
+|---|---|---|
+| Radius | a length | to try in VisualARQ |
+| Join | Yes: one object; No: a new object between them | to try in VisualARQ |
+| Trim | Yes or No | to try in VisualARQ |
+| ExtendArcsBy | Arc or Line | to try in VisualARQ |
+
+- The command — **missing**
+- Each option: radius, join, trim, extend arcs — **missing**
+- It needs curved walls, curtain walls, beams and railings first — **missing**
+
+## Add, subtract and extract solids
+
+Add or subtract:
+
+1. Select one or more objects of the plug-in (the help says one for subtract).
+2. Select closed extrusions or polysurfaces that touch them.
+
+Extract:
+
+1. Select the object.
+2. Select the solids in it, or choose `All`. Enter.
+
+- Add — **missing**
+- Subtract — **missing**
+- Extract, with `All` — **missing**
+- A control point in the middle of each solid, to move it — **missing**
+- The object can still be changed by its settings — **missing**
+
+## Interferences
+
+Add:
+
+1. Select one or more objects of the plug-in.
+2. Select what cuts them: closed extrusions, polysurfaces or objects of the plug-in.
+
+Remove:
+
+1. Select the objects.
+2. Select what cuts them.
+
+- Add — **missing**
+- Remove — **missing**
+- The cutting objects stay as they are and are not linked. Whether the cut follows when they change: to try in VisualARQ, as description 22 says it does — **unsure**
+
+# Other commands
+
+## Select
+
+None exist. They leave out what is hidden, locked or in a block.
+
+- All objects of the plug-in — **missing**
+- One command for each kind — **missing**
+- Same kind as the selected one — **missing**
+- Same style as the selected one — **missing**
+
+## Update
+
+1. Select objects.
+2. Press Update.
+
+- One command for every kind — **differs**: drawings, spaces and tables each have their own (`DrawingChangeTests.ADrawingIsOnlyUpdatedWhenAsked`, `TablePlacingTests.ATableInTheModelIsMadeInOneStepAndKeepsWhatItShowedUntilUpdated`)
+- Most changes show by themselves — **done** (`ChangingTests`)
+
+# With Rhino
+
+- Move, rotate, copy, mirror, array, cut, copy and paste — **done** (`ChangingTests`, `SharingTests.Pasted`). No test for array
+- Commands that do not work on blocks do nothing — **done** (`ChangingTests.BendChangesNothing`)
+- Explode gives ordinary solids — **done** (`ChangingTests.ExplodingMakesOrdinarySolids`)
+- Opens as blocks without the plug-in — **done** (`SharingTests.WithoutCurvaLiteTheFileHasOrdinaryBlocks`)
+- Enter or the space bar repeats the last command — **unsure**: Rhino does it by itself, no test
+- Files of older versions open — **done** (`FollowLevelTests.AFileOfAnOlderVersionFollowsToo`)
+- It offers a copy of a file from an older version — **missing**. Not in description
+- With another unit, it asks whether styles and profiles are scaled — **differs**: real sizes stay when the model is scaled, and the numbers stay when not, without a question (`UnitTests.WhenTheModelIsScaledTheRealSizesStay`)
+- Templates with a set of styles — **differs**: the first styles are in every file, and there is no template. Not in description
+- Scale symbol in parallel views — **missing**. Not in description
+
+# Panels
+
+- Levels: see `05-levels.md`
+- Sections: see `06-sections-and-drawings.md`
+- Tables: list, new, remove, put in the model, export, styles, dynamic, filters, add and take out objects: see `17-tables.md`
+- Clashes: tests between two sets, collisions and gaps that are too small, list of results, zoom, pause, export — **missing**. Not in description
+
+# In plans, sections and drawings
+
+- Objects show as 2D in a floor plan, and cut in sections — **done**, see the list of each kind
+- One look for what is above the cut — **missing**
+
+## Missing, in order of importance for an architect
+
+1. Attributes of styles and parts: layer, material, color, line, and the hatch where it is cut.
+2. Double click for properties, and style properties for what is selected.
+3. The insert dialog with last used values, then the preview and groups.
+4. Plan visibility, for roofs, beams and cupboards above the cut.
+5. Selection commands, and one Update.
+6. Fillet, split and flip.
+7. Parameters, also in tags and tables.
+8. Add and subtract solids, and interferences.
+9. Profiles from curves, named sizes, and styles from blocks.
+10. Rhino's control points on, for several objects.
+11. IFC tag, clashes, Grasshopper styles.
+12. Options: layer for each kind, and other languages.

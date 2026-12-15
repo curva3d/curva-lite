@@ -1,0 +1,150 @@
+# Parity: openings
+
+Checked on 15 December 2026 against VisualARQ's public help, descriptions 02, 22 and 24, and the code and tests of Curva Lite.
+Not tried by hand.
+
+Statuses: **done** (with command and test), **differs** (how), **missing**, **waits on OPO**, **unsure** (why).
+"Not in description" means `docs/behaviour` leaves it out. "To try in VisualARQ" means its help does not say.
+
+## Commands and buttons
+
+| VisualARQ | Curva Lite | Status |
+|---|---|---|
+| Opening | `Opening`, `OpeningTests.AnOpeningCutsItsWallAndShowsItsOutlineOnBothFaces` | **done** |
+| Opening styles | none | **missing** |
+| Opening array | none (description 24, `OpeningArray`) | **missing** |
+| Toolbar button and menu entries | none, see `00-toolbar-and-menu.md` | **missing** |
+
+## Ways of making it
+
+### 1. By clicking (how the command starts)
+
+1. The insert dialog opens. Choose the style and the options.
+2. Click the place. Near the path of a wall or curtain wall, the opening snaps into it.
+3. Only away from a wall: turn it with the cursor and click.
+4. Click the opening side. The help asks for it although nothing shows it, and leaves it out "with the offset option": to try in VisualARQ.
+5. Go on with the next opening. Enter or Esc ends.
+
+- In a wall — **done** (`OpeningTests.SeveralOpeningsCanBePlacedInOneStep`)
+- Standing free — **done** (`OpeningTests.AwayFromWallsItAsksForItsDirectionAndCutsNothing`)
+- Step 4 — **differs**: ours does not ask, as an opening has no leaf
+- The offset option — **unsure**: not explained. Not in description
+- In a curtain wall — **missing**. Not in description
+- In a slab or roof — the help names only walls and curtain walls here, though doors and windows go into slabs and roofs too: **unsure**, to try in VisualARQ
+
+### 2. From curves
+
+1. Start `Opening`. Choose the style and the options.
+2. Choose `FromCurves` on the command line. It has no button of its own.
+3. Select one or more curves: closed and upright. Enter.
+4. Each curve gives an opening with that shape, at the place of the curve.
+5. It goes into a wall or curtain wall that is close enough, and turns to fit.
+
+- All of it — **missing**. Not in description
+
+## Command-line options and starting values
+
+| Setting | Starting value in VisualARQ | Curva Lite | Status |
+|---|---|---|---|
+| `FromCurves` | off | none | **missing** |
+| Offset | to try in VisualARQ | none | **unsure** |
+| Style | its template decides | no setting | **missing** |
+| Size | first size of the style; to try in VisualARQ | 900 x 2100 mm, our own choice | **unsure** |
+| Cut depth | Auto | Automatic | **done** |
+| Alignment | Center (seen, description 02) | Centre | **done** |
+| Alignment offset | 0 | 0 | **done** |
+| Horizontal alignment | Center | Centre | **done** |
+| Vertical alignment | Bottom | Bottom | **done** |
+| Elevation | 0, from the base of the wall | same | **done** |
+| Isocurves, plan visibility, plan cut elevation | to try in VisualARQ | none | **missing** |
+| Last used values come back | yes | no | **missing** |
+
+## The insert dialog
+
+- Opens with the command and closes with it — **done** (`PanelTests.TheCommandOpensItsPanelAndClosesItAgain`)
+- Dockable, with groups that fold — **missing**
+- Preview of the style in plan and 3D — **missing**
+- Profile: a list of the sizes of the style, with "Other" to type a size — **missing**. Not in description
+
+## Settings in the properties panel
+
+Tests: `PanelTests.EveryOpeningSettingCanBeChanged`, `PanelTests.AnOpeningHasNoSettingsOfADoorsLeaf`.
+
+- Type, shown — **differs**: the title of the page says it
+- Name, description, tag — **done**
+- Style — **missing**
+- Isocurves — **missing**. Not in description
+- Plan visibility — **missing**. Not in description
+- Plan cut elevation: at the cut of the level, at the middle, or a height — **missing**. Not in description
+- Volume and area, shown — **missing**. Not in description
+- Profile: sizes of the style, or "Other" — **missing**. Ours has width and height
+- Cut depth — **done** (`OpeningTests.ACutDepthLeavesTheRestOfTheWall`)
+- Position: a button to pick another point — **missing**
+- Alignment, alignment offset, horizontal and vertical alignment — **done**
+- Elevation after placing: the world height — **differs**: ours stays the height above the base of the wall
+- Opening side — **missing** on purpose: nothing shows it, also in VisualARQ. The owner has not seen this reason yet
+- Link to levels — **done** (`follow.rs doors_and_openings_in_a_wall_move_once_and_free_ones_by_themselves`)
+- Link to guides — **differs**: switched on the other way round (`Let go from guides`)
+- Own parameters, IFC tag — **missing**
+
+## Style settings
+
+Nothing here exists. Description 02 names only a frame that comes later, so the rest is not in description.
+
+- List of styles; new, duplicate, rename, delete — **missing**
+- New from a Grasshopper definition: the help does not name it on this page — **unsure**
+- Attributes of the style and its frame — **missing**
+- Shape: rectangle, circle, arc, pointed arch and more — **missing**
+- Shape from a curve of one's own — **missing**
+- Several sizes — **missing**
+- Frame: add or delete, width and depth — **missing**
+- Frame depth that follows the wall — **missing**
+- Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **missing**
+
+## Control points and arrows
+
+- Left, center and right of the base — **differs**: ours has the middles of all four sides, which change the size (`OpeningTests.EachSideCanBeDragged`), and no points of the base. VisualARQ's points move it. Try next to VisualARQ
+- Opening side: does nothing in VisualARQ — left out
+- Drag the opening along its wall or to another — **done** (`OpeningTests.TheHoleMovesWithTheOpening`)
+
+## Edits and other commands
+
+### Opening array
+
+1. Select doors, windows or openings, all in one wall. Enter.
+2. Type the number along the wall. Starting value: to try in VisualARQ.
+3. Type the number upwards. Starting value: to try in VisualARQ.
+4. Click a base point for the distance along the wall.
+5. Click or type that distance.
+6. Click a base point for the distance upwards.
+7. Click or type that distance.
+
+- All of it — **missing**. Whether the number counts the first one: to try in VisualARQ
+
+### Shared edits
+
+- Move, mirror, scale, delete, explode — **done** (`OpeningTests`)
+- Flip, solids, interferences — **missing**
+- Select all openings: VisualARQ's help has no such command — **unsure**
+
+## With other objects
+
+- The hole in a wall; overlapping holes count once — **done** (`OpeningTests.WhereHolesOverlapOrTouchTheWallLosesTheirAreaOnce`)
+- The hole in a curtain wall — **missing**
+- An opening without a frame away from a wall cannot be seen or selected in VisualARQ — **differs**: ours shows its outline (better, and wanted by description 02)
+- Layers of the wall that wrap around the hole — **waits on OPO** (`layers.rs gap_nothing_wraps_round_an_opening`)
+
+## In plans, sections and drawings
+
+- The wall is open where the plan cuts the opening — **done** (`cut.rs layers_stop_at_the_openings_that_are_cut_too`)
+- An opening above the cut, dashed — **missing**
+
+## Missing, in order of importance for an architect
+
+1. Opening array, also for doors and windows.
+2. Opening styles with a frame that follows the wall.
+3. Other shapes, and openings from curves.
+4. Plan visibility and plan cut elevation, for niches and high openings.
+5. Openings in curtain walls.
+6. Named sizes.
+7. Styles from blocks.
