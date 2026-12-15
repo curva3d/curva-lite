@@ -1,7 +1,7 @@
 # Beams: everything VisualARQ does
 
-Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Nothing here was tried by
-hand, in either program. Where the help gives no starting value, the line says "to try in VisualARQ".
+Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Only lines that say
+"as tried" were tried by hand, in VisualARQ 3.2. Where the help gives no starting value, the line says "to try in VisualARQ".
 
 Status: **done** (with the command and the test that shows it), **differs** (how), **missing**, **waits on OPO**,
 **unsure** (why). "Not in description" means that `docs/behaviour` leaves it out too.
@@ -84,11 +84,11 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 |---|---|---|
 | FromCurves | **differs** | Option only, no button |
 | Start style | **unsure** | Ours: Concrete 250 x 500 mm. Also there: IPE 270, Glulam 140 x 400 mm. VisualARQ: to try in VisualARQ |
-| Start alignment | **unsure** | Ours: top centre. VisualARQ: to try in VisualARQ |
-| Start offset, roll, mirrored | **unsure** | Ours: 0, 0, No. VisualARQ: to try in VisualARQ |
+| Start alignment | **differs** | Ours: top centre. VisualARQ 3.2, as tried: centre |
+| Start offset, roll, mirrored | **unsure** | Ours: 0, 0, No. VisualARQ 3.2, as tried: roll 0. Offset and mirrored: to try in VisualARQ |
 | Start load bearing | **unsure** | Ours: Yes. VisualARQ: to try in VisualARQ |
-| Start and end cut plane | **waits on OPO** | We have none. OPO issue 55. Starting value: to try in VisualARQ, likely Auto |
-| Maximum extension | **waits on OPO** | We have none for beams. It needs the cut ends of OPO issue 55. Starting value: to try in VisualARQ |
+| Start and end cut plane | **waits on OPO** | We have none. OPO issue 55. Starting value in VisualARQ 3.2, as tried: Auto |
+| Maximum extension | **waits on OPO** | We have none for beams. It needs the cut ends of OPO issue 55. Starting value in VisualARQ 3.2, as tried: 1000 mm |
 
 ## The insert dialog
 

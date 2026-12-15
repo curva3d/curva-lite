@@ -106,11 +106,15 @@ Doors, windows and openings have one more:
 
 | Plan cut elevation | Cut at |
 |---|---|
-| By level, the start **(to confirm)** | The height of the level's cut |
+| By level, the start, as tried in VisualARQ 3.2 | The height of the level's cut |
 | Middle | The middle of its own height. So a high window shows in plan. |
 | A height | The height that is typed. From where it is measured **(to confirm)** |
 
 At that place the wall is drawn with the hole as well **(to confirm)**.
+
+The insert window of VisualARQ 3.2 offers only the first two, as tried. Whether a height can be typed in the Properties panel
+**(to confirm)**. Plan visibility and isocurves are not in the insert window for doors, windows and openings, as tried. They are
+only in the Properties panel.
 
 ## Isocurves
 

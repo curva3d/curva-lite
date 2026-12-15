@@ -26,15 +26,17 @@ roof for each flat, closed curve you select.
 | Setting | Meaning |
 |---|---|
 | Name, description, tag, style | As for walls |
-| Type | Shed, gable or hip. Can be changed later. |
-| Slopes | In degrees. One value for the whole roof, or one for each slope. |
+| Type | Shed, gable or hip. Starts as hip. Can be changed later. |
+| Slopes | In degrees. One value for the whole roof, or one for each slope. Starts at 32.66. |
 | Height | Shed and gable: from the base to the ridge. Changing it changes the slopes. |
 | Axis angle | Gable: the direction of the ridge in plan |
-| Top cut height | Hip: cuts the roof off flat at this height |
-| Edge cut | How the edge is cut: flat (level), plumb (upright) or square to the slope |
-| Alignment | Whether the boundary lies on the top, the middle or the bottom of the roof |
+| Top cut height | Hip: cuts the roof off flat at this height. Starts at 0, which cuts nothing **(to confirm)** |
+| Edge cut | How the edge is cut: flat (level), plumb (upright) or square to the slope. Starts as in the style, which says plumb. |
+| Alignment | Whether the boundary lies on the top, the middle or the bottom of the roof. Starts at the top. |
 | Elevation, Link to level | As for slabs |
 | Thickness, area, area of each slope, volume | Shown, not typed |
+
+The starting values were tried in VisualARQ 3.2 on 15 December.
 
 ## Styles
 

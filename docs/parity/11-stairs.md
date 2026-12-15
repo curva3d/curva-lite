@@ -1,7 +1,7 @@
 # Stairs: everything VisualARQ does
 
-Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Nothing here was tried by
-hand, in either program. Where the help gives no starting value, the line says "to try in VisualARQ".
+Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Only lines that say
+"as tried" were tried by hand, in VisualARQ 3.2. Where the help gives no starting value, the line says "to try in VisualARQ".
 
 Status: **done** (with the command and the test that shows it), **differs** (how), **missing**, **waits on OPO**,
 **unsure** (why). "Not in description" means that `docs/behaviour` leaves it out too.
@@ -90,12 +90,12 @@ tread is measured on the middle of the steps.
 |---|---|---|
 | Spiral | **waits on OPO** | Library issue 146 |
 | Start style | **unsure** | Ours: Concrete 150 mm. VisualARQ: to try in VisualARQ |
-| Start height | **unsure** | Ours: up to the next level, or 3 m. VisualARQ: to try in VisualARQ |
-| Start width | **unsure** | Ours: 1 m. VisualARQ: to try in VisualARQ |
-| Start alignment | **unsure** | Ours: centre. VisualARQ: to try in VisualARQ |
-| Start step count | **unsure** | Ours: the fewest that are comfortable. VisualARQ: to try in VisualARQ |
-| Start tread | **unsure** | Ours: 280 mm. VisualARQ: to try in VisualARQ |
-| First step number | **missing** | VisualARQ starts at 1 and lets you change it. Ours always starts at 1 |
+| Start height | **unsure** | Ours: up to the next level, or 3 m. VisualARQ 3.2, as tried: 3000 mm. With a next level: to try in VisualARQ |
+| Start width | **done** | 1 m, as tried in VisualARQ 3.2 |
+| Start alignment | **done** | Centre, as tried in VisualARQ 3.2 |
+| Start step count | **unsure** | Ours: the fewest that are comfortable, 15 for 3 m. VisualARQ 3.2, as tried: 15 for 3 m. For other heights: to try in VisualARQ |
+| Start tread | **differs** | Ours: 280 mm. VisualARQ 3.2, as tried: 250 mm |
+| First step number | **missing** | VisualARQ starts at 1, as tried, and lets you change it. Ours always starts at 1 |
 | Free height when cutting a slab | **unsure** | Ours: 2 m, shown for approval. VisualARQ: to try in VisualARQ |
 | Free height and slab thickness for the clearance contour | **missing** | Starting values: to try in VisualARQ |
 

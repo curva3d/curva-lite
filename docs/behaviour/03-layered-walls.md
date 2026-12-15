@@ -97,7 +97,7 @@ there counts for this wall only.
 
 - A positive number makes the layer longer at that end, a negative one shorter **(to confirm)**.
 - The height of the wall does not change, and holes stay where they are.
-- OPO has no such offset, and no issue asks for it. So this part waits. The thickness does not.
+- OPO has no such offset, so this part waits on library issue 154. The thickness does not.
 
 ## Looks
 

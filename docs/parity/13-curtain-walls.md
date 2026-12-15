@@ -1,7 +1,7 @@
 # Curtain walls: everything VisualARQ does
 
-Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Nothing here was tried by
-hand, in either program. Where the help gives no starting value, the line says "to try in VisualARQ".
+Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Only lines that say
+"as tried" were tried by hand, in VisualARQ 3.2. Where the help gives no starting value, the line says "to try in VisualARQ".
 
 Status: **done** (with the command and the test that shows it), **differs** (how), **missing**, **waits on OPO**,
 **unsure** (why). "Not in description" means that `docs/behaviour` leaves it out too.
@@ -97,8 +97,8 @@ The curtain wall takes the outline and the lean of the surface.
 | Extend, option Direction: Top or Bottom | **missing** | Starting value: to try in VisualARQ |
 | Extend, option Unextend, and in it the option All | **missing** |  |
 | Start style | **unsure** | Ours: glass, cells of about 1.5 m, storeys of 3 m. VisualARQ: to try in VisualARQ |
-| Start height: from the style | **done** | Ours: 3 m by style. Value in VisualARQ: to try in VisualARQ |
-| Start alignment and offset | **unsure** | Ours: centre, 0. VisualARQ: to try in VisualARQ |
+| Start height: from the style | **done** | Ours: 3 m by style. VisualARQ 3.2, as tried: 2700 mm by style |
+| Start alignment and offset | **done** | Centre, 0, as tried in VisualARQ 3.2 |
 
 ## The insert dialog
 

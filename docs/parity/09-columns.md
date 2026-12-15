@@ -1,7 +1,7 @@
 # Columns: everything VisualARQ does
 
-Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Nothing here was tried by
-hand, in either program. Where the help gives no starting value, the line says "to try in VisualARQ".
+Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Only lines that say
+"as tried" were tried by hand, in VisualARQ 3.2. Where the help gives no starting value, the line says "to try in VisualARQ".
 
 Status: **done** (with the command and the test that shows it), **differs** (how), **missing**, **waits on OPO**,
 **unsure** (why). "Not in description" means that `docs/behaviour` leaves it out too.
@@ -89,11 +89,11 @@ The help names no options for this command. It says that all settings are in the
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Start style | **unsure** | Ours: Concrete 300 x 300 mm. VisualARQ: to try in VisualARQ |
-| Start height: from the style | **done** | Ours: 3 m by style. Value in VisualARQ: to try in VisualARQ. `a_column_and_a_beam_start_as_described` |
-| Start alignment | **unsure** | Ours: middle centre. VisualARQ: to try in VisualARQ |
-| Start offset, rotation, mirrored | **unsure** | Ours: 0, 0, No. VisualARQ: to try in VisualARQ |
-| Start load bearing | **unsure** | Ours: Yes. VisualARQ: to try in VisualARQ |
-| Start insert mark | **unsure** | We have no mark. VisualARQ: to try in VisualARQ, likely None |
+| Start height: from the style | **done** | Ours: 3 m by style. VisualARQ 3.2, as tried: 2700 mm by style. `a_column_and_a_beam_start_as_described` |
+| Start alignment | **done** | Middle centre, as tried in VisualARQ 3.2 |
+| Start offset, rotation, mirrored | **unsure** | Ours: 0, 0, No. VisualARQ 3.2, as tried: rotation 0, mirrored off. Offset: to try in VisualARQ |
+| Start load bearing | **done** | Yes, as tried in VisualARQ 3.2 |
+| Start insert mark | **missing** | We have no mark. VisualARQ 3.2, as tried: a triangle |
 | Extend, option Direction: Top or Bottom | **missing** | Starting value: to try in VisualARQ |
 | Extend, option Unextend | **missing** |  |
 | Unextend, option All, for all boundary objects | **missing** |  |

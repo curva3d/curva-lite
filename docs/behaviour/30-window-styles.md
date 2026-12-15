@@ -1,6 +1,6 @@
 # Window styles
 
-From VisualARQ's public help, read on 15 December 2026. Ways of opening and the starting size were looked up in
+From VisualARQ's public help, read on 15 December 2026. Ways of opening, parts and starting values were looked up in
 VisualARQ 3.2 that day. Points marked **(to confirm)** are our reading.
 
 Windows have the styles of doors: shape, named sizes, frame, stop, leaves, handles, glass, blocks, `FromCurves` and what they
@@ -43,7 +43,7 @@ For leaves above each other, the help only names hung windows **(to confirm)**.
 
 ## Sill
 
-At most one, with two sides. It can be left out.
+At most one, with two sides. It can be left out. It is the one part that windows have and doors do not, as tried in VisualARQ 3.2.
 
 | Setting | Meaning |
 |---|---|
@@ -62,7 +62,7 @@ What is added to description 11:
 |---|---|
 | Profile | The named sizes of the style, or `Other`, instead of width and height alone |
 | Cut depth | As for doors. Starts as automatic. |
-| Maximum aperture, aperture | As for doors, 0 to 100%. The aperture starts at 50%. |
+| Maximum aperture, aperture | As for doors, 0 to 100%. They start at 50% and 0%, as tried in VisualARQ 3.2. |
 
 How the aperture shows:
 
@@ -78,7 +78,8 @@ windows show closed in plan **(to confirm)**. Opening elevations (description 20
 ## From curves
 
 As for doors, but the curves have to be closed and upright. The window gets its frame, leaves and glass inside that shape.
-The elevation in the settings is not used: the curve gives the height **(to confirm)**.
+The elevation in the settings is not used: the curve gives the height **(to confirm)**. An upright rectangle in a wall gives a
+window in that wall, as tried in VisualARQ 3.2. For a level curve see description 29.
 
 ## What they go into
 
@@ -90,8 +91,8 @@ Walls, curtain walls, slabs and roofs, chosen in the style. A window in a roof l
 - `window-casement` already has an outline of one's own, and for each of one to three panels: fixed, side-hung, tilt and
   turn, bottom-hung, top-hung, and sliding to the left or right. Shapes from curves with
   straight sides, awning, hopper and sliding windows can be tried now, without waiting. A window with such an outline has one
-  fixed pane there; leaves that open need a rectangle. The outline takes no arcs, so round and arched windows wait. No issue
-  asks for them yet.
+  fixed pane there; leaves that open need a rectangle. The outline takes no arcs, so round and arched windows wait on
+  library issue 153.
 - It has handles with a height, and bars both ways.
 - Waits there: how far a leaf is open, in 3D and in plan (library issue 133). Sills that overlap the wall, and bars that run
   through the sash (library issue 137).

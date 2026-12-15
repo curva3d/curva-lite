@@ -1,7 +1,7 @@
 # Stairs
 
-Cleared to build after windows. From VisualARQ's public help, read on 14 December 2026. Only the hole in a slab was
-tried in VisualARQ 3.2, on 15 December. Points marked **(to confirm)** are our reading.
+Cleared to build after windows. From VisualARQ's public help, read on 14 December 2026. The hole in a slab and the starting
+values were tried in VisualARQ 3.2, on 15 December. Points marked **(to confirm)** are our reading.
 
 A stair is one or more straight flights, joined by landings.
 
@@ -22,15 +22,15 @@ stops, to a whole number of steps, and the direction of the next one.
 | Setting | Meaning |
 |---|---|
 | Name, description, tag, style | As for walls |
-| Height | From the foot to the top. Starts as the distance to the next level, or 3 m without one **(to confirm)**. |
-| Width | The same for every flight |
+| Height | From the foot to the top. Starts at 3 m, as tried in VisualARQ 3.2. With a next level at another distance, it starts as that distance **(to confirm)**. |
+| Width | The same for every flight. Starts at 1 m, as tried there. |
 | Elevation, Link to level | As for walls, at the foot |
-| Alignment | Left, centre or right: which side of the stair lies on the points |
-| Number of steps | Starts as the fewest that the style's rule allows **(to confirm)** |
-| Tread | Depth of a step |
+| Alignment | Left, centre or right: which side of the stair lies on the points. Starts at the centre, as tried there. |
+| Number of steps | Starts at 15, as tried there for 3 m. For other heights **(to confirm)** |
+| Tread | Depth of a step. Starts at 250 mm, as tried there. |
 | Riser | Shown, not typed: the height divided by the number of steps |
 | Volume | Shown, not typed |
-| First step number | The number on the lowest step in plans. A whole number; starts at 1. |
+| First step number | The number on the lowest step in plans. A whole number; starts at 1, as tried there. |
 | Comfort rule | On or off for this stair. Starts as in its style **(to confirm)**. |
 
 **First step number.** The others count on from it, through all flights. For a second stair that goes on from the first, type the
@@ -47,8 +47,9 @@ Command `StairStyles` opens the same window as `WallStyles`.
   breaks it, the panel says so. The stair is still made.
 - The two limits can be typed in the style, below the switch, in the units of the file: `Lowest sum` and `Highest sum`. They start
   at 540 and 700 mm. The lowest has to be smaller than the highest, else the old number comes back with a message.
-- A change of the limits never changes a stair that is there. Only the note in its panel comes or goes **(to confirm)**. New
-  stairs start with the fewest steps that the new limits allow.
+- A change of the limits never changes a stair that is there. Only the note in its panel comes or goes **(to confirm)**. Whether
+  the limits change the steps of new stairs **(to confirm)**: with 250 mm treads and a highest sum of 700 mm, 14 steps would do
+  for 3 m, and VisualARQ starts with 15.
 
 ## Editing
 
@@ -70,5 +71,6 @@ The hole does not follow the stair afterwards, as tried there.
 
 ## Later
 
-Spiral stairs, stairs without landings at the turns, curved landings, railings on stairs, and stairs cutting
+The thickness of the slab at the top and at the bottom, which start at 0 in VisualARQ 3.2, as tried. Spiral stairs,
+stairs without landings at the turns, curved landings, railings on stairs, and stairs cutting
 walls and slabs by themselves.

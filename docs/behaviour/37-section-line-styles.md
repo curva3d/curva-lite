@@ -1,14 +1,14 @@
 # Section lines: jogs and styles
 
-From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked **(to confirm)** are our
-reading. The straight section line and the panel are in [07-sections.md](07-sections.md).
+From VisualARQ's public help, read on 15 December 2026. Only drawing a line was tried in VisualARQ 3.2 that day. Points
+marked **(to confirm)** are our reading. The straight section line and the panel are in [07-sections.md](07-sections.md).
 
 ## Jogs
 
 A jog is a step in the section line, so that one section goes through two rooms that are not in line.
 
-**While drawing.** `SectionLine` takes more than two points. Enter ends the line. Then come the side with the depth, and the
-reference, as before.
+**While drawing.** `SectionLine` opens a window for the style, then takes two or more points. Enter ends the line. Then come one
+click for the depth and the side, and the reference. This is the order of VisualARQ 3.2, as tried.
 
 - The pieces can have any angle **(to confirm)**. A line that crosses itself is refused, which is our choice.
 - The viewing direction is square to the first piece **(to confirm)**.
@@ -46,8 +46,8 @@ neighbours are joined by a straight line. The two ends cannot be removed **(to c
 ## Styles
 
 Every section line has a `Style`, in the window of `SectionLine` and in its properties. Command `SectionStyles` opens the same
-window as `WallStyles`: new, duplicate, rename, and delete when no section line uses it. Section lines from older files get the
-first style, which looks as they do now.
+window as `WallStyles`: new, duplicate, rename, and delete when no section line uses it. Section lines from older files get a
+style that looks as they do now.
 
 **Attributes.** Those of description 31 that fit: layer, visible, colour, line type and its scale, print colour, print width,
 annotation style, text height and alignment.
@@ -76,7 +76,9 @@ annotation style, text height and alignment.
 - A block that a style uses cannot be deleted in Rhino without a warning. If it is gone, a triangle shows. This is our choice.
 - The shapes are drawn by us, not copied.
 
-**Text.** One for the start and one for the end. Each starts as `%<referenceText>%`, which shows the reference. Other text can
+**Text.** One for the start and one for the end. The start has `%<referenceText>%`, which shows the reference. In the first
+style the end has the same with a mark after it, `%<referenceText>%'`, so that reference A shows as A and A', as tried in
+VisualARQ 3.2. Other text can
 stand around it, such as `%<referenceText>% / A-201`. An empty text shows nothing at that end. Other values and own fields
 (description 32) work too **(to confirm)**.
 

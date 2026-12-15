@@ -1,6 +1,7 @@
 # Columns and beams
 
-Cleared to build. From VisualARQ's public help, read on 14 December 2026. Only how they meet other objects in 3D was tried
+Cleared to build. From VisualARQ's public help, read on 14 December 2026. How they meet other objects in 3D and their
+starting values were tried
 in VisualARQ 3.2, on 15 December. Points marked **(to confirm)** are our reading.
 
 A column stands at a point. A beam runs between two points. Both have a style with a profile, such as a
@@ -34,11 +35,11 @@ other curves are skipped with one message, as for walls.
 | Style | Yes | Yes |
 | Load bearing | Yes, starts on | Yes, starts on |
 | Profile size | From the style. One object can have its own. | The same |
-| Height | From the style. One column can have its own. | No |
-| Alignment | Nine places: left, centre or right, with top, middle or bottom. Starts at the centre **(to confirm)**. | The same. Starts at top centre **(to confirm)**. |
+| Height | From the style, which is 2700 mm in VisualARQ 3.2, as tried. One column can have its own. | No |
+| Alignment | Nine places: left, centre or right, with top, middle or bottom. Starts at the centre, as tried there. | The same. Starts at the centre, as tried there. |
 | Alignment offset | Two distances in the plane of the profile | The same |
-| Rotation | Around its insertion point | Roll: around its line |
-| Mirrored | Yes | Yes |
+| Rotation | Around its insertion point. Starts at 0, as tried there. | Roll: around its line. Starts at 0, as tried there. |
+| Mirrored | Yes, starts off, as tried there | Yes |
 | Elevation, Link to level | As for walls | As for walls. The elevation is that of its lower end **(to confirm)**. |
 | Shown, not typed | Volume | Volume, length |
 
@@ -77,9 +78,11 @@ walls whole, and a beam leaves walls and slabs whole. The first version cuts not
 ## Where beams meet
 
 VisualARQ cuts beams to fit each other when their ends are at the same place. OPO has no cut ends for beams
-yet, so **the first version ends every beam square.**
+yet, so **the first version ends every beam square.** In VisualARQ 3.2 the cut planes start as `Auto` and the maximum extension
+as 1000 mm, as tried.
 
 ## Later
 
 Coatings, extending columns to a slab or roof, our own profiles drawn as curves, styles made of blocks, marks
-at the insertion point, cut ends and joints of beams, curved beams, and columns cutting walls in 3D.
+at the insertion point (a triangle at the start in VisualARQ 3.2, as tried), cut ends and joints of beams, curved beams,
+and columns cutting walls in 3D.

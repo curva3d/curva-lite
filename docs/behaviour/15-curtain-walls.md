@@ -21,10 +21,11 @@ Command `CurtainWall`.
 | Setting | Meaning |
 |---|---|
 | Name, description, tag, style | As for walls |
-| Height | Starts as the style's height. A curtain wall can have its own. |
-| Alignment | Left, centre or right of the line, seen along its direction |
-| Alignment offset | Moves the curtain wall sideways from the line |
-| Elevation, Link to level | As for walls |
+| Height | Starts as the style's height, which is 2700 mm in VisualARQ 3.2, as tried. A curtain wall can have its own. |
+| Cleanup radius | Starts as automatic, which was 25 mm there, as tried. It works as for walls **(to confirm)**. |
+| Alignment | Left, centre or right of the line, seen along its direction. Starts at the centre, as tried there. |
+| Alignment offset | Moves the curtain wall sideways from the line. Starts at 0, as tried there. |
+| Elevation, Link to level | As for walls. The elevation starts at 0, as tried there. |
 | Length, area, thickness, volume | Shown, not typed. The area is length times height. |
 
 ## Styles

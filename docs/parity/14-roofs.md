@@ -1,7 +1,7 @@
 # Roofs: everything VisualARQ does
 
-Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Nothing here was tried by
-hand, in either program. Where the help gives no starting value, the line says "to try in VisualARQ".
+Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Only lines that say
+"as tried" were tried by hand, in VisualARQ 3.2. Where the help gives no starting value, the line says "to try in VisualARQ".
 
 Status: **done** (with the command and the test that shows it), **differs** (how), **missing**, **waits on OPO**,
 **unsure** (why). "Not in description" means that `docs/behaviour` leaves it out too.
@@ -94,11 +94,11 @@ The roof follows the surfaces. Its type is Composite, and it cannot become a she
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Type | **unsure** | Choices: shed, gable, hip. Starting value: to try in VisualARQ |
+| Type | **waits on OPO** | Choices: shed, gable, hip. Starting value in VisualARQ 3.2, as tried: hip |
 | Style | **unsure** | Starting value: to try in VisualARQ |
-| Slope angle, in degrees | **unsure** | Starting value: to try in VisualARQ |
-| Edge cut | **unsure** | Choices: flat, plumb, square. Starting value: that of the style; which one: to try in VisualARQ |
-| Alignment | **unsure** | Choices: top, centre, bottom. Starting value: to try in VisualARQ |
+| Slope angle, in degrees | **waits on OPO** | Starting value in VisualARQ 3.2, as tried: 32.66 |
+| Edge cut | **waits on OPO** | Choices: flat, plumb, square. Starting value in VisualARQ 3.2, as tried: that of the style, plumb |
+| Alignment | **waits on OPO** | Choices: top, centre, bottom. Starting value in VisualARQ 3.2, as tried: top |
 | 3Point | **waits on OPO** | Off until chosen |
 | Level of the roof | **unsure** | Starting value: to try in VisualARQ |
 

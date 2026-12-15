@@ -1,6 +1,6 @@
 # Door and opening styles
 
-From VisualARQ's public help, read on 15 December 2026. Shapes, ways of opening and starting sizes were looked up in
+From VisualARQ's public help, read on 15 December 2026. Shapes, ways of opening, parts and starting values were looked up in
 VisualARQ 3.2 that day. Points marked **(to confirm)** are our reading. Placing doors and openings works as in
 descriptions 01 and 02.
 
@@ -39,7 +39,8 @@ The shape is the hole in the wall, seen from the front. Frame, stop and leaves f
 - A style has a list of sizes, each with a name, such as `70 x 200`. Sizes can be added, renamed, changed and deleted.
 - The settings of a door show this list under `Profile`, with `Other` at the end. `Other` opens boxes for a size of one's
   own, for this door only.
-- A new door starts with the first size of its style **(to confirm)**. In VisualARQ 3.2 a door starts at 900 x 2000 mm and an
+- A new door starts with the profile `Default`, as tried in VisualARQ 3.2. That this is the first size of its style
+  **(to confirm)**. There a door starts at 900 x 2000 mm and an
   opening at 900 x 1000 mm, as tried.
 - Changing a size in the style changes every door that uses it. Doors with `Other` stay.
 - Deleting a size that doors use turns them to `Other` with the same numbers **(to confirm)**.
@@ -60,7 +61,7 @@ VisualARQ 3.2 has these two, as tried. The choice holds for all leaves of the st
 - Frame: width, as seen from the front, and depth, through the wall.
 - `Depth follows the wall`: the frame is as deep as what it stands in. A door that stands free gets 200 mm.
 - Stop: width and depth. It is the strip that the leaf closes against.
-- Place of the leaves in the frame: interior, centre or exterior.
+- Place of the leaves in the frame: interior, centre or exterior. Starts as interior, as tried in VisualARQ 3.2.
 
 ## Leaves
 
@@ -110,6 +111,10 @@ Option `FromCurves` of `Door` and `Opening`.
 3. Select one or more closed, flat curves. For openings they have to be upright. Enter.
 
 - Each curve gives one door with that shape and size, at its own place.
+- Tried in VisualARQ 3.2: an upright rectangle in a wall gives one in that wall. A level rectangle on a slab gives one that stands
+  free and upright at height 0. It does not cut the slab.
+- The rest of this list comes from the help. That a level curve goes into a slab or roof contradicts the try. That
+  is open.
 - When a wall, curtain wall, slab or roof is close enough, it goes in there and turns to fit. The curve need not be
   parallel to it. Otherwise it stands free, and snaps in when it is moved near one.
 - Which curves are too far away is as for a click: one wall thickness **(to confirm)**.
@@ -119,7 +124,8 @@ Option `FromCurves` of `Door` and `Opening`.
 ## What they go into
 
 Each door style says which of these it goes into: walls, curtain walls, slabs, roofs. The others are not noticed while
-placing. All start on **(to confirm)**. In a slab or roof, a door lies in its face and cuts it.
+placing. All start on **(to confirm)**. In a slab or roof, a door lies in its face and cuts it, says the help. The one try with
+a curve on a slab did not show that (see "From curves").
 
 ## From blocks
 

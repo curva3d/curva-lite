@@ -1,7 +1,7 @@
 # Sections
 
-Cleared to build. From VisualARQ's public help, read on 14 December 2026. Not tried out there yet. Points
-marked **(to confirm)** are our reading.
+Cleared to build. From VisualARQ's public help, read on 14 December 2026. Only drawing a section line was tried in
+VisualARQ 3.2, on 15 December. Points marked **(to confirm)** are our reading.
 
 ## The section line
 
@@ -11,11 +11,13 @@ you look and how far you see.
 - Command: `SectionLine`, because Rhino already has `Section`.
 - Steps: first point, next points, Enter. Then move the cursor to the side to look towards and click; the
   distance from the line is the depth. Then type the reference text. The suggested text is the next free one:
-  S1, S2 and so on.
+  S1, S2 and so on. VisualARQ 3.2 asks in this order too, after a window for the style, and the click for the depth also sets
+  the side, as tried.
 - Two points give a straight section. More points give a section with jogs. **The first version is straight
   only:** it takes two points.
 - It is drawn at the height of the construction plane, on a layer of its own, Sections. It shows the line, an
-  arrow at both ends in the viewing direction, and the reference text at both ends.
+  arrow at both ends in the viewing direction, and the reference text at both ends. VisualARQ 3.2 draws reference A
+  as A at one end and A' at the other, as tried. Ours shows the same text at both until description 37 is built.
 - The line, arrows and text use our own simple shapes.
 
 | Setting | Meaning |

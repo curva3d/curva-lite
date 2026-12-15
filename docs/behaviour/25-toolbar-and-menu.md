@@ -83,7 +83,8 @@ One selected object shows its control points and arrows by itself. For several, 
 
 While a command that makes an object runs, a window shows its settings. It can be docked.
 
-- Four groups: General, Display, Geometry, Location. Each can be folded.
+- Four groups: General, Display, Geometry, Location. Each can be folded. For doors, windows and openings it leaves out
+  isocurves and plan visibility, as tried in VisualARQ 3.2.
 - Below, a picture of the object from above and in 3D, with the chosen style. Folded, it is not worked out.
 - The values stay for the next object of that kind, also in the next command. Tried in VisualARQ 3.2 for walls.
 - For a slab it has no elevation, as tried there (description 09).

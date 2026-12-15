@@ -1,7 +1,7 @@
 # Small tools
 
-From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked
-**(to confirm)** are our reading.
+From VisualARQ's public help, read on 15 December 2026. The select commands and the prompts of
+the array were tried in VisualARQ 3.2 that day, the rest not yet. Points marked **(to confirm)** are our reading.
 
 ## Selecting
 
@@ -12,6 +12,15 @@ From VisualARQ's public help, read on 15 December 2026. Not tried out there yet.
 | `SelSameStyle` | Pick one object: all others of its kind with its style |
 | `SelSameKind` | Pick one object: all others of its kind |
 
+VisualARQ 3.2 has one for every kind, as tried. The one for walls has four options there, and so has `SelWalls`:
+
+| Option | Selects |
+|---|---|
+| `All` | All walls |
+| `ConnectedWalls` | The walls that join the picked ones **(to confirm)**. Whether also the walls that join those **(to confirm)** |
+| `ContainedDoors` | The doors in the picked walls **(to confirm)** |
+| `ContainedWindows` | The windows in the picked walls **(to confirm)** |
+
 None of them selects hidden or locked objects, or objects inside blocks. Only kinds that Curva Lite has get a
 command. Rhino's own names are checked first.
 
@@ -20,10 +29,13 @@ command. Rhino's own names are checked first.
 Command `OpeningArray`.
 
 1. Select doors, windows or openings, all in the same wall.
-2. Type how many along the wall and how many above each other.
-3. Click a base point and the spacing along the wall, then a base point and the spacing upwards.
+2. Type how many along the wall.
+3. Type how many above each other.
+4. Click a base point, then the distance along the wall.
+5. With more than one above each other, the same for the distance upwards **(to confirm)**.
 
-The copies stand in the same wall, with the same settings. Undo removes them all at once.
+Steps 1 to 4 are in the order of VisualARQ 3.2, as tried. Whether the number counts the one that is there already
+**(to confirm)**. The copies stand in the same wall, with the same settings. Undo removes them all at once.
 
 ## Profiles from curves
 

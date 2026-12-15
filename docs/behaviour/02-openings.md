@@ -1,7 +1,7 @@
 # Openings
 
 How the `Opening` command and its objects behave. Cleared to build. Seen in VisualARQ 3.2 in an empty model
-on 14 December 2026, and its starting size on 15 December. Points marked **(to confirm)** are not tested there
+on 14 December 2026, and its starting values on 15 December. Points marked **(to confirm)** are not tested there
 yet. Everything that is not written here works as for a door in [01-first-wall-and-door.md](01-first-wall-and-door.md).
 
 An opening is a plain hole in a wall, with nothing in it: no frame and no leaf. A frame comes later, with
@@ -20,8 +20,13 @@ styles.
 | Horizontal alignment | Centre |
 | Vertical alignment | Bottom |
 | Elevation | 0 |
+| Plan cut elevation | By level. Also middle. See description 31. |
 
-It has no opening side and no aperture. Name, description and tag are as for a door.
+All of these were tried in VisualARQ 3.2. The choices are those of a door.
+
+It has no aperture. Name, description and tag are as for a door. This page also says that it has no opening side. In the second
+try VisualARQ asked for one after the point, as for a door. It changes nothing in an empty hole, so Curva Lite still leaves it
+out. That is open.
 
 ## What the user does, and what happens
 

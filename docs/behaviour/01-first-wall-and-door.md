@@ -73,6 +73,9 @@ those above.
    and cuts nothing.
 4. Carry on placing doors. Enter or Esc finishes.
 
+In a second try in VisualARQ 3.2, on 15 December, a point that hit no wall was asked a second time. Whether that second point
+is the direction of step 3, or the place once more **(to confirm)**.
+
 ### Settings
 
 | Setting | Starts as |
@@ -80,7 +83,8 @@ those above.
 | Name, description, tag | Empty |
 | Style | Hinged: one swing leaf in a frame, with OPO's values |
 | Size | 900 mm wide, 2000 mm high, as tried in VisualARQ 3.2 on 15 December. It was 700 mm wide there on 13 December. This is the size of the opening in the wall. |
-| Cut depth | Automatic: enough to cut right through the wall |
+| Profile | `Default`, as tried in VisualARQ 3.2: the size of the style |
+| Cut depth | Automatic: enough to cut right through the wall. The other choice is `None`, as tried there. |
 | Alignment in the wall | Centre. Also interior and exterior. |
 | Alignment offset | 0 |
 | Horizontal alignment | Centre. Also left and right. |
@@ -88,7 +92,10 @@ those above.
 | Elevation | 0, measured from the bottom of the wall |
 | Opening side | The side you clicked |
 | Maximum aperture | 50% |
-| Aperture | 50%. 0% is closed and 100% is fully open. |
+| Aperture | 0%, as tried in VisualARQ 3.2 on 15 December. This page said 50% before. 0% is closed and 100% is fully open. |
+| Plan cut elevation | By level. Also middle. See description 31. |
+
+The choices and starting values of the alignments, the offset, the elevation and the maximum aperture were tried there too.
 
 ## Changing them afterwards
 
