@@ -62,6 +62,23 @@ The owner is an architect and expert Rhino user, not a programmer.
 
 - Use plain names: `Wall`, `Door`. If Rhino already has the name, add a second word: `FloorSlab`.
 - Every command that changes the model shows a live preview and undoes in one step.
+- Every command can be reached from the Curva Lite toolbar and menu, laid out as VisualARQ's are, with one
+  button for each way of making an object.
+
+## Full VisualARQ parity for each feature
+
+The owner's rule, 15 December 2026: every object has all the ways of making it that VisualARQ has, and every
+command does everything VisualARQ's does. A feature is not done when its main path works.
+
+- Before building a feature, its checklist in `docs/parity/` lists everything VisualARQ does for it: each
+  command and toolbar button, each way of making the object, each command-line option and starting value,
+  each setting in the panel and in the style, each control point and edit, and how it meets other objects.
+- Each line is marked done (with the test that shows it), missing, or waiting on OPO (with the issue).
+- A feature ships only when no line is missing without a reason the owner has seen, and after someone has
+  tried every line by hand in Rhino with the mouse, next to VisualARQ where it is installed.
+- The message that delivers a package lists what is still missing.
+- The checklists are written by the agent that writes the behaviour descriptions. The code agent reads them,
+  as they are in our own words.
 
 ## Tests
 
