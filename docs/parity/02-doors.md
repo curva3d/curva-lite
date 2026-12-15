@@ -56,7 +56,7 @@ Tried: the command line has only `FromCurves`. The help also speaks of inserting
 |---|---|---|---|
 | `FromCurves` | off | none | **missing** |
 | Style | its template decides | "Hinged" | **differs**: one style only |
-| Profile or size | "Default", the name of the only size of the first style: 900 x 2000 mm (tried) | 700 x 2000 mm | **differs**: another size, and no list of sizes |
+| Profile or size | "Default", the name of the only size of the first style: 900 x 2000 mm (tried) | 900 x 2000 mm | **done** (`GoingOnTests.NewObjectsStartWithTheseSizes`, `model.rs starting_values_match_the_description`). The list of sizes is missing, see "The insert dialog" |
 | Cut depth | Auto; also None or a depth (tried) | Automatic | **differs**: the same start, but the setting does nothing, see "Geometry" |
 | Alignment | Center (measured) | Centre | **done** |
 | Alignment offset | 0 (measured) | 0 | **done** |
@@ -64,7 +64,7 @@ Tried: the command line has only `FromCurves`. The help also speaks of inserting
 | Vertical alignment | Bottom (measured) | Bottom | **done** |
 | Elevation | 0, from the base of the wall | same | **done** (`DrawingTests.ADoorInAWallIsMeasuredFromTheWall`) |
 | Maximum aperture | 50% (tried) | 50% | **done** |
-| Aperture | 0% (tried) | 50% | **differs** |
+| Aperture | 0% (tried) | 0% | **done** (`model.rs starting_values_match_the_description`) |
 | Plan cut elevation | By level; also at the middle (tried) | none | **missing** |
 | Isocurves, plan visibility | not in the insert panel (tried) | none | **missing** |
 | Last used values come back | yes | yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |

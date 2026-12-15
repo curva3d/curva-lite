@@ -1,7 +1,8 @@
 # Parity: walls
 
 Checked on 15 December 2026 against VisualARQ's public help, descriptions 01, 03, 04, 06, 22 and 23, and the code and tests
-of Curva Lite. Curva Lite itself was not tried by hand.
+of Curva Lite. Curva Lite itself was not tried by hand. `Undo`, `Close` and the use of selected curves were checked again later that
+day, in the code and tests of the working tree.
 "Tried" below means tried in VisualARQ 3.2 on 15 December 2026, by script in a new file with its first styles.
 
 Statuses: **done** (with command and test), **differs** (how), **missing**, **waits on OPO**, **unsure** (why).
@@ -34,6 +35,8 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 6. Enter again ends the command.
 
 - A run of walls, each its own object, and a new start after Enter — **done** (`Wall`; `DrawingTests.ARunOfWallsIsJoinedAndOneUndoTakesAllBack`)
+- `Undo` takes back the last wall, or the start when there is no wall yet, and the command goes on — **done** (`GoingOnTests.UndoTakesTheLastWallBackWhileDrawing`)
+- `Close`, from the third point on, draws the last wall to the start — **done** (`GoingOnTests.CloseDrawsTheLastWallBackToTheStart`)
 - Esc keeps what was drawn — **done** (`DrawingTests.EscKeepsTheWalls`)
 - Typed coordinates, lengths and angles — **done** (`DrawingTests.TypedPointsWorkAsInRhinosOwnLine`)
 - Live preview of the whole wall with the length beside it — **done** (`PreviewConduit.Measure`). No test looks at the dimension
@@ -52,7 +55,8 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 - Arcs — **waits on OPO** (opo 70): skipped with a message (`CurveTests.OnlyTheArcsOfAPolycurveAreSkipped`). Tried: a polyline with arcs gives one wall for each piece
 - Circles and free curves, as one curved wall — **waits on OPO** (opo 70): skipped with a message. Tried: a circle gives one closed wall, a free curve one wall. Description 04 names arcs only
 - A single straight line — **differs**: ours makes a wall (`CurveTests.ALineGivesAWallWithTheSettingsAtItsHeight`). Tried: VisualARQ refuses it
-- Curves selected before the command are let go — **done** (`CurveTests.CurvesSelectedBeforeTheCommandAreNotUsed`), as seen in VisualARQ for walls. Slabs do use them, see `07-slabs.md`
+- Curves selected before the command — **differs**, on purpose: ours are used as soon as `FromCurves` is chosen (`CurveTests.CurvesSelectedBeforeTheCommandAreUsedAtOnce`, `GoingOnTests.SelectedCurvesAreUsedAtOnce`). VisualARQ lets them go for walls, and uses them for slabs (tried)
+- The command asks for more curves until Enter — **done** (`GoingOnTests.ObjectsFromCurvesGoOnAsSlabsDo`). In VisualARQ this was seen for slabs only
 
 ### 3. From a solid
 
@@ -88,7 +92,7 @@ Tried: the command line has `FromCurves` at the start point, and `Undo` and, fro
 | Alignment offset | 0 | 0 | **done** |
 | Cleanup radius | Automatic, half the thickness | same | **done** |
 | Maximum extension | 1 m | 1 m | **done** |
-| `Undo` and `Close` while drawing | off | none | **missing** |
+| `Undo` and `Close` while drawing | off | `Undo` from the first point, `Close` from the third | **done** (`GoingOnTests.UndoTakesTheLastWallBackWhileDrawing`, `CloseDrawsTheLastWallBackToTheStart`) |
 | Isocurves, plan visibility | not in the insert panel (tried) | none | **missing** |
 | Last used values come back for the next wall | Yes (tried). After a restart of Rhino its own starting values are back (tried twice) | Yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |
 

@@ -51,13 +51,13 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | `FromCurves` | off | none | **missing** |
 | Offset | no such option (tried) | none | **done**: nothing to make |
 | Style | its template decides | one leaf with hinges at the side | **differs**: own styles, which the plan wants |
-| Size | the first size of the style, 900 x 1000 mm (tried) | 1200 x 1350 mm, from OPO | **differs** |
+| Size | the first size of the style, 900 x 1000 mm (tried) | 900 x 1000 mm. An emptied box gives the size of the style, 1200 x 1350 mm from OPO | **done** (`GoingOnTests.NewObjectsStartWithTheseSizes`, `model.rs starting_values_match_the_description`) |
 | Cut depth | Auto; also None or a depth (tried) | no setting | **missing** |
 | Alignment | Center (tried) | Centre | **done** |
 | Alignment offset | 0 (tried) | 0 | **done** |
 | Horizontal alignment | Center (tried) | Centre | **done** |
 | Vertical alignment | Bottom (tried) | Bottom | **done** |
-| Elevation | 1000 mm, from the base of the wall (tried) | 0 for the first one (`WindowTests.TheFirstOneStandsOnTheBottomOfTheWallAndTheNextKeepsTheTypedElevation`) | **differs** |
+| Elevation | 1000 mm, from the base of the wall (tried) | 1000 mm | **done** (`WindowTests.TheFirstOneStartsAtOneMetreAndTheNextKeepsTheTypedElevation`, `GoingOnTests.NewObjectsStartWithTheseSizes`) |
 | Maximum aperture | 50% (tried) | no setting | **missing** |
 | Aperture | 0% (tried) | no setting | **missing** |
 | Plan cut elevation | By level; also at the middle (tried) | none | **missing** |

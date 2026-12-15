@@ -33,6 +33,9 @@ in the coming package. One object takes about fifteen minutes, the start and the
 | A5 | Click Wall. In the insert window fold and unfold General, Geometry, Location and Preview | Each folds. The picture shows the wall and changes when you type another height | yes | |
 | A6 | Press `Dock` in the insert window (the panel opens floating; drag it to the side), press Esc, click Wall again | The settings are now in the docked panel, and no second window opens. Esc leaves nothing behind | yes | |
 | A7 | Click Levels, then `New building` | A list with Floor 1 at elevation 0, with a cut plane height of 1400 | yes | |
+| A8 | Click Slab. In the row at the top of the insert window click Three points, Curves, Surfaces, then Two corners | The button of the present way stays pressed, and the command line asks for what that way needs: the start of an edge, curves, surfaces, a first corner. Nothing is made | yes | |
+| A9 | Do the same with Wall, Curtain wall, Beam, Railing and Guide (Points, Curves), Space (Point in a room, Curves, Surfaces) and Tag (Selected objects, One by one). Then Door, Window, Opening, Column and Stair | The first seven switch as in A8. The other five have one way, and no row | yes | |
+| A10 | Click Slab and type `_3Point` on the command line | Three points is pressed in the row too | no | |
 
 ## The shared round
 
@@ -66,19 +69,22 @@ Tab Objects, button Slab.
 
 | # | Do this | You should see | Mouse | Result |
 |---|---|---|---|---|
-| 1.1 | Click Slab. Click a corner, move the cursor, then click the opposite corner | The slab follows the cursor. The command ends after one slab | yes | |
-| 1.2 | Click Slab, type `0,0`, then `4000,3000` | Area 12 m² (shown in mm², the unit of the model), thickness 290, volume 3.48 m³. Its top is at 0 | no | |
-| 1.3 | Hold Slab, click Slab from three points: two ends of a slanting edge, then the width | A turned rectangle | yes | |
-| 1.4 | Draw a closed polyline, a second one and a circle. Slab from curves, select all three, Enter | Two slabs. One message that the curved one is skipped | no | |
-| 1.5 | Make a flat level surface with a hole. Slab from surfaces | A slab with the hole | no | |
+| 1.1 | Click Slab. Click a corner, move the cursor, then click the opposite corner. Make two more, then Enter. Do it again and end with Esc | Each slab follows the cursor. The command asks for the next first corner until Enter or Esc, and what was made stays. One undo takes back all slabs of one command | yes | |
+| 1.2 | Click Slab, type `0,0`, then `4000,3000`, Enter | Area 12 m² (shown in mm², the unit of the model), thickness 290, volume 3.48 m³. Its top is at 0 | no | |
+| 1.3 | Hold Slab, click Slab from three points: two ends of a slanting edge, then the width; then Enter | A turned rectangle. Before Enter it asks for the next edge | yes | |
+| 1.4 | Draw three closed polylines and a circle. Slab from curves, select two polylines and the circle, Enter; select the third, Enter; Enter. Undo, select all three polylines first, then click Slab from curves | Two slabs and one message that the curved one is skipped; then it asks for more curves, and the third gives a slab too. The second time the three slabs are there at once, without a question; then it asks for more until Enter | yes | |
+| 1.5 | Make a flat level surface with a hole. Slab from surfaces, select it, Enter; then Enter. Then once with the surface selected before | A slab with the hole, and the command goes on as in 1.4. The second time at once | no | |
 | 1.6 | Change Style, Alignment (Top, Center, Bottom), Elevation, Link to level; look at Area and Volume | The slab lies under, across or above its level. Thickness, area and volume cannot be typed | no | |
 | 1.7 | Drag a corner, and a corner of a hole | The slab follows the cursor and keeps its other corners | yes | |
-| 1.8 | Add boundary to slab, with a closed polyline over its edge | One larger slab | no | |
-| 1.9 | Subtract boundary from slab, with a closed polyline inside it | A hole. Undo closes it | no | |
-| 1.10 | Make a stair under a slab at 3000. Subtract stair clearance from slab: slab, stair, then 2000 | The hole shows before you accept it. A person has 2 m above each step | no | |
+| 1.8 | Make two slabs with a gap between them. Add boundary to slab: select both, Enter, then a closed polyline at height 5000 over the edges of both and one far away, Enter | It shows the larger slabs while you select. Both grow by the part outside them and stay two slabs. The command line says that 1 curve does not touch a slab | no | |
+| 1.9 | Subtract boundary from slab, on both: one closed polyline inside the first, and one that slopes inside the second. Then one that cuts the first from side to side. Then one around the whole second slab | Two holes; the sloping one as it looks from above. The first stays one slab of two pieces: one click selects both, and the area counts both. The second slab is gone, and the command line says so. Each undo takes back one command | no | |
+| 1.10 | Make a stair under a slab at 3000. Subtract stair clearance from slab: slab, stair, then 2000. Again, with Enter instead of a height | The height has no starting value, and nothing is shown before. A person has 2 m above each step. Enter without a height changes nothing | no | |
 | 1.11 | Tilt it with `Rotate3D` | It is put back level | no | |
 | 1.12 | The styles round, with a new layer in the middle | The thickness grows and the layers show in the section | yes | |
 | 1.13 | Shared round. Plan: the outline below the cut. Section: every layer, filled | As said | part | |
+| 1.14 | Select one of two slabs with the style "Floor 290 mm". In the Properties panel, group Layers, type 250 for Concrete, Enter. Then empty the box, Enter. Then select both and type 100. Then give one another style and select both | Only the one slab gets thicker: 340 in total, and its top stays. Empty gives 200 back, in grey. With both, both change in one undo step. With two styles the group Layers is hidden | yes | |
+| 1.15 | Look at Load bearing of a new slab, and set it to No. Save, close, open | It starts at Yes. No stays after opening | no | |
+| 1.16 | Drag a corner of the second piece of the slab that was cut in two; then drag it over the first piece | It moves. Over the other piece it is refused with a reason | yes | |
 
 Not built yet: sloped slabs, curved edges, a cut of the edges other than upright.
 
@@ -88,10 +94,10 @@ Tab Objects, button Wall.
 
 | # | Do this | You should see | Mouse | Result |
 |---|---|---|---|---|
-| 2.1 | Click Wall. Click four corners, then Enter twice | Each wall follows the cursor with its length. Corners are mitred. One undo takes the whole run | yes | |
+| 2.1 | Click Wall. Click a start and two corners. Click `Undo` on the command line, click the corner again, click a third, then click `Close`; Enter | Each wall follows the cursor with its length. Undo takes back the last wall and goes on from the corner before it. Close is offered from the third point on, and draws the last wall to the start. Corners are mitred. One Rhino undo takes the whole run | yes | |
 | 2.2 | Click Wall, type `0,0`, then `5000` and an angle, then a point | The length and angle are used. 300 thick, 2700 high | no | |
-| 2.3 | While drawing: Enter once, draw elsewhere, then Esc | Enter asks for a new start. Esc keeps the walls that were made | yes | |
-| 2.4 | Draw a line, a polyline and an arc. Hold Wall, click Wall from curves, select all | Walls along the straight parts. A message that the arc is skipped | yes | |
+| 2.3 | While drawing: Enter once, draw elsewhere, then Esc. Again, with `Undo` right after the first click | Enter asks for a new start. Esc keeps the walls that were made. Undo before the first wall asks for the start again | yes | |
+| 2.4 | Draw a line, a polyline and an arc. Hold Wall, click Wall from curves, select all, Enter; then Enter. Then once with the curves selected before | Walls along the straight parts, and a message that the arc is skipped. It asks for more curves until Enter. The second time the walls are there at once | yes | |
 | 2.5 | Let a wall end 250 before the centre line of another, then draw one that crosses it | They join across the gap. At the crossing the solids share no space | no | |
 | 2.6 | Change Style, Load bearing, Height, Elevation, Link to level | The wall and its corners follow | no | |
 | 2.7 | Change Alignment (Left, Centre, Right), Alignment offset | The wall shifts beside its line and the corners stay closed | no | |
@@ -113,7 +119,7 @@ First draw a wall of 6000. Tab Objects, button Door. The right click has nothing
 | # | Do this | You should see | Mouse | Result |
 |---|---|---|---|---|
 | 3.1 | Click Door. Move along the wall, click, then click a side | The door snaps into the wall and shows its hole. It opens to the side you clicked | yes | |
-| 3.2 | Go on: place a second, then Enter | The command asks again until Enter. Doors are 700 x 2000 | yes | |
+| 3.2 | Go on: place a second, then Enter | The command asks again until Enter. Doors are 900 x 2000 | yes | |
 | 3.3 | Click Door, click away from any wall, give a direction, then a side | A door that stands free and cuts nothing | yes | |
 | 3.4 | Change Width, Height, Elevation | Hole and door follow | no | |
 | 3.5 | Change Alignment (Exterior, Centre, Interior), its offset, Horizontal and Vertical alignment | Alignment shows only where the frame is thinner than the wall. The offset moves the door in the wall's thickness; the other two move it along and up from its point | no | |
@@ -133,7 +139,7 @@ First draw a wall of 6000. Tab Objects, button Window.
 
 | # | Do this | You should see | Mouse | Result |
 |---|---|---|---|---|
-| 4.1 | Click Window. Move along the wall, click, then click a side | It snaps in and shows its hole. 1200 x 1350, standing on the bottom of the wall | yes | |
+| 4.1 | Click Window. Move along the wall, click, then click a side | It snaps in and shows its hole. 900 x 1000, standing 1000 above the bottom of the wall | yes | |
 | 4.2 | Type Elevation `900` in the insert window, place two more, Enter | Both at 900. The value stays for the next one | yes | |
 | 4.3 | Click Window away from any wall: place, direction, side | A window that stands free | yes | |
 | 4.4 | Change Width and Height, then empty both | It changes; empty gives the sizes of the style again | no | |
@@ -154,7 +160,7 @@ First draw a wall of 6000. Tab Objects, button Opening. The right click has noth
 
 | # | Do this | You should see | Mouse | Result |
 |---|---|---|---|---|
-| 5.1 | Click Opening, move along the wall, click; place another, Enter | Holes of 900 x 2100. It does not ask for a side | yes | |
+| 5.1 | Click Opening, move along the wall, click; place another, Enter | Holes of 900 x 1000, from the bottom of the wall. It does not ask for a side | yes | |
 | 5.2 | Place one away from any wall, with a direction | An outline that stands free | yes | |
 | 5.3 | Change Width, Height, Elevation | The hole follows | no | |
 | 5.4 | Type 100 for Cut depth, then each Alignment | With Exterior and Interior the rest of the wall stays. With Centre it goes right through, and a message says so | no | |
@@ -208,10 +214,10 @@ Tab Objects, button Stair.
 | # | Do this | You should see | Mouse | Result |
 |---|---|---|---|---|
 | 8.1 | Click Stair. Click the foot, then move the cursor far away and click. Press Enter if it still asks | The whole stair follows the cursor, in whole steps. Its length comes from its steps, not from your click | yes | |
-| 8.2 | Click Stair, type `0,0`, then `5000,0`. Press Enter if it still asks | 15 steps with a riser of 200 and a tread of 280. It ends 3000 up | no | |
-| 8.3 | Type `0,0`, `3020,0`, then `3020,4000`. Press Enter if it still asks | Two flights with a landing at the corner. Still 15 steps | no | |
+| 8.2 | Click Stair, type `0,0`, then `5000,0`. Press Enter if it still asks | 15 steps with a riser of 200 and a tread of 250. It ends 3000 up | no | |
+| 8.3 | Type `0,0`, `3000,0`, then `3000,4000`. Press Enter if it still asks | Two flights with a landing at the corner. Still 15 steps | no | |
 | 8.4 | Draw one with three flights that turns back. Then try a turn of more than 120° | The first works. The second is refused with a reason | yes | |
-| 8.5 | Change Height, Width, Alignment | Riser and steps follow. The stair lies left, centre or right of its line | no | |
+| 8.5 | Change Height to 2700, then to 4800, back to 3000; Width, Alignment | At 2700 still 15 steps, with a riser of 180. At 4800 it has 16, as a riser can be 300 at most. The stair lies left, centre or right of its line | no | |
 | 8.6 | Change Number of steps, Tread | The riser follows. Outside the comfort rule a note says so | no | |
 | 8.7 | Change Elevation and Link to level | It goes up; it follows its level | no | |
 | 8.8 | Drag the foot, a corner and the end | A flight turns. It never stretches, as its steps decide its length | yes | |

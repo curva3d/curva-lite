@@ -51,7 +51,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | `FromCurves` | off | none | **missing** |
 | Offset | no such option (tried) | none | **done**: nothing to make |
 | Style | its template decides | no setting | **missing** |
-| Size | first size of the style, 900 x 1000 mm (tried) | 900 x 2100 mm, our own choice | **differs** |
+| Size | first size of the style, 900 x 1000 mm (tried) | 900 x 1000 mm | **done** (`GoingOnTests.NewObjectsStartWithTheseSizes`, `model.rs starting_values_match_the_description`) |
 | Cut depth | Auto; also None, which makes no hole (tried with a door) | Automatic | **differs**: no choice None |
 | Alignment | Center (seen, description 02) | Centre | **done** |
 | Alignment offset | 0 | 0 | **done** |

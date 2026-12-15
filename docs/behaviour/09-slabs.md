@@ -32,7 +32,8 @@ as for walls.
 |---|---|
 | Style | The layers from top to bottom. The first style and its thickness come from OPO. VisualARQ's has one normal layer of 300 mm. |
 | Load bearing | Starts on, as tried in VisualARQ 3.2 |
-| Thickness | From the style. |
+| Thickness | The sum of its layers. Shown, not typed. |
+| Thickness of a layer | From the style. One slab can have its own, see below. |
 | Alignment | Top, Center or Bottom: which part of the slab lies on the boundary. Starts at Top, as tried in VisualARQ 3.2. |
 | Edge cut | Starts as plumb, as tried there. See [28-slab-shapes.md](28-slab-shapes.md). |
 | Elevation | Height of the boundary. The window of the command does not have it, as tried there: the height comes from the points, the curve or the surface. It is in the properties afterwards **(to confirm)**. |
@@ -53,6 +54,16 @@ Command `SlabStyles` opens the same window as `WallStyles`, for slabs.
 - Pieces of one slab are one object: selected, changed, moved and counted together.
 - Moving, rotating, copying, undo, saving and units work as for walls. Layer: Slabs.
 
+## Own thickness of a layer
+
+The Properties panel lists the layers of the selected slabs, from top to bottom, each with a box for its thickness.
+
+- An empty box shows the thickness of the style in grey. A number gives this slab its own, and the style does not change.
+- Emptying the box gives the thickness of the style again.
+- The total thickness is the sum. The boundary stays where the alignment puts it.
+- Several slabs with the same layers change together. With other layers the list is hidden **(to confirm)**.
+- What happens when the style changes is in [28-slab-shapes.md](28-slab-shapes.md), with the limits.
+
 ## With other objects
 
 - Slabs show in floor plans, sections and drawings like walls, with their layers as lines in a section.
@@ -67,5 +78,5 @@ and beams that are cut the same way. Walls of different styles keep the line.
 
 ## Later
 
-Curved boundaries, sloped edges, changing the thickness of one layer of one slab, and cuts between slabs, walls and roofs.
+Curved boundaries, sloped edges, and cuts between slabs, walls and roofs.
 Stairs, columns and beams leave a slab whole, as tried in VisualARQ 3.2 (description 27).

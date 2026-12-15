@@ -93,10 +93,10 @@ tread is measured on the middle of the steps.
 | Start height | **unsure** | Ours: up to the next level, or 3 m. VisualARQ 3.2, as tried: 3000 mm. With a next level: to try in VisualARQ |
 | Start width | **done** | 1 m, as tried in VisualARQ 3.2 |
 | Start alignment | **done** | Centre, as tried in VisualARQ 3.2 |
-| Start step count | **unsure** | Ours: the fewest that are comfortable, 15 for 3 m. VisualARQ 3.2, as tried: 15 for 3 m. For other heights: to try in VisualARQ |
-| Start tread | **differs** | Ours: 280 mm. VisualARQ 3.2, as tried: 250 mm |
+| Start step count | **done** | 15, as tried in VisualARQ 3.2 for 3 m. `ANewStairStartsWithFifteenSteps`. With risers above 300 mm ours takes more steps, and below 50 mm fewer: `a_new_stair_is_never_refused_for_its_height`. Such heights: to try in VisualARQ |
+| Start tread | **done** | 250 mm, as tried in VisualARQ 3.2. `ANewStairStartsWithFifteenSteps` |
 | First step number | **missing** | VisualARQ starts at 1, as tried, and lets you change it. Ours always starts at 1 |
-| Free height when cutting a slab | **unsure** | Ours: 2 m, shown for approval. VisualARQ: to try in VisualARQ |
+| Free height when cutting a slab | **done** | No starting value, as tried in VisualARQ 3.2. `TheFreeHeightHasToBeTyped` |
 | Free height and slab thickness for the clearance contour | **missing** | Starting values: to try in VisualARQ |
 
 ## The insert dialog
@@ -209,7 +209,7 @@ where the stair would have less than that height.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Select slab, then stair, then type the height | **done** | `SlabSubtractStair`. `ASlabGetsAHoleWithTheFreeHeightThatIsTyped`, `TheFreeHeightCanHaveAUnit` |
-| Preview of the hole for the offered height | **done** | No test of the preview |
+| Preview of the hole | **done** | None: no height is offered, so there is nothing to show before it is typed |
 | The hole keeps the free height up to the bottom of the slab | **done** | `the_slab_gets_the_hole_that_the_stair_needs` |
 | Several slabs or stairs at once | **unsure** | Ours takes one of each. The help speaks of one: to try in VisualARQ |
 | The hole follows the stair afterwards | **unsure** | Ours does not: `TheHoleDoesNotFollowTheStair`. To try in VisualARQ |
