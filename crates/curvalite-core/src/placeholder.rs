@@ -72,7 +72,7 @@ impl Format {
 }
 
 /// A number without zeros at its end.
-fn number(v: f64, decimals: usize) -> String {
+pub(crate) fn number(v: f64, decimals: usize) -> String {
     let text = format!("{v:.decimals$}");
     let text = match text.contains('.') {
         true => text.trim_end_matches('0').trim_end_matches('.'),

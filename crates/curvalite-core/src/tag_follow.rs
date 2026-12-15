@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::edit::Edit;
+use crate::guide_edit::GuideEdit;
 use crate::label::{self, LINE};
 use crate::levels::LevelList;
 use crate::model::{Alignment, DoorKind, Id, Model, Side};
@@ -113,7 +114,7 @@ impl Model {
         Some(Place::new(space.anchor(), space.settings.elevation, None))
     }
 
-    /// Where a new tag goes: to a point that the user gave, or else beside its object and clear of its other tags.
+    /// Where a new tag goes: to a point that the user gave, or else beside its object and clear of other tags.
     /// It lies on the floor of its level, so that a plan shows it. `None` when its object is not in the model.
     pub(crate) fn beside(
         &self,
@@ -148,7 +149,9 @@ impl Model {
             }
         }
         let point = add(from, scale(towards, away));
-        Some([point[0], point[1], z])
+        let along = place.along.unwrap_or_else(|| left_of(towards));
+        let [x, y] = self.clear_place(tag, point, z, along);
+        Some([x, y, z])
     }
 
     /// About how far a tag reaches from its middle in a direction.
@@ -247,7 +250,11 @@ fn lowest_side(corners: &[Point]) -> Option<Point> {
 pub(crate) fn places(model: &Model, edit: &Edit) -> BTreeMap<Id, Place> {
     if matches!(
         edit,
-        Edit::Restore(_) | Edit::ChangeUnit { .. } | Edit::AddTag { .. } | Edit::ChangeTags { .. }
+        Edit::Restore(_)
+            | Edit::ChangeUnit { .. }
+            | Edit::AddTag { .. }
+            | Edit::ChangeTags { .. }
+            | Edit::Guide(GuideEdit::MoveWithGuides { .. })
     ) {
         return BTreeMap::new();
     }

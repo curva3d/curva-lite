@@ -179,10 +179,15 @@ impl LevelList {
 
     /// The level that this height belongs to, in the first building that has one there.
     pub(crate) fn floor_of(&self, z: f64) -> Option<f64> {
+        self.place_of(z).map(|l| l.z)
+    }
+
+    /// The same, as the level itself.
+    pub(crate) fn place_of(&self, z: f64) -> Option<LevelPlace> {
         let places = self.places();
         let fits =
             |l: &&LevelPlace| z >= l.z - 1e-6 && l.height.is_none_or(|h| z < sum(l.z, h) - 1e-6);
-        places.iter().find(fits).map(|l| l.z)
+        places.iter().find(fits).cloned()
     }
 
     pub(crate) fn is_usable(&self) -> bool {

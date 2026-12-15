@@ -6,6 +6,7 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 
 use crate::curtain_wall::{self, CurtainWall};
+use crate::guide::{self, Guide};
 use crate::member::{self, Member};
 use crate::model::{Door, Model, VERSION, WITH_STYLES, Wall};
 use crate::railing::{self, Railing};
@@ -470,6 +471,9 @@ impl Model {
         let mut tags: Vec<&mut Tag> = self.tags.values_mut().collect();
         tags.retain(|t| t.version <= tag::VERSION);
         adopt_all(&mut self.tag_styles, tags);
+        let mut guides: Vec<&mut Guide> = self.guides.values_mut().collect();
+        guides.retain(|g| g.version <= guide::VERSION);
+        adopt_all(&mut self.guide_styles, guides);
         let mut windows: Vec<&mut Door> = self.doors.values_mut().collect();
         windows.retain(|d| d.is_window() && d.version <= VERSION);
         adopt_all(&mut self.window_styles, windows);

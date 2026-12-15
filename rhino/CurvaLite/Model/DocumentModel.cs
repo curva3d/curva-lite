@@ -30,6 +30,7 @@ internal sealed class DocumentModel : IDisposable
         Doc = doc;
         Changes = new RhinoChanges(this);
         AllStyles = [.. StyleStore.Kinds.Select(kind => new StyleStore(doc, kind))];
+        Tables = new TableStore(doc);
         Load();
     }
 
@@ -42,6 +43,9 @@ internal sealed class DocumentModel : IDisposable
 
     /// <summary>The styles of each kind of object that has its own.</summary>
     public StyleStore[] AllStyles { get; }
+
+    /// <summary>The tables, which have no blocks.</summary>
+    public TableStore Tables { get; }
 
     /// <summary>
     /// Another number when an object changes, so that what is drawn from the model can be kept until then. No two
@@ -86,8 +90,9 @@ internal sealed class DocumentModel : IDisposable
     /// <summary>The styles of a kind of object.</summary>
     public StyleStore StylesOf(ObjectKind kind) => AllStyles.First(s => s.Kind == kind);
 
-    /// <summary>Read the styles in the document, for the core.</summary>
-    public (string Name, JsonNode? Styles)[] ReadStyles() => [.. AllStyles.Select(s => (s.Name, (JsonNode?)Edits.Json(s.Read())))];
+    /// <summary>Read the styles and the tables in the document, for the core.</summary>
+    public (string Name, JsonNode? Styles)[] ReadStyles() =>
+        [.. AllStyles.Select(s => (s.Name, (JsonNode?)Edits.Json(s.Read()))), (TableStore.Name, Tables.Read())];
 
     /// <summary>The block of an object, or null when it is not in the document.</summary>
     public InstanceObject? Block(Guid id) =>
@@ -240,6 +245,7 @@ internal sealed class DocumentModel : IDisposable
         bool hidesCutDepth = changes.Doors.Select(Tracked.From)
             .Any(d => d.HidesCutDepth && Get(d.Record.Id) is not { HidesCutDepth: true });
         Array.ForEach(AllStyles, s => s.Write(changes.StylesOf(s.Kind)));
+        Tables.Write(changes.Tables);
         Writing(() =>
         {
             BlockWriter writer = new(this);
@@ -282,6 +288,7 @@ internal sealed class DocumentModel : IDisposable
     public void Track(Changes changes)
     {
         Array.ForEach(AllStyles, s => s.Track(changes.StylesOf(s.Kind)));
+        Tables.Track(changes.Tables);
         foreach (Tracked t in Tracked.From(changes))
         {
             Track(t);

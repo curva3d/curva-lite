@@ -116,7 +116,7 @@ internal static class Watcher
         RhinoDoc? doc = e.Objects.FirstOrDefault()?.Document;
         if (Models.Find(doc) is { IsWriting: false } model)
         {
-            model.Changes.Moving(e.Transform);
+            model.Changes.Moving(e.Transform, e.Objects.Select(o => o.Id));
         }
     }
 

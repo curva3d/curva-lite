@@ -1,0 +1,453 @@
+//! Tables: lists of objects with their values, such as a door schedule. OPO has nothing for them, so they are
+//! records of Curva Lite itself. What a table shows is worked out in `table_rows`.
+
+use std::collections::BTreeMap;
+use std::sync::LazyLock;
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value as Json};
+
+use crate::edit::{Edit, changed};
+use crate::model::{Id, Model};
+use crate::styles::{self, Style, Styled, check_name};
+use crate::{Error, Result};
+
+/// The newest version of saved tables and table styles that can be read.
+pub(crate) const VERSION: u32 = 1;
+
+/// The starting table styles. The first is in every file.
+pub const DOOR_TABLE: &str = "Doors";
+
+/// The value of a column that counts the objects of its row.
+pub const QUANTITY: &str = "quantity";
+
+/// The kinds of objects that a table can list.
+pub const KINDS: [&str; 12] = [
+    "wall",
+    "door",
+    "opening",
+    "window",
+    "slab",
+    "column",
+    "beam",
+    "stair",
+    "railing",
+    "curtain_wall",
+    "space",
+    "section",
+];
+
+const NO_TABLE: &str = "The table is not in the model.";
+
+/// What the last row shows of a column.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Total {
+    /// Nothing.
+    #[default]
+    None,
+    /// The values added up.
+    Sum,
+    /// Their average.
+    Average,
+    /// How many different values there are.
+    Count,
+}
+
+/// A column of a table style.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TableColumn {
+    /// What its header says.
+    pub title: String,
+    /// The name of the value it shows, as in the text of a tag, or `quantity`.
+    pub value: String,
+    /// Another value for some kinds of objects, by kind.
+    #[serde(default)]
+    pub by_kind: BTreeMap<String, String>,
+    /// Whether numbers show their unit.
+    #[serde(default)]
+    pub unit: bool,
+    /// Whether numbers have a decimal comma instead of a point.
+    #[serde(default)]
+    pub comma: bool,
+    /// What the last row shows.
+    #[serde(default)]
+    pub total: Total,
+    /// A text around the total, such as `Total: %<sum>%`. Empty for the number alone.
+    #[serde(default)]
+    pub total_text: String,
+}
+
+/// A column to sort by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SortKey {
+    /// Which column, from 0.
+    pub column: usize,
+    /// Whether the largest comes first.
+    #[serde(default)]
+    pub descending: bool,
+}
+
+/// A table style: which objects a table lists and how.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TableStyle {
+    /// Name. No other table style in the file has it.
+    pub name: String,
+    /// The kinds of objects it lists.
+    pub kinds: Vec<String>,
+    /// The columns, in order.
+    pub columns: Vec<TableColumn>,
+    /// What to sort by. The first counts most.
+    #[serde(default)]
+    pub sort: Vec<SortKey>,
+    /// The columns that must be the same for objects to share a row.
+    #[serde(default)]
+    pub group: Vec<usize>,
+    /// The height of its letters on paper, in millimetres.
+    pub text_height: f64,
+    /// The colour of its lines, as `#rrggbb`.
+    pub line_colour: String,
+}
+
+fn column(title: &str, value: &str, unit: bool) -> TableColumn {
+    TableColumn {
+        title: title.into(),
+        value: value.into(),
+        by_kind: BTreeMap::new(),
+        unit,
+        comma: false,
+        total: Total::None,
+        total_text: String::new(),
+    }
+}
+
+/// A list of doors or windows, one row for each mark, with how many there are.
+fn openings(name: &str, kind: &str) -> TableStyle {
+    let count = TableColumn {
+        total: Total::Sum,
+        total_text: "Total: %<sum>%".into(),
+        ..column("Quantity", QUANTITY, false)
+    };
+    TableStyle {
+        name: name.into(),
+        kinds: vec![kind.into()],
+        columns: vec![
+            column("Mark", "tag", false),
+            count,
+            column("Width", "width", false),
+            column("Height", "height", false),
+            column("Style", "style.name", false),
+        ],
+        sort: vec![SortKey {
+            column: 0,
+            descending: false,
+        }],
+        group: vec![0, 2, 3, 4],
+        text_height: 2.5,
+        line_colour: "#000000".into(),
+    }
+}
+
+static STARTING: LazyLock<[TableStyle; 3]> = LazyLock::new(|| {
+    let area = TableColumn {
+        total: Total::Sum,
+        total_text: "Total: %<sum>%".into(),
+        ..column("Area", "area", true)
+    };
+    let rooms = TableStyle {
+        name: "Rooms".into(),
+        kinds: vec!["space".into()],
+        columns: vec![
+            column("Number", "tag", false),
+            column("Name", "name", false),
+            area,
+            column("Height", "height", true),
+        ],
+        sort: vec![SortKey {
+            column: 0,
+            descending: false,
+        }],
+        group: Vec::new(),
+        text_height: 2.5,
+        line_colour: "#000000".into(),
+    };
+    [
+        openings(DOOR_TABLE, "door"),
+        openings("Windows", "window"),
+        rooms,
+    ]
+});
+
+/// The table styles that a new file has.
+pub fn starting_table_styles() -> &'static [TableStyle] {
+    &*STARTING
+}
+
+impl Style for TableStyle {
+    const VERSION: u32 = VERSION;
+    const PART: &'static str = "columns";
+
+    fn of(&self) -> &'static str {
+        "table"
+    }
+
+    fn starting_like(&self) -> &'static [TableStyle] {
+        starting_table_styles()
+    }
+
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn set_name(&mut self, name: String) {
+        self.name = name;
+    }
+
+    fn check(&self) -> Result<()> {
+        check_name(&self.name)?;
+        if self.kinds.is_empty() || !self.kinds.iter().all(|k| KINDS.contains(&k.as_str())) {
+            return Err(Error::new(
+                "A table style needs at least one kind of objects that it knows.",
+            ));
+        }
+        if self.columns.is_empty() {
+            return Err(Error::new("A table style needs at least one column."));
+        }
+        let count = self.columns.len();
+        let sorted = self.sort.iter().map(|s| s.column);
+        if !sorted.chain(self.group.iter().copied()).all(|c| c < count) {
+            return Err(Error::new(
+                "A table style sorts or groups by a column that it does not have.",
+            ));
+        }
+        if !self.group.is_empty() && !self.columns.iter().any(|c| c.value == QUANTITY) {
+            return Err(Error::new(
+                "Objects can only share a row with a quantity column, which says how many there are.",
+            ));
+        }
+        if !(self.text_height.is_finite() && self.text_height > 0.0 && self.text_height <= 100.0) {
+            return Err(Error::new(
+                "The text height must be more than 0 and at most 100 mm.",
+            ));
+        }
+        if !is_colour(&self.line_colour) {
+            return Err(Error::new("The line colour must be written as #rrggbb."));
+        }
+        Ok(())
+    }
+}
+
+fn is_colour(text: &str) -> bool {
+    text.len() == 7 && text.starts_with('#') && text[1..].chars().all(|c| c.is_ascii_hexdigit())
+}
+
+/// The settings of a table.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TableSettings {
+    /// Name.
+    pub name: String,
+    /// Style name.
+    pub style: String,
+    /// Whether it lists every object of the kinds of its style, also those made later. Otherwise only `objects`.
+    pub dynamic: bool,
+    /// Objects on these levels are left out.
+    pub levels: Vec<Id>,
+    /// Objects with these styles are left out.
+    pub styles: Vec<String>,
+    /// Objects on these layers are left out.
+    pub layers: Vec<String>,
+    /// The objects that the user picked, for a table that is not dynamic.
+    pub objects: Vec<Id>,
+}
+
+impl Default for TableSettings {
+    fn default() -> Self {
+        TableSettings {
+            name: String::new(),
+            style: DOOR_TABLE.into(),
+            dynamic: true,
+            levels: Vec::new(),
+            styles: Vec::new(),
+            layers: Vec::new(),
+            objects: Vec::new(),
+        }
+    }
+}
+
+/// A table as it is saved.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Table {
+    /// Version of the saved data.
+    pub version: u32,
+    /// Id.
+    pub id: Id,
+    /// Settings.
+    pub settings: TableSettings,
+}
+
+/// The tables of a file, as they are saved in it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TableList {
+    /// Version of the saved data.
+    pub version: u32,
+    /// The tables, in the order that the user sees.
+    pub tables: Vec<Table>,
+}
+
+impl TableList {
+    /// These tables, to save.
+    pub fn new(tables: &[Table]) -> TableList {
+        TableList {
+            version: VERSION,
+            tables: tables.to_vec(),
+        }
+    }
+
+    /// Put the tables of a file in a model. Those of a newer version are left out.
+    pub(crate) fn restore(&self, model: &mut Model) -> Result<()> {
+        if self.version > VERSION {
+            return Err(Error::new(crate::model::NEWER));
+        }
+        let usable = self.tables.iter().filter(|t| t.version <= VERSION);
+        model.tables = usable.cloned().collect();
+        Ok(())
+    }
+}
+
+/// A table names its style, and takes it from the model each time: it makes no shape that the style must come along
+/// with to another file.
+impl Styled for Table {
+    type Style = TableStyle;
+
+    fn style_name(&self) -> &str {
+        &self.settings.style
+    }
+
+    fn own_style(&self) -> Result<&TableStyle> {
+        Err(Error::new("A table keeps no style of its own."))
+    }
+
+    fn set_style(&mut self, style: &TableStyle) {
+        self.settings.style.clone_from(&style.name);
+    }
+}
+
+/// Apply an edit that is about tables or their styles.
+pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
+    match edit {
+        Edit::AddTableStyle { style } => styles::add(&mut model.table_styles, style)?,
+        Edit::ChangeTableStyle { name, style } => {
+            styles::change(
+                &mut model.table_styles,
+                model.tables.iter_mut(),
+                name,
+                style,
+            )?;
+        }
+        Edit::DeleteTableStyle { name } => {
+            styles::delete(&mut model.table_styles, model.tables.iter(), name)?;
+        }
+        Edit::AddTable { id, settings } => add(model, *id, settings)?,
+        Edit::ChangeTables { ids, settings } => {
+            for id in ids {
+                change(model, *id, settings)?;
+            }
+        }
+        Edit::DeleteTables { ids } => model.tables.retain(|t| !ids.contains(&t.id)),
+        _ => {}
+    }
+    Ok(())
+}
+
+fn add(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()> {
+    if model.tables.iter().any(|t| t.id == id) || model.has(&id) {
+        return Err(Error::new("There is already an object with this id."));
+    }
+    let table = draft(model, id, settings)?;
+    model.tables.push(table);
+    Ok(())
+}
+
+/// A table with these settings, which is not in the model. Without a name it gets the first free one.
+pub(crate) fn draft(model: &Model, id: Id, settings: &Map<String, Json>) -> Result<Table> {
+    let mut settings: TableSettings = changed(&TableSettings::default(), settings)?;
+    styles::find(&model.table_styles, &settings.style)?;
+    if settings.name.trim().is_empty() {
+        let taken = |n: usize| {
+            model
+                .tables
+                .iter()
+                .any(|t| t.settings.name == format!("Table {n}"))
+        };
+        let free = (1..).find(|n| !taken(*n)).unwrap_or(1);
+        settings.name = format!("Table {free}");
+    }
+    Ok(Table {
+        version: VERSION,
+        id,
+        settings,
+    })
+}
+
+fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()> {
+    let known = &model.table_styles;
+    let table = model.tables.iter_mut().find(|t| t.id == id);
+    let table = table.ok_or_else(|| Error::new(NO_TABLE))?;
+    let next: TableSettings = changed(&table.settings, settings)?;
+    styles::find(known, &next.style)?;
+    if next.name.trim().is_empty() {
+        return Err(Error::new("A table needs a name."));
+    }
+    table.settings = next;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_starting_styles_can_be_used() {
+        for style in starting_table_styles() {
+            assert_eq!(style.check(), Ok(()), "{}", style.name);
+        }
+    }
+
+    #[test]
+    fn a_style_that_cannot_be_is_refused() {
+        let good = starting_table_styles()[0].clone();
+        let mut bad = vec![
+            TableStyle {
+                kinds: vec!["tree".into()],
+                ..good.clone()
+            },
+            TableStyle {
+                columns: Vec::new(),
+                sort: Vec::new(),
+                group: Vec::new(),
+                ..good.clone()
+            },
+            TableStyle {
+                group: vec![9],
+                ..good.clone()
+            },
+            TableStyle {
+                text_height: 0.0,
+                ..good.clone()
+            },
+            TableStyle {
+                line_colour: "black".into(),
+                ..good.clone()
+            },
+        ];
+        let mut no_count = good.clone();
+        no_count.columns.remove(1);
+        no_count.group = vec![0];
+        no_count.sort.clear();
+        bad.push(no_count);
+        for style in bad {
+            assert!(style.check().is_err(), "{style:?}");
+        }
+    }
+}

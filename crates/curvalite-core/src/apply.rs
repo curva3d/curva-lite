@@ -5,12 +5,13 @@ use std::collections::BTreeSet;
 use serde_json::{Map, Value as Json};
 
 use crate::edit::{Edit, changed};
+use crate::guide_edit::GuideEdit;
 use crate::model::{Door, End, Id, Model, Wall, check_place};
 use crate::plan::{Point, unit};
 use crate::styles::{self, Styled};
 use crate::{
-    Error, Result, curtain_wall, follow, hosting, member, railing, rules, section, slab, space,
-    stair, tag, tag_follow, transform, window,
+    Error, Result, curtain_wall, follow, guide, guide_follow, hosting, member, railing, rules,
+    section, slab, space, stair, table, tag, tag_follow, transform, window,
 };
 
 const NO_WALL: &str = "The wall is not in the model.";
@@ -26,7 +27,7 @@ fn door_mut(model: &mut Model, id: Id) -> Result<&mut Door> {
 
 /// Apply one edit to the saved objects.
 pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
-    if let Some(id) = new_id(edit) {
+    for id in new_ids(edit) {
         check_new(model, id)?;
     }
     let places = tag_follow::places(model, edit);
@@ -101,12 +102,23 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::ChangeTagStyle { .. }
         | Edit::DeleteTagStyle { .. }
         | Edit::ChangeTags { .. } => tag::apply(model, edit)?,
+        Edit::AddTable { .. }
+        | Edit::ChangeTables { .. }
+        | Edit::DeleteTables { .. }
+        | Edit::AddTableStyle { .. }
+        | Edit::ChangeTableStyle { .. }
+        | Edit::DeleteTableStyle { .. } => table::apply(model, edit)?,
         Edit::AddSection { .. }
         | Edit::ChangeSections { .. }
         | Edit::MoveSectionEnd { .. }
         | Edit::MoveSectionDepth { .. }
         | Edit::ReverseSections { .. }
         | Edit::RenumberSections { .. } => section::apply(model, edit)?,
+        Edit::Guide(GuideEdit::MoveWithGuides { ids, by, free }) => {
+            check_known(model, ids)?;
+            guide_follow::move_with(model, ids, by, free)?;
+        }
+        Edit::Guide(edit) => guide::apply(model, edit)?,
         Edit::Restore(_)
         | Edit::Transform { .. }
         | Edit::ChangeUnit { .. }
@@ -121,8 +133,8 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
     Ok(())
 }
 
-/// The id of the object that an edit draws.
-fn new_id(edit: &Edit) -> Option<Id> {
+/// The ids of the objects that an edit draws.
+fn new_ids(edit: &Edit) -> Vec<Id> {
     match edit {
         Edit::AddWall { id, .. }
         | Edit::AddDoor { id, .. }
@@ -133,8 +145,10 @@ fn new_id(edit: &Edit) -> Option<Id> {
         | Edit::AddCurtainWall { id, .. }
         | Edit::AddSpace { id, .. }
         | Edit::AddTag { id, .. }
-        | Edit::AddSection { id, .. } => Some(*id),
-        _ => None,
+        | Edit::Guide(GuideEdit::AddGuide { id, .. })
+        | Edit::AddSection { id, .. } => vec![*id],
+        Edit::Guide(GuideEdit::AddGuideGrid { ids, .. }) => ids.clone(),
+        _ => Vec::new(),
     }
 }
 

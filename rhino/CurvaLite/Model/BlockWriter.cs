@@ -61,7 +61,8 @@ internal sealed class BlockWriter(DocumentModel model)
     private IEnumerable<Target> ToWrite(Changes changes) => changes.Walls.Select(ToWrite).Concat(changes.Doors.Select(ToWrite))
         .Concat(changes.Slabs.Select(ToWrite)).Concat(changes.Members.Select(ToWrite)).Concat(changes.Stairs.Select(ToWrite))
         .Concat(changes.Railings.Select(ToWrite)).Concat(changes.CurtainWalls.Select(ToWrite)).Concat(changes.Spaces.Select(ToWrite))
-        .Concat(changes.Tags.Select(ToWrite)).Concat(changes.Sections.Select(ToWrite));
+        .Concat(changes.Tags.Select(ToWrite)).Concat(changes.Sections.Select(ToWrite))
+        .Concat(changes.Guides.Select(ToWrite));
 
     private Target ToWrite(ChangedWall w)
     {
@@ -142,6 +143,11 @@ internal sealed class BlockWriter(DocumentModel model)
 
     private Target ToWrite(ChangedSection s) => ToWrite(Tracked.From(s), s.ShapeChanged
         ? new Shape(ObjectKind.Section, [], s.Handles.Length / s.Scale, s.Scale) { Lines = s.Lines, Texts = s.Texts } : null);
+
+    private Target ToWrite(ChangedGuide g) => ToWrite(Tracked.From(g), g.ShapeChanged ? ShapeOf(g) : null);
+
+    /// <summary>The shape of a guide: its line, and its labels, which are in real metres like a tag.</summary>
+    internal static Shape ShapeOf(ChangedGuide g) => new(ObjectKind.Guide, [], 0, 1) { Lines = g.Lines, Labels = g.Labels };
 
     private Target ToWrite(Tracked tracked, Shape? shape)
     {

@@ -13,6 +13,7 @@ opo-engine.workspace = true
 opo-model.workspace = true
 rayon.workspace = true
 rstar.workspace = true
+rust_xlsxwriter = { version = "0.106", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
 uuid.workspace = true

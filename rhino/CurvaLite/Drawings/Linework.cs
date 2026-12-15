@@ -48,6 +48,15 @@ internal enum PartKind
 
     /// <summary>A letter of a tag.</summary>
     TagLabel,
+
+    /// <summary>The line of a guide.</summary>
+    GuideLine,
+
+    /// <summary>What is around the label of a guide.</summary>
+    GuideFrame,
+
+    /// <summary>A letter of the label of a guide.</summary>
+    GuideLabel,
     Boundary,
 
     /// <summary>A letter of the title.</summary>
@@ -73,6 +82,7 @@ internal sealed class Linework
     private readonly List<(Point3d At, GeometryBase[] Letters)> texts = [];
     private readonly PlanSpaces spaces;
     private readonly PlanTags tags;
+    private readonly PlanGuides guides;
     private readonly Transform flatten = Transform.PlanarProjection(Plane.WorldXY);
     private readonly DrawingView view;
     private readonly HashSet<Guid> isCut;
@@ -94,6 +104,7 @@ internal sealed class Linework
         tolerance = Math.Min(doc.ModelAbsoluteTolerance, 0.001 * unit);
         spaces = new PlanSpaces(doc, content.Spaces, view);
         tags = new PlanTags(doc, content.Tags, view);
+        guides = new PlanGuides(doc, content.Guides, view);
         solidPattern = FilledText.SolidPattern(doc);
         Transform seen = Transform.PlaneToPlane(
             new Plane(units.Point(view.Origin), Direction(view.XAxis), Direction(view.YAxis)), Plane.WorldXY);
@@ -183,6 +194,7 @@ internal sealed class Linework
             .. texts.Where(t => area.Has(t.At)).SelectMany(t => t.Letters).Select(l => new DrawnPart(PartKind.Number, l)),
             .. heavy.SelectMany(area.Inside).Select(c => new DrawnPart(PartKind.Cut, c)),
             .. tags.Inside(area),
+            .. guides.Inside(area),
         ];
     }
 

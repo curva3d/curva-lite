@@ -9,8 +9,8 @@ using Rhino.Geometry;
 namespace CurvaLite.Commands;
 
 /// <summary>
-/// The FromCurves option of <c>Wall</c>, <c>CurtainWall</c>, <c>Beam</c> and <c>Railing</c>: one object for each
-/// straight piece of the curves that the user picks, or one railing for each curve. The curves stay as they are.
+/// The FromCurves option of <c>Wall</c>, <c>CurtainWall</c>, <c>Beam</c>, <c>Railing</c> and <c>Guide</c>: one object for
+/// each straight piece of the curves that the user picks, or one railing for each curve. The curves stay as they are.
 /// </summary>
 internal sealed class ObjectsFromCurves(
     DocumentModel model, ObjectKind kind, JsonObject settings, SettingsForm? form, PreviewConduit preview)
@@ -63,13 +63,19 @@ internal sealed class ObjectsFromCurves(
                 AddRailing(curve);
                 continue;
             }
-            bool isWall = kind is ObjectKind.Wall or ObjectKind.CurtainWall;
+            bool isWall = kind is ObjectKind.Wall or ObjectKind.CurtainWall or ObjectKind.Guide;
             if (isWall && !CurvePicking.IsLevel(curve, doc))
             {
                 skipped.Add("curve that is not level", "curves that are not level");
                 continue;
             }
             JsonObject placed = isWall ? ObjectPrompt.OnPlane(settings, curve.PointAtStart.Z, model.Units) : settings;
+            if (kind == ObjectKind.Guide)
+            {
+                // Each one gets the next free label.
+                placed = GuideCommand.Placed(settings, curve.PointAtStart.Z, model.Units);
+                placed["name"] = "";
+            }
             foreach (Line? piece in CurvePicking.Pieces(curve, doc.ModelAbsoluteTolerance))
             {
                 Add(piece, placed);
@@ -121,6 +127,11 @@ internal sealed class ObjectsFromCurves(
         if (kind == ObjectKind.CurtainWall)
         {
             AddIfPossible("piece", Edits.AddWall(Guid.NewGuid(), from, to, placed, kind));
+            return;
+        }
+        if (kind == ObjectKind.Guide)
+        {
+            AddIfPossible("piece", GuideEdits.Add(Guid.NewGuid(), from, to, LevelStore.Of(doc).List, placed));
             return;
         }
         if (line.Length / model.Units.Scale < Shortest)

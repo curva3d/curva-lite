@@ -71,8 +71,36 @@ internal sealed class CoreSession : IDisposable
         "stair_facts", ("settings", settings.DeepClone()), ("start", Edits.Numbers(foot)), ("turns", Edits.Flats(turns)),
         ("levels", Edits.Json(levels)));
 
+    /// <summary>What a table shows now.</summary>
+    /// <param name="id">The table.</param>
+    /// <param name="view">What the core does not know: see <see cref="TableEdits.View"/>.</param>
+    public TableContent Table(Guid id, JsonObject view) => Read<TableContent>("table", ("id", id.ToString()), ("view", view.DeepClone()));
+
+    /// <summary>What a new table with these settings would show.</summary>
+    public TableContent NewTable(JsonObject settings, JsonObject view) =>
+        Read<TableContent>("table", ("settings", settings.DeepClone()), ("view", view.DeepClone()));
+
+    /// <summary>Write what a table shows now to a file: Excel for <c>.xlsx</c>, else CSV.</summary>
+    /// <exception cref="CoreException">The file could not be written.</exception>
+    public void ExportTable(Guid id, JsonObject view, string path, bool units, bool comma) =>
+        Read<JsonElement>("table_export", ("id", id.ToString()), ("view", view.DeepClone()), ("path", path), ("units", units), ("comma", comma));
+
     /// <summary>Where walls or beams of the same style join.</summary>
     public Joint[] Joints() => Read<Joint[]>("joints");
+
+    /// <summary>The label for a new guide: the next free one after <paramref name="after"/>, or the first free of 1, 2, 3.</summary>
+    public string GuideLabel(string? after) => Read<string>("guide_label", ("after", after));
+
+    /// <summary>The guides that a view from aside shows, looking in a level direction, and only those behind a cut when it has one.</summary>
+    public DrawnGuide[] SeenGuides(double[] looks, double[]? cut) =>
+        Read<DrawnGuide[]>("seen_guides", ("looks", Edits.Flat(looks)), ("cut", cut is null ? null : Edits.Numbers(cut)));
+
+    /// <summary>The plain Rhino objects that move with guides.</summary>
+    /// <param name="guides">The guides that move.</param>
+    /// <param name="objects">The objects that can.</param>
+    /// <param name="free">Objects that were let go from their guides.</param>
+    public Guid[] PlainOnGuides(IEnumerable<Guid> guides, IEnumerable<PlainObject> objects, IEnumerable<Guid> free) => Read<Guid[]>(
+        "plain_on_guides", ("guides", Edits.Ids(guides)), ("objects", Edits.Json(objects.ToArray())), ("free", Edits.Ids(free)));
 
     /// <summary>The section lines by reference, and the reference for a new one.</summary>
     public SectionList Sections() => Read<SectionList>("sections");

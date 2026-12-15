@@ -1,0 +1,347 @@
+//! Tables: which objects they list, how rows are shared, sorted and added up, and the files they are written to.
+
+mod common;
+
+use std::time::Instant;
+
+use common::curtain::edit;
+use common::space::{add as add_space, room, walls};
+use common::*;
+use curvalite_core::saved::Saved;
+use curvalite_core::table::{SortKey, TableList, TableStyle, starting_table_styles};
+use curvalite_core::table_export::Written;
+use curvalite_core::table_rows::{TableContent, TableView};
+use curvalite_core::{Edit, LevelList, Session};
+use serde_json::{Value as Json, json};
+
+const TABLE: u128 = 70;
+
+fn mark(n: u128, tag: &str) -> Edit {
+    edit(json!({ "do": "change_doors", "ids": [id(n)], "settings": { "tag": tag } }))
+}
+
+fn add_table(n: u128, settings: &Json) -> Edit {
+    edit(json!({ "do": "add_table", "id": id(n), "settings": settings }))
+}
+
+/// A wall along x with doors at x = 1, 3 and 5: two of them D1 and one D2, given in that order.
+fn three_doors() -> Session {
+    let mut s = session();
+    s.apply(&[
+        add_wall(1, [0.0, 0.0], [8.0, 0.0]),
+        add_door(2, [1.0, 0.0]),
+        add_door(3, [3.0, 0.0]),
+        add_door(4, [5.0, 0.0]),
+        mark(2, "D2"),
+        mark(3, "D1"),
+        mark(4, "D1"),
+    ])
+    .unwrap();
+    s
+}
+
+fn shown(s: &Session) -> TableContent {
+    s.table(&id(TABLE), &TableView::default()).unwrap()
+}
+
+fn column(t: &TableContent, c: usize) -> Vec<&str> {
+    t.rows.iter().map(|r| r.cells[c].as_str()).collect()
+}
+
+#[test]
+fn a_door_table_has_a_row_for_each_mark_with_how_many_there_are() {
+    let mut s = three_doors();
+    s.apply(&[add_table(TABLE, &json!({}))]).unwrap();
+    let t = shown(&s);
+    assert_eq!(t.name, "Table 1");
+    assert_eq!(t.titles, ["Mark", "Quantity", "Width", "Height", "Style"]);
+    assert_eq!(column(&t, 0), ["D1", "D2"]);
+    assert_eq!(column(&t, 1), ["2", "1"]);
+    assert_eq!(t.rows[0].ids, [id(3), id(4)]);
+    assert_eq!(t.total.as_ref().unwrap()[1], "Total: 3");
+    assert_eq!(t.total.as_ref().unwrap()[0], "");
+    // What the user can type in a row: the mark and the sizes, but never the quantity.
+    assert_eq!(t.rows[0].keys[0].as_deref(), Some("tag"));
+    assert_eq!(t.rows[0].keys[1], None);
+}
+
+#[test]
+fn a_dynamic_table_takes_new_objects_and_a_picked_one_does_not() {
+    let mut s = three_doors();
+    let picked = json!({ "dynamic": false, "objects": [id(2), id(3), id(1)] });
+    s.apply(&[add_table(TABLE, &json!({})), add_table(TABLE + 1, &picked)])
+        .unwrap();
+    s.apply(&[add_door(5, [7.0, 0.0]), mark(5, "D2")]).unwrap();
+    assert_eq!(column(&shown(&s), 1), ["2", "2"]);
+    let other = s.table(&id(TABLE + 1), &TableView::default()).unwrap();
+    // The wall is not of a kind of the style, so it is left out.
+    assert_eq!(column(&other, 0), ["D1", "D2"]);
+    assert_eq!(column(&other, 1), ["1", "1"]);
+}
+
+#[test]
+fn filters_leave_out_objects_by_layer_style_and_level() {
+    let mut s = three_doors();
+    let filter = json!({ "layers": ["Hidden"] });
+    s.apply(&[add_table(TABLE, &filter)]).unwrap();
+    let view = TableView {
+        layers: [(id(2), "Hidden".to_owned())].into(),
+        ..TableView::default()
+    };
+    let t = s.table(&id(TABLE), &view).unwrap();
+    assert_eq!(column(&t, 0), ["D1"]);
+
+    let change = |settings: Json| {
+        edit(json!({ "do": "change_tables", "ids": [id(TABLE)], "settings": settings }))
+    };
+    s.apply(&[change(json!({ "layers": [], "styles": ["Door"] }))])
+        .unwrap();
+    let style = s.model().doors[&id(2)].settings.style.clone();
+    s.apply(&[change(json!({ "styles": [style] }))]).unwrap();
+    assert!(shown(&s).rows.is_empty(), "{:?}", shown(&s).rows);
+
+    let levels = LevelList::starting();
+    let ground = levels.places()[0].id;
+    s.apply(&[change(json!({ "styles": [], "levels": [ground] }))])
+        .unwrap();
+    let view = TableView {
+        levels: Some(levels),
+        ..TableView::default()
+    };
+    assert!(s.table(&id(TABLE), &view).unwrap().rows.is_empty());
+    // Without the levels nothing is known of them, so nothing is left out.
+    assert_eq!(shown(&s).rows.len(), 2);
+}
+
+#[test]
+fn a_click_on_a_header_sorts_by_it_and_another_turns_it_round() {
+    let mut s = three_doors();
+    s.apply(&[add_door(5, [7.0, 0.0]), mark(5, "D10")]).unwrap();
+    s.apply(&[add_table(TABLE, &json!({}))]).unwrap();
+    assert_eq!(column(&shown(&s), 0), ["D1", "D2", "D10"]);
+    let by = |column, descending| TableView {
+        sort: Some(SortKey { column, descending }),
+        ..TableView::default()
+    };
+    let t = s.table(&id(TABLE), &by(1, true)).unwrap();
+    assert_eq!(column(&t, 0)[0], "D1");
+    let t = s.table(&id(TABLE), &by(0, true)).unwrap();
+    assert_eq!(column(&t, 0), ["D10", "D2", "D1"]);
+}
+
+/// A style for rooms that shares a row between rooms of the same name.
+fn rooms_by_name() -> TableStyle {
+    let mut style = starting_table_styles()[2].clone();
+    style.name = "Rooms by name".into();
+    style.columns.remove(0);
+    let mut count = starting_table_styles()[0].columns[1].clone();
+    count.total = curvalite_core::table::Total::None;
+    style.columns.insert(1, count);
+    style.group = vec![0];
+    style.sort = vec![SortKey {
+        column: 0,
+        descending: false,
+    }];
+    style
+}
+
+#[test]
+fn rooms_that_share_a_row_add_up_their_areas_and_keep_only_what_they_have_alike() {
+    let mut s = session();
+    let mut edits = walls(1, [0.0, 0.0], [4.0, 3.0]);
+    edits.extend(walls(5, [4.0, 0.0], [10.0, 3.0]));
+    edits.extend(walls(9, [0.0, 3.0], [4.0, 8.0]));
+    s.apply(&edits).unwrap();
+    let named = |name: &str, height: f64| json!({ "name": name, "height": height });
+    s.apply(&[
+        add_space(20, &room([2.0, 1.5]), &named("Office", 2.5)),
+        add_space(21, &room([7.0, 1.5]), &named("Office", 3.0)),
+        add_space(22, &room([2.0, 5.0]), &named("Hall", 2.5)),
+    ])
+    .unwrap();
+    let style = rooms_by_name();
+    s.apply(&[
+        edit(json!({ "do": "add_table_style", "style": style })),
+        add_table(TABLE, &json!({ "style": "Rooms by name" })),
+    ])
+    .unwrap();
+    let t = shown(&s);
+    assert_eq!(t.titles, ["Name", "Quantity", "Area", "Height"]);
+    assert_eq!(column(&t, 0), ["Hall", "Office"]);
+    assert_eq!(column(&t, 1), ["1", "2"]);
+    let area = |name: &str| {
+        s.model()
+            .spaces
+            .values()
+            .filter(|r| r.settings.name == name)
+            .map(|r| r.size())
+            .sum::<f64>()
+    };
+    let written = |a: f64| format!("{} m²", (a * 100.0).round() / 100.0);
+    assert_eq!(t.rows[1].cells[2], written(area("Office")));
+    // The heights differ, so the shared row shows none.
+    assert_eq!(column(&t, 3), ["2.5 m", ""]);
+    let all = area("Office") + area("Hall");
+    assert_eq!(t.total.unwrap()[2], format!("Total: {}", written(all)));
+    // Both rooms can be renamed at once, but an area is worked out.
+    assert_eq!(t.rows[1].keys[0].as_deref(), Some("name"));
+    assert_eq!(t.rows[1].keys[2], None);
+}
+
+#[test]
+fn a_style_change_reaches_its_tables_and_a_style_in_use_stays() {
+    let mut s = three_doors();
+    let mut copy = starting_table_styles()[0].clone();
+    copy.name = "Door copy".into();
+    s.apply(&[
+        edit(json!({ "do": "add_table_style", "style": copy.clone() })),
+        add_table(TABLE, &json!({ "style": "Door copy" })),
+    ])
+    .unwrap();
+    copy.name = "Door list".into();
+    copy.columns[2].comma = true;
+    copy.columns[2].unit = true;
+    copy.columns[2].title = "W".into();
+    let changed = edit(json!({ "do": "change_table_style", "name": "Door copy", "style": copy }));
+    let changes = s.apply(&[changed]).unwrap();
+    assert!(changes.table_styles.is_some());
+    assert_eq!(
+        changes.tables.unwrap().tables[0].settings.style,
+        "Door list"
+    );
+    let t = shown(&s);
+    assert_eq!(t.titles[2], "W");
+    assert_eq!(t.rows[0].cells[2], "0,7 m");
+    let gone = edit(json!({ "do": "delete_table_style", "name": "Windows" }));
+    assert!(s.apply(&[gone]).is_ok());
+    let in_use = edit(json!({ "do": "delete_table_style", "name": "Door list" }));
+    assert!(s.apply(&[in_use]).is_err());
+}
+
+#[test]
+fn a_style_that_cannot_be_used_is_refused() {
+    let mut s = session();
+    let mut style = starting_table_styles()[0].clone();
+    style.name = "Bad".into();
+    style.group = vec![7];
+    let added = edit(json!({ "do": "add_table_style", "style": style }));
+    assert!(s.apply(&[added]).is_err());
+    assert!(
+        s.apply(&[add_table(TABLE, &json!({ "style": "None" }))])
+            .is_err()
+    );
+}
+
+#[test]
+fn tables_come_back_with_their_file_and_after_undo() {
+    let mut s = three_doors();
+    s.apply(&[add_table(TABLE, &json!({ "name": "Doors floor 1" }))])
+        .unwrap();
+    let before = shown(&s);
+    let saved = Saved {
+        tables: Some(TableList::new(&s.model().tables)),
+        table_styles: Some(curvalite_core::styles::StyleList::new(
+            &s.model().table_styles,
+        )),
+        walls: s.model().walls.values().cloned().collect(),
+        doors: s.model().doors.values().cloned().collect(),
+        ..Saved::default()
+    };
+    let mut other = session();
+    other
+        .load_all(&Edit::Restore(Box::new(saved.clone())))
+        .unwrap();
+    assert_eq!(shown(&other), before);
+
+    let removed = edit(json!({ "do": "delete_tables", "ids": [id(TABLE)] }));
+    let changes = s.apply(&[removed]).unwrap();
+    assert!(changes.tables.unwrap().tables.is_empty());
+    assert!(s.table(&id(TABLE), &TableView::default()).is_err());
+    let back = Saved {
+        tables: saved.tables.clone(),
+        ..Saved::default()
+    };
+    s.apply(&[Edit::Restore(Box::new(back))]).unwrap();
+    assert_eq!(shown(&s), before);
+}
+
+#[test]
+fn a_csv_file_opens_in_excel_with_a_decimal_point_or_comma() {
+    let mut s = three_doors();
+    s.apply(&[add_table(TABLE, &json!({}))]).unwrap();
+    let folder = std::env::temp_dir().join(format!("curvalite-tables-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = folder.join("doors.csv");
+    let view = TableView::default();
+    let write = |units, comma| {
+        s.export_table(&id(TABLE), &view, &path, Written { units, comma })
+            .unwrap();
+        std::fs::read_to_string(&path).unwrap()
+    };
+    let point = write(true, false);
+    assert!(point.starts_with('\u{feff}'));
+    let lines: Vec<&str> = point.trim_start_matches('\u{feff}').lines().collect();
+    assert_eq!(lines[0], "Mark,Quantity,Width,Height,Style");
+    assert!(lines[1].starts_with("D1,2,"), "{}", lines[1]);
+    assert!(lines[1].contains(" m,"), "{}", lines[1]);
+    assert_eq!(lines.last().unwrap().split(',').nth(1), Some("Total: 3"));
+    let comma = write(false, true);
+    let lines: Vec<&str> = comma.trim_start_matches('\u{feff}').lines().collect();
+    assert_eq!(lines[0], "Mark;Quantity;Width;Height;Style");
+    assert_eq!(lines[1].split(';').nth(2), Some("0,7"), "{}", lines[1]);
+
+    let excel = folder.join("doors.xlsx");
+    s.export_table(
+        &id(TABLE),
+        &view,
+        &excel,
+        Written {
+            units: true,
+            comma: false,
+        },
+    )
+    .unwrap();
+    let bytes = std::fs::read(&excel).unwrap();
+    assert!(bytes.starts_with(b"PK"));
+    assert!(
+        s.export_table(
+            &id(TABLE),
+            &view,
+            &folder.join("no/such/folder.csv"),
+            Written::default()
+        )
+        .is_err()
+    );
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn a_table_of_500_doors_is_worked_out_quickly() {
+    let mut s = session();
+    let mut edits = Vec::new();
+    for row in 0..25u32 {
+        let y = f64::from(row) * 4.0;
+        let n = u128::from(row) * 100;
+        edits.push(add_wall(n + 1, [0.0, y], [41.0, y]));
+        for d in 0..20u32 {
+            let door = n + 2 + u128::from(d);
+            edits.push(add_door(door, [1.0 + f64::from(d) * 2.0, y]));
+            edits.push(mark(door, &format!("D{}", d % 7)));
+        }
+    }
+    s.apply(&edits).unwrap();
+    s.apply(&[add_table(TABLE, &json!({}))]).unwrap();
+    let view = TableView::default();
+    let start = Instant::now();
+    let t = s.table(&id(TABLE), &view).unwrap();
+    let first = start.elapsed();
+    assert_eq!(t.rows.len(), 7);
+    assert_eq!(t.total.unwrap()[1], "Total: 500");
+    s.apply(&[mark(2, "D99")]).unwrap();
+    let start = Instant::now();
+    let t = s.table(&id(TABLE), &view).unwrap();
+    let again = start.elapsed();
+    assert_eq!(t.rows.len(), 8);
+    println!("A table of 500 doors: {first:?}, and after one door changed: {again:?}.");
+    assert!(first.as_millis() < 2000 && again.as_millis() < 2000);
+}

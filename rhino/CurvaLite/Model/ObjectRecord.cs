@@ -31,6 +31,12 @@ internal enum ObjectKind
 
     /// <summary>A section line: a line in plan that stands for an upright cut.</summary>
     Section,
+
+    /// <summary>A line with a label, such as a structural axis. What lies on it moves with it.</summary>
+    Guide,
+
+    /// <summary>A list of objects with their values. It has no block of its own: its styles are why it is a kind.</summary>
+    Table,
 }
 
 /// <summary>
@@ -40,11 +46,11 @@ internal enum ObjectKind
 internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
 {
     /// <summary>All kinds together, for a message.</summary>
-    public const string Everything = "walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces, tags and section lines";
+    public const string Everything = "walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces, tags, section lines and guides";
 
     private const string UnitKey = "CurvaLiteUnit";
 
-    private static readonly ObjectKind[] Kinds = Enum.GetValues<ObjectKind>();
+    private static readonly ObjectKind[] Kinds = [.. Enum.GetValues<ObjectKind>().Where(k => k != ObjectKind.Table)];
 
     public static ObjectRecord From(ObjectKind kind, JsonElement record) =>
         new(kind, record.GetProperty("id").GetGuid(), record.GetRawText());

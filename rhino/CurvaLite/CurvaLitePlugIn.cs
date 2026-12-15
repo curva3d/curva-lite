@@ -37,19 +37,22 @@ public sealed class CurvaLitePlugIn : PlugIn
         new CutConduit().Enabled = true;
         new SpaceOutlines().Enabled = true;
         new HiddenTags().Enabled = true;
+        new UprightGuides().Enabled = true;
         pick.Enabled = true;
         Panels.RegisterPanel(this, typeof(LevelsPanel), "Levels", Icons.Levels(new System.Drawing.Size(32, 32)), PanelType.System);
         Panels.RegisterPanel(this, typeof(SectionsPanel), "Sections", Icons.Sections(new System.Drawing.Size(32, 32)), PanelType.System);
+        Panels.RegisterPanel(this, typeof(TablesPanel), "Tables", Icons.Tables(new System.Drawing.Size(32, 32)), PanelType.System);
         return LoadReturnCode.Success;
     }
 
     /// <inheritdoc/>
     protected override void ObjectPropertiesPages(ObjectPropertiesPageCollection collection)
     {
-        foreach (ObjectKind kind in Enum.GetValues<ObjectKind>())
+        foreach (ObjectKind kind in Enum.GetValues<ObjectKind>().Where(k => k != ObjectKind.Table))
         {
             collection.Add(new SettingsPage(kind));
         }
+        collection.Add(new GuideFreePage());
         collection.Add(new DrawingPage(true));
         collection.Add(new DrawingPage(false));
     }

@@ -35,28 +35,46 @@ internal static class SectionViews
 
     /// <summary>
     /// Whether a view never shows an object of this kind: a section line, a space or a tag in a live section, a space or a tag
-    /// in the floor plan of another level than its own, and a tag in a view from aside.
+    /// in the floor plan of another level than its own, and a tag in a view from aside. A guide is drawn upright there
+    /// instead, by <see cref="Display.UprightGuides"/>, and its style can keep it to one plane.
     /// </summary>
     public static bool Hides(RhinoObject item, RhinoViewport view)
     {
-        if (item is not InstanceObject { Document: { } doc } || Models.Find(doc)?.Get(item.Id) is not { Kind: ObjectKind.Section or ObjectKind.Space or ObjectKind.Tag } known)
+        if (item is not InstanceObject { Document: { } doc } || Models.Find(doc)?.Get(item.Id) is not { Kind: ObjectKind.Section or ObjectKind.Space or ObjectKind.Tag or ObjectKind.Guide } known)
         {
             return false;
+        }
+        if (known.Kind == ObjectKind.Guide)
+        {
+            return Live(doc, view) is not null || IsElevation(view) || known.Shows switch
+            {
+                "nowhere" => true,
+                "current_plane" => !IsOnPlane(doc, view, known.Base),
+                _ => false,
+            };
         }
         return Live(doc, view) is not null || (known.Kind != ObjectKind.Section && !IsOnLevel(doc, view, known.Base))
             || (known.Kind == ObjectKind.Tag && IsElevation(view));
     }
 
     /// <summary>Whether a view shows the model straight from aside. What lies flat is only a line there.</summary>
-    private static bool IsElevation(RhinoViewport view) => view.IsParallelProjection && Math.Abs(view.CameraZ.Z) < 1e-6;
+    public static bool IsElevation(RhinoViewport view) => view.IsParallelProjection && Math.Abs(view.CameraZ.Z) < 1e-6;
 
     /// <summary>Whether a height, in metres, belongs to the level of a floor plan. In another view it always does.</summary>
-    private static bool IsOnLevel(RhinoDoc doc, RhinoViewport view, double z)
+    public static bool IsOnLevel(RhinoDoc doc, RhinoViewport view, double z)
     {
         const double same = 1e-6;
         return !LevelViews.IsPlan(view) || LevelViews.Cut(doc, view) is not { } level
             || (z > level.Z - same && (level.Height is not { } height || z < level.Z + height - same));
     }
+
+    /// <summary>
+    /// Whether a height, in metres, is that of the current construction plane: in a floor plan its level, and elsewhere
+    /// the plane of the view.
+    /// </summary>
+    private static bool IsOnPlane(RhinoDoc doc, RhinoViewport view, double z) => LevelViews.IsPlan(view) && LevelViews.Cut(doc, view) is not null
+        ? IsOnLevel(doc, view, z)
+        : Math.Abs((view.ConstructionPlane().OriginZ / Units.Of(doc).Scale) - z) < 1e-6;
 
     /// <summary>Let a view look straight at a section, with the live section on.</summary>
     public static void Align(RhinoDoc doc, RhinoViewport view, Tracked section)

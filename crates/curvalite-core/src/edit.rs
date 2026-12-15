@@ -7,6 +7,7 @@ use serde_json::{Map, Value as Json};
 
 use crate::area::Area;
 use crate::curtain_wall::CurtainWallStyle;
+use crate::guide_edit::GuideEdit;
 use crate::hosting::DoorSide;
 use crate::level_view::Band;
 use crate::levels::LevelList;
@@ -20,6 +21,7 @@ use crate::slab::{Outline, SlabSettings};
 use crate::space::{Around, SpacePlace, SpaceStyle};
 use crate::stair::StairStyle;
 use crate::styles::{SlabStyle, WallStyle};
+use crate::table::TableStyle;
 use crate::tag::TagStyle;
 use crate::window::WindowStyle;
 use crate::{Error, Result, Transform};
@@ -595,6 +597,43 @@ pub enum Edit {
         /// Its name.
         name: String,
     },
+    /// Make a new table style.
+    AddTableStyle {
+        /// The style.
+        style: TableStyle,
+    },
+    /// Give a table style another name or other values. Tables that have it follow.
+    ChangeTableStyle {
+        /// The name it has.
+        name: String,
+        /// What it becomes.
+        style: TableStyle,
+    },
+    /// Delete a table style that no table has.
+    DeleteTableStyle {
+        /// Its name.
+        name: String,
+    },
+    /// Make a new table.
+    AddTable {
+        /// Its id.
+        id: Id,
+        /// The settings that are not the starting ones.
+        #[serde(default)]
+        settings: Map<String, Json>,
+    },
+    /// Change some settings of tables; the settings that are not named stay.
+    ChangeTables {
+        /// The tables.
+        ids: Vec<Id>,
+        /// The settings to change.
+        settings: Map<String, Json>,
+    },
+    /// Take tables away.
+    DeleteTables {
+        /// The tables.
+        ids: Vec<Id>,
+    },
     /// Give an object a tag.
     AddTag {
         /// Id of the new tag.
@@ -662,7 +701,8 @@ pub enum Edit {
         /// The section lines.
         ids: Vec<Id>,
     },
-    /// Give restored section lines that are copies a reference of their own: the next free one.
+    /// Give restored section lines and guides that are copies a reference or label of their own:
+    /// the next free one.
     RenumberSections {
         /// The copies, in their order. Other objects are passed over.
         ids: Vec<Id>,
@@ -707,6 +747,9 @@ pub enum Edit {
         /// The objects.
         ids: Vec<Id>,
     },
+    /// An edit of guides. Its own `do` says which.
+    #[serde(untagged)]
+    Guide(GuideEdit),
 }
 
 /// Settings with some values replaced.

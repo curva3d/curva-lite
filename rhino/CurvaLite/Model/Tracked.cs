@@ -50,6 +50,15 @@ internal sealed record Tracked(
     /// <summary>The height, in metres, that says on which level it is: for a tag that of its object.</summary>
     public double Base { get; init; }
 
+    /// <summary>The points a user drags on a guide.</summary>
+    public GuideHandles? GuideHandles { get; init; }
+
+    /// <summary>Where a guide shows: <c>nowhere</c>, <c>every_level</c> or <c>current_plane</c>.</summary>
+    public string? Shows { get; init; }
+
+    /// <summary>Whether a guide is drawn over the objects in front of it.</summary>
+    public bool InFront { get; init; }
+
     /// <summary>What a section line shows.</summary>
     public SectionView? SectionView { get; init; }
 
@@ -117,12 +126,22 @@ internal sealed record Tracked(
             SectionView = new SectionView(s.Looks, s.Limits),
         };
 
+    public static Tracked From(ChangedGuide g) => new(ObjectRecord.From(ObjectKind.Guide, g.Record), g.Frame, GuideLength(g.Handles), null, null)
+    {
+        GuideHandles = g.Handles,
+        Shows = g.Shows,
+        InFront = g.InFront,
+        Base = g.Frame.Origin[2],
+    };
+
+    private static double GuideLength(GuideHandles h) => Math.Sqrt(Math.Pow(h.End[0] - h.Start[0], 2) + Math.Pow(h.End[1] - h.Start[1], 2));
+
     /// <summary>Every object that changed.</summary>
     public static IEnumerable<Tracked> From(Changes changes) =>
         [.. changes.Walls.Select(From), .. changes.Doors.Select(From), .. changes.Slabs.Select(From),
             .. changes.Members.Select(From), .. changes.Stairs.Select(From), .. changes.Railings.Select(From),
             .. changes.CurtainWalls.Select(From), .. changes.Spaces.Select(From), .. changes.Tags.Select(From),
-            .. changes.Sections.Select(From)];
+            .. changes.Sections.Select(From), .. changes.Guides.Select(From)];
 
     public static Tracked From(ChangedDoor d)
     {

@@ -50,7 +50,7 @@ internal static class DrawingSources
     private static double[] Numbers(Point3d p) => [p.X, p.Y, p.Z];
 
     private static bool IsDrawn(RhinoObject item) =>
-        DrawingRecord.Read(item) is null && ObjectRecord.Read(item)?.Kind is not (ObjectKind.Section or ObjectKind.Opening);
+        DrawingRecord.Read(item) is null && ObjectRecord.Read(item)?.Kind is not (ObjectKind.Section or ObjectKind.Opening or ObjectKind.Guide);
 
     /// <summary>All geometry of an object, also what is not drawn, so that each piece always has the same number.</summary>
     private static IEnumerable<(RhinoObject Part, Transform Place, bool IsDrawn)> Pieces(

@@ -14,8 +14,18 @@ internal sealed class MoveGroups(DocumentModel model, Transform[] known)
 
     private readonly List<Group> groups = [];
 
+    /// <summary>The objects that the command moved, which do not follow a guide again, also those of other kinds.</summary>
+    private readonly HashSet<Guid> movedByCommand = [];
+
     /// <summary>The objects that moved.</summary>
     public IEnumerable<Guid> Moved => groups.SelectMany(g => g.Ids);
+
+    /// <summary>The objects that the command moved, ours or not.</summary>
+    public void MovedByCommand(IEnumerable<Guid> ids) => movedByCommand.UnionWith(ids);
+
+    /// <summary>The guides that moved, which were there before, and how.</summary>
+    public IEnumerable<(Guid[] Guides, Transform Move)> Guides => groups
+        .Select(g => (Guides: g.Ids.Where(id => model.Get(id)?.Kind == ObjectKind.Guide).ToArray(), g.Move)).Where(g => g.Guides.Length > 0);
 
     /// <summary>Objects that were moved in a way that walls and doors do not allow.</summary>
     public List<Guid> Rejected { get; } = [];
@@ -42,6 +52,7 @@ internal sealed class MoveGroups(DocumentModel model, Transform[] known)
         bool HasWall(Group g) => g.Ids.Exists(id => Record(id)?.Kind == ObjectKind.Wall);
         List<JsonObject> edits = [];
         List<Guid[]> moves = [];
+        Guid[]? free = null;
         foreach (Group group in groups.OrderByDescending(HasWall))
         {
             // A door that is scaled without its wall is scaled along itself, as its wall keeps its direction.
@@ -53,7 +64,15 @@ internal sealed class MoveGroups(DocumentModel model, Transform[] known)
             {
                 if (Movement.Describe(group.Move, model.Units, Along(ids[0])) is { } steps)
                 {
-                    edits.AddRange(steps.Select(by => Core.Edits.Transform(ids, by)));
+                    if (ids.Any(id => model.Get(id)?.Kind == ObjectKind.Guide))
+                    {
+                        free ??= [.. GuideMoves.Free(model).Concat(Moved).Union(movedByCommand)];
+                        edits.AddRange(steps.Select(by => GuideEdits.MoveWith(ids, by, free)));
+                    }
+                    else
+                    {
+                        edits.AddRange(steps.Select(by => Core.Edits.Transform(ids, by)));
+                    }
                     moves.Add(ids);
                 }
                 else

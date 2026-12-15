@@ -143,7 +143,7 @@ public abstract class RhinoTest
         IEnumerable<string> definitions = Doc.InstanceDefinitions.Where(d => !d.IsDeleted).Select(d => d.Name);
         IEnumerable<string> layers = Doc.Layers.Where(l => !l.IsDeleted)
             .Select(l => $"{l.Index} {l.FullPath} {l.Color.ToArgb()} {l.IsVisible} {l.IsLocked}");
-        IEnumerable<string> texts = new[] { "WallStyles", "SlabStyles", "ColumnStyles", "BeamStyles", "WindowStyles", "StairStyles", "RailingStyles", "CurtainWallStyles", "SpaceStyles", "TagStyles", "Levels" }.Select(e => Doc.Strings.GetValue("CurvaLite", e) ?? "");
+        IEnumerable<string> texts = new[] { "WallStyles", "SlabStyles", "ColumnStyles", "BeamStyles", "WindowStyles", "StairStyles", "RailingStyles", "CurtainWallStyles", "SpaceStyles", "TagStyles", "TableStyles", "Tables", "Levels" }.Select(e => Doc.Strings.GetValue("CurvaLite", e) ?? "");
         return string.Join("\n", blocks.Concat(others).Order().Concat(definitions.Order()).Concat(layers.Order()).Concat(texts));
     });
 
@@ -172,7 +172,7 @@ public abstract class RhinoTest
                 {
                     Assert.That(part.Geometry, Is.InstanceOf<Curve>().With.Property("IsClosed").True);
                 }
-                else if (known.Kind == ObjectKind.Section)
+                else if (known.Kind is ObjectKind.Section or ObjectKind.Guide)
                 {
                     Assert.That(part.Geometry, Is.InstanceOf<Curve>().Or.InstanceOf<Hatch>());
                 }
@@ -208,7 +208,7 @@ public abstract class RhinoTest
             }
         }
         AssertSameAsNew(model, blocks);
-        string[] used = [.. blocks.Concat(Blocks().Where(b => DrawingRecord.Read(b) is not null)).Select(b => b.InstanceDefinition.Name).Distinct()];
+        string[] used = [.. blocks.Concat(Blocks().Where(b => DrawingRecord.Read(b) is not null || PlacedTable.Of(b) is not null)).Select(b => b.InstanceDefinition.Name).Distinct()];
         string[] kept = [.. Doc.InstanceDefinitions.Where(Definitions.IsOurs).Select(d => d.Name)];
         Assert.That(kept, Is.EquivalentTo(used), "block definitions");
     });

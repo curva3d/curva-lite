@@ -128,7 +128,7 @@ public sealed class TagCommand : Command
         }
     }
 
-    private static bool Can(RhinoObject item) => ObjectRecord.Read(item) is { Kind: not ObjectKind.Tag };
+    private static bool Can(RhinoObject item) => ObjectRecord.Read(item) is { Kind: not (ObjectKind.Tag or ObjectKind.Guide) };
 
     /// <summary>A new object has no tag setting yet, and then a tag of the starting style shows nothing.</summary>
     private static void SayWhatIsEmpty(DocumentModel model, Guid[] tags)

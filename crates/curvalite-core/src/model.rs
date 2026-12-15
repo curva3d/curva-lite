@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::curtain_wall::{CurtainWall, CurtainWallStyle, starting_curtain_wall_styles};
 pub use crate::door::{Depth, Door, DoorKind, DoorSettings, Horizontal, Host, Vertical};
+use crate::guide::{Guide, GuideStyle, starting_guide_styles};
 use crate::member::Member;
 use crate::plan::{Point, distance, unit};
 use crate::profile::{MemberKind, ProfileStyle};
@@ -17,6 +18,7 @@ use crate::stair::{Stair, StairStyle, starting_stair_styles};
 use crate::styles::{
     SlabStyle, Styled, WALL_STYLE, WallStyle, generic, starting_slab_styles, starting_styles,
 };
+use crate::table::{Table, TableStyle, starting_table_styles};
 use crate::tag::{Tag, TagStyle, starting_tag_styles};
 use crate::window::{WindowStyle, starting_window_styles};
 use crate::{Error, Result};
@@ -202,6 +204,12 @@ pub struct Model {
     pub space_styles: Vec<SpaceStyle>,
     /// The tag styles, in the order the user sees.
     pub tag_styles: Vec<TagStyle>,
+    /// The table styles, in the order the user sees.
+    pub table_styles: Vec<TableStyle>,
+    /// The tables, in the order the user sees. They have no shape.
+    pub tables: Vec<Table>,
+    /// The guide styles.
+    pub guide_styles: Vec<GuideStyle>,
     /// The walls.
     pub walls: BTreeMap<Id, Wall>,
     /// The doors, openings and windows.
@@ -222,6 +230,8 @@ pub struct Model {
     pub tags: BTreeMap<Id, Tag>,
     /// The section lines.
     pub sections: BTreeMap<Id, Section>,
+    /// The guides.
+    pub guides: BTreeMap<Id, Guide>,
 }
 
 impl Default for Model {
@@ -237,6 +247,9 @@ impl Default for Model {
             curtain_wall_styles: starting_curtain_wall_styles().to_vec(),
             space_styles: starting_space_styles().to_vec(),
             tag_styles: starting_tag_styles().to_vec(),
+            table_styles: starting_table_styles().to_vec(),
+            tables: Vec::new(),
+            guide_styles: starting_guide_styles().to_vec(),
             walls: BTreeMap::new(),
             doors: BTreeMap::new(),
             slabs: BTreeMap::new(),
@@ -247,6 +260,7 @@ impl Default for Model {
             spaces: BTreeMap::new(),
             tags: BTreeMap::new(),
             sections: BTreeMap::new(),
+            guides: BTreeMap::new(),
         }
     }
 }
@@ -265,7 +279,7 @@ impl Model {
         let all = all.chain(self.railings.keys());
         let all = all.chain(self.curtain_walls.keys());
         let all = all.chain(self.spaces.keys()).chain(self.tags.keys());
-        all.chain(self.sections.keys())
+        all.chain(self.sections.keys()).chain(self.guides.keys())
     }
 
     /// Take one object away.
@@ -280,6 +294,7 @@ impl Model {
         self.spaces.remove(id);
         self.tags.remove(id);
         self.sections.remove(id);
+        self.guides.remove(id);
     }
 
     /// Let the records say which version of Curva Lite can read them. One opening, one other style,

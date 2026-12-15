@@ -33,6 +33,9 @@ internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, do
 
     /// <summary>What is drawn of a tag.</summary>
     public DrawnTag? Tag { get; init; }
+
+    /// <summary>The labels of a guide.</summary>
+    public GuideLabel[] Labels { get; init; } = [];
 }
 
 /// <summary>
@@ -101,6 +104,10 @@ internal sealed class Definitions(RhinoDoc doc)
         {
             content.Append(JsonSerializer.Serialize(tag));
         }
+        if (shape.Labels.Length > 0)
+        {
+            content.Append("labels").Append(JsonSerializer.Serialize(shape.Labels));
+        }
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(content.ToString()));
         return $"{Prefix}{shape.Kind} {Convert.ToHexString(hash, 0, 8)}";
     }
@@ -137,6 +144,10 @@ internal sealed class Definitions(RhinoDoc doc)
             if (missing[i].Shape.Tag is { } tag)
             {
                 attributes = AddTag(tag, missing[i], made[i].Solids);
+            }
+            foreach (GuideLabel label in missing[i].Shape.Labels)
+            {
+                attributes = [.. attributes, .. AddLabel(label, missing[i], made[i].Solids)];
             }
             Add(doc, missing[i].Name, made[i].Solids, attributes);
         }
@@ -210,6 +221,19 @@ internal sealed class Definitions(RhinoDoc doc)
         return [.. all];
     }
 
+    /// <summary>Adds the letters and the frame of a label of a guide, which lies in a frame of its own.</summary>
+    /// <returns>The attributes of these parts.</returns>
+    private ObjectAttributes[] AddLabel(GuideLabel label, (string Name, Shape Shape, int Layer) of, List<GeometryBase> parts)
+    {
+        double scale = Scale(of.Shape);
+        TagShape made = TagShape.Make(doc, label.Drawn, scale);
+        Transform place = new Units(scale).Place(label.Frame);
+        GeometryBase[] all = [.. made.Letters, .. made.Border is { } border ? (GeometryBase[])[border] : []];
+        Array.ForEach(all, p => p.Transform(place));
+        parts.AddRange(all);
+        return [.. made.Letters.Select(_ => Attributes("Text", of)), .. made.Border is null ? [] : (ObjectAttributes[])[Attributes("Frame", of)]];
+    }
+
     /// <summary>Adds a definition, and frees the attributes that were made for its parts.</summary>
     /// <returns>Its index, or -1 when Rhino refused it.</returns>
     public static int Add(RhinoDoc doc, string name, IEnumerable<GeometryBase> parts, ObjectAttributes[] attributes)
@@ -275,7 +299,7 @@ internal sealed class Definitions(RhinoDoc doc)
         foreach (double[][] line in shape.Lines)
         {
             solids.Add(new PolylineCurve(line.Select(p => new Point3d(p[0], p[1], p[2]) * scale)));
-            names.Add(shape.Kind switch { ObjectKind.Wall or ObjectKind.Slab => LayerName, ObjectKind.Section => "Line", _ => "Outline" });
+            names.Add(shape.Kind switch { ObjectKind.Wall or ObjectKind.Slab => LayerName, ObjectKind.Section or ObjectKind.Guide => "Line", _ => "Outline" });
         }
         if (solids.Count == 0 && shape is { Space: null, Tag: null })
         {

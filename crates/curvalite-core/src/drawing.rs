@@ -7,6 +7,7 @@ use serde_json::{Map, Value as Json};
 
 use crate::cut::{CutLines, PlanText};
 use crate::edit::changed;
+use crate::guide_view::DrawnGuide;
 use crate::levels::{LevelList, LevelPlace};
 use crate::model::{Id, check_place, check_size};
 use crate::plan::{Point, distance, dot, sub};
@@ -191,6 +192,8 @@ pub struct Content {
     pub spaces: Vec<PlacedSpace>,
     /// The tags of objects on the level of a plan.
     pub tags: Vec<PlacedTag>,
+    /// The guides, in the model.
+    pub guides: Vec<DrawnGuide>,
     /// Whether the drawing was made from exactly this.
     pub is_current: bool,
 }
@@ -470,6 +473,10 @@ impl Session {
         if !tags.is_empty() {
             stamp.add(&tags);
         }
+        let guides = self.guides_in(view);
+        if !guides.is_empty() {
+            stamp.add(&guides);
+        }
         let content = Content {
             shown,
             cut,
@@ -479,6 +486,7 @@ impl Session {
             texts,
             spaces,
             tags,
+            guides,
             is_current: false,
         };
         (content, stamp.text())
@@ -698,12 +706,12 @@ fn reach(from: [f64; 3], way: [f64; 3], o: &Source) -> (f64, f64) {
 }
 
 impl DrawingView {
-    fn is_plan(&self) -> bool {
+    pub(crate) fn is_plan(&self) -> bool {
         self.cut.keeps[2] != 0.0
     }
 
     /// Whether something that starts at this height is on the level of a plan.
-    fn is_on_level(&self, z: f64) -> bool {
+    pub(crate) fn is_on_level(&self, z: f64) -> bool {
         let is_below_next = self.next_level.is_none_or(|n| z < n - SAME);
         self.level.is_some_and(|l| z > l - SAME) && is_below_next
     }

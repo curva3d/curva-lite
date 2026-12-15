@@ -1,0 +1,152 @@
+using System.Text.Json.Nodes;
+using CurvaLite.Core;
+using CurvaLite.Display;
+using CurvaLite.Drawings;
+using CurvaLite.UI;
+using Rhino;
+using Rhino.Commands;
+using Rhino.Display;
+using Rhino.DocObjects;
+using Rhino.Geometry;
+using Rhino.Input;
+using Rhino.Input.Custom;
+
+namespace CurvaLite.Commands;
+
+/// <summary>
+/// Puts a table in the model or on the layout that is active, with its top left corner where the user clicks. It makes a
+/// new table, or places the one that the Tables panel chose.
+/// </summary>
+[System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a52")]
+public sealed class TableCommand : Command
+{
+    private const string Dynamic = "Dynamic";
+    private const string Picked = "Picked";
+
+    /// <inheritdoc/>
+    public override string EnglishName => "Table";
+
+    /// <summary>The table that the panel wants to place, instead of a new one.</summary>
+    internal static Guid? Next { get; set; }
+
+    /// <inheritdoc/>
+    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    {
+        DocumentModel model = Models.For(doc);
+        Guid? existing = Next;
+        Next = null;
+        RhinoPageView? layout = doc.Views.ActiveView is RhinoPageView { PageIsActive: true } page ? page : null;
+        JsonObject settings = new() { ["style"] = model.StylesOf(ObjectKind.Table).Styles[0].Name, ["dynamic"] = true };
+        double scale = layout is null ? 100 : 1;
+        Point3d? corner = Corner(model, existing, settings, ref scale, layout is not null);
+        if (corner is not { } at)
+        {
+            return Result.Cancel;
+        }
+        Guid table = existing ?? Guid.NewGuid();
+        if (existing is null)
+        {
+            model.Edit(TableEdits.Add(table, settings));
+        }
+        TableContent content = model.Tables.Content(model.Core, table);
+        ActiveSpace space = layout is null ? ActiveSpace.ModelSpace : ActiveSpace.PageSpace;
+        Guid made = TableBlocks.Add(doc, content, table, scale, at, space, layout?.MainViewport.Id ?? Guid.Empty);
+        doc.Objects.UnselectAll();
+        doc.Objects.Select(made);
+        doc.Views.Redraw();
+        RhinoApp.WriteLine($"{content.Name} placed with {content.Rows.Length} rows.");
+        return Result.Success;
+    });
+
+    /// <summary>Ask for the style, the objects and the corner, and show the table at the cursor.</summary>
+    private static Point3d? Corner(DocumentModel model, Guid? existing, JsonObject settings, ref double scale, bool onLayout)
+    {
+        RhinoDoc doc = model.Doc;
+        using PreviewConduit preview = new(doc);
+        while (true)
+        {
+            TableContent content = existing is { } id ? model.Tables.Content(model.Core, id) : model.Core.NewTable(settings, new JsonObject());
+            Line[] outline = TableBlocks.Outline(doc, content, TableBlocks.Millimetre(doc, onLayout, scale));
+            using PreviewGetPoint get = new("Top left corner of the table", preview, (p, to, _) =>
+                p.Show([.. outline.Select(l => new Line(l.From + (Vector3d)to, l.To + (Vector3d)to))]));
+            int style = -1, objects = -1;
+            OptionDouble larger = new(scale, 1e-6, 1e6);
+            if (existing is null)
+            {
+                style = get.AddOption("Style", SettingField.AsOption(settings["style"]!.GetValue<string>()));
+                bool isDynamic = settings["dynamic"]!.GetValue<bool>();
+                objects = get.AddOption("Objects", isDynamic ? Dynamic : Picked);
+            }
+            if (!onLayout)
+            {
+                get.AddOptionDouble("Scale", ref larger, "How many times larger than on paper");
+            }
+            GetResult result = get.Get();
+            scale = larger.CurrentValue;
+            preview.Clear();
+            switch (result)
+            {
+                case GetResult.Point:
+                    return get.Point();
+                case GetResult.Option when get.OptionIndex() == style:
+                    ChooseStyle(model, settings, SettingPrompt.Typed(get));
+                    break;
+                case GetResult.Option when get.OptionIndex() == objects:
+                    ChooseObjects(model, settings, SettingPrompt.Typed(get));
+                    break;
+                case GetResult.Option:
+                    break;
+                default:
+                    return null;
+            }
+        }
+    }
+
+    private static void ChooseStyle(DocumentModel model, JsonObject settings, string? typed)
+    {
+        string[] names = [.. model.StylesOf(ObjectKind.Table).Styles.Select(s => s.Name)];
+        if (typed is null)
+        {
+            using GetOption ask = new();
+            ask.SetCommandPrompt("Table style");
+            string[] shown = [.. names.Select(SettingField.AsOption).Where(CommandLineOption.IsValidOptionName)];
+            Array.ForEach(shown, n => ask.AddOption(n));
+            typed = ask.Get() == GetResult.Option ? ask.Option().EnglishName : null;
+        }
+        if (typed is not null && names.FirstOrDefault(n => SettingField.Means(typed, n) || SettingField.AsOption(n) == typed) is { } found)
+        {
+            settings["style"] = found;
+        }
+        else if (typed is not null)
+        {
+            RhinoApp.WriteLine($"There is no table style named “{typed}”.");
+        }
+    }
+
+    /// <summary>
+    /// A dynamic table lists every object of the kinds of its style. Otherwise it lists the objects that are selected, or
+    /// that the user selects now.
+    /// </summary>
+    private static void ChooseObjects(DocumentModel model, JsonObject settings, string? typed)
+    {
+        bool isDynamic = typed is null ? !settings["dynamic"]!.GetValue<bool>() : SettingField.Means(typed, Dynamic);
+        settings["dynamic"] = isDynamic;
+        if (isDynamic)
+        {
+            settings.Remove("objects");
+            return;
+        }
+        Guid[] selected = [.. model.Doc.Objects.GetSelectedObjects(false, false).Select(o => o.Id).Where(id => model.Get(id) is not null)];
+        if (selected.Length == 0)
+        {
+            using GetObject get = new() { GeometryFilter = ObjectType.InstanceReference, SubObjectSelect = false };
+            get.SetCommandPrompt("Select the objects of the table");
+            get.SetCustomGeometryFilter((item, _, _) => model.Get(item.Id) is not null);
+            if (get.GetMultiple(1, 0) == GetResult.Object)
+            {
+                selected = [.. get.Objects().Select(o => o.ObjectId)];
+            }
+        }
+        settings["objects"] = Edits.Ids(selected);
+    }
+}

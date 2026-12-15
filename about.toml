@@ -20,7 +20,7 @@ ignore-dev-dependencies = true
 
 # These libraries have no licence file in their package, so it comes from their source, at the commit that
 # the package was made from. libm has one, with more in it than cargo-about recognises, and
-# windows-link and windows-sys have one whose name it does not recognise. When a checksum no longer fits,
+# rust_xlsxwriter, windows-link and windows-sys have one whose name it does not recognise. When a checksum no longer fits,
 # after an update, read the new file first.
 [geo.clarify]
 license = "MIT"
@@ -51,6 +51,12 @@ license = "MIT"
 [[libm.clarify.files]]
 path = "LICENSE.txt"
 checksum = "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7"
+
+[rust_xlsxwriter.clarify]
+license = "MIT"
+[[rust_xlsxwriter.clarify.files]]
+path = "LICENSE_MIT"
+checksum = "6719e95f813f9f93e1ae52f9c13b89b3766655d65620399638b3753fc24f4c56"
 
 [windows-link.clarify]
 license = "MIT"

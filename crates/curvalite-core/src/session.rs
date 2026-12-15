@@ -9,6 +9,8 @@ use crate::apply::apply;
 use crate::curtain_wall::{CurtainWall, CurtainWallStyle};
 use crate::curtain_wall_view::{ChangedCurtainWall, changed_curtain_walls, curtain_walls_preview};
 use crate::edit::Edit;
+use crate::guide::{Guide, GuideStyle};
+use crate::guide_view::{ChangedGuide, changed_guides, guides_preview};
 use crate::hosting::{self, Snap};
 use crate::level_view::Band;
 use crate::member::Member;
@@ -33,6 +35,7 @@ use crate::space_view::{ChangedSpace, changed_spaces, spaces_preview};
 use crate::stair::{Stair, StairStyle};
 use crate::stair_view::{ChangedStair, changed_stairs, stairs_preview};
 use crate::styles::{SlabStyle, Style, StyleList};
+use crate::table::{TableList, TableStyle};
 use crate::tag::{Tag, TagStyle};
 use crate::tag_view::{ChangedTag, changed_tags, tags_preview};
 pub use crate::wall_view::{ChangedDoor, ChangedWall, DoorHandles, SideHandles, WallHandles};
@@ -72,6 +75,8 @@ pub struct Changes {
     pub tags: Vec<ChangedTag>,
     /// Section lines that are new or changed.
     pub sections: Vec<ChangedSection>,
+    /// Guides that are new or changed.
+    pub guides: Vec<ChangedGuide>,
     /// Objects that are gone.
     pub removed: Vec<Id>,
     /// All wall styles, when one of them changed and after loading.
@@ -94,6 +99,12 @@ pub struct Changes {
     pub space_styles: Option<StyleList<SpaceStyle>>,
     /// The same for the tag styles.
     pub tag_styles: Option<StyleList<TagStyle>>,
+    /// The same for the table styles.
+    pub table_styles: Option<StyleList<TableStyle>>,
+    /// The same for the guide styles.
+    pub guide_styles: Option<StyleList<GuideStyle>>,
+    /// All tables, when one of them changed and after loading.
+    pub tables: Option<TableList>,
     /// Objects without a shape, and doors that another unit made too large or too small.
     pub problems: Vec<Problem>,
 }
@@ -139,6 +150,10 @@ pub struct Preview {
     pub space_styles: Option<StyleList<SpaceStyle>>,
     /// The same for the tag styles.
     pub tag_styles: Option<StyleList<TagStyle>>,
+    /// The same for the table styles.
+    pub table_styles: Option<StyleList<TableStyle>>,
+    /// The same for the guide styles.
+    pub guide_styles: Option<StyleList<GuideStyle>>,
     /// Objects that would be gone.
     pub removed: Vec<Id>,
 }
@@ -268,6 +283,9 @@ impl Session {
         changes.curtain_wall_styles = Some(StyleList::new(&next.model.curtain_wall_styles));
         changes.space_styles = Some(StyleList::new(&next.model.space_styles));
         changes.tag_styles = Some(StyleList::new(&next.model.tag_styles));
+        changes.table_styles = Some(StyleList::new(&next.model.table_styles));
+        changes.guide_styles = Some(StyleList::new(&next.model.guide_styles));
+        changes.tables = Some(TableList::new(&next.model.tables));
         self.state = next;
         Ok(changes)
     }
@@ -341,6 +359,7 @@ impl Session {
         all.spaces.retain(|s| ids.contains(&s.record.id));
         all.tags.retain(|t| ids.contains(&t.record.id));
         all.sections.retain(|s| ids.contains(&s.record.id));
+        all.guides.retain(|g| ids.contains(&g.record.id));
         all.problems.retain(|p| ids.contains(&p.id));
         Ok(all)
     }
@@ -363,6 +382,7 @@ impl Session {
         check_changed(&before.model.sections, &model.sections, Section::check)?;
         check_changed(&before.model.spaces, &model.spaces, Space::check)?;
         check_changed(&before.model.tags, &model.tags, Tag::check)?;
+        check_changed(&before.model.guides, &model.guides, Guide::check)?;
         let built = rebuild(&self.engine, &model, &before.built, fast)?;
         let mut next = State {
             model,
@@ -494,6 +514,10 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         ),
         space_styles: new_styles(&before.model.space_styles, &after.model.space_styles),
         tag_styles: new_styles(&before.model.tag_styles, &after.model.tag_styles),
+        table_styles: new_styles(&before.model.table_styles, &after.model.table_styles),
+        guide_styles: new_styles(&before.model.guide_styles, &after.model.guide_styles),
+        tables: (before.model.tables != after.model.tables)
+            .then(|| TableList::new(&after.model.tables)),
         ..Changes::default()
     };
     changed_walls(before, after, &mut out)?;
@@ -505,6 +529,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
     changed_curtain_walls(before, after, &mut out);
     changed_spaces(before, after, &mut out);
     changed_tags(before, after, &mut out);
+    out.guides = changed_guides(before, after);
     for (id, record) in &after.model.sections {
         let old = before.model.sections.get(id);
         if old != Some(record) {
@@ -557,6 +582,7 @@ fn preview(before: &State, after: &State) -> Preview {
     objects.extend(spaces_preview(before, after));
     objects.extend(tags_preview(before, after));
     objects.extend(sections_preview(before, after));
+    objects.extend(guides_preview(before, after));
     Preview {
         objects,
         styles: new_styles(&before.model.styles, &after.model.styles),
@@ -572,6 +598,8 @@ fn preview(before: &State, after: &State) -> Preview {
         ),
         space_styles: new_styles(&before.model.space_styles, &after.model.space_styles),
         tag_styles: new_styles(&before.model.tag_styles, &after.model.tag_styles),
+        table_styles: new_styles(&before.model.table_styles, &after.model.table_styles),
+        guide_styles: new_styles(&before.model.guide_styles, &after.model.guide_styles),
         removed: removed(before, after),
     }
 }

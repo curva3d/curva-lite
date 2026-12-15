@@ -106,6 +106,10 @@ internal static class Icons
             {
                 DrawSection(g, pen, fill);
             }
+            else if (kind == ObjectKind.Guide)
+            {
+                DrawGuide(g, pen, fill);
+            }
             else
             {
                 // A door in plan: the leaf and its swing.
@@ -114,6 +118,15 @@ internal static class Icons
                 g.DrawArc(pen, -7, 3, 21, 22, 270, 90);
             }
         });
+
+    /// <summary>A guide in plan: a long line with a round label at its end.</summary>
+    private static void DrawGuide(Graphics g, Pen pen, Brush fill)
+    {
+        using Pen dashed = new(pen.Color, pen.Width) { DashStyle = DashStyle.Dash };
+        g.DrawLine(dashed, 1, 15, 10, 6);
+        g.FillEllipse(fill, 9, 1, 6, 6);
+        g.DrawEllipse(pen, 9, 1, 6, 6);
+    }
 
     /// <summary>The icon of the panel with the levels: three floors of a building, seen from the front.</summary>
     public static Icon Levels(Size size) => Draw(size, (g, pen, fill) =>
@@ -127,6 +140,18 @@ internal static class Icons
 
     /// <summary>The icon of the panel with the sections.</summary>
     public static Icon Sections(Size size) => Draw(size, DrawSection);
+
+    /// <summary>The icon of the panel with the tables: a header and rows.</summary>
+    public static Icon Tables(Size size) => Draw(size, (g, pen, fill) =>
+    {
+        g.FillRectangle(fill, 2, 2, 12, 3);
+        g.DrawRectangle(pen, 2, 2, 12, 12);
+        foreach (int y in new[] { 5, 8, 11 })
+        {
+            g.DrawLine(pen, 2, y, 14, y);
+        }
+        g.DrawLine(pen, 7, 2, 7, 14);
+    });
 
     /// <summary>The icon of plan and section drawings: a sheet with a few rooms.</summary>
     public static Icon Drawing(Size size) => Draw(size, (g, pen, _) =>

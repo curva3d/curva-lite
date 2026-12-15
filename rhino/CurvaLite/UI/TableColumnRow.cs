@@ -1,0 +1,84 @@
+using CurvaLite.Core;
+
+namespace CurvaLite.UI;
+
+/// <summary>
+/// A column of a table style as a row of the window. Its value is written as <c>width; space: area</c>: the first value is for
+/// every kind of object, and the others for one kind each.
+/// </summary>
+internal sealed class TableColumnRow(TableColumn column, Action changed)
+{
+    /// <summary>What a column can show in its last row.</summary>
+    public static readonly string[] Totals = ["none", "sum", "average", "count"];
+
+    private TableColumn column = column;
+
+    public TableColumn Column => column;
+
+    public string Title
+    {
+        get => column.Title;
+        set => Set(column with { Title = value });
+    }
+
+    public string Value
+    {
+        get => string.Join("; ", column.ByKind.Select(p => $"{p.Key}: {p.Value}").Prepend(column.Value));
+        set => Set(Read(column, value));
+    }
+
+    public bool Unit
+    {
+        get => column.Unit;
+        set => Set(column with { Unit = value });
+    }
+
+    public bool Comma
+    {
+        get => column.Comma;
+        set => Set(column with { Comma = value });
+    }
+
+    /// <summary>An object, as a list cell wants it.</summary>
+    public object Total
+    {
+        get => column.Total;
+        set => Set(column with { Total = value as string ?? column.Total });
+    }
+
+    public string TotalText
+    {
+        get => column.TotalText;
+        set => Set(column with { TotalText = value });
+    }
+
+    /// <summary>A column with the value as it was typed.</summary>
+    public static TableColumn Read(TableColumn column, string text)
+    {
+        string[] parts = [.. text.Split(';').Select(p => p.Trim()).Where(p => p.Length > 0)];
+        Dictionary<string, string> byKind = [];
+        string first = column.Value;
+        foreach (string part in parts)
+        {
+            int colon = part.IndexOf(':', StringComparison.Ordinal);
+            if (colon < 0)
+            {
+                first = part;
+            }
+            else
+            {
+                byKind[part[..colon].Trim().ToLowerInvariant().Replace(' ', '_')] = part[(colon + 1)..].Trim();
+            }
+        }
+        return column with { Value = first, ByKind = byKind };
+    }
+
+    private void Set(TableColumn next)
+    {
+        if (next != column)
+        {
+            column = next;
+            changed();
+        }
+    }
+}

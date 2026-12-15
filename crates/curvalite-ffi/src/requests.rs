@@ -6,6 +6,8 @@ use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
 use curvalite_core::curtain_wall::starting_curtain_wall_styles;
 use curvalite_core::drawing::Source;
+use curvalite_core::guide::starting_guide_styles;
+use curvalite_core::guide_follow::PlainObject;
 use curvalite_core::level_view::{Band, LevelView, ViewEdit};
 use curvalite_core::model::{DoorKind, SHORTEST_WALL};
 use curvalite_core::placeholder::Format;
@@ -16,13 +18,16 @@ use curvalite_core::saved::Saved;
 use curvalite_core::space::starting_space_styles;
 use curvalite_core::stair::starting_stair_styles;
 use curvalite_core::styles::{StyleList, starting_slab_styles, starting_styles};
+use curvalite_core::table::{TableList, TableSettings, starting_table_styles};
+use curvalite_core::table_export::Written;
+use curvalite_core::table_rows::TableView;
 use curvalite_core::tag::starting_tag_styles;
 use curvalite_core::window::starting_window_styles;
 use curvalite_core::{
     CurtainWall, CurtainWallSettings, Door, DoorSettings, Drawing, DrawingEdit, DrawingSettings,
-    Edit, Error, Id, LevelEdit, LevelList, Member, MemberSettings, Model, Railing, RailingSettings,
-    Result, Section, SectionSettings, Session, Slab, SlabSettings, Space, SpaceSettings, Stair,
-    StairSettings, Tag, TagSettings, Wall, WallSettings,
+    Edit, Error, Guide, GuideSettings, Id, LevelEdit, LevelList, Member, MemberSettings, Model,
+    Railing, RailingSettings, Result, Section, SectionSettings, Session, Slab, SlabSettings, Space,
+    SpaceSettings, Stair, StairSettings, Tag, TagSettings, Wall, WallSettings,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json, json};
@@ -140,6 +145,53 @@ enum Request {
     Profiles { session: u64, of: MemberKind },
     /// What a window style can be made of.
     WindowChoices { session: u64 },
+    /// What a table shows now, or a new one with these settings would show.
+    Table {
+        session: u64,
+        #[serde(default)]
+        id: Option<Id>,
+        #[serde(default)]
+        settings: Map<String, Json>,
+        #[serde(default)]
+        view: TableView,
+    },
+    /// Write what a table shows now to an Excel or CSV file, by the extension of the path.
+    TableExport {
+        session: u64,
+        id: Id,
+        #[serde(default)]
+        view: TableView,
+        path: PathBuf,
+        /// Whether numbers show their unit.
+        #[serde(default)]
+        units: bool,
+        /// Whether numbers have a decimal comma.
+        #[serde(default)]
+        comma: bool,
+    },
+    /// The guides that a view from aside shows, looking in a level direction. With a `cut`, a
+    /// point on the plane of a live section, only what is behind it.
+    SeenGuides {
+        session: u64,
+        looks: Point,
+        #[serde(default)]
+        cut: Option<[f64; 3]>,
+    },
+    /// The plain Rhino objects that move with guides: those with a corner on one.
+    PlainOnGuides {
+        session: u64,
+        guides: Vec<Id>,
+        objects: Vec<PlainObject>,
+        /// Objects that were let go from their guides.
+        #[serde(default)]
+        free: Vec<Id>,
+    },
+    /// The label for a new guide: the next free one after `after`, or the first free of 1, 2, 3.
+    GuideLabel {
+        session: u64,
+        #[serde(default)]
+        after: Option<String>,
+    },
     /// The starting settings of every kind of object.
     Defaults,
 }
@@ -270,6 +322,51 @@ fn handle(request: Request) -> Result<String> {
         Request::Materials { session } => text(&lock(&*find(session)?).materials()),
         Request::Profiles { session, of } => text(&lock(&*find(session)?).profile_choices(of)?),
         Request::WindowChoices { session } => text(&lock(&*find(session)?).window_choices()),
+        Request::Table {
+            session,
+            id,
+            settings,
+            view,
+        } => {
+            let shared = find(session)?;
+            let session = lock(&shared);
+            match id {
+                Some(id) => text(&session.table(&id, &view)?),
+                None => text(&session.new_table(&settings, &view)?),
+            }
+        }
+        Request::TableExport {
+            session,
+            id,
+            view,
+            path,
+            units,
+            comma,
+        } => {
+            let written = Written { units, comma };
+            lock(&*find(session)?).export_table(&id, &view, &path, written)?;
+            text(&Json::Null)
+        }
+        Request::SeenGuides {
+            session,
+            looks,
+            cut,
+        } => text(&lock(&*find(session)?).model().seen_guides(looks, cut)),
+        Request::PlainOnGuides {
+            session,
+            guides,
+            objects,
+            free,
+        } => text(
+            &lock(&*find(session)?)
+                .model()
+                .plain_on_guides(&guides, &objects, &free),
+        ),
+        Request::GuideLabel { session, after } => text(
+            &lock(&*find(session)?)
+                .model()
+                .next_guide_label(after.as_deref()),
+        ),
         Request::Defaults => defaults(),
     }
 }
@@ -299,6 +396,7 @@ fn save(model: &Model) -> Result<String> {
     let curtain_walls: Vec<&CurtainWall> = model.curtain_walls.values().collect();
     let spaces: Vec<&Space> = model.spaces.values().collect();
     let tags: Vec<&Tag> = model.tags.values().collect();
+    let guides: Vec<&Guide> = model.guides.values().collect();
     text(&json!({
         "walls": walls,
         "doors": doors,
@@ -310,6 +408,7 @@ fn save(model: &Model) -> Result<String> {
         "curtain_walls": curtain_walls,
         "spaces": spaces,
         "tags": tags,
+        "guides": guides,
         "styles": StyleList::new(&model.styles),
         "slab_styles": StyleList::new(&model.slab_styles),
         "column_styles": StyleList::new(&model.column_styles),
@@ -320,6 +419,9 @@ fn save(model: &Model) -> Result<String> {
         "curtain_wall_styles": StyleList::new(&model.curtain_wall_styles),
         "space_styles": StyleList::new(&model.space_styles),
         "tag_styles": StyleList::new(&model.tag_styles),
+        "table_styles": StyleList::new(&model.table_styles),
+        "guide_styles": StyleList::new(&model.guide_styles),
+        "tables": TableList::new(&model.tables),
     }))
 }
 
@@ -371,6 +473,7 @@ fn defaults() -> Result<String> {
         "space": space,
         "tag": TagSettings::default(),
         "section": SectionSettings::default(),
+        "guide": GuideSettings::default(),
         "drawing": DrawingSettings::default(),
         "wall_styles": StyleList::new(starting_styles()),
         "slab_styles": StyleList::new(starting_slab_styles()),
@@ -382,6 +485,9 @@ fn defaults() -> Result<String> {
         "curtain_wall_styles": StyleList::new(starting_curtain_wall_styles()),
         "space_styles": StyleList::new(starting_space_styles()),
         "tag_styles": StyleList::new(starting_tag_styles()),
+        "table": TableSettings::default(),
+        "table_styles": StyleList::new(starting_table_styles()),
+        "guide_styles": StyleList::new(starting_guide_styles()),
         "shortest_wall": SHORTEST_WALL,
     }))
 }

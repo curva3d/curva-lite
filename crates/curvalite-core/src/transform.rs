@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use crate::curtain_wall::CurtainWall;
+use crate::guide::Guide;
 use crate::member::Member;
 use crate::model::{Alignment, Door, Id, Model, Wall, check_place};
 use crate::plan::{Point, add, cross, distance, dot, flat, length, offset, scale, sub, unit};
@@ -209,12 +210,27 @@ fn transform_section(section: &mut Section, t: &Ready) {
     }
 }
 
+/// A guide stays flat on its level, and reaches as far up and down.
+fn transform_guide(guide: &mut Guide, t: &Ready) {
+    guide.start = t.point(guide.start);
+    guide.end = t.point(guide.end);
+    let s = &mut guide.settings;
+    for z in [&mut s.elevation, &mut s.top, &mut s.bottom] {
+        *z = t.level(*z);
+    }
+}
+
 /// Transform the objects in `ids`.
 pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Result<()> {
     let t = by.ready()?;
     for section in model.sections.values_mut() {
         if ids.contains(&section.id) {
             transform_section(section, &t);
+        }
+    }
+    for guide in model.guides.values_mut() {
+        if ids.contains(&guide.id) {
+            transform_guide(guide, &t);
         }
     }
     for slab in model.slabs.values_mut() {
@@ -555,6 +571,9 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
         if let Some(tag) = model.tags.get_mut(id) {
             tag.enlarge(factor, rescaled(tag.scale));
         }
+        if let Some(guide) = model.guides.get_mut(id) {
+            guide.enlarge(factor, rescaled(guide.scale));
+        }
         if let Some(wall) = model.walls.get_mut(id) {
             wall.scale = rescaled(wall.scale);
             let s = &mut wall.settings;
@@ -627,6 +646,9 @@ pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()
         } else if let Some(mut section) = model.sections.get(old).cloned() {
             section.id = *new;
             model.sections.insert(*new, section);
+        } else if let Some(mut guide) = model.guides.get(old).cloned() {
+            guide.id = *new;
+            model.guides.insert(*new, guide);
         } else {
             return Err(Error::new("An object to copy is not in the model."));
         }

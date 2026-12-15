@@ -5,7 +5,7 @@ using Rhino.Geometry;
 
 namespace CurvaLite.Display;
 
-/// <summary>The control points of walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces, section lines and plan drawings.</summary>
+/// <summary>The control points of walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces, section lines, guides and plan drawings.</summary>
 internal enum HandleKind
 {
     StartPoint,
@@ -59,6 +59,13 @@ internal enum HandleKind
     AreaCorner2,
     AreaCorner3,
     AreaCorner4,
+
+    /// <summary>The top left corner of a table in the model or on a layout.</summary>
+    TableCorner,
+    GuideStart,
+    GuideEnd,
+    GuideTop,
+    GuideBottom,
 }
 
 /// <summary>One control point of one object. Its place comes from the core.</summary>
@@ -144,6 +151,16 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
                 new(id, HandleKind.SectionEnd, units.Point(l.End), Vector3d.Zero),
                 new(id, HandleKind.SectionDepth, units.Point(l.Depth), new Vector3d(looks[0], looks[1], 0)),
                 new(id, HandleKind.SectionTurn, units.Point(l.Turn), Vector3d.Zero),
+            ];
+        }
+        if (item.GuideHandles is { } g)
+        {
+            return
+            [
+                new(id, HandleKind.GuideStart, units.Point(g.Start), Vector3d.Zero),
+                new(id, HandleKind.GuideEnd, units.Point(g.End), Vector3d.Zero),
+                new(id, HandleKind.GuideTop, units.Point(g.Top), Vector3d.ZAxis),
+                new(id, HandleKind.GuideBottom, units.Point(g.Bottom), -Vector3d.ZAxis),
             ];
         }
         if (item.DoorHandles is not { } d)
@@ -240,6 +257,10 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         HandleKind.SectionEnd => Edits.MoveSectionEnd(Id, "end", to),
         HandleKind.SectionDepth => Edits.MoveSectionDepth(Id, to),
         HandleKind.SectionTurn => Edits.ReverseSections([Id]),
+        HandleKind.GuideStart => GuideEdits.MoveEnd(Id, "start", to),
+        HandleKind.GuideEnd => GuideEdits.MoveEnd(Id, "end", to),
+        HandleKind.GuideTop => GuideEdits.MoveTop(Id, to[2]),
+        HandleKind.GuideBottom => GuideEdits.MoveBottom(Id, to[2]),
         _ => throw new InvalidOperationException(),
     };
 

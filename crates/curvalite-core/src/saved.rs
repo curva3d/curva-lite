@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Result;
 use crate::curtain_wall::{CurtainWall, CurtainWallStyle};
+use crate::guide::{Guide, GuideStyle};
 use crate::member::Member;
 use crate::model::{Door, Id, Model, Wall};
 use crate::plan::unit;
@@ -14,6 +15,7 @@ use crate::slab::Slab;
 use crate::space::{Space, SpaceStyle};
 use crate::stair::{Stair, StairStyle};
 use crate::styles::{self, SlabStyle, Style, StyleList};
+use crate::table::{TableList, TableStyle};
 use crate::tag::{Tag, TagStyle};
 use crate::window::WindowStyle;
 
@@ -41,6 +43,8 @@ pub struct Saved {
     pub spaces: Vec<Space>,
     /// Tags to add or replace.
     pub tags: Vec<Tag>,
+    /// Guides to add or replace.
+    pub guides: Vec<Guide>,
     /// Objects to take away.
     pub removed: Vec<Id>,
     /// The wall styles of the file, or nothing to keep those of the model.
@@ -63,6 +67,12 @@ pub struct Saved {
     pub space_styles: Option<StyleList<SpaceStyle>>,
     /// The same for the tag styles.
     pub tag_styles: Option<StyleList<TagStyle>>,
+    /// The same for the table styles.
+    pub table_styles: Option<StyleList<TableStyle>>,
+    /// The same for the guide styles.
+    pub guide_styles: Option<StyleList<GuideStyle>>,
+    /// The tables of the file, or nothing to keep those of the model.
+    pub tables: Option<TableList>,
 }
 
 impl Saved {
@@ -82,6 +92,7 @@ impl Saved {
             spaces,
             tags,
             sections,
+            guides,
             ..
         } = model;
         walls.extend(self.walls.iter().map(|w| (w.id, w.clone())));
@@ -98,6 +109,7 @@ impl Saved {
         spaces.extend(self.spaces.iter().map(|s| (s.id, s.clone())));
         tags.extend(self.tags.iter().map(|t| (t.id, t.clone())));
         sections.extend(self.sections.iter().map(|s| (s.id, s.clone())));
+        guides.extend(self.guides.iter().map(|g| (g.id, g.clone())));
         put_back(&mut model.styles, self.styles.as_ref())?;
         put_back(&mut model.slab_styles, self.slab_styles.as_ref())?;
         put_back(&mut model.column_styles, self.column_styles.as_ref())?;
@@ -109,6 +121,11 @@ impl Saved {
         put_back(&mut model.curtain_wall_styles, curtain_wall_styles)?;
         put_back(&mut model.space_styles, self.space_styles.as_ref())?;
         put_back(&mut model.tag_styles, self.tag_styles.as_ref())?;
+        put_back(&mut model.table_styles, self.table_styles.as_ref())?;
+        put_back(&mut model.guide_styles, self.guide_styles.as_ref())?;
+        if let Some(tables) = &self.tables {
+            tables.restore(model)?;
+        }
         model.adopt_styles();
         Ok(())
     }

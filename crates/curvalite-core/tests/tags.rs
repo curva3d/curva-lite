@@ -164,6 +164,64 @@ fn a_tag_with_a_long_text_is_clear_of_its_object_and_its_other_tags() {
     }
 }
 
+/// About the box of a tag with its frame, smaller than it really is: its middle, and half its size along x and y. The
+/// frame is at least half a letter away from the text.
+fn letters(s: &Session, n: u128) -> ([f64; 2], [f64; 2]) {
+    let seen = seen(s, n);
+    let height = seen.drawn.height;
+    let widest = seen
+        .drawn
+        .texts
+        .iter()
+        .map(|t| t.text.chars().count())
+        .max()
+        .unwrap_or(0);
+    let along = (widest as f64 * 0.5 + 1.0) * height / 2.0;
+    let across = (seen.drawn.texts.len() as f64 + 1.0) * height / 2.0;
+    let [x, y] = seen.frame.x_axis;
+    let half = [
+        (x * along).abs() + (y * across).abs(),
+        (y * along).abs() + (x * across).abs(),
+    ];
+    ([seen.frame.origin[0], seen.frame.origin[1]], half)
+}
+
+fn overlap(s: &Session, a: u128, b: u128) -> bool {
+    let ((at, half), (other, its)) = (letters(s, a), letters(s, b));
+    (0..2).all(|i| (at[i] - other[i]).abs() < half[i] + its[i])
+}
+
+/// A tag keeps clear of every tag nearby, and slides along its object when the place beside it is taken.
+#[test]
+fn a_new_tag_keeps_clear_of_the_tags_of_other_objects() {
+    let mut s = session();
+    let mark = json!({ "do": "change_doors", "ids": [id(4)], "settings": { "tag": "D2" } });
+    let along = json!({ "orientation": "aligned", "text": "%<style.name>%, %<length>% m" });
+    s.apply(&[
+        add_wall(3, [5.0, 0.0], [5.0, 6.0]),
+        add_door(4, [5.0, 3.0]),
+        edit(mark),
+    ])
+    .unwrap();
+    s.apply(&[add(51, 4, &json!({})), add(52, 3, &along)])
+        .unwrap();
+    assert!(
+        !overlap(&s, 51, 52),
+        "{:?} and {:?}",
+        letters(&s, 51),
+        letters(&s, 52)
+    );
+    let [x, y, _] = at(&s, 52);
+    assert!(x > 5.15 && x < 6.0, "still beside the wall: {x}");
+    assert!((0.0..=6.0).contains(&y), "along the wall: {y}");
+    // Where there is room, it stays in the middle.
+    s.apply(&[add(53, 3, &along)]).unwrap();
+    let mut free = session();
+    free.apply(&[add_wall(3, [5.0, 0.0], [5.0, 6.0]), add(53, 3, &along)])
+        .unwrap();
+    assert!((at(&free, 53)[1] - 3.0).abs() < 1e-9);
+}
+
 #[test]
 fn a_tag_can_get_its_place_and_lies_on_the_floor() {
     let mut s = door_in_wall();

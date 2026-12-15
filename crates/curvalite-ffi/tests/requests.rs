@@ -384,6 +384,102 @@ fn tags_go_through_every_request() {
 }
 
 #[test]
+fn tables_go_through_every_request() {
+    let s = open();
+    draw(&s);
+    let table = "00000000-0000-4000-8000-0000000000e1";
+    let d = ok(&json!({"do": "defaults"}));
+    assert_eq!(d["table"]["style"], "Doors");
+    let mut own = d["table_styles"]["styles"][0].clone();
+    own["name"] = json!("Own");
+    let mut other = own.clone();
+    other["name"] = json!("Other");
+    for edit in [
+        json!({"do": "add_table_style", "style": own}),
+        json!({"do": "add_table", "id": table, "settings": {"style": "Own"}}),
+        json!({"do": "change_tables", "ids": [table], "settings": {"name": "Doors"}}),
+        json!({"do": "change_table_style", "name": "Own", "style": other}),
+    ] {
+        ok(&json!({"do": "preview", "session": s, "edits": [edit]}));
+        ok(&json!({"do": "apply", "session": s, "edits": [edit]}));
+    }
+    let new = ok(&json!({"do": "table", "session": s, "settings": {"style": "Windows"}}));
+    assert_eq!(new["name"], "Table 1", "the first one has another name now");
+    assert_eq!(new["rows"], json!([]));
+    let shown = ok(
+        &json!({"do": "table", "session": s, "id": table, "view": {"sort": {"column": 0, "descending": true}}}),
+    );
+    assert_eq!(shown["name"], "Doors");
+    assert_eq!(shown["rows"][0]["ids"], json!([DOOR]));
+    assert_eq!(shown["rows"][0]["keys"][2], "width");
+    assert_eq!(shown["rows"][0]["cells"][2], "0.9");
+    let path = std::env::temp_dir().join(format!("curvalite-ffi-{}.csv", std::process::id()));
+    let export =
+        json!({"do": "table_export", "session": s, "id": table, "path": path, "units": true});
+    assert_eq!(ok(&export), Value::Null);
+    assert!(std::fs::read_to_string(&path).unwrap().contains("0.9 m"));
+    std::fs::remove_file(&path).unwrap();
+    let saved = ok(&json!({"do": "save", "session": s}));
+    assert_eq!(saved["tables"]["tables"][0]["settings"]["style"], "Other");
+    let again = open();
+    let loaded = ok(&json!({"do": "load", "session": again, "file": saved}));
+    assert_eq!(loaded["tables"]["tables"][0]["id"], table);
+    assert_eq!(ok(&json!({"do": "save", "session": again})), saved);
+}
+
+#[test]
+fn guides_go_through_every_request() {
+    let s = open();
+    draw(&s);
+    let guide = "00000000-0000-4000-8000-0000000000f1";
+    let grid = [
+        "00000000-0000-4000-8000-0000000000f2",
+        "00000000-0000-4000-8000-0000000000f3",
+    ];
+    let d = ok(&json!({"do": "defaults"}));
+    assert_eq!(d["guide"]["style"], "Guide");
+    let mut own = d["guide_styles"]["styles"][0].clone();
+    own["name"] = json!("Own");
+    let mut other = own.clone();
+    other["name"] = json!("Other");
+    let by = json!({"kind": "move", "by": [0, 1, 0]});
+    for edit in [
+        json!({"do": "add_guide_style", "style": own}),
+        json!({"do": "add_guide", "id": guide, "start": [-1, 0], "end": [5, 0],
+               "settings": {"style": "Own"}}),
+        json!({"do": "add_guide_grid", "ids": grid, "from": [10, 0], "to": [14, 4],
+               "rows": 1, "columns": 1, "first_row": "A", "first_column": "1"}),
+        json!({"do": "change_guides", "ids": [guide], "settings": {"description": "Axis"}}),
+        json!({"do": "move_guide_end", "id": guide, "end": "end", "to": [6, 0]}),
+        json!({"do": "move_guide_top", "id": guide, "z": 6}),
+        json!({"do": "move_guide_bottom", "id": guide, "z": -2}),
+        json!({"do": "change_guide_style", "name": "Own", "style": other}),
+        json!({"do": "move_with_guides", "ids": [guide], "by": by}),
+    ] {
+        ok(&json!({"do": "preview", "session": s, "edits": [edit]}));
+        ok(&json!({"do": "apply", "session": s, "edits": [edit]}));
+    }
+    let shapes = ok(&json!({"do": "shapes", "session": s, "ids": [WALL, guide]}));
+    assert_eq!(shapes["walls"][0]["record"]["start"], json!([0.0, 1.0]));
+    assert_eq!(shapes["guides"][0]["record"]["settings"]["name"], "1");
+    assert_eq!(shapes["guides"][0]["labels"].as_array().unwrap().len(), 2);
+    let next = ok(&json!({"do": "guide_label", "session": s, "after": "1"}));
+    assert_eq!(next, "2");
+    let seen = ok(&json!({"do": "seen_guides", "session": s, "looks": [1, 0]}));
+    assert_eq!(seen[0]["id"], guide);
+    let plain = json!([{"id": DOOR, "points": [[3, 1, 0]]}]);
+    let on =
+        ok(&json!({"do": "plain_on_guides", "session": s, "guides": [guide], "objects": plain}));
+    assert_eq!(on, json!([DOOR]));
+    let saved = ok(&json!({"do": "save", "session": s}));
+    assert_eq!(saved["guides"][0]["settings"]["style"], "Other");
+    let again = open();
+    let loaded = ok(&json!({"do": "load", "session": again, "file": saved}));
+    assert_eq!(loaded["guides"].as_array().unwrap().len(), 3);
+    assert_eq!(ok(&json!({"do": "save", "session": again})), saved);
+}
+
+#[test]
 fn the_other_requests_answer() {
     let s = open();
     draw(&s);

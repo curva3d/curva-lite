@@ -42,6 +42,20 @@ public sealed class TagTests : TagsTest
     }
 
     [Test]
+    public void ANewTagKeepsClearOfTheTagsOfOtherObjects()
+    {
+        Guid wall = Wall(5, 0, 5, 6);
+        Guid door = Make("_-Door 5,3 4,3 _Enter", ObjectKind.Door);
+        Mark(door, "D2");
+        Guid doorTag = Tag(door);
+        Edit(Edits.AddStyle(TagStyleNamed(Starting) with { Name = "Long", Text = "%<style.name>%, %<length>% m" }, ObjectKind.Tag));
+        Guid wallTag = Tag(wall, "_Style=Long _Orientation=_Aligned_with_object");
+        Assert.That(AreApart(Box(doorTag), Box(wallTag)), $"{Box(doorTag)} and {Box(wallTag)}");
+        Assert.That(AreApart(Box(wallTag), Box(wall)), "still beside the wall");
+        Assert.That(Box(wallTag).Center.Y, Is.InRange(0.0, 6.0), "along the wall");
+    }
+
+    [Test]
     public void ATagGoesWhereTheUserClicks()
     {
         Guid wall = Wall(0, 0, 6, 0);
@@ -194,7 +208,8 @@ public sealed class TagTests : TagsTest
         Space(2, 2);
         Line(-1, 2, 7, 2, 7, 5, "A");
         Edit(Edits.AddStyle(TagStyleNamed(Starting) with { Name = "With name", Text = "%<style.name>%|" }, ObjectKind.Tag));
-        foreach (ObjectKind kind in Enum.GetValues<ObjectKind>().Where(k => k != ObjectKind.Tag))
+        // A table has no block to tag, and a guide has a label of its own.
+        foreach (ObjectKind kind in Enum.GetValues<ObjectKind>().Where(k => k is not (ObjectKind.Tag or ObjectKind.Table or ObjectKind.Guide)))
         {
             Guid element = Ids(kind)[0];
             Select();

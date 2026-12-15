@@ -1,0 +1,67 @@
+# Edit tools
+
+From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked
+**(to confirm)** are our reading.
+
+These commands change objects of Curva Lite in ways that their settings cannot. After each, the object keeps all
+its settings and can still be edited as before. Each undoes in one step.
+
+## Adding and subtracting solids
+
+- `AddSolids`: select objects of Curva Lite, then closed Rhino solids that touch or cross them. Each solid becomes
+  part of the object: its volume is added to the object's body.
+- `SubtractSolids`: the same, but the volume is taken away.
+- The solid is taken into the object; it is no longer a Rhino object of its own **(to confirm)**. It has one control
+  point in its middle, to move it. Moving or editing the object takes the solid along **(to confirm)**.
+- `ExtractSolids`: select an object, then its added or subtracted solids, or `All`. They become ordinary Rhino solids
+  again, where they were.
+- Plans, sections, volumes and drawings include the result.
+
+## Interferences
+
+- `AddInterferences`: select objects of Curva Lite, then closed Rhino solids or other objects of Curva Lite that
+  cross them. The first objects lose the volume they share with the second ones.
+- The second objects stay where and what they are. They are not taken in and do not move with the first. When they
+  change, the cut changes with them **(to confirm)**.
+- `RemoveInterferences`: select an object, then the objects that cut it.
+
+## Splitting
+
+Command `SplitObjects` (Rhino has `Split`). Select objects, then:
+
+- **Point**: click points along the path of walls, curtain walls, beams and railings. Each point divides them.
+- Or select curves. Where a curve seems to cross the path of a wall, curtain wall, beam or railing, or the outline of a
+  slab, as seen in the current view, the object is divided. The curve does not have to touch it in 3D.
+
+Each part is a full object with the settings of the original. Doors and windows go with the part they stand in
+**(to confirm)**.
+
+## Fillet
+
+Command `FilletObjects` (Rhino has `Fillet`). For walls, curtain walls, beams and railings with flat paths in one
+plane.
+
+1. Pick the first object near the end to join.
+2. Pick the second one, near its end.
+
+A new object of the same kind fills the gap along an arc that touches both paths. Both are cut back or extended to
+meet the arc. Options:
+
+| Option | Meaning |
+|---|---|
+| Radius | Of the arc. 0 gives a sharp corner **(to confirm)**. |
+| Join | Yes: the three become one object with one path. No: the arc is a new object of its own. |
+| Trim | Cut off what goes past the meeting points |
+| ExtendArcsBy | Where a curved path has to be made longer: along its own arc, or with a straight piece |
+
+The new object takes the settings of the first one picked.
+
+## Flip
+
+Command `FlipDirection` (Rhino has `Flip`). For walls, curtain walls, beams, railings, doors and windows. The start
+becomes the end and the inside becomes the outside. Doors and windows in a flipped wall stay where they are, but may
+now open to the other side.
+
+## Later
+
+Curved paths, where Curva Lite does not have them yet.

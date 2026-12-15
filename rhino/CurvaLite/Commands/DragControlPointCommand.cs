@@ -40,6 +40,10 @@ public sealed class DragControlPointCommand : Command
         {
             return DrawingPrompts.Guarded(() => AreaCorners.Drag(doc, handle, isMouseDown));
         }
+        if (handle is { Kind: HandleKind.TableCorner })
+        {
+            return TableCorner.Drag(doc, handle, isMouseDown);
+        }
         if (handle is null || Models.Find(doc) is not { } model)
         {
             return Result.Nothing;
@@ -68,7 +72,7 @@ public sealed class DragControlPointCommand : Command
         Handle[] shown = Handles.Shown(doc);
         if (shown.Length == 0)
         {
-            RhinoApp.WriteLine("Select one wall, door, opening, window, slab, column, beam, stair, railing, curtain wall, space, section line or plan drawing first.");
+            RhinoApp.WriteLine("Select one wall, door, opening, window, slab, column, beam, stair, railing, curtain wall, space, section line, guide, plan drawing or table first.");
             return null;
         }
         if (doc.Views.ActiveView is { } view && Handles.Shown(doc, view.ActiveViewport).Length == 0)

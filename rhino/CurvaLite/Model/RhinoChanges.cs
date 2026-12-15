@@ -30,8 +30,9 @@ internal sealed class RhinoChanges(DocumentModel model)
     private readonly HashSet<Guid> touched = [];
     private readonly HashSet<Guid> foreign = [];
     private readonly List<Transform> moves = [];
+    private readonly HashSet<Guid> movedIds = [];
 
-    public bool Any => touched.Count > 0 || model.AllStyles.Any(s => s.IsTouched);
+    public bool Any => touched.Count > 0 || model.AllStyles.Any(s => s.IsTouched) || model.Tables.IsTouched;
 
     private RhinoDoc Doc => model.Doc;
 
@@ -47,13 +48,18 @@ internal sealed class RhinoChanges(DocumentModel model)
     }
 
     /// <summary>Rhino says exactly how it moves objects. That has no rounding, unlike comparing.</summary>
-    public void Moving(Transform move) => moves.Add(move);
+    public void Moving(Transform move, IEnumerable<Guid> ids)
+    {
+        moves.Add(move);
+        movedIds.UnionWith(ids);
+    }
 
     public void Clear()
     {
         touched.Clear();
         foreign.Clear();
         moves.Clear();
+        movedIds.Clear();
     }
 
     /// <summary>
@@ -84,13 +90,16 @@ internal sealed class RhinoChanges(DocumentModel model)
         Guid[] ids = [.. touched];
         Transform[] known = [.. moves];
         HashSet<Guid> fromElsewhere = [.. foreign];
+        HashSet<Guid> movedByCommand = [.. movedIds, .. ids];
         Clear();
         Array.ForEach(model.AllStyles, s => s.PutBack());
+        model.Tables.PutBack();
         Guid[] gone = [.. ids.Where(id => model.Get(id) is not null && ObjectRecord.Read(model.Block(id)) is null)];
         List<Guid> old = [.. ids.Select(id => model.Get(id)?.Definition).OfType<Guid>()];
         List<Added> added = FindAdded(ids);
         old.AddRange(added.Select(a => a.Block.InstanceDefinition.Id));
         MoveGroups groups = new(model, known);
+        groups.MovedByCommand(movedByCommand);
         if (deformed)
         {
             RhinoApp.WriteLine($"{command} does not work on {ObjectRecord.Everything}.");
@@ -108,7 +117,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         {
             edits.AddRange(Restore(added.Select(a => (a.Record, a.Factor))));
             edits.Add(Edits.DrawLast(added.Select(a => (a.Saved.Id, a.Block.Id))));
-            edits.Add(Edits.RenumberSections(added.Where(a => a.Record.Kind == ObjectKind.Section).Select(a => a.Block.Id)));
+            edits.Add(Edits.RenumberSections(added.Where(a => a.Record.Kind is ObjectKind.Section or ObjectKind.Guide).Select(a => a.Block.Id)));
         }
         edits.AddRange(groups.Edits(added.ToDictionary(a => a.Block.Id, a => a.Record)));
         Guid[] elsewhere = [.. groups.Moved.Where(id => FillsRoom(added.Find(a => a.Block.Id == id)?.Record ?? model.Get(id)?.Record))];
@@ -129,7 +138,27 @@ internal sealed class RhinoChanges(DocumentModel model)
         {
             RhinoApp.WriteLine($"W{ObjectRecord.Everything[1..]} stay upright, so they cannot be tilted or turned over.");
         }
+        // The core still has the guides where they were, so it knows what lay on them.
+        (Guid[] Ids, Transform Move)[] plain = [.. PlainOnGuides(groups, movedByCommand)];
         Send(edits, unwanted, gone, ids.Except(gone).Except(unwanted), [.. fromElsewhere], old);
+        GuideMoves.Move(model, plain.Where(p => p.Move.IsValid));
+    }
+
+    /// <summary>The plain Rhino objects that lie on the guides that moved, and how they move with them.</summary>
+    private IEnumerable<(Guid[] Ids, Transform Move)> PlainOnGuides(MoveGroups groups, HashSet<Guid> moved)
+    {
+        PlainObject[]? candidates = null;
+        HashSet<Guid> taken = [];
+        foreach ((Guid[] guides, Transform move) in groups.Guides)
+        {
+            candidates ??= GuideMoves.Candidates(model, moved);
+            // An object on guides that moved in two ways moves with the first.
+            Guid[] on = [.. model.Core.PlainOnGuides(guides, candidates, taken).Where(taken.Add)];
+            if (on.Length > 0)
+            {
+                yield return (on, move);
+            }
+        }
     }
 
     private void Send(

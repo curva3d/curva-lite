@@ -44,10 +44,18 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | `room.rs` | Finding a room: the area around a point that is closed off on all sides |
 | `space_room.rs` | Which objects close off the rooms on a floor, and the room that each space gets |
 | `space_view.rs` | What a user sees of spaces: what changed and the preview |
+| `table.rs` | Tables and table styles: their settings, the starting styles and their changes |
+| `table_rows.rs` | What a table shows: rows, shared rows, sorting and totals, from the values of tags |
+| `table_export.rs` | Writing a table to an Excel or CSV file |
 | `tag.rs` | The same for a tag: its settings, its styles and its changes |
+| `tag_clear.rs` | Keeping a new tag clear of the tags around it |
 | `tag_follow.rs` | Where a new tag goes, and how it goes along with its object |
 | `tag_values.rs` | What a tag can show of each kind of object |
 | `tag_view.rs` | What a user sees of tags: what changed and the preview |
+| `guide.rs` | Guides and guide styles: their settings, labels that count on, grids and their changes |
+| `guide_edit.rs` | The edits of guides, kept out of `edit.rs` so that it stays short |
+| `guide_follow.rs` | What lies on a guide, and moving or stretching it when the guide moves |
+| `guide_view.rs` | What a user sees of guides: flat in plans, upright from aside, what changed and the preview |
 | `door.rs` | The settings of doors, openings and windows |
 | `saved.rs` | Everything that a file has of Curva Lite, and putting it in a model: for `load` and `restore` |
 | `placeholder.rs` | Texts with values in them, such as `Area: %<area>% m²`. One function for every kind of text. |
@@ -347,9 +355,46 @@ OPO has no tag, so a `Tag` is a record of Curva Lite itself: the id of its objec
   not have shows nothing. A tag whose text changes by that is in the answer, also when only its object was edited.
 - **A tag without its object**, as after pasting only the tag in another file, stays and shows no values.
 
-## Section lines
+## Guides
 
-OPO has no
+OPO has no guide, so a `Guide` is a record of Curva Lite itself: two points in plan, its settings (label, description, style, enabled,
+text direction and place, which can be `by_style`, elevation, top and bottom) and a copy of its style.
+
+- **What lies on it** is worked out when it moves (`guide_follow.rs`), so it does not matter which was drawn first. A point lies on a guide
+  when it is within 1 mm of it in plan; height does not count. A wall lies on it with its path or a side, a curtain wall, beam, stair
+  or railing with its path, a slab with an edge, a column with its point, and a plain Rhino object (from C#) with an edge or a corner.
+- **Moving** a guide with `move_with_guides` moves what lies on it wholly and stretches objects of Curva Lite that have only an end or a
+  corner on it: the ends of walls, curtain walls and beams, points of railings and corners of slabs. A stair always moves whole.
+  Objects that move with the edit themselves, objects in `free` (let go by the user, as a user text in C#), disabled guides and kinds
+  that the style does not hold are left out. Tags follow as for any other edit.
+- **Dragging an end** or copying a guide moves nothing. A copy gets the next free label, like a copied section line.
+- **Top and bottom** start 4 m above the highest level and 1 m below the lowest. Labels are filled letters in real metres, like tags.
+- **Seen from aside** only a guide that runs straight away from the viewer shows, as an upright line from bottom to top with its label
+  above. A section drawing shows those between its ends and within its depth; a plan drawing shows the guides flat.
+- **A grid** (`add_guide_grid`) makes the columns and then the rows between two corners, a metre longer at both ends so that the labels do
+  not meet. Their labels count on in the direction from the first corner to the other.
+
+## Tables
+
+OPO has no table, so a `Table` is a record of Curva Lite itself: its name, its style, whether it is `dynamic`, its filters and, when it is
+not dynamic, its `objects`. It has no shape. The model keeps the tables in a list, and C# saves them as a text of the document
+("Tables"), like the styles, so undo and saving need nothing else.
+
+- **Styles** say the kinds of objects, the columns (title, value, another value per kind, unit, decimal comma, total and its text), the
+  sort, the columns that rows are shared by, the text height on paper and the colour of the lines. Doors, Windows and Rooms come with
+  the plug-in.
+- **Values** are those of tags (`tag_values.rs`), and `quantity` counts the objects of a row. In a shared row, `length`, `area`,
+  `volume` and `perimeter` are added up; any other value shows only when it is the same for all. Sorting reads texts as people do:
+  D2 before D10.
+- **Filters** leave out objects by level, style or layer. The core knows no layers, and only C# knows the levels, so the `table` request
+  gets them in its `view`, only when a filter needs them.
+- **In the model and on layouts** a table is a block of lines and filled letters that C# makes from what the core answers, with the
+  table and its scale on it (`CurvaLitePlacedTable`). Its text height is on paper: at 1:100 by default in the model, and 1:1 on a
+  layout. It changes only with `UpdateTables`.
+- **Export** writes Excel with [rust_xlsxwriter](https://crates.io/crates/rust_xlsxwriter) (MIT or Apache-2.0), with numbers as numbers
+  and their unit as their format, or CSV in UTF-8 with a mark that tells Excel so. A CSV with decimal commas separates its values with
+  semicolons, as Excel reads it where a comma is the decimal separator.
+
 ## Section lines
 
 OPO has no section line, so a `Section` is a drawing object of Curva Lite itself: `start`, `end`, the side it `looks_to`,
@@ -441,8 +486,8 @@ void          curvalite_free(CurvaliteText text);
 |---|---|---|
 | `open` | `objects`: path of the `opo` folder | Session number. One per Rhino document. |
 | `close` | `session` | `null` |
-| `load` | `session`, `file` with optional `walls`, `doors`, `slabs`, `sections`, `members`, `stairs`, `railings`, `curtain_walls`, `spaces`, `tags`, `styles`, `slab_styles`, `column_styles`, `beam_styles`, `window_styles`, `stair_styles`, `railing_styles`, `curtain_wall_styles`, `space_styles`, `tag_styles` | Changes, for the whole model |
-| `save` | `session` | The same lists, and all ten lists of styles |
+| `load` | `session`, `file` with optional `walls`, `doors`, `slabs`, `sections`, `members`, `stairs`, `railings`, `curtain_walls`, `spaces`, `tags`, `styles`, `slab_styles`, `column_styles`, `beam_styles`, `window_styles`, `stair_styles`, `railing_styles`, `curtain_wall_styles`, `space_styles`, `tag_styles`, `table_styles`, `tables`, `guides`, `guide_styles` | Changes, for the whole model |
+| `save` | `session` | The same lists, and all eleven lists of styles |
 | `apply` | `session`, `edits` | Changes |
 | `preview` | `session`, `edits` | Preview. The model does not change. |
 | `shapes` | `session`, `ids` | Changes, as if these objects were new |
@@ -457,9 +502,14 @@ void          curvalite_free(CurvaliteText text);
 | `levels` | `saved` (the list or `null`), `unit`, `written` (units in a metre: of the file now, and for a list that does not say its own), optional `edit` | `{"list": {...}, "places": [{"id", "height", "z", "cut_z"}], "note": null}`. `note` is a sentence for the user. Save `list` unchanged. `z` and `cut_z` are from zero in the model. |
 | `level_view` | `saved`, `unit`, `written` as for `levels`, `view` (`hidden`: ids, `current`, `cut`: an id or `null`), optional `edit` | `{"view": {...}, "bands": [{"low", "high"}]}`: the heights to show, from zero in the model. `null` is no limit. Without bands nothing shows. |
 | `sections` | `session` | `{"order": [ids], "next": "S3"}`: the section lines by reference (S2 before S10), and the next free one |
-| `drawing` | `session`, `saved`, `unit` and `written` as for `levels`, `drawing` (`null` for a new one), optional `factor` (how many times larger another unit made it), `edit`, `objects` (`[{"id", "low", "high", "shape"}]`) and `make` (it is made from them now) | `{"drawing": {}, "shift": [x, y], "view": {}, "lost": null, "content": {"shown": [ids], "cut": [ids], "lines": [], "overhead": [], "texts": [], "joints": [], "spaces": [{"id", "frame", "drawn"}], "tags": [{"id", "frame", "drawn"}], "is_current": true}}`. The edits are `new_plan` (`level`, `corners`), `new_section` (`section`), `change` (`settings`) and `move_corner` (`corner`, `to`). |
+| `drawing` | `session`, `saved`, `unit` and `written` as for `levels`, `drawing` (`null` for a new one), optional `factor` (how many times larger another unit made it), `edit`, `objects` (`[{"id", "low", "high", "shape"}]`) and `make` (it is made from them now) | `{"drawing": {}, "shift": [x, y], "view": {}, "lost": null, "content": {"shown": [ids], "cut": [ids], "lines": [], "overhead": [], "texts": [], "joints": [], "spaces": [{"id", "frame", "drawn"}], "tags": [{"id", "frame", "drawn"}], "guides": [{"id", "lines", "labels", "in_front"}], "is_current": true}}`. The edits are `new_plan` (`level`, `corners`), `new_section` (`section`), `change` (`settings`) and `move_corner` (`corner`, `to`). |
 | `materials` | `session` | `[{"key", "label", "colour"}]` |
-| `defaults` | | Starting settings: `wall`, `door`, `opening`, `window`, `slab`, `section`, `column`, `beam`, `stair`, `railing`, `curtain_wall`, `space`, `tag`, `drawing`, the lists of a new file `wall_styles`, `slab_styles`, `column_styles`, `beam_styles`, `window_styles`, `stair_styles`, `railing_styles`, `curtain_wall_styles`, `space_styles` and `tag_styles`, and `shortest_wall` |
+| `table` | `session`, `id` or, for a new table, `settings`, optional `view` (`levels`, `layers` by object id, `sort` as `{"column", "descending"}`) | `{"name", "titles", "rows": [{"ids", "cells", "keys"}], "total", "text_height", "line_colour"}`. A key is the setting that typing in that cell changes, or `null` for a value that is worked out. |
+| `table_export` | `session`, `id`, optional `view`, `path` (`.xlsx` for Excel, else CSV), `units`, `comma` | `null` |
+| `guide_label` | `session`, optional `after` | The label for a new guide: the next free one after `after` (A to B, 9 to 10, G3 to G4), or the first free number |
+| `seen_guides` | `session`, `looks` [x,y], optional `cut` [x,y,z] | `[{"id", "lines", "labels", "in_front"}]`: the guides that a view from aside shows, upright, in the model. Only those that run straight away from the viewer, and behind `cut` |
+| `plain_on_guides` | `session`, `guides`, `objects` (`[{"id", "points"}]`, corners in metres), optional `free` | `[ids]`: the plain Rhino objects that move with these guides |
+| `defaults` | | Starting settings: `wall`, `door`, `opening`, `window`, `slab`, `section`, `column`, `beam`, `stair`, `railing`, `curtain_wall`, `space`, `tag`, `guide`, `drawing`, the lists of a new file `wall_styles`, `slab_styles`, `column_styles`, `beam_styles`, `window_styles`, `stair_styles`, `railing_styles`, `curtain_wall_styles`, `space_styles`, `tag_styles`, `table_styles` and `guide_styles`, the starting `table` settings, and `shortest_wall` |
 
 ### Saved objects
 
@@ -588,7 +638,11 @@ Store each object's `record` on its block, unchanged.
 | `add_curtain_wall_style`, `change_curtain_wall_style`, `delete_curtain_wall_style` | As for wall styles | The same for curtain walls |
 | `add_space_style`, `change_space_style`, `delete_space_style` | As for wall styles | The same for spaces |
 | `add_tag_style`, `change_tag_style`, `delete_tag_style` | As for wall styles | The same for tags |
-| `restore` | `walls`, `doors`, `slabs`, `sections`, `members`, `stairs`, `railings`, `curtain_walls`, `spaces`, `tags`, `removed`, and the ten lists of styles (only for undo and redo) | Undo, redo, paste: puts saved objects back exactly |
+| `add_table` | `id`, `settings` | Tables panel, `Table` |
+| `change_tables` | `ids`, `settings` (only the changed ones) | Tables panel |
+| `delete_tables` | `ids` | Tables panel |
+| `add_table_style`, `change_table_style`, `delete_table_style` | As for wall styles | The same for tables |
+| `restore` | `walls`, `doors`, `slabs`, `sections`, `members`, `stairs`, `railings`, `curtain_walls`, `spaces`, `tags`, `removed`, the lists of styles and `tables` (only for undo and redo) | Undo, redo, paste: puts saved objects back exactly |
 | `draw_last` | `ids`: pairs `[original, new]` | After `restore`, for a copy, paste or import: these walls are now drawn after all others |
 
 The `edit` of `levels` is one of these. It changes no session.
@@ -654,7 +708,8 @@ That of `level_view` is `hide`, `show`, `make_current` or `isolate`, each with t
  "tags": [{"record": {}, "frame": {}, "shape_changed": true, "drawn": {"texts": [], "frame": "rounded", "height": 0.15}, "base": 0}],
  "removed": ["…"],
  "styles": null, "slab_styles": null, "column_styles": null, "beam_styles": null, "window_styles": null, "stair_styles": null,
- "railing_styles": null, "curtain_wall_styles": null, "space_styles": null, "tag_styles": null,
+ "railing_styles": null, "curtain_wall_styles": null, "space_styles": null, "tag_styles": null, "table_styles": null,
+ "tables": null,
  "problems": [{"id": "…", "message": "…"}]}
 ```
 
@@ -710,10 +765,10 @@ A solid (`solid`, `body`) is one of:
 |---|---|
 | `Core/` | Calls `curvalite.dll`: requests, answers and edits |
 | `Model/` | Blocks, records, and finding out what Rhino's own commands did |
-| `Commands/` | `Wall`, `Door`, `Opening`, `FloorSlab`, `SlabAdd`, `SlabSubtract`, `Column`, `Beam`, `Window`, `Stair`, `SlabSubtractStair`, `Railing`, `CurtainWall`, `Space`, `SpaceSetOutline`, `UpdateSpaces`, `SpatialElementSet`, `SpatialElementUnset`, `Tag`, `WallStyles`, `SlabStyles`, `ColumnStyles`, `BeamStyles`, `WindowStyles`, `StairStyles`, `RailingStyles`, `CurtainWallStyles`, `SpaceStyles`, `TagStyles`, `Levels`, `SectionLine`, `ReverseSection`, `Sections`, `PlanDrawing`, `SectionDrawing`, `UpdateDrawings`, and the hidden `DragWallDoorPoint` that moves a control point. `ObjectPrompt` asks for points with the settings, the panel and the preview, for every command that draws an object. `DrawingPrompts.FromStarts` is what `Wall`, `Beam` and `CurtainWall` share. A value typed with an option, as in `_Height=3`, is read at once; an option without one asks for it. |
+| `Commands/` | `Wall`, `Door`, `Opening`, `FloorSlab`, `SlabAdd`, `SlabSubtract`, `Column`, `Beam`, `Window`, `Stair`, `SlabSubtractStair`, `Railing`, `CurtainWall`, `Space`, `SpaceSetOutline`, `UpdateSpaces`, `SpatialElementSet`, `SpatialElementUnset`, `Tag`, `Tables`, `Table`, `UpdateTables`, `TableExport`, `WallStyles`, `SlabStyles`, `ColumnStyles`, `BeamStyles`, `WindowStyles`, `StairStyles`, `RailingStyles`, `CurtainWallStyles`, `SpaceStyles`, `TagStyles`, `TableStyles`, `Levels`, `SectionLine`, `ReverseSection`, `Sections`, `PlanDrawing`, `SectionDrawing`, `UpdateDrawings`, and the hidden `DragWallDoorPoint` that moves a control point. `ObjectPrompt` asks for points with the settings, the panel and the preview, for every command that draws an object. `DrawingPrompts.FromStarts` is what `Wall`, `Beam` and `CurtainWall` share. A value typed with an option, as in `_Height=3`, is read at once; an option without one asks for it. |
 | `Display/` | The live preview, the control points, the cut of a view and what the mouse can pick in it |
 | `Drawings/` | Plan and section drawings: what can be drawn, the linework, and the blocks they are saved as |
-| `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel, and the windows with styles. `StylesWindow` is what they share: it only collects changes and previews them, and OK makes them as one undo step. `StylesDialog` shows layers. `ProfilesDialog`, `WindowsDialog`, `StairsDialog`, `RailingsDialog`, `CurtainWallsDialog`, `SpacesDialog` and `TagsDialog` show a list of values, which `ValuesWindow` makes. The panels with the levels and the sections change things at once. |
+| `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel, and the windows with styles. `StylesWindow` is what they share: it only collects changes and previews them, and OK makes them as one undo step. `StylesDialog` shows layers. `ProfilesDialog`, `WindowsDialog`, `StairsDialog`, `RailingsDialog`, `CurtainWallsDialog`, `SpacesDialog` and `TagsDialog` show a list of values, which `ValuesWindow` makes; `TablesDialog` has a list of columns too. The panels with the levels, the sections and the tables change things at once. |
 
 ### How an object is stored
 
@@ -722,7 +777,7 @@ A solid (`solid`, `body`) is one of:
 - A block definition is named after its content (`Curva Lite Wall 16245CBA…`) and never changes. Objects of
   the same shape share one. A new shape uses another definition, and one that nothing uses is deleted in
   the same undo step.
-- A new wall goes on the layer Walls, a door on Doors, an opening on Openings, a window on Windows, a slab on Slabs, a column on Columns, a beam on Beams, a stair on Stairs, a railing on Railings, a curtain wall on Curtain walls, a space on Spaces, a tag on Tags and a section line on Sections (`HomeLayers`), made in the same undo step when
+- A new wall goes on the layer Walls, a door on Doors, an opening on Openings, a window on Windows, a slab on Slabs, a column on Columns, a beam on Beams, a stair on Stairs, a railing on Railings, a curtain wall on Curtain walls, a space on Spaces, a tag on Tags, a guide on Guides and a section line on Sections (`HomeLayers`), made in the same undo step when
   the document does not have it. Only new objects: what is there stays on the layer the user gave it.
 - The parts of a definition are on the layer of their block. Rhino hides a block when the layer of its parts
   is off, so another layer means another definition.
@@ -806,7 +861,22 @@ and `SlabSubtract` the height of a curve does not matter.
   from aside show none. `SectionViews.Hides` decides, and `HiddenTags` leaves them out in views that have no cut. In a plan drawing
   (`PlanTags`) a tag is there as a whole when its middle is in the area.
 
-### Dragging the end of a beam or a point of a railing
+### Guides in Rhino
+
+- **The block** has the line and the labels (`TagShape` in the frame of each label), in real metres like a tag. `Guide` draws guides
+  one after another, each label counting on from the last; `FromCurves` makes one for each straight piece of level curves; `GuideGrid`
+  draws a grid; `GuideStyles` opens the styles.
+- **Moving.** When a group of moved blocks holds a guide, `MoveGroups` sends `move_with_guides` with the objects that the command moved
+  and those let go (`GuideMoves`, user text `CurvaLiteFreeOfGuides`, set on the Guides page of the Properties panel) as `free`. Before
+  that, `RhinoChanges` asks `plain_on_guides` about the plain Rhino objects (corners of curves, surfaces, meshes and points; not blocks or
+  locked objects), and moves those in the same undo step.
+- **Which views show it.** `SectionViews.Hides` leaves out guides in views from aside and live sections, those whose style shows nowhere,
+  and those whose style shows only on the current plane when they are elsewhere: in a floor plan with a cut, off its level, and else
+  off the height of the construction plane. `UprightGuides` draws the guides that the core sees from aside, and the guides that are
+  drawn over what is in front of them. The arrows for top and bottom are seen end on from above, so they do not show there.
+- **Drawings.** `PlanGuides` puts the guides of a plan or section drawing in, with dash-dot lines, as `GuideLine`, `GuideFrame` and
+  `GuideLabel`.
+
 ### Dragging the end of a beam or a point of a railing
 
 A beam or a railing can slope, but a cursor only gives a point in a plane. In a view from above or in perspective the point keeps its height.

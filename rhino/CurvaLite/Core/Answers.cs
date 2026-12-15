@@ -97,14 +97,16 @@ internal sealed record Problem(Guid Id, string Message);
 /// </summary>
 internal sealed record Changes(
     ChangedWall[] Walls, ChangedDoor[] Doors, ChangedSlab[] Slabs, ChangedMember[] Members, ChangedStair[] Stairs,
-    ChangedRailing[] Railings, ChangedCurtainWall[] CurtainWalls, ChangedSpace[] Spaces, ChangedTag[] Tags, ChangedSection[] Sections, Guid[] Removed,
-    StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
+    ChangedRailing[] Railings, ChangedCurtainWall[] CurtainWalls, ChangedSpace[] Spaces, ChangedTag[] Tags, ChangedSection[] Sections, ChangedGuide[] Guides,
+    Guid[] Removed, StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
     WindowStyleList? WindowStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles,
-    CurtainWallStyleList? CurtainWallStyles, SpaceStyleList? SpaceStyles, TagStyleList? TagStyles, Problem[] Problems)
+    CurtainWallStyleList? CurtainWallStyles, SpaceStyleList? SpaceStyles, TagStyleList? TagStyles, TableStyleList? TableStyles,
+    GuideStyleList? GuideStyles, TableList? Tables, Problem[] Problems)
 {
     /// <summary>The styles of a kind of object, or null when none changed.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch
     {
+        ObjectKind.Table => TableStyles,
         ObjectKind.Slab => SlabStyles,
         ObjectKind.Column => ColumnStyles,
         ObjectKind.Beam => BeamStyles,
@@ -114,6 +116,7 @@ internal sealed record Changes(
         ObjectKind.CurtainWall => CurtainWallStyles,
         ObjectKind.Space => SpaceStyles,
         ObjectKind.Tag => TagStyles,
+        ObjectKind.Guide => GuideStyles,
         _ => Styles,
     };
 }
@@ -125,11 +128,13 @@ internal sealed record PreviewObject(Guid Id, Frame Frame, double[][][] Lines, d
 internal sealed record Preview(
     PreviewObject[] Objects, StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
     WindowStyleList? WindowStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles,
-    CurtainWallStyleList? CurtainWallStyles, SpaceStyleList? SpaceStyles, TagStyleList? TagStyles, Guid[] Removed)
+    CurtainWallStyleList? CurtainWallStyles, SpaceStyleList? SpaceStyles, TagStyleList? TagStyles, TableStyleList? TableStyles,
+    GuideStyleList? GuideStyles, Guid[] Removed)
 {
     /// <summary>The styles of a kind of object, or null when none would change.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch
     {
+        ObjectKind.Table => TableStyles,
         ObjectKind.Slab => SlabStyles,
         ObjectKind.Column => ColumnStyles,
         ObjectKind.Beam => BeamStyles,
@@ -139,6 +144,7 @@ internal sealed record Preview(
         ObjectKind.CurtainWall => CurtainWallStyles,
         ObjectKind.Space => SpaceStyles,
         ObjectKind.Tag => TagStyles,
+        ObjectKind.Guide => GuideStyles,
         _ => Styles,
     };
 }

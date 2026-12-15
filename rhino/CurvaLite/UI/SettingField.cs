@@ -57,6 +57,9 @@ internal enum FieldKind
     /// <summary>A choice from the tag styles of the document.</summary>
     TagStyle,
 
+    /// <summary>A choice from the guide styles of the document.</summary>
+    GuideStyle,
+
     /// <summary>A choice from the levels of the document.</summary>
     Level,
 
@@ -245,6 +248,22 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("depth", "Depth", FieldKind.Length),
     ];
 
+    /// <summary>
+    /// The settings of a guide that a command asks for. Its name is the text of its labels. How far up and down it reaches starts
+    /// from the levels, so that is only changed afterwards.
+    /// </summary>
+    private static readonly SettingField[] GuideFields =
+    [
+        new("name", "Label", FieldKind.Text),
+        new("description", "Description", FieldKind.Text),
+        new("style", "Style", FieldKind.GuideStyle),
+        new("enabled", "Enabled", FieldKind.Toggle),
+        new("text_direction", "Text direction", FieldKind.Choice,
+            ("by_style", "By style"), ("horizontal", "Horizontal"), ("vertical", "Vertical"), ("along", "Along the guide")),
+        new("text_place", "Text place", FieldKind.Choice, ("by_style", "By style"), ("both", "Both ends"), ("start", "Start"), ("end", "End")),
+        new("elevation", "Elevation", FieldKind.Length),
+    ];
+
     private static readonly SettingField[] DrawingFields =
         [new("title", "Title", FieldKind.Text), new("name", "Name", FieldKind.Text), new("description", "Description", FieldKind.Text)];
 
@@ -288,6 +307,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.CurtainWallStyle => ObjectKind.CurtainWall,
         FieldKind.SpaceStyle => ObjectKind.Space,
         FieldKind.TagStyle => ObjectKind.Tag,
+        FieldKind.GuideStyle => ObjectKind.Guide,
         _ => null,
     };
 
@@ -308,13 +328,21 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         ObjectKind.Space => SpaceFields,
         ObjectKind.Tag => TagFields,
         ObjectKind.Section => SectionFields,
+        ObjectKind.Guide => GuideFields,
         _ => OpeningFields,
     };
 
     /// <summary>The same for an object that is drawn already.</summary>
-    public static IReadOnlyList<SettingField> OfDrawn(ObjectKind kind) => kind == ObjectKind.Tag
-        ? [.. TagFields.Take(3), new("position", "Position", FieldKind.Position), .. TagFields.Skip(3)]
-        : [.. Of(kind).Select(f => f.Key == "area_type" ? f with { Kind = FieldKind.ShownChoice } : f)];
+    public static IReadOnlyList<SettingField> OfDrawn(ObjectKind kind) => kind switch
+    {
+        ObjectKind.Tag => [.. TagFields.Take(3), new("position", "Position", FieldKind.Position), .. TagFields.Skip(3)],
+        ObjectKind.Guide =>
+        [
+            new("name", "Name", FieldKind.Text), .. GuideFields.Skip(1),
+            new("top", "Top elevation", FieldKind.Length), new("bottom", "Bottom elevation", FieldKind.Length),
+        ],
+        _ => [.. Of(kind).Select(f => f.Key == "area_type" ? f with { Kind = FieldKind.ShownChoice } : f)],
+    };
 
     /// <summary>The settings an object starts with.</summary>
     public static JsonObject Starting(ObjectKind kind) =>

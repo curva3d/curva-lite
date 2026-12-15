@@ -349,6 +349,7 @@ impl Model {
     /// Give copies a reference of their own, in this order. One that no other has stays.
     pub(crate) fn renumber(&mut self, ids: &[Id]) {
         for id in ids {
+            self.renumber_guide(id);
             let Some(section) = self.sections.get(id) else {
                 continue;
             };

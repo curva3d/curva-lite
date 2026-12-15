@@ -19,7 +19,11 @@ internal sealed record ObjectLines(Guid Id, double[][][] Lines);
 /// of a plan.
 /// </summary>
 internal sealed record DrawingContent(
-    Guid[] Shown, Guid[] Cut, ObjectLines[] Lines, Joint[] Joints, ObjectLines[] Overhead, PlanText[] Texts, PlacedSpace[] Spaces, PlacedTag[] Tags, bool IsCurrent);
+    Guid[] Shown, Guid[] Cut, ObjectLines[] Lines, Joint[] Joints, ObjectLines[] Overhead, PlanText[] Texts, PlacedSpace[] Spaces, PlacedTag[] Tags, bool IsCurrent)
+{
+    /// <summary>The guides, in the model. Older answers have none.</summary>
+    public DrawnGuide[] Guides { get; init; } = [];
+}
 
 /// <summary>A drawing, and how to make it. When it has no view, <c>Lost</c> says why it cannot be made.</summary>
 /// <param name="Drawing">What to save.</param>

@@ -52,6 +52,8 @@ public abstract class StylesCommand : Command
         CurtainWallStyle w => SettingField.ShowExactly(w.Height, doc),
         SpaceStyle s => s.Text,
         TagStyle t => t.Text,
+        TableStyle t => string.Join(", ", t.Columns.Select(c => c.Title)),
+        GuideStyle g => SettingField.ShowExactly(g.TextHeight, doc),
         _ => "",
     };
 
@@ -70,6 +72,8 @@ public abstract class StylesCommand : Command
                 ObjectKind.CurtainWall => new CurtainWallsDialog(model.Doc, draft),
                 ObjectKind.Space => new SpacesDialog(model.Doc, draft),
                 ObjectKind.Tag => new TagsDialog(model.Doc, draft),
+                ObjectKind.Table => new TablesDialog(model.Doc, draft),
+                ObjectKind.Guide => new GuidesDialog(model.Doc, draft),
                 _ => new StylesDialog(model.Doc, draft),
             };
             dialog.UseRhinoStyle();
