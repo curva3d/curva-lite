@@ -91,7 +91,7 @@ The help names no options for this command. It says that all settings are in the
 | Start style | **unsure** | Ours: Concrete 300 x 300 mm. VisualARQ: to try in VisualARQ |
 | Start height: from the style | **done** | Ours: 3 m by style. VisualARQ 3.2, as tried: 2700 mm by style. `a_column_and_a_beam_start_as_described` |
 | Start alignment | **done** | Middle centre, as tried in VisualARQ 3.2 |
-| Start offset, rotation, mirrored | **unsure** | Ours: 0, 0, No. VisualARQ 3.2, as tried: rotation 0, mirrored off. Offset: to try in VisualARQ |
+| Start offset, rotation, mirrored | **done** | 0, 0, No. VisualARQ 3.2 the same, as tried |
 | Start load bearing | **done** | Yes, as tried in VisualARQ 3.2 |
 | Start insert mark | **missing** | We have no mark. VisualARQ 3.2, as tried: a triangle |
 | Extend, option Direction: Top or Bottom | **missing** | Enter gives Top (tried) |
@@ -122,7 +122,7 @@ The help names no options for this command. It says that all settings are in the
 | Load bearing | **done** | `Load bearing`. `ThePanelChangesThemAndShowsTheirSizes` |
 | Volume, shown | **done** | `ThePanelChangesThemAndShowsTheirSizes` |
 | Height: of the style, or its own | **done** | Empty means from the style. `one_object_can_have_its_own_size` |
-| Profile: choose from the sizes kept in the style | **missing** | Our style holds one size. `docs/behaviour/34` |
+| Profile: choose from the sizes kept in the style | **missing** | Our style holds one size. Tried: changing a size changes what uses it, and deleting one leaves `Other` with the same numbers. `docs/behaviour/29`, `34` |
 | Profile > Other: type your own sizes | **differs** | `Width` and `Depth` can be typed. Web, flange and wall thickness cannot |
 | Insertion point: pick a new one with the Point icon | **missing** | Only by dragging or moving. `docs/behaviour/34` |
 | Insertion point: its coordinates | **missing** | Only its elevation shows. `docs/behaviour/34` |
@@ -133,7 +133,7 @@ The help names no options for this command. It says that all settings are in the
 | Mirrored | **done** | `mirrored_turns_the_profile_in_its_place` |
 | Isocurve density | **missing** | Not in description |
 | Show isocurves, on or off | **missing** | Not in description |
-| Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Not in description |
+| Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Starts as projection, as tried. `docs/behaviour/31` |
 | Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_beam_moves_or_is_stretched_and_a_column_moves`, `WhatWasLetGoStays` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `TheyGoAlongWithTheirLevel`, `levels_take_columns_and_beams_along` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |

@@ -31,7 +31,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 - Preview with the hole — **done** (`WindowTests.ThePreviewShowsTheWindowAndItsHole`)
 - The second point for a window in a wall — **differs**: ours does not ask for it
 - In a curtain wall — **missing**. Listed under "Later"
-- In a slab — **missing**. The help says so, but doors and openings did not do it: see `02-doors.md`, "From curves"
+- In a slab — **missing**. Works from a level curve once the style goes into slabs, which is off at first (tried). Description 29
 - In a roof, as a roof window — **missing**, there are no roofs. Listed under "Later"
 
 ### 2. From curves
@@ -84,7 +84,7 @@ Tests: `WindowTests.ThePanelChangesWindows`.
 ### Display
 
 - Isocurves — **missing**. Not in description
-- Plan visibility: hidden, projection, projection with what is overhead — **missing**. Not in description
+- Plan visibility: hidden, projection, projection with what is overhead — **missing**. Starts as projection (tried). Description 31
 - Plan cut elevation: at the cut of the level, at the middle of the window, or a height. With it a high window shows in plan — **missing**. Not in description
 
 ### Geometry
@@ -140,8 +140,8 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 - Shape: rectangle only; VisualARQ also has circle, quarter arc, pointed arch and round arch (tried) — **waits on OPO** (library 153)
 - Shape from a curve of one's own — **waits on OPO** (library 153)
 - Place of the leaves in the frame: interior, center, exterior — **missing**. Tried: starts at interior. Not in description
-- List of named sizes: add, delete, rename, edit — **missing**: ours has one width and height for each style. Not in description
-- Which objects it goes into: walls, curtain walls, slabs, roofs — **missing**. Not in description
+- List of named sizes: add, delete, rename, edit — **missing**: ours has one width and height for each style. Tried as for doors. Description 29
+- Which objects it goes into: walls, curtain walls, slabs, roofs — **missing**. Walls and curtain walls start on, the others off (tried). Description 29
 - Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **missing**. Listed under "Later"
 
 ### Frame

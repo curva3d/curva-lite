@@ -31,8 +31,8 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 - Step 4, and the second point in a wall — **differs**: ours does not ask, as an opening has no leaf
 - The offset option — no such option was seen (tried), so there is nothing to make
 - In a curtain wall — **missing**. Not in description
-- In a slab — the help names only walls and curtain walls here. Tried: a level curve on a slab gives a free, upright opening and leaves the slab whole. Nothing to make
-- In a roof — **unsure**, not tried
+- In a slab — **missing**. Tried: the style has slabs as a choice, off at first. With it on, an opening from a level curve lies in the slab and cuts it. Description 29
+- In a roof — **missing**, there are no roofs. Tried: with roofs on in the style, a curve in the slope gives an opening that cuts the roof
 
 ### 2. From curves
 
@@ -77,7 +77,7 @@ Tests: `PanelTests.EveryOpeningSettingCanBeChanged`, `PanelTests.AnOpeningHasNoS
 - Name, description, tag — **done**
 - Style — **missing**
 - Isocurves — **missing**. Not in description
-- Plan visibility — **missing**. Not in description
+- Plan visibility — **missing**. Starts as projection (tried). Description 31
 - Plan cut elevation: at the cut of the level, at the middle, or a height — **missing**. Not in description
 - Volume and area, shown — **missing**. Not in description
 - Profile: sizes of the style, or "Other" — **missing**. Ours has width and height

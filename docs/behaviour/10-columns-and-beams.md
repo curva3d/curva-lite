@@ -40,7 +40,7 @@ other curves are skipped with one message, as for walls.
 | Alignment offset | Two distances in the plane of the profile | The same |
 | Rotation | Around its insertion point. Starts at 0, as tried there. | Roll: around its line. Starts at 0, as tried there. |
 | Mirrored | Yes, starts off, as tried there | Yes |
-| Elevation, Link to level | As for walls | As for walls. The elevation is that of its lower end **(to confirm)**. |
+| Elevation, Link to level | As for walls | As for walls. The elevation is that of its lower end. The windows for a new column and beam in VisualARQ 3.2 have no elevation, as tried, so that is our choice. |
 | Shown, not typed | Volume | Volume, length |
 
 ## Styles

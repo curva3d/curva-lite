@@ -54,7 +54,7 @@ side then looks like **(to confirm)**, and what a free curve with such a bend gi
 - The hole has straight, parallel sides, as tried there. With an automatic cut depth it goes right through, so it is
   deeper than the wall is thick.
 - The alignment (interior, centre, exterior) and its offset are measured from that chord **(to confirm)**.
-- When the path changes, a door keeps its distance from the start of the wall **(to confirm)**. What no longer fits
+- When the wall gets another path, a door goes to the nearest point of it, as tried in VisualARQ 3.2. What no longer fits
   behaves as past the end of a straight wall.
 - A door can be wider than the wall is curved: its frame then sticks out at one side. That is not an error.
 
@@ -74,24 +74,25 @@ Where walls meet, their joint has one of these kinds:
 
 | Kind | Result |
 |---|---|
-| None | The walls are not joined there. Each ends as drawn **(to confirm)**. |
+| None | The walls are not joined there. Each ends at the end of its own line. |
 | Mitre | Both are cut along the line between the crossings of their faces |
-| Butt | One runs through. The other stops at its face. |
+| Butt | One runs through. The other stops at its face. The sort order says which. |
 | Automatic, the start | Mitre between walls of the same style, butt between walls of different styles. Tried in VisualARQ 3.2 |
 
-Only Automatic was tried. How the other choices work, and the `Sort order` below, come from the help.
+All four were tried there with two walls of the same style.
 
-To change it: select all the walls that meet, then press the button of the joint in the Properties panel and choose.
+To change it: select all the walls that meet. The Properties panel then has a page for the joint, with its kind and its sort order.
 The help names no command for it.
 
 - The choice belongs to that corner. The other ends of these walls do not change **(to confirm)**.
-- It stays after saving, undo and moving the walls together. When the walls no longer meet, it is forgotten
-  **(to confirm)**.
+- It stays after saving, undo and moving the walls together. It is also kept when the walls are moved apart and come back, as tried
+  there once.
 - With a butt, one wall runs through, layer by layer: each layer of the other stops at the matching layer of the first, so core
   still meets core. A wall with a core goes before one without, then the thicker one, then the one drawn first. Tried in
   VisualARQ 3.2, see description 03.
-- **Three or more walls.** The order in which they are joined decides the shape. Each wall has a `Sort order` in its
-  settings to change that. It starts as the order of drawing. A lower number goes first **(to confirm)**.
+- **Sort order.** One number for the whole joint, not one for each wall. It starts at 1 and goes through all orders in which the walls
+  can be joined: 2 for two walls, 6 for three, 120 for five. With a butt of two walls, 1 and 2 change which one runs through. With
+  three walls it also changes which two meet in the mitre. Tried there.
 - Between two layers that touch, a line shows when their hatches differ and none when they are the same. Until layers
   have hatches of their own (description 31), the same style counts as the same hatch.
 

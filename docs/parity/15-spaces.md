@@ -1,7 +1,7 @@
 # Spaces: everything VisualARQ does
 
-Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Nothing here was tried by
-hand, in either program. Where the help gives no starting value, the line says "to try in VisualARQ".
+Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Only lines that say
+"tried" were tried by hand, in VisualARQ 3.2. Where the help gives no starting value, the line says "to try in VisualARQ".
 
 Status: **done** (with the command and the test that shows it), **differs** (how), **missing**, **waits on OPO**,
 **unsure** (why). "Not in description" means that `docs/behaviour` leaves it out too.
@@ -62,7 +62,7 @@ Steps in VisualARQ:
 | The button From Curve | **done** | `ToolbarTests.AButtonMakesItsObjectFromWhatIsPicked` |
 | The option to do it | **done** | Option `FromCurves` of `Space`, with its own button. `EachClosedFlatCurveGivesOneAndTheRestIsSkipped` |
 | One curve at a time, each with its own name | **differs** | Ours takes several curves at once, all with the same name |
-| A space with a hole, from one curve in another | **unsure** | To try in VisualARQ. Ours: one space for each curve |
+| A space with a hole, from one curve in another | **unsure** | VisualARQ 3.2 asks for one curve at a time, so each gives its own space. Ours: one space for each curve |
 
 ### 3. From flat surfaces
 
@@ -72,17 +72,17 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 |---|---|---|
 | The button From Planar Surface | **done** | `ToolbarTests.AButtonMakesItsObjectFromWhatIsPicked` |
 | The option to do it | **done** | Option `FromSurfaces` of `Space`, with its own button. `ASurfaceGivesOneWithItsHoles` |
-| Holes in the surface are holes in the space | **done** | `ASurfaceGivesOneWithItsHoles`. The help does not say it |
+| Holes in the surface are holes in the space | **done** | `ASurfaceGivesOneWithItsHoles`. Tried once |
 
 ## Command-line options and starting values
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | FromCurves, FromSurfaces | **done** | With its own button. |
-| Start area type | **unsure** | Ours: Usable. VisualARQ: to try in VisualARQ |
-| Start style | **unsure** | Ours: Room, a solid light fill with name and area. VisualARQ: to try in VisualARQ |
+| Start area type | **done** | Usable. VisualARQ 3.2 the same each time, as tried |
+| Start style | **differs** | Ours: Room, a solid light fill with name and area. VisualARQ 3.2, as tried: Default |
 | Start height: that of its level, 3 m with one level or none | **done** | `TheHeightIsThatOfItsLevelOrThreeMetres` |
-| Start name | **unsure** | Ours: empty. VisualARQ: to try in VisualARQ |
+| Start name | **differs** | Ours: empty. VisualARQ 3.2, as tried: `New space`, each time |
 
 ## The insert dialog
 
@@ -197,8 +197,8 @@ Steps in VisualARQ: run Element set (or Element unset); select the objects; Ente
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Doors, windows and openings do not open a room | **done** | `doors_and_openings_do_not_open_a_room`. The help does not say it |
-| A column or a ring of walls inside the room is left out of its area | **unsure** | Ours does: `what_stands_in_a_room_is_left_out_of_its_area`. To try in VisualARQ |
+| Doors, windows and openings do not open a room | **done** | `doors_and_openings_do_not_open_a_room`. Tried with a door |
+| A column or a ring of walls inside the room is left out of its area | **done** | `what_stands_in_a_room_is_left_out_of_its_area`. Tried: left out of the usable area, and a column stays in the built area |
 | Usable area: without the walls around it | **done** | `four_walls_make_a_room` |
 | Built area: up to the outer side of the plan | **done** | `TheBuiltAreaGoesUpToTheOuterSideOfTheWalls` |
 | Spaces in tables, as a room list | **done** | `TableTests.cs`, see `17-tables.md` |

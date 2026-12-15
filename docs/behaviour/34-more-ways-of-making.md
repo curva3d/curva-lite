@@ -1,7 +1,7 @@
 # More ways of making objects
 
-From VisualARQ's public help, read on 15 December 2026. Spiral stairs, the clearance contour and curtain walls from surfaces were
-tried in VisualARQ 3.2 that day, the rest not yet. Points marked **(to confirm)** are our
+From VisualARQ's public help, read on 15 December 2026. Spiral stairs, the clearance contour, curtain walls from surfaces, the window
+for spaces and the grid of guides were tried in VisualARQ 3.2 that day, the rest not yet. Points marked **(to confirm)** are our
 reading. The help names almost no starting values. Those marked **(to confirm in VisualARQ)** are ours until then:
 VisualARQ's value wins wherever we can find it.
 
@@ -41,7 +41,8 @@ Now the settings are in the panel from the start, and a name stays for the next 
 3. A small window opens at the cursor: `Name`, `Area type`, `Style`. Type the name. Enter or OK makes the space.
 4. Click in the next room, and so on. Enter, Esc or a right click ends.
 
-- Cancel in the window leaves this room out; the command goes on **(to confirm)**.
+- Cancel in the window leaves this room out; the command goes on. In VisualARQ 3.2 Cancel after a curve ended the command, as tried
+  once, so going on is our choice.
 - In a script there is no window: the options on the command line count.
 
 **From curves, from surfaces.** Options `FromCurves` and `FromSurfaces`.
@@ -55,9 +56,9 @@ VisualARQ)**. All get one name then.
 
 | Setting | Starts as |
 |---|---|
-| Name | Empty. To try in VisualARQ |
-| Area type | Usable at first, then the last one **(to confirm in VisualARQ)** |
-| Style | The last one **(to confirm in VisualARQ)** |
+| Name | Empty. VisualARQ 3.2 has `New space` each time, as tried |
+| Area type | Usable at first, then the last one. VisualARQ 3.2 starts with Usable each time, as tried |
+| Style | The last one |
 
 ## Guides from curves, and the grid
 
@@ -70,7 +71,7 @@ VisualARQ)**. All get one name then.
   2, 3 or A, B, C or G3, G4, G5.
 - **A curved guide** keeps the shape of its curve. Its labels are at its ends, and `Along the guide` follows the direction
   there **(to confirm)**.
-- A closed curve gets one label, at its start **(to confirm)**.
+- A closed curve gets one label, at its start. In VisualARQ 3.2 a circle gave no guide at all, in two tries, so this is our addition.
 - Objects are on a curved guide when their path lies on it. A column needs only its point. When the guide moves, they go
   along.
 - In an elevation a curved guide does not show: only guides that run straight away from the viewer do **(to confirm)**.
@@ -86,14 +87,16 @@ Curva Lite draws guides itself, so curved ones do not wait on OPO.
 
 | Option | Meaning | Starts as |
 |---|---|---|
-| `Rows` | Number of guides in the Y direction | 3 **(to confirm in VisualARQ)** |
-| `Columns` | Number of guides in the X direction | 4 **(to confirm in VisualARQ)** |
-| `FirstColumn` | Label of the first column. VisualARQ: `LabelU` | 1 **(to confirm in VisualARQ)** |
-| `FirstRow` | Label of the first row. VisualARQ: `LabelV` | A **(to confirm in VisualARQ)** |
+| `Rows` | Number of guides in the Y direction | 4, as tried in VisualARQ 3.2 |
+| `Columns` | Number of guides in the X direction | 6, as tried |
+| `FirstColumn` | Label of the first column. VisualARQ: `LabelU` | A, as tried |
+| `FirstRow` | Label of the first row. VisualARQ: `LabelV` | 1, as tried |
 
 - The options are there at both corners. Ours has them only at the first one now.
 - The style and other settings of the guides are in the insert window.
-- The last numbers are offered the next time. Labels start again as above **(to confirm in VisualARQ)**.
+- The last numbers are offered the next time. The labels of a second grid go on from the first: after A to F and 1 to 4 come G and 5, as
+  tried. The letter I is not left out.
+- Guides run 1 m past the grid at both ends, as tried.
 
 ## Stairs with winders
 
@@ -259,7 +262,7 @@ OPO issue 65. With `FromCurves`, for each object:
 |---|---|---|
 | Beam | Arcs and free curves, also in space **(to confirm)** | One curved beam for each curved piece |
 | Railing | Any open curve | One railing for each curve. Posts and balusters stand at equal distances along it. |
-| Curtain wall | Any flat curve | One for each piece. The style says whether its panels are flat or curved; flat at the start **(to confirm in VisualARQ)**. |
+| Curtain wall | Any flat curve | One for each piece. The style says whether its panels are flat or curved; flat at the start, as tried in VisualARQ 3.2. |
 
 Rules for the curve, the points and the arrows are those of curved walls (description 26). Until then curved pieces are
 skipped with one message, as now.

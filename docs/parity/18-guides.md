@@ -1,7 +1,7 @@
 # Guides: everything VisualARQ does
 
-Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Nothing here was tried by
-hand, in either program. Where the help gives no starting value, the line says "to try in VisualARQ".
+Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Only lines that say
+"tried" were tried by hand, in VisualARQ 3.2. Where the help gives no starting value, the line says "to try in VisualARQ".
 
 Status: **done** (with the command and the test that shows it), **differs** (how), **missing**, **waits on OPO**,
 **unsure** (why). "Not in description" means that `docs/behaviour` leaves it out too.
@@ -73,14 +73,14 @@ Afterwards every guide stands on its own.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Click the first corner, then the other | **done** | Prompts "First corner", "Other corner". `AGridHasItsRowsAndColumns` |
-| Option `Rows` | **differs** | Ours: starts at 3, and can only be set before the first corner. VisualARQ sets it after it; its starting value: to try in VisualARQ |
-| Option `Columns` | **differs** | Ours: starts at 4; the same difference. Starting value: to try in VisualARQ |
-| First label of the columns, `LabelU` | **differs** | Ours is `FirstColumn`, starts at 1; the same difference. Starting value: to try in VisualARQ |
-| First label of the rows, `LabelV` | **differs** | Ours is `FirstRow`, starts at A; the same difference. Starting value: to try in VisualARQ |
+| Option `Rows` | **differs** | Ours: starts at 3, and can only be set before the first corner. VisualARQ sets it after it and starts at 4, as tried |
+| Option `Columns` | **differs** | Ours: starts at 4; the same difference. VisualARQ starts at 6, as tried |
+| First label of the columns, `LabelU` | **differs** | Ours is `FirstColumn`, starts at 1; the same difference. VisualARQ starts at A, as tried |
+| First label of the rows, `LabelV` | **differs** | Ours is `FirstRow`, starts at A; the same difference. VisualARQ starts at 1, as tried |
 | The order of labels follows the direction of the corners | **done** | `a_grid_has_columns_and_rows_with_labels_in_the_direction_of_the_corners` |
 | Each guide is on its own afterwards | **done** | `AGridHasItsRowsAndColumns` |
 | Live preview of the grid | **done** | Between the two corners. `ThePanelTheWindowOfStylesAndThePreviewLookRight` |
-| How far guides run past the grid | **unsure** | Ours 1 m at both ends. To try in VisualARQ |
+| How far guides run past the grid | **done** | 1 m at both ends. VisualARQ 3.2 the same, as tried |
 | Pick the style of the grid | **missing** | Ours always uses the starting style; change it afterwards. `docs/behaviour/34` |
 
 ## Command-line options and starting values
@@ -92,7 +92,7 @@ Afterwards every guide stands on its own.
 | Start enabled | **unsure** | Ours: on. VisualARQ: to try in VisualARQ |
 | Start top elevation: highest level and 4 m | **done** | `a_new_guide_reaches_from_below_the_lowest_level_to_above_the_highest` |
 | Start bottom elevation: lowest level less 1 m | **done** | The same test |
-| First label in a new file | **unsure** | Ours: 1. `new_guides_count_on`. VisualARQ: to try in VisualARQ |
+| First label in a new file | **differs** | Ours: 1. `new_guides_count_on`. VisualARQ 3.2, as tried: G1, then G2 |
 
 ## The insert dialog
 

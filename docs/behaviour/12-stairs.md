@@ -31,7 +31,7 @@ stops, to a whole number of steps, and the direction of the next one.
 | Riser | Shown, not typed: the height divided by the number of steps |
 | Volume | Shown, not typed |
 | First step number | The number on the lowest step in plans. A whole number; starts at 1, as tried there. 0 and negative numbers are allowed, as tried there once. |
-| Comfort rule | On or off for this stair. Starts as in its style **(to confirm)**, where it is off at first, as tried there. |
+| Comfort rule | On or off for this stair. Starts as in its style, where it is off at first, as tried there. In VisualARQ 3.2 only the style has this switch, so the one for each stair is our choice. |
 
 **First step number.** The others count on from it, through all flights. For a second stair that goes on from the first, type the
 number after its last. It only shows when the style shows step numbers.
@@ -50,6 +50,7 @@ Command `StairStyles` opens the same window as `WallStyles`.
 - The two limits can be typed in the style, below the switch, in the units of the file: `Lowest sum` and `Highest sum`. They start
   at 540 and 700 mm, our choice: the first style of VisualARQ 3.2 has 54 and 50, which no stair can meet. The lowest has to be smaller
   than the highest, else the old number comes back with a message.
+- In VisualARQ 3.2 the same question comes when the properties of a stair that breaks the rule are opened. Ours shows its note instead.
 - A change of the rule or its limits never changes a stair that is there, as tried in VisualARQ 3.2 once. Only the note in its panel
   comes or goes, which is ours. The limits do not change the number of steps of a new stair either.
 

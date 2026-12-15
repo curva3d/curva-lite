@@ -14,15 +14,18 @@ different, and what it changes in [11-windows.md](11-windows.md).
 | Swing | Hinges at the side |
 | Sliding | Slides sideways. The leaves can be put in one line, as for doors. |
 | Hung | Slides up and down |
-| Awning | Hinges at the top. The lower edge swings out. **(to confirm)** |
-| Hopper | Hinges at the bottom. The upper edge swings in. **(to confirm)** |
+| Awning | Hinges at the top. The lower edge swings out. |
+| Hopper | Hinges at the bottom. The upper edge swings in. |
 | Fixed | Does not open. Chosen for a single leaf, not for the style |
 
 The first five are the ways of opening in VisualARQ 3.2, as tried. There one kind holds for the whole style, next to fixed
 leaves. Curva Lite now chooses it for each leaf. That does
 more, and stays; `New` gives all leaves the kind that is chosen first.
 
-`Tilts` in description 11 stays as a kind of its own: hinges at the side and at the bottom.
+In VisualARQ 3.2 awning and hopper both open to the opening side of the window, as tried, so `Opening side` turns them round. That an
+awning starts outwards and a hopper inwards is our choice.
+
+`Tilts` in description 11 stays
 
 ## New style
 
@@ -68,9 +71,9 @@ How the aperture shows:
 
 | Kind | 100% is |
 |---|---|
-| Swing | Open at a right angle to the wall **(to confirm)** |
-| Sliding, hung | Slid away as far as the leaf beside it or above it allows **(to confirm)** |
-| Awning, hopper | The widest angle that VisualARQ gives: to be looked up there |
+| Swing | Turned half around. The maximum of 50% at the start is a right angle |
+| Sliding, hung | Moved by the whole width or height of the leaf. Tried with one leaf |
+| Awning, hopper | Turned half around, tried for the awning. At 50% the leaf lies level, tried for both |
 
 Plans show the swing of a side-hung leaf as a line and an arc, and a sliding leaf where it stands. Hung, awning and hopper
 windows show closed in plan **(to confirm)**. Opening elevations (description 20) show the sign for each kind.
@@ -78,13 +81,13 @@ windows show closed in plan **(to confirm)**. Opening elevations (description 20
 ## From curves
 
 As for doors, but the curves have to be closed and upright. The window gets its frame, leaves and glass inside that shape.
-The elevation in the settings is not used: the curve gives the height **(to confirm)**. An upright rectangle in a wall gives a
+The elevation in the settings is not used: the curve gives the height, as tried in VisualARQ 3.2. An upright rectangle in a wall gives a
 window in that wall, as tried in VisualARQ 3.2. For a level curve see description 29.
 
 ## What they go into
 
-Walls, curtain walls, slabs and roofs, chosen in the style. A window in a roof lies in its slope. Its sill is left out
-**(to confirm)**.
+Walls, curtain walls, slabs and roofs, chosen in the style; description 29 says which start on. A window in a roof lies in its slope.
+VisualARQ 3.2 keeps its sill there, as tried. Leaving it out is our choice.
 
 ## What OPO has
 

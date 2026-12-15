@@ -124,7 +124,7 @@ The roof follows the surfaces. Its type is Composite, and it cannot become a she
 | Tag, the text that a tag shows | **missing** |  |
 | Isocurve density | **missing** | Not in description |
 | Show isocurves, on or off | **missing** | Not in description |
-| Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Not in description |
+| Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Starts as projection with overhead, as tried. `docs/behaviour/31` |
 
 ### Geometry
 
@@ -256,7 +256,7 @@ The original stays in the same place.
 | Roofs that come close to each other are cut where they meet | **waits on OPO** | Issue 136, in its comment. The description has it, to confirm |
 | Layers of roofs and walls meet as slabs and walls do | **waits on OPO** | Roofs against slabs: opo issue 68. Against walls there is no issue: trying it in VisualARQ did not settle it (`docs/behaviour/27`) |
 | Walls that reach up to the roof | **unsure** | VisualARQ has Wall Extend for it: see `01-walls.md` |
-| Skylights: windows in a roof | **unsure** | The roof help does not name it: to try in VisualARQ |
+| Skylights: windows in a roof | **missing** | Tried: with roofs switched on in its style, a window from a curve in the slope lies in the roof and cuts it. `docs/behaviour/29` |
 | Guides hold an edge or a corner of a roof | **missing** | See `18-guides.md` |
 | Tags and tables list roofs | **missing** | Not in description |
 

@@ -85,7 +85,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | FromCurves | **done** | With its own button. |
 | Start style | **unsure** | Ours: Concrete 250 x 500 mm. Also there: IPE 270, Glulam 140 x 400 mm. VisualARQ: to try in VisualARQ |
 | Start alignment | **differs** | Ours: top centre. VisualARQ 3.2, as tried: centre |
-| Start offset, roll, mirrored | **unsure** | Ours: 0, 0, No. VisualARQ 3.2, as tried: roll 0. Offset and mirrored: to try in VisualARQ |
+| Start offset, roll, mirrored | **unsure** | Ours: 0, 0, No. VisualARQ 3.2, as tried: roll 0, mirrored off. Offset: to try in VisualARQ |
 | Start load bearing | **unsure** | Ours: Yes. VisualARQ: to try in VisualARQ |
 | Start and end cut plane | **waits on OPO** | We have none. OPO issue 55. Starting value in VisualARQ 3.2, as tried: Auto |
 | Maximum extension | **waits on OPO** | We have none for beams. It needs the cut ends of OPO issue 55. Starting value in VisualARQ 3.2, as tried: 1000 mm |
@@ -115,7 +115,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Volume, shown | **done** | `ThePanelChangesThemAndShowsTheirSizes` |
 | Length along the axis, shown | **done** | `ThePanelChangesThemAndShowsTheirSizes` |
 | Cut length, the longest side after cutting, shown | **waits on OPO** | Needs cut ends: OPO issue 55. Not in description |
-| Profile: choose from the sizes kept in the style | **missing** | Our style holds one size. `docs/behaviour/34` |
+| Profile: choose from the sizes kept in the style | **missing** | Our style holds one size. Tried as for columns: `docs/behaviour/29`, `34` |
 | Profile > Other: type your own sizes | **differs** | `Width` and `Depth` can be typed. Web, flange and wall thickness cannot |
 | Start cut plane: vertical, horizontal, perpendicular or Auto | **waits on OPO** | OPO issue 55. The description only says that joints come later |
 | End cut plane: the same four | **waits on OPO** | The same |
@@ -130,7 +130,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Elevation | **done** | Ours only: the height of the lower end. `ThePanelChangesThemAndShowsTheirSizes` |
 | Isocurve density | **missing** | Not in description |
 | Show isocurves, on or off | **missing** | Not in description |
-| Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Not in description |
+| Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Starts as projection with overhead, as tried. `docs/behaviour/31` |
 | Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_beam_moves_or_is_stretched_and_a_column_moves` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `TheyGoAlongWithTheirLevel`, `levels_take_columns_and_beams_along` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
@@ -186,7 +186,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Open its style: long right-click, Beam > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelBeams` |
-| Split at points, or with curves that cross it | **missing** | `docs/behaviour/22`, `SplitObjects` |
+| Split at points, or with curves that cross it | **missing** | `docs/behaviour/22`, `SplitObjects`. Tried: a curve divides it, points did not |
 | Fillet two beams; with radius, join, trim | **missing** | `docs/behaviour/22`, `FilletObjects` |
 | Flip the direction | **missing** | `docs/behaviour/22`, `FlipDirection` |
 | Add, subtract and extract solids | **missing** | `docs/behaviour/22` |

@@ -1,7 +1,7 @@
 # Railings: everything VisualARQ does
 
-Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Nothing here was tried by
-hand, in either program. Where the help gives no starting value, the line says "to try in VisualARQ".
+Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Only lines that say
+"tried" were tried by hand, in VisualARQ 3.2. Where the help gives no starting value, the line says "to try in VisualARQ".
 
 Status: **done** (with the command and the test that shows it), **differs** (how), **missing**, **waits on OPO**,
 **unsure** (why). "Not in description" means that `docs/behaviour` leaves it out too.
@@ -86,8 +86,8 @@ the baluster; draw the railing as in way 1 or 2.
 |---|---|---|
 | FromCurves | **done** | With its own button. |
 | Start style | **unsure** | Ours: one with balusters and one with horizontal bars. VisualARQ: to try in VisualARQ |
-| Start height: from the style | **done** | Ours: 1 m by style. Value in VisualARQ: to try in VisualARQ |
-| Start alignment | **unsure** | Ours: centre. VisualARQ: to try in VisualARQ |
+| Start height: from the style | **done** | 1 m by style. VisualARQ 3.2 the same, as tried |
+| Start alignment | **done** | Centre. VisualARQ 3.2 the same, as tried |
 | Start alignment offset | **unsure** | Ours: 0. VisualARQ: to try in VisualARQ |
 | Start load bearing | **unsure** | Ours: No. VisualARQ: to try in VisualARQ |
 
@@ -123,7 +123,7 @@ the baluster; draw the railing as in way 1 or 2.
 | Alignment offset | **done** | `alignment_and_offset_move_it_beside_its_path` |
 | Isocurve density | **missing** | Not in description |
 | Show isocurves, on or off | **missing** | Not in description |
-| Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Not in description |
+| Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Starts as projection, as tried. `docs/behaviour/31` |
 | Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_railing_moves_or_has_its_points_on_the_guide_moved` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `ARailingGoesAlongWithItsLevel` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
@@ -233,7 +233,7 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 | Open its style: long right-click, Railing > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelRailings` |
-| Split at points, or with curves that cross it | **missing** | `docs/behaviour/22`, `SplitObjects` |
+| Split at points, or with curves that cross it | **missing** | `docs/behaviour/22`, `SplitObjects`. Tried: a curve divides it |
 | Fillet two railings; with radius, join, trim | **missing** | `docs/behaviour/22`, `FilletObjects` |
 | Flip the direction | **missing** | `docs/behaviour/22`, `FlipDirection` |
 | Add, subtract and extract solids | **missing** | `docs/behaviour/22` |

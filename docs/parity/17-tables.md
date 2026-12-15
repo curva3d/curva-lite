@@ -1,7 +1,7 @@
 # Tables: everything VisualARQ does
 
-Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Nothing here was tried by
-hand, in either program. Where the help gives no starting value, the line says "to try in VisualARQ".
+Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Only lines that say
+"tried" were tried by hand, in VisualARQ 3.2. Where the help gives no starting value, the line says "to try in VisualARQ".
 
 Status: **done** (with the command and the test that shows it), **differs** (how), **missing**, **waits on OPO**,
 **unsure** (why). "Not in description" means that `docs/behaviour` leaves it out too.
@@ -72,7 +72,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Start style | **unsure** | Ours: Doors, the first in the list. VisualARQ: to try in VisualARQ |
-| Start choice of objects | **unsure** | Ours: dynamic. VisualARQ: to try in VisualARQ |
+| Start choice of objects | **done** | Dynamic. VisualARQ 3.2 the same, as tried |
 | Scale in the model | **unsure** | Ours only: 100, so 100 times the size on paper. VisualARQ: to try in VisualARQ |
 | Export: units shown | **unsure** | Ours: yes. VisualARQ: to try in VisualARQ |
 | Export: decimal separator | **unsure** | Ours: point. VisualARQ: to try in VisualARQ |

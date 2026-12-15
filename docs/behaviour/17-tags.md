@@ -1,7 +1,7 @@
 # Tags
 
-From VisualARQ's public help, read on 14 December 2026. The window of the tag styles was tried in VisualARQ 3.2 on 15 December, but
-no tag was placed. Points marked **(to confirm)** are our reading.
+From VisualARQ's public help, read on 14 December 2026. The window of the tag styles, and one tag on a door, were tried in VisualARQ 3.2
+on 15 December. Points marked **(to confirm)** are our reading.
 
 A tag is a small label next to an object. It shows something about that object, such as `D3` or its width, and
 changes when the object does.
@@ -62,8 +62,8 @@ or hexagon, or a block. These are the five of VisualARQ 3.2, as tried, and round
 ## Editing
 
 - A tag has no control points. Moving it changes its place beside the object.
-- Deleting the object deletes its tags **(to confirm)**. Copying an object together with its tag gives a tag
-  that belongs to the copy **(to confirm)**.
+- Moving the object moves its tag, and deleting the object deletes its tag. Copying an object together with its tag gives a tag
+  that belongs to the copy. A copy of the object alone has no tag. Tried in VisualARQ 3.2 with a door.
 - Undo, saving and units work as for walls. Layer: Tags.
 
 ## In plans, sections and drawings

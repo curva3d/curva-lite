@@ -85,12 +85,12 @@ In the Properties panel, under Geometry. From VisualARQ's public help, read on 1
 | Value | How it is measured |
 |---|---|
 | Length | Along the middle of the wall, whatever its alignment |
-| Area | One upright face along the middle of the wall: length times height. Holes of doors and windows are taken out **(to confirm)**. |
+| Area | One upright face along the middle of the wall: length times height, without the holes of doors and windows. Tried in VisualARQ 3.2 with a door. |
 | Volume | Of the wall as it stands, without its holes and with its joints |
 | Thickness | All layers together |
 
-- At a joint, the length runs to where the middle lines meet **(to confirm)**.
-- With several walls, a value shows only when it is the same for all **(to confirm)**.
+- At a corner, the length stays that of the line as drawn, also when the body reaches further. Tried there once.
+- With several walls, length, area and volume are added up. Other values show when they are the same for all, and are empty otherwise. Tried there.
 - Tags and tables show the same numbers.
 
 **Thickness of one layer.** Below the thickness is the list of layers of the style, each with its thickness. A thickness typed

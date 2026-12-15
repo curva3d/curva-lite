@@ -78,7 +78,8 @@ Tried with walls in VisualARQ 3.2:
 - Doors and windows do not change at all: not their place, nor their side, nor the way they open.
 - Flipping twice gives the first wall again.
 
-Doors and windows flipped by themselves were not tried here.
+A door flipped by itself turns half around in its place, as tried there: the leaf goes to the other side of the wall and the hinges
+to the other end. Its settings stay the same, and flipping twice gives the first door again. A window was not tried.
 
 ## Later
 

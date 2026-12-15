@@ -32,8 +32,8 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 - The click on the side also chooses the end with the hinges — **unsure**: ours does (`DoorSideTests.PlacingADoorReachesEveryWay`), the help says only the side. Needs the mouse
 - The door follows the cursor and shows its hole — **done** (the preview of `PlaceInWallCommand`; tested for openings in `OpeningTests.ThePreviewShowsTheOpeningAndTheHole`)
 - In a curtain wall — **missing**. Listed under "Later" in description 15
-- In a slab — **missing**. The help says so, but it did not happen: see "From curves". Not in description for doors
-- In a roof — **missing**, there are no roofs. Not in description for doors
+- In a slab — **missing**. From a level curve it works once the style goes into slabs, which is off at first (tried). By clicking: needs the mouse. Description 29
+- In a roof — **missing**, there are no roofs. Tried with a window and an opening, from a curve in the slope. Description 29
 - Which of two walls near the cursor is taken — **unsure**. Needs the mouse
 
 ### 2. From curves
@@ -44,7 +44,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 4. Each curve gives a door with that shape, at the place of the curve.
 5. It goes into a wall, curtain wall, slab or roof that is close enough, and turns to fit. If not, it stands free and snaps in when it is moved near one later.
 6. The insert point is asked for again; Enter ends.
-Tried: an upright rectangle in a wall gives a door in that wall. A level curve on a slab gives a free, upright one that does not cut the slab (about 6 tries with doors and openings, with a circle and a rectangle, at the top of the slab and inside it, also with the slab selected before). No option asks for the slab.
+Tried: an upright rectangle in a wall gives a door in that wall, when it is at most one wall thickness from its line. A level curve on a slab gives a free, upright one that does not cut the slab, as slabs are off in the first style. With slabs on, the door lies in the slab and cuts it, half its height beside the curve.
 
 - All of it — **missing**. Not in description
 
@@ -89,7 +89,7 @@ Tests: `PanelTests.EveryDoorSettingCanBeChanged`.
 ### Display
 
 - Isocurves — **missing**. Not in description
-- Plan visibility: hidden, projection, projection with what is overhead — **missing**. Not in description
+- Plan visibility: hidden, projection, projection with what is overhead — **missing**. Starts as projection (tried). Description 31
 - Plan cut elevation: at the cut of the level, at the middle of the door, or a height — **missing**. Not in description
 
 ### Geometry
@@ -143,8 +143,8 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - Shape of the hole: rectangle, circle, quarter arc, pointed arch, round arch (the five that were seen) — **waits on OPO** (library 151)
 - Shape from a curve of one's own — **waits on OPO** (library 151)
 - Place of the leaves in the frame: interior, center, exterior — **missing**. Tried: starts at interior
-- List of named sizes: add, delete, rename, edit — **missing**
-- Which objects it goes into: walls, curtain walls, slabs, roofs — **missing**
+- List of named sizes: add, delete, rename, edit — **missing**. Tried: changing a size changes the doors that use it, and deleting one leaves them with `Other` and the same numbers. Description 29
+- Which objects it goes into: walls, curtain walls, slabs, roofs — **missing**. Walls and curtain walls start on, the others off (tried). Description 29
 - Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **missing**
 
 ### Frame
@@ -189,7 +189,7 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - Moved away from its wall it comes loose; moved near one it goes in — **done** (`ChangingTests.MovingADoor`, `BringingAFreeDoorToAWallPutsItIn`)
 - A free door can be turned any way in 3D — **differs**: ours stays upright. From the help, not tried
 - Copy, mirror, scale, delete, explode — **done** (`ChangingTests.CopyingADoorAlongItsWallCutsAnotherOpening`, `DoorSideTests.AMirroredDoorIsItsMirrorImage`, `ChangingTests.ScalingADoorChangesItsWidthAndHeight`)
-- Flip — **missing**
+- Flip — **missing**. Tried: the door turns half around in its place and its settings stay the same
 - Opening array — **missing**
 - Add, subtract and extract solids; interferences — **missing**
 - Select all doors, same style — **missing**

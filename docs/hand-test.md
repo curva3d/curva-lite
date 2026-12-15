@@ -218,7 +218,7 @@ Tab Objects, button Stair.
 | 8.3 | Type `0,0`, `3000,0`, then `3000,4000`. Press Enter if it still asks | Two flights with a landing at the corner. Still 15 steps | no | |
 | 8.4 | Draw one with three flights that turns back. Then try a turn of more than 120° | The first works. The second is refused with a reason | yes | |
 | 8.5 | Change Height to 2700, then to 4800, back to 3000; Width, Alignment | At 2700 still 15 steps, with a riser of 180. At 4800 it has 16, as a riser can be 300 at most. The stair lies left, centre or right of its line | no | |
-| 8.6 | Change Number of steps, Tread | The riser follows. Outside the comfort rule a note says so | no | |
+| 8.6 | Change Number of steps, Tread. Then switch the comfort rule on in the style, and draw a stair that breaks it | The riser follows. The panel has a note for a stair outside the rule. The new stair asks whether to go on: Yes makes it, No leaves it out | no | |
 | 8.7 | Change Elevation and Link to level | It goes up; it follows its level | no | |
 | 8.8 | Drag the foot, a corner and the end | A flight turns. It never stretches, as its steps decide its length | yes | |
 | 8.9 | Styles: slab thickness, arrow, step numbers, comfort rule | Solid and plan follow | yes | |

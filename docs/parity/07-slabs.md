@@ -109,7 +109,7 @@ Tests: `SlabTests.ThePanelChangesSlabsAndShowsTheirSizes`.
 ### Display
 
 - Isocurves: density, and show or hide — **missing**. Not in description
-- Plan visibility: hidden, projection, projection with what is overhead — **missing**. Not in description
+- Plan visibility: hidden, projection, projection with what is overhead — **missing**. Starts as projection with overhead (tried). Description 31
 
 ### Geometry
 
@@ -211,7 +211,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 - Move, rotate, copy, scale — **done** (`SlabTests.Moved`, `SlabTests.ACopyHasItsOwnHole`, `SlabTests.ScalingChangesTheBoundaryAndNotTheThickness`)
 - Tilt a slab — **waits on OPO** (library 145): it is put back (`SlabTests.TiltingIsPutBackAndExplodingLeavesASolid`). Tried: `Rotate3D` works in VisualARQ, and so does `3Point` with points at different heights
 - Add, subtract and extract solids — **missing**
-- Split — **missing**
+- Split — **missing**. Tried: a curve across its outline divides it. Description 22
 - Interferences — **missing**
 - Select all slabs, same style — **missing**
 

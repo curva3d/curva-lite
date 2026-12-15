@@ -9,7 +9,7 @@ on 15 December, by moving a level. Hiding was not tried yet. Points marked **(to
   **Link to level**, in its properties. An object follows only when both are on.
 - The switch of a level starts off, also for the level that comes with a new building, as tried in VisualARQ 3.2 with four
   buildings. Changing its elevation then moves nothing. This page said on before, and Curva Lite was built that way. The switch of
-  an object starts on **(to confirm)**.
+  an object starts on, as tried in VisualARQ 3.2 with a wall.
 - The switch that counts is that of the level whose elevation changes. That of the level below has no effect, as tried there.
 - An object belongs to the level whose elevation is at or below its base, and below the next level of that
   building. A base exactly at the elevation counts. A solid 40 mm below it did not move along, though the level had a bottom

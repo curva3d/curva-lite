@@ -96,7 +96,7 @@ The curtain wall takes the outline and the lean of the surface.
 | FromSurfaces | **missing** |  |
 | Extend, option Direction: Top or Bottom | **missing** | Starting value: to try in VisualARQ |
 | Extend, option Unextend, and in it the option All | **missing** |  |
-| Start style | **unsure** | Ours: glass, cells of about 1.5 m, storeys of 3 m. VisualARQ: to try in VisualARQ |
+| Start style | **differs** | Ours: glass, cells of about 1.5 m, storeys of 3 m. VisualARQ 3.2, as tried: cells of exactly 1000 x 1000 mm, the last ones cut |
 | Start height: from the style | **done** | Ours: 3 m by style. VisualARQ 3.2, as tried: 2700 mm by style |
 | Start alignment and offset | **done** | Centre, 0, as tried in VisualARQ 3.2 |
 
@@ -131,7 +131,7 @@ The curtain wall takes the outline and the lean of the surface.
 | Alignment offset | **done** | `its_front_is_to_the_right_and_alignment_moves_it_sideways` |
 | Isocurve density | **missing** | Not in description |
 | Show isocurves, on or off | **missing** | Not in description |
-| Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Not in description |
+| Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Starts as projection, as tried. `docs/behaviour/31` |
 | Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_curtain_wall_moves_or_is_stretched` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `ACurtainWallGoesAlongWithItsLevel` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
@@ -286,7 +286,7 @@ object also ends the link.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Two that end in one point meet with their level frames | **differs** | Ours makes one corner post. A mitre: library issue 140. `TwoInOnePointShareTheirCorner` |
+| Two that end in one point meet with their level frames | **differs** | Ours makes one corner post. Tried: the level frames meet in a mitre and the upright ones stay whole. Library issue 140. `TwoInOnePointShareTheirCorner` |
 | Two that meet at more than 90 degrees, or are not alike | **differs** | Ours leaves both ends as they are. `OnesThatAreNotAlikeStayApart` |
 | Transoms run into the post at an inner corner | **waits on OPO** | Library issue 140, point 1 |
 | Doors in a curtain wall | **unsure** | The help does not name it. Ours refuses: `DoorsOpeningsAndWindowsDoNotGoIntoOne`. To try in VisualARQ |

@@ -121,18 +121,18 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 ### Display
 
 - Isocurves: density, show or hide — **missing**. Not in description
-- Plan visibility: hidden, projection, projection with what is overhead — **missing**. Not in description
+- Plan visibility: hidden, projection, projection with what is overhead — **missing**. Starts as projection (tried). Description 31
 
 ### Geometry
 
 - Volume, shown — **missing**. Not in description
-- Area, shown: upright, along the middle of the wall — **missing**. Not in description
+- Area, shown: upright, along the middle of the wall — **missing**. Tried: length times height without the holes; with several walls the sum, and so for length and volume. Description 03
 - Length, shown — **missing**. Not in description
 - Thickness, shown — **missing**. Not in description
 - Height of this wall — **done**
 - Thickness of each layer of this one wall — **missing**. Not in description
 - Top and bottom offset of each layer of this one wall — **waits on OPO** (library 154). Tried: a positive number goes up and a negative one down, at the top and at the bottom. Not in description
-- Sort order, for joints of three or more walls — **waits on OPO** (opo 69). Ours follows the order of drawing (`CrossingTests`) and cannot be changed. What it does in VisualARQ needs the mouse
+- Sort order, for joints of two or more walls — **waits on OPO** (opo 69). Ours follows the order of drawing (`CrossingTests`) and cannot be changed. Tried: one number for the joint, 1 to 2 for two walls and 1 to 6 for three. Description 26
 
 ### Location
 
@@ -150,7 +150,7 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 2. Press the button in the panel.
 3. Choose None, Miter or Butt.
 
-- The button and the three types — **waits on OPO** (opo 69). Needs the mouse
+- The button and the three types — **waits on OPO** (opo 69). Tried: with all walls of a corner selected, the panel has a page for the joint, with automatic as a fourth type and the start. Description 26
 - Automatic: miter for the same style, butt for different styles — **waits on OPO** (opo 69): every corner of ours is a miter, also between styles (`behaviour.rs two_walls_meet_with_a_mitre`). Tried: at a butt a wall with a core goes before one without, then the thicker one, then the one drawn first; each layer of the other one stops at the layer that matches it
 
 ### Other pages

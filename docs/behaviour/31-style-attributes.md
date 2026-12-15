@@ -101,7 +101,7 @@ A setting of each object of the building, in the group Display.
 | Projection with overhead | Shows also above the cut, as long as it is inside the level. Tried for a beam, a slab and a window |
 
 What an object starts with, as tried in VisualARQ 3.2: beams, slabs and stairs with "projection with overhead"; walls, columns, doors,
-windows, curtain walls and railings with "projection". Openings and roofs were not looked up **(to confirm)**. Ours shows nothing
+windows, openings, curtain walls and railings with "projection". Roofs start with "projection with overhead". Ours shows nothing
 above the cut until this is built, so beams and slabs of plans that exist will then show more.
 
 - What is above the cut shows as seen from above, as if it lay below, in its own lines: the `Overhead` attributes.

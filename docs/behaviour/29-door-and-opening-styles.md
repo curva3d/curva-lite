@@ -14,7 +14,7 @@ Commands `DoorStyles` and `OpeningStyles` open the same window as `WallStyles`. 
 |---|---|---|
 | Way of opening | Yes | No |
 | Shape and named sizes | Yes | Yes |
-| What it goes into | Yes | Walls and curtain walls only **(to confirm)** |
+| What it goes into | Yes | Yes, as tried in VisualARQ 3.2 |
 | Frame | At most one | At most one; starts without |
 | Stop | At most one | No |
 | Leaves, with handles and glass | One or more | No |
@@ -31,14 +31,16 @@ changed later. An opening starts from the standard values.
 The shape is the hole in the wall, seen from the front. Frame, stop and leaves follow it.
 
 - Ready shapes, as tried in VisualARQ 3.2: rectangle, circle, quarter arc (90 degrees), pointed arch (its `Gothic`) and
-  round arch (its `Romanic`). Each has its own sizes: a circle only its diameter **(to confirm)**.
+  round arch (its `Romanic`). Each has its own sizes: width and height, with an arc height for the quarter arc and both arches, and a
+  radius as well for the pointed arch. A circle has only its radius. Tried there.
+- Changing the shape empties the list of sizes, as tried there.
 - Own shapes from a curve, with `ProfileFromCurve` (description 24). They keep the size they were drawn at.
 
 ## Named sizes
 
 - A style has a list of sizes, each with a name, such as `70 x 200`. Sizes can be added, renamed, changed and deleted. The last one cannot
-  be deleted. In VisualARQ 3.2 a new one is called `New size` and is 1000 x 1000, as tried. Ours starts as a copy of the
-  size that is chosen, which is our choice.
+  be deleted. In VisualARQ 3.2 a new one is called `New size` and starts at a size that depends on the shape, such as 1000 x 2000 for the
+  arches and a radius of 500 for a circle, as tried. Ours starts as a copy of the size that is chosen, which is our choice.
 - The same list is there for doors, windows, openings, columns and beams, as tried.
 - The settings of a door show this list under `Profile`, with `Other` as well. `Other` opens boxes for a size of one's
   own, for this door only. With a named size, width and height show but cannot be typed. Tried in the window of its properties.
@@ -57,7 +59,7 @@ The shape is the hole in the wall, seen from the front. Frame, stop and leaves f
 | Kind | What it does |
 |---|---|
 | Swing | Each leaf turns on hinges at its side |
-| Sliding | Each leaf slides sideways. The choice `Sliding leaves` puts the leaves in one line instead of behind each other **(to confirm)**. |
+| Sliding | Each leaf slides sideways. The choice `Sliding leaves` puts the leaves in one line instead of behind each other. VisualARQ 3.2 has it for sliding only and it starts off, as tried; with two leaves it was not tried. |
 
 VisualARQ 3.2 has these two, as tried. The choice holds for all leaves of the style. A single leaf can be fixed.
 
@@ -82,8 +84,9 @@ They stand side by side, in the order of the list. For each leaf:
 Two leaves make a double door, in which the second has its hinges at the other end **(to confirm)**. A fixed leaf with
 glass beside it makes a side light. Widths that do not fit are refused with a message.
 
-`Aperture` and `Maximum aperture` (description 01) count for all leaves that are not fixed. For sliding leaves they say how
-far the leaf has moved.
+`Aperture` and `Maximum aperture` (description 01) count for all leaves that are not fixed. As tried in VisualARQ 3.2, a swing leaf at
+100% has turned half around, so the maximum of 50% at the start is a right angle. A single sliding leaf at 100% has moved by its whole
+width.
 
 ## Handles
 
@@ -117,21 +120,25 @@ Option `FromCurves` of `Door` and `Opening`.
 
 - Each curve gives one door with that shape and size, at its own place.
 - An upright curve in a wall gives one in that wall, as tried in VisualARQ 3.2.
-- A level curve gives one that stands free and upright. It does not cut the slab it lies on. Tried there about six times, with a
-  circle and a rectangle, on and inside the slab, also with the slab selected first. No option asks for the slab. The help says
-  that it goes into the slab; we follow what was tried.
+- A level curve gives one that stands free and upright, when the style does not go into slabs. That is how VisualARQ's styles start.
+- With slabs switched on in the style, a level curve on a slab gives one that lies in the slab and cuts it. Tried there once each for a
+  door, a window and an opening. VisualARQ puts it half its height beside the curve. Ours goes where the curve is, which is our choice.
+- With roofs switched on, a curve that lies in the slope of a roof gives a window or an opening in that slope, which cuts the roof. A
+  level curve below the roof gives a free one. Tried there.
 - When a wall or curtain wall is close enough, it goes in there and turns to fit. The curve need not be
   parallel to it. Otherwise it stands free, and snaps in when it is moved near one.
 - After the curves the command asks for an insert point again, and Enter ends it, as tried there.
-- Which curves are too far away is as for a click: one wall thickness **(to confirm)**.
-- The door keeps its shape as `Other` in its settings **(to confirm)**. The curves stay.
+- A curve goes in when it is at most one wall thickness from the line of the wall. Tried there with a wall of 250 mm: at 240 mm it went
+  in, at 260 mm it stayed free.
+- The door keeps its shape as `Other` in its settings, as tried there. The curves stay.
 - Curves that cannot be used are skipped with one message.
 
 ## What they go into
 
-Each door style says which of these it goes into: walls, curtain walls, slabs, roofs. The others are not noticed while
-placing. All start on **(to confirm)**. In a slab or roof, a door that is clicked lies in its face and cuts it, says the help
-**(to confirm)**. One from a level curve does not (see "From curves").
+Each style of doors, windows and openings says which of these it goes into: walls, curtain walls, slabs, roofs. The others are not
+noticed while placing. In VisualARQ 3.2 walls and curtain walls start on, and slabs and roofs off, as tried. Switching one off later
+leaves what is already in place, with its hole; tried once, with doors in walls. In a slab or roof, a door that is clicked lies in its
+face and cuts it, says the help **(to confirm)**: only curves could be tried (see "From curves").
 
 ## From blocks
 

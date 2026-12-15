@@ -1,7 +1,7 @@
 # Tags: everything VisualARQ does
 
-Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Nothing here was tried by
-hand, in either program. Where the help gives no starting value, the line says "to try in VisualARQ".
+Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Only lines that say
+"tried" were tried by hand, in VisualARQ 3.2. Where the help gives no starting value, the line says "to try in VisualARQ".
 
 Status: **done** (with the command and the test that shows it), **differs** (how), **missing**, **waits on OPO**,
 **unsure** (why). "Not in description" means that `docs/behaviour` leaves it out too.
@@ -61,7 +61,7 @@ Steps in VisualARQ:
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Point | **done** | `ATagGoesWhereTheUserClicks` |
-| Start style | **unsure** | Ours: Door or window tag: shows the Tag field in a rounded frame, text 150 mm. VisualARQ: to try in VisualARQ |
+| Start style | **differs** | Ours: Door or window tag: shows the Tag field in a rounded frame, text 150 mm. VisualARQ 3.2 has one style, Default, as tried. What it shows was not looked at |
 | Start fixed position: off | **unsure** | Ours: off. VisualARQ: to try in VisualARQ |
 | Start orientation | **unsure** | Ours: horizontal. VisualARQ: to try in VisualARQ |
 | Start contents: those of the style | **done** | `a_tag_has_the_text_of_its_style_or_its_own` |
@@ -149,8 +149,8 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelTags` |
 | Move the object: its tag moves along and keeps its distance | **done** | `ATagFollowsItsObjectAndAFixedOneStays` |
 | Delete a tag alone | **done** | As any Rhino object. `ATagGoesWithItsObjectAndComesBack` covers the object |
-| Deleting the object deletes its tags | **unsure** | Ours does: `ATagGoesWithItsObjectAndComesBack`. To try in VisualARQ |
-| Copying an object with its tag gives the copy its own tag | **unsure** | Ours does: `ACopyBelongsToTheCopyOfItsObject`. To try in VisualARQ |
+| Deleting the object deletes its tags | **done** | `ATagGoesWithItsObjectAndComesBack`. Tried with a door |
+| Copying an object with its tag gives the copy its own tag | **done** | `ACopyBelongsToTheCopyOfItsObject`. Tried with a door. A copy of the door alone has no tag |
 | Text changes at once when the object changes | **done** | `a_tag_changes_when_its_object_does` |
 
 ## With other objects

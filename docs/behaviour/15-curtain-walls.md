@@ -37,7 +37,7 @@ Command `CurtainWallStyles` opens the same window as `WallStyles`. A style has a
 - A fixed number of columns and rows.
 - A fixed width and height of the cells. Either can be off, which gives one cell in that direction. The grid
   starts from the start, the middle or the end. What is left over at the end is either a smaller cell, or is
-  added to the last one **(to confirm)**.
+  added to the last one. VisualARQ 3.2 has both choices, for rows and columns apart, and starts with the smaller cell, as tried.
 - One cell.
 
 **Panels.** A material and a thickness, or empty. A gap between panels. They sit on the inner side, the middle
@@ -54,7 +54,8 @@ above that it lacks.
 ## Another material for one cell
 
 In VisualARQ 3.2 a style has one part for all its cells, with one material, as tried once. The help names no way to change one cell
-of one curtain wall; whether the Properties panel has one **(to confirm)**. Curva Lite starts with that, since OPO can do it, and
+of one curtain wall, and neither the Properties panel nor the window of its properties has one, as tried. So this is an addition of
+ours. Curva Lite starts with that, since OPO can do it, and
 it needs no cells in the style:
 
 1. Select one curtain wall. In its properties, press `Cell material`.
@@ -71,7 +72,7 @@ it needs no cells in the style:
 
 ## Joining
 
-Where two curtain walls end in one point, their horizontal frames meet in a mitre **(to confirm)**.
+Where two curtain walls end in one point, their horizontal frames meet in a mitre, and the upright ones stay whole. Tried in VisualARQ 3.2 once.
 OPO has no mitre yet and makes a corner post, so that is what we show.
 
 A curtain wall and a wall, slab, beam or column that cross both stay whole, as tried in VisualARQ 3.2 on 15 December.
