@@ -92,6 +92,8 @@ Commands `SlabAdd` and `SlabSubtract`:
   it is the same **(to confirm)**.
 - A slab that is cut in two stays one slab, of two pieces. A slab that loses everything is removed. Both tried there, and no
   message was seen.
+- Curva Lite refuses none of these. One line on the command line says what happened: how many slabs were removed, and how
+  many curves did not touch a slab.
 - The curves stay in the model, and the slabs do not follow them.
 - `SlabSubtractStair` keeps taking one slab and one stair.
 
@@ -99,8 +101,8 @@ Commands `SlabAdd` and `SlabSubtract`:
 
 - Curved boundaries and holes: opo issue 65.
 - Sloped slabs, with the three edge cuts and holes cut straight down: library issue 145. Issue 136 asks the same for roofs.
-- One slab of two pieces: OPO's slab has one boundary. Either Curva Lite gives OPO each piece apart and keeps them as one
-  object, or OPO needs a request.
+- One slab of two pieces needs nothing from OPO. Its slab has one boundary, so Curva Lite gives OPO each piece apart. For the
+  user it stays one object, with one style, one area and one volume.
 - Thickness per layer and several slabs at once need nothing from OPO.
 
 ## Later

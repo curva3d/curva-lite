@@ -18,7 +18,8 @@ as for walls.
 | FromSurface | Pick flat, level surfaces. Their holes become holes in the slab. The surfaces stay. |
 
 - The command goes on with a next slab until Enter, as tried in VisualARQ 3.2.
-- Curves that were selected before the command are used as soon as `FromCurves` is chosen, as tried there.
+- Curves that were selected before the command are used as soon as `FromCurves` is chosen, as tried there. The same in every
+  command that takes curves ([25-toolbar-and-menu.md](25-toolbar-and-menu.md)).
 - Curves inside each other give separate slabs, not a slab with a hole. Made in one go, they all stay whole.
 - The boundary lies at the height of the construction plane, or of the curve or surface.
 - Boundaries of straight lines only in the first version. Curves and surfaces with arcs are skipped with one
@@ -47,6 +48,9 @@ Command `SlabStyles` opens the same window as `WallStyles`, for slabs.
   curves away, inside the slab as a hole or at its edge. Both take several slabs and several curves, at any height.
 - Tried in VisualARQ 3.2: a slab that is cut in two stays one slab, of two pieces. When nothing is left, the slab is
   removed. A loose curve in `SlabAdd`, which does not touch the slab, changes nothing. No message was seen.
+- Curva Lite does the same and refuses none of these. It also says on the command line what happened, such as that a slab
+  was removed or that a curve did not touch a slab.
+- Pieces of one slab are one object: selected, changed, moved and counted together.
 - Moving, rotating, copying, undo, saving and units work as for walls. Layer: Slabs.
 
 ## With other objects

@@ -87,7 +87,9 @@ Two parts look the same when their section styles are equal: the hatch with its 
 - Changing one object in a model with 100 walls and 10 slabs stays under 0.05 seconds, as for walls.
 
 OPO's decision 0028 makes one solid of a wall and draws its layers where it is cut. Cutting layer by layer fits that:
-the one solid gets steps where its layers end at different places. If OPO is to work this out, it needs a request. Where two normal layers both stay whole, the two solids overlap.
+the one solid gets steps where its layers end at different places. Opo issue 68 asks
+OPO to work this out, and Curva Lite waits for it. Roofs against walls, and stairs, are not in that issue: they are not
+settled yet. Where two normal layers both stay whole, the two solids overlap, as in VisualARQ. That is decided.
 
 ## Later
 

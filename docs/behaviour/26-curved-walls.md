@@ -3,8 +3,8 @@
 From VisualARQ's public help, what descriptions 01, 03 and 04 saw there, and what was tried in VisualARQ 3.2 on
 15 December 2026. Points marked **(to confirm)** are our reading. What is not written here works as for straight walls.
 
-**OPO.** Its walls have straight paths only, and no issue asks for more. Curved walls need a request to OPO first. The
-wall joints below do not need curved walls, but do need OPO to take the kind of joint.
+**OPO.** Its walls have straight paths only. Curved walls wait on opo issue 70. The wall joints below do not need curved
+walls, but wait on opo issue 69, for OPO to take the kind of joint.
 
 ## Making them
 
@@ -18,7 +18,7 @@ select the curves, press Enter. The settings can also be changed after the curve
 | Polyline with arcs | One wall for each piece, straight or curved, as tried in VisualARQ 3.2 |
 | Circle | One wall that closes on itself, without ends, as tried in VisualARQ 3.2 |
 | Ellipse, closed free curve | The same **(to confirm)** |
-| One single straight line | Refused, as tried in VisualARQ 3.2 |
+| One single straight line | One straight wall, which is an addition of ours (description 04) |
 | Curve that is not level | No wall, as in description 04. The help asks only that a curve is flat **(to confirm)** |
 
 An arc that bends more tightly than half the wall is thick still gives a wall, as tried in VisualARQ 3.2. What the inner

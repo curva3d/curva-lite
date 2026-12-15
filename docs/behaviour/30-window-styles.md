@@ -28,7 +28,8 @@ more, and stays; `New` gives all leaves the kind that is chosen first.
 
 The steps are: name, way of opening, shape, first size, frame, stop, leaves, sill, blocks.
 
-A window starts at 900 x 1000 mm, 1000 mm above the bottom of its wall, as tried in VisualARQ 3.2.
+A window starts at 900 x 1000 mm, 1000 mm above the bottom of its wall, as tried in VisualARQ 3.2. So do
+ours, while the first styles keep OPO's values.
 
 ## Leaves
 
@@ -87,8 +88,9 @@ Walls, curtain walls, slabs and roofs, chosen in the style. A window in a roof l
 ## What OPO has
 
 - `window-casement` already has an outline of one's own, and for each of one to three panels: fixed, side-hung, tilt and
-  turn, bottom-hung, top-hung, and sliding to the left or right. So shapes from curves, awning, hopper and
-  sliding windows can be tried now, without waiting.
+  turn, bottom-hung, top-hung, and sliding to the left or right. Shapes from curves with
+  straight sides, awning, hopper and sliding windows can be tried now, without waiting. Its outline takes no arcs, so round
+  and arched windows wait. No issue asks for them yet.
 - It has handles with a height, and bars both ways.
 - Waits there: how far a leaf is open, in 3D and in plan (library issue 133). Sills that overlap the wall, and bars that run
   through the sash (library issue 137).

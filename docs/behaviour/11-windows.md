@@ -18,7 +18,7 @@ As for doors, with these differences:
 | Setting | Starts as |
 |---|---|
 | Style | The first one: one leaf with hinges at the side, in a frame |
-| Size | From the style: 900 mm wide, 1000 mm high, as tried in VisualARQ 3.2. Until now ours took OPO's 1200 x 1350 mm. |
+| Size | 900 mm wide, 1000 mm high, as tried in VisualARQ 3.2. The styles keep OPO's values, with 1200 x 1350 mm. Emptying a field gives the size of the style. |
 | Elevation | 1000 mm, as tried there, measured from the bottom of the wall. The last value typed stays for the next window in the same command **(to confirm)**. |
 
 ## Styles

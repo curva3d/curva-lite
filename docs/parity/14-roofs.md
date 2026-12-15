@@ -254,7 +254,7 @@ The original stays in the same place.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Roofs that come close to each other are cut where they meet | **waits on OPO** | Issue 136, in its comment. The description has it, to confirm |
-| Layers of roofs and walls meet as slabs and walls do | **waits on OPO** | No issue asks for it yet: who cuts whom is first to be confirmed in VisualARQ (`docs/behaviour/27`) |
+| Layers of roofs and walls meet as slabs and walls do | **waits on OPO** | Roofs against slabs: opo issue 68. Against walls there is no issue: trying it in VisualARQ did not settle it (`docs/behaviour/27`) |
 | Walls that reach up to the roof | **unsure** | VisualARQ has Wall Extend for it: see `01-walls.md` |
 | Skylights: windows in a roof | **unsure** | The roof help does not name it: to try in VisualARQ |
 | Guides hold an edge or a corner of a roof | **missing** | See `18-guides.md` |

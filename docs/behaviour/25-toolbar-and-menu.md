@@ -44,6 +44,12 @@ A button for something Curva Lite does not have yet is left out, not shown dead.
   curves at once.
 - The icons are our own, in one style, and can be told apart at 16, 24 and 32 pixels, in light and dark.
 
+## What is selected already
+
+Curves and surfaces that are selected before a command starts are used as soon as their option is chosen, such as
+`FromCurves`, and at once when a button starts the command that way. This holds for every command that takes curves or
+surfaces. VisualARQ 3.2 does it for slabs, as tried. For the others it is an addition of ours.
+
 ## Menu
 
 A menu `Curva Lite` in Rhino's menu bar, with one entry per kind of object. Each opens its ways of making it, its

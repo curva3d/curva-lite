@@ -246,7 +246,7 @@ the old profile.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | A column in a wall cuts the wall's lines in plan | **done** | `AFloorPlanLeavesOutTheLinesOfAWallInAColumn`, `ARoundColumnInAWallIsDrawnWhole` |
-| The same in the 3D view: the lines between both show | **differs** | In 3D both solids share the space and no line is drawn where they meet |
+| The same in the 3D view: the lines between both show | **differs** | In 3D both solids share the space and no line is drawn where they meet. The cut waits on opo issue 68 |
 | Columns close off a room for spaces | **done** | `a_curtain_wall_and_columns_close_off_too` |
 
 ## In plans, sections and drawings

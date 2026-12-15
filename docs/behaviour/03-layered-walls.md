@@ -13,7 +13,8 @@ drawn where it is cut. The owner is asked which of the two Curva Lite follows. U
 - Build: the layers as lines in plan, as OPO gives them, on top of the one solid.
 - Wait: separate solids for layers, and wrapping round ends and openings. The style does not offer wrapping
   yet.
-- Wait for OPO: core to core at T joints and crossings (opo-rs issue on wall joins).
+- Core to core at T joints and crossings: OPO has it since opo-rs 89. It comes with the newer engine, so it does not
+  wait on OPO.
 
 ## Styles
 
@@ -61,7 +62,7 @@ from VisualARQ.
 
 The corners above are those of walls with the same style. Walls with different styles meet with a butt, as tried in
 VisualARQ 3.2: the wall drawn first runs through, and each layer of the second stops at the matching layer of the
-first, so core meets core. Finish layers without a partner in the other wall end at the first layer they meet
+first, so core meets core. This waits on opo issue 69. Finish layers without a partner in the other wall end at the first layer they meet
 **(to confirm)**.
 
 ## Looks

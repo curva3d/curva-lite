@@ -58,8 +58,8 @@ those above.
   maximum extension.
 - The line you drew does not move. Only the wall's shape changes.
 - Walls of the same style meet with a mitre, and walls of different styles with a butt, where the wall drawn
-  first runs through. Tried in VisualARQ 3.2; see [26-curved-walls.md](26-curved-walls.md). Step 1 has one
-  style, so every corner is a mitre.
+  first runs through. Tried in VisualARQ 3.2; see [26-curved-walls.md](26-curved-walls.md). The butt waits on
+  opo issue 69. Until then every corner is a mitre.
 - A wall that ends against the side of another stops at its face.
 - Walls join only when they overlap in height. Lifting a wall clear of the other undoes the corner.
 
@@ -78,7 +78,7 @@ those above.
 | Setting | Starts as |
 |---|---|
 | Name, description, tag | Empty |
-| Style | Hinged: one swing leaf in a frame |
+| Style | Hinged: one swing leaf in a frame, with OPO's values |
 | Size | 900 mm wide, 2000 mm high, as tried in VisualARQ 3.2 on 15 December. It was 700 mm wide there on 13 December. This is the size of the opening in the wall. |
 | Cut depth | Automatic: enough to cut right through the wall |
 | Alignment in the wall | Centre. Also interior and exterior. |
