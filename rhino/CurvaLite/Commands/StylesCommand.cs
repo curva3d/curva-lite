@@ -19,27 +19,26 @@ public abstract class StylesCommand : Command
     public override string EnglishName => $"{Kind}Styles";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    protected override Result RunCommand(RhinoDoc doc, RunMode mode) =>
+        DrawingPrompts.Guarded(() => Show(Models.For(doc), Kind, mode));
+
+    /// <summary>Open the window with the styles of a kind of object.</summary>
+    /// <param name="model">The document.</param>
+    /// <param name="kind">The kind of object.</param>
+    /// <param name="mode">How the command runs.</param>
+    /// <param name="first">The style to open it on, or null for the first. A script only hears about this one.</param>
+    internal static Result Show(DocumentModel model, ObjectKind kind, RunMode mode, string? first = null)
     {
-        try
+        if (mode == RunMode.Interactive)
         {
-            DocumentModel model = Models.For(doc);
-            if (mode != RunMode.Interactive)
-            {
-                // A script cannot use a window.
-                foreach (IStyle style in model.StylesOf(Kind).Styles)
-                {
-                    RhinoApp.WriteLine($"{style.Name}: {SizeOf(style, doc)}");
-                }
-                return Result.Success;
-            }
-            return Change(model);
+            return Change(model, kind, first);
         }
-        catch (CoreException e)
+        // A script cannot use a window.
+        foreach (IStyle style in model.StylesOf(kind).Styles.Where(s => first is null || s.Name == first))
         {
-            RhinoApp.WriteLine(e.Message);
-            return Result.Failure;
+            RhinoApp.WriteLine($"{style.Name}: {SizeOf(style, model.Doc)}");
         }
+        return Result.Success;
     }
 
     private static string SizeOf(IStyle style, RhinoDoc doc) => style switch
@@ -57,13 +56,13 @@ public abstract class StylesCommand : Command
         _ => "",
     };
 
-    private Result Change(DocumentModel model)
+    private static Result Change(DocumentModel model, ObjectKind kind, string? first)
     {
         StyleDraft draft;
         using (PreviewConduit preview = new(model.Doc))
         {
-            draft = new StyleDraft(model, preview, Kind);
-            using StylesWindow dialog = Kind switch
+            draft = new StyleDraft(model, preview, kind);
+            using StylesWindow dialog = kind switch
             {
                 ObjectKind.Column or ObjectKind.Beam => new ProfilesDialog(model.Doc, draft),
                 ObjectKind.Window => new WindowsDialog(model.Doc, draft),
@@ -77,6 +76,10 @@ public abstract class StylesCommand : Command
                 _ => new StylesDialog(model.Doc, draft),
             };
             dialog.UseRhinoStyle();
+            if (first is not null)
+            {
+                dialog.Select(first);
+            }
             if (!dialog.ShowSemiModal(model.Doc, RhinoEtoApp.MainWindowForDocument(model.Doc)))
             {
                 return Result.Cancel;

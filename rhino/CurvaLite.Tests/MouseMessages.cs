@@ -17,6 +17,19 @@ internal static class MouseMessages
         return new System.Drawing.Point((int)Math.Round(c.X), (int)Math.Round(c.Y));
     });
 
+    /// <summary>What Windows sends for a double-click: the second press has a message of its own.</summary>
+    public static void DoubleClick(RhinoView view, System.Drawing.Point at, int keys = 0)
+    {
+        IntPtr window = OnRhino.Now(() => view.Handle);
+        IntPtr place = (at.Y << 16) | (at.X & 0xffff);
+        foreach ((uint message, int held) in new[] { (0x200u, 0), (0x201u, 1), (0x202u, 0), (0x203u, 1), (0x202u, 0) })
+        {
+            PostMessage(window, message, held | keys, place);
+            Thread.Sleep(30);
+        }
+        Thread.Sleep(300);
+    }
+
     /// <summary>Press, move when the places differ, and let go.</summary>
     /// <param name="view">Where to.</param>
     /// <param name="from">Where to press.</param>

@@ -50,8 +50,10 @@ public abstract class DrawingsTest : SectionsTest
     private protected static System.Drawing.Bitmap Paper(Point3d centre, double scale, double dpi, Action<RhinoViewport>? prepare = null)
     {
         RhinoPageView page = null!;
+        RhinoView? before = null;
         OnRhino.Do(() =>
         {
+            before = Doc.Views.ActiveView;
             Doc.PageUnitSystem = Rhino.UnitSystem.Millimeters;
             page = Doc.Views.AddPageView("Plan", 297, 210);
             DetailViewObject detail = page.AddDetailView("Plan", new Point2d(10, 10), new Point2d(287, 200), DefinedViewportProjection.Top);
@@ -73,6 +75,11 @@ public abstract class DrawingsTest : SectionsTest
                 RasterMode = true,
             });
             page.Close();
+            // Rhino does not always make another view active, and without one every question for a point is cancelled.
+            if (before is not null)
+            {
+                Doc.Views.ActiveView = before;
+            }
             return picture;
         });
     }

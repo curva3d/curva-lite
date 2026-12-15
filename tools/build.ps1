@@ -6,6 +6,8 @@ $root = Split-Path $PSScriptRoot
 $env:Path += ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 
+& "$PSScriptRoot\toolbar.ps1" | Out-Null
+
 # Cargo writes its progress to stderr, which Windows PowerShell would treat as a failure.
 $ErrorActionPreference = 'Continue'
 cargo build --release --locked --quiet --manifest-path "$root\Cargo.toml" -p curvalite-ffi

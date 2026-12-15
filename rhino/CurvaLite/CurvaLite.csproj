@@ -16,5 +16,7 @@
     <!-- The core and its object files stand beside the plug-in. tools/build.ps1 builds the core first. -->
     <None Include="../../target/release/curvalite.dll" Link="curvalite.dll" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../opo/**/*" LinkBase="opo" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The toolbars and the menu. Rhino loads this file because it has the name of the plug-in. tools/toolbar.ps1 writes it. -->
+    <None Include="CurvaLite.rui" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

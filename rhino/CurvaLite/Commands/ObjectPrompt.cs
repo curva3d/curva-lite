@@ -24,14 +24,21 @@ internal sealed record PointAnswer(Point3d? At, double Level, Vector3d Axis, str
 internal sealed class ObjectPrompt : IDisposable
 {
     private readonly ObjectKind kind;
+    private readonly bool isRemembered;
 
     /// <exception cref="CoreException">The core could not be opened.</exception>
-    public ObjectPrompt(RhinoDoc doc, ObjectKind kind, RunMode mode)
+    /// <param name="doc">The document.</param>
+    /// <param name="kind">What is made.</param>
+    /// <param name="mode">How the command runs.</param>
+    /// <param name="fields">What the window shows, when that is not every setting.</param>
+    public ObjectPrompt(RhinoDoc doc, ObjectKind kind, RunMode mode, IReadOnlyList<SettingField>? fields = null)
     {
         this.kind = kind;
         Model = Models.For(doc);
-        Settings = SettingField.Starting(kind);
-        Form = SettingsForm.Open(doc, kind, Settings, mode == RunMode.Interactive);
+        // A script gives the same result each time, whatever was drawn before it.
+        isRemembered = mode == RunMode.Interactive;
+        Settings = isRemembered ? Model.Last.For(kind) : SettingField.Starting(kind);
+        Form = InsertWindow.Open(doc, kind, Settings, mode == RunMode.Interactive, fields);
         Preview = new PreviewConduit(doc);
     }
 
@@ -39,7 +46,7 @@ internal sealed class ObjectPrompt : IDisposable
 
     public JsonObject Settings { get; }
 
-    public SettingsForm? Form { get; }
+    public InsertWindow? Form { get; }
 
     public PreviewConduit Preview { get; }
 
@@ -67,8 +74,9 @@ internal sealed class ObjectPrompt : IDisposable
         {
             using PreviewGetPoint get = new(prompt, Preview, show);
             get.AcceptNothing(true);
-            Dictionary<int, SettingField> options = SettingPrompt.AddOptions(get, kind, Settings, doc);
+            // First, as the ways of making an object would be lost behind all its settings.
             Dictionary<int, string> more = others.ToDictionary(o => get.AddOption(o));
+            Dictionary<int, SettingField> options = SettingPrompt.AddOptions(get, kind, Settings, doc);
             if (from is { } start)
             {
                 get.SetBasePoint(start, true);
@@ -123,5 +131,9 @@ internal sealed class ObjectPrompt : IDisposable
     {
         Preview.Dispose();
         Form?.Dispose();
+        if (isRemembered)
+        {
+            Model.Last.Keep(kind, Settings);
+        }
     }
 }

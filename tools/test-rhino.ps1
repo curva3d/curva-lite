@@ -12,8 +12,11 @@ param(
     [int]$Minutes = 20,
     # Also test the real clipboard. It replaces what you have copied.
     [switch]$Clipboard,
-    # Test the plug-in that tools/package.ps1 put in dist\, instead of a new build.
+    # Test the package that tools/package.ps1 made, instead of a new build. It is unpacked to where the Package
+    # Manager puts packages, in the user folder of the test, and Rhino finds it there by itself.
     [switch]$Packaged,
+    # The folder with that package, when it is not dist.
+    [string]$PackageFolder = '',
     # Where the tests save pictures of what they see.
     [string]$Pictures = ''
 )
@@ -25,7 +28,8 @@ $realId = '6e0f6c0e-6d0b-4f43-9d0f-2b6e4f6a8c11'
 $testId = '7d2b9a54-3c1e-4e8a-b7f6-91c05e2d4a33'
 $testsId = 'c0a1d5d4-6a0e-4c53-8a35-5d1f3a2f9e22'
 $workName = 'curvalite-test-'
-$source = if ($Packaged) { "$root\dist\files" } else { "$root\rhino\CurvaLite\bin\Release\net8.0-windows" }
+if (-not $PackageFolder) { $PackageFolder = "$root\dist" }
+$source = "$root\rhino\CurvaLite\bin\Release\net8.0-windows"
 
 Add-Type -Namespace CurvaLiteTest -Name Windows -MemberDefinition @"
 private delegate bool Each(System.IntPtr window, System.IntPtr data);
@@ -55,7 +59,11 @@ public static string Dialog(int process) {
 
 # Copies the plug-in and gives the copy the ID for tests. Nothing else in it changes.
 function Copy-PlugIn([string]$to) {
-    Copy-Item $source $to -Recurse
+    if ($Packaged) {
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [IO.Compression.ZipFile]::ExtractToDirectory($package, $to)
+    }
+    else { Copy-Item $source $to -Recurse }
     $latin = [Text.Encoding]::GetEncoding(28591)
     $text = $latin.GetString([IO.File]::ReadAllBytes("$to\CurvaLite.rhp"))
     if ([regex]::Matches($text, $realId).Count -ne 1) { throw 'The plug-in ID is not in CurvaLite.rhp exactly once.' }
@@ -92,7 +100,17 @@ Get-ChildItem $env:TEMP -Directory -Filter "$workName*" | ForEach-Object {
 # Rhino's script command cannot read a path with spaces.
 $work = Join-Path $env:TEMP "$workName$PID"
 New-Item -ItemType Directory $work, "$work\user\AppData\Roaming", "$work\user\AppData\Local", "$work\user\Desktop", "$work\user\Documents" | Out-Null
-Copy-PlugIn "$work\plugin"
+$plugin = 'plugin'
+if ($Packaged) {
+    $version = ([xml](Get-Content "$root\rhino\Directory.Build.props")).Project.PropertyGroup.Version
+    $package = "$PackageFolder\curvalite-$version-rh8-win.yak"
+    $installed = 'user\AppData\Roaming\McNeel\Rhinoceros\packages\8.0\curvalite'
+    New-Item -ItemType Directory "$work\$installed" | Out-Null
+    # The Package Manager writes here which version is the installed one.
+    [IO.File]::WriteAllText("$work\$installed\manifest.txt", $version)
+    $plugin = "$installed\$version"
+}
+Copy-PlugIn "$work\$plugin"
 $licence = "$env:APPDATA\McNeel\Rhinoceros\6.0\License Manager"
 $link = "$work\user\AppData\Roaming\McNeel\Rhinoceros\6.0\License Manager"
 if (Test-Path $licence) {
@@ -103,7 +121,9 @@ $short = (New-Object -ComObject Scripting.FileSystemObject).GetFolder($work).Sho
 $long = (Get-Item $work).FullName.Replace('\', '/')
 $tests = "$root\rhino\CurvaLite.Tests\bin\Release\net8.0-windows"
 Copy-Item $tests "$work\tests" -Recurse
-$list = "(u'$testId', u'$long/plugin/CurvaLite.rhp'), (u'$testsId', u'$long/tests/CurvaLite.Tests.rhp')"
+# Rhino has to find a package by itself.
+$list = if ($Packaged) { '' } else { "(u'$testId', u'$long/plugin/CurvaLite.rhp'), " }
+$list += "(u'$testsId', u'$long/tests/CurvaLite.Tests.rhp'),"
 [IO.File]::WriteAllText("$work\load.py", @"
 # -*- coding: utf-8 -*-
 import codecs, System, Rhino
@@ -112,6 +132,10 @@ def load():
     # Two copies would both answer to the same commands and blocks.
     if PlugIn.Find(System.Guid(u'$realId')) is not None:
         return u'the installed Curva Lite loaded in the test Rhino too.'
+    if $(if ($Packaged) { 'True' } else { 'False' }):
+        id = System.Guid(u'$testId')
+        if PlugIn.Find(id) is None and not PlugIn.LoadPlugIn(id):
+            return u'Rhino did not find the package.'
     for id, path in [$list]:
         # Loading the same ID twice makes Rhino show an error that waits for an answer.
         if PlugIn.Find(System.Guid(id)) is not None:

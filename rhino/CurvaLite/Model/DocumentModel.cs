@@ -28,6 +28,7 @@ internal sealed class DocumentModel : IDisposable
     public DocumentModel(RhinoDoc doc)
     {
         Doc = doc;
+        Last = new LastSettings(doc);
         Changes = new RhinoChanges(this);
         AllStyles = [.. StyleStore.Kinds.Select(kind => new StyleStore(doc, kind))];
         Tables = new TableStore(doc);
@@ -35,6 +36,9 @@ internal sealed class DocumentModel : IDisposable
     }
 
     public RhinoDoc Doc { get; }
+
+    /// <summary>The settings that objects were made with last.</summary>
+    public LastSettings Last { get; }
 
     public CoreSession Core { get; private set; } = new();
 

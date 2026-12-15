@@ -5,13 +5,15 @@ using Rhino;
 
 namespace CurvaLite.UI;
 
-/// <summary>A list of settings to read and change: used before drawing and in the Properties panel.</summary>
+/// <summary>Settings to read and change, in groups that fold: used before drawing and in the Properties panel.</summary>
 internal sealed class SettingsControl : Panel
 {
     private const string Varies = "Varies";
+    private const int LabelWidth = 120;
 
     private readonly Dictionary<SettingField, Control> controls = [];
     private readonly Dictionary<SettingField, Label> labels = [];
+    private readonly List<Fold> groups = [];
     private RhinoDoc? doc;
     private IReadOnlyList<JsonObject> shown = [];
     private double? shownScale;
@@ -19,18 +21,23 @@ internal sealed class SettingsControl : Panel
 
     public SettingsControl(IReadOnlyList<SettingField> fields)
     {
-        TableLayout table = new() { Padding = new Padding(8), Spacing = new Size(8, 4) };
-        foreach (SettingField field in fields)
+        TableLayout all = new() { Padding = new Padding(8), Spacing = new Size(0, 6) };
+        foreach (IGrouping<SettingGroup, SettingField> group in fields.GroupBy(f => SettingGroups.Of(f.Key)).OrderBy(g => g.Key))
         {
-            Control control = Make(field);
-            controls[field] = control;
-            Label label = new() { Text = field.Label, VerticalAlignment = VerticalAlignment.Center };
-            labels[field] = label;
-            table.Rows.Add(new TableRow(new TableCell(label), new TableCell(control, true)));
+            Fold fold = new(group.Key.ToString(), Rows(group));
+            fold.Folded += () => Folded?.Invoke();
+            groups.Add(fold);
+            all.Rows.Add(fold);
         }
-        table.Rows.Add(null);
-        Content = table;
+        all.Rows.Add(null);
+        Content = all;
     }
+
+    /// <summary>The user folded or opened a group.</summary>
+    public event Action? Folded;
+
+    /// <summary>The groups, for tests.</summary>
+    internal IReadOnlyList<Fold> Groups => groups;
 
     /// <summary>The user changed a setting. The value is in the core's units.</summary>
     public event Action<SettingField, JsonNode?>? Changed;
@@ -103,6 +110,21 @@ internal sealed class SettingsControl : Panel
             RhinoApp.WriteLine($"“{box.Text}” is not a value for {field.Label}.");
             Show();
         }
+    }
+
+    private TableLayout Rows(IEnumerable<SettingField> fields)
+    {
+        TableLayout table = new() { Padding = new Padding(8, 4, 0, 4), Spacing = new Size(8, 4) };
+        foreach (SettingField field in fields)
+        {
+            Control control = Make(field);
+            controls[field] = control;
+            // As wide in every group, so that the boxes stand below each other.
+            Label label = new() { Text = field.Label, VerticalAlignment = VerticalAlignment.Center, Width = LabelWidth };
+            labels[field] = label;
+            table.Rows.Add(new TableRow(new TableCell(label), new TableCell(control, true)));
+        }
+        return table;
     }
 
     /// <summary>Put these choices in a list, unless it has them.</summary>

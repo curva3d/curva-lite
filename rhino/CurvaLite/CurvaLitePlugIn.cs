@@ -15,6 +15,7 @@ namespace CurvaLite;
 public sealed class CurvaLitePlugIn : PlugIn
 {
     private readonly PickOnlyVisible pick = new();
+    private readonly DoubleClicks doubleClicks = new();
 
     /// <inheritdoc/>
     public override PlugInLoadTime LoadTime => PlugInLoadTime.AtStartup;
@@ -39,9 +40,11 @@ public sealed class CurvaLitePlugIn : PlugIn
         new HiddenTags().Enabled = true;
         new UprightGuides().Enabled = true;
         pick.Enabled = true;
+        doubleClicks.Enabled = true;
         Panels.RegisterPanel(this, typeof(LevelsPanel), "Levels", Icons.Levels(new System.Drawing.Size(32, 32)), PanelType.System);
         Panels.RegisterPanel(this, typeof(SectionsPanel), "Sections", Icons.Sections(new System.Drawing.Size(32, 32)), PanelType.System);
         Panels.RegisterPanel(this, typeof(TablesPanel), "Tables", Icons.Tables(new System.Drawing.Size(32, 32)), PanelType.System);
+        Panels.RegisterPanel(this, typeof(InsertPanel), "Insert object", Icons.Make(ObjectKind.Wall, new System.Drawing.Size(32, 32)), PanelType.System);
         return LoadReturnCode.Success;
     }
 

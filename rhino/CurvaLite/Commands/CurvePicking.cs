@@ -19,7 +19,7 @@ internal static class CurvePicking
     /// <param name="show">Shows the objects for what is selected now.</param>
     /// <returns>What the user picked. Empty when the user stops.</returns>
     public static GeometryBase[] Pick(
-        RhinoDoc doc, string prompt, ObjectType filter, SettingsForm? form, PreviewConduit preview, Action show)
+        RhinoDoc doc, string prompt, ObjectType filter, InsertWindow? form, PreviewConduit preview, Action show)
     {
         // What was selected before does not count, and has to be free to be picked.
         doc.Objects.UnselectAll();

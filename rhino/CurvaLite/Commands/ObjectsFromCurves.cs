@@ -13,7 +13,7 @@ namespace CurvaLite.Commands;
 /// each straight piece of the curves that the user picks, or one railing for each curve. The curves stay as they are.
 /// </summary>
 internal sealed class ObjectsFromCurves(
-    DocumentModel model, ObjectKind kind, JsonObject settings, SettingsForm? form, PreviewConduit preview)
+    DocumentModel model, ObjectKind kind, JsonObject settings, InsertWindow? form, PreviewConduit preview)
 {
     private static readonly double Shortest = CoreSession.Defaults.GetProperty("shortest_wall").GetDouble();
 

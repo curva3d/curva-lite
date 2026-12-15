@@ -787,10 +787,32 @@ A solid (`solid`, `body`) is one of:
 |---|---|
 | `Core/` | Calls `curvalite.dll`: requests, answers and edits |
 | `Model/` | Blocks, records, and finding out what Rhino's own commands did |
-| `Commands/` | `Wall`, `Door`, `Opening`, `FloorSlab`, `SlabAdd`, `SlabSubtract`, `Column`, `Beam`, `Window`, `Stair`, `SlabSubtractStair`, `Railing`, `CurtainWall`, `Space`, `SpaceSetOutline`, `UpdateSpaces`, `SpatialElementSet`, `SpatialElementUnset`, `Tag`, `Tables`, `Table`, `UpdateTables`, `TableExport`, `WallStyles`, `SlabStyles`, `ColumnStyles`, `BeamStyles`, `WindowStyles`, `StairStyles`, `RailingStyles`, `CurtainWallStyles`, `SpaceStyles`, `TagStyles`, `TableStyles`, `Levels`, `SectionLine`, `ReverseSection`, `Sections`, `PlanDrawing`, `SectionDrawing`, `UpdateDrawings`, and the hidden `DragWallDoorPoint` that moves a control point. `ObjectPrompt` asks for points with the settings, the panel and the preview, for every command that draws an object. `DrawingPrompts.FromStarts` is what `Wall`, `Beam` and `CurtainWall` share. A value typed with an option, as in `_Height=3`, is read at once; an option without one asks for it. |
+| `Commands/` | `Wall`, `Door`, `Opening`, `FloorSlab`, `SlabAdd`, `SlabSubtract`, `Column`, `Beam`, `Window`, `Stair`, `SlabSubtractStair`, `Railing`, `CurtainWall`, `Space`, `SpaceSetOutline`, `UpdateSpaces`, `SpatialElementSet`, `SpatialElementUnset`, `Tag`, `Tables`, `Table`, `UpdateTables`, `TableExport`, `WallStyles`, `SlabStyles`, `ColumnStyles`, `BeamStyles`, `WindowStyles`, `StairStyles`, `RailingStyles`, `CurtainWallStyles`, `SpaceStyles`, `TagStyles`, `TableStyles`, `Levels`, `SectionLine`, `ReverseSection`, `Sections`, `PlanDrawing`, `SectionDrawing`, `UpdateDrawings`, `ObjectProperties`, `StyleProperties`, the hidden `DragWallDoorPoint` that moves a control point, and the hidden, unfinished `OpeningElevation`. `ObjectPrompt` asks for points with the settings, the panel and the preview, for every command that draws an object. `DrawingPrompts.FromStarts` is what `Wall`, `Beam` and `CurtainWall` share. A value typed with an option, as in `_Height=3`, is read at once; an option without one asks for it. |
 | `Display/` | The live preview, the control points, the cut of a view and what the mouse can pick in it |
 | `Drawings/` | Plan and section drawings: what can be drawn, the linework, and the blocks they are saved as |
 | `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel, and the windows with styles. `StylesWindow` is what they share: it only collects changes and previews them, and OK makes them as one undo step. `StylesDialog` shows layers. `ProfilesDialog`, `WindowsDialog`, `StairsDialog`, `RailingsDialog`, `CurtainWallsDialog`, `SpacesDialog` and `TagsDialog` show a list of values, which `ValuesWindow` makes; `TablesDialog` has a list of columns too. The panels with the levels, the sections and the tables change things at once. |
+
+### Toolbars and the menu
+
+`rhino/toolbar/toolbar.json` lists the macros, the buttons, the rows behind them and the menu. `rhino/toolbar/icons` has the
+icons, drawn on 16 x 16 in four light colours. `tools/toolbar.ps1` makes `CurvaLite.rui` from them, with the dark icons, and
+every build runs it. Rhino loads that file by itself, because it stands beside the plug-in and has its name.
+
+- A button for one way of making an object runs the command with that option, such as `_FloorSlab _FromCurves`.
+- Rhino keeps what a user changed in a toolbar by the IDs in the file. They follow from the names in `toolbar.json`, so a
+  macro, a row or a tab there never gets another name.
+- A command needs a button and a menu entry. `ToolbarTests.WithoutButton` lists the ones without, with the reason.
+
+### The insert window
+
+`InsertWindow` shows the settings of the next object while a command runs: in the panel `InsertPanel` when that is in sight, else
+in the window `SettingsForm`. Both show an `InsertView`, with the settings in groups (`SettingGroups`) and a picture of an
+example object from above and in 3D. The core makes the example with its `preview` request, far away from the model, and not while
+the picture is folded. `LastSettings` keeps the values for the next object of that kind until the document closes. A script
+always starts from the same values.
+
+A double-click on an object opens its properties, and with Alt, Shift or Ctrl its style (`DoubleClicks`). Without that, Rhino
+would open its block editor, which breaks the object.
 
 ### How an object is stored
 

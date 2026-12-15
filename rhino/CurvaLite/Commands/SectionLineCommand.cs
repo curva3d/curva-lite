@@ -22,7 +22,9 @@ public sealed class SectionLineCommand : Command
     {
         try
         {
-            return Draw(Models.For(doc));
+            // Its height and depth come from the points.
+            using ObjectPrompt ask = new(doc, ObjectKind.Section, mode, [.. SettingField.Of(ObjectKind.Section).Where(f => f.Key is not ("elevation" or "depth"))]);
+            return Draw(ask);
         }
         catch (CoreException e)
         {
@@ -31,12 +33,11 @@ public sealed class SectionLineCommand : Command
         }
     }
 
-    private static Result Draw(DocumentModel model)
+    private static Result Draw(ObjectPrompt ask)
     {
+        (DocumentModel model, PreviewConduit preview, JsonObject settings) = (ask.Model, ask.Preview, ask.Settings);
         Units units = model.Units;
         Guid id = Guid.NewGuid();
-        JsonObject settings = SettingField.Starting(ObjectKind.Section);
-        using PreviewConduit preview = new(model.Doc);
         if (Ask(model.Doc, "Start of section line", null, preview, null) is not { } start)
         {
             return Result.Cancel;
@@ -74,11 +75,14 @@ public sealed class SectionLineCommand : Command
             RhinoApp.WriteLine(error);
             return Result.Failure;
         }
-        if (AskReference(model.Core.Sections().Next) is not { } reference)
+        string offered = Typed(settings) ?? model.Core.Sections().Next;
+        if (AskReference(offered) is not { } reference)
         {
             return Result.Cancel;
         }
-        made["settings"]!["reference"] = reference;
+        // The window may have changed during that question too.
+        made = Made(end, side.At);
+        made["settings"]!["reference"] = reference == offered ? Typed(settings) ?? offered : reference;
         preview.Clear();
         model.Edit(made);
         model.Doc.Views.Redraw();
@@ -108,6 +112,10 @@ public sealed class SectionLineCommand : Command
         preview.Clear();
         return result == GetResult.Point ? (get.Point(), get.PlaneHeight(doc)) : null;
     }
+
+    /// <summary>The reference that the user typed in the window, or null.</summary>
+    private static string? Typed(JsonObject settings) =>
+        settings["reference"]?.GetValue<string>().Trim() is { Length: > 0 } reference ? reference : null;
 
     /// <summary>The text at the ends, or null when the user stops.</summary>
     private static string? AskReference(string next)

@@ -22,6 +22,7 @@ public sealed class TableCommand : Command
 {
     private const string Dynamic = "Dynamic";
     private const string Picked = "Picked";
+    private const string Scale = "scale";
 
     /// <inheritdoc/>
     public override string EnglishName => "Table";
@@ -36,9 +37,10 @@ public sealed class TableCommand : Command
         Guid? existing = Next;
         Next = null;
         RhinoPageView? layout = doc.Views.ActiveView is RhinoPageView { PageIsActive: true } page ? page : null;
-        JsonObject settings = new() { ["style"] = model.StylesOf(ObjectKind.Table).Styles[0].Name, ["dynamic"] = true };
-        double scale = layout is null ? 100 : 1;
-        Point3d? corner = Corner(model, existing, settings, ref scale, layout is not null);
+        JsonObject settings = new() { ["style"] = model.StylesOf(ObjectKind.Table).Styles[0].Name, ["dynamic"] = true, [Scale] = layout is null ? 100.0 : 1.0 };
+        IReadOnlyList<SettingField> fields = [.. SettingField.Of(ObjectKind.Table).Where(f => layout is null || f.Key != Scale)];
+        using InsertWindow? window = InsertWindow.Open(doc, ObjectKind.Table, settings, mode == RunMode.Interactive && existing is null, fields);
+        Point3d? corner = Corner(model, existing, settings, window, layout is not null);
         if (corner is not { } at)
         {
             return Result.Cancel;
@@ -46,11 +48,11 @@ public sealed class TableCommand : Command
         Guid table = existing ?? Guid.NewGuid();
         if (existing is null)
         {
-            model.Edit(TableEdits.Add(table, settings));
+            model.Edit(TableEdits.Add(table, ForCore(settings)));
         }
         TableContent content = model.Tables.Content(model.Core, table);
         ActiveSpace space = layout is null ? ActiveSpace.ModelSpace : ActiveSpace.PageSpace;
-        Guid made = TableBlocks.Add(doc, content, table, scale, at, space, layout?.MainViewport.Id ?? Guid.Empty);
+        Guid made = TableBlocks.Add(doc, content, table, settings[Scale]!.GetValue<double>(), at, space, layout?.MainViewport.Id ?? Guid.Empty);
         doc.Objects.UnselectAll();
         doc.Objects.Select(made);
         doc.Views.Redraw();
@@ -59,18 +61,32 @@ public sealed class TableCommand : Command
     });
 
     /// <summary>Ask for the style, the objects and the corner, and show the table at the cursor.</summary>
-    private static Point3d? Corner(DocumentModel model, Guid? existing, JsonObject settings, ref double scale, bool onLayout)
+    private static Point3d? Corner(DocumentModel model, Guid? existing, JsonObject settings, InsertWindow? window, bool onLayout)
     {
         RhinoDoc doc = model.Doc;
         using PreviewConduit preview = new(doc);
+        string? outlined = null;
+        Line[] outline = [];
+        // The window can change the settings while the cursor moves.
+        Line[] Outline()
+        {
+            if (settings.ToJsonString() is { } now && now != outlined)
+            {
+                TableContent content = existing is { } id ? model.Tables.Content(model.Core, id) : model.Core.NewTable(ForCore(settings), []);
+                outline = TableBlocks.Outline(doc, content, TableBlocks.Millimetre(doc, onLayout, settings[Scale]!.GetValue<double>()));
+                outlined = now;
+            }
+            return outline;
+        }
         while (true)
         {
-            TableContent content = existing is { } id ? model.Tables.Content(model.Core, id) : model.Core.NewTable(settings, new JsonObject());
-            Line[] outline = TableBlocks.Outline(doc, content, TableBlocks.Millimetre(doc, onLayout, scale));
+            window?.Refresh();
+            Outline();
             using PreviewGetPoint get = new("Top left corner of the table", preview, (p, to, _) =>
-                p.Show([.. outline.Select(l => new Line(l.From + (Vector3d)to, l.To + (Vector3d)to))]));
+                p.Show([.. Outline().Select(l => new Line(l.From + (Vector3d)to, l.To + (Vector3d)to))]));
             int style = -1, objects = -1;
-            OptionDouble larger = new(scale, 1e-6, 1e6);
+            double before = settings[Scale]!.GetValue<double>();
+            OptionDouble larger = new(before, 1e-6, 1e6);
             if (existing is null)
             {
                 style = get.AddOption("Style", SettingField.AsOption(settings["style"]!.GetValue<string>()));
@@ -82,7 +98,11 @@ public sealed class TableCommand : Command
                 get.AddOptionDouble("Scale", ref larger, "How many times larger than on paper");
             }
             GetResult result = get.Get();
-            scale = larger.CurrentValue;
+            // Only what was typed here: the window may have changed it meanwhile.
+            if (larger.CurrentValue != before)
+            {
+                settings[Scale] = larger.CurrentValue;
+            }
             preview.Clear();
             switch (result)
             {
@@ -100,6 +120,14 @@ public sealed class TableCommand : Command
                     return null;
             }
         }
+    }
+
+    /// <summary>The settings without the scale, which belongs to the place and not to the table.</summary>
+    private static JsonObject ForCore(JsonObject settings)
+    {
+        JsonObject table = settings.DeepClone().AsObject();
+        table.Remove(Scale);
+        return table;
     }
 
     private static void ChooseStyle(DocumentModel model, JsonObject settings, string? typed)

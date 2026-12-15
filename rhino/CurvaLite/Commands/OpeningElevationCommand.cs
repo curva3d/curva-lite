@@ -14,8 +14,10 @@ namespace CurvaLite.Commands;
 /// <summary>
 /// Makes drawings of doors and windows seen from the front, one for those that are the same, side by side along a line.
 /// Doors and windows without a tag get one, and a tag object shows it in plan, so that drawings and plans match.
+/// It is not finished, so Rhino does not offer its name while typing, and it has no button.
 /// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a5a")]
+[CommandStyle(Style.Hidden)]
 public sealed class OpeningElevationCommand : Command
 {
     /// <inheritdoc/>

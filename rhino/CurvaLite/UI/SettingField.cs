@@ -25,6 +25,9 @@ internal enum FieldKind
 
     /// <summary>An angle in degrees.</summary>
     Angle,
+
+    /// <summary>A number above 0 without a unit.</summary>
+    Number,
     Choice,
 
     /// <summary>A choice from the wall styles of the document.</summary>
@@ -59,6 +62,9 @@ internal enum FieldKind
 
     /// <summary>A choice from the guide styles of the document.</summary>
     GuideStyle,
+
+    /// <summary>A choice from the table styles of the document.</summary>
+    TableStyle,
 
     /// <summary>A choice from the levels of the document.</summary>
     Level,
@@ -264,6 +270,9 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("elevation", "Elevation", FieldKind.Length),
     ];
 
+    /// <summary>What a new table asks for.</summary>
+    private static readonly SettingField[] TableFields = [new("style", "Style", FieldKind.TableStyle), new("scale", "Scale", FieldKind.Number)];
+
     private static readonly SettingField[] DrawingFields =
         [new("title", "Title", FieldKind.Text), new("name", "Name", FieldKind.Text), new("description", "Description", FieldKind.Text)];
 
@@ -278,10 +287,10 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("show_boundary", "Show boundary", FieldKind.Toggle),
     ];
 
-    /// <summary>The settings of a section drawing.</summary>
     /// <summary>The settings of an opening elevation.</summary>
     public static readonly IReadOnlyList<SettingField> ElevationFields = DrawingFields;
 
+    /// <summary>The settings of a section drawing.</summary>
     public static readonly IReadOnlyList<SettingField> SectionDrawingFields = [.. DrawingFields, new("section", "Section", FieldKind.Section)];
 
     private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key))];
@@ -311,6 +320,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.SpaceStyle => ObjectKind.Space,
         FieldKind.TagStyle => ObjectKind.Tag,
         FieldKind.GuideStyle => ObjectKind.Guide,
+        FieldKind.TableStyle => ObjectKind.Table,
         _ => null,
     };
 
@@ -332,6 +342,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         ObjectKind.Tag => TagFields,
         ObjectKind.Section => SectionFields,
         ObjectKind.Guide => GuideFields,
+        ObjectKind.Table => TableFields,
         _ => OpeningFields,
     };
 
@@ -488,6 +499,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.Position => string.Join(", ", value.AsArray().Select(v => ShowCoordinate(v!.GetValue<double>(), doc))),
         FieldKind.ShownArea => ShowPower(value.GetValue<double>(), 2, "²", doc),
         FieldKind.ShownVolume => ShowPower(value.GetValue<double>(), 3, "³", doc),
+        FieldKind.Number => value.GetValue<double>().ToString("0.######", CultureInfo.CurrentCulture),
         FieldKind.Percent => value.GetValue<double>().ToString("0.###", CultureInfo.CurrentCulture) + "%",
         FieldKind.Angle => value.GetValue<double>().ToString("0.######", CultureInfo.CurrentCulture) + "°",
         FieldKind.Level or FieldKind.Section =>
@@ -557,6 +569,10 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
                 bool isNumber = double.TryParse(typed.TrimEnd('%', '°', ' '), NumberStyles.Float, CultureInfo.CurrentCulture, out double number);
                 value = number;
                 return isNumber && double.IsFinite(number);
+            case FieldKind.Number:
+                bool isPlain = double.TryParse(typed, NumberStyles.Float, CultureInfo.CurrentCulture, out double plain);
+                value = plain;
+                return isPlain && double.IsFinite(plain) && plain > 0;
             case FieldKind.Toggle:
                 bool isYes = typed.StartsWith("Y", StringComparison.OrdinalIgnoreCase);
                 value = isYes;

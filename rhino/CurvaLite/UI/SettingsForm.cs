@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using CurvaLite.Core;
 using Eto.Drawing;
 using Eto.Forms;
 using Rhino;
@@ -7,45 +6,44 @@ using Rhino.UI;
 
 namespace CurvaLite.UI;
 
-/// <summary>The panel with settings that stays open while a command draws.</summary>
+/// <summary>The window with settings that stays open while a command draws.</summary>
 internal sealed class SettingsForm : Form
 {
-    private readonly SettingsControl control;
-    private readonly JsonObject settings;
-    private readonly RhinoDoc doc;
-    private readonly ObjectKind kind;
+    private readonly InsertView view;
+    private readonly TableLayout all;
 
-    private SettingsForm(RhinoDoc doc, ObjectKind kind, JsonObject settings)
+    private SettingsForm(RhinoDoc doc, InsertView view)
     {
-        (this.doc, this.kind, this.settings) = (doc, kind, settings);
-        Title = kind.Words();
+        this.view = view;
+        Title = view.Title;
         Owner = RhinoEtoApp.MainWindowForDocument(doc);
         ShowActivated = false;
         ShowInTaskbar = false;
         Minimizable = Maximizable = false;
-        control = new SettingsControl(SettingField.Of(kind));
-        control.Changed += (field, value) =>
-        {
-            settings[field.Key] = value;
-            Refresh();
-        };
-        Content = control;
+        view.Resized += Fit;
+        all = new TableLayout(
+            view,
+            new Panel
+            {
+                Padding = new Padding(8, 0, 8, 8),
+                Content = ButtonRow.Of(null, ButtonRow.Button("Dock", Dock, "Show these settings in a panel that can be docked, now and for the next objects")),
+            });
+        Content = all;
         MinimumSize = new Size(300, 0);
-        Refresh();
     }
 
-    /// <summary>Show the panel, or nothing for a command that runs from a script.</summary>
-    public static SettingsForm? Open(RhinoDoc doc, ObjectKind kind, JsonObject settings, bool isInteractive)
+    /// <summary>Show the window with the settings of one kind of object, or nothing for a command that runs from a script.</summary>
+    public static SettingsForm? Open(RhinoDoc doc, ObjectKind kind, JsonObject settings, bool isInteractive) =>
+        isInteractive ? Open(doc, new InsertView(doc, kind, settings)) : null;
+
+    /// <summary>Show the window with these settings.</summary>
+    public static SettingsForm Open(RhinoDoc doc, InsertView view)
     {
-        if (!isInteractive)
-        {
-            return null;
-        }
-        SettingsForm form = new(doc, kind, settings);
+        SettingsForm form = new(doc, view);
         form.UseRhinoStyle();
-        if (doc.Views.ActiveView is { } view)
+        if (doc.Views.ActiveView is { } active)
         {
-            form.Location = new Point(view.ScreenRectangle.Left + 20, view.ScreenRectangle.Top + 40);
+            form.Location = new Point(active.ScreenRectangle.Left + 20, active.ScreenRectangle.Top + 40);
         }
         form.Show();
         form.Fit();
@@ -53,19 +51,25 @@ internal sealed class SettingsForm : Form
     }
 
     /// <summary>Show the settings again after the command line changed them.</summary>
-    public void Refresh()
+    public void Refresh() => view.Refresh();
+
+    /// <summary>Let go of what it shows, so that the panel can show it.</summary>
+    public void Release()
     {
-        control.Show(doc, [SettingField.WithSizes(kind, settings, null, doc)]);
-        if (Loaded)
-        {
-            Fit();
-        }
+        view.Resized -= Fit;
+        all.Remove(view);
     }
 
-    /// <summary>A note that comes or goes changes the height. Windows does not count the lines that it wraps to.</summary>
+    private static void Dock() => Panels.OpenPanel(typeof(InsertPanel).GUID, true);
+
+    /// <summary>A note or a part that folds changes the height. Windows does not count the lines that a note wraps to.</summary>
     private void Fit()
     {
-        int height = (int)Math.Ceiling(control.GetPreferredSize(new SizeF(ClientSize.Width, float.PositiveInfinity)).Height);
+        if (!Loaded)
+        {
+            return;
+        }
+        int height = (int)Math.Ceiling(all.GetPreferredSize(new SizeF(ClientSize.Width, float.PositiveInfinity)).Height);
         if (height != ClientSize.Height)
         {
             ClientSize = new Size(ClientSize.Width, height);
@@ -73,5 +77,8 @@ internal sealed class SettingsForm : Form
     }
 
     /// <summary>The control, for tests.</summary>
-    internal SettingsControl Settings => control;
+    internal SettingsControl Settings => view.Settings;
+
+    /// <summary>What it shows, for tests.</summary>
+    internal InsertView View => view;
 }

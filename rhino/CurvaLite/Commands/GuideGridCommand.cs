@@ -29,18 +29,21 @@ public sealed class GuideGridCommand : Command
     /// <inheritdoc/>
     protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
-        DocumentModel model = Models.For(doc);
-        using PreviewConduit preview = new(doc);
+        using ObjectPrompt ask = new(doc, ObjectKind.Guide, mode, [.. SettingField.Of(ObjectKind.Guide).Where(f => f.Key != "name")]);
+        (DocumentModel model, PreviewConduit preview) = (ask.Model, ask.Preview);
         if (AskCorner(doc, preview) is not { } first)
         {
             return Result.Cancel;
         }
         Guid[] ids = [.. Enumerable.Range(0, rows + columns).Select(_ => Guid.NewGuid())];
-        JsonObject settings = GuideCommand.Placed(SettingField.Starting(ObjectKind.Guide), first.Level, model.Units);
-        settings.Remove("name");
         LevelList levels = LevelStore.Of(doc).List;
-        JsonObject To(Point3d corner) => GuideEdits.Grid(
-            ids, model.Units.Metres(first.At), model.Units.Metres(corner), rows, columns, firstRow, firstColumn, levels, settings);
+        JsonObject To(Point3d corner)
+        {
+            JsonObject settings = GuideCommand.Placed(ask.Settings, first.Level, model.Units);
+            settings.Remove("name");
+            return GuideEdits.Grid(
+                ids, model.Units.Metres(first.At), model.Units.Metres(corner), rows, columns, firstRow, firstColumn, levels, settings);
+        }
         using PreviewGetPoint get = new("Other corner", preview, (p, to, _) => p.Show(To(to)));
         get.SetBasePoint(first.At, true);
         if (get.Get() != GetResult.Point)

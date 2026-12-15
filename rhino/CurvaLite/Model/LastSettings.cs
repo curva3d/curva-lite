@@ -1,0 +1,37 @@
+using System.Text.Json.Nodes;
+using CurvaLite.UI;
+using Rhino;
+
+namespace CurvaLite;
+
+/// <summary>The settings of each kind of object as the user left them, for the next one. They last until the document closes.</summary>
+internal sealed class LastSettings(RhinoDoc doc)
+{
+    private readonly Dictionary<ObjectKind, JsonObject> kept = [];
+
+    /// <summary>The settings for the next object.</summary>
+    public JsonObject For(ObjectKind kind)
+    {
+        JsonObject starting = SettingField.Starting(kind);
+        if (!kept.TryGetValue(kind, out JsonObject? last))
+        {
+            return starting;
+        }
+        JsonObject next = last.DeepClone().AsObject();
+        // Undo or the styles window can have taken the style away.
+        if (StyleStore.Kinds.Contains(kind) && !StyleStore.AllOf(doc, kind).Any(s => s.Name == next["style"]?.GetValue<string>()))
+        {
+            next["style"] = starting["style"]?.DeepClone();
+        }
+        return next;
+    }
+
+    public void Keep(ObjectKind kind, JsonObject settings)
+    {
+        // The ends and the reference of a section line are asked for each one.
+        if (kind != ObjectKind.Section)
+        {
+            kept[kind] = settings.DeepClone().AsObject();
+        }
+    }
+}
