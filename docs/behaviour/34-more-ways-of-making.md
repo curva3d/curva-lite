@@ -1,7 +1,8 @@
 # More ways of making objects
 
 From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked **(to confirm)** are our
-reading. "Ours" marks a starting value of our own, to be approved: the help names almost none.
+reading. The help names almost no starting values. Those marked **(to confirm in VisualARQ)** are ours until then:
+VisualARQ's value wins wherever we can find it.
 
 The ways of making columns, beams, stairs, railings, curtain walls, spaces and guides that Curva Lite does not have yet. What
 stays the same is in descriptions 10, 12, 13, 15, 16 and 19. Every way also gets its button and menu line (description 25),
@@ -15,7 +16,7 @@ and the insert window with its last settings.
 | 2 | Spaces: the name of each room at once, and one at a time from curves and surfaces | Now |
 | 3 | Curved beams, railings and curtain walls | Waits on OPO |
 | 4 | Guides along curves, labels from the first one, and a grid that is set while it is drawn | Now |
-| 5 | Stairs with winders instead of landings | Simple ones now. Balanced ones wait on OPO. |
+| 5 | Stairs with winders instead of landings | Simple ones now. Balanced ones follow after library issue 146. |
 | 6 | Several sizes in a style of columns and beams, and the standard steel sections | Now |
 | 7 | Curtain walls from surfaces | Upright rectangles now. Others wait on OPO. |
 | 8 | One railing after the other in one command | Now |
@@ -48,14 +49,14 @@ Now the settings are in the panel from the start, and a name stays for the next 
 2. The same small window opens. OK makes the space.
 3. Pick the next one, or Enter to end.
 
-Several curves at once, with the same name, stays possible: select them in a window before Enter. Ours. All get one name
-then.
+Several curves at once, with the same name, stays possible: select them in a window before Enter **(to confirm in
+VisualARQ)**. All get one name then.
 
 | Setting | Starts as |
 |---|---|
 | Name | Empty. To try in VisualARQ |
-| Area type | Usable at first, then the last one. Ours |
-| Style | The last one. Ours |
+| Area type | Usable at first, then the last one **(to confirm in VisualARQ)** |
+| Style | The last one **(to confirm in VisualARQ)** |
 
 ## Guides from curves, and the grid
 
@@ -84,18 +85,20 @@ Curva Lite draws guides itself, so curved ones do not wait on OPO.
 
 | Option | Meaning | Starts as |
 |---|---|---|
-| `Rows` | Number of guides in the Y direction | 3. Ours |
-| `Columns` | Number of guides in the X direction | 4. Ours |
-| `FirstColumn` | Label of the first column. VisualARQ: `LabelU` | 1. Ours |
-| `FirstRow` | Label of the first row. VisualARQ: `LabelV` | A. Ours |
+| `Rows` | Number of guides in the Y direction | 3 **(to confirm in VisualARQ)** |
+| `Columns` | Number of guides in the X direction | 4 **(to confirm in VisualARQ)** |
+| `FirstColumn` | Label of the first column. VisualARQ: `LabelU` | 1 **(to confirm in VisualARQ)** |
+| `FirstRow` | Label of the first row. VisualARQ: `LabelV` | A **(to confirm in VisualARQ)** |
 
 - The options are there at both corners. Ours has them only at the first one now.
 - The style and other settings of the guides are in the insert window.
-- The last numbers are offered the next time. Labels start again as above. Ours.
+- The last numbers are offered the next time. Labels start again as above **(to confirm in VisualARQ)**.
 
 ## Stairs with winders
 
 A style of stairs has a `Type`: `Landings`, the start, or `Winders`. VisualARQ calls them Default and Balanced.
+
+Build this now, with the simple winders that OPO has. Balanced ones follow when library issue 146 is done.
 
 1. Choose a style with winders.
 2. Draw the stair as in description 12: the foot, then the end of each flight, then Enter.
@@ -108,7 +111,7 @@ A style of stairs has a `Type`: `Landings`, the start, or `Winders`. VisualARQ c
 
 | Setting | Where | Starts as |
 |---|---|---|
-| Type | Style | Landings |
+| Type | Style | Landings **(to confirm in VisualARQ)** |
 | Steps in a turn | Style. Ours only: OPO takes 2 to 6. | 3, as in OPO |
 
 **One turn different from the others.** In the properties of a stair that is there, each landing has its own `Type`: landing
@@ -191,8 +194,8 @@ stair. `SlabSubtract` can cut a slab with it.
 
 | Option | Starts as |
 |---|---|
-| Free height | To try in VisualARQ. Ours: 2 m, as in `SlabSubtractStair` |
-| Slab thickness | To try in VisualARQ. Ours: that of the slab at the top of the stair, or 300 mm without one |
+| Free height | 2 m, as in `SlabSubtractStair` **(to confirm in VisualARQ)** |
+| Slab thickness | That of the slab at the top of the stair, or 300 mm without one **(to confirm in VisualARQ)** |
 
 The hole is the same as that of `SlabSubtractStair` with those numbers. A stair that is so low that it needs no hole makes no
 curve and says so.
@@ -234,9 +237,9 @@ Library issue 146.
 
 | Setting | Meaning | Starts as |
 |---|---|---|
-| Turning angle | From the first step to the last. At most 360°. More needs a second stair on top. | To try in VisualARQ. Ours: 270° |
-| Radius | From the centre to the line of the alignment **(to confirm)** | To try in VisualARQ. Ours: 1 m, with the width of 1 m |
-| Clockwise | Seen from above, going up | To try in VisualARQ. Ours: yes |
+| Turning angle | From the first step to the last. At most 360°. More needs a second stair on top. | 270° **(to confirm in VisualARQ)** |
+| Radius | From the centre to the line of the alignment **(to confirm)** | 1 m, with the width of 1 m **(to confirm in VisualARQ)** |
+| Clockwise | Seen from above, going up | Yes **(to confirm in VisualARQ)** |
 
 - Width, height, number of steps and style are those of other stairs. The tread follows from the angle, the radius and the
   number of steps **(to confirm)**.
@@ -252,16 +255,16 @@ OPO issue 65. With `FromCurves`, for each object:
 |---|---|---|
 | Beam | Arcs and free curves, also in space **(to confirm)** | One curved beam for each curved piece |
 | Railing | Any open curve | One railing for each curve. Posts and balusters stand at equal distances along it. |
-| Curtain wall | Any flat curve | One for each piece. The style says whether its panels are flat or curved; flat at the start, ours. |
+| Curtain wall | Any flat curve | One for each piece. The style says whether its panels are flat or curved; flat at the start **(to confirm in VisualARQ)**. |
 
 Rules for the curve, the points and the arrows are those of curved walls (description 26). Until then curved pieces are
 skipped with one message, as now.
 
 ## Balanced stairs
 
-Library issue 146. As "Stairs with winders" above, with two differences: every step is equally deep on the middle line, and
-the steps before and after the turn are turned a little too. Styles with winders then change to this by themselves, or keep a
-choice: to decide then.
+These follow on the simple winders, when library issue 146 is done. As "Stairs with winders" above, with two differences:
+every step is equally deep on the middle line, and the steps before and after the turn are turned a little too. Styles with
+winders then change to this by themselves, or keep a choice: to decide then.
 
 ## Profiles of one's own
 

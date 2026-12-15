@@ -91,9 +91,9 @@ Commands `SlabAdd` and `SlabSubtract`:
 
 ## What OPO needs
 
-No issue asks for curved boundaries, sloped slabs or edge cuts in slabs. Library issue 136, about roofs, asks for a slope and
-the three edge cuts. Curved and sloped slabs need their own request. Thickness per layer and several slabs at once need
-nothing from OPO.
+- Curved boundaries and holes: opo issue 65.
+- Sloped slabs, with the three edge cuts and holes cut straight down: library issue 145. Issue 136 asks the same for roofs.
+- Thickness per layer and several slabs at once need nothing from OPO.
 
 ## Later
 

@@ -1,7 +1,8 @@
 # Export to IFC and DWG
 
 From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked **(to confirm)** are our
-reading. "Ours" marks a choice of our own, to be approved, where the help says nothing.
+reading. Where the help says nothing, the text has a choice of ours, marked **(to confirm in VisualARQ)**. VisualARQ's way
+and its starting value win wherever we can find them.
 
 IFC carries the building to other programs: each wall as a wall, with its data. DWG carries the sheets: each layout as flat
 lines.
@@ -16,7 +17,7 @@ lines.
 
 - The model itself does not change.
 - `Export Selected` writes only what is selected **(to confirm)**.
-- A message at the end says how many objects were written, and how many were left out and why. Ours.
+- A message at the end says how many objects were written, and how many were left out and why **(to confirm in VisualARQ)**.
 
 ### Export options
 
@@ -26,10 +27,10 @@ Two tabs. The choices are kept with the file **(to confirm)**.
 
 | Setting | Choices | Starts as |
 |---|---|---|
-| Version | The versions of IFC. The help names 2x3 and does not list the others. | To try in VisualARQ. Ours: IFC 4.3 |
-| Curves as polylines | Yes, no | To try in VisualARQ. Ours: no |
-| Surfaces as meshes | Yes, no. In IFC 2x3 solids always become meshes. | To try in VisualARQ. Ours: no |
-| What to export | Objects and properties, or geometry only | To try in VisualARQ. Ours: objects and properties |
+| Version | The versions of IFC. The help names 2x3 and does not list the others. | IFC 4.3 **(to confirm in VisualARQ)** |
+| Curves as polylines | Yes, no | No **(to confirm in VisualARQ)** |
+| Surfaces as meshes | Yes, no. In IFC 2x3 solids always become meshes. | No **(to confirm in VisualARQ)** |
+| What to export | Objects and properties, or geometry only | Objects and properties **(to confirm in VisualARQ)** |
 
 - "Geometry only" writes shapes without data.
 - Meshes are as fine as the render mesh settings of the file, or those of the object when it has its own. A mesh that is
@@ -55,14 +56,15 @@ Objects of Curva Lite get their type by themselves:
 | Stair, railing | `IfcStair`, `IfcRailing` |
 | Slab, roof | `IfcSlab`, `IfcRoof` |
 | Space | `IfcSpace` |
-| Level | `IfcBuildingStorey` with its name and height **(to confirm)**. Objects without a level go to the one below them. Ours. |
+| Level | `IfcBuildingStorey` with its name and height **(to confirm)**. Objects without a level go to the one below them **(to confirm in VisualARQ)**. |
 | Furniture, element | `IfcFurniture`, `IfcBuildingElementProxy` **(to confirm)** |
 | Tags, tables, guides, section lines, drawings, annotations | Nothing **(to confirm)** |
 
 With each object go its name, description and tag, its sizes, its material, and for walls and slabs the layers **(to
 confirm)**. Own fields (description 32) go along too **(to confirm)**.
 
-An object keeps its IFC identity (`GlobalId`) from one export to the next, so that other programs can see what changed. Ours.
+An object keeps its IFC identity (`GlobalId`) from one export to the next, so that other programs can see what changed **(to
+confirm in VisualARQ)**.
 
 ### Plain Rhino objects
 
@@ -85,7 +87,8 @@ The types are those of VisualARQ:
 - **Other:** element assembly, discrete accessory, fastener, mechanical fastener, equipment element, furnishing element,
   transport element, virtual element.
 
-Electrical element and equipment element are not in IFC 4.3. There they become a proxy with that name. Ours.
+Electrical element and equipment element are not in IFC 4.3. There they become a proxy with that name **(to confirm in
+VisualARQ)**.
 
 ### What OPO can do
 
@@ -137,14 +140,14 @@ A file that leaves out slabs or stairs must say so in its message.
 
 Command `ExportToDWG`, with a button on the tab Tools and a line in the menu.
 
-1. A window lists the layouts of the file, each with a tick. Tick those to export. Which are ticked at the start: to try in
-   VisualARQ. Ours: all.
+1. A window lists the layouts of the file, each with a tick. Tick those to export. At the start all are ticked **(to confirm
+   in VisualARQ)**.
 2. Choose a folder. Each layout becomes one file with its name **(to confirm)**.
-3. Choose one of Rhino's export schemes for DWG. Which one is chosen at the start: to try in VisualARQ. Ours: the one that
-   Rhino used last.
+3. Choose one of Rhino's export schemes for DWG. At the start it is the one that Rhino used last **(to confirm in
+   VisualARQ)**.
 4. OK writes the files.
 
-- Files that are there already: one question for all of them. Ours.
+- Files that are there already: one question for all of them **(to confirm in VisualARQ)**.
 - Cancel at any step writes nothing. Esc stops a long export; files that are done stay.
 - A model without layouts says so.
 

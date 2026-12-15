@@ -1124,7 +1124,7 @@ This is work of our own. "Newer" means a newer engine than the pin (`bee4e4b`), 
 
 The lines of the layers are as OPO gives them (`docs/behaviour/03-layered-walls.md`). By its decision 0028 a wall is
 one solid, and its layers are areas to hatch in plan. OPO makes no solids of them.
-Wrapping waits for OPO, and no issue asks for it. Joining core to core waits for the next pin.
+Wrapping waits for OPO, whose decision 0028 puts it off, and no issue asks for it. Joining core to core waits for the next pin.
 `crates/curvalite-core/tests/layers.rs` compares the two: layers fill the wall and run round a corner, and the
 tests whose names start with `gap` show these differences.
 

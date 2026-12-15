@@ -89,8 +89,8 @@ Walls, curtain walls, slabs and roofs, chosen in the style. A window in a roof l
 - It has handles with a height, and bars both ways.
 - Waits there: how far a leaf is open, in 3D and in plan (library issue 133). Sills that overlap the wall, and bars that run
   through the sash (library issue 137).
-- Not there: up-and-down sliding, more than three leaves, widths of one's own, a stop, and sizes of the sill. These need
-  a request.
+- Not there: up-and-down sliding, which library issue 148 asks for. More than three leaves, widths of one's own, a stop, and
+  sizes of the sill are not there either, and no issue asks for them yet.
 - A setting that OPO cannot show yet stays out of the window, as before.
 
 ## Later

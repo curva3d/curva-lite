@@ -139,9 +139,9 @@ view then comes from the parts.
 ## What OPO has
 
 - Its `door-single-swing` has frame, stop, one leaf and a handle. Version 0.3.0 also has a leaf that stands open in 3D, a plan
-  angle from 0, and a cut depth. Curva Lite's "cannot do yet" list is older than that.
-- Double, sliding and folding doors and side lights are only planned there. They need a request, with: more leaves, fixed
-  leaves, unequal widths, glass, and other shapes than a rectangle.
+  angle from 0, and a cut depth. Curva Lite does not use them yet.
+- Double, sliding, pocket and folding doors are only planned there, and no leaf has glass. Library issue 147 asks for all of
+  them. No issue asks yet for side lights, fixed leaves, or shapes other than a rectangle.
 - Settings that OPO cannot show yet stay out of the window.
 
 ## Later
