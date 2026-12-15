@@ -16,6 +16,9 @@ internal sealed class ColumnCover(IEnumerable<Curve> outlines, double tolerance)
 {
     public static readonly ColumnCover None = new([], 1);
 
+    /// <summary>Where a piece is tested, as parts of its length.</summary>
+    private static readonly double[] Samples = [0.25, 0.5, 0.75];
+
     private readonly (Curve Outline, BoundingBox Box)[] all = [.. outlines.Select(o => (o, Wider(o.GetBoundingBox(true), tolerance)))];
 
     /// <summary>The columns that a floor plan cuts and shows.</summary>
@@ -49,7 +52,7 @@ internal sealed class ColumnCover(IEnumerable<Curve> outlines, double tolerance)
         Curve flat = line.DuplicateCurve();
         flat.Translate(0, 0, -z);
         Curve[] pieces = Pieces(flat, near, tolerance);
-        Curve[] left = [.. pieces.Where(p => near.All(o => o.Contains(p.PointAt(p.Domain.Mid), Plane.WorldXY, tolerance) == PointContainment.Outside))];
+        Curve[] left = [.. pieces.Where(p => !IsCovered(p, near))];
         if (left.Length == pieces.Length)
         {
             return [line];
@@ -58,6 +61,16 @@ internal sealed class ColumnCover(IEnumerable<Curve> outlines, double tolerance)
         Array.ForEach(joined, c => c.Translate(0, 0, z));
         return joined;
     }
+
+    /// <summary>
+    /// Whether a piece lies inside the columns or along their outlines. One point is not enough: Rhino can miss where a line only
+    /// touches a column, and then the middle of a piece can be just that place.
+    /// </summary>
+    private bool IsCovered(Curve piece, Curve[] near) => Array.TrueForAll(Samples, f =>
+    {
+        Point3d at = piece.PointAt(piece.Domain.ParameterAt(f));
+        return near.Any(o => o.Contains(at, Plane.WorldXY, tolerance) != PointContainment.Outside);
+    });
 
     /// <summary>The same for lines that are drawn in a view.</summary>
     public Line[] Outside(IReadOnlyCollection<Line> lines) => all.Length == 0 ? [.. lines]
