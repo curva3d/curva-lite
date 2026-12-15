@@ -37,7 +37,7 @@ internal sealed class Handles : MouseCallback
             return [];
         }
         return model.Get(selected[0].Id) is { } item ? Handle.Of(item, model.Units)
-            : PlacedDrawing.Of(selected[0]) is { } drawing ? AreaCorners.Of(drawing)
+            : PlacedDrawing.Of(selected[0]) is { } drawing ? (drawing.Record.IsElevation ? [BlockMove.Of(drawing)] : AreaCorners.Of(drawing))
             : PlacedTable.Of(selected[0]) is { } table ? [new Handle(table.Block.Id, HandleKind.TableCorner, table.Corner, Vector3d.Zero)] : [];
     }
 

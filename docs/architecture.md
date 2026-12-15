@@ -71,6 +71,9 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | `cut.rs` | What a floor plan shows besides the cut solids: lines between layers, the swing of doors, and the cut line, the arrow and the numbers of stairs |
 | `section.rs` | Section lines: what limits the view (cut, depth and ends), which way it looks, references, and how the line is drawn |
 | `drawing.rs` | Plan and section drawings: what they show by depth and area, when they are out of date, and what happens without their level or section line |
+| `stamp.rs` | The short text that says whether a drawing is out of date |
+| `opening_elevation.rs` | Opening elevations: which doors and windows share one, their references, where they go side by side, and when one is out of date |
+| `opening_drawing.rs` | What an opening elevation draws: the frame, the leaves and how they open, the sizes and the reference |
 | `rules.rs` | Choices that may change: joining distance, snapping, alignment, aperture |
 | `cleanup.rs` | Which wall ends meet, and where |
 | `hosting.rs` | Which wall a door is in, and where |
@@ -177,7 +180,7 @@ A building has a name, an elevation and levels. A level has a name, an elevation
 ## Plan and section drawings
 
 A drawing (`drawing.rs`) is not part of a session and nothing in a session depends on it. Its record has a `version`, its
-`kind` (`plan` or `section`), the `area` of a plan (two corners, in metres), its `settings` and `made_from`.
+`kind` (`plan`, `section` or `opening_elevation`), the `area` of a plan (two corners, in metres), its `settings` and `made_from`.
 
 - **The core decides, Rhino draws.** The `drawing` request gets every object that can be drawn (a box and a text for its
   shape). It answers how the drawing looks at the model (`view`: where its zero and axes are, the cut, the depth), which
@@ -193,6 +196,24 @@ A drawing (`drawing.rs`) is not part of a session and nothing in a session depen
   long as the user did not change it.
 - Dragging the first corner, or one beside it, moves the zero of the drawing. The answer says how far (`shift`), so that
   everything else stays in its place on the sheet.
+
+## Opening elevations
+
+An opening elevation is a drawing of the kind `opening_elevation`, with the doors and windows it is of in `settings.openings`.
+It shows the first of them that is still in the model; without any, `lost` says so.
+
+- **The core draws it** (`opening_drawing.rs`), in the drawing's plane with the bottom middle of the door or window at zero:
+  the outside of the frame (`cut`), the edges inside it (`beyond`), how each leaf opens (`symbol`: two lines that meet on the
+  side of the hinges, or at the bottom for a leaf that tilts), the width above and the height on the left (`dimension`, with
+  their values as texts), and the reference under it as a tag of the starting tag style. It is seen from the side that it
+  opens to. A door has a frame face of 5 cm and a handle; a window shows its frame, posts, leaves and glazing bars from its style.
+  So it needs no objects of the model, and the answer has `elevation` instead of `view` and `content`.
+- **The same** are doors and windows with the same kind, style, width, height, height above the floor and hinge side, and for
+  a window the same leaves and frame. Openings are left out: nothing of them shows from the front.
+- **References** (`opening_groups`). A tag that is there stays: same doors with other tags get a drawing each, and those
+  without one join the first tag. Others get the first free `D1`, `D2`, ... or `W1`, ... that no door or window has. The
+  answer says which get it as their tag, which have no tag object yet, and where each drawing goes along the line, 0.5 m apart.
+- **Out of date** as other drawings: `made_from` is the stamp of the lines, texts and reference, not of which door is drawn.
 
 ## Joints between walls
 
@@ -502,8 +523,9 @@ void          curvalite_free(CurvaliteText text);
 | `levels` | `saved` (the list or `null`), `unit`, `written` (units in a metre: of the file now, and for a list that does not say its own), optional `edit` | `{"list": {...}, "places": [{"id", "height", "z", "cut_z"}], "note": null}`. `note` is a sentence for the user. Save `list` unchanged. `z` and `cut_z` are from zero in the model. |
 | `level_view` | `saved`, `unit`, `written` as for `levels`, `view` (`hidden`: ids, `current`, `cut`: an id or `null`), optional `edit` | `{"view": {...}, "bands": [{"low", "high"}]}`: the heights to show, from zero in the model. `null` is no limit. Without bands nothing shows. |
 | `sections` | `session` | `{"order": [ids], "next": "S3"}`: the section lines by reference (S2 before S10), and the next free one |
-| `drawing` | `session`, `saved`, `unit` and `written` as for `levels`, `drawing` (`null` for a new one), optional `factor` (how many times larger another unit made it), `edit`, `objects` (`[{"id", "low", "high", "shape"}]`) and `make` (it is made from them now) | `{"drawing": {}, "shift": [x, y], "view": {}, "lost": null, "content": {"shown": [ids], "cut": [ids], "lines": [], "overhead": [], "texts": [], "joints": [], "spaces": [{"id", "frame", "drawn"}], "tags": [{"id", "frame", "drawn"}], "guides": [{"id", "lines", "labels", "in_front"}], "is_current": true}}`. The edits are `new_plan` (`level`, `corners`), `new_section` (`section`), `change` (`settings`) and `move_corner` (`corner`, `to`). |
+| `drawing` | `session`, `saved`, `unit` and `written` as for `levels`, `drawing` (`null` for a new one), optional `factor` (how many times larger another unit made it), `edit`, `objects` (`[{"id", "low", "high", "shape"}]`) and `make` (it is made from them now) | `{"drawing": {}, "shift": [x, y], "view": {}, "lost": null, "content": {"shown": [ids], "cut": [ids], "lines": [], "overhead": [], "texts": [], "joints": [], "spaces": [{"id", "frame", "drawn"}], "tags": [{"id", "frame", "drawn"}], "guides": [{"id", "lines", "labels", "in_front"}], "is_current": true}}`. An opening elevation answers `"elevation": {"lines": [{"kind", "points"}], "texts", "reference": {"id", "frame", "drawn"}, "is_current"}` instead of `view` and `content`. The edits are `new_plan` (`level`, `corners`), `new_section` (`section`), `new_opening_elevation` (`openings`), `change` (`settings`) and `move_corner` (`corner`, `to`). |
 | `materials` | `session` | `[{"key", "label", "colour"}]` |
+| `opening_groups` | `session`, `ids` | `{"groups": [{"openings", "reference", "untagged", "at"}], "without_tag": [ids]}`: how doors and windows share opening elevations, doors first and each kind by reference. Other objects are left out |
 | `table` | `session`, `id` or, for a new table, `settings`, optional `view` (`levels`, `layers` by object id, `sort` as `{"column", "descending"}`) | `{"name", "titles", "rows": [{"ids", "cells", "keys"}], "total", "text_height", "line_colour"}`. A key is the setting that typing in that cell changes, or `null` for a value that is worked out. |
 | `table_export` | `session`, `id`, optional `view`, `path` (`.xlsx` for Excel, else CSV), `units`, `comma` | `null` |
 | `guide_label` | `session`, optional `after` | The label for a new guide: the next free one after `after` (A to B, 9 to 10, G3 to G4), or the first free number |
@@ -962,8 +984,8 @@ and saving are enough.
   file, Rhino shows a real text in a layout at its height on paper, so 0.25 m became 0.25 mm. RhinoCommon has no switch for
   one text. Each letter is a part of its own, and the title cannot be edited as a text: it is a setting of the drawing. A
   drawing with real texts gets letters when it is updated or changed, and a section line when its file is opened.
-- **The parts** are named `Cut`, `Fill`, `Beyond`, `Layer`, `Symbol`, `Above`, `StepsAbove`, `Number`, `TagFrame`, `TagLabel`, `Boundary` and `Title`, and have their own print width:
-  0.5 mm for the cut, 0.13 mm for what is behind it and the layers, 0.18 mm for the rest. Their colour is that of the block; the
+- **The parts** are named `Cut`, `Fill`, `Beyond`, `Layer`, `Symbol`, `Above`, `StepsAbove`, `Number`, `TagFrame`, `TagLabel`, `Dimension`, `DimensionText`, `Boundary` and `Title`, and have their own print width:
+  0.5 mm for the cut, 0.13 mm for what is behind it, the layers and the lines of sizes, 0.18 mm for the rest. Their colour is that of the block; the
   fill is grey. They are on the layer of the block, so another layer for the drawing makes its block again
   (`DrawingLayers`), in the same undo step.
 - **Each time a drawing is made it gets a new definition** ("Curva Lite Drawing …"), and the old one is deleted when nothing
@@ -971,6 +993,10 @@ and saving are enough.
 - **Esc.** Copying is done first. The rest runs beside Rhino under `GetCancel`, which listens to Esc. Nothing is written before
   everything is ready, so after Esc nothing has changed. While one drawing is made, a second one is refused.
 - The tolerance is never more than 1 mm. Rhino keeps the number when a file gets another unit, and 0.01 m is too coarse.
+- **Opening elevations** (`OpeningElevationCommand`, `ElevationParts`) get their lines from the core as they are, as parts of
+  the same kinds, so that they print as plans do. The command first gives doors and windows their tags (on the layer
+  Documentation, through `HomeLayers.Using`), then makes the drawings on that layer, all in one undo step. Their one control
+  point moves the block (`BlockMove`, also the corner of a table).
 - The Properties panel asks the core each time whether the drawing is out of date. The text for the shape of an object is made
   from points on it and kept until the object changes.
 - In a section, the core gives the lines between the layers of a slab where it is cut (`lines`). A plan has none, and leaves out

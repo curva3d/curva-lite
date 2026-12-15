@@ -478,7 +478,7 @@ fn compare(a: &Cell, b: &Cell) -> Ordering {
 }
 
 /// Compare texts piece by piece, where a run of digits counts as a number and capitals do not count.
-fn natural(a: &str, b: &str) -> Ordering {
+pub(crate) fn natural(a: &str, b: &str) -> Ordering {
     let pieces = |text: &str| {
         let mut all: Vec<(bool, String)> = Vec::new();
         for c in text.to_lowercase().chars() {

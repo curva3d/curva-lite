@@ -9,27 +9,38 @@ using Rhino.UI;
 
 namespace CurvaLite.UI;
 
-/// <summary>The page of Rhino's Properties panel for plan or section drawings. It also says when one is out of date.</summary>
+/// <summary>The page of Rhino's Properties panel for plan or section drawings, or opening elevations. It also says when one is out of date.</summary>
 internal sealed class DrawingPage : ObjectPropertiesPage
 {
-    private readonly bool isPlan;
+    private readonly string kind;
     private readonly SettingsControl control;
     private readonly Label note = new() { Wrap = WrapMode.Word };
     private readonly DynamicLayout layout = new() { Padding = new Padding(0) };
     private RhinoDoc? doc;
     private Guid[] ids = [];
 
-    public DrawingPage(bool isPlan)
+    /// <param name="kind">The kind of drawings, as <see cref="DrawingRecord.Kind"/>.</param>
+    public DrawingPage(string kind)
     {
-        this.isPlan = isPlan;
-        control = new SettingsControl(isPlan ? SettingField.PlanFields : SettingField.SectionDrawingFields);
+        this.kind = kind;
+        control = new SettingsControl(kind switch
+        {
+            "plan" => SettingField.PlanFields,
+            "section" => SettingField.SectionDrawingFields,
+            _ => SettingField.ElevationFields,
+        });
         control.Changed += Change;
         layout.Add(new Panel { Content = note, Padding = new Padding(8, 8, 8, 0) });
         layout.Add(control, true, true);
     }
 
     /// <inheritdoc/>
-    public override string EnglishPageTitle => isPlan ? "Plan drawing" : "Section drawing";
+    public override string EnglishPageTitle => kind switch
+    {
+        "plan" => "Plan drawing",
+        "section" => "Section drawing",
+        _ => "Opening elevation",
+    };
 
     /// <inheritdoc/>
     public override object PageControl => layout;
@@ -60,7 +71,7 @@ internal sealed class DrawingPage : ObjectPropertiesPage
     internal string Note => note.Text;
 
     private Guid[] Selected(ObjectPropertiesPageEventArgs e) =>
-        [.. e.Objects.Select(PlacedDrawing.Of).OfType<PlacedDrawing>().Where(d => d.Record.IsPlan == isPlan).Select(d => d.Block.Id)];
+        [.. e.Objects.Select(PlacedDrawing.Of).OfType<PlacedDrawing>().Where(d => d.Record.Kind == kind).Select(d => d.Block.Id)];
 
     private PlacedDrawing[] Drawings() =>
         doc is null ? [] : [.. ids.Select(id => PlacedDrawing.Find(doc, id)).OfType<PlacedDrawing>()];

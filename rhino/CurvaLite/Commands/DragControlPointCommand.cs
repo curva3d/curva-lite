@@ -40,9 +40,9 @@ public sealed class DragControlPointCommand : Command
         {
             return DrawingPrompts.Guarded(() => AreaCorners.Drag(doc, handle, isMouseDown));
         }
-        if (handle is { Kind: HandleKind.TableCorner })
+        if (handle is not null && BlockMove.Has(handle.Kind))
         {
-            return TableCorner.Drag(doc, handle, isMouseDown);
+            return BlockMove.Drag(doc, handle, isMouseDown);
         }
         if (handle is null || Models.Find(doc) is not { } model)
         {

@@ -18,9 +18,15 @@ internal static class DrawingBlocks
 
     private static readonly Color Grey = Color.FromArgb(200, 200, 200);
 
-    public static Guid Add(RhinoDoc doc, JsonElement record, IEnumerable<DrawnPart> parts, Transform place)
+    /// <param name="doc">The document.</param>
+    /// <param name="record">What to save.</param>
+    /// <param name="parts">Its lines and fills.</param>
+    /// <param name="place">Where it goes.</param>
+    /// <param name="layer">Its layer, or null for the current one.</param>
+    public static Guid Add(RhinoDoc doc, JsonElement record, IEnumerable<DrawnPart> parts, Transform place, int? layer = null)
     {
         using ObjectAttributes attributes = doc.CreateDefaultAttributes();
+        attributes.LayerIndex = layer ?? attributes.LayerIndex;
         DrawingRecord.Write(attributes, record, Units.Of(doc));
         Guid made = doc.Objects.AddInstanceObject(Define(doc, record, parts, attributes.LayerIndex), place, attributes);
         return made != Guid.Empty ? made : throw new CoreException("Rhino could not add the drawing.");
@@ -166,7 +172,7 @@ internal static class DrawingBlocks
     internal static double Weight(PartKind kind) => kind switch
     {
         PartKind.Cut => 0.5,
-        PartKind.Symbol or PartKind.Above or PartKind.StepsAbove or PartKind.Number or PartKind.SpaceLabel or PartKind.SpaceOutline or PartKind.SpaceBorder or PartKind.TagFrame or PartKind.TagLabel or PartKind.GuideFrame or PartKind.GuideLabel or PartKind.Boundary or PartKind.Title => 0.18,
+        PartKind.Symbol or PartKind.Above or PartKind.StepsAbove or PartKind.Number or PartKind.SpaceLabel or PartKind.SpaceOutline or PartKind.SpaceBorder or PartKind.TagFrame or PartKind.TagLabel or PartKind.GuideFrame or PartKind.GuideLabel or PartKind.DimensionText or PartKind.Boundary or PartKind.Title => 0.18,
         _ => 0.13,
     };
 }

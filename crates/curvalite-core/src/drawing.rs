@@ -5,6 +5,9 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
+use crate::opening_elevation::Elevation;
+use crate::stamp::Stamp;
+
 use crate::cut::{CutLines, PlanText};
 use crate::edit::changed;
 use crate::guide_view::DrawnGuide;
@@ -35,6 +38,8 @@ pub enum DrawingKind {
     Plan,
     /// What a section line sees.
     Section,
+    /// Doors or windows that are the same, seen from the front.
+    OpeningElevation,
 }
 
 /// How far down a plan looks.
@@ -72,6 +77,9 @@ pub struct DrawingSettings {
     pub view_depth: ViewDepth,
     /// Whether the edge of the area of a plan is drawn.
     pub show_boundary: bool,
+    /// The doors or windows of an opening elevation. It shows the first that is still in the model.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub openings: Vec<Id>,
 }
 
 /// A drawing as it is saved. Where it lies is the place of its block.
@@ -107,6 +115,11 @@ pub enum DrawingEdit {
     NewSection {
         /// Its section line.
         section: Id,
+    },
+    /// A new opening elevation.
+    NewOpeningElevation {
+        /// The doors or windows that it is of.
+        openings: Vec<Id>,
     },
     /// Change some settings; those that are not named stay.
     Change {
@@ -220,6 +233,8 @@ pub struct DrawingPlan {
     pub lost: Option<String>,
     /// What it shows, when the objects are known.
     pub content: Option<Content>,
+    /// What an opening elevation shows.
+    pub elevation: Option<Elevation>,
 }
 
 impl Drawing {
@@ -319,6 +334,9 @@ impl Session {
         }
         let (mut drawing, shift) = self.edited(levels, drawing, edit)?;
         drawing.check()?;
+        if drawing.kind == DrawingKind::OpeningElevation {
+            return Ok(self.opening_elevation(drawing, shift, make));
+        }
         let (view, lost) = match self.view(levels, &drawing) {
             Ok(view) => (Some(view), None),
             Err(e) => (None, Some(e.0)),
@@ -340,6 +358,7 @@ impl Session {
             view,
             lost,
             content,
+            elevation: None,
         })
     }
 
@@ -368,6 +387,13 @@ impl Session {
                 DrawingSettings {
                     title: self.reference(Some(*section)).unwrap_or_default(),
                     section: Some(*section),
+                    ..DrawingSettings::default()
+                },
+            ),
+            (None, Some(DrawingEdit::NewOpeningElevation { openings })) => Drawing::new(
+                DrawingKind::OpeningElevation,
+                DrawingSettings {
+                    openings: openings.clone(),
                     ..DrawingSettings::default()
                 },
             ),
@@ -425,6 +451,7 @@ impl Session {
                 let found = s.section.and_then(|id| self.model().sections.get(&id));
                 found.map_or_else(|| lost("section line", "section"), |l| Ok(section_view(l)))
             }
+            DrawingKind::OpeningElevation => Err(Error::new("An opening elevation is not a view.")),
         }
     }
 
@@ -756,44 +783,5 @@ impl DrawingView {
             far < SAME && (near < -SAME || far < -SAME)
         });
         !in_front && !too_far
-    }
-}
-
-/// A short text for a lot of data, the same on every computer (64 bit FNV-1a). Rust's own hashes
-/// can differ between its versions, and this is saved in files.
-struct Stamp(u64);
-
-impl Stamp {
-    fn new() -> Stamp {
-        Stamp(0xcbf2_9ce4_8422_2325)
-    }
-
-    fn add(&mut self, data: &impl Serialize) {
-        let mut value = serde_json::to_value(data).unwrap_or_default();
-        rounded(&mut value);
-        for byte in value.to_string().bytes() {
-            self.0 = (self.0 ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
-        }
-    }
-
-    fn text(&self) -> String {
-        format!("{:016x}", self.0)
-    }
-}
-
-/// Lengths to a thousandth of a millimetre, so that another way of calculating is no change. The shift keeps sizes
-/// such as 1/16 inch away from the place where rounding turns.
-fn rounded(value: &mut Json) {
-    match value {
-        Json::Number(n) => {
-            if let Some(v) = n.as_f64() {
-                #[allow(clippy::cast_possible_truncation)]
-                let whole = (v * 1e6 + 0.1234).round() as i64;
-                *value = whole.into();
-            }
-        }
-        Json::Array(all) => all.iter_mut().for_each(rounded),
-        Json::Object(all) => all.values_mut().for_each(rounded),
-        _ => {}
     }
 }

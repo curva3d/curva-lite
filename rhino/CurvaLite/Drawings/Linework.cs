@@ -57,6 +57,12 @@ internal enum PartKind
 
     /// <summary>A letter of the label of a guide.</summary>
     GuideLabel,
+
+    /// <summary>A line of a size in an opening elevation.</summary>
+    Dimension,
+
+    /// <summary>A letter of a size in an opening elevation.</summary>
+    DimensionText,
     Boundary,
 
     /// <summary>A letter of the title.</summary>

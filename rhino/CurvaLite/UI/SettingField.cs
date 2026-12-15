@@ -279,6 +279,9 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     ];
 
     /// <summary>The settings of a section drawing.</summary>
+    /// <summary>The settings of an opening elevation.</summary>
+    public static readonly IReadOnlyList<SettingField> ElevationFields = DrawingFields;
+
     public static readonly IReadOnlyList<SettingField> SectionDrawingFields = [.. DrawingFields, new("section", "Section", FieldKind.Section)];
 
     private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key))];

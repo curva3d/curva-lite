@@ -144,6 +144,10 @@ internal sealed class CoreSession : IDisposable
         ("drawing", drawing is null ? null : JsonNode.Parse(drawing)), ("factor", factor), ("edit", edit?.DeepClone()),
         ("objects", objects is null ? null : Edits.Json(objects)), ("make", make));
 
+    /// <summary>How doors and windows share opening elevations. Other objects are left out.</summary>
+    public OpeningGroups OpeningGroups(IEnumerable<Guid> ids) =>
+        Read<OpeningGroups>("opening_groups", ("ids", new JsonArray([.. ids.Select(id => JsonValue.Create(id.ToString()))])));
+
     public void Dispose() => NativeCore.Call(new JsonObject { ["do"] = "close", ["session"] = session });
 
     private static JsonArray List(IEnumerable<JsonObject> edits) => new([.. edits.Select(e => e.DeepClone())]);

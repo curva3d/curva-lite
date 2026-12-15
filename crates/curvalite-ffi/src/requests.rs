@@ -128,6 +128,8 @@ enum Request {
         #[serde(default)]
         make: bool,
     },
+    /// How doors and windows share opening elevations.
+    OpeningGroups { session: u64, ids: Vec<Id> },
     /// What follows from the settings and the clicks of a stair that is not finished.
     StairFacts {
         session: u64,
@@ -306,6 +308,9 @@ fn handle(request: Request) -> Result<String> {
             let shared = find(session)?;
             let session = lock(&shared);
             text(&session.drawing(&levels, drawing, edit.as_ref(), objects.as_deref(), make)?)
+        }
+        Request::OpeningGroups { session, ids } => {
+            text(&lock(&*find(session)?).opening_groups(&ids))
         }
         Request::StairFacts {
             session,

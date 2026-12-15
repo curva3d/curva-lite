@@ -17,8 +17,14 @@ internal sealed record DrawingRecord(string Text, double? Unit)
     private const string Key = "CurvaLiteDrawing";
     private const string UnitKey = "CurvaLiteUnit";
 
-    /// <summary>Whether it is a floor plan. Otherwise it is a section.</summary>
-    public bool IsPlan => Node()["kind"]?.GetValue<string>() == "plan";
+    /// <summary>What it is, as the core says: <c>plan</c>, <c>section</c> or <c>opening_elevation</c>.</summary>
+    public string Kind => Node()["kind"]?.GetValue<string>() ?? "";
+
+    /// <summary>Whether it is a floor plan.</summary>
+    public bool IsPlan => Kind == "plan";
+
+    /// <summary>Whether it is an opening elevation.</summary>
+    public bool IsElevation => Kind == "opening_elevation";
 
     public JsonObject Settings() => Node()["settings"]?.DeepClone().AsObject() ?? [];
 

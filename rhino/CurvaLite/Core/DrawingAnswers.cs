@@ -31,7 +31,23 @@ internal sealed record DrawingContent(
 /// <param name="View">How it looks at the model.</param>
 /// <param name="Lost">Why it cannot be made.</param>
 /// <param name="Content">What it shows.</param>
-internal sealed record DrawingPlan(JsonElement Drawing, double[] Shift, DrawingView? View, string? Lost, DrawingContent? Content);
+internal sealed record DrawingPlan(JsonElement Drawing, double[] Shift, DrawingView? View, string? Lost, DrawingContent? Content)
+{
+    /// <summary>What an opening elevation shows. Other drawings have none.</summary>
+    public Elevation? Elevation { get; init; }
+}
+
+/// <summary>A line of an opening elevation, in the drawing and in metres. Its kind is the name of a <c>PartKind</c>.</summary>
+internal sealed record ElevationLine(string Kind, double[][] Points);
+
+/// <summary>What an opening elevation shows: its lines, its sizes written out, and its reference as a tag.</summary>
+internal sealed record Elevation(ElevationLine[] Lines, SectionText[] Texts, PlacedTag Reference, bool IsCurrent);
+
+/// <summary>Doors or windows that share an opening elevation, their reference, those that get it as their tag, and where their drawing goes.</summary>
+internal sealed record OpeningGroup(Guid[] Openings, string Reference, Guid[] Untagged, double At);
+
+/// <summary>The drawings of a new opening elevation, and the doors and windows that no tag shows yet.</summary>
+internal sealed record OpeningGroups(OpeningGroup[] Groups, Guid[] WithoutTag);
 
 /// <summary>An object that can be drawn: its box in metres, and a text that is another one when its shape changes.</summary>
 internal sealed record DrawingObject(Guid Id, double[] Low, double[] High, string Shape);
@@ -45,6 +61,9 @@ internal static class DrawingEdits
         ["level"] = level.ToString(),
         ["corners"] = new JsonArray(Edits.Numbers(a[0], a[1]), Edits.Numbers(b[0], b[1])),
     };
+
+    public static JsonObject NewOpeningElevation(IEnumerable<Guid> openings) =>
+        new() { ["do"] = "new_opening_elevation", ["openings"] = new JsonArray([.. openings.Select(id => JsonValue.Create(id.ToString()))]) };
 
     public static JsonObject NewSection(Guid section) => new() { ["do"] = "new_section", ["section"] = section.ToString() };
 

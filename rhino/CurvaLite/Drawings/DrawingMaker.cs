@@ -46,21 +46,27 @@ internal static class DrawingMaker
         try
         {
             DrawingObject[] objects = DrawingSources.Of(doc);
-            List<(DrawingPlan Plan, Linework Lines)> jobs = [];
+            List<(DrawingPlan Plan, Linework? Lines, DrawnPart[]? Parts)> jobs = [];
             foreach ((PlacedDrawing? old, JsonObject? edit) in wanted)
             {
                 DrawingPlan plan = Ask(doc, old, edit, objects, true);
+                // The core draws an opening elevation itself, so it needs nothing of the model.
+                if (plan.Elevation is { } elevation)
+                {
+                    jobs.Add((plan, null, ElevationParts.Make(doc, elevation)));
+                    continue;
+                }
                 if (plan.View is not { } view || plan.Content is not { } content)
                 {
                     throw new CoreException(plan.Lost ?? "The drawing cannot be made.");
                 }
-                jobs.Add((plan, new Linework(doc, view, content)));
+                jobs.Add((plan, new Linework(doc, view, content), null));
             }
             double unit = Units.Of(doc).Scale;
             List<MadeDrawing> made = [];
-            foreach ((DrawingPlan plan, Linework lines) in jobs)
+            foreach ((DrawingPlan plan, Linework? lines, DrawnPart[]? ready) in jobs)
             {
-                if (Run(doc, lines.Make) is not { } parts)
+                if ((ready ?? Run(doc, lines!.Make)) is not { } parts)
                 {
                     RhinoApp.WriteLine("Stopped. Nothing has changed.");
                     return null;
@@ -118,7 +124,7 @@ internal static class DrawingMaker
     public static string? Note(RhinoDoc doc, PlacedDrawing drawing, DrawingObject[] objects)
     {
         DrawingPlan plan = Ask(doc, drawing, null, objects, false);
-        return plan.Lost ?? (plan.Content is { IsCurrent: true } ? null
+        return plan.Lost ?? (plan.Content is { IsCurrent: true } || plan.Elevation is { IsCurrent: true } ? null
             : "Out of date: the model changed since this drawing was made. UpdateDrawings makes it again.");
     }
 

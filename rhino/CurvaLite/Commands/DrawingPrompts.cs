@@ -87,7 +87,8 @@ internal static class DrawingPrompts
 
     private static Line[] Placed(Line[] lines, Transform place) => [.. lines.Select(l => new Line(place * l.From, place * l.To))];
 
-    private static IEnumerable<Line> Lines(Curve curve)
+    /// <summary>The straight pieces of a curve, for a preview.</summary>
+    internal static IEnumerable<Line> Lines(Curve curve)
     {
         if (!curve.TryGetPolyline(out Polyline line))
         {

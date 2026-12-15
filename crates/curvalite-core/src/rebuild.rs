@@ -581,7 +581,7 @@ fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
 
 /// What OPO makes a window from besides its size. Its window opens to one side, so that of the other
 /// side is the same one turned half a turn, with its leaves in the other order.
-fn window_plan(door: &Door, wall: Option<f64>) -> Option<WindowPlan> {
+pub(crate) fn window_plan(door: &Door, wall: Option<f64>) -> Option<WindowPlan> {
     let mut style = door.style.clone()?;
     let opens_left = door.settings.opens_to == Side::Left;
     if opens_left != (door.settings.hinge == End::End) {

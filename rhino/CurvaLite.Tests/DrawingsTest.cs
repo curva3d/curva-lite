@@ -108,7 +108,7 @@ public abstract class DrawingsTest : SectionsTest
 
     private protected static void InPage(Guid id, Action<DrawingPage> use) => OnRhino.Do(() =>
     {
-        DrawingPage page = new(Placed(id).Record.IsPlan);
+        DrawingPage page = new(Placed(id).Record.Kind);
         page.Show(Doc, [id]);
         use(page);
     });

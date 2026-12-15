@@ -62,6 +62,9 @@ internal enum HandleKind
 
     /// <summary>The top left corner of a table in the model or on a layout.</summary>
     TableCorner,
+
+    /// <summary>The bottom middle of an opening elevation, which moves the whole drawing.</summary>
+    DrawingPlace,
     GuideStart,
     GuideEnd,
     GuideTop,
