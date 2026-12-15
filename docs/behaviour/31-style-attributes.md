@@ -1,0 +1,133 @@
+# Style attributes
+
+From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked
+**(to confirm)** are our reading.
+
+Attributes say how an object looks: its layer, material, lines and hatch. A style has them, and so has each of its parts: a
+layer of a wall, the frame of a door, the rail of a railing. In the window of every style they are on a tab `Attributes`.
+
+## The attributes
+
+| Group | Attribute | For |
+|---|---|---|
+| Basic | Layer | All |
+| | Visible or not | All |
+| Render | Material | Objects of the building |
+| Seen | Colour | All |
+| | Line type, and its scale | All |
+| | Print colour | All |
+| | Print width | All |
+| Cut | Section style | Objects of the building |
+| Hatch | Pattern, turn, scale, colour | Spaces only |
+| Text | Annotation style, model scale, font, text height, alignment | Tags, guides, sections, tables and the like |
+
+"Seen" is for lines in view. "Cut" is for what a plan or a section cuts through.
+
+## The section style
+
+It is Rhino's own section style, so a style can also take what Rhino offers:
+
+- Hatch: pattern, scale, turn, colour, and the colour behind it **(to confirm)**.
+- Outline: shown or not, its colour, line type and print width.
+
+The user sets it in Rhino's own window for section styles.
+
+Where it shows: floor plans with their cut on, live sections, plan and section drawings, and Rhino's own clipping planes.
+Two parts with equal section styles have no line between them (description 27).
+
+## Where a value comes from
+
+Each attribute has its own value, or takes one from elsewhere:
+
+| Choice | The value is that of |
+|---|---|
+| By object | The object in the model: what the user gave it in Rhino's Properties panel |
+| By parent | What the part belongs to: for a layer its wall, for a handle its leaf |
+| By layer | The Rhino layer on which the part or object is |
+| By projection | The attributes under "Seen". For lines that are cut **(to confirm)** |
+| Its own | A value chosen here |
+
+- Not every choice is there for every attribute. A layer cannot come "by layer". The full list is to be looked up in
+  VisualARQ.
+- Start, our choice until then: the layer by object, all else of a style by object, and of a part by parent.
+- So nothing changes for existing models: an object looks like its layer, as it does now.
+
+## Layers of parts
+
+- A part can be on another Rhino layer than its object. Turning that layer off hides the part only. The wall stays, and
+  still cuts and joins.
+- The object itself stays on the layer where the user put it.
+- A layer that does not exist yet is made when it is first needed, as in description 01. Deleting a layer that a style
+  names is prevented **(to confirm)**.
+- `Visible` off hides a part everywhere, such as the cavity of a wall.
+
+## One object
+
+- Colour, print width, material and section style of one object are set on Rhino's own pages of the Properties panel. They
+  count for every part that says "by object", or "by parent" up to an object.
+- A section style for one object can also come by layer, by parent or by clipping plane, as Rhino offers.
+- `Clippable`: whether sections of Curva Lite cut this one object. Off means it is shown whole **(to confirm)**. Rhino's own
+  clipping planes do not look at it.
+
+## Plan visibility
+
+A setting of each object of the building, in the group Display.
+
+| Choice | In a floor plan with its cut on, the object |
+|---|---|
+| Hidden | Never shows |
+| Projection | Shows when it is cut or lies below the cut. This is what Curva Lite does now, and the start **(to confirm)**. |
+| Projection with overhead | Shows also above the cut, as long as it is inside the level |
+
+- What is above the cut shows as seen from above, as if it lay below, in its own lines: the `Overhead` attributes.
+- Those are one set for the whole file, in Rhino's Document Properties: colour, line type, print colour, print width
+  **(to confirm)**. They start as a dashed line **(to confirm)**.
+- For beams, roofs, high cupboards and roof windows.
+- A stair keeps its own rule: its upper part shows dashed (description 12).
+- Plan drawings do the same.
+
+Doors, windows and openings have one more:
+
+| Plan cut elevation | Cut at |
+|---|---|
+| By level, the start **(to confirm)** | The height of the level's cut |
+| Middle | The middle of its own height. So a high window shows in plan. |
+| A height | The height that is typed. From where it is measured **(to confirm)** |
+
+At that place the wall is drawn with the hole as well **(to confirm)**.
+
+## Isocurves
+
+Two settings of each object of the building, in the group Display: show them or not, and how dense. They are Rhino's thin lines
+on curved faces. When the view shows none, they only appear while the object is selected. They matter little for flat walls, and come
+last.
+
+## Drawings
+
+Plan and section drawings have the same two groups once more, as overrides: one for what is seen, one for what is cut.
+Each attribute starts as `No override`, and then keeps what the object has.
+
+Parts of a drawing keep the layer, colour, line type and print width that they have in the model.
+
+## Behaviour
+
+- A change in a style shows in the model while the window is open. OK makes it one undo step. Cancel puts all back.
+- Changes of looks do not work out any shape again, except where lines between parts come or go.
+- Styles that travel to another file take their layers, materials, line types and hatches along.
+- Without the plug-in the file keeps these looks.
+
+## Later
+
+Attributes from a Grasshopper style.
+
+## Covers
+
+- `08-common.md`: "Display settings of each object"; "Attributes of a style and of each part"; "Options" (look of what is above the
+  cut); "In plans, sections and drawings".
+- `01-walls.md`, `02-doors.md`, `03-windows.md`, `04-openings.md`, `07-slabs.md`: "Display", "The style" and "Each layer" where they name
+  attributes, hatches, isocurves, plan visibility and plan cut elevation.
+- `06-sections-and-drawings.md`: "Section styles of objects"; "Style settings" (overrides); "What the drawings show" (layers, hatches,
+  above the cut).
+- `09-columns.md` to `13-curtain-walls.md`, `14-roofs.md`: "Settings in the properties panel" (isocurves, plan visibility) and "Style
+  settings" (attributes).
+- `15-spaces.md`, `16-tags.md`, `17-tables.md`, `18-guides.md`: "Style settings" (attributes).

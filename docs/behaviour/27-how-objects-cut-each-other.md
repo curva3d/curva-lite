@@ -1,0 +1,97 @@
+# How objects cut each other
+
+From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked
+**(to confirm)** are our reading.
+
+Where two objects share space, one keeps it and the other loses it. This happens by itself, with no command. It replaces
+"the first version leaves both whole" in description 09.
+
+## Three rules
+
+1. **Core goes before normal.** Layers of walls, slabs and roofs are core (what carries) or normal (our "finish"). A core
+   layer keeps its space against a normal layer.
+2. **Between two layers of the same kind**, the table below decides.
+3. **The same look, no line.** Where two parts that touch look the same where they are cut, the line between them is left
+   out, whatever kind they are.
+
+## Who keeps the shared space
+
+| First | Second | Who keeps it |
+|---|---|---|
+| Wall | Wall | The wall joints decide: descriptions 01, 03 and 26 |
+| Slab | Slab | Core before normal. Same kind: the slab made first |
+| Wall | Slab | 1. The core of the slab, against every layer of the wall. 2. The core of the wall, against normal layers of the slab. 3. Normal against normal: the wall |
+| Wall | Roof | As wall and slab, with the roof in the place of the slab |
+| Slab | Roof | Core before normal. Same kind: the roof |
+| Roof | Roof | They are cut where they meet when close enough. As two slabs: the roof made first **(to confirm)** |
+| Stair | Wall, slab or roof | 1. Their core layers, against the stair. 2. The stair, against their normal layers |
+| Column | Wall | The column, against every layer, core too |
+| Column | Slab, roof, beam, stair, curtain wall | The help does not say. Both stay whole **(to confirm)** |
+| Beam | Wall, slab, roof | Nobody: both stay whole. Only the lines where they touch go |
+| Beam | Beam | Their own joints at the ends (description 10) |
+| Curtain wall | Curtain wall | Their frames meet at the corner (description 15) |
+| Curtain wall | Anything else | The help does not say. Both stay whole **(to confirm)** |
+
+An example: a wall with a brick core and plaster on both sides, on a slab with a concrete core and a screed. The concrete
+runs through the whole wall. The brick stands on the concrete, through the screed. The screed stops at the plaster.
+
+More about single cases:
+
+- For a stair, the slab below the steps is what counts. Whether the steps themselves cut too **(to confirm)**.
+- The help says that "Load bearing" of a beam plays a part in how it meets other objects, without saying how
+  **(to confirm)**.
+- Openings, doors and windows cut their wall after all of this. A slab does not fill a door again.
+
+## Lines that disappear
+
+Two parts look the same when their section styles are equal: the hatch with its scale, turn and colour, and the outline
+(description 31). Until section styles exist, the same material counts as the same look.
+
+| Between | Line left out when they look the same |
+|---|---|
+| Layers of walls, slabs and roofs | Yes, core or normal |
+| Slab layer and stair slab | Yes |
+| Wall layer and stair slab | Not in the help **(to confirm)** |
+| Beam and wall, slab or roof, touching each other | Yes |
+| Column and wall | Not in the help **(to confirm)** |
+
+- The line goes in floor plans with their cut on, in live sections, and in plan and section drawings. The fill runs on
+  without a break.
+- In 3D the line also goes **(to confirm)**.
+- Parts that look different always keep the line.
+
+## Settings
+
+- The kind of each layer, core or normal, is in the style of walls, slabs and roofs.
+- Nothing else has to be switched on, and no object has a switch to leave it out **(to confirm)**. `AddInterferences`
+  (description 22) lets one object cut another that these rules leave whole.
+
+## Behaviour
+
+- It works only where both objects really are, also in height.
+- Moving, changing or deleting one object brings back what the other had lost. One undo takes back both.
+- "Made first" stays as it was after saving, moving and editing. A copy counts as newer than its original
+  **(to confirm)**.
+- An object on a layer that is off still cuts, as walls and doors do.
+- Both objects keep their own settings. Only the shape changes: thickness, height and boundary show what was typed.
+- Volume and area show what is left after the cut **(to confirm)**.
+- A layer can lose all of itself this way. An object that would lose everything stays in the model, shown by its outline
+  **(to confirm)**.
+- `Explode` gives the shapes as they are, cut.
+- Changing one object in a model with 100 walls and 10 slabs stays under 0.05 seconds, as for walls.
+
+OPO's decision 0028 makes one solid of a wall and draws its layers where it is cut. Cutting layer by layer fits that:
+the one solid gets steps where its layers end at different places. If OPO is to work this out, it needs a request.
+
+## Later
+
+Columns and beams with core and normal parts.
+
+## Covers
+
+- `01-walls.md`: "Columns, beams, slabs, roofs, stairs"; "Each layer" (core or normal).
+- `07-slabs.md`: "Other slabs"; "Walls"; "Roofs, stairs and beams"; "Each layer" (type).
+- `09-columns.md`: "With other objects" (a column cuts a wall in 3D too).
+- `10-beams.md`: "With other objects" (the line where a beam touches).
+- `11-stairs.md`: "With other objects" (core layers cut the stair; the stair cuts the rest).
+- `14-roofs.md`: "With other objects" (roofs that meet; layers of roofs and walls).
