@@ -1,0 +1,56 @@
+# Everything that can be checked without Rhino. The tests inside Rhino run on a PC that has it:
+# tools/test-rhino.ps1.
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push makes the checks of the one before it pointless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # A newer Rust can have new lint rules, so it is changed here on purpose, not by GitHub.
+  RUSTUP_TOOLCHAIN: 1.100.1
+
+defaults:
+  run:
+    # The scripts in tools/ are written for the PowerShell that comes with Windows.
+    shell: powershell
+
+jobs:
+  checks:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      # Actions are named by commit, because a version name can be moved to other code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Install Rust
+        run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --component clippy,rustfmt --no-self-update
+
+      - name: Formatting
+        run: cargo fmt --all --check
+
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace --locked
+
+      - name: Licences
+        run: tools/licences.ps1
+
+      - name: Plug-in and its tests
+        run: tools/build.ps1 -Configuration Release -Tests
