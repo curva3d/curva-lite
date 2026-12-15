@@ -30,8 +30,8 @@ in the coming package. One object takes about fifteen minutes, the start and the
 | A2 | Hold the cursor over each button | A tip that names the left click and, where there is one, the right click | yes | |
 | A3 | Hold down the Slab button | A row: two corners, three points, curves, surfaces, add, subtract, stair clearance | yes | |
 | A4 | Switch Rhino to dark and back | Every icon can still be told from the others | yes | |
-| A5 | Click Wall. In the insert window fold and unfold General, Display, Geometry, Location and Preview | Each folds. The picture shows the wall and changes when you type another height | yes | |
-| A6 | Dock the insert panel, press Esc, click Wall again | The settings are now in the docked panel, and no second window opens. Esc leaves nothing behind | yes | |
+| A5 | Click Wall. In the insert window fold and unfold General, Geometry, Location and Preview | Each folds. The picture shows the wall and changes when you type another height | yes | |
+| A6 | Press `Dock` in the insert window (the panel opens floating; drag it to the side), press Esc, click Wall again | The settings are now in the docked panel, and no second window opens. Esc leaves nothing behind | yes | |
 | A7 | Click Levels, then `New building` | A list with Floor 1 at elevation 0, with a cut plane height of 1400 | yes | |
 
 ## The shared round
@@ -51,7 +51,7 @@ what you just made.
 | S8 | Save as a new file, close, open | The same objects, settings, styles and control points. They can still be changed |
 | S9 | In the Levels panel select Floor 1 and click `Floor plan` in the Top view | The view is cut at 1400. What the object's table says under "Plan" |
 | S10 | Click Section line: a start, an end, then the side to look to; Enter for the reference. In the Sections panel select it and click `Align` | The view looks at the cut. Cut parts are filled. What the object's table says under "Section" |
-| S11 | Click Plan drawing and Section drawing, place both. Change the object, then click Update drawings | Both drawings agree with the live views, and follow after the update |
+| S11 | Click Plan drawing and Section drawing, place both. Change the object, then tab Tools, Update drawings | Both drawings agree with the live views, and follow after the update. With View depth "Level" a plan drawing leaves out what lies below the level, such as the floor slab |
 
 S2, S5 with dragging, and S7 need the real mouse. Once for each package, also open a saved file on a Rhino without
 Curva Lite: every object is there as an ordinary block.
@@ -67,7 +67,7 @@ Tab Objects, button Slab.
 | # | Do this | You should see | Mouse | Result |
 |---|---|---|---|---|
 | 1.1 | Click Slab. Click a corner, move the cursor, then click the opposite corner | The slab follows the cursor. The command ends after one slab | yes | |
-| 1.2 | Click Slab, type `0,0`, then `4000,3000` | Area 12 m², thickness 290, volume 3.48 m³. Its top is at 0 | no | |
+| 1.2 | Click Slab, type `0,0`, then `4000,3000` | Area 12 m² (shown in mm², the unit of the model), thickness 290, volume 3.48 m³. Its top is at 0 | no | |
 | 1.3 | Hold Slab, click Slab from three points: two ends of a slanting edge, then the width | A turned rectangle | yes | |
 | 1.4 | Draw a closed polyline, a second one and a circle. Slab from curves, select all three, Enter | Two slabs. One message that the curved one is skipped | no | |
 | 1.5 | Make a flat level surface with a hole. Slab from surfaces | A slab with the hole | no | |
@@ -116,7 +116,7 @@ First draw a wall of 6000. Tab Objects, button Door. The right click has nothing
 | 3.2 | Go on: place a second, then Enter | The command asks again until Enter. Doors are 700 x 2000 | yes | |
 | 3.3 | Click Door, click away from any wall, give a direction, then a side | A door that stands free and cuts nothing | yes | |
 | 3.4 | Change Width, Height, Elevation | Hole and door follow | no | |
-| 3.5 | Change Alignment (Exterior, Centre, Interior), its offset, Horizontal and Vertical alignment | The door moves in the wall's thickness, then along and up from its point | no | |
+| 3.5 | Change Alignment (Exterior, Centre, Interior), its offset, Horizontal and Vertical alignment | Alignment shows only where the frame is thinner than the wall. The offset moves the door in the wall's thickness; the other two move it along and up from its point | no | |
 | 3.6 | Change Opening side, Hinge (Start, End), Maximum aperture, Aperture | The plan shows the new leaf and swing | no | |
 | 3.7 | Drag it along the wall, then to another wall, then far from both | It slides; jumps and closes the old hole; comes loose | yes | |
 | 3.8 | Drag the point of the opening side across the wall, then each base point | It opens to the other side; it moves by its left, centre or right | yes | |
@@ -157,9 +157,9 @@ First draw a wall of 6000. Tab Objects, button Opening. The right click has noth
 | 5.1 | Click Opening, move along the wall, click; place another, Enter | Holes of 900 x 2100. It does not ask for a side | yes | |
 | 5.2 | Place one away from any wall, with a direction | An outline that stands free | yes | |
 | 5.3 | Change Width, Height, Elevation | The hole follows | no | |
-| 5.4 | Type 100 for Cut depth, then each Alignment | The rest of the wall stays. Compare where the niche lies each time | no | |
+| 5.4 | Type 100 for Cut depth, then each Alignment | With Exterior and Interior the rest of the wall stays. With Centre it goes right through, and a message says so | no | |
 | 5.5 | Change Alignment offset, Horizontal and Vertical alignment | It moves as a door does | no | |
-| 5.6 | Drag it along the wall, to another wall, and off it | The old hole closes each time | yes | |
+| 5.6 | Drag it along the wall, to another wall, and off it; then its arrows | The old hole closes each time | yes | |
 | 5.7 | Let it run over a door | One hole. Deleting either leaves the other's hole | no | |
 | 5.8 | Shared round. Plan: a gap with its outline. Section: a gap | As said. S7: a message that opening styles cannot be changed yet | part | |
 
@@ -177,7 +177,7 @@ Tab Objects, button Column.
 | 6.4 | Change Alignment to each of the nine places, then both offsets | The column moves round its point, which stays | no | |
 | 6.5 | Change Rotation, Mirrored, Elevation, Link to level, Load bearing | As named | no | |
 | 6.6 | Drag the base point, then the top arrow | It moves; it gets higher | yes | |
-| 6.7 | Styles: rectangle, circle, I section, rectangular tube, round tube, each with its sizes | The columns change at once | yes | |
+| 6.7 | Styles: Rectangle, Circle, I / H section, Rectangular hollow, Circular hollow, each with its sizes | The columns change at once | yes | |
 | 6.8 | Put it half in a wall | Both stay whole; nothing is cut | no | |
 | 6.9 | Shared round. Plan: cut and filled. Section: filled | As said | part | |
 
@@ -325,7 +325,7 @@ Tab Documentation, button Guide.
 | 14.2 | Type the option `Label`, then `A`; draw two | A and B | no | |
 | 14.3 | Hold Guide, click Guide grid: a corner, Rows 3, Columns 4, then the other corner | The grid follows the cursor. Seven guides: A to C and 1 to 4 | yes | |
 | 14.4 | Draw a polyline of two parts and an arc. Guide from curves | Two guides. A message that the arc is skipped | yes | |
-| 14.5 | Change Label, Enabled, Text direction, Text place, Elevation, Top and Bottom elevation | As named | no | |
+| 14.5 | Change Name (which is the label), Enabled, Text direction, Text place, Elevation, Top and Bottom elevation | As named | no | |
 | 14.6 | Draw a wall, a column and a slab edge on guides. Move one guide | What lies on it goes along or stretches. One undo takes all back | yes | |
 | 14.7 | Set Enabled to No and move it | It moves alone | no | |
 | 14.8 | Select the wall, page Guides in its properties, `Let go from guides`. Move the guide | The wall stays | yes | |
