@@ -1,15 +1,16 @@
 # Parity: levels
 
 Checked on 15 December 2026 against VisualARQ's public help, descriptions 05 and 06, and the code and tests of Curva Lite.
-Not tried by hand.
+Curva Lite itself was not tried by hand.
 
 Statuses: **done** (with command and test), **differs** (how), **missing**, **waits on OPO**, **unsure** (why).
-"Not in description" means `docs/behaviour` leaves it out. "To try in VisualARQ" means its help does not say.
+"Not in description" means `docs/behaviour` leaves it out. "Tried" means tried in VisualARQ 3.2 on 15 December 2026, by script
+in a new file. "Needs the mouse" means it could not be tried by script.
 
 ## Commands and buttons
 
 - `Levels` opens a panel that can be docked — **done** (`Levels`; `LevelTests.LevelsLookRight`)
-- Toolbar button — **missing**
+- Toolbar button and menu entry — **done** (`ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot`)
 - In Rhino's menu of panels — **done** (registered in `CurvaLitePlugIn.cs`, no test)
 - In the menu of a viewport title — **missing**. Not in description
 - A command that sets a view to a level or back to the model, from any view (`SetView` in VisualARQ, options Level and Model) — **missing**: ours is only in the panel. Not in description
@@ -22,7 +23,7 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 2. It comes with one level. Give it a name and an elevation in the list.
 
 - The steps — **done** (`levels.rs a_new_building_has_one_level_and_a_free_name`)
-- Starting elevation: to try in VisualARQ — **unsure**
+- Starting elevation 0 (tried) — **done**. Its level is called Level 00, ours Floor 1
 
 ### New level
 
@@ -44,32 +45,33 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
    - direction: up or down, and the starting elevation.
 3. Check the list in the preview. OK.
 
-- All of it — **missing**. Listed under "Later", without the options. Starting values: to try in VisualARQ
+- All of it — **missing**. Tried: it starts with number 1, name "Level" with the number, start number 00, elevation 0 also when there are levels, height 3000, cut plane 1400, top offset -350, bottom offset -50, direction up
+- Numbers in use are skipped. Down: with 00 free the names are 00, -01, -02 (tried once); with 00 in use -01, -02, -03 — **missing**
 
 ### New sub-level
 
 1. Select a level or another sub-level.
 2. Press New sub-level, or use the right-click menu.
-3. It stands 1 m above its level, with its cut plane at 10 cm.
+3. It stands 1 m above its level, with its cut plane at 1 m (tried 4 times; the help says 10 cm), no offsets, and the link switch of its level.
 
-- Sub-levels — **missing**. Listed under "Later", without these values
+- Sub-levels — **missing**. Listed under "Later"
 - Several sub-levels at once, with the same window — **missing**. Not in description
 
 ### Duplicate
 
 - A building with its levels — **missing**. Not in description
-- A level with its settings — **missing**. Not in description
+- A level with its settings — **missing**. Tried: it keeps its elevation and is named "... - Copy 01"
 - A sub-level — **missing**. Not in description
 
 ### Starting values
 
 | Value | VisualARQ | Curva Lite | Status |
 |---|---|---|---|
-| First level in a new file | to try in VisualARQ, as its templates decide | Floor 1 at 0 | **unsure** |
+| First level in a new file | none (tried) | Floor 1 at 0 | **differs** |
 | Height of a new level | 3 m | 3 m | **done** |
-| Cut plane height | to try in VisualARQ | 1.4 m | **unsure** |
-| Objects follow the level | to try in VisualARQ | on | **unsure** |
-| Top and bottom offset | to try in VisualARQ | none | **missing** |
+| Cut plane height | 1.4 m (tried) | 1.4 m | **done** |
+| Objects follow the level | off, also for the level that comes with a building (tried with 4 buildings in 2 files) | on | **differs** |
+| Top and bottom offset | -350 and -50 mm for a new level (tried) | none | **missing** |
 
 ## The list
 
@@ -79,11 +81,11 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 - Elevation of a building takes its levels along — **done** (`levels.rs a_building_takes_its_levels_along`)
 - Height of a level moves the ones above; none for the top level — **done** (`levels.rs a_height_moves_the_levels_above`)
 - Cut plane height — **done** (`LevelTests.ACutFollowsItsLevel`)
-- Top offset: how far the upper limit moves when levels are hidden — **missing**. Listed under "Later"
-- Bottom offset — **missing**. Listed under "Later"
+- Top offset: how far the upper limit moves when levels are hidden; negative is down (tried) — **missing**. Listed under "Later"
+- Bottom offset — **missing**. Listed under "Later". Tried: the offsets do not change which level an object belongs to
 - A row for the surroundings of the buildings, which can be hidden — **missing**. Not in description
-- Delete a level or building; objects stay — **done** (`follow.rs adding_deleting_and_renaming_move_nothing`)
-- The last level and the last building cannot be deleted — **unsure**, to try in VisualARQ (`levels.rs the_last_level_and_the_last_building_stay`)
+- Delete a level or building; objects stay — **done** (`follow.rs adding_deleting_and_renaming_move_nothing`). Tried: VisualARQ asks first for a building, not for a level, and the sub-levels go along
+- The last level and the last building cannot be deleted — **differs**: VisualARQ deletes both (tried). Ours keeps them (`levels.rs the_last_level_and_the_last_building_stay`)
 - The current level is marked — **done**
 
 ## Switches and buttons
@@ -97,6 +99,7 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 - Hiding the current level moves the plane to the level below — **done** (`level_view.rs hiding_the_current_level_makes_the_one_below_current`)
 - Its plan shown as a faint reference on the construction plane of the view, in the color of locked objects — **missing**. Not in description
 - Objects follow it or not — **done** (`FollowLevelTests.BothSwitchesMustBeOn`)
+- A click on the switch of a level also sets its sub-levels (tried) — **missing**, as there are no sub-levels
 
 ### For the view
 
@@ -109,10 +112,11 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 - Set ceiling plan: the same with display mode and zoom — **missing**
 - Insert a ceiling plan as a drawing — **missing**
 - One switch that keeps the levels the same in all views — **missing**. Not in description
-- Elevations measured from the building or from zero — **missing**: ours are from the building. Not in description
+- Elevations measured from the building or from zero — **missing**: ours are from the building. Tried: the list starts from zero, and the marks always show the height from the building. Not in description
 - Level states: save, load and delete what is hidden under a name — **missing**. Listed under "Later"
 
 ### Right-click menu of the list
+Tried. On a building: show all, show building boundaries, show building, isolate, set, extract and remove the boundary, duplicate, add level, add levels, delete. On a level: show all, show building boundaries, isolate, duplicate, add sub-level, add sub-levels, delete.
 
 - Show all — **differs**: a button, also turns the cut off (`level_view.rs isolate_shows_one_level_and_show_all_everything`)
 - Isolate a level — **differs**: a button (same test)
@@ -135,13 +139,15 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 
 ## Links of objects
 
-- Objects on a level move when its elevation or that of its building changes — **done** (`FollowLevelTests.ABuildingMovesWithEverythingOnIt`)
+- Objects on a level move when its elevation or that of its building changes — **done** (`FollowLevelTests.ABuildingMovesWithEverythingOnIt`). Only the switch of the level that changes counts (tried)
+- An object belongs to a level when its underside is at or above it (tried). Two levels at one elevation: the object goes with whichever is moved — **unsure**: ours was not compared
 - Objects as high as their level get its new height — **done** for walls (`follow.rs a_height_moves_what_stands_above_and_stretches_walls_as_high_as_their_level`)
-- The same for columns, curtain walls, stairs and spaces — **unsure**: the help says "objects". Description 06 names only walls
-- Switch for each object: link to levels — **done** (same tests)
+- The same for columns, curtain walls and stairs — **unsure**: VisualARQ does it when their top was exactly at the next level (tried). Description 06 names only walls
+- The same for spaces — **unsure**, not tried
+- Switch for each object: link to levels — **done** (same tests). How it starts in VisualARQ needs the mouse
 - Switch for each object: link to guides — **differs**: ours is the other way round (`GuideTests.WhatWasLetGoStays`)
 - Both switches on one page, for Rhino objects too — **differs**: link to level is among the settings of each kind, and the guide switch has a page of its own
-- Plain Rhino objects follow a level — **unsure**: ours do not. The help says objects, without more
+- Plain Rhino objects follow a level — **differs**: ours do not. In VisualARQ solids and curves do (tried in 2 files)
 
 ## With other objects
 
@@ -151,8 +157,8 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 
 ## In plans, sections and drawings
 
-- Marks with name and elevation in front and side views, the current one highlighted — **missing**. Listed under "Later"
-- Those marks on or off in the options — **missing**. Not in description
+- Marks with name and elevation in front and side views, the current one highlighted — **missing**. Tried in Front and Right: a triangle with the elevation above it and the name below, at the right edge, with a dashed line across the view, always the same size on the screen. None in Top and Perspective. Printing was not tried
+- Those marks on or off in the options — **missing**. They start on; the switch was not found (tried). Not in description
 - The name of the level as the name of the view — **differs**: ours is called Top (`LevelViews.MakePlan`). Not in description
 - Levels as a choice for plan drawings — **done** (`TypedOptionTests.APlanDrawingReadsItsLevel`)
 

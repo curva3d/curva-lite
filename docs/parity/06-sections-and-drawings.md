@@ -1,11 +1,12 @@
 # Parity: sections, plan drawings and section drawings
 
 Checked on 15 December 2026 against VisualARQ's public help, descriptions 05, 07 and 08, and the code and tests of
-Curva Lite. Not tried by hand. VisualARQ calls the drawings plan view and section view. Door and window elevations have
+Curva Lite. Curva Lite itself was not tried by hand. VisualARQ calls the drawings plan view and section view. Door and window elevations have
 their own description (20) and are not in this file.
 
 Statuses: **done** (with command and test), **differs** (how), **missing**, **waits on OPO**, **unsure** (why).
-"Not in description" means `docs/behaviour` leaves it out. "To try in VisualARQ" means its help does not say.
+"Not in description" means `docs/behaviour` leaves it out. "Tried" means tried in VisualARQ 3.2 on 15 December 2026, by script
+in a new file with its first styles. "Needs the mouse" means it could not be tried by script.
 
 # Section lines
 
@@ -30,20 +31,20 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 5. Type the reference text.
 
 - Two points — **done** (`SectionLine`; `sections.rs the_side_and_the_depth_come_from_a_point`)
-- More points, for a section with jogs — **missing**. Listed under "Later"
+- More points, for a section with jogs, at any angle (tried) — **missing**. Listed under "Later"
 - Side and depth with a preview — **done** (`sections.rs a_preview_shows_what_it_would_see`)
-- Which side is meant: the help says to click on the side opposite to what you look at. Ours looks towards the click — **unsure**, to try in VisualARQ
+- Which side is meant: it looks towards the click (tried twice; the help says the opposite) — **done** (`sections.rs the_side_and_the_depth_come_from_a_point`)
 - Reference with the next free one offered — **done** (`sections.rs a_new_one_gets_the_next_free_reference`)
 
 ## Command-line options and starting values
 
-- Reference: to try in VisualARQ. Ours is S1, S2, ... — **unsure**
-- Style: to try in VisualARQ. Ours has none — **missing**
-- Elevation: ours is that of the construction plane — **unsure**
+- Reference: the prompt shows no starting value (tried). Ours offers S1, S2, ... — **differs**
+- Style: one called Default (tried). Ours has none — **missing**
+- Elevation: ours is that of the construction plane — **unsure**, only tried at 0
 
 ## The insert dialog
 
-- A window with the style, name, description and elevation while drawing — **missing**: `SectionLine` opens no window. Not in description
+- A window with the style first (tried) — **missing** for the style: ours has name, description and elevation while drawing (`InsertWindowTests`)
 
 ## Settings in the properties panel
 
@@ -59,9 +60,9 @@ Test: `SectionTests.ItsSettingsAreInTheProperties`.
 
 - List of styles; new, duplicate, rename, delete only when unused — **missing**. Listed under "Later", without the parts
 - Attributes: layer, visible or not, text style, text height and alignment, color, linetype, print color and width — **missing**. Not in description
-- Arrow: none, triangle, arrow, ribbon upright or level, line, circle, or a block — **missing**. Not in description
-- Size and offset of the arrow, filled or not, and mirrored for a block — **missing**. Not in description
-- Text at the start and at the end, each with the reference in it — **missing**: ours always shows the reference at both. Not in description
+- Arrow: none, triangle (the start), arrow, two kinds of ribbon, line, circle, or a block — **missing**
+- Size and offset of the arrow, both starting at 500 in the units of the file (tried); filled or not; mirrored only for a block. The offset counts for the triangle, the arrow and the ribbons — **missing**
+- Text at the start and at the end, each with the reference in it — **missing**: ours always shows the reference at both. Tried: the end starts as A'
 - Own parameters — **missing**. Not in description
 
 ## Control points and arrows
@@ -104,7 +105,7 @@ Test: `SectionTests.ItsSettingsAreInTheProperties`.
 
 - New — **done**
 - Delete — **done**
-- Deleting a section line deletes its drawings too — **differs**: ours keep the drawing, which then cannot be updated (`SectionDrawingTests.ADrawingWithoutItsSectionLineStaysAsItIs`). Description 08 chose this without saying that VisualARQ differs
+- Deleting a section line deletes its drawings too (tried once) — **differs**: ours keep the drawing, which then cannot be updated (`SectionDrawingTests.ADrawingWithoutItsSectionLineStaysAsItIs`). Description 08 chose this without saying that VisualARQ differs
 - Live section on or off, also with a double click, in one view — **done** (`LiveSectionTests.OneViewHasASectionAndAnotherACut`)
 - Align: the view looks at the section, live section on — **done** (`LiveSectionTests.AlignLooksStraightAtIt`)
 - With jogs, align looks at the first piece — **missing**
@@ -169,14 +170,14 @@ This is about what a cut looks like, not about section lines.
 
 | Option | Starting value in VisualARQ | Curva Lite | Status |
 |---|---|---|---|
-| Style | to try in VisualARQ | none | **missing** |
-| Plan type | to try in VisualARQ | floor only | **missing** |
-| Level | to try in VisualARQ | the current one of the view | **unsure** |
+| Style | Default, chosen in a window (tried) | none | **missing** |
+| Plan type | floor (tried) | floor only | **missing** |
+| Level | none: one has to be chosen before OK (tried) | the current one of the view | **differs** |
 | `FromCurve` | off | none | **missing** |
-| View depth | to try in VisualARQ | Level | **unsure** |
-| Show boundary | to try in VisualARQ | off | **unsure** |
-| Auto update | to try in VisualARQ | none | **missing** |
-| Scale | to try in VisualARQ | true size | **missing** |
+| View depth | needs the mouse | Level | **unsure** |
+| Show boundary | on (tried) | off | **differs** |
+| Auto update | off: a plan did not follow its wall (tried) | none | **missing** |
+| Scale | true size (tried) | true size | **differs**: no setting |
 | Tolerances | those of the document | none | **missing** |
 
 ## Ways of making a section drawing
@@ -188,7 +189,7 @@ This is about what a cut looks like, not about section lines.
 - The steps — **done** (`SectionDrawing`)
 - The section line selected first, or its reference typed — **done** (`SectionDrawingTests.ASectionLineCanBeSelectedFirst`). Typing is extra
 - The window with the style — **missing**
-- From a section line with jogs — **missing**
+- From a section line with jogs — **missing**. Tried: the pieces stand side by side as seen from the front, not unfolded, and no line marks the jog. Rhino crashed the first time and not the second
 
 ## Settings in the properties panel
 
@@ -196,7 +197,7 @@ This is about what a cut looks like, not about section lines.
 
 - Title, name, description — **done** (`PlanFields` and `SectionDrawingFields`)
 - Title of a plan starts as the name of its level and follows it — **done** (`drawings.rs the_title_follows_another_level_until_it_is_changed`)
-- Title of a section starts as A-A' for the reference A — **differs**: ours is the reference alone, A (`drawing.rs`, new section)
+- Title of a section starts as A - A' for the reference A (tried) — **differs**: ours is the reference alone, A (`drawing.rs`, new section)
 - Style — **missing**
 - Update by itself — **missing**. Listed under "Later"
 - Absolute and angle tolerance — **missing**. Not in description
@@ -239,7 +240,7 @@ None exist. Listed under "Later" in description 08, without the parts.
 
 - Move, rotate, copy, save, other units — **done** (`DrawingChangeTests.MovingRotatingAndCopyingWorkAsForAnyObject`, `SavedAndOpenedItIsStillUpToDate`)
 - Update the selected ones, or all — **done** (`UpdateDrawings`)
-- A section drawing updates by itself when its line moves — **differs**: the help says so in one place and calls it an option in another. Ours never does
+- A section drawing updates by itself when its line moves — **differs**: the help says so in one place and calls it an option in another. Ours never does. Not tried
 - Update by selecting the section line — **missing**. Not in description
 - Select all plan drawings, all section drawings — **missing**
 
@@ -251,7 +252,7 @@ None exist. Listed under "Later" in description 08, without the parts.
 - Objects keep their layer, color, linetype and print width in the drawing — **differs**: the whole drawing is on the current layer, with two line weights (`DrawingChangeTests.LinesPrintWithTheirOwnWeight`, `AnotherLayerTakesThePartsAlong`)
 - Hatches by section style — **missing**
 - Objects above the cut, dashed, where an object asks for it — **missing**. Not in description
-- Plain Rhino objects, blocks, meshes and curves — **done** (`PlanDrawingTests.BlocksSurfacesMeshesAndCurvesAreDrawn`)
+- Plain Rhino objects, blocks, meshes and curves — **done** (`PlanDrawingTests.BlocksSurfacesMeshesAndCurvesAreDrawn`). Curves show in VisualARQ too (tried)
 
 ## Missing, in order of importance for an architect
 

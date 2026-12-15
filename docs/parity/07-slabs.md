@@ -1,9 +1,11 @@
 # Parity: slabs
 
-Checked on 15 December 2026 against VisualARQ's public help and the code and tests of Curva Lite. Not tried by hand.
+Checked on 15 December 2026 against VisualARQ's public help and the code and tests of Curva Lite, as of commit 72ab98f. Curva
+Lite itself was not tried by hand.
 
 Statuses: **done** (with command and test), **differs** (how), **missing**, **waits on OPO**, **unsure** (why).
-"Not in description" means `docs/behaviour/09-slabs.md` leaves it out. "To try in VisualARQ" means its help does not say.
+"Not in description" means `docs/behaviour/09-slabs.md` leaves it out. "Tried" means tried in VisualARQ 3.2 on 15 December
+2026, by script in a new file with its first styles. "Needs the mouse" means it could not be tried by script.
 
 ## Commands and buttons
 
@@ -11,12 +13,12 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 |---|---|---|
 | Slab | `FloorSlab` (Rhino has `Slab`), `SlabTests.ARectangleLiesUnderTheConstructionPlaneOnItsOwnLayer` | **done** |
 | Slab styles | `SlabStyles`, `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWindowAsThoseOfWalls` | **done** |
-| Slab from curves, as a button | option `FromCurves` only | **differs**: no button |
-| Slab from surface, as a button | option `FromSurface` only | **differs**: no button |
+| Slab from curves, as a button | its own button, `ToolbarTests.AButtonMakesItsObjectFromWhatIsPicked` | **done** |
+| Slab from surface, as a button | its own button, same test | **done** |
 | Add boundary | `SlabAdd`, `SlabTests.AreasAreAddedAndSubtracted` | **done** |
 | Subtract boundary | `SlabSubtract`, same test | **done** |
 | Subtract stair clearance | `SlabSubtractStair`, see below | **done** |
-| All toolbar and menu entries | none, see `00-toolbar-and-menu.md` | **missing** |
+| All toolbar and menu entries | all of them, `ToolbarTests.TheSlabButtonsChangeASlab`, see `00-toolbar-and-menu.md` | **done** |
 
 ## Ways of making it
 
@@ -30,7 +32,7 @@ In every way the insert dialog opens first, with the style and the starting opti
 
 - The steps — **done** (`FloorSlab`; `SlabTests.ARectangleLiesUnderTheConstructionPlaneOnItsOwnLayer`, `SlabTests.ARectangleFollowsAConstructionPlaneThatIsTurnedAndRaised`)
 - Live preview while picking the second corner — **done** (`FloorSlabCommand.DrawRectangle`; the core side is `slabs.rs a_preview_shows_the_slab_and_changes_nothing`)
-- Whether the command goes on with a next slab or ends after one: ours ends. The help says a right click or Enter ends it, which suggests it goes on. To try in VisualARQ — **unsure**
+- The command goes on with the next slab until Enter (tried) — **differs**: ours ends after one
 
 ### 2. Rectangle from three points
 
@@ -51,9 +53,10 @@ In every way the insert dialog opens first, with the style and the starting opti
 
 - Several curves at once, curves stay — **done** (`SlabTests.ClosedCurvesGiveSlabsAndTheRestIsSkippedWithOneMessage`)
 - Preview of the slabs while picking — **done** (`SlabTests.ThePreviewShowsTheSlabsOfThePickedCurves`)
-- Curves with arcs, circles and free curves — **missing**: skipped with a message (`FlatAreas`). VisualARQ's picture shows slabs from curves as well as polylines
-- Flat curves that are not level, for a sloped slab — **missing**: skipped. The help asks only for flat and closed, and speaks of sloped slabs at "subtract". Not in description
-- Curves selected before the command — **differs**: they are let go and have to be picked again. To try in VisualARQ
+- Curves with arcs, circles and free curves — **waits on OPO** (opo 65): skipped with a message (`FlatAreas`). Tried: the edges are true curves
+- A curve inside another — tried: two separate slabs that overlap, and no hole — **unsure**: ours was not compared
+- Flat curves that are not level, for a sloped slab — **waits on OPO** (library 145): skipped. Tried: it works; an upright curve leaves an empty object
+- Curves selected before the command — **differs**: ours are let go and have to be picked again. VisualARQ uses them as soon as `FromCurves` is chosen (tried)
 
 ### 4. From surfaces
 
@@ -62,8 +65,8 @@ In every way the insert dialog opens first, with the style and the starting opti
 3. Pick one or more flat surfaces. Enter.
 
 - Several surfaces at once, with their holes — **done** (`SlabTests.LevelSurfacesGiveSlabsWithTheirHoles`)
-- Surfaces with curved edges — **missing**: skipped with a message
-- Flat surfaces that slope — **missing**: skipped. Not in description
+- Surfaces with curved edges — **waits on OPO** (opo 65): skipped with a message
+- Flat surfaces that slope (tried) — **waits on OPO** (library 145): skipped
 
 ## Command-line options and starting values
 
@@ -72,19 +75,20 @@ In every way the insert dialog opens first, with the style and the starting opti
 | `3Point` | off | `3Point` | **done** (`ThreePointsGiveATurnedRectangle`) |
 | `FromCurves` | off | `FromCurves` | **done** (`ClosedCurvesGiveSlabs...`) |
 | `FromSurface` | off | `FromSurface` | **done** (`LevelSurfacesGiveSlabs...`) |
-| Style | to try in VisualARQ | first is "Floor 290 mm": screed 60, insulation 30, concrete 200 mm, as OPO starts | **differs**: own styles, which the plan wants |
-| Alignment | to try in VisualARQ | Top | **unsure**: our reading, typed in `TypedOptionTests.ASlabReadsItsAlignment` |
-| Elevation | to try in VisualARQ | 0 above the construction plane | **unsure** |
-| Edge cut | Plumb | no setting | **missing** |
-| Other options of the command, if any | to try in VisualARQ | name, description, tag, link to level can be typed too | **unsure** |
+| Style | 300 mm thick, one normal layer (tried) | first is "Floor 290 mm": screed 60, insulation 30, concrete 200 mm, as OPO starts | **differs**: own styles, which the plan wants |
+| Alignment | Top; also Center and Bottom (tried) | Top | **done** (`TypedOptionTests.ASlabReadsItsAlignment`) |
+| Elevation | no such field in the insert panel (tried) | 0 above the construction plane | **differs**: ours is extra |
+| Edge cut | By style, which is Plumb (tried) | no setting | **waits on OPO** (library 145) |
+| Load bearing | on (tried) | no setting | **missing** |
+| Other options of the command | none (tried) | name, description, tag, link to level can be typed too | **differs**: ours are extra |
 
 ## The insert dialog
 
 - Opens with the command, shows all settings, closes with it — **done** (`SlabTests.ItWorksWithThePanelOpen`)
-- Dockable — **missing**: ours is a loose window. Not in description 09, but in 25
-- Groups General, Display, Geometry, Location that fold — **missing**: ours is one list
-- Preview of the slab in plan and in 3D, not worked out while folded — **missing**
-- Values are kept for the next slab — **missing**: ours starts from the same values each time (`SettingField.Starting`)
+- Dockable — **done** (`InsertWindowTests.ThePanelTakesTheSettingsWhenItIsOpen`)
+- Groups General, Display, Geometry, Location that fold — **done** (`InsertWindowTests.TheSettingsAreInFourGroupsInTheSameOrder`)
+- Preview of the slab in plan and in 3D, not worked out while folded — **done** (`InsertWindowTests.EveryKindHasAPictureThatLeavesTheModelAlone`, `AFoldedPictureIsNotWorkedOut`)
+- Values are kept for the next slab — **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`)
 
 ## Settings in the properties panel
 
@@ -107,7 +111,7 @@ Tests: `SlabTests.ThePanelChangesSlabsAndShowsTheirSizes`.
 
 - Volume, area and thickness, shown — **done**
 - Thickness of each layer of this one slab, apart from its style — **missing**. Listed under "Later"
-- Edge cut: flat, plumb (starting value) or square — **missing**. Matters only for a slope. Listed under "Later" as sloped edges
+- Edge cut: by style, plumb, square or flat — **waits on OPO** (library 145). Matters only for a slope. Tried: the thickness is measured square to the slope; plumb is upright, square is square to the slope, flat makes the underside level at the low edge
 
 ### Location
 
@@ -119,7 +123,7 @@ Tests: `SlabTests.ThePanelChangesSlabsAndShowsTheirSizes`.
 - Link to levels — **done** (`SlabSharingTests.ASlabGoesAlongWithItsLevelWhenBothAreLinked`)
 - Link to guides — **differs**: our switch is the other way round, `Let go from guides` on a page of its own (`GuideTests.WhatWasLetGoStays`, `guides.rs a_slab_with_an_edge_or_a_corner_on_a_guide_is_stretched`)
 - Own parameters — **missing**
-- IFC tag — **missing**. The kind would be a slab by default
+- IFC tag — **missing** (`docs/behaviour/33-export.md`). The kind would be a slab by default
 - Section style for this one object — **missing**. Rhino's own setting is on the block: **unsure** whether our cut follows it
 - Several slabs together in one step — **done** (the shared page; tested for walls in `PanelTests.SeveralWallsChangeTogetherInOneStep`)
 
@@ -132,7 +136,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 - New, duplicate, rename — **done**
 - Delete, only when no slab uses it — **done** (`StyleTests.TheWindowRefusesWhatCannotBe`)
 - Changes go to every slab with the style — **done**
-- Open it from a slab: command, right-click menu, or a double click with Alt, Shift or Ctrl — **missing**
+- Open it from a slab — **differs**: the command and a double click with Alt, Shift or Ctrl do it (`PropertiesTests.Styled`). The right-click menu does not
 - Preview of the style in plan and 3D — **missing** in the window. Ours shows the change on the slabs in the model
 - New from a Grasshopper definition — **missing**. Not in description
 
@@ -154,7 +158,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 
 - One for each corner of the boundary — **done** (`SlabTests.EachCornerCanBeDragged`, `SlabTests.ACornerCanBeDraggedWithTheMouse`)
 - One for each corner that a hole or an added area brought — **done** (same test; `slabs.rs corners_of_the_boundary_and_of_holes_can_be_dragged`)
-- The points of a curved boundary — **missing**, as there are no curved boundaries
+- The points of a curved boundary — **waits on OPO** (opo 65), as there are no curved boundaries
 - They come on when one slab is selected — **done** (`SlabViewTests.AClickOnItsEdgeSelectsASlabAndShowsItsCorners`)
 - Rhino's own commands and keys for control points, for one or several slabs — **missing**. Not in description
 
@@ -166,10 +170,10 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 2. Select the boundary: flat and closed, at any height. Enter.
 
 - The area is added in plan — **done** (`SlabAdd`; `SlabTests.AreasAreAddedAndSubtracted`)
-- Several slabs at once — **missing**: ours takes one. Not in description
-- Curves with arcs — **missing**: skipped
+- Several slabs and several curves at once (tried) — **missing**: ours takes one slab. Not in description
+- Curves with arcs — **waits on OPO** (opo 65): skipped
 - Flat curves that slope — **missing**: skipped, while their outline from above could be used. Not in description
-- A change that leaves loose pieces: refused with a message — **unsure**, to try in VisualARQ (`SlabTests.WhatWouldLeaveNothingOrLoosePiecesIsRefused`)
+- A change that leaves loose pieces — **differs**: ours refuses it with a message (`SlabTests.WhatWouldLeaveNothingOrLoosePiecesIsRefused`). Tried: a slab cut in two stays one slab with two pieces, a slab of which nothing is left is gone, and a loose curve in Add changes nothing
 
 ### Subtract boundaries
 
@@ -178,24 +182,24 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 
 - The areas are cut away straight down, as a hole or at the edge — **done** (`SlabSubtract`; same tests)
 - Several slabs at once — **missing**. Not in description
-- Curves with arcs: round holes — **missing**
+- Curves with arcs: round holes — **waits on OPO** (opo 65)
 - Flat curves that slope — **missing**
-- In a sloped slab the hole is cut upright — **missing**, as there are no sloped slabs
+- In a sloped slab the hole is cut upright — **waits on OPO** (library 145), as there are no sloped slabs. From the help, not tried
 
 ### Subtract the free height of a stair
 
 1. Select the slab.
 2. Select the stair.
-3. Give the free height. Starting value: to try in VisualARQ. Ours is 2 m.
+3. Give the free height. It has no starting value, and Enter ends the command (tried). Ours starts at 2 m.
 
 - The steps, with a preview of the hole — **done** (`SlabSubtractStair`; `StairStyleTests.ASlabGetsAHoleWithTwoMetresFree`, `ASlabGetsAHoleWithTheFreeHeightThatIsTyped`)
-- The hole does not follow the stair — **unsure**, to try in VisualARQ
-- The starting height — **unsure**
+- The hole does not follow the stair (tried) — **done**, as in ours
+- The starting height — **differs**: ours has one, which is easier
 
 ### Shared edits
 
 - Move, rotate, copy, scale — **done** (`SlabTests.Moved`, `SlabTests.ACopyHasItsOwnHole`, `SlabTests.ScalingChangesTheBoundaryAndNotTheThickness`)
-- Tilt a slab — **differs**: it is put back (`SlabTests.TiltingIsPutBackAndExplodingLeavesASolid`). VisualARQ's help speaks of sloped slabs: to try there how they are made
+- Tilt a slab — **waits on OPO** (library 145): it is put back (`SlabTests.TiltingIsPutBackAndExplodingLeavesASolid`). Tried: `Rotate3D` works in VisualARQ, and so does `3Point` with points at different heights
 - Add, subtract and extract solids — **missing**
 - Split — **missing**
 - Interferences — **missing**
@@ -206,22 +210,24 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 ### Other slabs
 
 - Layers that are cut the same way have no line between them — **missing**: described for walls, slabs and beams, but there are no joints between slabs
-- Between layers of the same type the older slab cuts the newer one — **missing**
-- Core layers win from normal layers — **missing**
+- Between layers of the same type the older slab cuts the newer one (tried) — **waits on OPO** (opo 68)
+- Core layers win from normal layers, also when made later (tried) — **waits on OPO** (opo 68)
 
 ### Walls
 
 - No line between layers that are cut the same way — **missing**
-- Core layers of the slab win from every layer of the wall — **missing** (`slabs.rs slabs_and_walls_leave_each_other_whole` shows both stay whole)
-- Core layers of the wall win from normal layers of the slab — **missing**
+- Core layers of the slab win from normal layers of the wall (tried) — **waits on OPO** (opo 68; `slabs.rs slabs_and_walls_leave_each_other_whole` shows both stay whole)
+- Normal layers of both stay whole (tried in both orders) — **done** (same test)
+- Core layers of the wall win from every layer of the slab, also from its core (tried in both orders; the help says the slab's core wins) — **waits on OPO** (opo 68)
 
 ### Roofs, stairs and beams
 
-- Roof: layers of the same type, the roof wins; core wins from normal; no line where cut the same — **missing**, there are no roofs
-- Stair: its slab wins from normal layers and loses from core layers; no line where cut the same — **missing**
-- Beam that touches the slab: no line where cut the same — **missing**
+- Roof: a normal roof wins from a normal slab (tried); core wins from normal; no line where cut the same — **waits on OPO** (library 136), there are no roofs
+- Stair: both stay whole, as ours do — **done**, without a test. Tried once each for a normal and a core slab, with a stair that has a slab; the help says that they cut each other
+- Column: both stay whole, as ours do (tried) — **done**, without a test
+- Beam that touches the slab: no line where cut the same — **missing**. Tried: both stay whole in 3D
 
-The description says only that the first version leaves them whole. It does not give these rules: not in description.
+The rules are in `docs/behaviour/27-how-objects-cut-each-other.md`.
 
 ## In plans, sections and drawings
 
@@ -234,12 +240,12 @@ The description says only that the first version leaves them whole. It does not 
 
 ## Missing, in order of importance for an architect
 
-1. Walls and slabs that cut each other by core and normal layers, so that a section is right without drawing over it.
-2. Curved boundaries: arcs, circles and free curves, also for round holes.
-3. Buttons for from curves, from surface, add, subtract and subtract stair.
+1. Walls and slabs that cut each other by core and normal layers, so that a section is right without drawing over it (opo 68).
+2. Curved boundaries: arcs, circles and free curves, also for round holes (opo 65).
+3. The command that goes on with the next slab, and curves that are selected already.
 4. A hatch, material and line for each layer.
-5. Sloped slabs, with the three edge cuts.
+5. Sloped slabs, with the three edge cuts (library 145).
 6. A thickness for one layer of one slab.
 7. Add and subtract on several slabs at once.
-8. The insert dialog with a preview, groups and the last used values.
+8. Load bearing.
 9. Plan visibility, for a slab above the cut.

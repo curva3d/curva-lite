@@ -4,7 +4,8 @@ Checked on 15 December 2026 against VisualARQ's public help, descriptions 01, 11
 Curva Lite. Not tried by hand. The help says windows behave like doors, so much here is as in `02-doors.md`.
 
 Statuses: **done** (with command and test), **differs** (how), **missing**, **waits on OPO**, **unsure** (why).
-"Not in description" means `docs/behaviour` leaves it out. "To try in VisualARQ" means its help does not say.
+"Not in description" means `docs/behaviour` leaves it out. "Tried" means tried in VisualARQ 3.2 on 15 December 2026, by script
+in a new file with its first styles. "Needs the mouse" means it could not be tried by script.
 
 ## Commands and buttons
 
@@ -13,7 +14,7 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 | Window | `Window`, `WindowTests.AWindowSnapsIntoAWallAndCutsItsHole` | **done** |
 | Window styles | `WindowStyles`, `WindowStyleTests.EveryValueOfAStyleCanBeChangedInItsWindow` | **done** |
 | Opening array, for windows too | none, see `04-openings.md` | **missing** |
-| Toolbar button and menu entries | none, see `00-toolbar-and-menu.md` | **missing** |
+| Toolbar button and menu entries | those for both commands, `ToolbarTests.AButtonMakesItsObjectFromPoints` | **done** |
 
 ## Ways of making it
 
@@ -21,16 +22,16 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 
 1. The insert dialog opens. Choose the style and the options, with the elevation of the window.
 2. Click the place. Near the path of a wall or curtain wall, the window snaps into it.
-3. Only away from a wall: turn it with the cursor and click.
-4. Click the side it opens to. The help says this step is left out when inserting "with the offset option": to try in VisualARQ what that is.
+3. Click a second point. Away from a wall it gives the direction of the width, as tried with doors. It is asked for in a wall too.
+4. Click the side it opens to. The help says this step is left out when inserting "with the offset option"; no such option was seen (tried).
 5. Go on with the next window. Enter or Esc ends.
 
 - In a wall — **done** (`WindowTests.AWindowSnapsIntoAWallAndCutsItsHole`, `TheSecondClickSetsTheSideItOpensTo`)
 - Standing free — **done** (`WindowTests.AwayFromWallsItStandsFreeAndCutsNothing`)
 - Preview with the hole — **done** (`WindowTests.ThePreviewShowsTheWindowAndItsHole`)
-- The offset option — **unsure**: not explained in the help. Not in description
+- The second point for a window in a wall — **differs**: ours does not ask for it
 - In a curtain wall — **missing**. Listed under "Later"
-- In a slab — **missing**. Listed under "Later"
+- In a slab — **missing**. The help says so, but doors and openings did not do it: see `02-doors.md`, "From curves"
 - In a roof, as a roof window — **missing**, there are no roofs. Listed under "Later"
 
 ### 2. From curves
@@ -48,25 +49,26 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 | Setting | Starting value in VisualARQ | Curva Lite | Status |
 |---|---|---|---|
 | `FromCurves` | off | none | **missing** |
-| Offset | to try in VisualARQ | none | **unsure** |
+| Offset | no such option (tried) | none | **done**: nothing to make |
 | Style | its template decides | one leaf with hinges at the side | **differs**: own styles, which the plan wants |
-| Size | the first size of the style; to try in VisualARQ | 1200 x 1350 mm, from OPO | **differs** |
-| Cut depth | Auto | no setting | **missing** |
-| Alignment | to try in VisualARQ; measured for doors as center | Centre | **unsure** |
-| Alignment offset | to try in VisualARQ | 0 | **unsure** |
-| Horizontal alignment | to try in VisualARQ | Centre | **unsure** |
-| Vertical alignment | to try in VisualARQ | Bottom | **unsure** |
-| Elevation | 0, from the base of the wall | 0. The value typed stays for the next window of the same command only | **done** (`WindowTests.TheFirstOneStandsOnTheBottomOfTheWallAndTheNextKeepsTheTypedElevation`) |
-| Maximum aperture | to try in VisualARQ | no setting | **missing** |
-| Aperture | 50% | no setting | **missing** |
-| Isocurves, plan visibility, plan cut elevation | to try in VisualARQ | none | **missing** |
-| Last used values come back for the next command | yes | no | **missing** |
+| Size | the first size of the style, 900 x 1000 mm (tried) | 1200 x 1350 mm, from OPO | **differs** |
+| Cut depth | Auto; also None or a depth (tried) | no setting | **missing** |
+| Alignment | Center (tried) | Centre | **done** |
+| Alignment offset | 0 (tried) | 0 | **done** |
+| Horizontal alignment | Center (tried) | Centre | **done** |
+| Vertical alignment | Bottom (tried) | Bottom | **done** |
+| Elevation | 1000 mm, from the base of the wall (tried) | 0 for the first one (`WindowTests.TheFirstOneStandsOnTheBottomOfTheWallAndTheNextKeepsTheTypedElevation`) | **differs** |
+| Maximum aperture | 50% (tried) | no setting | **missing** |
+| Aperture | 0% (tried) | no setting | **missing** |
+| Plan cut elevation | By level; also at the middle (tried) | none | **missing** |
+| Isocurves, plan visibility | not in the insert panel (tried) | none | **missing** |
+| Last used values come back for the next command | yes | yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |
 
 ## The insert dialog
 
 - Opens with the command and closes with it — **done** (`WindowTests.ItWorksWithThePanelOpen`)
-- Dockable, with groups that fold — **missing**
-- Preview of the style in plan and 3D — **missing**
+- Dockable, with groups that fold — **done** (`InsertWindowTests.ThePanelTakesTheSettingsWhenItIsOpen`, `TheSettingsAreInFourGroupsInTheSameOrder`)
+- Preview of the style in plan and 3D — **done** (`InsertWindowTests.EveryKindHasAPictureThatLeavesTheModelAlone`)
 - Profile: a list of the sizes of the style, with "Other" to type a size — **missing**: ours has width and height, empty for those of the style. Not in description
 
 ## Settings in the properties panel
@@ -89,7 +91,7 @@ Tests: `WindowTests.ThePanelChangesWindows`.
 
 - Volume and area, shown — **missing**. Not in description
 - Profile: sizes of the style, or "Other" — **missing** as a list. A size for one window works (`windows.rs a_window_takes_the_size_of_its_style_until_it_has_its_own`)
-- Cut depth: automatic or a depth — **missing**: ours has no such setting for windows
+- Cut depth: automatic, none or a depth — **missing**: ours has no such setting for windows. What each does: see `02-doors.md`
 
 ### Location
 
@@ -104,13 +106,13 @@ Tests: `WindowTests.ThePanelChangesWindows`.
 
 - Opening side — **done** (`DoorSideTests`, `windows.rs a_leaf_opens_to_the_side_the_user_chose_with_its_hinges_where_they_are`)
 - Maximum aperture — **missing**
-- Aperture — **waits on OPO**: no leaf that is open in 3D (`docs/architecture.md`). No issue number. In plan it could be there without it
+- Aperture — **waits on OPO** (library 133): no leaf that is open in 3D. In plan it could be there without it
 
 ### Other pages
 
 - Link to levels — **done** (`WindowSharingTests.AWindowGoesAlongWithItsLevel`)
 - Link to guides — **differs**: switched on the other way round (`Let go from guides`)
-- Own parameters, IFC tag — **missing**
+- Own parameters, IFC tag — **missing** (`docs/behaviour/32-own-fields.md`, `33-export.md`)
 
 ## Style settings
 
@@ -123,21 +125,21 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 - New from a Grasshopper definition — **missing**. Not in description
 - Parts are added and deleted in a tree with a right-click menu or buttons — **missing**
 - Preview in plan and 3D, where a part can be clicked — **missing**
-- Open it from an object: command, right-click menu, or a double click with Alt, Shift or Ctrl — **missing**
+- Open it from an object — **differs**: the command and a double click with Alt, Shift or Ctrl do it (`PropertiesTests.Styled`). The right-click menu does not
 - Attributes: layer, visible or not, material, color, linetype, print color and width, section style; for the style and each part; by object, parent or layer — **missing**. Not in description
 - Own parameters — **missing**. Not in description
 
 ### The style
 
 - Opens at the side — **done**: each leaf, with its hinges at the start or end (`WindowViewTests.EachWayOfOpeningShowsInAPlanDrawing`)
-- Sliding sideways — **waits on OPO**: no sliding leaf (`docs/architecture.md`). No issue number
-- Sliding leaves in one line — **waits on OPO**, the same
-- Hung: sliding up and down — **waits on OPO**, the same
-- Awning: hinges level, opening from the bottom up — **missing**. Ours has "Tilts", which is not the same
-- Hopper: hinges level, opening from the top down — **differs**: "Tilts" comes nearest. Try next to VisualARQ
-- Shape: rectangle only; VisualARQ also has circle, arc, pointed arch and more — **missing**. Listed under "Later"
-- Shape from a curve of one's own — **missing**
-- Place of the leaves in the frame: interior, center, exterior — **missing**. Not in description
+- Sliding sideways — **missing**. OPO can do it
+- Sliding leaves in one line — **waits on OPO**. No issue number
+- Hung: sliding up and down — **waits on OPO** (library 148)
+- Awning: hinges level, opening from the bottom up — **missing**. OPO can do it. Ours has "Tilts", which is not the same
+- Hopper: hinges level, opening from the top down — **differs**: "Tilts" comes nearest. VisualARQ has it as a kind of its own (tried); how it looks open was not compared
+- Shape: rectangle only; VisualARQ also has circle, quarter arc, pointed arch and round arch (tried) — **waits on OPO** (library 153)
+- Shape from a curve of one's own — **waits on OPO** (library 153)
+- Place of the leaves in the frame: interior, center, exterior — **missing**. Tried: starts at interior. Not in description
 - List of named sizes: add, delete, rename, edit — **missing**: ours has one width and height for each style. Not in description
 - Which objects it goes into: walls, curtain walls, slabs, roofs — **missing**. Not in description
 - Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **missing**. Listed under "Later"
@@ -150,20 +152,21 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 
 ### Stop
 
-- Width and depth; add or delete — **missing**. Not in description
+- Width and depth; add or delete — **waits on OPO** (library 151). Not in description
 
 ### Leaves
 
-- One or more — **differs**: at most three
+- One or more — **waits on OPO** (library 151): at most three
 - Fixed leaf — **done**
 - Turn the opening side of one leaf around — **missing**. Not in description
-- Width of a leaf: automatic, a percentage, or fixed — **missing**: ours are always equal. Not in description
+- Width of a leaf: automatic, a percentage, or fixed — **waits on OPO** (library 151): ours are always equal. Not in description
 - Thickness — **done**: "Sash depth"
 - Width of the edge of the leaf — **done**: "Sash width". VisualARQ has it as the frame of the glass
 
 ### Handle
 
-- One on each side of a leaf; lever, knob or embedded; plate, its shape and direction; place and offsets — **waits on OPO**: no handle (`windows.rs handles_are_not_drawn_yet`). No issue number
+- A simple handle with its height — **missing**: OPO can do it (`windows.rs handles_are_not_drawn_yet`)
+- Lever, knob or embedded, one on each side; plate, its shape and direction; offsets — **missing**
 
 ### Glass
 
@@ -174,10 +177,10 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 ### Sill
 
 - Inside and outside, each on or off — **done** (`windows.rs sills_can_be_left_out`)
-- Depth, inside and outside apart — **differs**: ours has one value for both
-- Thickness — **missing**
-- Extension past the sides, inside and outside apart — **missing**: OPO's are 10 and 20 mm. Not in description
-- Sill cut out of the wall — **waits on OPO**: it lies in the wall (`docs/architecture.md`). No issue number
+- Depth, inside and outside apart — **waits on OPO** (library 151): ours has one value for both
+- Thickness — **waits on OPO** (library 151)
+- Extension past the sides, inside and outside apart — **waits on OPO** (library 151): OPO's are 10 and 20 mm. Not in description
+- Sill cut out of the wall — **waits on OPO** (library 137): it lies in the wall (`docs/architecture.md`)
 
 ## Control points and arrows
 
@@ -198,26 +201,26 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 
 - The hole in a wall — **done**
 - The hole in a curtain wall, slab or roof — **missing**
-- Layers of the wall that wrap around the hole — **waits on OPO** (`layers.rs gap_nothing_wraps_round_an_opening`)
+- Layers of the wall that wrap around the hole — **waits on OPO** (opo 66, `layers.rs gap_nothing_wraps_round_an_opening`)
 
 ## In plans, sections and drawings
 
 - Frame, glass, sills and swing in a plan drawing — **done** (`WindowViewTests.APlanDrawingShowsTheFrameTheGlassTheSillsAndTheWayItOpens`)
 - Cut in a floor plan with the swing — **done** (`WindowViewTests.AFloorPlanCutsItAndShowsTheSwing`)
-- Swing at its maximum aperture — **missing**: ours has one swing, as nine straight lines (OPO)
+- Swing at its maximum aperture — **waits on OPO** (library 133). Ours has one swing, as nine straight lines (library 137)
 - A window above the cut, dashed or cut at its own height — **missing**: the wall shows whole there (`WindowViewTests.AWindowBelowTheCutLeavesTheWallWhole`)
 - Section and section drawing — **done** (`WindowViewTests.ASectionDrawingShowsTheFrameTheLeafAndTheGlass`)
 - Elevation drawing with sizes — **done** (`OpeningElevationTests.ItShowsTheSizesAndHowItOpens`)
 
 ## Missing, in order of importance for an architect
 
-1. Sliding, hung and awning windows (sliding waits on OPO).
+1. Sliding and awning windows, then hung ones (library 148).
 2. Plan cut elevation and plan visibility, so that high windows show in plan.
 3. Named sizes in one style, and the list in the panel.
-4. Leaves of unequal width, and more than three.
+4. Leaves of unequal width, and more than three (library 151).
 5. Windows in curtain walls and roofs.
-6. Sill sizes: thickness, extension, inside and outside apart.
-7. Other shapes, and windows from curves.
+6. Sill sizes: thickness, extension, inside and outside apart (library 151).
+7. Other shapes (library 153), and windows from curves.
 8. Frame that follows the wall, and the stop.
-9. Handles and open leaves in 3D (OPO).
+9. Handles, and open leaves in 3D (library 133).
 10. Styles from blocks.

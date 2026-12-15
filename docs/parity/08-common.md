@@ -1,17 +1,18 @@
 # Parity: what every object shares
 
 Checked on 15 December 2026 against VisualARQ's public help, descriptions 22, 24 and 25, and the code and tests of Curva
-Lite. Not tried by hand. Toolbars, menus, keys and double clicks are in `00-toolbar-and-menu.md`.
+Lite. Curva Lite itself was not tried by hand. Toolbars, menus, keys and double clicks are in `00-toolbar-and-menu.md`.
 
 Statuses: **done** (with command and test), **differs** (how), **missing**, **waits on OPO**, **unsure** (why).
-"Not in description" means `docs/behaviour` leaves it out. "To try in VisualARQ" means its help does not say.
+"Not in description" means `docs/behaviour` leaves it out. "Tried" means tried in VisualARQ 3.2 on 15 December 2026, by script
+in a new file with its first styles. "Needs the mouse" means it could not be tried by script.
 
 # Commands and buttons
 
 | VisualARQ | Curva Lite | Status |
 |---|---|---|
-| Object properties | none. The settings are in Rhino's Properties panel | **missing** |
-| Style properties, for what is selected | none. `WallStyles` and the like open on the first style | **missing** |
+| Object properties | `ObjectProperties` opens Rhino's Properties panel, `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` | **differs**: no window of its own |
+| Style properties, for what is selected | `StyleProperties`, same test | **done** |
 | Flip direction | none (description 22) | **missing** |
 | Split | none (description 22) | **missing** |
 | Fillet | none (description 22) | **missing** |
@@ -27,18 +28,18 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 # The insert dialog
 
 - Opens while a command runs that makes an object, and closes with it — **done** (`PanelTests.TheCommandOpensItsPanelAndClosesItAgain`)
-- Dockable — **missing**: a loose window near the view (`SettingsForm`)
-- Groups General, Display, Geometry and Location — **missing**: one list
-- Groups fold with a small arrow — **missing**
-- Preview below: from above and in perspective — **missing**
-- The preview can be folded, and is then not worked out — **missing**
-- The values come back the next time the same kind is made — **missing**: each command starts from the same values (`SettingField.Starting`)
+- Dockable — **done** (`InsertWindowTests.ThePanelTakesTheSettingsWhenItIsOpen`)
+- Groups General, Display, Geometry and Location — **done** (`InsertWindowTests.TheSettingsAreInFourGroupsInTheSameOrder`)
+- Groups fold with a small arrow — **done** (`InsertWindowTests.AFoldedGroupStaysFoldedInTheNextWindow`)
+- Preview below: from above and in perspective — **done** (`InsertWindowTests.EveryKindHasAPictureThatLeavesTheModelAlone`)
+- The preview can be folded, and is then not worked out — **done** (`InsertWindowTests.AFoldedPictureIsNotWorkedOut`)
+- The values come back the next time the same kind is made — **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`). After a restart of Rhino, VisualARQ starts from its own values again (tried twice), as ours does
 - The same settings afterwards in the properties panel — **done** (`SettingsPage`, the same list of fields)
 - Follows options typed on the command line — **done** (`TypedOptionTests.SeveralOptionsWorkTogetherAndBetweenPoints`)
 
 # The object properties dialog
 
-The window of the properties command and of a double click. Description 25 names only the double click.
+The window of the properties command and of a double click. In Curva Lite both open Rhino's Properties panel (`PropertiesTests.ADoubleClickShowsTheProperties`).
 
 1. Select one or more objects and start the command, or start it and select them.
 2. Choose an object in the list, at the top left.
@@ -58,7 +59,7 @@ The window of the properties command and of a double click. Description 25 names
 - Name, description, style and tag for each kind — **differs**: doors have one style and openings none; section lines have no style
 - Insertion point, with a button to pick another — **missing**. Not in description
 - Path, with a button to pick another curve — **missing**. Not in description
-- Groups as in the insert dialog — **missing**
+- Groups as in the insert dialog — **done** (`SettingsControl` shows both with `SettingGroups`). No test for the panel
 - Page with parameters — **missing**. Not in description
 - Page with constraints: link to levels and link to guides — **differs**: link to level is among the settings, and the guide switch is on a page of its own and the other way round (`GuideTests.WhatWasLetGoStays`)
 - Page with the IFC tag: type and values — **missing**. Not in description
@@ -73,9 +74,9 @@ No object of ours has these, and no description names them.
 - Show isocurves, or not — **missing**
 - Density of isocurves — **missing**
 - Plan visibility: hidden in plan — **missing**
-- Plan visibility: shown when at or below the cut. Whether this is the starting value: to try in VisualARQ — **differs**: ours always does this
+- Plan visibility: shown when at or below the cut. Whether this is the starting value needs the mouse — **differs**: ours always does this
 - Plan visibility: also shown when above the cut but within its level, with the look set in the options — **missing**
-- Plan cut elevation, for doors, windows and openings: by level, middle, or a height — **missing**
+- Plan cut elevation, for doors, windows and openings: by level (the start), middle (tried), or a height (help) — **missing**
 
 # The style window
 
@@ -84,7 +85,7 @@ Ours: one window for each kind (`StylesWindow`). Tests: `StyleTests.TheWindowMak
 - List of styles — **done**
 - New style — **done**, but see the next line
 - New style in steps, for walls, columns, doors, windows, stairs and tables — **missing**. Not in description
-- New style from a Grasshopper definition: choose the file, general values, geometry, parameters — **missing**. Not in description
+- New style from a Grasshopper definition: choose the file, general values, geometry, parameters — **missing**. Tried: offered for walls, doors and windows, not for openings; the other kinds were not looked at
 - Duplicate — **done**
 - Rename — **done**
 - Delete, refused when in use — **done** (`StyleTests.TheWindowRefusesWhatCannotBe`)
@@ -93,17 +94,29 @@ Ours: one window for each kind (`StylesWindow`). Tests: `StyleTests.TheWindowMak
 - Preview from above or in perspective, that can be turned and hidden — **missing**: ours shows the change on the objects in the model (`StyleTests.ThePreviewShowsTheLayers`)
 - Click a part in the preview to choose it — **missing**. Not in description
 - Change is seen before OK, and Cancel puts all back — **done** (`StyleTests.TheCommandOpensItsWindowAndOkOrCancelDecides`)
-- Open on the style of the selected object — **missing**
+- Open on the style of the selected object — **done** (`PropertiesTests.Styled`)
 - Tab Attributes, see below — **missing**
 - Tab Geometry — **differs**: there for what each kind has
 - Tab Sizes, with named sizes for a profile: columns, doors, windows, openings — **missing**. Not in description
 - Tab Blocks: a 2D and a 3D block as the look of doors, windows, openings, columns, furniture, elements and annotations — **missing**
 - Tab Parameters — **missing**. Not in description
-- Import and export styles to other files — **unsure**: the help speaks of it without saying where. In ours a style comes along with its objects (`StyleTests.Imported`)
+- Import and export styles to other files — **missing** as commands of their own. Tried: VisualARQ has a command for each. Export asks for a file that exists (the start) or a new one, with a Rhino version and a unit, and then goes on to a next step. In ours a style comes along with its objects (`StyleTests.Imported`)
 
 ## Attributes of a style and of each part
 
-No style of ours has them. Not in description, except where 03 puts colors and materials off.
+No style of ours has them. The description is `docs/behaviour/31-style-attributes.md`. What a hatch needs goes through OPO's material.
+Tried in the styles of walls and slabs. A style starts with everything by object. A layer of it starts with everything by parent, but its material by object.
+| Attribute | Choices |
+|---|---|
+| Layer | by object, or a layer |
+| Visibility | by layer, by object, hidden |
+| Material | by layer, by object, or a material |
+| Display color | by layer, by object, by material, or a color |
+| Print color | the same, and by display |
+| Linetype | by object, by layer, or a linetype |
+| Linetype scale | by object, or a typed number |
+| Print width | by layer, by object, default, hairline, a width, no print |
+| Section style | by layer, by object, by clipping plane, custom |
 
 - Layer, and visible or not — **missing**
 - Render material — **missing**. Beams, columns, windows and curtain walls have a material from OPO, which is not the same
@@ -119,7 +132,8 @@ Values of one's own, on any object, also plain Rhino objects. Nothing of this ex
 - For the document: add, edit, remove, in Rhino's document properties — **missing**
 - For a style, with a value that an object can change — **missing**
 - For one object, in the properties panel — **missing**
-- Each has a name, a category, a kind of value and a description — **missing**
+- Each has a name, a category, a kind of value and a description — **missing**. Kinds seen: text, integer, number, length, area, volume, angle, scale, ratio, percentage, yes or no, currency (tried)
+- Which value wins when the document, the style and the object have the same name: needs the mouse
 - Limited to kinds of objects — **missing**
 - Limited to layers — **missing**
 - Shown in tags, labels of spaces and tables — **missing**
@@ -190,14 +204,16 @@ By curves:
 
 | Option | Choices | Starting value |
 |---|---|---|
-| Radius | a length | to try in VisualARQ |
-| Join | Yes: one object; No: a new object between them | to try in VisualARQ |
-| Trim | Yes or No | to try in VisualARQ |
-| ExtendArcsBy | Arc or Line | to try in VisualARQ |
+| Radius | a length | 1 |
+| Join | Yes: one object; No: a new object between them | No |
+| Trim | Yes or No | Yes |
+| ExtendArcsBy | Arc or Line | Arc |
+The starting values were tried.
 
 - The command — **missing**
 - Each option: radius, join, trim, extend arcs — **missing**
-- It needs curved walls, curtain walls, beams and railings first — **missing**
+- With an arc between the two: for walls it **waits on OPO** (opo 70), for beams and curtain walls on opo 65
+- Radius 0, for a straight corner, needs none of that — **missing**
 
 ## Add, subtract and extract solids
 
@@ -212,7 +228,7 @@ Extract:
 2. Select the solids in it, or choose `All`. Enter.
 
 - Add — **missing**
-- Subtract — **missing**
+- Subtract — **missing**. Tried: the solid that is subtracted goes away
 - Extract, with `All` — **missing**
 - A control point in the middle of each solid, to move it — **missing**
 - The object can still be changed by its settings — **missing**
@@ -231,7 +247,7 @@ Remove:
 
 - Add — **missing**
 - Remove — **missing**
-- The cutting objects stay as they are and are not linked. Whether the cut follows when they change: to try in VisualARQ, as description 22 says it does — **unsure**
+- The cutting objects stay as they are — **missing**. Tried twice: the cut follows when they move, and the hole stays when they are deleted
 
 # Other commands
 
@@ -240,7 +256,8 @@ Remove:
 None exist. They leave out what is hidden, locked or in a block.
 
 - All objects of the plug-in — **missing**
-- One command for each kind — **missing**
+- One command for each kind, also for openings (tried) — **missing**
+- For walls also: connected walls, and the doors or windows in them (tried) — **missing**
 - Same kind as the selected one — **missing**
 - Same style as the selected one — **missing**
 
@@ -280,11 +297,11 @@ None exist. They leave out what is hidden, locked or in a block.
 ## Missing, in order of importance for an architect
 
 1. Attributes of styles and parts: layer, material, color, line, and the hatch where it is cut.
-2. Double click for properties, and style properties for what is selected.
-3. The insert dialog with last used values, then the preview and groups.
+2. A properties window of its own, with a list of what is selected.
+3. Styles to and from other files.
 4. Plan visibility, for roofs, beams and cupboards above the cut.
 5. Selection commands, and one Update.
-6. Fillet, split and flip.
+6. Fillet, split and flip. A fillet with an arc waits for opo 65 and 70.
 7. Parameters, also in tags and tables.
 8. Add and subtract solids, and interferences.
 9. Profiles from curves, named sizes, and styles from blocks.
