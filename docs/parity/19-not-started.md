@@ -1,0 +1,294 @@
+# Not started, or only just: everything VisualARQ does
+
+Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Nothing here was tried by
+hand, in either program. Where the help gives no starting value, the line says "to try in VisualARQ".
+
+Status: **done** (with the command and the test that shows it), **differs** (how), **missing**, **waits on OPO**,
+**unsure** (why). "Not in description" means that `docs/behaviour` leaves it out too.
+
+One short list for each feature that Curva Lite does not have yet. Opening elevations were started on 15 December 2026, so they are
+first, with what is there. These features have their own list elsewhere and are not repeated:
+
+- Edit tools (add, subtract and extract solids, interferences, flip, split, fillet), profiles, your own parameters, options and section styles: `08-common.md`.
+- Opening array: `04-openings.md`. Roofs: `14-roofs.md`. Toolbars and menus: `00-toolbar-and-menu.md`.
+
+## Opening elevations
+
+Drawings of doors and windows seen from the front. Description: `docs/behaviour/20-opening-elevations.md`. Tests:
+`opening_elevation*.rs` in the core, `OpeningElevationTests.cs`, `OpeningElevationPictureTests.cs`.
+
+### Commands and ways of making it
+
+Steps in VisualARQ:
+
+1. Start Opening Elevation.
+2. Select the doors and windows. Other objects are left out.
+3. Click the start point of the row.
+4. Click the end point. One drawing for each kind appears.
+
+| VisualARQ | Status | Curva Lite |
+|---|---|---|
+| Command to make them | **done** | `OpeningElevation`. `DoorsThatAreTheSameShareADrawingAndTheirTagsShowInPlan` |
+| Button on the Documentation toolbar, left click for the command, right click for the styles | **missing** |  |
+| Menu Opening Elevation: Opening Elevation, Opening Elevation Styles | **missing** |  |
+| Only doors and windows are taken from the selection | **done** | `OtherObjectsAreLeftOut` |
+| Start point, then end point of the row | **done** | Prompts "Start of the line along which the drawings go", "End of the line". The drawings show meanwhile |
+| What the end point does: the direction only, or also the distances | **unsure** | Ours takes the direction only. To try in VisualARQ |
+| Doors and windows that are the same share one drawing: sizes, height, opening side | **done** | `doors_that_are_the_same_share_a_drawing_and_get_a_reference` |
+| Openings without a frame | **unsure** | The help says doors and windows. Ours leaves openings out. To try in VisualARQ |
+
+### What it shows
+
+| VisualARQ | Status | Curva Lite |
+|---|---|---|
+| The reference, which is the Tag field of the door or window | **done** | `a_door_is_drawn_with_its_sizes_its_swing_and_its_reference` |
+| The same reference in plan | **done** | `DoorsThatAreTheSameShareADrawingAndTheirTagsShowInPlan` |
+| Sizes of width and height | **done** | `ItShowsTheSizesAndHowItOpens` |
+| How each leaf opens | **done** | `a_window_shows_each_leaf_and_how_it_opens` |
+| All on the layer Documentation; turn it off to hide the references | **done** | `HomeLayers.Documentation` in `OpeningElevationCommand.cs` |
+| Delete a reference by emptying the Tag field of the door or window | **unsure** | To try in VisualARQ. No test in ours |
+
+### Settings, styles and edits
+
+| VisualARQ | Status | Curva Lite |
+|---|---|---|
+| Name and description | **done** | The page Opening elevation. No test names them |
+| Style, from the list of the file | **missing** | Ours has no styles for them. The description has them |
+| Styles window: new, duplicate, delete when nothing uses it | **missing** | `OpeningElevationStyles` in the description |
+| Style attributes: layer, colour, lines, text and dimension style, print | **missing** | The description has line colours, widths and text height, to confirm |
+| Style parameters: your own fields | **missing** | Not in description |
+| One control point, in the middle at the bottom | **done** | `ItIsUpdatedWithItsDoorAndMovedByItsControlPoint` |
+| Update after the door changed | **done** | `UpdateDrawings`. The same test |
+| A copy is a drawing too | **done** | `ACopyIsADrawingToo` |
+| Double-click for properties, long right-click, and Alt, Shift or Ctrl with a double-click for the style | **missing** |  |
+| Select all opening elevations, `vaSelOpeningElevation` | **missing** | Not in description 24 |
+
+## Furniture
+
+Description: `docs/behaviour/21-furniture-and-elements.md`. No code yet.
+
+### Commands and ways of making it
+
+Steps in VisualARQ, the only way of making it:
+
+1. Start Furniture. The insert panel opens, with a picture of the style in plan and in 3D.
+2. Pick the style and set the options.
+3. Click the place.
+4. Turn it with the mouse and click again.
+5. Click the next one, or Enter or Esc to end.
+
+| VisualARQ | Status | Curva Lite |
+|---|---|---|
+| Command `vaFurniture` | **missing** |  |
+| Button on the Objects toolbar, left click for the command, right click for the styles | **missing** |  |
+| Menu Element: Furniture, Furniture Styles | **missing** |  |
+| Place, then direction, then the next one | **missing** | Starting style: to try in VisualARQ |
+
+### Settings
+
+| VisualARQ | Status | Curva Lite |
+|---|---|---|
+| Name, description, style, tag | **missing** |  |
+| Isocurves and plan visibility | **missing** | Not in description |
+| Volume, shown | **missing** |  |
+| Position, typed or picked with a button | **missing** |  |
+| Rotation around its point | **missing** | Starting value: to try in VisualARQ |
+| Scale in X, Y and Z apart | **missing** | Starting value: to try in VisualARQ |
+| Alignment: the block's base point, or one of nine points of its outline | **missing** | Starting value: to try in VisualARQ |
+| Vertical alignment: top, middle, bottom | **missing** | Starting value: to try in VisualARQ |
+| Link to levels and guides; a guide holds its insertion point | **missing** | The guide part is not in description |
+| Parameters: your own fields | **missing** | Not in description |
+| One control point, at its place | **missing** |  |
+
+### Styles and drawings
+
+| VisualARQ | Status | Curva Lite |
+|---|---|---|
+| Styles window: new, duplicate, delete when nothing uses it, `vaFurnitureStyles` | **missing** |  |
+| Style from blocks: one for the model, one for the plan | **missing** |  |
+| Import a file from disk as a block | **missing** |  |
+| Only a model block: the plan shows the real cut through it | **missing** |  |
+| Only a plan block: nothing shows in 3D | **missing** |  |
+| Style made from a Grasshopper definition, which can have parts | **missing** | In the description under Later |
+| Attributes by style and by part | **missing** | Not in description |
+| Styles ready in a new file | **missing** | The description takes them from OPO's library. VisualARQ's list: to try in VisualARQ |
+| Furniture in tags and tables | **missing** |  |
+| Select all furniture, `vaSelFurniture` | **missing** |  |
+
+## Elements
+
+For trees, people, cars and all that has no kind of its own. Everything works as for furniture, with the same steps, settings, styles
+and blocks.
+
+| VisualARQ | Status | Curva Lite |
+|---|---|---|
+| Command `vaElement`, with place, then direction | **missing** |  |
+| Button on the Objects toolbar, left click for the command, right click for the styles | **missing** |  |
+| Menu Element: Element, Element Styles | **missing** |  |
+| All settings of furniture | **missing** | The list above holds for both |
+| Styles window, `vaElementStyles`, from blocks or from Grasshopper | **missing** |  |
+| Select all elements, `vaSelElement` | **missing** |  |
+
+## Annotations
+
+A 2D symbol or text in the drawing, such as a north arrow. Description: the last part of `docs/behaviour/24-small-tools.md`. No code yet.
+
+Steps in VisualARQ, the only way of making it:
+
+1. Start Annotation. The insert panel opens.
+2. Pick the style and set the options.
+3. Click the place.
+4. Turn it with the mouse and click again.
+5. Click the next one, or Enter or Esc to end.
+
+| VisualARQ | Status | Curva Lite |
+|---|---|---|
+| Command `vaAnnotation` | **missing** |  |
+| Button on the Documentation toolbar, left click for the command, right click for the styles | **missing** |  |
+| Menu Annotation: Annotation, Annotation Styles | **missing** |  |
+| Name, description, style | **missing** |  |
+| Alignment: the block's base point, or one of nine points of its outline | **missing** | Starting value: to try in VisualARQ |
+| Rotation around its point | **missing** | Starting value: to try in VisualARQ |
+| One control point, at its place | **missing** |  |
+| Styles window, `vaAnnotationStyles`: new, duplicate, delete when nothing uses it | **missing** |  |
+| Style from a 2D block, also imported from a file | **missing** |  |
+| Style made from a Grasshopper definition, with text that follows the model | **missing** | Not in description |
+| Attributes by style and by part | **missing** | Not in description |
+| It looks the same in the model and in plan | **missing** |  |
+| A guide holds its insertion point | **missing** | Not in description |
+| Select all annotations, `vaSelAnnotation` | **missing** |  |
+
+## Styles made with Grasshopper
+
+Styles for walls, curtain walls, beams, columns, doors, windows, openings, stairs, railings, slabs, roofs, furniture, elements and
+annotations can come from a Grasshopper file. No description has it, but for a word under Later.
+
+Steps in VisualARQ, in the styles window of the kind:
+
+1. Press New and choose the Grasshopper style. A wizard opens, with a picture at its left.
+2. Step 1: browse for the `.gh` file, or pick a recent one.
+3. Step 2: name the style and give the unit of the file. Link what the kind needs: insertion point or plane, path curve, height, boundary or profile.
+4. Step 3: for each piece of geometry, tick where it shows: model, plan, preview.
+5. Step 4: for each input, choose who can change it: nobody, each object, or the style. For each output, choose whether the object shows it. Give the starting values.
+
+| VisualARQ | Status | Curva Lite |
+|---|---|---|
+| New style from a Grasshopper file, with the wizard of 4 steps | **missing** | Not in description |
+| Open the wizard again with Edit, from a right click on the style | **missing** | Not in description |
+| Inputs: number slider, yes or no, value list, digital scroller, number, text, point, curve, plane, surfaces and solids | **missing** | Not in description |
+| Outputs: solids, curves, meshes, text, hatch; and numbers or texts that are only shown | **missing** | Not in description |
+| Inputs that read the host, such as the thickness and the height of the wall | **missing** | Not in description |
+| Inputs that read the text height, alignment and font of the style | **missing** | Not in description |
+| Profile on Auto: the box around a door or window cuts the wall | **missing** | Not in description |
+| Named groups in the file sort the parameters in the wizard | **missing** | Not in description |
+| Its parameters in the Properties panel, as any other setting | **missing** | Not in description |
+| Its parameters in tables and tags | **missing** | Not in description |
+
+## IFC
+
+No description has it. OPO can hold what the types need; nothing in Curva Lite writes IFC.
+
+| VisualARQ | Status | Curva Lite |
+|---|---|---|
+| Export to IFC, from Save As with the type IFC | **missing** | Not in description |
+| Options window, from the menu, the command `IfcExportOptionsDialog`, or Options in Save As | **missing** | Not in description |
+| Version of the IFC format | **missing** | Choices and starting value: to try in VisualARQ |
+| Curves written as polylines | **missing** | Starting value: to try in VisualARQ |
+| Surfaces written as meshes | **missing** | Starting value: to try in VisualARQ |
+| Objects with their data, or geometry only | **missing** | Starting value: to try in VisualARQ |
+| An IFC type for each layer, and layers left out by a tick | **missing** | Not in description |
+| Each kind of object gets its IFC type by itself: wall, curtain wall, beam, column, door, window, stair, railing, slab, roof, space | **missing** | Not in description |
+| The page IFC Tag for plain Rhino objects: type by layer, not exported, proxy, or one of about 40 types | **missing** | Not in description |
+| Its fields name, description and tag | **missing** | Not in description |
+| Reading IFC files | **unsure** | The help pages we have do not describe it: to try in VisualARQ |
+| Building storeys from levels | **unsure** | The help pages we have do not describe it: to try in VisualARQ |
+
+## Export to DWG
+
+Steps in VisualARQ:
+
+1. Start Export to DWG.
+2. Tick the layouts to export in a list.
+3. Pick a folder to save in.
+4. Pick an AutoCAD export scheme, OK.
+
+| VisualARQ | Status | Curva Lite |
+|---|---|---|
+| Command `vaExportToDWG`, button on the Tools toolbar, menu | **missing** | Not in description |
+| Pick the layouts | **missing** | Not in description |
+| What the details show becomes 2D geometry in the model space | **missing** | Not in description |
+| The sheet, its details and its settings go along | **missing** | Not in description |
+| Pick one of Rhino's export schemes | **missing** | Not in description. Starting scheme: to try in VisualARQ |
+
+## Clashes
+
+A test compares two sets of objects, and finds those that overlap or stand too close. No description has it.
+
+Steps in VisualARQ:
+
+1. Open the Clashes panel and add a test, or open the Clash Tests window.
+2. Set what to look for: overlaps above a smallest volume, and gaps smaller than a distance.
+3. Choose set A and set B: all objects, or picked ones; then filters by type, layer and level.
+4. Press play. The list fills and follows the model until you pause it.
+
+| VisualARQ | Status | Curva Lite |
+|---|---|---|
+| Panel Clashes, `vaClashes`, button on the Tools toolbar with left click, menu | **missing** | Not in description |
+| Window Clash Tests, `vaClashTests`, the same button with right click, menu | **missing** | Not in description |
+| Tests: new, delete, rename, edit, description | **missing** | Not in description |
+| Overlaps, with a smallest volume that counts | **missing** | Not in description. Starting value: to try in VisualARQ |
+| Gaps, with the distance to keep free | **missing** | Not in description. Starting value: to try in VisualARQ |
+| Two sets, each all objects or picked ones, with a button to clear | **missing** | Not in description |
+| Filters by type, layer and level for each set | **missing** | Not in description |
+| Play and pause | **missing** | Not in description |
+| List: kind of clash, volume or distance, object of A, object of B; sorted by a click on a header | **missing** | Not in description |
+| Click: objects blue, the clash red. Double-click: zoom to it. Click beside: nothing selected | **missing** | Not in description |
+| Right-click on a row: select, zoom to the clash, show the clash, zoom to A, zoom to B | **missing** | Not in description |
+| Export the list as CSV or XML | **missing** | Not in description |
+
+## Selection commands
+
+Described in `docs/behaviour/24-small-tools.md`. Each has a button on the toolbar Select and a line in the menu Select. All skip what is
+hidden, locked or in a block.
+
+| VisualARQ | Status | Curva Lite |
+|---|---|---|
+| All objects of the plug-in, `vaSelAll` | **missing** | `SelCurvaLite` |
+| Same style as the picked object, `vaSelSameStyle` | **missing** | `SelSameStyle` |
+| Same kind as the picked object, `vaSelSameType` | **missing** | `SelSameKind` |
+| Walls, curtain walls, beams, columns, doors, windows | **missing** | One command each |
+| Stairs, railings, slabs, spaces, tags, tables, guides, section lines | **missing** | One command each |
+| Roofs, furniture, elements, annotations | **missing** | Once these exist |
+| Opening elevations, plan drawings, section drawings, `vaSelOpeningElevation`, `vaSelPlanView`, `vaSelSectionView` | **missing** | Not in description |
+| Openings without a frame | **unsure** | The help has no such page. The description has `SelOpenings` |
+
+## Other commands and behaviour
+
+| VisualARQ | Status | Curva Lite |
+|---|---|---|
+| Update what is selected, `vaUpdate`, button and menu | **differs** | Ours has `UpdateDrawings`, `UpdateSpaces` and `UpdateTables`. The description has one `Update` |
+| Object properties as a window, `vaProperties`, button and menu | **missing** | Not in description. See `08-common.md` |
+| Style of a picked object, `vaStyleProperties`, button and menu | **missing** | Not in description. See `08-common.md` |
+| Set the view to a level or to the model, `vaSetView` | **missing** | See `05-levels.md` for what the Levels panel does |
+| Level marks in views from the front and the side, with number, name and height | **missing** | Not in description |
+| Scale symbol in views without perspective | **missing** | Not in description |
+| Help from the menu, and `vaHelp` | **missing** | Not in description |
+| About window with the version, `vaAbout` | **missing** | Not in description |
+| Ready templates with styles for each kind, in Rhino's template folder | **missing** | Not in description. See `08-common.md` |
+| Styles carried between files by import and export | **unsure** | The help names it without steps. To try in VisualARQ |
+| Interface in 11 languages | **missing** | English only. Not in description |
+
+## Missing, in order of importance for an architect
+
+1. IFC export, with the right type for each object.
+2. Furniture and elements, from blocks with a plan and a model look.
+3. Export of layouts to DWG as 2D drawings.
+4. Selecting by kind, by style and all.
+5. Buttons and styles for opening elevations.
+6. Annotations, such as a north arrow.
+7. Styles made with Grasshopper.
+8. Level marks and a scale symbol in the views.
+9. Clashes between sets of objects.
+10. Templates, help, about window and other languages.
+
+Lines: 13 done, 1 differ, 106 missing, 0 wait on OPO, 7 unsure.
