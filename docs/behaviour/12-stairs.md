@@ -31,7 +31,7 @@ stops, to a whole number of steps, and the direction of the next one.
 | Riser | Shown, not typed: the height divided by the number of steps |
 | Volume | Shown, not typed |
 | First step number | The number on the lowest step in plans. A whole number; starts at 1, as tried there. 0 and negative numbers are allowed, as tried there once. |
-| Comfort rule | On or off for this stair. Starts as in its style, where it is off at first, as tried there. In VisualARQ 3.2 only the style has this switch, so the one for each stair is our choice. |
+| Comfort rule | Not a setting of one stair. The switch is in the style only, as tried there. |
 
 **First step number.** The others count on from it, through all flights. For a second stair that goes on from the first, type the
 number after its last. It only shows when the style shows step numbers.

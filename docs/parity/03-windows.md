@@ -135,8 +135,8 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 - Sliding sideways — **missing**. OPO can do it
 - Sliding leaves in one line — **waits on OPO**. No issue number
 - Hung: sliding up and down — **waits on OPO** (library 148)
-- Awning: hinges level, opening from the bottom up — **missing**. OPO can do it. Ours has "Tilts", which is not the same
-- Hopper: hinges level, opening from the top down — **differs**: "Tilts" comes nearest. VisualARQ has it as a kind of its own (tried); how it looks open was not compared
+- Awning: hinges level, opening from the bottom up — **missing**. Tried: it opens to the opening side. OPO can do it. Ours has "Tilts", which is not the same
+- Hopper: hinges level, opening from the top down — **differs**: "Tilts" comes nearest. VisualARQ has it as a kind of its own, and it opens to the opening side (tried)
 - Shape: rectangle only; VisualARQ also has circle, quarter arc, pointed arch and round arch (tried) — **waits on OPO** (library 153)
 - Shape from a curve of one's own — **waits on OPO** (library 153)
 - Place of the leaves in the frame: interior, center, exterior — **missing**. Tried: starts at interior. Not in description

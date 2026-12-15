@@ -129,7 +129,7 @@ tread is measured on the middle of the steps.
 | Number of steps | **done** | `Number of steps`. `every_setting_does_what_it_says` |
 | Tread, depth of every step | **done** | `Tread`. `every_setting_does_what_it_says` |
 | Riser, shown: height divided by steps | **done** | `ThePanelChangesThemAndShowsWhatFollows` |
-| Pass slope rule, on or off for this stair | **differs** | Ours shows a note when the steps are not comfortable. On or off is only in the style. VisualARQ asks whether to go on, and ours will too: description 12. `the_panel_hears_about_steps_that_are_not_comfortable` |
+| Pass slope rule, on or off for this stair | **done** | Tried: VisualARQ 3.2 has the switch in the style only, and so do we. The question whether to go on is still missing in ours, which shows a note: description 12. `the_panel_hears_about_steps_that_are_not_comfortable` |
 | First step number in plan; starts at 1 | **missing** | Not in description |
 | Slab thickness at the top, to meet the floor there | **missing** | Not in description |
 | Slab thickness at the bottom, to meet the floor there | **missing** | Not in description |

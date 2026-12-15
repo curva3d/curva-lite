@@ -14,16 +14,15 @@ different, and what it changes in [11-windows.md](11-windows.md).
 | Swing | Hinges at the side |
 | Sliding | Slides sideways. The leaves can be put in one line, as for doors. |
 | Hung | Slides up and down |
-| Awning | Hinges at the top. The lower edge swings out. |
-| Hopper | Hinges at the bottom. The upper edge swings in. |
+| Awning | Hinges at the top. The lower edge swings to the opening side. |
+| Hopper | Hinges at the bottom. The upper edge swings to the opening side. |
 | Fixed | Does not open. Chosen for a single leaf, not for the style |
 
 The first five are the ways of opening in VisualARQ 3.2, as tried. There one kind holds for the whole style, next to fixed
 leaves. Curva Lite now chooses it for each leaf. That does
 more, and stays; `New` gives all leaves the kind that is chosen first.
 
-In VisualARQ 3.2 awning and hopper both open to the opening side of the window, as tried, so `Opening side` turns them round. That an
-awning starts outwards and a hopper inwards is our choice.
+Awning and hopper both open to the opening side of the window, as tried in VisualARQ 3.2, so `Opening side` turns them round.
 
 `Tilts` in description 11 stays
 

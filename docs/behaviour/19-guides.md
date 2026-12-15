@@ -9,7 +9,8 @@ A guide is a line with a label, such as a structural axis. Objects placed on it 
 
 - Command `Guide`: click the start and the end. `Label` sets the text. `FromCurves` makes one for each flat curve
   you select.
-- Command `GuideGrid`: click a corner, set the number of rows and columns and the first label of each, then click
+- Command `GuideGrid` starts with 4 rows and 6 columns, letters for the columns and numbers for the rows, as tried in VisualARQ 3.2.
+  Click a corner, set the number of rows and columns and the first label of each, then click
   the other corner. The order of the labels follows the direction between the corners. Afterwards each guide is on
   its own.
 - The next guide gets the next label by itself: 1, 2, 3 or A, B, C or G3, G4, G5.
