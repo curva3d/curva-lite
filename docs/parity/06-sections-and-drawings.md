@@ -105,7 +105,7 @@ Test: `SectionTests.ItsSettingsAreInTheProperties`.
 
 - New — **done**
 - Delete — **done**
-- Deleting a section line deletes its drawings too (tried once) — **differs**: ours keep the drawing, which then cannot be updated (`SectionDrawingTests.ADrawingWithoutItsSectionLineStaysAsItIs`). Description 08 chose this without saying that VisualARQ differs
+- Deleting a section line deletes its drawings too (tried once) — **differs**: ours keep the drawing for now, which then cannot be updated (`SectionDrawingTests.ADrawingWithoutItsSectionLineStaysAsItIs`). Decided: ours will delete them too (description 08)
 - Live section on or off, also with a double click, in one view — **done** (`LiveSectionTests.OneViewHasASectionAndAnotherACut`)
 - Align: the view looks at the section, live section on — **done** (`LiveSectionTests.AlignLooksStraightAtIt`)
 - With jogs, align looks at the first piece — **missing**

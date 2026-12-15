@@ -44,8 +44,9 @@ Command `StairStyles` opens the same window as `WallStyles`.
 - Treads: thickness and nosing. Risers: thickness.
 - Whether a plan shows the arrow, and the step numbers.
 - The comfort rule: two risers and one tread together are between 540 and 700 mm. It starts off, as tried in VisualARQ 3.2. When it is
-  on and a stair breaks it, the panel says so. The stair is still made. VisualARQ asks first whether to go on, as tried once. The note
-  in the panel instead of the question is our choice.
+  on and a new stair breaks it, a question says so and asks whether to go on, as tried there once. Yes makes the stair, No leaves it
+  out. In a script there is no question: the stair is made, and the command line says that it breaks the rule, which is our choice.
+  Our panel also keeps its note.
 - The two limits can be typed in the style, below the switch, in the units of the file: `Lowest sum` and `Highest sum`. They start
   at 540 and 700 mm, our choice: the first style of VisualARQ 3.2 has 54 and 50, which no stair can meet. The lowest has to be smaller
   than the highest, else the old number comes back with a message.

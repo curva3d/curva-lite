@@ -37,8 +37,11 @@ from VisualARQ.
 
 - Each layer is its own solid. All layers together fill exactly the space of a one-layer wall of the same
   thickness, and they share no space with each other.
-- The first layer in the list is on the wall's left, seen from its start to its end. Drawing the wall the
-  other way puts it on the other side.
+- The first layer in the list is on the wall's **right**, seen from its start to its end, and the last one on its left. So the
+  list runs from the inside to the outside. Drawing the wall the other way puts it on the other side. Tried in VisualARQ 3.2
+  with 11 walls: each alignment drawn both ways, walls along and across, walls from a polyline, and after moving a layer in
+  the list. Ours was built with the first layer on the left.
+- With alignment left, the path is the left face and the wall lies to its right. With right it is the other way round.
 - Walls from files without styles get Generic 300 mm and do not change.
 
 ## Ends and openings
@@ -56,15 +59,23 @@ from VisualARQ.
 | Place | Result |
 |---|---|
 | Corner | Each layer meets the same layer of the other wall in a mitre, so every layer runs round the corner. Nothing wraps there. |
-| Corner of walls whose layers are in opposite order, as when both are drawn towards it | The core of the wall drawn first runs through and the other core stops against it. The finish layers run round the corner outside the cores. |
+| Corner of walls whose layers are in opposite order, as when both are drawn towards it | The core of the wall drawn first runs through to the far side of the other core, and the other core stops against it. The outer finish of the first wall runs on to the outer corner, and that of the second stops at it. **Tried** |
 | T joint | The core of the side wall runs through the finish layers on that side of the other wall and stops at its core. Those finish layers are interrupted there, and meet the finish layers of the side wall. The finish on the far side runs on. |
-| Crossing | The core of the wall drawn first runs through. The core of the later wall stops on both sides of it. The finish layers of both walls stop at the corners, and meet there. |
+| Crossing, walls of one style | The core of the wall drawn first runs through. The core of the later wall stops on both sides of it. The finish layers of both walls stop at the corners, and meet there. |
 
-The corners above are those of walls with the same style. Walls with different styles meet with a butt, as tried in
-VisualARQ 3.2: the wall drawn first runs through, and each layer of the second stops at the matching layer of the
-first, so core meets core. This waits on opo issue 69. Finish layers without a partner in the other wall end at the first layer they meet
-**(to confirm)**.
+**Walls with different styles** meet with a butt, at corners and at crossings. Each layer of the wall that stops ends at the
+matching layer of the one that runs through, so core meets core. Which wall runs through, as tried in VisualARQ 3.2:
 
+1. The one with a core, when the middle layer of the other is a finish layer. Also when the other is thicker, and whichever was
+   drawn first. Tried at a corner, a crossing and a T.
+2. Otherwise the thicker wall, all layers together, whichever was drawn first. The thickness of the core does not count: a wall of
+   210 with a core of 90 ran through one of 170 with a core of 100. Tried six times.
+3. With the same thickness, the wall drawn first. Tried three times.
+
+A finish layer without a partner in the other wall runs on to the outer face of that wall at a corner. At a T and a crossing it
+stops, or is interrupted, as the others. Tried once each.
+
+All this waits on opo issue 69.
 ## The values of one wall
 
 In the Properties panel, under Geometry. From VisualARQ's public help, read on 15 December 2026.

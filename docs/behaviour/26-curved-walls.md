@@ -87,9 +87,9 @@ The help names no command for it.
 - The choice belongs to that corner. The other ends of these walls do not change **(to confirm)**.
 - It stays after saving, undo and moving the walls together. When the walls no longer meet, it is forgotten
   **(to confirm)**.
-- With a butt, the wall that was drawn first runs through, layer by layer: each layer of the second wall stops at the
-  matching layer of the first. So core still meets core. Tried in VisualARQ 3.2. Where a layer has no match, see
-  description 03.
+- With a butt, one wall runs through, layer by layer: each layer of the other stops at the matching layer of the first, so core
+  still meets core. A wall with a core goes before one without, then the thicker one, then the one drawn first. Tried in
+  VisualARQ 3.2, see description 03.
 - **Three or more walls.** The order in which they are joined decides the shape. Each wall has a `Sort order` in its
   settings to change that. It starts as the order of drawing. A lower number goes first **(to confirm)**.
 - Between two layers that touch, a line shows when their hatches differ and none when they are the same. Until layers

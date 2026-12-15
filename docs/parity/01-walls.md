@@ -147,7 +147,7 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 3. Choose None, Miter or Butt.
 
 - The button and the three types — **waits on OPO** (opo 69). Needs the mouse
-- Automatic: miter for the same style, butt for different styles — **waits on OPO** (opo 69): every corner of ours is a miter, also between styles (`behaviour.rs two_walls_meet_with_a_mitre`). Tried: at a butt the wall drawn first runs through, in both orders, and each layer of the other one stops at the layer that matches it
+- Automatic: miter for the same style, butt for different styles — **waits on OPO** (opo 69): every corner of ours is a miter, also between styles (`behaviour.rs two_walls_meet_with_a_mitre`). Tried: at a butt a wall with a core goes before one without, then the thicker one, then the one drawn first; each layer of the other one stops at the layer that matches it
 
 ### Other pages
 
@@ -185,13 +185,13 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Add, delete, move up and down — **done**
 - Name — **done**
 - Thickness — **done**
-- The order — **differs**: VisualARQ lists from the inside to the outside. Ours lists from the left of the wall to its right
+- The order — **differs**: in VisualARQ the first layer is on the right of the wall, in all of 11 walls tried, so it lists from the inside to the outside. Ours has the first layer on the left
 - Type: core or normal — **differs**: ours are Core and Finish, with no effect on joints yet
 - Function, for information: none, structure, insulation, finish, decoration — **missing**. Tried: starts at none. Not in description
 - Wrapping of this layer: none, ends, openings, both; not for core — **waits on OPO** (opo 66). Tried: starts at both
 - Top offset, so that a layer stops lower or higher — **waits on OPO** (library 154). Tried: positive is longer, negative shorter
 - Bottom offset — **waits on OPO** (library 154). Tried: positive is shorter, negative longer
-- Attributes of each layer, with its own hatch — **missing**
+- Attributes of each layer, with its own hatch — **missing**. Tried: each layer showed the hatch of its own Rhino layer, or that of the wall with "by parent", in plan, live section and drawings
 
 ## Control points and arrows
 
@@ -210,8 +210,8 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 ### Set path
 
 1. Select the wall.
-2. Select the new curve: flat and open, any shape.
-3. The wall takes its shape and place, and its doors and windows go along.
+2. Select the new curve: flat and without a kink. Tried: a free curve and a circle go, a polyline with a corner is refused, a line cannot be selected.
+3. The wall takes its shape and place. Doors and windows go to the nearest point of it (tried).
 
 - All of it — **missing**
 
@@ -222,8 +222,9 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 3. Select what they reach: surface, polysurface, wall, stair, slab or roof; several are possible. Enter.
 
 - The steps — **missing**
-- The edge follows the shape of what is above or below; what is not covered keeps its height — **missing** where it is level, **waits on OPO** (library 152) where it slopes or steps
+- The edge follows the shape of what is above or below; what is not covered keeps its height (tried, with a step) — **missing** where it is level, **waits on OPO** (library 152) where it slopes or steps
 - It changes when the other object changes (tried) — **missing**
+- Several at different heights; the lower one where two lie above each other; also to make it shorter (tried) — **missing**
 - Deleting the other object gives back the own height — **missing**
 
 ### Unextend
@@ -239,8 +240,8 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Move, rotate, mirror, copy with and without doors — **done** (`ChangingTests.ChangingWallsAndDoorsTogetherKeepsEverything`, `ChangingOnlyAWallTakesItsDoorsAlong`, `CopyingOnlyAWallCopiesNoDoors`)
 - Scale — **done** (`ChangingTests.ScalingAWallKeepsItsThicknessAndItsDoorSize`)
 - Explode — **done** (`ChangingTests.ExplodingMakesOrdinarySolids`)
-- Flip — **missing**
-- Split, with points or curves — **missing**
+- Flip — **missing**. Tried: the wall stays in place, its layers change sides, alignment left becomes right, and doors do not change
+- Split, with points or curves — **missing**. Tried with curves: both parts keep name, tag, style and height, and a door goes with the part that has its middle. With points it failed in VisualARQ, in four tries
 - Fillet, also with radius 0 to join two walls at a corner — **missing**
 - Add, subtract and extract solids — **missing**
 - Interferences — **missing**
@@ -255,8 +256,8 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Only where both walls are, in height — **done** (`WallHeightTests`, `heights.rs`)
 - Core layers join core layers at a T and at a crossing — **missing**: newer OPO does it, also where three walls end in one point (`layers.rs gap_a_t_joint_stops_at_the_face_and_not_at_the_core`, `gap_a_crossing_stops_at_the_faces_and_not_at_the_core`)
 - Normal layers join normal layers after that — **missing**, the same
-- Walls of different thickness make a clean corner — **missing**: newer OPO does it (`layers.rs gap_walls_of_two_thicknesses_make_no_clean_corner`)
-- No line between layers with the same hatch — **differs**: ours goes by the same style, not by layer (`JointTests.WallsOfDifferentStylesKeepTheLine`)
+- Walls of different thickness make a clean corner — **missing**: newer OPO does it (`layers.rs gap_walls_of_two_thicknesses_make_no_clean_corner`). Tried: between styles the thicker wall runs through
+- No line between layers with the same hatch — **differs**: ours goes by the same style, not by layer (`JointTests.WallsOfDifferentStylesKeepTheLine`). Tried: only between two cores, and the colour of the hatch does not count
 
 ### Openings
 

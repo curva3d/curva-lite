@@ -38,8 +38,10 @@ so it is not a live view.
 
 - `UpdateDrawings` makes the selected drawings again, or all of them when none is selected. One undo step.
 - A drawing that is out of date says so in its properties. It is never changed without being asked.
-- A drawing whose level or section line was deleted stays as it is and cannot be updated. A message says why. This is our choice:
-  VisualARQ 3.2 deletes the drawing together with its section line, as tried once.
+- Deleting a section line deletes its drawings too, as tried in VisualARQ 3.2 once. It is one undo step, and the command line says how
+  many drawings went. Ours was built to keep them.
+- A drawing whose level was deleted stays as it is and cannot be updated. A message says why. What VisualARQ does then
+  **(to confirm)**.
 - A plan does not follow a wall that changes, as tried there once.
 - Control points: the corners of the area of a plan. After dragging one, that drawing is made again.
 - Moving, rotating, copying, undo and saving work as for other objects. Without the plug-in a drawing opens as a

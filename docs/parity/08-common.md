@@ -74,9 +74,9 @@ No object of ours has these, and no description names them.
 - Show isocurves, or not — **missing**
 - Density of isocurves — **missing**
 - Plan visibility: hidden in plan — **missing**
-- Plan visibility: shown when at or below the cut. Whether this is the starting value needs the mouse — **differs**: ours always does this
-- Plan visibility: also shown when above the cut but within its level, with the look set in the options — **missing**
-- Plan cut elevation, for doors, windows and openings: by level (the start), middle (tried), or a height (help) — **missing**
+- Plan visibility: shown when at or below the cut — **differs**: ours always does this. Tried: the start for walls, columns, doors, windows, curtain walls and railings
+- Plan visibility: also shown when above the cut but within its level, with the look set in the options — **missing**. Tried: the start for beams, slabs and stairs
+- Plan cut elevation, for doors, windows and openings: by level (the start), middle, or a height — **missing**. All three tried; the height is one in the model
 
 # The style window
 
@@ -97,7 +97,7 @@ Ours: one window for each kind (`StylesWindow`). Tests: `StyleTests.TheWindowMak
 - Open on the style of the selected object — **done** (`PropertiesTests.Styled`)
 - Tab Attributes, see below — **missing**
 - Tab Geometry — **differs**: there for what each kind has
-- Tab Sizes, with named sizes for a profile: columns, doors, windows, openings — **missing**. Not in description
+- Tab Sizes, with named sizes for a profile: columns, beams, doors, windows, openings (tried) — **missing**
 - Tab Blocks: a 2D and a 3D block as the look of doors, windows, openings, columns, furniture, elements and annotations — **missing**
 - Tab Parameters — **missing**. Not in description
 - Import and export styles to other files — **missing** as commands of their own. Tried: VisualARQ has a command for each. Export asks for a file that exists (the start) or a new one, with a Rhino version and a unit, and then goes on to a next step. In ours a style comes along with its objects (`StyleTests.Imported`)
@@ -142,7 +142,7 @@ Values of one's own, on any object, also plain Rhino objects. Nothing of this ex
 
 Nothing of this exists in Curva Lite, and no description names it.
 
-- For the document: look of what is above the cut — **missing**
+- For the document: look of what is above the cut — **missing**. Tried: a thin, black, continuous line in a new model
 - For the document: a layer for each kind of object — **differs**: ours has fixed layers such as Walls, whatever is current (`LayerTests.EveryWallOfARunIsOnTheLayerWhateverIsCurrent`)
 - For Rhino: language, 11 of them — **missing**: English only
 - For Rhino: level marks in side views on or off — **missing**, as there are none
@@ -178,8 +178,8 @@ None exist. Description 22 has all of them.
 
 1. Select walls, curtain walls, beams, railings, doors or windows. Also in the right-click menu.
 
-- Start and end change places, and inside and outside — **missing**
-- Doors and windows in a wall stay where they are, but may open to the other side — **missing**
+- Start and end change places, and inside and outside (tried) — **missing**
+- Doors and windows in a wall stay where they are. Tried: they also keep their side and the way they open — **missing**
 
 ## Split
 
@@ -194,8 +194,8 @@ By curves:
 1. Select walls, curtain walls, beams, railings or slabs.
 2. Select the curves. They cut where they seem to cross in the view.
 
-- By points — **missing**
-- By curves — **missing**
+- By points — **missing**. In VisualARQ it failed in all five tries
+- By curves (tried for all five kinds) — **missing**
 
 ## Fillet
 

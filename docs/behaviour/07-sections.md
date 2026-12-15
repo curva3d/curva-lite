@@ -39,7 +39,7 @@ Command `Sections` opens a panel that can be docked, with the list of sections o
 | Action | Result |
 |---|---|
 | New | Starts `SectionLine`. |
-| Delete | Deletes the section line. |
+| Delete | Deletes the section line and its drawings (description 08). |
 | Live section, or double-click | The active view shows the model cut at the line. Pressing again turns it off. |
 | Align | The active view looks straight at the section, with the live section on. |
 | Set | As Align, also zoomed to the width of the section and the height of the model. The floor plan cut of that view is turned off. |

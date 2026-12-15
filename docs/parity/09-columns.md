@@ -94,7 +94,7 @@ The help names no options for this command. It says that all settings are in the
 | Start offset, rotation, mirrored | **unsure** | Ours: 0, 0, No. VisualARQ 3.2, as tried: rotation 0, mirrored off. Offset: to try in VisualARQ |
 | Start load bearing | **done** | Yes, as tried in VisualARQ 3.2 |
 | Start insert mark | **missing** | We have no mark. VisualARQ 3.2, as tried: a triangle |
-| Extend, option Direction: Top or Bottom | **missing** | Starting value: to try in VisualARQ |
+| Extend, option Direction: Top or Bottom | **missing** | Enter gives Top (tried) |
 | Extend, option Unextend | **missing** |  |
 | Unextend, option All, for all boundary objects | **missing** |  |
 
@@ -196,10 +196,10 @@ To undo it: run it again, choose Unextend, select the columns, then select the o
 |---|---|---|
 | Extend up to what is above, and take its shape | **missing** | In the description under Later. A sloped end needs cut ends in OPO: OPO issue 55 |
 | Extend down to what is below | **missing** | Not in description |
-| Only the covered part of a column extends, the rest keeps its height | **missing** | Not in description |
-| The end follows by itself when the other object changes | **missing** | Not in description |
-| The link ends when the other object is deleted | **missing** | Not in description |
-| Unextend, with chosen objects or All | **missing** | Not in description |
+| Only the covered part of a column extends, the rest keeps its height (tried) | **missing** | Needs a step in OPO |
+| The end follows by itself when the other object changes, at once (tried) | **missing** | `docs/behaviour/23` |
+| The link ends when the other object is deleted | **missing** | `docs/behaviour/23` |
+| Unextend, with chosen objects or All (tried) | **missing** | `docs/behaviour/23` |
 
 ### Profile from Curve
 

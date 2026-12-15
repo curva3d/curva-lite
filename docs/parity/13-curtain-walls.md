@@ -259,7 +259,7 @@ object also ends the link.
 |---|---|---|
 | Extend up to what is above, and take its shape | **missing** | In the description under Later. A level top can be ours. A sloped one needs an outline in OPO that is not a rectangle: opo issue 67 |
 | Extend down to what is below | **missing** | Not in description |
-| Only the covered part extends | **missing** | Not in description |
+| Only the covered part extends (tried) | **missing** | Needs a step in OPO |
 | The edge follows by itself when the other object changes | **missing** | Not in description |
 | Unextend, with chosen objects or All | **missing** | Not in description |
 

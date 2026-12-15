@@ -1,7 +1,7 @@
 # Edit tools
 
-From VisualARQ's public help, read on 15 December 2026. Subtracting, interferences and the options of the fillet were tried in
-VisualARQ 3.2 that day, the rest not yet. Points marked **(to confirm)** are our reading.
+From VisualARQ's public help, read on 15 December 2026. Subtracting, interferences, the options of the fillet, splitting and
+flipping walls were tried in VisualARQ 3.2 that day, the rest not yet. Points marked **(to confirm)** are our reading.
 
 These commands change objects of Curva Lite in ways that their settings cannot. After each, the object keeps all
 its settings and can still be edited as before. Each undoes in one step.
@@ -31,12 +31,20 @@ its settings and can still be edited as before. Each undoes in one step.
 
 Command `SplitObjects` (Rhino has `Split`). Select objects, then:
 
-- **Point**: click points along the path of walls, curtain walls, beams and railings. Each point divides them.
+- **Point**: click points along the path of walls, curtain walls, beams and railings. Each point divides them. In VisualARQ 3.2 this
+  did not work in five tries with a wall and a beam: nothing was divided. Ours follows the help.
 - Or select curves. Where a curve seems to cross the path of a wall, curtain wall, beam or railing, or the outline of a
   slab, as seen in the current view, the object is divided. The curve does not have to touch it in 3D.
 
-Each part is a full object with the settings of the original. Doors and windows go with the part they stand in
-**(to confirm)**.
+Several curves at once give several parts. Each part is a full object with the settings of the original. Tried in VisualARQ 3.2:
+
+- All parts of a wall keep its name, description, tag, style, own height and alignment. The part at the start stays the
+  same object, the others are new.
+- The cut is square to the path, where the curve crosses it, also when the curve is not.
+- A door or window goes with the part that has its middle. With the cut exactly through its middle, it goes with the part
+  at the start. It stays whole, and cuts both parts as long as they touch. Tried at three places.
+- Walls, curtain walls, beams, railings and slabs were each split once by one line.
+- The command line says in how many parts they were divided.
 
 ## Fillet
 
@@ -61,8 +69,16 @@ The new object takes the settings of the first one picked.
 ## Flip
 
 Command `FlipDirection` (Rhino has `Flip`). For walls, curtain walls, beams, railings, doors and windows. The start
-becomes the end and the inside becomes the outside. Doors and windows in a flipped wall stay where they are, but may
-now open to the other side.
+becomes the end and the inside becomes the outside.
+
+Tried with walls in VisualARQ 3.2:
+
+- The wall stays where it is, and its layers change places. For that, alignment left becomes right, and an alignment offset changes its
+  sign. Centre stays.
+- Doors and windows do not change at all: not their place, nor their side, nor the way they open.
+- Flipping twice gives the first wall again.
+
+Doors and windows flipped by themselves were not tried here.
 
 ## Later
 

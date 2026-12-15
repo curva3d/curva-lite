@@ -1,7 +1,7 @@
 # Wall tools
 
-From VisualARQ's public help, read on 15 December 2026. Extending walls was tried in VisualARQ 3.2 that day, the rest
-not yet. Points marked **(to confirm)** are our reading.
+From VisualARQ's public help, read on 15 December 2026. Extending and setting a path were tried in VisualARQ 3.2 that day, the
+rest not yet. Points marked **(to confirm)** are our reading.
 
 ## Extending up or down
 
@@ -13,19 +13,32 @@ Commands `WallExtend`, `ColumnExtend` and `CurtainWallExtend` work the same way.
 
 - The top (or bottom) follows the shape of what is above (or below) it, such as a sloping slab.
 - Where that does not cover the object, the object keeps its own height. Where it covers part of it, only that part
-  changes.
-- When what it reaches changes, a wall follows, as tried in VisualARQ 3.2. Columns and curtain walls follow after `Update`
-  **(to confirm)**.
-- When it is deleted, they go back to their own height.
+  changes, with a step at the edge. Tried with walls, columns and a curtain wall.
+- Several at different heights: each part of the wall goes to the one above it. Where two lie above each other, it goes to the
+  lower one. Tried.
+- Extending again to something else adds it. What was reached before stays.
+- It can also make the object shorter: a slab lower than its top cuts it off there. With a slab that comes below its foot, that part
+  has its own height again. Tried with a wall.
+- When what it reaches changes, the object follows at once. Tried with walls, columns and a curtain wall. No `Update` is needed.
+- When it is deleted, they go back to their own height there. Tried.
 
 **Unextend.** The `Unextend` option of the same command, for the selected objects and either all they reach (its
-option `All`) or the ones picked. A wall that was extended also gets an arrow, pointing down at the middle of its top.
+option `All`) or the ones picked, which was tried. A wall that was extended also gets an arrow, pointing down at the middle of its top.
 Dragging it gives back the wall's own height.
 
 ## Giving a wall another path
 
-Command `WallSetPath`: select a wall, then a flat open curve. The wall takes the shape and place of the curve. Its
-doors and windows move along.
+Command `WallSetPath`: select a wall, then a flat curve. The wall takes the shape and place of the curve. As tried in VisualARQ 3.2:
+
+- It takes open and closed curves without a kink, such as a free curve or a circle. A polyline with a corner is refused with a
+  message. A straight line cannot be selected, in four tries. Ours also takes a line, which is our choice: without curved walls
+  it is all that ours can take.
+- The direction of the curve counts, so the first layer is on its right.
+- Doors and windows go to the point of the new path that is nearest to where they were. So their distance from the start
+  is not kept. Tried with a curve and a circle.
+- On a path far shorter than the old one they stayed where they were, beside the wall, and no longer cut it. Tried once. Ours does the
+  same and says so.
+- The curve stays in the model.
 
 ## Walls from solids
 

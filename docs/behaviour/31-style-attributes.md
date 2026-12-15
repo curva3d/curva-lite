@@ -32,8 +32,10 @@ It is Rhino's own section style, so a style can also take what Rhino offers:
 
 The user sets it in Rhino's own window for section styles.
 
-Where it shows: floor plans with their cut on, live sections, plan and section drawings, and Rhino's own clipping planes.
-Two parts with equal section styles have no line between them (description 27).
+Where it shows: floor plans with their cut on, live sections, plan and section drawings, and Rhino's own clipping planes. The
+first three were tried in VisualARQ 3.2 with a wall of three layers, a slab and a column: each layer had its own hatch, and the
+drawing looked as the view.
+Between parts with the same hatch the line can go (description 27).
 
 ## Where a value comes from
 
@@ -42,10 +44,10 @@ Each attribute has its own value, or takes one from elsewhere:
 | Choice | The value is that of |
 |---|---|
 | By object | The object in the model: what the user gave it in Rhino's Properties panel |
-| By parent | What the part belongs to: for a layer its wall, for a handle its leaf |
+| By parent | What the part belongs to: for a layer its wall, for a handle its leaf. A layer of a wall then takes the section style of the Rhino layer of the wall, or the wall's own, as tried |
 | By layer | The Rhino layer on which the part or object is |
 | By material, by display | What Rhino means by them: the colour of the material, or the colour on the screen |
-| By clipping plane | The clipping plane or section that cuts the object |
+| By clipping plane | The clipping plane or section that cuts the object. When that has none, a drawing has no hatch there; the floor plan showed the hatch of the wall. Tried once |
 | By projection | The attributes under "Seen". For lines that are cut **(to confirm)** |
 | Its own | A value chosen here |
 
@@ -64,13 +66,14 @@ Not every choice is there for every attribute. This is the list for a style, as 
 | Section style | By layer, by object, by clipping plane, or one of its own (`Custom`) |
 
 - A style starts with "by object" everywhere, as tried there.
-- A layer of a slab also has "by parent", and starts with it. Only its material starts "by object". Tried there too. Parts of
+- A layer of a wall or a slab also has "by parent", and starts with it. Only its material starts "by object". Tried for both. Parts of
   other styles work the same way **(to confirm)**.
 - So nothing changes for existing models: an object looks like its layer, as it does now.
 
 ## Layers of parts
 
-- A part can be on another Rhino layer than its object. Turning that layer off hides the part only. The wall stays, and
+- A part can be on another Rhino layer than its object. It then takes the colour, the hatch and the rest from that layer, where the
+  attribute says "by layer", as tried. Turning that layer off hides the part only. The wall stays, and
   still cuts and joins.
 - The object itself stays on the layer where the user put it.
 - A layer that does not exist yet is made when it is first needed, as in description 01. Deleting a layer that a style
@@ -81,7 +84,9 @@ Not every choice is there for every attribute. This is the list for a style, as 
 
 - Colour, print width, material and section style of one object are set on Rhino's own pages of the Properties panel. They
   count for every part that says "by object", or "by parent" up to an object.
-- A section style for one object can also come by layer, by parent or by clipping plane, as Rhino offers.
+- One object can also have a section style of its own, on Rhino's page. It was tried with a wall, a column and a slab: it counts in
+  views and drawings, for a wall for every layer that says "by parent".
+- It can also come by layer, by parent or by clipping plane, as Rhino offers.
 - `Clippable`: whether sections of Curva Lite cut this one object. Off means it is shown whole **(to confirm)**. Rhino's own
   clipping planes do not look at it.
 
@@ -91,13 +96,21 @@ A setting of each object of the building, in the group Display.
 
 | Choice | In a floor plan with its cut on, the object |
 |---|---|
-| Hidden | Never shows |
-| Projection | Shows when it is cut or lies below the cut. This is what Curva Lite does now, and the start **(to confirm)**. |
-| Projection with overhead | Shows also above the cut, as long as it is inside the level |
+| Hidden | Never shows. Tried for a beam, slabs and a window |
+| Projection | Shows when it is cut or lies below the cut. This is what Curva Lite does now |
+| Projection with overhead | Shows also above the cut, as long as it is inside the level. Tried for a beam, a slab and a window |
+
+What an object starts with, as tried in VisualARQ 3.2: beams, slabs and stairs with "projection with overhead"; walls, columns, doors,
+windows, curtain walls and railings with "projection". Openings and roofs were not looked up **(to confirm)**. Ours shows nothing
+above the cut until this is built, so beams and slabs of plans that exist will then show more.
 
 - What is above the cut shows as seen from above, as if it lay below, in its own lines: the `Overhead` attributes.
 - Those are one set for the whole file, in Rhino's Document Properties: colour, line type, print colour, print width
-  **(to confirm)**. They start as a dashed line **(to confirm)**.
+  **(to confirm)**. In a new model of VisualARQ 3.2 these lines are thin, black and continuous, in the view and in the drawing. Ours
+  start dashed, which is our choice.
+- A slab below the level shows too, unless it is hidden.
+- A window above the cut that shows "with overhead" gives only its outline, with sill and handle, over a wall that is drawn whole.
+  It shows no swing. With "projection" it does not show at all.
 - For beams, roofs, high cupboards and roof windows.
 - A stair keeps its own rule: its upper part shows dashed (description 12).
 - Plan drawings do the same.
@@ -107,14 +120,14 @@ Doors, windows and openings have one more:
 | Plan cut elevation | Cut at |
 |---|---|
 | By level, the start, as tried in VisualARQ 3.2 | The height of the level's cut |
-| Middle | The middle of its own height. So a high window shows in plan. |
-| A height | The height that is typed. From where it is measured **(to confirm)** |
+| Middle | The middle of its own height. So a high window shows in plan, with its swing. Tried |
+| A height | The height that is typed, as a height in the model. Tried with 2000 for a window from 1800 to 2400 |
 
-At that place the wall is drawn with the hole as well **(to confirm)**.
+At that place the wall is drawn with the hole as well, as tried in a plan drawing.
 
-The insert window of VisualARQ 3.2 offers only the first two, as tried. Whether a height can be typed in the Properties panel
-**(to confirm)**. Plan visibility and isocurves are not in the insert window for doors, windows and openings, as tried. They are
-only in the Properties panel.
+The insert window of VisualARQ 3.2 offers only the first two, as tried. A height can be typed in the window of the properties.
+Plan visibility and isocurves are not in the insert window for doors, windows and openings, as tried. They are
+only in the properties.
 
 ## Isocurves
 

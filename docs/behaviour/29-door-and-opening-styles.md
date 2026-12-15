@@ -36,14 +36,19 @@ The shape is the hole in the wall, seen from the front. Frame, stop and leaves f
 
 ## Named sizes
 
-- A style has a list of sizes, each with a name, such as `70 x 200`. Sizes can be added, renamed, changed and deleted.
-- The settings of a door show this list under `Profile`, with `Other` at the end. `Other` opens boxes for a size of one's
-  own, for this door only.
+- A style has a list of sizes, each with a name, such as `70 x 200`. Sizes can be added, renamed, changed and deleted. The last one cannot
+  be deleted. In VisualARQ 3.2 a new one is called `New size` and is 1000 x 1000, as tried. Ours starts as a copy of the
+  size that is chosen, which is our choice.
+- The same list is there for doors, windows, openings, columns and beams, as tried.
+- The settings of a door show this list under `Profile`, with `Other` as well. `Other` opens boxes for a size of one's
+  own, for this door only. With a named size, width and height show but cannot be typed. Tried in the window of its properties.
+- A door made from a curve has `Other`, also when its size is that of a named one. Tried.
 - A new door starts with the profile `Default`, as tried in VisualARQ 3.2: the name of the one size of its first style. With more
   sizes, the first one is the start **(to confirm)**. There a door starts at 900 x 2000 mm and an
   opening at 900 x 1000 mm, as tried.
-- Changing a size in the style changes every door that uses it. Doors with `Other` stay.
-- Deleting a size that doors use turns them to `Other` with the same numbers **(to confirm)**.
+- Changing a size in the style changes every door that uses it. Its place stays, so with the alignment in the middle it grows to both
+  sides. Doors with `Other` stay. Tried.
+- Deleting a size that doors use turns them to `Other` with the same numbers, without a question. Tried.
 - Dragging a side of an opening, or scaling, turns it to `Other`.
 - Tags and tables show the real width and height either way.
 

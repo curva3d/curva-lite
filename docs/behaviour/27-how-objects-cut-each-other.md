@@ -54,19 +54,25 @@ More about single cases:
 
 ## Lines that disappear
 
-Two parts look the same when their section styles are equal: the hatch with its scale, turn and colour, and the outline
-(description 31). Until section styles exist, the same material counts as the same look.
+Two parts look the same when the hatch of their section styles is equal in pattern, scale and turn. Each was changed once in a
+plan drawing of VisualARQ 3.2: with another scale or turn the line came back, with another colour it stayed away. Where the
+hatch comes from does not matter: parts on different layers with the same hatch count as equal, and so do two parts without
+any hatch. Until section styles exist, the same material counts as the same look.
 
 | Between | Line left out when they look the same |
 |---|---|
-| Layers of walls, slabs and roofs | Yes, core or normal |
+| Cores of two walls that meet | Yes. **Tried** at a corner and a T |
+| A core of one wall and a finish layer of another | No, the line stays. **Tried** once at a corner |
+| Two layers of the same wall | No, the line stays, also with the same hatch. **Tried** once |
+| Wall layer and slab | Yes. **Tried** once in a section, with the core |
 | Slab layer and stair slab | Yes, says the help. Both stay whole there, so whether the line goes too **(to confirm)** |
 | Wall layer and stair slab | Not in the help **(to confirm)** |
-| Beam and wall, slab or roof, touching each other | Yes |
-| Column and wall | Not in the help **(to confirm)** |
+| Beam and wall, slab or roof, touching each other | Yes, says the help |
+| Column and wall | Yes, with the core and with the finish layers. **Tried** once in a plan |
 
-- The line goes in floor plans with their cut on, in live sections, and in plan and section drawings. The fill runs on
-  without a break.
+- The line goes in plan and section drawings, and the fill runs on without a break. In a floor plan with its cut on, VisualARQ 3.2
+  left it out in the display mode Technical, but not in Wireframe and Shaded, as tried. Ours leaves it out in all of them, which
+  is our choice.
 - In 3D the line also goes **(to confirm)**.
 - Parts that look different always keep the line.
 
