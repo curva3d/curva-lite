@@ -65,6 +65,40 @@ VisualARQ 3.2: the wall drawn first runs through, and each layer of the second s
 first, so core meets core. This waits on opo issue 69. Finish layers without a partner in the other wall end at the first layer they meet
 **(to confirm)**.
 
+## The values of one wall
+
+In the Properties panel, under Geometry. From VisualARQ's public help, read on 15 December 2026.
+
+**Shown, not typed.** They follow every change at once.
+
+| Value | How it is measured |
+|---|---|
+| Length | Along the middle of the wall, whatever its alignment |
+| Area | One upright face along the middle of the wall: length times height. Holes of doors and windows are taken out **(to confirm)**. |
+| Volume | Of the wall as it stands, without its holes and with its joints |
+| Thickness | All layers together |
+
+- At a joint, the length runs to where the middle lines meet **(to confirm)**.
+- With several walls, a value shows only when it is the same for all **(to confirm)**.
+- Tags and tables show the same numbers.
+
+**Thickness of one layer.** Below the thickness is the list of layers of the style, each with its thickness. A thickness typed
+there counts for this wall only.
+
+- The rest is as for one slab (description 28): an empty field takes the style's again, the limits are those of the style, and a
+  change of style drops what no longer fits.
+- The alignment stays on the path, so the faces move.
+- Doors and windows with an automatic cut depth follow the new thickness.
+- Where it meets a wall of the same style, layers still meet their own partner. The mitre then runs between the crossings of the
+  real faces **(to confirm)**.
+
+**Top and bottom offset of one layer.** How much lower or higher a layer ends than the wall, such as a plaster that stops
+100 mm above the floor. The style has them for each layer, and one wall can have its own, as with the thickness. They start at 0.
+
+- A positive number makes the layer longer at that end, a negative one shorter **(to confirm)**.
+- The height of the wall does not change, and holes stay where they are.
+- OPO has no such offset, and no issue asks for it. So this part waits. The thickness does not.
+
 ## Looks
 
 - Each layer's outline shows in plan, also in the preview while drawing.

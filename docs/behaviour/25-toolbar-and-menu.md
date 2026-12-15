@@ -65,6 +65,20 @@ the commands that can be used on that kind.
 - Double-click: its properties.
 - Alt, Shift or Ctrl with a double-click: the properties of its style.
 
+## Control points of several objects
+
+One selected object shows its control points and arrows by itself. For several, use Rhino's own commands:
+
+- `PointsOn`, or F10, shows those of all selected objects. Walls, doors, columns and plain Rhino curves can be mixed.
+- They stay on when the selection changes, as in Rhino **(to confirm)**.
+- Esc or `PointsOff` turns them off. For one selected object, they come back when it is selected again **(to confirm)**.
+- Points of several objects can be selected together and moved in one go. Each object then changes as if its own point was
+  dragged **(to confirm)**. All of it is one undo step.
+- Arrows are dragged one at a time **(to confirm)**.
+- If one object cannot take the change, that one stays as it was and the others change. One message says how many stayed. This
+  is our choice.
+- An object without points, such as a tag, is left out without a message.
+
 ## Insert window
 
 While a command that makes an object runs, a window shows its settings. It can be docked.

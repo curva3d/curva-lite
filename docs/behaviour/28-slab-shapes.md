@@ -105,9 +105,7 @@ Commands `SlabAdd` and `SlabSubtract`:
   user it stays one object, with one style, one area and one volume.
 - Thickness per layer and several slabs at once need nothing from OPO.
 
-## Later
-
-The same list of layers for one wall, with a top and a bottom offset for each layer.
+The same for one wall is in description 03.
 
 ## Covers
 

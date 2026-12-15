@@ -50,6 +50,24 @@ out.
 Profiles are those of columns and beams. We offer what OPO's curtain wall offers, and ask OPO for the parts
 above that it lacks.
 
+## Another material for one cell
+
+In VisualARQ the cells are parts of the style, and each has its own attributes, so its own material too **(to confirm)**. It has no
+way to change one cell of one curtain wall, as far as the help says. Curva Lite starts with that, since OPO can do it, and
+it needs no cells in the style:
+
+1. Select one curtain wall. In its properties, press `Cell material`.
+2. Click one or more cells in the model. The cell under the cursor lights up. Enter.
+3. Choose a material from Rhino's list, or `As style`.
+
+- It counts for that curtain wall only. The glass gets the material; in an opaque panel the part behind the glass can have one
+  too.
+- The cell is remembered by its column and row, counted from the start and from below. When the grid gets fewer cells, the choice
+  for a lost cell is kept and comes back with it.
+- The properties show how many cells differ, with a button that sets all back.
+- Copying, undo and saving keep it. Another style keeps it too, for cells that are there.
+- Each change is one undo step.
+
 ## Joining
 
 Where two curtain walls end in one point, their horizontal frames meet in a mitre **(to confirm)**.

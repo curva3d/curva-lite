@@ -1,7 +1,7 @@
 # Tables
 
 From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked
-**(to confirm)** are our reading.
+**(to confirm)** are our reading. The windows are in [35-table-windows.md](35-table-windows.md).
 
 A table lists objects of the model with their values, such as a door schedule or a list of rooms with areas. It
 is in a panel, and can also be put in the model or on a layout as a drawing.

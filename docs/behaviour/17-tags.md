@@ -44,8 +44,19 @@ A value that the object does not have, or that is empty, shows nothing.
 ## Styles
 
 Command `TagStyles` opens the same window as `WallStyles`. A style has a text, a text height and a frame: none
-**(to confirm)**, rounded, rectangle or hexagon. A style for doors and windows that shows `tag` comes with the
+**(to confirm)**, rounded, rectangle or hexagon, or a block. A style for doors and windows that shows `tag` comes with the
 plug-in.
+
+**Frame from a block.** With `From block`, the style shows a list of the blocks in the file.
+
+- The block is drawn flat around the text. The middle of the text is at the base point of the block **(to confirm)**.
+- The block keeps the size it was drawn at, and does not grow with the text **(to confirm)**. The ready frames do grow.
+- Whether it has a scale of its own **(to confirm)**. Ours has one, which starts at 1.
+- It turns with the orientation of the tag.
+- The text of the tag comes on top. Text inside the block stays as drawn.
+- Changing the block in Rhino changes all tags with it. When the block is gone, the tag has no frame.
+- Only the lines, hatches and text of a block count. Solids in it are left out, which is our choice.
+- The frame can only be chosen when the file has a block.
 
 ## Editing
 
@@ -61,4 +72,4 @@ plug-in.
 
 ## Later
 
-A frame from the user's own block, and values made by the user.
+Values made by the user.

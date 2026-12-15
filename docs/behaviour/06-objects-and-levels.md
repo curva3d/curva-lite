@@ -37,4 +37,5 @@ marked **(to confirm)** are our reading.
 
 ## Later
 
-Top and bottom offsets, hiding by building boundary, saved level states, sub-levels.
+Hiding by building boundary, saved level states, sub-levels. Top and bottom offsets are in
+[36-more-on-levels.md](36-more-on-levels.md).

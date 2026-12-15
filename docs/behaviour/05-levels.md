@@ -46,5 +46,6 @@ level, elevation, height and cut plane height, and buttons above it.
 
 ## Later
 
-Objects that move along with their level, hiding levels, sub-levels, building boundaries, saved level states,
-adding many levels at once, ceiling plans, elevation marks in side views, and plan drawings in the model.
+Sub-levels, building boundaries, saved level states and ceiling plans. Objects that move along and hiding levels are in
+description 06, plan drawings in 08, and several levels at once, offsets and level marks in
+[36-more-on-levels.md](36-more-on-levels.md).

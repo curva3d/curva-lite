@@ -54,5 +54,5 @@ Command `Sections` opens a panel that can be docked, with the list of sections o
 
 ## Later
 
-Jogs, section styles with other arrows and marks, fills by material, section drawings in the model, and live
-sections in layouts.
+Live sections in layouts. Jogs and styles are in [37-section-line-styles.md](37-section-line-styles.md), section drawings in
+description 08, and fills in 31.

@@ -30,6 +30,11 @@ stops, to a whole number of steps, and the direction of the next one.
 | Tread | Depth of a step |
 | Riser | Shown, not typed: the height divided by the number of steps |
 | Volume | Shown, not typed |
+| First step number | The number on the lowest step in plans. A whole number; starts at 1. |
+| Comfort rule | On or off for this stair. Starts as in its style **(to confirm)**. |
+
+**First step number.** The others count on from it, through all flights. For a second stair that goes on from the first, type the
+number after its last. It only shows when the style shows step numbers. Whether 0 or less is allowed **(to confirm)**.
 
 ## Styles
 
@@ -40,6 +45,10 @@ Command `StairStyles` opens the same window as `WallStyles`.
 - Whether a plan shows the arrow, and the step numbers.
 - The comfort rule: two risers and one tread together are between 540 and 700 mm. When it is on and a stair
   breaks it, the panel says so. The stair is still made.
+- The two limits can be typed in the style, below the switch, in the units of the file: `Lowest sum` and `Highest sum`. They start
+  at 540 and 700 mm. The lowest has to be smaller than the highest, else the old number comes back with a message.
+- A change of the limits never changes a stair that is there. Only the note in its panel comes or goes **(to confirm)**. New
+  stairs start with the fewest steps that the new limits allow.
 
 ## Editing
 

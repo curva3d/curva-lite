@@ -89,8 +89,9 @@ Walls, curtain walls, slabs and roofs, chosen in the style. A window in a roof l
 
 - `window-casement` already has an outline of one's own, and for each of one to three panels: fixed, side-hung, tilt and
   turn, bottom-hung, top-hung, and sliding to the left or right. Shapes from curves with
-  straight sides, awning, hopper and sliding windows can be tried now, without waiting. Its outline takes no arcs, so round
-  and arched windows wait. No issue asks for them yet.
+  straight sides, awning, hopper and sliding windows can be tried now, without waiting. A window with such an outline has one
+  fixed pane there; leaves that open need a rectangle. The outline takes no arcs, so round and arched windows wait. No issue
+  asks for them yet.
 - It has handles with a height, and bars both ways.
 - Waits there: how far a leaf is open, in 3D and in plan (library issue 133). Sills that overlap the wall, and bars that run
   through the sash (library issue 137).
