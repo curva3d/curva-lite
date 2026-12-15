@@ -186,24 +186,27 @@ Steps in VisualARQ, in the styles window of the kind:
 
 ## IFC
 
-No description has it. OPO can hold what the types need; nothing in Curva Lite writes IFC.
+Description: `docs/behaviour/33-export.md`. OPO's newer engine writes IFC for walls with their doors and windows. Nothing in Curva Lite
+uses it yet.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Export to IFC, from Save As with the type IFC | **missing** | Not in description |
-| Options window, from the menu, the command `IfcExportOptionsDialog`, or Options in Save As | **missing** | Not in description |
+| Export to IFC, from Save As with the type IFC | **missing** | |
+| Options window, from the menu, the command `IfcExportOptionsDialog`, or Options in Save As | **missing** | |
 | Version of the IFC format | **missing** | Choices and starting value: to try in VisualARQ |
 | Curves written as polylines | **missing** | Starting value: to try in VisualARQ |
 | Surfaces written as meshes | **missing** | Starting value: to try in VisualARQ |
 | Objects with their data, or geometry only | **missing** | Starting value: to try in VisualARQ |
-| An IFC type for each layer, and layers left out by a tick | **missing** | Not in description |
-| Each kind of object gets its IFC type by itself: wall, curtain wall, beam, column, door, window, stair, railing, slab, roof, space | **missing** | Not in description |
-| The page IFC Tag for plain Rhino objects: type by layer, not exported, proxy, or one of about 40 types | **missing** | Not in description |
-| Its fields name, description and tag | **missing** | Not in description |
+| An IFC type for each layer, and layers left out by a tick | **missing** | |
+| Each kind of object gets its IFC type by itself: wall, curtain wall, beam, column, door, window, stair, railing, slab, roof, space | **missing** | |
+| The page IFC Tag for plain Rhino objects: type by layer, not exported, proxy, or one of about 40 types | **missing** | |
+| Its fields name, description and tag | **missing** | |
 | Reading IFC files | **unsure** | The help pages we have do not describe it: to try in VisualARQ |
 | Building storeys from levels | **unsure** | The help pages we have do not describe it: to try in VisualARQ |
 
 ## Export to DWG
+
+Description: `docs/behaviour/33-export.md`.
 
 Steps in VisualARQ:
 
@@ -214,11 +217,11 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Command `vaExportToDWG`, button on the Tools toolbar, menu | **missing** | Not in description |
-| Pick the layouts | **missing** | Not in description |
-| What the details show becomes 2D geometry in the model space | **missing** | Not in description |
-| The sheet, its details and its settings go along | **missing** | Not in description |
-| Pick one of Rhino's export schemes | **missing** | Not in description. Starting scheme: to try in VisualARQ |
+| Command `vaExportToDWG`, button on the Tools toolbar, menu | **missing** | |
+| Pick the layouts | **missing** | |
+| What the details show becomes 2D geometry in the model space | **missing** | |
+| The sheet, its details and its settings go along | **missing** | |
+| Pick one of Rhino's export schemes | **missing** | Starting scheme: to try in VisualARQ |
 
 ## Clashes
 

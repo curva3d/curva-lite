@@ -59,7 +59,7 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| The button From Curve | **missing** | Not in description |
+| The button From Curve | **missing** | `docs/behaviour/34` |
 | The option to do it | **differs** | Option `FromCurves` of `Space`, but there is no button. `EachClosedFlatCurveGivesOneAndTheRestIsSkipped` |
 | One curve at a time, each with its own name | **differs** | Ours takes several curves at once, all with the same name |
 | A space with a hole, from one curve in another | **unsure** | To try in VisualARQ. Ours: one space for each curve |
@@ -70,7 +70,7 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| The button From Planar Surface | **missing** | Not in description |
+| The button From Planar Surface | **missing** | `docs/behaviour/34` |
 | The option to do it | **differs** | Option `FromSurfaces` of `Space`, but there is no button. `ASurfaceGivesOneWithItsHoles` |
 | Holes in the surface are holes in the space | **done** | `ASurfaceGivesOneWithItsHoles`. The help does not say it |
 
@@ -108,7 +108,7 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 | Link to levels, on or off | **done** | `Link to level`. `ASpaceGoesAlongWithItsLevel` |
 | Link to guides, on or off | **unsure** | The help does not say if it applies to spaces. Ours has none: guides do not hold spaces |
 | Parameters: your own fields, such as a floor finish or a cost, by object, by style or for the file, also in the label | **missing** | In the description under Later |
-| IFC export, as IfcSpace | **waits on OPO** | Library issue 141 |
+| IFC export, as IfcSpace | **waits on OPO** | Library issue 141. `docs/behaviour/33` |
 
 ## Style settings
 

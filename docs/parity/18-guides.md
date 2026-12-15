@@ -53,9 +53,9 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| The button From Curves | **missing** | Not in description |
+| The button From Curves | **missing** | `docs/behaviour/34` |
 | The option `FromCurves` | **differs** | Works, but there is no button. `ObjectsFromCurves.cs`; no test for guides |
-| One guide for each curve, along a curved path too | **differs** | Ours makes one for each straight piece and skips curved ones with a message. Not in description |
+| One guide for each curve, along a curved path too | **differs** | Ours makes one for each straight piece and skips curved ones with a message. `docs/behaviour/34` |
 | Type the first label after picking | **differs** | Ours always gives the next free label, and ignores a typed one |
 | The curves stay in the model | **unsure** | Ours stay. The help does not say: to try in VisualARQ |
 
@@ -81,7 +81,7 @@ Afterwards every guide stands on its own.
 | Each guide is on its own afterwards | **done** | `AGridHasItsRowsAndColumns` |
 | Live preview of the grid | **done** | Between the two corners. `ThePanelTheWindowOfStylesAndThePreviewLookRight` |
 | How far guides run past the grid | **unsure** | Ours 1 m at both ends. To try in VisualARQ |
-| Pick the style of the grid | **missing** | Ours always uses the starting style; change it afterwards. Not in description |
+| Pick the style of the grid | **missing** | Ours always uses the starting style; change it afterwards. `docs/behaviour/34` |
 
 ## Command-line options and starting values
 

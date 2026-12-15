@@ -22,7 +22,7 @@ Curva Lite has no toolbar and no menu yet, so every button and menu line is miss
 | Menu Stair: Stair, Spiral Stair, Clearance Contour, Stair Styles | **missing** |  |
 | Command for stair styles | **done** | `StairStyles`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Button Spiral Stair | **missing** | In the description under Later |
-| Button and command Clearance Contour | **missing** | Not in description |
+| Button and command Clearance Contour | **missing** | `docs/behaviour/34` |
 | Command to cut the hole for a stair in a slab | **done** | `SlabSubtractStair`. `ASlabGetsAHoleWithTwoMetresFree` |
 | Its button on the Slabs toolbar, and menu Slab > Subtract Stair Clearance | **missing** | Typed command only |
 
@@ -47,7 +47,7 @@ The length follows from the height, the tread and the number of steps, not from 
 | Any number of flights | **done** | Until the steps are used up. `three_flights_turn_back` |
 | Flights are joined by landings | **done** | `two_flights_meet_at_a_landing` |
 | Two flights in one line with a landing between them | **waits on OPO** | OPO makes no landing in a straight line. Library issue 138, point 3 |
-| A turn of 120 degrees or more at one landing | **waits on OPO** | Refused with a message. OPO cannot make it (`docs/architecture.md`, no issue named) |
+| A turn of 120 degrees or more at one landing | **waits on OPO** | Refused with a message. OPO cannot make it (`docs/architecture.md`). No issue asks for it |
 | Enter finishes; the last flight takes the steps that are left | **done** | `EnterFinishesWithTheStepsThatAreLeft` |
 | The command ends by itself when all steps are used | **unsure** | Ours does. The help does not say: to try in VisualARQ |
 | Live preview of the whole stair while you click | **done** | `ThePreviewShowsTheWholeStair` |
@@ -63,11 +63,11 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Spiral stair from a button or an option | **missing** | In the description under Later. OPO's stair has straight flights only; no issue named |
-| Turning angle, at most 360 degrees | **missing** | Starting value: to try in VisualARQ. Not in description |
-| Radius | **missing** | Starting value: to try in VisualARQ. Not in description |
-| Clockwise, yes or no | **missing** | Starting value: to try in VisualARQ. Not in description |
-| More than one full turn needs a second spiral on top | **missing** | Not in description |
+| Spiral stair from a button or an option | **waits on OPO** | OPO's `stair-spiral` is only planned. Library issue 146. `docs/behaviour/34` |
+| Turning angle, at most 360 degrees | **waits on OPO** | Library issue 146. Starting value: to try in VisualARQ |
+| Radius | **waits on OPO** | Library issue 146. Starting value: to try in VisualARQ |
+| Clockwise, yes or no | **waits on OPO** | Library issue 146. Starting value: to try in VisualARQ |
+| More than one full turn needs a second spiral on top | **waits on OPO** | Library issue 146 |
 
 ### 3. Balanced stair: winders instead of landings
 
@@ -76,7 +76,7 @@ tread is measured on the middle of the steps.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Type Balanced: no landing at a turn, the steps turn with it | **missing** | In the description under Later. OPO has only landings; no issue named |
+| Type Balanced: no landing at a turn, the steps turn with it | **missing** | OPO has simple winders now: `corners`, `winders`. Steps of equal depth on the middle line: library issue 146. `docs/behaviour/34` |
 
 ### 4. From a Grasshopper definition
 
@@ -88,7 +88,7 @@ tread is measured on the middle of the steps.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Spiral | **missing** |  |
+| Spiral | **waits on OPO** | Library issue 146 |
 | Start style | **unsure** | Ours: Concrete 150 mm. VisualARQ: to try in VisualARQ |
 | Start height | **unsure** | Ours: up to the next level, or 3 m. VisualARQ: to try in VisualARQ |
 | Start width | **unsure** | Ours: 1 m. VisualARQ: to try in VisualARQ |
@@ -142,7 +142,7 @@ tread is measured on the middle of the steps.
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `AStairGoesAlongWithItsLevelAndStaysAsHighAsTheNext` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
 | Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **missing** | Not in description |
-| IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. Not in description |
+| IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. `docs/behaviour/33` |
 
 ### Each flight and each landing
 
@@ -150,10 +150,10 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A flight can be steps or a flat landing | **missing** | Not in description |
-| A landing can be flat or made of steps | **missing** | Not in description |
-| A landing with a straight or a curved inner edge | **missing** | The description has curved landings under Later |
-| A landing with a straight or a curved outer edge | **missing** | The same |
+| A flight can be steps or a flat landing | **waits on OPO** | OPO makes no landing in a straight line: library issue 138, point 3 |
+| A landing can be flat or made of steps | **missing** | OPO has it for the first four turns: `corner_1` to `corner_4`. `docs/behaviour/34` |
+| A landing with a straight or a curved inner edge | **waits on OPO** | No issue asks for it. The description has curved landings under Later |
+| A landing with a straight or a curved outer edge | **waits on OPO** | The same |
 
 ## Style settings
 
@@ -177,9 +177,9 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 | Each attribute can come from the object, its parent, the layer or the projection | **missing** | Not in description |
 | Slab: thickness | **done** | `Slab thickness`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Slab: leave it out, or add it again | **waits on OPO** | OPO's stair always has a slab. Library issue 138, point 2 |
-| Type: Default (landings) or Balanced (winders) | **missing** | Landings only |
+| Type: Default (landings) or Balanced (winders) | **missing** | Landings only. OPO has simple winders now: see way 3 |
 | Tread board: on or off, thickness | **waits on OPO** | Library issue 138, point 2 |
-| Tread board: nosing, how far it sticks out | **waits on OPO** | Library issue 138, point 2 |
+| Tread board: nosing, how far it sticks out | **waits on OPO** | Library issue 138, point 2. The `nosing` that OPO has is only a line in plan |
 | Riser board: on or off, thickness | **waits on OPO** | Library issue 138, point 2 |
 | Show the arrow in plan | **done** | `Arrow in plans`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Show the step numbers in plan | **done** | `Step numbers in plans`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
@@ -196,7 +196,7 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 | Dragging a point turns its flight; it never stretches the stair | **done** | `dragging_a_point_turns_its_flight_and_stretches_nothing` |
 | The help says the points move the stair | **unsure** | In ours point 0 turns the first flight around the next point. What VisualARQ's first point does: to try in VisualARQ |
 | Type an angle while dragging | **unsure** | Ours is a normal Rhino point prompt, which takes angles. No test |
-| Points of a spiral stair | **missing** | To try in VisualARQ |
+| Points of a spiral stair | **waits on OPO** | Library issue 146. To try in VisualARQ |
 | They show as Rhino's control points do, with F10 | **differs** | Ours show when one stair alone is selected; F10 does nothing. Not in description |
 
 ## Edits and other commands
@@ -221,7 +221,7 @@ curve appears at the top of the stair, to cut a slab with by hand.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A curve of the hole the stair needs, without a slab | **missing** | The calculation exists in `SlabSubtractStair`. Not in description |
+| A curve of the hole the stair needs, without a slab | **missing** | The calculation exists in `SlabSubtractStair`. `docs/behaviour/34` |
 
 ### Others
 
@@ -245,7 +245,7 @@ curve appears at the top of the stair, to cut a slab with by hand.
 |---|---|---|
 | Walls, slabs and roofs with core layers cut the stair where they cross | **missing** | Ours overlap. In the description under Later |
 | The stair slab cuts the other layers of walls, slabs and roofs | **missing** | The same |
-| A railing that follows a stair | **unsure** | The help names none for either object. Draw a sloping railing by hand: `12-railings.md` |
+| A railing that follows a stair | **unsure** | The help names none for either object. Draw a sloping railing by hand: `12-railings.md`. OPO's stair can make its own: `railing_left`, `railing_right` |
 | A column can be extended to a stair | **missing** | See `09-columns.md` |
 
 ## In plans, sections and drawings
@@ -262,13 +262,13 @@ curve appears at the top of the stair, to cut a slab with by hand.
 
 ## Missing, in order of importance for an architect
 
-1. Spiral stairs.
+1. Spiral stairs (waits on OPO, library issue 146).
 2. Buttons and menu for Stair, Spiral Stair, Clearance Contour, Subtract Stair Clearance and the styles.
-3. Balanced stairs, with winders in place of landings.
+3. Balanced stairs. Simple winders are our work now; steps of equal depth wait on OPO, library issue 146.
 4. Stairs without a slab, with tread and riser boards and a nosing (waits on OPO, library issue 138).
 5. Slab thickness at the top and the bottom, so that the stair meets the floors.
 6. A landing in a straight flight (waits on OPO, library issue 138).
-7. A landing changed into steps, a flight changed into a landing, and curved landings.
+7. A landing changed into steps. A flight changed into a landing, and curved landings, wait on OPO.
 8. Stairs and walls, slabs or roofs cutting each other.
 9. Clearance contour as a curve.
 10. First step number.
@@ -278,4 +278,4 @@ curve appears at the top of the stair, to cut a slab with by hand.
 14. Double-click and right-click to reach the settings, and selecting all stairs.
 15. Grasshopper styles, parameters and IFC export.
 
-Lines: 47 done, 7 differ, 61 missing, 8 wait on OPO, 16 unsure.
+Lines: 47 done, 7 differ, 51 missing, 18 wait on OPO, 16 unsure.

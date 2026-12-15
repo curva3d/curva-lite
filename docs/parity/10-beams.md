@@ -43,7 +43,7 @@ Steps in VisualARQ:
 | Each beam starts at a new point | **done** | `EachBeamStartsAtANewPoint` |
 | Enter, Esc or right click ends | **done** | `EachBeamStartsAtANewPoint` |
 | Live preview while drawing | **done** | `ThePanelAndTheWindowLookRight` |
-| Two beams with an end at the same place are cut to fit each other at once | **waits on OPO** | Ours end square and overlap. OPO has no cut ends for beams (`docs/architecture.md`, no issue named) |
+| Two beams with an end at the same place are cut to fit each other at once | **waits on OPO** | Ours end square and overlap. OPO has no cut ends yet: OPO issue 55 |
 
 ### 2. From curves
 
@@ -55,11 +55,11 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| The button Beam from Curves | **missing** | Not in description |
+| The button Beam from Curves | **missing** | `docs/behaviour/34` |
 | The option `FromCurves` | **differs** | Works, but there is no button. Several curves can be picked at once. `LinesAndPolylinesGiveBeamsAndTheRestIsSkippedWithOneMessage` |
 | A line gives one beam | **done** | The same test |
 | A polyline gives one beam for each straight piece | **done** | The same test |
-| An arc or a free curve gives one curved beam | **missing** | Ours skips it with a message. In the description under Later |
+| An arc or a free curve gives one curved beam | **waits on OPO** | Ours skips it with a message. OPO issue 65. `docs/behaviour/34` |
 | The curve stays in the model | **unsure** | Ours stays. Help does not say: to try in VisualARQ |
 | Preview of the beams while picking | **done** | The model shows them for the curves that are selected. No test of beams; `CurveTests.cs` has it for walls |
 
@@ -70,7 +70,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Beam with a profile of your own | **missing** | In the description under Later |
+| Beam with a profile of your own | **waits on OPO** | OPO's columns and beams take no outline of your own. No issue asks for it. `docs/behaviour/34` |
 
 ### 4. From a Grasshopper definition
 
@@ -87,8 +87,8 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Start alignment | **unsure** | Ours: top centre. VisualARQ: to try in VisualARQ |
 | Start offset, roll, mirrored | **unsure** | Ours: 0, 0, No. VisualARQ: to try in VisualARQ |
 | Start load bearing | **unsure** | Ours: Yes. VisualARQ: to try in VisualARQ |
-| Start and end cut plane | **waits on OPO** | We have none. Starting value: to try in VisualARQ, likely Auto |
-| Maximum extension | **waits on OPO** | We have none for beams. Starting value: to try in VisualARQ |
+| Start and end cut plane | **waits on OPO** | We have none. OPO issue 55. Starting value: to try in VisualARQ, likely Auto |
+| Maximum extension | **waits on OPO** | We have none for beams. It needs the cut ends of OPO issue 55. Starting value: to try in VisualARQ |
 
 ## The insert dialog
 
@@ -114,19 +114,19 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Load bearing | **differs** | `Load bearing` is kept. In VisualARQ it also decides how a beam meets other objects; ours changes nothing. Not in description |
 | Volume, shown | **done** | `ThePanelChangesThemAndShowsTheirSizes` |
 | Length along the axis, shown | **done** | `ThePanelChangesThemAndShowsTheirSizes` |
-| Cut length, the longest side after cutting, shown | **waits on OPO** | Needs cut ends. Not in description |
-| Profile: choose from the sizes kept in the style | **missing** | Our style holds one size. Not in description |
+| Cut length, the longest side after cutting, shown | **waits on OPO** | Needs cut ends: OPO issue 55. Not in description |
+| Profile: choose from the sizes kept in the style | **missing** | Our style holds one size. `docs/behaviour/34` |
 | Profile > Other: type your own sizes | **differs** | `Width` and `Depth` can be typed. Web, flange and wall thickness cannot |
-| Start cut plane: vertical, horizontal, perpendicular or Auto | **waits on OPO** | No issue named. The description only says that joints come later |
+| Start cut plane: vertical, horizontal, perpendicular or Auto | **waits on OPO** | OPO issue 55. The description only says that joints come later |
 | End cut plane: the same four | **waits on OPO** | The same |
-| Auto: the end is worked out from the beam it meets | **waits on OPO** | The same |
-| Path curve: pick another curve with the Curve icon | **missing** | Not in description |
-| Start and end point: pick a new one with the Point icon | **missing** | Only by dragging. Not in description |
+| Auto: the end is worked out from the beam it meets | **waits on OPO** | The same for the cut. Finding the beam it meets is our work |
+| Path curve: pick another curve with the Curve icon | **missing** | `docs/behaviour/34` |
+| Start and end point: pick a new one with the Point icon | **missing** | Only by dragging. `docs/behaviour/34` |
 | Alignment: nine places of the profile | **done** | `TheAlignmentSaysWhichPlaceOfTheProfileIsOnThePointOrLine` |
 | Offset, two distances | **done** | `Horizontal offset`, `Vertical offset`. `ThePanelChangesThemAndShowsTheirSizes` |
 | Roll around its line | **done** | Named `Rotation` in ours. `a_beam_can_slope_and_roll` |
 | Mirrored | **done** | `mirrored_turns_the_profile_in_its_place` |
-| Maximum extension: how far an end may grow to meet another beam | **waits on OPO** | Not in description |
+| Maximum extension: how far an end may grow to meet another beam | **waits on OPO** | OPO can already make an end longer. It is of use with the cut ends of OPO issue 55. Not in description |
 | Elevation | **done** | Ours only: the height of the lower end. `ThePanelChangesThemAndShowsTheirSizes` |
 | Isocurve density | **missing** | Not in description |
 | Show isocurves, on or off | **missing** | Not in description |
@@ -135,7 +135,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `TheyGoAlongWithTheirLevel`, `levels_take_columns_and_beams_along` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
 | Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **missing** | Not in description |
-| IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. Not in description |
+| IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. `docs/behaviour/33` |
 
 ## Style settings
 
@@ -158,9 +158,9 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Attributes: section style, the fill and outline where it is cut | **missing** | Not in description |
 | Each attribute can come from the object, its parent, the layer or the projection | **missing** | Not in description |
 | Profile: rectangle, circle, I section, rectangular and round tube, channel, angle | **done** | `every_kind_of_profile_has_its_size`, `EveryKindOfProfileGivesOneGoodSolid` |
-| Profile: library of the main European and North American steel sections | **missing** | We have one, IPE 270. Not in description |
-| Profile: one of your own, at the end of the list | **missing** | See way 3 |
-| Several sizes in one style, to choose from when drawing | **missing** | One style has one size. Not in description |
+| Profile: library of the main European and North American steel sections | **missing** | We have one, IPE 270. `docs/behaviour/34` |
+| Profile: one of your own, at the end of the list | **waits on OPO** | See way 3 |
+| Several sizes in one style, to choose from when drawing | **missing** | One style has one size. `docs/behaviour/34` |
 | Line type of the beam line in plan; starts as dash-dot | **differs** | Ours is always dash-dot and cannot be changed. `TheLineOfABeamAboveLooksRightAtEveryScale`. Not in description |
 | An impossible size is refused with a message | **done** | `AnImpossibleSizeOfABeamStyleIsRefusedWithAMessage` |
 
@@ -170,7 +170,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 |---|---|---|
 | A point at each end moves that end to any place | **done** | `ABeamHasAPointAndAnArrowAtEachEnd`, `AnEndOfABeamGetsAnotherHeightInAViewFromAside` |
 | An arrow at each end makes it longer or shorter along its own direction | **done** | `control_points_move_ends_and_arrows_only_stretch` |
-| A beam from a curve has all control points of that curve | **missing** | Waits for curved beams. Not in description |
+| A beam from a curve has all control points of that curve | **waits on OPO** | Needs curved beams: OPO issue 65. `docs/behaviour/34` |
 | They show as Rhino's control points do, with F10 | **differs** | Ours show when one beam alone is selected; F10 does nothing. Not in description |
 | Points of several beams at once | **missing** | Only with one object selected |
 
@@ -197,7 +197,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Two beams with ends at one place are mitred or cut to each other | **waits on OPO** | No issue named. The description says that beams end square for now |
+| Two beams with ends at one place are mitred or cut to each other | **waits on OPO** | OPO issue 55. The description says that beams end square for now |
 | The line between beams of one style that join is left out | **done** | `BeamsOfTheSameStyleThatJoinHaveNoLineBetweenThem`, `beams_of_one_style_join_where_they_meet` |
 | The line where a beam touches a wall, slab or roof is left out when both have the same section style | **missing** | Ours does it between beams only. Not in description |
 | A beam belongs to a level and goes along with it | **done** | `TheyGoAlongWithTheirLevel` |
@@ -215,19 +215,19 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 
 ## Missing, in order of importance for an architect
 
-1. Beams that are cut to fit where they meet, with the cut plane at each end and the maximum extension (waits on OPO).
-2. Curved beams, from arcs and free curves.
+1. Beams that are cut to fit where they meet, with the cut plane at each end and the maximum extension (waits on OPO, issue 55).
+2. Curved beams, from arcs and free curves (waits on OPO, issue 65).
 3. Buttons and menu for Beam, Beam from Curves and the styles.
 4. The library of standard steel sections.
 5. Several sizes in one style, picked when drawing.
-6. Profiles of your own from a curve.
+6. Profiles of your own from a curve (waits on OPO, no issue yet).
 7. Settings remembered from the last beam.
 8. Split, fillet and flip.
 9. A new path or new end points from the panel.
 10. No line where a beam touches a wall or slab of the same fill.
 11. Line type of the beam line in plan, and layer, colour and fill per style.
-12. Cut length in the panel and in tables (waits on OPO).
+12. Cut length in the panel and in tables (waits on OPO, issue 55).
 13. Double-click and right-click to reach the settings, and selecting all beams.
 14. Grasshopper styles, parameters and IFC export.
 
-Lines: 44 done, 10 differ, 49 missing, 9 wait on OPO, 7 unsure.
+Lines: 44 done, 10 differ, 45 missing, 13 wait on OPO, 7 unsure.

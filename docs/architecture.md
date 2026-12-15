@@ -232,8 +232,8 @@ style it is left out in plan and section drawings, floor plan fills and live sec
 A `Slab` has an `area` (a `boundary`, and `holes`), all with straight edges, its settings and its style. OPO makes its shape from
 the class template `IfcSlab`: layers from the top down, a reference face with an offset, and a boundary with holes.
 
-- **What lies on the boundary.** `top` and `bottom` are reference faces of OPO. It has none in the middle, so `centre` is `top`
-  with an offset of half the thickness.
+- **What lies on the boundary.** `top` and `bottom` are reference faces of OPO. The copy that we ship has none in the middle,
+  so `centre` is `top` with an offset of half the thickness. OPO's newer one has it.
 - **Areas.** `area.rs` adds and subtracts with [geo](https://crates.io/crates/geo) (MIT or Apache-2.0), which OPO's engine
   already brings along. Everything within 0.1 mm is the same place, so that edges that nearly meet leave no sliver. Corners on
   a straight line disappear. The smallest area is 1 cm².
@@ -256,7 +256,7 @@ its shape from the class templates `IfcColumn` and `IfcBeam`. Both have the same
 - **The place of the profile.** OPO has an insertion point and no nine places, so the core moves the solid by the size of the
   profile. The frame of a beam that slopes does not stand upright, so a frame can have `axes`: the directions of x and y.
 - **Moves.** Columns and beams are moved, turned, mirrored and scaled as walls are. Scaling makes a beam longer and keeps its profile.
-- **Beams end square.** Where beams meet, they overlap. OPO has no cut ends yet.
+- **Beams end square.** Where beams meet, they overlap. OPO has no cut ends yet (opo issue 55).
 - **Above a cut.** `overhead` gives the part of each beam's line between the cut and the next level. A beam that the cut goes through
   has none.
 - Older versions do not know the record of a column or beam. They show it as an ordinary block and leave it alone.
@@ -1060,51 +1060,75 @@ solid is the same, but Rhino does not have to cut two faces in one plane.
 
 ## What OPO cannot do yet
 
-The core does not hide these.
+Checked on 15 December 2026 against the main branches: opo `22e89de`, opo-rs `4025b64`, library `234b696`. The core does not hide
+these. Gaps of railings are in library issue 139, of curtain walls in 140, of stairs in 138.
 
 | Gap | What happens |
 |---|---|
-| A door's leaf is always closed in 3D | `aperture` is saved and shows only in the swing, in the preview and in a floor plan. The plan has the closed leaf as well. |
-| A door has no cut depth | `cut_depth` is saved and not used |
 | There is no space, so no `IfcSpace` either | A space is a record of Curva Lite with its outline (library issue 141) |
-| A slab has no reference face in its middle | `centre` is the top with an offset of half the thickness |
-| A beam has no cut ends | Every beam ends square, and beams that meet overlap |
-| A window has no leaf that is open in 3D, no handle and no sliding leaf | Curva Lite has no settings for them |
-| The sills of a window lie in the wall | Their tops are level with the bottom of the hole, and OPO does not cut them out of the wall. They are 10 mm (inside) and 20 mm (outside) longer than the hole at each end. A section shows the lines of both. |
-| Glazing bars run on through the edge of a leaf | They are as long as the leaf, not as its glass, and at the middle of the frame. A section along the wall shows them over the edge of the leaf. |
-| A stair always has a slab, and no treads, nosings or risers of their own | Curva Lite has no settings for them |
+| Paths and boundaries are straight | No curved slabs, beams, railings and curtain walls (opo issue 65). Curved walls are not asked for yet. |
+| Slabs are level | No slope and no edge cut (library issue 145) |
+| There is no pitched roof | Curva Lite has no roofs yet (library issue 136) |
+| A door has one leaf, hinged and without glass | Curva Lite has no settings for others (library issue 147) |
+| Columns and beams take no outline of one's own as their profile, and columns no channel or angle | Curva Lite has no settings for them. Not asked for yet. |
+| A beam has no cut ends | Every beam ends square, and beams that meet overlap (opo issue 55) |
+| A window has no leaf that is open in 3D, and no leaf that slides up and down | Curva Lite has no settings for them (library issues 133 and 148) |
+| The sills of a window lie in the wall | Their tops are level with the bottom of the hole, and OPO does not cut them out of the wall. They are 10 mm (inside) and 20 mm (outside) longer than the hole at each end. A section shows the lines of both (library issue 137). |
+| Glazing bars run on through the edge of a leaf | They are as long as the leaf, not as its glass, and at the middle of the frame. A section along the wall shows them over the edge of the leaf (library issue 137). |
+| A stair always has a slab, and no treads, nosings or risers of their own | Curva Lite has no settings for them (library issue 138) |
+| There is no spiral stair, no curved one, and no winders with steps of equal depth on the middle line | Curva Lite has no settings for them (library issue 146) |
+| The IFC writer takes only walls and the doors, windows and openings in them, for one storey | Curva Lite has no export yet (`docs/behaviour/33-export.md`). Types, plans, materials and quantities: opo-rs issue 101. The rest is not asked for yet. |
 | A stair cannot turn 120° or more at one landing, or have a landing in a straight line | The first is refused with a message. Two turns of 90° go back. |
 | The landing of a stair is thicker than its slab | By one riser and what the slope adds: 384 mm with a slab of 150 mm, a riser of 200 mm and a tread of 280 mm |
 | The engine leaves out the numbers of the steps | Curva Lite writes them itself |
 | A plan view in wireframe has an extra line in a stair | Near the edge between steps 1 and 2. It is the bottom edge of the slab, seen through the step. Plan drawings do not have it. |
-| A railing has no infill of glass or mesh, and no base channel, with exact shapes | They wait for the next pin of the engine. Curva Lite does not offer them yet. |
 | Posts stand square to the first stretch of a railing | With the path (0, 0), (0.6, 0) and then 0.6 m at 45°, the last post is 0.9993 to 1.0493 by 0.3993 to 0.4493 m: square to the axes, not to its own stretch. |
 | A baluster stands inside the post at the start of each stretch | With the path (0, 0), (3, 0), (3, 2) at (0, 0) and (3, 0), and one more in the post at (3, 1). There is none in the last post. |
 | Balusters do not look at the posts between the ends | They can overlap. On a straight path of 4 m there is a post from x = 0.975 to 1.025 and a baluster from 1.0206 to 1.0366, and a post from 2.975 to 3.025 and a baluster from 2.9634 to 2.9794. |
 | The top rail and the bars have no mitre | Each piece ends square at the corner point. Outside a corner of 90° a notch of 25 x 25 mm stays open with a rail of 50 mm. |
-| The gap between the highest bar and the top rail is not limited | Bars start from below at a fixed distance. With a gap of 100 mm it is 188 mm for a railing of 1 m, 204 mm for 0.9 m, 172 mm for 1.1 m and 156 mm for 1.2 m. |
 | The posts of a railing are level on a slope | Their tops do not follow the rail |
 | A railing has no rail in the middle or at the bottom, no other profiles, and no offset, turn or distance from the ends for each part | Curva Lite has no settings for them |
 | The balusters of a railing have no gap to the posts or at the top, and always spread evenly over a stretch | Curva Lite has no settings for them |
-| The `gap` that OPO gives for a railing is the smallest of its stretches | Its note says the largest. Curva Lite does not show it. |
 | A curtain wall has no fixed number of columns or rows, no cells of a fixed size with a smaller or larger last one, and no single cell | The cells are always equal, between 0.6 and 4 m wide. Curva Lite has no settings for the others. |
-| A curtain wall has no empty panels, no gap between panels, no other place or material for them, no own profile for the frame around it, and no other profiles than boxes. Leaving out the frame, the mullions or the panels gives an error. | Curva Lite has no settings for them |
+| A curtain wall has no empty panels, no gap between panels, no other place for them, no one material for all of them, no own profile for the frame around it, and no other profiles than boxes. Leaving out the frame, the mullions or the panels gives an error. | Curva Lite has no settings for them |
 | At an inner corner of two curtain walls the transoms run into the post | With the starting style, for one storey of 3 m: 2,131 cm³ at a right turn of 90°, 1,747 cm³ at 45° |
 | A corner of more than 90° overlaps, and so does one where the transoms run through | At a left turn of 92° 142 cm³, at 120° 3,196 cm³. With transoms running through, 1,440 cm³ at 90°. Curva Lite makes no corner over 90°. |
 | A low top storey of a curtain wall goes wrong | Not higher than the spandrel: "grid: the layout is invalid (no division fits)". Just above it, at 0.91 m with a spandrel of 0.9 m, members share 8,120 cm³ without an error. Refused with a message. |
 | The checks of the nested objects of a curtain wall are not reported | A panel without room or a member that is too short gives a wrong shape without a word |
 | The nested parts of a curtain wall have no material | Curva Lite gives them one |
-| The swing of a window is 9 straight lines | One for each 10° |
+| The swing of a window is 9 straight lines | One for each 10° (library issue 137) |
 | Several walls that nearly meet, or lie nearly along each other, can keep some overlap | Of walls that lie nearly on top of each other, OPO does not cut one from the other. Near one point, the joint of a wall with two others can have a piece that the third wall has too. About one of 10,000 random plans has some overlap. Of the two looked at, one was 2 mm². The other is 490 cm² between the last two of these walls of 300 mm: (0, 0) to (6, 4.0784), (6, 6) to (6, 4), (8, 0) to (6, 4) and (0, 6) to (8, 4). The commit after the pin makes that one right. It gets a test with the next OPO. |
+
+### What OPO can do, and Curva Lite does not use yet
+
+This is work of our own. "Newer" means a newer engine than the pin (`bee4e4b`), or a newer copy of the object than the one in `opo/`.
+
+| What | In OPO | Needs | Today in Curva Lite |
+|---|---|---|---|
+| A door's leaf open in 3D | `leaf_angle` of `door-single-swing` 0.3.0 | Newer object | `aperture` is saved and shows only in the swing, in the preview and in a floor plan. The plan has the closed leaf as well. |
+| Cut depth of a door | `cut_depth` of the same object | Newer object | `cut_depth` is saved and not used |
+| Leaves of a window that slide sideways, or hang from the top | `panel_1_operation` to `panel_3_operation`: `sliding_left`, `sliding_right`, `top_hung` | Nothing | No settings for them. How far they are open waits: library issue 133. |
+| Handles, and their height | `handle_height` of the door and the window | Nothing | Not drawn: the core leaves the handles out |
+| A slab whose middle lies on its boundary | `reference`: `centre` | Newer object | `centre` is the top with an offset of half the thickness |
+| Another thickness for a layer of one slab | Its own `layers` | Nothing | Every slab has the layers of its style |
+| Material, colour and hatch of each layer | The layer names a material. That has a colour and a hatch where it is cut. | Nothing | Layers show as lines. Two layers that should look different need two materials. |
+| Joints that look at the core, and corners of two thicknesses | `opo_recipe::joins` since opo-rs 89. The hole where three walls meet was filled in 117. | Newer engine | See Layers below |
+| Railings with glass or mesh | `infill`, exact since opo-rs 103 | Newer engine | Curva Lite does not offer them |
+| Bars of a railing with no gap too large | `railing-guard` since library 144 | Newer object | With a gap of 100 mm, the one under the top rail is 188 mm for a railing of 1 m, 204 mm for 0.9 m, 172 mm for 1.1 m and 156 mm for 1.2 m |
+| The largest gap of a railing | `gap`, since library 142 | Newer object | Curva Lite does not show it |
+| Winders at the turns of a stair | `corners`, `corner_1` to `corner_4`, `winders` | Nothing | Landings only |
+| Another material for the panel of one cell of a curtain wall | `overrides`, with `glass_material` and `back_material` | Nothing | No setting for it |
+| IFC files of walls, doors and windows | `opo-ifc`, since opo-rs 102 | Newer engine | No export. See `docs/behaviour/33-export.md` |
 
 ### Layers
 
 The lines of the layers are as OPO gives them (`docs/behaviour/03-layered-walls.md`). By its decision 0028 a wall is
-one solid, and its layers are areas to hatch in plan. Layers as solids, wrapping and joining core to core wait.
+one solid, and its layers are areas to hatch in plan. OPO makes no solids of them.
+Wrapping waits for OPO, and no issue asks for it. Joining core to core waits for the next pin.
 `crates/curvalite-core/tests/layers.rs` compares the two: layers fill the wall and run round a corner, and the
 tests whose names start with `gap` show these differences.
 
-| Gap | What OPO does |
+| Gap | What OPO does at our pin |
 |---|---|
 | Nothing wraps round the ends of a wall | Every layer runs to the end. A layer cannot say that it wraps. |
 | Nothing wraps round openings | Every layer is cut square |
@@ -1115,8 +1139,9 @@ tests whose names start with `gap` show these differences.
 | Walls of two thicknesses make no clean corner | The mitre goes through the corner of the middle lines, so the thicker wall sticks out |
 | Layers are areas for the whole wall, joined with every wall that it meets at any height | Where the walls that join a wall are not all as high, the core asks once for each range of heights, with only the walls that are there |
 
-opo-rs joins layers core to core since its #89, but three or more walls that end in one point then leave a hole
-when their layers are not the same from both sides. So the pin is the commit before that.
+On its main branch OPO still has the two gaps of wrapping, and its layers still do not look at heights. It joins
+layers core to core since its #89. Until its #117, three or more walls that ended in one point then left a hole when
+their layers were not the same from both sides. So the pin is the commit before #89. With #117 in, it can move.
 
 ## Tests
 

@@ -8,7 +8,8 @@ Status: **done** (with the command and the test that shows it), **differs** (how
 
 Our description: `docs/behaviour/15-curtain-walls.md`. Core: `curtain_wall.rs`, `curtain_wall_corner.rs`, `opo_curtain_wall.rs`. Tests:
 `curtain_walls.rs`, `curtain_wall_corners.rs`, `CurtainWallTests.cs`, `CurtainWallStyleTests.cs`, `CurtainWallJoiningTests.cs`,
-`CurtainWallViewTests.cs`, `CurtainWallSharingTests.cs`. Gaps in OPO's curtain wall are in library issue 140.
+`CurtainWallViewTests.cs`, `CurtainWallSharingTests.cs`. Gaps in OPO's curtain wall are in library issue 140. Where a line
+says "No setting in OPO", no issue asks for it yet.
 
 ## Commands and buttons
 
@@ -57,11 +58,11 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| The button From Curves | **missing** | Not in description |
+| The button From Curves | **missing** | `docs/behaviour/34` |
 | The option `FromCurves` | **differs** | Works, but there is no button. `EachStraightPieceOfACurveGivesOneAndTheRestIsSkipped` |
 | Several curves at once | **done** | The same test |
 | One curtain wall for each straight piece of a polyline | **done** | The same test |
-| Arcs and free curves, flat | **missing** | Ours skips them with a message. In the description under Later |
+| Arcs and free curves, flat | **waits on OPO** | Ours skips them with a message. OPO issue 65. `docs/behaviour/34` |
 | Change the settings after picking the curves | **differs** | Ours: the preview follows the panel while you pick, and Enter makes them. `CurveTests.cs` has it for walls |
 
 ### 3. From surfaces
@@ -77,9 +78,9 @@ The curtain wall takes the outline and the lean of the surface.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| The button From Surfaces | **missing** | Not in description |
+| The button From Surfaces | **missing** | `docs/behaviour/34` |
 | The option `FromSurfaces` | **missing** | In the description under Later |
-| A leaning one, or with an outline that is not a rectangle | **missing** | OPO has upright rectangles; no issue named |
+| A leaning one, or with an outline that is not a rectangle | **waits on OPO** | OPO has upright rectangles. No issue asks for it |
 
 ### 4. From a Grasshopper definition
 
@@ -124,8 +125,8 @@ The curtain wall takes the outline and the lean of the surface.
 | Area is that of the middle face, whatever the alignment | **done** | Length times height. `ThePanelChangesThemAndShowsTheirSizes` |
 | Height: of the style, or its own | **done** | `Height`. `ThePanelChangesThemAndShowsTheirSizes` |
 | Elevation, at the lowest point of the path | **done** | `Elevation` |
-| Path curve: pick another curve with the Curve icon | **missing** | Not in description |
-| Start and end point: pick a new one with the Point icon | **missing** | Only by dragging. Not in description |
+| Path curve: pick another curve with the Curve icon | **missing** | `docs/behaviour/34` |
+| Start and end point: pick a new one with the Point icon | **missing** | Only by dragging. `docs/behaviour/34` |
 | Alignment: left, centre, right | **done** | `TheAlignmentSaysWhichSideLiesOnTheLine` |
 | Alignment offset | **done** | `its_front_is_to_the_right_and_alignment_moves_it_sideways` |
 | Isocurve density | **missing** | Not in description |
@@ -135,7 +136,7 @@ The curtain wall takes the outline and the lean of the surface.
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `ACurtainWallGoesAlongWithItsLevel` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
 | Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **missing** | Not in description |
-| IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. Not in description |
+| IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. `docs/behaviour/33` |
 
 ## Style settings
 
@@ -161,8 +162,8 @@ supports can be added and deleted.
 | Attributes: section style, the fill and outline where it is cut | **missing** | Not in description |
 | Each attribute can come from the object, its parent, the layer or the projection | **missing** | Not in description |
 | Height by style | **done** | `Height`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
-| Panels curved or flat on a curved path | **missing** | Needs curved curtain walls. Not in description |
-| Place of the panels in the frame: interior, centre, exterior | **waits on OPO** | `Gap behind glass` only. Library issue 140 covers other panel settings (`docs/architecture.md`) |
+| Panels curved or flat on a curved path | **waits on OPO** | OPO issue 65 asks for flat panels first. Not in description |
+| Place of the panels in the frame: interior, centre, exterior | **waits on OPO** | `Gap behind glass` only. OPO's `glass_plane` moves the frame along with the glass. No issue asks for it |
 
 ### Cells: how the wall is divided
 
@@ -192,7 +193,7 @@ supports can be added and deleted.
 | Panel thickness | **done** | `Glass thickness`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Panel thickness 0, drawn as one surface | **unsure** | Ours may refuse it; no test of 0. Not in description |
 | Gap between panels | **waits on OPO** | Library issue 140 |
-| Panel of another material | **waits on OPO** | Library issue 140 |
+| Panel of another material | **missing** | OPO has it for the panel of one cell: `glass_material` and `back_material`, through `overrides`. One for all cells: library issue 140 |
 
 ### Frame around the edge
 
@@ -238,7 +239,7 @@ supports can be added and deleted.
 | Arrow down: the elevation of the path | **done** | `its_points_and_arrows_change_it` |
 | Up and down arrows cannot be used in the Top view | **done** | An arrow seen end on is not drawn. No test for curtain walls |
 | Top point: lean the curtain wall to one side | **missing** | In the description under Later |
-| A curtain wall from a curve has the points of that curve | **missing** | Waits for curved ones |
+| A curtain wall from a curve has the points of that curve | **waits on OPO** | Needs curved ones: OPO issue 65 |
 | They show as Rhino's control points do, with F10 | **differs** | Ours show when one curtain wall alone is selected; F10 does nothing. Not in description |
 
 ## Edits and other commands
@@ -256,7 +257,7 @@ object also ends the link.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Extend up to what is above, and take its shape | **missing** | In the description under Later. OPO has upright rectangles only; no issue named |
+| Extend up to what is above, and take its shape | **missing** | In the description under Later. A level top can be ours. A sloped one needs an outline in OPO that is not a rectangle: no issue asks for it |
 | Extend down to what is below | **missing** | Not in description |
 | Only the covered part extends | **missing** | Not in description |
 | The edge follows by itself when the other object changes | **missing** | Not in description |
@@ -302,12 +303,12 @@ object also ends the link.
 ## Missing, in order of importance for an architect
 
 1. A fixed number of columns and rows, and exact cells with a chosen starting side (waits on OPO, library issue 140).
-2. Curved curtain walls.
+2. Curved curtain walls (waits on OPO, issue 65).
 3. Buttons and menu: draw, from curves, from surfaces, extend, unextend, styles.
 4. Cells divided again into parts of their own size, so that a real facade can be made.
-5. Curtain walls from surfaces, and leaning ones.
+5. Curtain walls from surfaces: upright rectangles are our work, leaning ones and other outlines wait on OPO.
 6. Extend to a slab or roof, and Unextend.
-7. Empty cells, other panel materials, and leaving out the frame or mullions (waits on OPO, library issue 140).
+7. Other panel materials. Empty cells, and leaving out the frame or mullions, wait on OPO, library issue 140.
 8. A frame with its own profile, and profiles of your own (waits on OPO, library issue 140).
 9. A mitre where two meet (waits on OPO, library issue 140).
 10. Supports behind the panels.
@@ -319,4 +320,4 @@ object also ends the link.
 16. Double-click and right-click to reach the settings, and selecting all curtain walls.
 17. Grasshopper styles, parameters and IFC export.
 
-Lines: 46 done, 13 differ, 67 missing, 17 wait on OPO, 5 unsure.
+Lines: 46 done, 13 differ, 64 missing, 20 wait on OPO, 5 unsure.

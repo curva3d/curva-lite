@@ -8,7 +8,7 @@ Status: **done** (with the command and the test that shows it), **differs** (how
 
 Our description: `docs/behaviour/13-railings.md`. Core: `railing.rs`, `railing_path.rs`, `opo_railing.rs`, `railing_view.rs`. Tests:
 `railings.rs`, `RailingTests.cs`, `RailingStyleTests.cs`, `RailingViewTests.cs`, `RailingSharingTests.cs`. Gaps in OPO's railing are
-in library issue 139.
+in library issue 139. Where a line says "No setting in OPO", no issue asks for it yet.
 
 ## Commands and buttons
 
@@ -40,7 +40,7 @@ Steps in VisualARQ:
 | Click any number of points | **done** | Prompts "Start of railing", "Next point". `BalustersAndPostsAreSpreadOverEachStretch` |
 | Points can have different heights, so a railing can slope | **done** | `APathCanSlope`, `a_sloping_path_carries_everything_along` |
 | Enter or right click finishes the railing | **done** | `BalustersAndPostsAreSpreadOverEachStretch` |
-| The command then goes on with the next railing | **differs** | Ours ends after one railing. Not in description |
+| The command then goes on with the next railing | **differs** | Ours ends after one railing. `docs/behaviour/34` |
 | Esc | **unsure** | Ours makes nothing: `EscMakesNothingAndAnImpossiblePointIsAskedAgain`. What VisualARQ keeps: to try in VisualARQ |
 | Curved stretches while drawing | **unsure** | The help names no arc option: to try in VisualARQ |
 | A closed railing, back to its start | **unsure** | Ours has two ends. The help asks for open curves: to try in VisualARQ |
@@ -57,11 +57,11 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| The button Railing from Curves | **missing** | Not in description |
+| The button Railing from Curves | **missing** | `docs/behaviour/34` |
 | The option `FromCurves` | **differs** | Works, but there is no button. `EachOpenCurveGivesOneRailingAndTheRestIsSkipped` |
 | Several curves at once | **done** | The same test |
 | Lines and polylines give one railing for each curve | **done** | The same test |
-| Arcs and free curves | **missing** | Ours skips them with a message. In the description under Later |
+| Arcs and free curves | **waits on OPO** | Ours skips them with a message. OPO issue 65. `docs/behaviour/34` |
 | Closed curves are not taken | **done** | Skipped with a message. The same test |
 | The curves stay in the model | **unsure** | Ours stay. The help does not say: to try in VisualARQ |
 
@@ -117,8 +117,8 @@ the baluster; draw the railing as in way 1 or 2.
 | Length, shown | **done** | `ThePanelChangesThemAndShowsTheLengthAndTheVolume` |
 | Height: of the style, or its own | **done** | `it_keeps_its_own_height_until_that_is_taken_away` |
 | Elevation, at the lowest point of the path | **done** | `Elevation`. `ThePanelChangesThemAndShowsTheLengthAndTheVolume` |
-| Path curve: pick another curve with the Curve icon | **missing** | Not in description |
-| Start and end point: pick a new one with the Point icon | **missing** | Only by dragging. Not in description |
+| Path curve: pick another curve with the Curve icon | **missing** | `docs/behaviour/34` |
+| Start and end point: pick a new one with the Point icon | **missing** | Only by dragging. `docs/behaviour/34` |
 | Alignment: left, centre, right of the path | **done** | `TheAlignmentSaysWhichSideLiesOnThePath` |
 | Alignment offset | **done** | `alignment_and_offset_move_it_beside_its_path` |
 | Isocurve density | **missing** | Not in description |
@@ -128,7 +128,7 @@ the baluster; draw the railing as in way 1 or 2.
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `ARailingGoesAlongWithItsLevel` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
 | Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **missing** | Not in description |
-| IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. Not in description |
+| IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. `docs/behaviour/33` |
 
 ## Style settings
 
@@ -180,7 +180,7 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 |---|---|---|
 | Posts at both ends and at every corner | **done** | `posts_and_balusters_are_spread_over_each_stretch` |
 | Posts in between, at a distance you set | **done** | `Distance of posts`. Ours only: the help names none in VisualARQ |
-| Leave the posts out | **waits on OPO** | OPO always has posts. No issue names it |
+| Leave the posts out | **waits on OPO** | OPO leaves them out only for glass in a base channel and for a handrail on a wall |
 | Place across the path: exterior, centre, interior | **waits on OPO** | No setting in OPO |
 | Distance from the path, sideways | **waits on OPO** | No setting in OPO |
 | Distance of the end posts from the ends of the path | **waits on OPO** | Library issue 139 |
@@ -209,8 +209,8 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Infill of horizontal bars | **done** | `BarsRunAlongThePath`. VisualARQ does it with more rails |
-| The opening under the top rail stays within the gap you set | **waits on OPO** | Ours is 188 mm for a 100 mm gap at 1 m height. Library issue 139, point 1 |
-| Infill of glass or mesh | **waits on OPO** | The help names none. Our description offers what OPO has. Library issue 139, with opo-rs 103 |
+| The opening under the top rail stays within the gap you set | **missing** | Ours is 188 mm for a 100 mm gap at 1 m height. OPO's newer railing does it (library 144): take that one |
+| Infill of glass or mesh | **missing** | The help names none. Our description offers what OPO has. OPO's newer engine makes them (opo-rs 103): take that one |
 
 ## Control points and arrows
 
@@ -218,7 +218,7 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 |---|---|---|
 | One point at each end, and one at each point of the path | **done** | `EachPointMovesInPlanAndUpAndDown` |
 | They move to any side and up or down | **done** | `a_point_moves_to_every_side_and_up_and_down` |
-| A railing from a curve has all control points of that curve | **missing** | Waits for curved paths. Not in description |
+| A railing from a curve has all control points of that curve | **waits on OPO** | Needs curved paths: OPO issue 65. `docs/behaviour/34` |
 | They show as Rhino's control points do, with F10 | **differs** | Ours show when one railing alone is selected; F10 does nothing. Not in description |
 
 ## Edits and other commands
@@ -258,7 +258,7 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 
 ## Missing, in order of importance for an architect
 
-1. Curved railings, from arcs and free curves.
+1. Curved railings, from arcs and free curves (waits on OPO, issue 65).
 2. Buttons and menu for Railing, Railing from Curves and the styles.
 3. Parts you add and delete freely: several rails, at the top, middle or bottom (waits on OPO, library issue 139).
 4. Other profiles for rails, posts and balusters, also your own (waits on OPO, library issue 139).

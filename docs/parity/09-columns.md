@@ -59,7 +59,7 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Column with a profile of your own | **missing** | Our styles have five fixed kinds. `docs/behaviour/10` has it under Later |
+| Column with a profile of your own | **waits on OPO** | OPO's columns and beams take no outline of your own. No issue asks for it. `docs/behaviour/34` |
 
 ### 3. From your own blocks
 
@@ -73,8 +73,8 @@ Steps in VisualARQ:
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | A style with a 3D block and a 2D block | **missing** | In the description under Later |
-| Only a 3D block: the plan shows the real cut of it | **missing** | Not in description |
-| Only a 2D block: the 3D view uses the normal column | **missing** | Not in description |
+| Only a 3D block: the plan shows the real cut of it | **missing** | `docs/behaviour/34` |
+| Only a 2D block: the 3D view uses the normal column | **missing** | `docs/behaviour/34` |
 
 ### 4. From a Grasshopper definition
 
@@ -122,10 +122,10 @@ The help names no options for this command. It says that all settings are in the
 | Load bearing | **done** | `Load bearing`. `ThePanelChangesThemAndShowsTheirSizes` |
 | Volume, shown | **done** | `ThePanelChangesThemAndShowsTheirSizes` |
 | Height: of the style, or its own | **done** | Empty means from the style. `one_object_can_have_its_own_size` |
-| Profile: choose from the sizes kept in the style | **missing** | Our style holds one size. Not in description |
+| Profile: choose from the sizes kept in the style | **missing** | Our style holds one size. `docs/behaviour/34` |
 | Profile > Other: type your own sizes | **differs** | `Width` and `Depth` can be typed. Web, flange and wall thickness cannot |
-| Insertion point: pick a new one with the Point icon | **missing** | Only by dragging or moving. Not in description |
-| Insertion point: its coordinates | **missing** | Only its elevation shows. Not in description |
+| Insertion point: pick a new one with the Point icon | **missing** | Only by dragging or moving. `docs/behaviour/34` |
+| Insertion point: its coordinates | **missing** | Only its elevation shows. `docs/behaviour/34` |
 | Insert mark in plan: none, triangle, axes or circle | **missing** | In the description under Later |
 | Alignment: nine places of the profile | **done** | `TheAlignmentSaysWhichPlaceOfTheProfileIsOnThePointOrLine`, `the_nine_alignments_put_their_place_on_the_line` |
 | Alignment offset, two distances | **done** | `Horizontal offset`, `Vertical offset`. `ThePanelChangesThemAndShowsTheirSizes` |
@@ -138,7 +138,7 @@ The help names no options for this command. It says that all settings are in the
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `TheyGoAlongWithTheirLevel`, `levels_take_columns_and_beams_along` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
 | Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **missing** | Not in description |
-| IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. Not in description |
+| IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. `docs/behaviour/33` |
 
 ## Style settings
 
@@ -161,11 +161,11 @@ The help names no options for this command. It says that all settings are in the
 | Attributes: section style, the fill and outline where it is cut | **missing** | Not in description |
 | Each attribute can come from the object, its parent, the layer or the projection | **missing** | Not in description |
 | Profile: rectangle, circle, I section, rectangular and round tube | **done** | `every_kind_of_profile_has_its_size`, `EveryKindOfProfileGivesOneGoodSolid` |
-| Profile: library of the main European and North American steel sections | **missing** | Only an I section you size yourself. Not in description |
+| Profile: library of the main European and North American steel sections | **missing** | Only an I section you size yourself. `docs/behaviour/34` |
 | Profile: other shapes of VisualARQ's list | **unsure** | The help does not list them: to try in VisualARQ. Ours has no channel or angle for columns |
-| Profile: one of your own, at the end of the list | **missing** | See way 2 |
+| Profile: one of your own, at the end of the list | **waits on OPO** | See way 2 |
 | Height by style | **done** | `StylesOfColumnsAreMadeAndChangedInTheirWindow` |
-| Several sizes in one style, to choose from when placing | **missing** | One style has one size. Not in description |
+| Several sizes in one style, to choose from when placing | **missing** | One style has one size. `docs/behaviour/34` |
 | Coating: add it or delete it at any time | **missing** | In the description under Later |
 | Coating: thickness | **missing** |  |
 | Blocks tab: pick the 3D and the 2D block | **missing** | In the description under Later |
@@ -194,7 +194,7 @@ To undo it: run it again, choose Unextend, select the columns, then select the o
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Extend up to what is above, and take its shape | **missing** | In the description under Later. Sloped or uneven ends may also need OPO: no issue named |
+| Extend up to what is above, and take its shape | **missing** | In the description under Later. A sloped end needs cut ends in OPO: OPO issue 55 |
 | Extend down to what is below | **missing** | Not in description |
 | Only the covered part of a column extends, the rest keeps its height | **missing** | Not in description |
 | The end follows by itself when the other object changes | **missing** | Not in description |
@@ -264,7 +264,7 @@ the old profile.
 
 1. Extend to a slab, stair or roof, up and down, and Unextend.
 2. Buttons and menu for Column, Extend, Unextend and the styles.
-3. Profiles of your own from a curve, with the Profile Manager.
+3. Profiles of your own from a curve, with the Profile Manager (waits on OPO, no issue yet).
 4. The library of standard steel sections.
 5. Coating.
 6. Several sizes in one style, picked when placing.
@@ -276,4 +276,4 @@ the old profile.
 12. Select all columns.
 13. Grasshopper styles, parameters and IFC export.
 
-Lines: 43 done, 7 differ, 74 missing, 0 wait on OPO, 7 unsure.
+Lines: 43 done, 7 differ, 72 missing, 2 wait on OPO, 7 unsure.

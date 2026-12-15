@@ -7,7 +7,7 @@ Status: **done** (with the command and the test that shows it), **differs** (how
 **unsure** (why). "Not in description" means that `docs/behaviour` leaves it out too.
 
 Our description: `docs/behaviour/14-roofs.md`. There is no code and no test for roofs yet. OPO makes only flat roofs; library issue 136 asks
-for sloping ones. "Waits on OPO" below means that issue, unless the line says that the issue does not ask for it. "Missing" means work
+for sloping ones. "Waits on OPO" below means that issue, unless the line says that it does not ask for it. "Missing" means work
 of our own, which can only be tried out once OPO has the roof.
 
 ## Commands and buttons
@@ -71,7 +71,7 @@ Steps in VisualARQ:
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | From closed curves with straight edges, any number of corners | **waits on OPO** |  |
-| From closed curves with curved edges | **missing** | Issue 136 asks for straight edges only. In the description under Later |
+| From closed curves with curved edges | **waits on OPO** | Issue 136, in its comment. In the description under Later |
 | A type that does not fit the curve, such as a gable over an L shape | **unsure** | To try in VisualARQ |
 | The curves stay in the model | **unsure** | To try in VisualARQ |
 
@@ -87,8 +87,8 @@ The roof follows the surfaces. Its type is Composite, and it cannot become a she
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A roof from surfaces of any shape | **missing** | Issue 136 does not ask for it. In the description under Later |
-| Type Composite, which stays | **missing** | The same |
+| A roof from surfaces of any shape | **waits on OPO** | Issue 136, in its comment, for flat surfaces that slope. In the description under Later |
+| Type Composite, which stays | **waits on OPO** | The same |
 
 ## Command-line options and starting values
 
@@ -158,7 +158,7 @@ The roof follows the surfaces. Its type is Composite, and it cannot become a she
 |---|---|---|
 | Section attributes of one object: fill and outline where it is cut | **missing** | Not in description |
 | Parameters: your own fields | **missing** | Not in description |
-| IFC export, as IfcRoof | **missing** | Curva Lite has no IFC export. Not in description |
+| IFC export, as IfcRoof | **missing** | Curva Lite has no IFC export. `docs/behaviour/33` |
 
 ## Style settings
 
@@ -239,7 +239,7 @@ The original stays in the same place.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A slab for each slope, each with its own settings | **waits on OPO** | `RoofExplode`. A single sloping slab is not asked for by name in issue 136 |
+| A slab for each slope, each with its own settings | **waits on OPO** | `RoofExplode`. It also needs a single sloping slab: library issue 145 |
 | Button and menu for it | **missing** |  |
 
 ### Others
@@ -253,8 +253,8 @@ The original stays in the same place.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Roofs that come close to each other are cut where they meet | **waits on OPO** | Issue 136 does not ask for it. The description has it, to confirm |
-| Layers of roofs and walls meet as slabs and walls do | **waits on OPO** | Issue 136 does not ask for it. The description has it, to confirm |
+| Roofs that come close to each other are cut where they meet | **waits on OPO** | Issue 136, in its comment. The description has it, to confirm |
+| Layers of roofs and walls meet as slabs and walls do | **waits on OPO** | No issue asks for it yet: who cuts whom is first to be confirmed in VisualARQ (`docs/behaviour/27`) |
 | Walls that reach up to the roof | **unsure** | VisualARQ has Wall Extend for it: see `01-walls.md` |
 | Skylights: windows in a roof | **unsure** | The roof help does not name it: to try in VisualARQ |
 | Guides hold an edge or a corner of a roof | **missing** | See `18-guides.md` |
@@ -277,9 +277,9 @@ The original stays in the same place.
 4. Add and subtract a boundary, with holes for chimneys and skylights.
 5. Roofs that cut each other, and walls that end under the roof.
 6. Roof styles that use a slab style, with a button to change it.
-7. Roofs from surfaces and over curved outlines: ask OPO for these as well, as issue 136 leaves them out.
+7. Roofs from surfaces and over curved outlines (waits on OPO, the comment on issue 136).
 8. Plan visibility for the roof above the cut.
 9. Change slope angle, and explode to slabs.
 10. Tags, tables and guides that know roofs.
 
-Lines: 0 done, 0 differ, 53 missing, 39 wait on OPO, 14 unsure.
+Lines: 0 done, 0 differ, 50 missing, 42 wait on OPO, 14 unsure.
