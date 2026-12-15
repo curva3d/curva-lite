@@ -59,7 +59,7 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Column with a profile of your own | **waits on OPO** | OPO's columns and beams take no outline of your own. No issue asks for it. `docs/behaviour/34` |
+| Column with a profile of your own | **waits on OPO** | OPO's columns and beams take no outline of your own. Library issue 149. `docs/behaviour/34` |
 
 ### 3. From your own blocks
 
@@ -264,7 +264,7 @@ the old profile.
 
 1. Extend to a slab, stair or roof, up and down, and Unextend.
 2. Buttons and menu for Column, Extend, Unextend and the styles.
-3. Profiles of your own from a curve, with the Profile Manager (waits on OPO, no issue yet).
+3. Profiles of your own from a curve, with the Profile Manager (waits on OPO, library issue 149).
 4. The library of standard steel sections.
 5. Coating.
 6. Several sizes in one style, picked when placing.

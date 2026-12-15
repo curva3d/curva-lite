@@ -70,7 +70,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Beam with a profile of your own | **waits on OPO** | OPO's columns and beams take no outline of your own. No issue asks for it. `docs/behaviour/34` |
+| Beam with a profile of your own | **waits on OPO** | OPO's columns and beams take no outline of your own. Library issue 149. `docs/behaviour/34` |
 
 ### 4. From a Grasshopper definition
 
@@ -220,7 +220,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 3. Buttons and menu for Beam, Beam from Curves and the styles.
 4. The library of standard steel sections.
 5. Several sizes in one style, picked when drawing.
-6. Profiles of your own from a curve (waits on OPO, no issue yet).
+6. Profiles of your own from a curve (waits on OPO, library issue 149).
 7. Settings remembered from the last beam.
 8. Split, fillet and flip.
 9. A new path or new end points from the panel.

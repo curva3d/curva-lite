@@ -107,7 +107,8 @@ OPO's newer engine has a writer, `opo-ifc`. Our pinned engine is older and does 
 **Already asked for** in opo-rs issue 101: types (one `IfcDoorType` for all doors of a style), plan symbols, materials and
 layers, quantities, and the width and height of doors and windows. Rooms: library issue 141.
 
-**Cannot do, and nobody has asked yet:**
+**Cannot do.** Asked for in opo-rs issue 118, where free-standing doors, plain geometry,
+older versions, polylines and geometry only are for later:
 
 - Slabs, columns, beams, stairs, railings and curtain walls. OPO has their shapes and knows their IFC types, but the writer
   takes only walls and what is in them.

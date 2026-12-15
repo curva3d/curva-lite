@@ -47,7 +47,7 @@ The length follows from the height, the tread and the number of steps, not from 
 | Any number of flights | **done** | Until the steps are used up. `three_flights_turn_back` |
 | Flights are joined by landings | **done** | `two_flights_meet_at_a_landing` |
 | Two flights in one line with a landing between them | **waits on OPO** | OPO makes no landing in a straight line. Library issue 138, point 3 |
-| A turn of 120 degrees or more at one landing | **waits on OPO** | Refused with a message. OPO cannot make it (`docs/architecture.md`). No issue asks for it |
+| A turn of 120 degrees or more at one landing | **waits on OPO** | Refused with a message. OPO cannot make it (`docs/architecture.md`). Library issue 150 |
 | Enter finishes; the last flight takes the steps that are left | **done** | `EnterFinishesWithTheStepsThatAreLeft` |
 | The command ends by itself when all steps are used | **unsure** | Ours does. The help does not say: to try in VisualARQ |
 | Live preview of the whole stair while you click | **done** | `ThePreviewShowsTheWholeStair` |
@@ -152,7 +152,7 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 |---|---|---|
 | A flight can be steps or a flat landing | **waits on OPO** | OPO makes no landing in a straight line: library issue 138, point 3 |
 | A landing can be flat or made of steps | **missing** | OPO has it for the first four turns: `corner_1` to `corner_4`. `docs/behaviour/34` |
-| A landing with a straight or a curved inner edge | **waits on OPO** | No issue asks for it. The description has curved landings under Later |
+| A landing with a straight or a curved inner edge | **waits on OPO** | Library issue 150. The description has curved landings under Later |
 | A landing with a straight or a curved outer edge | **waits on OPO** | The same |
 
 ## Style settings

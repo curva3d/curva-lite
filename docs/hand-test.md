@@ -1,0 +1,353 @@
+# Trying a package by hand
+
+The plan for an independent checker: someone who did not write the code tries a package in Rhino with the mouse,
+next to VisualARQ. It covers what `docs/parity/` says is built, and the toolbar, menu and insert window that are new
+in the coming package. One object takes about fifteen minutes, the start and the shared round about ten more.
+
+## How to use it
+
+1. Install the package in Rhino 8. Work in new, unsaved models in millimetres, never in somebody's own files.
+2. Do each step in Curva Lite, then the same in VisualARQ in a second model. VisualARQ has its own styles and some
+   other starting sizes; compare the behaviour, and note the starting values that you see.
+3. **Mouse** says **yes** where only a real mouse shows the fault: clicks on buttons, dragging, what follows the
+   cursor, double-clicks. The other steps can be done with typed points.
+4. Fill in **Result**: `ok`, `differs` (works, but not as in VisualARQ), `broken`, or `skipped` with the reason. Give
+   each result that is not `ok` a number in the list at the end.
+5. "Type" means on Rhino's command line. Points such as `4000,3000` are typed while the command asks for a point.
+
+| | |
+|---|---|
+| Package and version | |
+| Rhino version | |
+| VisualARQ version | |
+| Checker and date | |
+
+## Before you start
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| A1 | Start Rhino after installing | The Curva Lite toolbar with the tabs Objects, Documentation and Tools, and a menu `Curva Lite`. No error | yes | |
+| A2 | Hold the cursor over each button | A tip that names the left click and, where there is one, the right click | yes | |
+| A3 | Hold down the Slab button | A row: two corners, three points, curves, surfaces, add, subtract, stair clearance | yes | |
+| A4 | Switch Rhino to dark and back | Every icon can still be told from the others | yes | |
+| A5 | Click Wall. In the insert window fold and unfold General, Display, Geometry, Location and Preview | Each folds. The picture shows the wall and changes when you type another height | yes | |
+| A6 | Dock the insert panel, press Esc, click Wall again | The settings are now in the docked panel, and no second window opens. Esc leaves nothing behind | yes | |
+| A7 | Click Levels, then `New building` | A list with Floor 1 at elevation 0, with a cut plane height of 1400 | yes | |
+
+## The shared round
+
+Do this once for **every** object, with the object from its first step. Its table has a line for it. "The object" is
+what you just made.
+
+| # | Do this | You should see |
+|---|---|---|
+| S1 | `Undo`, then `Redo` | One undo takes back the whole command; one redo brings back all of it |
+| S2 | Click the object, change three settings in the Properties panel, undo three times | Each change shows at once, and each undo takes back one |
+| S3 | Type `abc` as a size, then a size of 0 | Refused with a reason in plain words. The object stays as it was |
+| S4 | Copy it 6000 to the side, then change the copy | Only the copy changes |
+| S5 | Move, rotate by 30° and mirror the copy | It keeps its shape and settings. Undo takes back each |
+| S6 | Select both, change one setting | Different values show as "Varies". Both change, in one undo step |
+| S7 | Double-click the object; then double-click with Alt, with Shift, with Ctrl | The Properties panel; then each time the styles window, on the style of this object |
+| S8 | Save as a new file, close, open | The same objects, settings, styles and control points. They can still be changed |
+| S9 | In the Levels panel select Floor 1 and click `Floor plan` in the Top view | The view is cut at 1400. What the object's table says under "Plan" |
+| S10 | Click Section line: a start, an end, then the side to look to; Enter for the reference. In the Sections panel select it and click `Align` | The view looks at the cut. Cut parts are filled. What the object's table says under "Section" |
+| S11 | Click Plan drawing and Section drawing, place both. Change the object, then click Update drawings | Both drawings agree with the live views, and follow after the update |
+
+S2, S5 with dragging, and S7 need the real mouse. Once for each package, also open a saved file on a Rhino without
+Curva Lite: every object is there as an ordinary block.
+
+**Styles**, once for each object that has them. Right-click the button. Use New, Duplicate, another name, and change each
+value while you look at an object of that style in the model. It changes at once. Cancel puts everything back; OK
+keeps it, in one undo step. Delete a style that is in use: refused, with the reason.
+
+## 1. Slab
+
+Tab Objects, button Slab.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 1.1 | Click Slab. Click a corner, move the cursor, then click the opposite corner | The slab follows the cursor. The command ends after one slab | yes | |
+| 1.2 | Click Slab, type `0,0`, then `4000,3000` | Area 12 m², thickness 290, volume 3.48 m³. Its top is at 0 | no | |
+| 1.3 | Hold Slab, click Slab from three points: two ends of a slanting edge, then the width | A turned rectangle | yes | |
+| 1.4 | Draw a closed polyline, a second one and a circle. Slab from curves, select all three, Enter | Two slabs. One message that the curved one is skipped | no | |
+| 1.5 | Make a flat level surface with a hole. Slab from surfaces | A slab with the hole | no | |
+| 1.6 | Change Style, Alignment (Top, Center, Bottom), Elevation, Link to level; look at Area and Volume | The slab lies under, across or above its level. Thickness, area and volume cannot be typed | no | |
+| 1.7 | Drag a corner, and a corner of a hole | The slab follows the cursor and keeps its other corners | yes | |
+| 1.8 | Add boundary to slab, with a closed polyline over its edge | One larger slab | no | |
+| 1.9 | Subtract boundary from slab, with a closed polyline inside it | A hole. Undo closes it | no | |
+| 1.10 | Make a stair under a slab at 3000. Subtract stair clearance from slab: slab, stair, then 2000 | The hole shows before you accept it. A person has 2 m above each step | no | |
+| 1.11 | Tilt it with `Rotate3D` | It is put back level | no | |
+| 1.12 | The styles round, with a new layer in the middle | The thickness grows and the layers show in the section | yes | |
+| 1.13 | Shared round. Plan: the outline below the cut. Section: every layer, filled | As said | part | |
+
+Not built yet: sloped slabs, curved edges, a cut of the edges other than upright.
+
+## 2. Wall
+
+Tab Objects, button Wall.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 2.1 | Click Wall. Click four corners, then Enter twice | Each wall follows the cursor with its length. Corners are mitred. One undo takes the whole run | yes | |
+| 2.2 | Click Wall, type `0,0`, then `5000` and an angle, then a point | The length and angle are used. 300 thick, 2700 high | no | |
+| 2.3 | While drawing: Enter once, draw elsewhere, then Esc | Enter asks for a new start. Esc keeps the walls that were made | yes | |
+| 2.4 | Draw a line, a polyline and an arc. Hold Wall, click Wall from curves, select all | Walls along the straight parts. A message that the arc is skipped | yes | |
+| 2.5 | Let a wall end 250 before the centre line of another, then draw one that crosses it | They join across the gap. At the crossing the solids share no space | no | |
+| 2.6 | Change Style, Load bearing, Height, Elevation, Link to level | The wall and its corners follow | no | |
+| 2.7 | Change Alignment (Left, Centre, Right), Alignment offset | The wall shifts beside its line and the corners stay closed | no | |
+| 2.8 | On the wall that ends there: Cleanup radius 0, undo, then Maximum extension 0 | The joint of 2.5 opens both times, and closes again after undo | no | |
+| 2.9 | Drag an end, a side arrow, the top arrow and the bottom arrow | It stretches or turns; gets longer; gets higher; its line goes up or down | yes | |
+| 2.10 | Draw a corner with style "Outside wall 350 mm" | Each layer runs round the corner and meets itself | no | |
+| 2.11 | Put a door in a wall. Move the wall, copy only the wall, delete the wall, undo | The door goes along; the copy has none; both go; both come back | no | |
+| 2.12 | The styles round: move a layer up and down, change its thickness and kind | Walls and corners follow at once | yes | |
+| 2.13 | Shared round. Plan: cut and filled, layers as lines, corners clean. Section: the same | As said | part | |
+
+Known, do not report: at a T or a crossing the cores of layered walls do not run into each other, walls of two
+thicknesses make no clean corner, and layers do not turn round ends and holes.
+Not built yet: curved walls, walls from solids, set path, extend, flip, split, fillet.
+
+## 3. Door
+
+First draw a wall of 6000. Tab Objects, button Door. The right click has nothing yet.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 3.1 | Click Door. Move along the wall, click, then click a side | The door snaps into the wall and shows its hole. It opens to the side you clicked | yes | |
+| 3.2 | Go on: place a second, then Enter | The command asks again until Enter. Doors are 700 x 2000 | yes | |
+| 3.3 | Click Door, click away from any wall, give a direction, then a side | A door that stands free and cuts nothing | yes | |
+| 3.4 | Change Width, Height, Elevation | Hole and door follow | no | |
+| 3.5 | Change Alignment (Exterior, Centre, Interior), its offset, Horizontal and Vertical alignment | The door moves in the wall's thickness, then along and up from its point | no | |
+| 3.6 | Change Opening side, Hinge (Start, End), Maximum aperture, Aperture | The plan shows the new leaf and swing | no | |
+| 3.7 | Drag it along the wall, then to another wall, then far from both | It slides; jumps and closes the old hole; comes loose | yes | |
+| 3.8 | Drag the point of the opening side across the wall, then each base point | It opens to the other side; it moves by its left, centre or right | yes | |
+| 3.9 | Copy it along the wall, then delete the first | The copy has its own hole. The first hole closes | no | |
+| 3.10 | Raise it, then rotate it in the wall | The hole rises with it. It turns back into line with the wall | no | |
+| 3.11 | Shared round. Plan: gap in the wall, open leaf and swing. Section: frame and leaf in the hole | As said. S7: a message that door styles cannot be changed yet | part | |
+
+Known, do not report: in 3D the leaf is always closed; Cut depth is kept but does nothing. Not built yet: door styles,
+double, sliding and folding doors, side lights, other shapes, doors from curves.
+
+## 4. Window
+
+First draw a wall of 6000. Tab Objects, button Window.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 4.1 | Click Window. Move along the wall, click, then click a side | It snaps in and shows its hole. 1200 x 1350, standing on the bottom of the wall | yes | |
+| 4.2 | Type Elevation `900` in the insert window, place two more, Enter | Both at 900. The value stays for the next one | yes | |
+| 4.3 | Click Window away from any wall: place, direction, side | A window that stands free | yes | |
+| 4.4 | Change Width and Height, then empty both | It changes; empty gives the sizes of the style again | no | |
+| 4.5 | Change Alignment, its offset, Horizontal and Vertical alignment, Elevation | It moves in, along and up the wall, and the hole with it | no | |
+| 4.6 | Change Opening side and First leaf | Plan and swing follow | no | |
+| 4.7 | Drag it along the wall, to another wall, its side point and its base points | As for doors | yes | |
+| 4.8 | Styles: two leaves, then three; each leaf fixed, hinged at the side, tilting | The windows of that style change at once | yes | |
+| 4.9 | Styles: inner and outer sill off and on; glazing bars | Sills and bars come and go | yes | |
+| 4.10 | Copy, delete, undo; move the wall | The holes follow each time | no | |
+| 4.11 | Shared round. Plan at 1400 with the window at 900: frame, glass, sills, swing. Section: frame, glass and sills | As said | part | |
+
+Known, do not report: leaves are closed in 3D. Not built yet: sliding and top-hung windows, more than three leaves,
+leaves of their own widths, other shapes, windows from curves.
+
+## 5. Opening
+
+First draw a wall of 6000. Tab Objects, button Opening. The right click has nothing yet.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 5.1 | Click Opening, move along the wall, click; place another, Enter | Holes of 900 x 2100. It does not ask for a side | yes | |
+| 5.2 | Place one away from any wall, with a direction | An outline that stands free | yes | |
+| 5.3 | Change Width, Height, Elevation | The hole follows | no | |
+| 5.4 | Type 100 for Cut depth, then each Alignment | The rest of the wall stays. Compare where the niche lies each time | no | |
+| 5.5 | Change Alignment offset, Horizontal and Vertical alignment | It moves as a door does | no | |
+| 5.6 | Drag it along the wall, to another wall, and off it | The old hole closes each time | yes | |
+| 5.7 | Let it run over a door | One hole. Deleting either leaves the other's hole | no | |
+| 5.8 | Shared round. Plan: a gap with its outline. Section: a gap | As said. S7: a message that opening styles cannot be changed yet | part | |
+
+Not built yet: opening styles, other shapes, opening arrays, openings from curves.
+
+## 6. Column
+
+Tab Objects, button Column.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 6.1 | Click Column. Click a place, move the cursor, click a direction | It follows the cursor, then turns with it | yes | |
+| 6.2 | Go on: a place, then Enter for the direction; then Enter | It stands straight. The last Enter ends the command. Volume 0.27 m³ | yes | |
+| 6.3 | Change Width, Depth, Height | It changes. Empty gives the size of the style | no | |
+| 6.4 | Change Alignment to each of the nine places, then both offsets | The column moves round its point, which stays | no | |
+| 6.5 | Change Rotation, Mirrored, Elevation, Link to level, Load bearing | As named | no | |
+| 6.6 | Drag the base point, then the top arrow | It moves; it gets higher | yes | |
+| 6.7 | Styles: rectangle, circle, I section, rectangular tube, round tube, each with its sizes | The columns change at once | yes | |
+| 6.8 | Put it half in a wall | Both stay whole; nothing is cut | no | |
+| 6.9 | Shared round. Plan: cut and filled. Section: filled | As said | part | |
+
+Not built yet: profiles of your own, extend, cuts where it meets a wall or slab.
+
+## 7. Beam
+
+Tab Objects, button Beam.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 7.1 | Click Beam. Click a start and an end; then a second beam; Enter | Each follows the cursor. The next beam asks for a start of its own | yes | |
+| 7.2 | Click Beam, type `0,0,3000`, then `4000,0,3000`, Enter | 250 x 500, 4 m long, volume 0.5 m³. Its top is at 3000 | no | |
+| 7.3 | Type `0,2000,3000`, then `4000,2000,4000` | A sloping beam | no | |
+| 7.4 | Draw a polyline of three parts and an arc. Hold Beam, click Beam from curves | Three beams. A message that the arc is skipped | yes | |
+| 7.5 | Change Width, Depth, Alignment (nine places), both offsets, Rotation, Mirrored, Elevation | As named. Length and volume cannot be typed | no | |
+| 7.6 | Drag each end point, then each end arrow | The end moves; the beam gets longer in its own direction | yes | |
+| 7.7 | Styles: IPE 270, Glulam 140 x 400 mm, then a channel and an angle | The profile changes. Mirrored turns a channel round | yes | |
+| 7.8 | Shared round. Plan, with the beam at 3000: one dash-dot line, which you can click. Section: filled | As said | part | |
+
+Known, do not report: ends are square, also where two beams meet. Not built yet: end cuts, curved beams, profiles of
+your own.
+
+## 8. Stair
+
+Tab Objects, button Stair.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 8.1 | Click Stair. Click the foot, then move the cursor far away and click. Press Enter if it still asks | The whole stair follows the cursor, in whole steps. Its length comes from its steps, not from your click | yes | |
+| 8.2 | Click Stair, type `0,0`, then `5000,0`. Press Enter if it still asks | 15 steps with a riser of 200 and a tread of 280. It ends 3000 up | no | |
+| 8.3 | Type `0,0`, `3020,0`, then `3020,4000`. Press Enter if it still asks | Two flights with a landing at the corner. Still 15 steps | no | |
+| 8.4 | Draw one with three flights that turns back. Then try a turn of more than 120° | The first works. The second is refused with a reason | yes | |
+| 8.5 | Change Height, Width, Alignment | Riser and steps follow. The stair lies left, centre or right of its line | no | |
+| 8.6 | Change Number of steps, Tread | The riser follows. Outside the comfort rule a note says so | no | |
+| 8.7 | Change Elevation and Link to level | It goes up; it follows its level | no | |
+| 8.8 | Drag the foot, a corner and the end | A flight turns. It never stretches, as its steps decide its length | yes | |
+| 8.9 | Styles: slab thickness, arrow, step numbers, comfort rule | Solid and plan follow | yes | |
+| 8.10 | Shared round. Plan: lower steps, cut line, dashed upper part, arrow and numbers. Section: one solid, filled | As said | part | |
+
+Not built yet: spiral and curved stairs, balanced steps, a landing in a straight flight, one landing for a half turn.
+
+## 9. Railing
+
+Tab Objects, button Railing.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 9.1 | Click Railing. Click three points, Enter | The railing follows the cursor round the corner. The command ends. One undo takes it all | yes | |
+| 9.2 | Click Railing, type `0,0`, `3000,0`, Enter | 3 m long, 1 m high, with a top rail, posts and balusters | no | |
+| 9.3 | Type `0,0`, `3000,0,1500`, Enter | It slopes. Posts and balusters stay upright | no | |
+| 9.4 | Draw an open and a closed polyline. Hold Railing, click Railing from curves | One railing. The closed one is skipped with a message | yes | |
+| 9.5 | Change Height, Alignment, Alignment offset, Elevation, Link to level, Load bearing | As named. An empty height gives the style's | no | |
+| 9.6 | Drag a point sideways, then up | Only the parts beside it change | yes | |
+| 9.7 | Styles: rail diameter, distance of posts, gap of balusters, gap at the bottom, height; then "Horizontal bars" | No gap is larger than the one you typed | yes | |
+| 9.8 | Shared round. Plan: seen from above, below the cut. Section: what the line cuts is filled | As said | part | |
+
+Not built yet: closed and curved railings, railings that follow a stair by themselves, profiles of your own.
+
+## 10. Curtain wall
+
+Tab Objects, button Curtain wall.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 10.1 | Click Curtain wall. Click a start and an end; a second one; Enter | It follows the cursor. The next one asks for a start of its own | yes | |
+| 10.2 | Type `0,0`, then `6000,0`, Enter | 6 m long, 3 m high, area 18 m², cells about 1500 wide | no | |
+| 10.3 | Draw a polyline of two parts and an arc. Hold the button, click Curtain wall from curves | Two that share a corner post. A message that the arc is skipped | yes | |
+| 10.4 | Change Height, Alignment, Alignment offset, Elevation, Link to level | As named. An empty height gives the style's | no | |
+| 10.5 | Drag an end point, an end arrow, the up arrow, the down arrow | It turns or stretches; gets longer; its top and its bottom move. The cells are divided again | yes | |
+| 10.6 | Pull one end away from the shared corner, then back | Each gets a post of its own, then one again | yes | |
+| 10.7 | Styles: cell width, storey height, sizes of mullions and transoms, glass, which runs through, caps | The walls change at once | yes | |
+| 10.8 | Style "Glass with spandrels" | A closed band at the storey | no | |
+| 10.9 | Shared round. Plan: posts and glass, cut. Section: transoms and glass, cut | As said | part | |
+
+Not built yet: from surfaces, curved or leaning ones, doors and windows in a cell, extend.
+
+## 11. Space
+
+First draw four walls with corners at `0,0`, `5000,0`, `5000,4000` and `0,4000`. Tab Documentation, button Space.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 11.1 | Click Space. Move into the room, click, Enter | The room fills before you click. Area 17.39 m², perimeter 16.8 m | yes | |
+| 11.2 | Click Space in a room with a gap in its walls | An area of 0 or a message. Never a wrong outline | yes | |
+| 11.3 | Hold Space: Space from curves, then Space from surfaces | A space for each closed curve and level surface | yes | |
+| 11.4 | Change Name, Area type, Height, Elevation, Link to level | The label shows the name. Volume follows the height | no | |
+| 11.5 | Move a wall, then Tools, Update spaces | The space changes only after the update | no | |
+| 11.6 | Drag the point of the room into another room, then the label | It fills the other room; only the label moves | yes | |
+| 11.7 | Draw a box across the room. Set spatial element on it; then Unset | After an update the space ends at the box; then no longer | no | |
+| 11.8 | Set outline of space: a point, FromCurve, FromSurface | The space gets that outline and keeps its name | no | |
+| 11.9 | Styles: hatch, scale, turn, colour, outline, border and hatch at the label, text, text height | The space changes at once | yes | |
+| 11.10 | Shared round. Plan: fill and label. Section: what VisualARQ shows; note the difference | As said | part | |
+
+Not built yet: parameters of your own, choosing which layers of a wall count.
+
+## 12. Tag
+
+First place a door and a window, and type `D1` and `W1` as their Tag. Tab Documentation, button Tag.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 12.1 | Click Tag, click both, Enter | A tag shows beside each as you click it: D1 and W1 | yes | |
+| 12.2 | Hold Tag, click Tag at a point: an object, a place; then Enter | The tag is where you clicked | yes | |
+| 12.3 | Tag an object whose Tag is empty | A message that the tag has nothing to show | no | |
+| 12.4 | Move the door, then change its Tag | The tag goes along, and shows the new text | no | |
+| 12.5 | Set Fixed position to Yes and move the door | The tag stays in its place | no | |
+| 12.6 | Change Orientation (Horizontal, Vertical, Aligned with object), Text, Style | As named | no | |
+| 12.7 | With Fixed position No, drag the tag itself, then move the object | It has no control points. It keeps its new distance from the object | yes | |
+| 12.8 | Delete the door, undo | The tag goes and comes back with it | no | |
+| 12.9 | Styles: text, text height, each frame | None, rounded, rectangle, hexagon; at once | yes | |
+| 12.10 | Shared round. Plan: shown. Section and section drawing: not shown | As said | part | |
+
+Not built yet: frames from your own block, parameters of your own.
+
+## 13. Table
+
+First have three doors with tags and a space. Tab Documentation, button Tables.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 13.1 | Click Tables, click `New` | A panel with a table that lists every door | yes | |
+| 13.2 | Click a row, then double-click it | The door is selected; the view zooms to it | yes | |
+| 13.3 | Click the head of a column twice | Sorted up, then down | yes | |
+| 13.4 | Type another tag in a row, then in a value that is worked out | The door changes; the second is refused with a reason | yes | |
+| 13.5 | Add a door, delete one | The table in the panel follows by itself | no | |
+| 13.6 | Turn Dynamic off. Use `Add selected` and `Take out selected` | Only the doors that you chose | yes | |
+| 13.7 | `Filters`, by level, style and layer | What is filtered out leaves the list | yes | |
+| 13.8 | `Put in model`, click a corner; the same on a layout | The table follows the cursor. On paper its text is 2.5 mm high | yes | |
+| 13.9 | Hold Tables, click Table: change Style, Scale and Objects, then place it | A new table as chosen | yes | |
+| 13.10 | Change a door, then Tools, hold, Update tables | The placed table changes only now | yes | |
+| 13.11 | `Export` to CSV and to Excel, with and without units, point and comma | Both files open in Excel with the same values | no | |
+| 13.12 | Styles: add, remove and move columns, totals, groups | The tables follow | yes | |
+| 13.13 | S1, S4, S5 and S8 of the shared round, with the placed table | As said | no | |
+
+Not built yet: values from parameters of your own, a right-click menu on rows.
+
+## 14. Guide
+
+Tab Documentation, button Guide.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 14.1 | Click Guide. Click a start and an end; a second one; Enter | Lines with labels that count on | yes | |
+| 14.2 | Type the option `Label`, then `A`; draw two | A and B | no | |
+| 14.3 | Hold Guide, click Guide grid: a corner, Rows 3, Columns 4, then the other corner | The grid follows the cursor. Seven guides: A to C and 1 to 4 | yes | |
+| 14.4 | Draw a polyline of two parts and an arc. Guide from curves | Two guides. A message that the arc is skipped | yes | |
+| 14.5 | Change Label, Enabled, Text direction, Text place, Elevation, Top and Bottom elevation | As named | no | |
+| 14.6 | Draw a wall, a column and a slab edge on guides. Move one guide | What lies on it goes along or stretches. One undo takes all back | yes | |
+| 14.7 | Set Enabled to No and move it | It moves alone | no | |
+| 14.8 | Select the wall, page Guides in its properties, `Let go from guides`. Move the guide | The wall stays | yes | |
+| 14.9 | Drag an end of a guide; then copy a guide | It turns alone: what lies on it stays. The copy takes the next label and moves nothing | yes | |
+| 14.10 | Styles: shown nowhere, on every level, on the current plane; label shape; kinds it holds | At once. A kind that is off is no longer moved | yes | |
+| 14.11 | Shared round. Plan: lines and labels. Front view: only guides that run away from you, as upright lines | As said | part | |
+
+Not built yet: a snap radius, curved guides.
+
+## All together
+
+With one small house from the objects above, ten minutes.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| Z1 | Raise the elevation of Floor 1 in Levels | Everything linked to it goes along, and nothing else | yes | |
+| Z2 | Select everything, copy it 20 m to the side | The copy is whole: holes, corners, tags. Changing it leaves the first alone | no | |
+| Z3 | Undo until the model is empty, then redo to the end | The house comes back as it was, without an error | no | |
+| Z4 | Run every entry of the menu `Curva Lite` once, and Esc | Each starts the command of its name | yes | |
+
+## What was found
+
+| No. | Step | What happened | What VisualARQ does | File or picture |
+|---|---|---|---|---|
+| 1 | | | | |

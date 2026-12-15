@@ -80,7 +80,7 @@ The curtain wall takes the outline and the lean of the surface.
 |---|---|---|
 | The button From Surfaces | **missing** | `docs/behaviour/34` |
 | The option `FromSurfaces` | **missing** | In the description under Later |
-| A leaning one, or with an outline that is not a rectangle | **waits on OPO** | OPO has upright rectangles. No issue asks for it |
+| A leaning one, or with an outline that is not a rectangle | **waits on OPO** | OPO has upright rectangles. Opo issue 67 |
 
 ### 4. From a Grasshopper definition
 
@@ -257,7 +257,7 @@ object also ends the link.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Extend up to what is above, and take its shape | **missing** | In the description under Later. A level top can be ours. A sloped one needs an outline in OPO that is not a rectangle: no issue asks for it |
+| Extend up to what is above, and take its shape | **missing** | In the description under Later. A level top can be ours. A sloped one needs an outline in OPO that is not a rectangle: opo issue 67 |
 | Extend down to what is below | **missing** | Not in description |
 | Only the covered part extends | **missing** | Not in description |
 | The edge follows by itself when the other object changes | **missing** | Not in description |

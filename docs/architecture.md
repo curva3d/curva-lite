@@ -1070,15 +1070,16 @@ these. Gaps of railings are in library issue 139, of curtain walls in 140, of st
 | Slabs are level | No slope and no edge cut (library issue 145) |
 | There is no pitched roof | Curva Lite has no roofs yet (library issue 136) |
 | A door has one leaf, hinged and without glass | Curva Lite has no settings for others (library issue 147) |
-| Columns and beams take no outline of one's own as their profile, and columns no channel or angle | Curva Lite has no settings for them. Not asked for yet. |
+| Columns and beams take no outline of one's own as their profile, and columns no channel or angle | Curva Lite has no settings for them (library issue 149). |
 | A beam has no cut ends | Every beam ends square, and beams that meet overlap (opo issue 55) |
 | A window has no leaf that is open in 3D, and no leaf that slides up and down | Curva Lite has no settings for them (library issues 133 and 148) |
 | The sills of a window lie in the wall | Their tops are level with the bottom of the hole, and OPO does not cut them out of the wall. They are 10 mm (inside) and 20 mm (outside) longer than the hole at each end. A section shows the lines of both (library issue 137). |
 | Glazing bars run on through the edge of a leaf | They are as long as the leaf, not as its glass, and at the middle of the frame. A section along the wall shows them over the edge of the leaf (library issue 137). |
 | A stair always has a slab, and no treads, nosings or risers of their own | Curva Lite has no settings for them (library issue 138) |
 | There is no spiral stair, no curved one, and no winders with steps of equal depth on the middle line | Curva Lite has no settings for them (library issue 146) |
-| The IFC writer takes only walls and the doors, windows and openings in them, for one storey | Curva Lite has no export yet (`docs/behaviour/33-export.md`). Types, plans, materials and quantities: opo-rs issue 101. The rest is not asked for yet. |
-| A stair cannot turn 120° or more at one landing, or have a landing in a straight line | The first is refused with a message. Two turns of 90° go back. |
+| The IFC writer takes only walls and the doors, windows and openings in them, for one storey | Curva Lite has no export yet (`docs/behaviour/33-export.md`). Types, plans, materials and quantities: opo-rs issue 101. The rest: opo-rs issue 118. |
+| A stair cannot turn 120° or more at one landing, or have a landing in a straight line | The first is refused with a message. Two turns of 90° go back, with at least one step between the landings (library issues 150 and 138). |
+| A curtain wall cannot lean, and its outline is a rectangle | No curtain walls from leaning surfaces or gables (opo issue 67) |
 | The landing of a stair is thicker than its slab | By one riser and what the slope adds: 384 mm with a slab of 150 mm, a riser of 200 mm and a tread of 280 mm |
 | The engine leaves out the numbers of the steps | Curva Lite writes them itself |
 | A plan view in wireframe has an extra line in a stair | Near the edge between steps 1 and 2. It is the bottom edge of the slab, seen through the step. Plan drawings do not have it. |
@@ -1124,14 +1125,14 @@ This is work of our own. "Newer" means a newer engine than the pin (`bee4e4b`), 
 
 The lines of the layers are as OPO gives them (`docs/behaviour/03-layered-walls.md`). By its decision 0028 a wall is
 one solid, and its layers are areas to hatch in plan. OPO makes no solids of them.
-Wrapping waits for OPO, whose decision 0028 puts it off, and no issue asks for it. Joining core to core waits for the next pin.
+Wrapping waits for OPO, whose decision 0028 puts it off (opo issue 66). Joining core to core waits for the next pin.
 `crates/curvalite-core/tests/layers.rs` compares the two: layers fill the wall and run round a corner, and the
 tests whose names start with `gap` show these differences.
 
 | Gap | What OPO does at our pin |
 |---|---|
-| Nothing wraps round the ends of a wall | Every layer runs to the end. A layer cannot say that it wraps. |
-| Nothing wraps round openings | Every layer is cut square |
+| Nothing wraps round the ends of a wall | Every layer runs to the end. A layer cannot say that it wraps (opo issue 66). |
+| Nothing wraps round openings | Every layer is cut square (opo issue 66) |
 | A T joint does not look at the core | The side wall stops at the face of the other, whose finishes run on |
 | A crossing does not look at the core | The first wall runs through with all its layers |
 | A corner of walls with their layers in opposite order does not look at the core | Every layer ends at the mitre, whatever it meets there. The core drawn first does not run through, and the finishes do not run round outside the cores. |

@@ -139,7 +139,7 @@ winders.
   square tubes, from sources with a free licence. W, C, L and HSS follow.
 - OPO has the shapes: I section, channel, angle, and hollow sections. It has no rounded inner corners, so area and volume are
   a little less than in the tables. The name goes along as `profile_name`.
-- OPO's column has no channel and no angle, only its beam has. Nobody has asked for them yet.
+- OPO's column has no channel and no angle, only its beam has. Library issue 149 asks for them.
 
 ## Curtain walls from surfaces
 
@@ -156,8 +156,8 @@ winders.
 | Surface | Now | Later |
 |---|---|---|
 | Upright rectangle | One curtain wall | |
-| Upright, another outline, such as a gable | Skipped, with a message | The outline of the surface. Waits on OPO, not asked yet |
-| Leaning | Skipped, with a message | Leans like the surface. Waits on OPO, not asked yet |
+| Upright, another outline, such as a gable | Skipped, with a message | The outline of the surface. Waits on opo issue 67 |
+| Leaning | Skipped, with a message | Leans like the surface. Waits on opo issue 67 |
 | Curved | Skipped, with a message | Waits on OPO issue 65. VisualARQ says that its own result may not be exact. |
 
 ## Railings one after the other
@@ -268,7 +268,7 @@ winders then change to this by themselves, or keep a choice: to decide then.
 
 ## Profiles of one's own
 
-Not asked yet. `ProfileFromCurve` and `Profiles` are in description 24. The profile is then at the end of the list in the
+Library issue 149. `ProfileFromCurve` and `Profiles` are in description 24. The profile is then at the end of the list in the
 styles of columns, beams, railings and curtain walls.
 
 OPO's columns and beams have seven kinds of profile and cannot take an outline. Railings and curtain walls are in library
@@ -277,12 +277,13 @@ issues 139 and 140.
 ## Landings
 
 - A landing in a straight flight, and a flight that becomes a flat landing: library issue 138.
-- Round inner or outer edges of a landing, each straight at the start: not asked yet.
+- Round inner or outer edges of a landing, each straight at the start: library issue 150. So are one landing for a half turn,
+  and turns of 120° or more.
 - Both are set after the stair is drawn, for each flight and landing apart.
 
 ## Curtain walls that lean, or with another outline
 
-Not asked yet. Besides `FromSurfaces`, VisualARQ has a control point at the top of the start. Dragging it makes a straight
+Opo issue 67. Besides `FromSurfaces`, VisualARQ has a control point at the top of the start. Dragging it makes a straight
 curtain wall lean.
 
 ## Beams that fit each other
