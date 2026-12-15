@@ -1,7 +1,7 @@
 # Columns and beams
 
-Cleared to build. From VisualARQ's public help, read on 14 December 2026. Not tried out there yet. Points
-marked **(to confirm)** are our reading.
+Cleared to build. From VisualARQ's public help, read on 14 December 2026. Only how they meet other objects in 3D was tried
+in VisualARQ 3.2, on 15 December. Points marked **(to confirm)** are our reading.
 
 A column stands at a point. A beam runs between two points. Both have a style with a profile, such as a
 rectangle, a circle or an I section.
@@ -67,6 +67,12 @@ Commands `ColumnStyles` and `BeamStyles` open the same window as `WallStyles`.
 - A beam above the cut shows as a dash-dot line along its line. A beam that is cut shows filled.
 - In sections both show like walls.
 - The line between two beams of the same style that join is left out, as for walls.
+
+## With other objects
+
+Tried in VisualARQ 3.2, in 3D: a column cuts a wall, through all its layers. A column leaves slabs, beams, stairs and curtain
+walls whole, and a beam leaves walls and slabs whole. The first version cuts nothing in 3D. See
+[27-how-objects-cut-each-other.md](27-how-objects-cut-each-other.md).
 
 ## Where beams meet
 

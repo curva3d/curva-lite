@@ -1,7 +1,7 @@
 # Roofs
 
 Waits on OPO, which has only flat roofs. From VisualARQ's public help, read on 14 December 2026. Not tried out
-there yet. Points marked **(to confirm)** are our reading.
+there yet, unless the text says so. Points marked **(to confirm)** are our reading.
 
 A roof is a set of sloping slabs over a closed boundary. They meet at the ridge, the hips and the valleys.
 
@@ -55,7 +55,8 @@ layers, and sets the edge cut.
 ## With other objects
 
 - Roofs that touch or cross are cut where they meet **(to confirm)**.
-- Roofs meet walls as slabs do **(to confirm)**.
+- Roofs meet walls as slabs do **(to confirm)**: trying it in VisualARQ 3.2 did not settle it.
+- A normal layer of a roof cuts a normal layer of a slab, as tried in VisualARQ 3.2 on 15 December.
 
 ## In plans, sections and drawings
 

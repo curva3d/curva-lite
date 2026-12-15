@@ -1,7 +1,7 @@
 # Stairs
 
-Cleared to build after windows. From VisualARQ's public help, read on 14 December 2026. Not tried out there
-yet. Points marked **(to confirm)** are our reading.
+Cleared to build after windows. From VisualARQ's public help, read on 14 December 2026. Only the hole in a slab was
+tried in VisualARQ 3.2, on 15 December. Points marked **(to confirm)** are our reading.
 
 A stair is one or more straight flights, joined by landings.
 
@@ -55,9 +55,9 @@ Command `StairStyles` opens the same window as `WallStyles`.
 
 ## With slabs
 
-Command `SlabSubtractStair` cuts the hole a stair needs in the slab above it. It asks for the slab, the stair
-and the free height above the steps, which starts at 2 m **(to confirm)**. The hole does not follow the stair
-afterwards **(to confirm)**.
+Command `SlabSubtractStair` cuts the hole a stair needs in the slab above it. It asks for one slab, one stair and
+the free height above the steps. As tried in VisualARQ 3.2, that height has no starting value: it has to be typed.
+The hole does not follow the stair afterwards, as tried there.
 
 ## Later
 

@@ -1,7 +1,7 @@
 # Style attributes
 
-From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked
-**(to confirm)** are our reading.
+From VisualARQ's public help, read on 15 December 2026. The choices and starting values of the attributes were looked up
+in VisualARQ 3.2 that day. Points marked **(to confirm)** are our reading.
 
 Attributes say how an object looks: its layer, material, lines and hatch. A style has them, and so has each of its parts: a
 layer of a wall, the frame of a door, the rail of a railing. In the window of every style they are on a tab `Attributes`.
@@ -11,7 +11,7 @@ layer of a wall, the frame of a door, the rail of a railing. In the window of ev
 | Group | Attribute | For |
 |---|---|---|
 | Basic | Layer | All |
-| | Visible or not | All |
+| | Visible | All |
 | Render | Material | Objects of the building |
 | Seen | Colour | All |
 | | Line type, and its scale | All |
@@ -44,12 +44,28 @@ Each attribute has its own value, or takes one from elsewhere:
 | By object | The object in the model: what the user gave it in Rhino's Properties panel |
 | By parent | What the part belongs to: for a layer its wall, for a handle its leaf |
 | By layer | The Rhino layer on which the part or object is |
+| By material, by display | What Rhino means by them: the colour of the material, or the colour on the screen |
+| By clipping plane | The clipping plane or section that cuts the object |
 | By projection | The attributes under "Seen". For lines that are cut **(to confirm)** |
 | Its own | A value chosen here |
 
-- Not every choice is there for every attribute. A layer cannot come "by layer". The full list is to be looked up in
-  VisualARQ.
-- Start, our choice until then: the layer by object, all else of a style by object, and of a part by parent.
+Not every choice is there for every attribute. This is the list for a style, as tried in VisualARQ 3.2:
+
+| Attribute | Choices |
+|---|---|
+| Layer | By object, or a layer |
+| Visible | By layer, by object, hidden |
+| Material | By layer, by object, or a material |
+| Colour | By layer, by object, by material, or a colour |
+| Print colour | By layer, by object, by material, by display, or a colour |
+| Line type | By object, by layer, or a line type |
+| Scale of the line type | By object, or a number |
+| Print width | By layer, by object, default, hairline, a width, no print |
+| Section style | By layer, by object, by clipping plane, or one of its own (`Custom`) |
+
+- A style starts with "by object" everywhere, as tried there.
+- A layer of a slab also has "by parent", and starts with it. Only its material starts "by object". Tried there too. Parts of
+  other styles work the same way **(to confirm)**.
 - So nothing changes for existing models: an object looks like its layer, as it does now.
 
 ## Layers of parts
@@ -59,7 +75,7 @@ Each attribute has its own value, or takes one from elsewhere:
 - The object itself stays on the layer where the user put it.
 - A layer that does not exist yet is made when it is first needed, as in description 01. Deleting a layer that a style
   names is prevented **(to confirm)**.
-- `Visible` off hides a part everywhere, such as the cavity of a wall.
+- `Visible` set to hidden hides a part everywhere, such as the cavity of a wall.
 
 ## One object
 

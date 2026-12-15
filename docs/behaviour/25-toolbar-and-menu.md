@@ -1,7 +1,7 @@
 # Toolbar, menu and insert window
 
-From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked
-**(to confirm)** are our reading.
+From VisualARQ's public help, read on 15 December 2026. Only the kept values of the insert window were tried in
+VisualARQ 3.2. Points marked **(to confirm)** are our reading.
 
 Everything Curva Lite does can be found without typing: in toolbars, in a menu and in the menu of a long right
 click on an object.
@@ -65,5 +65,6 @@ While a command that makes an object runs, a window shows its settings. It can b
 
 - Four groups: General, Display, Geometry, Location. Each can be folded.
 - Below, a picture of the object from above and in 3D, with the chosen style. Folded, it is not worked out.
-- The values stay for the next object of that kind.
+- The values stay for the next object of that kind, also in the next command. Tried in VisualARQ 3.2 for walls.
+- For a slab it has no elevation, as tried there (description 09).
 - The same settings are in the properties panel after an object is selected.

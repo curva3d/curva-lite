@@ -1,7 +1,7 @@
 # Curtain walls
 
 Cleared to build after railings. From VisualARQ's public help, read on 14 December 2026. Not tried out there
-yet. Points marked **(to confirm)** are our reading.
+yet, unless the text says so. Points marked **(to confirm)** are our reading.
 
 A curtain wall is a grid of panels along a straight line, with a frame around it and mullions between the
 panels.
@@ -54,6 +54,8 @@ above that it lacks.
 
 Where two curtain walls end in one point, their horizontal frames meet in a mitre **(to confirm)**.
 OPO has no mitre yet and makes a corner post, so that is what we show.
+
+A curtain wall and a wall, slab, beam or column that cross both stay whole, as tried in VisualARQ 3.2 on 15 December.
 
 ## Editing
 

@@ -1,7 +1,7 @@
 # How objects cut each other
 
-From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked
-**(to confirm)** are our reading.
+From VisualARQ's public help, read on 15 December 2026, and tried in VisualARQ 3.2 that day, in 3D. Where the two differ,
+the page follows what was tried. Points marked **(to confirm)** are our reading.
 
 Where two objects share space, one keeps it and the other loses it. This happens by itself, with no command. It replaces
 "the first version leaves both whole" in description 09.
@@ -10,7 +10,7 @@ Where two objects share space, one keeps it and the other loses it. This happens
 
 1. **Core goes before normal.** Layers of walls, slabs and roofs are core (what carries) or normal (our "finish"). A core
    layer keeps its space against a normal layer.
-2. **Between two layers of the same kind**, the table below decides.
+2. **Between two layers of the same kind**, the table below decides. Sometimes nobody gives way, and both stay whole.
 3. **The same look, no line.** Where two parts that touch look the same where they are cut, the line between them is left
    out, whatever kind they are.
 
@@ -19,21 +19,27 @@ Where two objects share space, one keeps it and the other loses it. This happens
 | First | Second | Who keeps it |
 |---|---|---|
 | Wall | Wall | The wall joints decide: descriptions 01, 03 and 26 |
-| Slab | Slab | Core before normal. Same kind: the slab made first |
-| Wall | Slab | 1. The core of the slab, against every layer of the wall. 2. The core of the wall, against normal layers of the slab. 3. Normal against normal: the wall |
-| Wall | Roof | As wall and slab, with the roof in the place of the slab |
-| Slab | Roof | Core before normal. Same kind: the roof |
+| Slab | Slab | Core before normal, also when the core was made later. Same kind: the slab made first. Slabs made in one go from curves inside each other all stay whole. **Tried** |
+| Wall | Slab | 1. Core against core: the wall. 2. The core of the slab, against normal layers of the wall. 3. The core of the wall, against normal layers of the slab. 4. Normal against normal: nobody, both stay whole. **Tried** |
+| Wall | Roof | As wall and slab, with the roof in the place of the slab **(to confirm)**: trying it did not settle it |
+| Slab | Roof | Normal against normal: the roof. **Tried.** Core before normal, and core against core: the roof **(to confirm)** |
 | Roof | Roof | They are cut where they meet when close enough. As two slabs: the roof made first **(to confirm)** |
-| Stair | Wall, slab or roof | 1. Their core layers, against the stair. 2. The stair, against their normal layers |
-| Column | Wall | The column, against every layer, core too |
-| Column | Slab, roof, beam, stair, curtain wall | The help does not say. Both stay whole **(to confirm)** |
-| Beam | Wall, slab, roof | Nobody: both stay whole. Only the lines where they touch go |
+| Stair | Wall, slab or roof | 1. Their core layers, against the stair. 2. The stair, against their normal layers. From the help **(to confirm)**: trying it did not settle it, as the starting stair seems to have no slab of its own |
+| Column | Wall | The column, against every layer, core too. **Tried** |
+| Column | Slab, beam, stair, curtain wall | Nobody: both stay whole. **Tried** |
+| Column | Roof | The same **(to confirm)** |
+| Beam | Wall, slab | Nobody: both stay whole. **Tried.** Only the lines where they touch go |
+| Beam | Roof | The same **(to confirm)** |
 | Beam | Beam | Their own joints at the ends (description 10) |
 | Curtain wall | Curtain wall | Their frames meet at the corner (description 15) |
-| Curtain wall | Anything else | The help does not say. Both stay whole **(to confirm)** |
+| Curtain wall | Wall, slab, beam, column | Nobody: both stay whole. **Tried** |
+| Curtain wall | Stair, roof | The same **(to confirm)** |
 
-An example: a wall with a brick core and plaster on both sides, on a slab with a concrete core and a screed. The concrete
-runs through the whole wall. The brick stands on the concrete, through the screed. The screed stops at the plaster.
+**Tried** means tried in VisualARQ 3.2.
+
+An example: a wall with a brick core and plaster on both sides goes down through a slab with a concrete core and a screed.
+The brick runs through concrete and screed. The concrete runs through the plaster and stops at the brick. Plaster and
+screed both stay whole, so they share a little space.
 
 More about single cases:
 
@@ -81,7 +87,7 @@ Two parts look the same when their section styles are equal: the hatch with its 
 - Changing one object in a model with 100 walls and 10 slabs stays under 0.05 seconds, as for walls.
 
 OPO's decision 0028 makes one solid of a wall and draws its layers where it is cut. Cutting layer by layer fits that:
-the one solid gets steps where its layers end at different places. If OPO is to work this out, it needs a request.
+the one solid gets steps where its layers end at different places. If OPO is to work this out, it needs a request. Where two normal layers both stay whole, the two solids overlap.
 
 ## Later
 

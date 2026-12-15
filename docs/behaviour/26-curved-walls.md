@@ -1,7 +1,7 @@
 # Curved walls and wall joints
 
-From VisualARQ's public help, read on 15 December 2026, and what descriptions 01, 03 and 04 saw there. Points marked
-**(to confirm)** are our reading. What is not written here works as for straight walls.
+From VisualARQ's public help, what descriptions 01, 03 and 04 saw there, and what was tried in VisualARQ 3.2 on
+15 December 2026. Points marked **(to confirm)** are our reading. What is not written here works as for straight walls.
 
 **OPO.** Its walls have straight paths only, and no issue asks for more. Curved walls need a request to OPO first. The
 wall joints below do not need curved walls, but do need OPO to take the kind of joint.
@@ -15,12 +15,14 @@ select the curves, press Enter. The settings can also be changed after the curve
 |---|---|
 | Arc | One curved wall |
 | Free curve, part of an ellipse | One curved wall |
-| Polyline with arcs | One wall for each piece, straight or curved, joined at their ends **(to confirm)** |
-| Circle, ellipse, closed free curve | One wall that closes on itself, without ends **(to confirm)** |
+| Polyline with arcs | One wall for each piece, straight or curved, as tried in VisualARQ 3.2 |
+| Circle | One wall that closes on itself, without ends, as tried in VisualARQ 3.2 |
+| Ellipse, closed free curve | The same **(to confirm)** |
+| One single straight line | Refused, as tried in VisualARQ 3.2 |
 | Curve that is not level | No wall, as in description 04. The help asks only that a curve is flat **(to confirm)** |
 
-A curve that bends more tightly than the wall is thick on its inner side cannot become a wall. It is skipped and counted
-in the message **(to confirm)**.
+An arc that bends more tightly than half the wall is thick still gives a wall, as tried in VisualARQ 3.2. What the inner
+side then looks like **(to confirm)**, and what a free curve with such a bend gives too **(to confirm)**.
 
 `WallSetPath` (description 23) and the arc of `FilletObjects` (description 22) make curved walls too.
 
@@ -45,10 +47,13 @@ in the message **(to confirm)**.
 ## Doors, windows and openings
 
 - They snap to the curved path within one wall thickness, as for straight walls, and slide along it.
-- They stay straight. Each turns to the direction of the path at its own middle **(to confirm)**.
-- The hole has straight, parallel sides **(to confirm)**. With an automatic cut depth it goes right through, so it is
+- They stay straight, and lie on the chord: both ends of the door's width are on the path, and its middle is a little
+  nearer to the centre of the arc. A door of 900 mm in a wall with a radius of 2000 mm has its middle at 1949 mm from the
+  centre. Tried in VisualARQ 3.2, once, with a door made from curves. The same for a door that is clicked, and for windows
+  and openings **(to confirm)**.
+- The hole has straight, parallel sides, as tried there. With an automatic cut depth it goes right through, so it is
   deeper than the wall is thick.
-- The alignment (interior, centre, exterior) is measured at the middle of the door **(to confirm)**.
+- The alignment (interior, centre, exterior) and its offset are measured from that chord **(to confirm)**.
 - When the path changes, a door keeps its distance from the start of the wall **(to confirm)**. What no longer fits
   behaves as past the end of a straight wall.
 - A door can be wider than the wall is curved: its frame then sticks out at one side. That is not an error.
@@ -72,7 +77,9 @@ Where walls meet, their joint has one of these kinds:
 | None | The walls are not joined there. Each ends as drawn **(to confirm)**. |
 | Mitre | Both are cut along the line between the crossings of their faces |
 | Butt | One runs through. The other stops at its face. |
-| Automatic, the start | Mitre between walls of the same style, butt between walls of different styles |
+| Automatic, the start | Mitre between walls of the same style, butt between walls of different styles. Tried in VisualARQ 3.2 |
+
+Only Automatic was tried. How the other choices work, and the `Sort order` below, come from the help.
 
 To change it: select all the walls that meet, then press the button of the joint in the Properties panel and choose.
 The help names no command for it.
@@ -80,9 +87,9 @@ The help names no command for it.
 - The choice belongs to that corner. The other ends of these walls do not change **(to confirm)**.
 - It stays after saving, undo and moving the walls together. When the walls no longer meet, it is forgotten
   **(to confirm)**.
-- Core layers still meet core layers, as in description 03. With a butt, the core of the second wall stops at the core of
-  the first, as at a T joint **(to confirm)**.
-- With a butt, the wall that was drawn first runs through **(to confirm)**.
+- With a butt, the wall that was drawn first runs through, layer by layer: each layer of the second wall stops at the
+  matching layer of the first. So core still meets core. Tried in VisualARQ 3.2. Where a layer has no match, see
+  description 03.
 - **Three or more walls.** The order in which they are joined decides the shape. Each wall has a `Sort order` in its
   settings to change that. It starts as the order of drawing. A lower number goes first **(to confirm)**.
 - Between two layers that touch, a line shows when their hatches differ and none when they are the same. Until layers

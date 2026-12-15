@@ -1,6 +1,6 @@
 # Own fields
 
-From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked
+From VisualARQ's public help, read on 15 December 2026. Only the types were looked up in VisualARQ 3.2. Points marked
 **(to confirm)** are our reading.
 
 A field holds something that Curva Lite does not know by itself: a fire rating, a price, a floor finish, a supplier. VisualARQ
@@ -26,7 +26,7 @@ Plain Rhino objects have no style, so they get fields from the document or on th
 |---|---|
 | Name | Needed. Not twice in one place **(to confirm)** |
 | Category | The heading below which it shows: General, Display, Geometry, Location, or a new one that is typed |
-| Type | The kind of value. The list is to be looked up in VisualARQ. Ours until then: text, whole number, number, length, area, volume, angle, yes or no |
+| Type | The kind of value. The twelve of VisualARQ 3.2, as tried: text, whole number (`Integer`), number, length, area, volume, angle, scale, ratio, percentage, yes or no (`Boolean`), currency |
 | Description | A note; shows as a tooltip **(to confirm)** |
 | Objects | The kinds of objects that have it. Starts with all. |
 | Layers | The layers on which objects have it. Starts with all. |

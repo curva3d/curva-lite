@@ -44,6 +44,8 @@ from VisualARQ.
 
 - A layer that wraps round ends covers the ends of the layers inside it. With wrapping layers of 10 and
   15 mm, the core stops 25 mm before the end of the wall.
+- The layers of VisualARQ's first style start as `Exterior` for wrapping, both at ends and at openings, as tried in
+  VisualARQ 3.2. Wrapping waits on opo issue 66, so our styles do not wrap yet.
 - Round openings it is the same on all four sides of the hole: the core is cut back by 25 mm, and the
   wrapping layers line the hole.
 - The size of the hole and the length of the wall do not change.
@@ -57,8 +59,10 @@ from VisualARQ.
 | T joint | The core of the side wall runs through the finish layers on that side of the other wall and stops at its core. Those finish layers are interrupted there, and meet the finish layers of the side wall. The finish on the far side runs on. |
 | Crossing | The core of the wall drawn first runs through. The core of the later wall stops on both sides of it. The finish layers of both walls stop at the corners, and meet there. |
 
-Walls with different styles join core to core. Finish layers without a partner in the other wall end at the
-first layer they meet **(to confirm)**.
+The corners above are those of walls with the same style. Walls with different styles meet with a butt, as tried in
+VisualARQ 3.2: the wall drawn first runs through, and each layer of the second stops at the matching layer of the
+first, so core meets core. Finish layers without a partner in the other wall end at the first layer they meet
+**(to confirm)**.
 
 ## Looks
 

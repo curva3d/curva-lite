@@ -194,7 +194,7 @@ stair. `SlabSubtract` can cut a slab with it.
 
 | Option | Starts as |
 |---|---|
-| Free height | 2 m, as in `SlabSubtractStair` **(to confirm in VisualARQ)** |
+| Free height | Nothing: it has to be typed, as in `SlabSubtractStair` (tried in VisualARQ 3.2). For this command **(to confirm in VisualARQ)** |
 | Slab thickness | That of the slab at the top of the stair, or 300 mm without one **(to confirm in VisualARQ)** |
 
 The hole is the same as that of `SlabSubtractStair` with those numbers. A stair that is so low that it needs no hole makes no

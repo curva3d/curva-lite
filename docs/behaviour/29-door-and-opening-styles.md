@@ -1,7 +1,8 @@
 # Door and opening styles
 
-From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked
-**(to confirm)** are our reading. Placing doors and openings works as in descriptions 01 and 02.
+From VisualARQ's public help, read on 15 December 2026. Shapes, ways of opening and starting sizes were looked up in
+VisualARQ 3.2 that day. Points marked **(to confirm)** are our reading. Placing doors and openings works as in
+descriptions 01 and 02.
 
 Windows share most of this. [30-window-styles.md](30-window-styles.md) only says what is different.
 
@@ -29,8 +30,8 @@ changed later. An opening starts from the standard values.
 
 The shape is the hole in the wall, seen from the front. Frame, stop and leaves follow it.
 
-- Ready shapes: rectangle, circle, quarter arc, pointed arch and others. Each has its own sizes: a circle only its
-  diameter **(to confirm)**. VisualARQ's full list is to be looked up there.
+- Ready shapes, as tried in VisualARQ 3.2: rectangle, circle, quarter arc (90 degrees), pointed arch (its `Gothic`) and
+  round arch (its `Romanic`). Each has its own sizes: a circle only its diameter **(to confirm)**.
 - Own shapes from a curve, with `ProfileFromCurve` (description 24). They keep the size they were drawn at.
 
 ## Named sizes
@@ -38,7 +39,8 @@ The shape is the hole in the wall, seen from the front. Frame, stop and leaves f
 - A style has a list of sizes, each with a name, such as `70 x 200`. Sizes can be added, renamed, changed and deleted.
 - The settings of a door show this list under `Profile`, with `Other` at the end. `Other` opens boxes for a size of one's
   own, for this door only.
-- A new door starts with the first size of its style **(to confirm)**.
+- A new door starts with the first size of its style **(to confirm)**. In VisualARQ 3.2 a door starts at 900 x 2000 mm and an
+  opening at 900 x 1000 mm, as tried.
 - Changing a size in the style changes every door that uses it. Doors with `Other` stay.
 - Deleting a size that doors use turns them to `Other` with the same numbers **(to confirm)**.
 - Dragging a side of an opening, or scaling, turns it to `Other`.
@@ -51,7 +53,7 @@ The shape is the hole in the wall, seen from the front. Frame, stop and leaves f
 | Swing | Each leaf turns on hinges at its side |
 | Sliding | Each leaf slides sideways. The choice `Sliding leaves` puts the leaves in one line instead of behind each other **(to confirm)**. |
 
-It holds for all leaves of the style. A single leaf can be fixed.
+VisualARQ 3.2 has these two, as tried. The choice holds for all leaves of the style. A single leaf can be fixed.
 
 ## Frame and stop
 

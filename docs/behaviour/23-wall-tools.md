@@ -1,25 +1,26 @@
 # Wall tools
 
-From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked
-**(to confirm)** are our reading.
+From VisualARQ's public help, read on 15 December 2026. Extending walls was tried in VisualARQ 3.2 that day, the rest
+not yet. Points marked **(to confirm)** are our reading.
 
 ## Extending up or down
 
 Commands `WallExtend`, `ColumnExtend` and `CurtainWallExtend` work the same way.
 
 1. Select the objects.
-2. Choose `Top` or `Bottom`.
+2. Choose `Top` or `Bottom`, or `Unextend`. Enter takes `Top`, as tried in VisualARQ 3.2 for walls.
 3. Select what they reach: surfaces, solids, walls, stairs, slabs or roofs.
 
 - The top (or bottom) follows the shape of what is above (or below) it, such as a sloping slab.
 - Where that does not cover the object, the object keeps its own height. Where it covers part of it, only that part
   changes.
-- When what they reach changes, they follow at once **(to confirm: for columns and curtain walls, after Update)**.
+- When what it reaches changes, a wall follows, as tried in VisualARQ 3.2. Columns and curtain walls follow after `Update`
+  **(to confirm)**.
 - When it is deleted, they go back to their own height.
 
-**Unextend.** The `Unextend` option of the same command, for the selected objects and either all they reach or the
-ones picked. A wall that was extended also gets an arrow, pointing down at the middle of its top. Dragging it gives
-back the wall's own height.
+**Unextend.** The `Unextend` option of the same command, for the selected objects and either all they reach (its
+option `All`) or the ones picked. A wall that was extended also gets an arrow, pointing down at the middle of its top.
+Dragging it gives back the wall's own height.
 
 ## Giving a wall another path
 

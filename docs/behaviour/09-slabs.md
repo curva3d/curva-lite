@@ -1,7 +1,7 @@
 # Slabs
 
-Cleared to build. From VisualARQ's public help, read on 14 December 2026. Not tried out there yet. Points
-marked **(to confirm)** are our reading.
+Cleared to build. From VisualARQ's public help, read on 14 December 2026, and tried in VisualARQ 3.2 on
+15 December. Points marked **(to confirm)** are our reading.
 
 A slab is a flat plate with a boundary, a style with layers, and holes.
 
@@ -17,19 +17,24 @@ as for walls.
 | FromCurves | Pick closed, flat, level curves. Each makes one slab. The curves stay. |
 | FromSurface | Pick flat, level surfaces. Their holes become holes in the slab. The surfaces stay. |
 
+- The command goes on with a next slab until Enter, as tried in VisualARQ 3.2.
+- Curves that were selected before the command are used as soon as `FromCurves` is chosen, as tried there.
+- Curves inside each other give separate slabs, not a slab with a hole. Made in one go, they all stay whole.
 - The boundary lies at the height of the construction plane, or of the curve or surface.
 - Boundaries of straight lines only in the first version. Curves and surfaces with arcs are skipped with one
-  message, as for walls.
+  message, as for walls. In VisualARQ 3.2 curved edges stay true curves: [28-slab-shapes.md](28-slab-shapes.md).
 - A boundary that crosses itself makes nothing and says why.
 
 ## Settings
 
 | Setting | Meaning |
 |---|---|
-| Style | The layers from top to bottom. The first style and its thickness come from OPO. |
+| Style | The layers from top to bottom. The first style and its thickness come from OPO. VisualARQ's has one normal layer of 300 mm. |
+| Load bearing | Starts on, as tried in VisualARQ 3.2 |
 | Thickness | From the style. |
-| Alignment | Top, Center or Bottom: which part of the slab lies on the boundary. Starts at Top **(to confirm)**. |
-| Elevation | Height of the boundary. |
+| Alignment | Top, Center or Bottom: which part of the slab lies on the boundary. Starts at Top, as tried in VisualARQ 3.2. |
+| Edge cut | Starts as plumb, as tried there. See [28-slab-shapes.md](28-slab-shapes.md). |
+| Elevation | Height of the boundary. The window of the command does not have it, as tried there: the height comes from the points, the curve or the surface. It is in the properties afterwards **(to confirm)**. |
 | Link to level | As for walls. |
 | Area, Volume | Shown, not typed. Holes are taken off. |
 
@@ -38,16 +43,17 @@ Command `SlabStyles` opens the same window as `WallStyles`, for slabs.
 ## Editing
 
 - One control point at each corner of the boundary and of each hole.
-- `SlabAdd` joins a closed curve to a slab: the slab grows by that area. `SlabSubtract` takes the area of a
-  closed curve away, inside the slab as a hole or at its edge.
-- A change that would leave nothing, or several loose pieces, is refused with a message **(to confirm)**.
+- `SlabAdd` joins closed curves to slabs: a slab grows by that area. `SlabSubtract` takes the area of closed
+  curves away, inside the slab as a hole or at its edge. Both take several slabs and several curves, at any height.
+- Tried in VisualARQ 3.2: a slab that is cut in two stays one slab, of two pieces. When nothing is left, the slab is
+  removed. A loose curve in `SlabAdd`, which does not touch the slab, changes nothing. No message was seen.
 - Moving, rotating, copying, undo, saving and units work as for walls. Layer: Slabs.
 
 ## With other objects
 
 - Slabs show in floor plans, sections and drawings like walls, with their layers as lines in a section.
-- Where a wall and a slab overlap, VisualARQ cuts one with the other by the order of their layers. **The first
-  version leaves both whole.**
+- Where a wall and a slab overlap, VisualARQ cuts one with the other by the kind of their layers:
+  [27-how-objects-cut-each-other.md](27-how-objects-cut-each-other.md). **The first version leaves both whole.**
 
 ## Joints in drawings
 

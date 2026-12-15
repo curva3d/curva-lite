@@ -2,8 +2,8 @@
 
 **Status:** cleared to build. The owner decided on 13 December 2026 that Curva Lite does what VisualARQ
 does. Sources: VisualARQ's public help (pages and pictures), public forum answers, and about 45 cases
-tried in VisualARQ 3.2 in an empty model on 13 December 2026. Points marked **(to confirm)** are not
-settled by any of these.
+tried in VisualARQ 3.2 in an empty model on 13 December 2026, with more on 15 December. Points marked
+**(to confirm)** are not settled by any of these.
 
 This is step 1 of the plan. It proves that Curva Lite objects behave properly inside Rhino before
 anything else is built. It is small on purpose.
@@ -15,7 +15,9 @@ anything else is built. It is small on purpose.
    dimension with its length.
 3. Typed coordinates, lengths and angles, object snaps and Ortho work as in Rhino's own commands.
 4. Each click adds the next wall from the end of the last one. The first Enter ends the run and asks
-   for a new start point. A second Enter ends the command.
+   for a new start point. A second Enter ends the command. From the third point on, the option `Close` draws
+   the last wall back to the start. `Undo` takes back the last point **(to confirm)**. VisualARQ 3.2 has both
+   options, as tried.
 5. Each straight piece is its own wall. Walls already drawn stay when you press Esc.
 6. One undo takes back every wall drawn in that command.
 
@@ -32,7 +34,7 @@ anything else is built. It is small on purpose.
 | Elevation | 0 |
 | Alignment | Centre. Left and right are measured looking along the wall's direction. |
 | Alignment offset | 0 |
-| Cleanup radius | Automatic: half the wall's thickness, so 150 mm |
+| Cleanup radius | Automatic (`Auto`): half the wall's thickness, so 150 mm |
 | Maximum extension | 1 m |
 
 In a file that uses other units, the real size stays the same. When the file's unit is changed, walls and
@@ -42,7 +44,11 @@ doors do what the user tells Rhino: scale with the model, or keep their numbers.
 Elevation is measured from the construction plane, so a wall drawn on a raised one starts at its height.
 A free-standing door does the same **(to confirm)**.
 
-The panel starts with these values every time **(to confirm)**.
+The panel starts with these values the first time. After that it keeps the last values for the next command,
+as tried in VisualARQ 3.2.
+
+The style is our own. VisualARQ's first one has layers of 100, 50 and 100 mm, and its other starting values are
+those above.
 
 ### Corners
 
@@ -51,7 +57,9 @@ The panel starts with these values every time **(to confirm)**.
   a gap of up to 300 mm. The wall is lengthened or shortened to meet the other, by no more than the
   maximum extension.
 - The line you drew does not move. Only the wall's shape changes.
-- Walls of the same style meet with a mitre. Step 1 has one style, so every corner is a mitre.
+- Walls of the same style meet with a mitre, and walls of different styles with a butt, where the wall drawn
+  first runs through. Tried in VisualARQ 3.2; see [26-curved-walls.md](26-curved-walls.md). Step 1 has one
+  style, so every corner is a mitre.
 - A wall that ends against the side of another stops at its face.
 - Walls join only when they overlap in height. Lifting a wall clear of the other undoes the corner.
 
@@ -71,7 +79,7 @@ The panel starts with these values every time **(to confirm)**.
 |---|---|
 | Name, description, tag | Empty |
 | Style | Hinged: one swing leaf in a frame |
-| Size | 700 mm wide, 2000 mm high. This is the size of the opening in the wall. |
+| Size | 900 mm wide, 2000 mm high, as tried in VisualARQ 3.2 on 15 December. It was 700 mm wide there on 13 December. This is the size of the opening in the wall. |
 | Cut depth | Automatic: enough to cut right through the wall |
 | Alignment in the wall | Centre. Also interior and exterior. |
 | Alignment offset | 0 |

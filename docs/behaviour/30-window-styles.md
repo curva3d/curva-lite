@@ -1,7 +1,7 @@
 # Window styles
 
-From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked
-**(to confirm)** are our reading.
+From VisualARQ's public help, read on 15 December 2026. Ways of opening and the starting size were looked up in
+VisualARQ 3.2 that day. Points marked **(to confirm)** are our reading.
 
 Windows have the styles of doors: shape, named sizes, frame, stop, leaves, handles, glass, blocks, `FromCurves` and what they
 go into. All of that is in [29-door-and-opening-styles.md](29-door-and-opening-styles.md). This page says what is
@@ -18,7 +18,8 @@ different, and what it changes in [11-windows.md](11-windows.md).
 | Hopper | Hinges at the bottom. The upper edge swings in. **(to confirm)** |
 | Fixed | Does not open. Chosen for a single leaf, not for the style |
 
-In VisualARQ one kind holds for the whole style, next to fixed leaves. Curva Lite now chooses it for each leaf. That does
+The first five are the ways of opening in VisualARQ 3.2, as tried. There one kind holds for the whole style, next to fixed
+leaves. Curva Lite now chooses it for each leaf. That does
 more, and stays; `New` gives all leaves the kind that is chosen first.
 
 `Tilts` in description 11 stays as a kind of its own: hinges at the side and at the bottom.
@@ -26,6 +27,8 @@ more, and stays; `New` gives all leaves the kind that is chosen first.
 ## New style
 
 The steps are: name, way of opening, shape, first size, frame, stop, leaves, sill, blocks.
+
+A window starts at 900 x 1000 mm, 1000 mm above the bottom of its wall, as tried in VisualARQ 3.2.
 
 ## Leaves
 

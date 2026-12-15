@@ -1,8 +1,8 @@
 # Openings
 
 How the `Opening` command and its objects behave. Cleared to build. Seen in VisualARQ 3.2 in an empty model
-on 14 December 2026. Points marked **(to confirm)** are not tested there yet. Everything that is not
-written here works as for a door in [01-first-wall-and-door.md](01-first-wall-and-door.md).
+on 14 December 2026, and its starting size on 15 December. Points marked **(to confirm)** are not tested there
+yet. Everything that is not written here works as for a door in [01-first-wall-and-door.md](01-first-wall-and-door.md).
 
 An opening is a plain hole in a wall, with nothing in it: no frame and no leaf. A frame comes later, with
 styles.
@@ -12,8 +12,8 @@ styles.
 | Setting | Value |
 |---|---|
 | Shape | Rectangle |
-| Width | 900 mm (our own choice) |
-| Height | 2100 mm (our own choice) |
+| Width | 900 mm, as tried in VisualARQ 3.2 |
+| Height | 1000 mm, as tried in VisualARQ 3.2 |
 | Cut depth | Auto: through the whole wall |
 | Alignment | Centre |
 | Alignment offset | 0 |

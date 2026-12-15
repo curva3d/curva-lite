@@ -1,7 +1,7 @@
 # Windows
 
-Cleared to build. From VisualARQ's public help, read on 14 December 2026. Not tried out there yet. Points
-marked **(to confirm)** are our reading.
+Cleared to build. From VisualARQ's public help, read on 14 December 2026. Its starting size was tried in VisualARQ 3.2
+on 15 December. Points marked **(to confirm)** are our reading.
 
 VisualARQ's help says that windows behave exactly like doors. Everything not written here works as in
 [01-first-wall-and-door.md](01-first-wall-and-door.md).
@@ -18,8 +18,8 @@ As for doors, with these differences:
 | Setting | Starts as |
 |---|---|
 | Style | The first one: one leaf with hinges at the side, in a frame |
-| Size | From the style, which takes OPO's: 1200 mm wide, 1350 mm high |
-| Elevation | 0, measured from the bottom of the wall. The last value typed stays for the next window in the same command **(to confirm)**. |
+| Size | From the style: 900 mm wide, 1000 mm high, as tried in VisualARQ 3.2. Until now ours took OPO's 1200 x 1350 mm. |
+| Elevation | 1000 mm, as tried there, measured from the bottom of the wall. The last value typed stays for the next window in the same command **(to confirm)**. |
 
 ## Styles
 

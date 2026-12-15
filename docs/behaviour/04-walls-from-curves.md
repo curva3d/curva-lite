@@ -1,6 +1,7 @@
 # Walls from curves
 
-Cleared to build. Seen in VisualARQ 3.2 in empty models on 14 December 2026.
+Cleared to build. Seen in VisualARQ 3.2 in empty models on 14 December 2026, and with arcs and circles on
+15 December. Points marked **(to confirm)** are not tested there yet.
 
 The `Wall` command has an option, **FromCurves**. The user picks curves that are already in the model and
 presses Enter. The walls get the settings in the command's panel.
@@ -9,10 +10,11 @@ presses Enter. The walls get the settings in the command's panel.
 |---|---|
 | Polyline | One wall for each straight piece, joined at the corners, all in the direction of the curve. |
 | Closed polyline | The same, and the last wall joins the first. |
-| Line | One wall. VisualARQ does not take a single line. Curva Lite does, as there is no reason not to. |
+| One single straight line | Refused, as tried in VisualARQ 3.2. Curva Lite says why. Draw that wall with two clicks. |
+| Several lines at once | One wall for each **(to confirm)** |
 | Level curve above the ground | The walls start at the height of the curve, plus the elevation setting. |
 | Curve that is not level | No wall. |
-| Arc | One curved wall in VisualARQ. Curva Lite has straight walls only, so for now: no wall. |
+| Arc, circle, polyline with arcs | Curved walls in VisualARQ ([26-curved-walls.md](26-curved-walls.md)). Curva Lite has straight walls only, so for now: no wall for the curved pieces. |
 
 - The curves stay in the model as they were, and the walls do not follow them afterwards.
 - One undo takes back all walls of the command.
