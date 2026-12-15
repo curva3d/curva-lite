@@ -67,5 +67,5 @@ and beams that are cut the same way. Walls of different styles keep the line.
 
 ## Later
 
-Curved boundaries, sloped edges, changing the thickness of one layer of one slab, and slabs cutting walls,
-roofs, stairs and other slabs.
+Curved boundaries, sloped edges, changing the thickness of one layer of one slab, and cuts between slabs, walls and roofs.
+Stairs, columns and beams leave a slab whole, as tried in VisualARQ 3.2 (description 27).

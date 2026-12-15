@@ -11,14 +11,14 @@ Our description: `docs/behaviour/17-tags.md`. Core: `tag.rs`, `tag_values.rs`, `
 
 ## Commands and buttons
 
-Curva Lite has no toolbar and no menu yet, so every button and menu line is missing.
+Curva Lite has toolbars and a menu since commit f07e087. Buttons and entries exist for what Curva Lite has.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Command to make tags | **done** | `Tag`. `SelectedObjectsEachGetATagBesideThem` |
-| Button Tag on the Documentation toolbar, left click | **missing** | Typed command only |
-| The same button, right click: Tag Styles | **missing** | Typed `TagStyles` only |
-| Menu Tag: Tag, Tag Styles | **missing** |  |
+| Button Tag on the Documentation toolbar, left click | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| The same button, right click: Tag Styles | **done** | `ToolbarTests.TheRightClickIsForStylesAndTheTooltipNamesBothClicks` |
+| Menu Tag: Tag, Tag Styles | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Command for tag styles | **done** | `TagStyles`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 
 ## Ways of making it
@@ -71,9 +71,9 @@ Steps in VisualARQ:
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | A panel with the tag styles opens when the command starts | **done** | `Tag`. `TheSettingsCanBeTypedInTheCommand` checks the same settings on the command line |
-| A picture of the chosen style | **missing** | The model has a live preview, the panel has none. Not in description |
-| The panel can be docked | **missing** | Ours floats at the top left of the view. Not in description |
-| The style you used last is there the next time | **missing** | Ours starts from the first style each time. Not in description |
+| A picture of the chosen style | **done** | `InsertWindowTests.EveryKindHasAPictureThatLeavesTheModelAlone`, `AFoldedPictureIsNotWorkedOut` |
+| The panel can be docked | **done** | `InsertWindowTests.ThePanelTakesTheSettingsWhenItIsOpen` |
+| The style you used last is there the next time | **done** | Until the file closes. `InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind` |
 
 ## Settings in the properties panel
 
@@ -139,11 +139,11 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Open the properties: button or menu, then pick the object | **missing** | No such command. Select it and use Rhino's Properties panel. Not in description |
-| Open the properties: double-click the object | **missing** | Nothing in our code reacts to a double click. Not in description |
-| Open the properties: long right-click, Tag > Properties | **missing** | Our code adds nothing to the right-click menu. Not in description |
-| Open its style: button or menu, then pick the object | **missing** | Only the command with all styles, which does not start at the style of the selection. Not in description |
-| Open its style: Alt, Shift or Ctrl with a double-click | **missing** | Not in description |
+| Open the properties: button or menu, then pick the object | **done** | `ObjectProperties` opens Rhino's Properties panel. `PropertiesTests.WithoutASelectionTheCommandsAskForAnObject` |
+| Open the properties: double-click the object | **done** | Opens Rhino's Properties panel. `PropertiesTests.ADoubleClickShowsTheProperties` |
+| Open the properties: long right-click, Tag > Properties | **missing** | Our code adds nothing to the right-click menu. Description 25 has it |
+| Open its style: button or menu, then pick the object | **done** | `StyleProperties`. `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` |
+| Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Tag > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelTags` |
@@ -174,13 +174,12 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 
 ## Missing, in order of importance for an architect
 
-1. Buttons and menu for Tag and Tag Styles.
-2. Your own fields for objects, shown in tags.
-3. Frame from your own block.
-4. Font, alignment, colour and line type of a tag style.
-5. Tagging what is already selected without waiting for Enter.
-6. Settings remembered from the last tag, and a picture of the style.
-7. Double-click and right-click to reach the settings, and selecting all tags.
-8. Tags for roofs, furniture and elements, once these exist.
+1. Your own fields for objects, shown in tags.
+2. Frame from your own block.
+3. Font, alignment, colour and line type of a tag style.
+4. Tagging what is already selected without waiting for Enter.
+5. A picture of the style.
+6. The right-click menu to reach the settings, and selecting all tags.
+7. Tags for roofs, furniture and elements, once these exist.
 
-Lines: 45 done, 3 differ, 25 missing, 0 wait on OPO, 10 unsure.
+Lines: 55 done, 3 differ, 15 missing, 0 wait on OPO, 10 unsure.

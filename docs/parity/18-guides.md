@@ -11,15 +11,15 @@ Our description: `docs/behaviour/19-guides.md`. Core: `guide.rs`, `guide_edit.rs
 
 ## Commands and buttons
 
-Curva Lite has no toolbar and no menu yet, so every button and menu line is missing.
+Curva Lite has toolbars and a menu since commit f07e087. Buttons and entries exist for what Curva Lite has.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Command to draw guides | **done** | `Guide`. `GuidesCountTheirLabelsOnAndLieOnTheirOwnLayer` |
-| Button Guide on the Documentation toolbar, left click | **missing** | Typed command only |
-| The same button, right click: Guide Styles | **missing** | Typed `GuideStyles` only |
-| Toolbar Guides of its own: Guide, Guide Styles, Guide Grid, Guide from Curves | **missing** |  |
-| Menu Guide: Guide, Guide Grid, From Curves, Guide Styles | **missing** |  |
+| Button Guide on the Documentation toolbar, left click | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| The same button, right click: Guide Styles | **done** | `ToolbarTests.TheRightClickIsForStylesAndTheTooltipNamesBothClicks` |
+| Toolbar Guides of its own: Guide, Guide Styles, Guide Grid, Guide from Curves | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| Menu Guide: Guide, Guide Grid, From Curves, Guide Styles | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Command for a grid | **done** | `GuideGrid`. `AGridHasItsRowsAndColumns` |
 | Command for guide styles | **done** | `GuideStyles`. `ThePanelTheWindowOfStylesAndThePreviewLookRight` |
 
@@ -53,8 +53,8 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| The button From Curves | **missing** | `docs/behaviour/34` |
-| The option `FromCurves` | **differs** | Works, but there is no button. `ObjectsFromCurves.cs`; no test for guides |
+| The button From Curves | **done** | `ToolbarTests.AButtonMakesItsObjectFromWhatIsPicked` |
+| The option `FromCurves` | **done** | With its own button. `ObjectsFromCurves.cs`; no test for guides |
 | One guide for each curve, along a curved path too | **differs** | Ours makes one for each straight piece and skips curved ones with a message. `docs/behaviour/34` |
 | Type the first label after picking | **differs** | Ours always gives the next free label, and ignores a typed one |
 | The curves stay in the model | **unsure** | Ours stay. The help does not say: to try in VisualARQ |
@@ -87,7 +87,7 @@ Afterwards every guide stands on its own.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Label, FromCurves | **differs** | `Label` is done; `FromCurves` has no button |
+| Label, FromCurves | **done** | `FromCurves` has its own button |
 | Start style | **unsure** | Ours: one style. VisualARQ: to try in VisualARQ |
 | Start enabled | **unsure** | Ours: on. VisualARQ: to try in VisualARQ |
 | Start top elevation: highest level and 4 m | **done** | `a_new_guide_reaches_from_below_the_lowest_level_to_above_the_highest` |
@@ -99,7 +99,7 @@ Afterwards every guide stands on its own.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | A panel with the settings while drawing | **unsure** | Ours opens one. The help only speaks of the command line, but lists insertion options. To try in VisualARQ |
-| A panel for the grid | **unsure** | Ours has none: options only. To try in VisualARQ |
+| A panel for the grid | **unsure** | Ours opens one. `InsertWindowTests.TheWindowIsThereWhileTheCommandRuns`. To try in VisualARQ |
 
 ## Settings in the properties panel
 
@@ -155,11 +155,11 @@ Afterwards every guide stands on its own.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Open the properties: button or menu, then pick the object | **missing** | No such command. Select it and use Rhino's Properties panel. Not in description |
-| Open the properties: double-click the object | **missing** | Nothing in our code reacts to a double click. Not in description |
-| Open the properties: long right-click, Guide > Properties | **missing** | Our code adds nothing to the right-click menu. Not in description |
-| Open its style: button or menu, then pick the object | **missing** | Only the command with all styles, which does not start at the style of the selection. Not in description |
-| Open its style: Alt, Shift or Ctrl with a double-click | **missing** | Not in description |
+| Open the properties: button or menu, then pick the object | **done** | `ObjectProperties` opens Rhino's Properties panel. `PropertiesTests.WithoutASelectionTheCommandsAskForAnObject` |
+| Open the properties: double-click the object | **done** | Opens Rhino's Properties panel. `PropertiesTests.ADoubleClickShowsTheProperties` |
+| Open the properties: long right-click, Guide > Properties | **missing** | Our code adds nothing to the right-click menu. Description 25 has it |
+| Open its style: button or menu, then pick the object | **done** | `StyleProperties`. `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` |
+| Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Guide > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelGuides` |
@@ -212,15 +212,14 @@ Afterwards every guide stands on its own.
 
 ## Missing, in order of importance for an architect
 
-1. Buttons and menu: Guide, Guide Grid, From Curves, Guide Styles.
-2. Guides along curves, such as a curved axis.
-3. From curves: type the first label and let the rest count on.
-4. Rows, columns and first labels set after the first corner, with the style of the grid.
-5. Snap radius in the style.
-6. One page Constraints for links to guides and levels, with both switches the same way round.
-7. Font, colour, line type and print width per style.
-8. The upright plane of a guide shown with its points.
-9. Double-click and right-click to reach the settings, and selecting all guides.
-10. Roofs, furniture and elements on guides, once these exist.
+1. Guides along curves, such as a curved axis.
+2. From curves: type the first label and let the rest count on.
+3. Rows, columns and first labels set after the first corner, with the style of the grid.
+4. Snap radius in the style.
+5. One page Constraints for links to guides and levels, with both switches the same way round.
+6. Font, colour, line type and print width per style.
+7. The upright plane of a guide shown with its points.
+8. The right-click menu to reach the settings, and selecting all guides.
+9. Roofs, furniture and elements on guides, once these exist.
 
-Lines: 57 done, 13 differ, 24 missing, 0 wait on OPO, 14 unsure.
+Lines: 68 done, 11 differ, 15 missing, 0 wait on OPO, 14 unsure.

@@ -106,7 +106,7 @@ The roof follows the surfaces. Its type is Composite, and it cannot become a she
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A panel with all settings opens when the command starts | **missing** | Our other objects have one, without groups and picture |
+| A panel with all settings opens when the command starts | **missing** | Our other objects have one, with groups and picture |
 | Type, style, slope angle and edge cut at hand | **waits on OPO** |  |
 | A picture of the chosen style, in plan and in 3D, which folds away | **missing** | Not in description |
 | The settings you used last are there the next time | **missing** | Described in `docs/behaviour/25` |
@@ -191,10 +191,10 @@ The roof follows the surfaces. Its type is Composite, and it cannot become a she
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Open the properties: button or menu, then pick the object | **missing** | No such command. Select it and use Rhino's Properties panel. Not in description |
-| Open the properties: double-click the object | **missing** | Nothing in our code reacts to a double click. Not in description |
-| Open the properties: long right-click, Roof > Properties | **missing** | Our code adds nothing to the right-click menu. Not in description |
-| Open its style: button or menu, then pick the object | **missing** | Only the command with all styles, which does not start at the style of the selection. Not in description |
+| Open the properties: button or menu, then pick the object | **missing** | There are no roofs yet. `ObjectProperties` does it for what Curva Lite has |
+| Open the properties: double-click the object | **missing** | There are no roofs yet. For other objects it works |
+| Open the properties: long right-click, Roof > Properties | **missing** | Our code adds nothing to the right-click menu. Description 25 has it |
+| Open its style: button or menu, then pick the object | **missing** | There are no roofs yet. `StyleProperties` does it for other objects |
 | Open its style: Alt, Shift or Ctrl with a double-click | **missing** | Not in description |
 | Open its style: long right-click, Roof > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
@@ -282,4 +282,4 @@ The original stays in the same place.
 9. Change slope angle, and explode to slabs.
 10. Tags, tables and guides that know roofs.
 
-Lines: 0 done, 0 differ, 50 missing, 42 wait on OPO, 14 unsure.
+Lines: 0 done, 0 differ, 50 missing, 46 wait on OPO, 10 unsure.

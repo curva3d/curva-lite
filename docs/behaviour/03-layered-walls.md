@@ -95,7 +95,8 @@ there counts for this wall only.
 **Top and bottom offset of one layer.** How much lower or higher a layer ends than the wall, such as a plaster that stops
 100 mm above the floor. The style has them for each layer, and one wall can have its own, as with the thickness. They start at 0.
 
-- A positive number makes the layer longer at that end, a negative one shorter **(to confirm)**.
+- A positive number moves that end up, a negative one down, at the top and at the bottom, as tried in VisualARQ 3.2 on one wall
+  with four values. So a positive one makes the layer longer at the top and shorter at the bottom.
 - The height of the wall does not change, and holes stay where they are.
 - OPO has no such offset, so this part waits on library issue 154. The thickness does not.
 

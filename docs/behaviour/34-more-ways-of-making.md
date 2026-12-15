@@ -1,6 +1,7 @@
 # More ways of making objects
 
-From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked **(to confirm)** are our
+From VisualARQ's public help, read on 15 December 2026. Spiral stairs, the clearance contour and curtain walls from surfaces were
+tried in VisualARQ 3.2 that day, the rest not yet. Points marked **(to confirm)** are our
 reading. The help names almost no starting values. Those marked **(to confirm in VisualARQ)** are ours until then:
 VisualARQ's value wins wherever we can find it.
 
@@ -147,10 +148,11 @@ winders.
 2. Select one or more surfaces. The curtain walls show at once, and follow the settings in the insert window.
 3. Enter makes them.
 
-- The curtain wall stands where the surface is, with its length and height. Its height is then its own, not that of the style
-  **(to confirm)**.
-- The surface stays in the model **(to confirm)**.
-- The outer side is the front of the surface **(to confirm)**.
+- The curtain wall stands where the surface is, with its length and height. Its height is then its own, not that of the style.
+  Tried in VisualARQ 3.2 once: a surface 2000 mm high gave 2000, not 2700. The frame reached 20 mm past the edge of the surface.
+- The surface stays in the model, as tried there.
+- A surface that is selected before the command is used, as tried there.
+- The outer side is the front of the surface **(to confirm)**: the first style there is the same on both sides.
 - A level surface is refused, as in VisualARQ.
 
 | Surface | Now | Later |
@@ -194,8 +196,8 @@ stair. `SlabSubtract` can cut a slab with it.
 
 | Option | Starts as |
 |---|---|
-| Free height | Nothing: it has to be typed, as in `SlabSubtractStair` (tried in VisualARQ 3.2). For this command **(to confirm in VisualARQ)** |
-| Slab thickness | That of the slab at the top of the stair, or 300 mm without one **(to confirm in VisualARQ)** |
+| Free height | Nothing: it has to be typed, as tried in VisualARQ 3.2 |
+| Slab thickness | Nothing: it has to be typed, as tried there |
 
 The hole is the same as that of `SlabSubtractStair` with those numbers. A stair that is so low that it needs no hole makes no
 curve and says so.
@@ -230,19 +232,21 @@ them.
 
 Library issue 146.
 
-1. Start `Stair` and choose `Spiral`. The insert window now also shows `Turning angle`, `Radius` and `Clockwise`.
-2. Click the insertion point, then the next point. The first is the foot or the centre, the second the direction: which, to
-   try in VisualARQ.
-3. The stair is made.
+As tried in VisualARQ 3.2:
+
+1. Start `Stair` and choose `Spiral`. The insert window now also shows `Turning angle` and `Radius`.
+2. Click the centre.
+3. Click a second point. It gives the direction of the first step. How far away it is does not matter. The stair is made, and the
+   command ends.
 
 | Setting | Meaning | Starts as |
 |---|---|---|
-| Turning angle | From the first step to the last. At most 360°. More needs a second stair on top. | 270° **(to confirm in VisualARQ)** |
-| Radius | From the centre to the line of the alignment **(to confirm)** | 1 m, with the width of 1 m **(to confirm in VisualARQ)** |
-| Clockwise | Seen from above, going up | Yes **(to confirm in VisualARQ)** |
+| Turning angle | From the first step to the last. At most 360°. More needs a second stair on top. A negative angle is refused, as tried there. | Follows from the steps: 214.86° for 15 steps of 250 mm and a radius of 1 m, as tried there |
+| Radius | From the centre to the line of the alignment. With a width of 1 m, centred, the stair lies between 500 and 1500 mm. Tried there. | 1 m, as tried there |
+| Clockwise | Ours only. VisualARQ 3.2 always turns counter-clockwise, as tried in three directions. | No |
 
-- Width, height, number of steps and style are those of other stairs. The tread follows from the angle, the radius and the
-  number of steps **(to confirm)**.
+- Width, height, number of steps and style are those of other stairs. The angle is the number of steps times the tread, divided by
+  the radius. Changing the angle or the radius changes the tread. Tried there.
 - A spiral stair cannot become a straight one later, or the other way round.
 - OPO plans one with a column in the middle. VisualARQ's has a radius and a width, and the help names no column. The request
   should name both.

@@ -1,7 +1,7 @@
 # Edit tools
 
-From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked
-**(to confirm)** are our reading.
+From VisualARQ's public help, read on 15 December 2026. Subtracting, interferences and the options of the fillet were tried in
+VisualARQ 3.2 that day, the rest not yet. Points marked **(to confirm)** are our reading.
 
 These commands change objects of Curva Lite in ways that their settings cannot. After each, the object keeps all
 its settings and can still be edited as before. Each undoes in one step.
@@ -11,7 +11,8 @@ its settings and can still be edited as before. Each undoes in one step.
 - `AddSolids`: select objects of Curva Lite, then closed Rhino solids that touch or cross them. Each solid becomes
   part of the object: its volume is added to the object's body.
 - `SubtractSolids`: the same, but the volume is taken away.
-- The solid is taken into the object; it is no longer a Rhino object of its own **(to confirm)**. It has one control
+- The solid is taken into the object; it is no longer a Rhino object of its own, as tried in VisualARQ 3.2 once with
+  subtracting. It has one control
   point in its middle, to move it. Moving or editing the object takes the solid along **(to confirm)**.
 - `ExtractSolids`: select an object, then its added or subtracted solids, or `All`. They become ordinary Rhino solids
   again, where they were.
@@ -22,7 +23,8 @@ its settings and can still be edited as before. Each undoes in one step.
 - `AddInterferences`: select objects of Curva Lite, then closed Rhino solids or other objects of Curva Lite that
   cross them. The first objects lose the volume they share with the second ones.
 - The second objects stay where and what they are. They are not taken in and do not move with the first. When they
-  change, the cut changes with them **(to confirm)**.
+  move, the cut follows. When they are deleted, the hole stays. Both tried in VisualARQ 3.2 twice. How such a hole is then
+  removed **(to confirm)**.
 - `RemoveInterferences`: select an object, then the objects that cut it.
 
 ## Splitting
@@ -47,12 +49,12 @@ plane.
 A new object of the same kind fills the gap along an arc that touches both paths. Both are cut back or extended to
 meet the arc. Options:
 
-| Option | Meaning |
-|---|---|
-| Radius | Of the arc. 0 gives a sharp corner **(to confirm)**. |
-| Join | Yes: the three become one object with one path. No: the arc is a new object of its own. |
-| Trim | Cut off what goes past the meeting points |
-| ExtendArcsBy | Where a curved path has to be made longer: along its own arc, or with a straight piece |
+| Option | Meaning | Starts as, tried in VisualARQ 3.2 |
+|---|---|---|
+| Radius | Of the arc. 0 gives a sharp corner **(to confirm)**. | 1 |
+| Join | Yes: the three become one object with one path. No: the arc is a new object of its own. | No |
+| Trim | Cut off what goes past the meeting points | Yes |
+| ExtendArcsBy | Where a curved path has to be made longer: along its own arc, or with a straight piece | Arc |
 
 The new object takes the settings of the first one picked.
 

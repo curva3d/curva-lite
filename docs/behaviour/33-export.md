@@ -1,6 +1,7 @@
 # Export to IFC and DWG
 
-From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked **(to confirm)** are our
+From VisualARQ's public help, read on 15 December 2026. The window with the IFC options was tried in VisualARQ 3.2 that day, once. It
+was cancelled, so no file was made. Points marked **(to confirm)** are our
 reading. Where the help says nothing, the text has a choice of ours, marked **(to confirm in VisualARQ)**. VisualARQ's way
 and its starting value win wherever we can find them.
 
@@ -12,7 +13,9 @@ lines.
 ### Making a file
 
 1. Choose `Save As` or `Export` in Rhino, with the file type IFC. The help names only `Save As`.
-2. `Options...` in that window opens the export options. So does the command `IfcExportOptions`, also in the menu.
+2. The window with the export options opens by itself while a file is made, as tried in VisualARQ 3.2. So it does with `Options...`
+   in the window of step 1 and with the command `IfcExportOptions`, also in the menu. A tick `Always use these settings`, off at the
+   start, stops it from opening.
 3. Choose a name and place. Save.
 
 - The model itself does not change.
@@ -21,24 +24,25 @@ lines.
 
 ### Export options
 
-Two tabs. The choices are kept with the file **(to confirm)**.
+Two tabs, as tried there. The choices are kept with the file **(to confirm)**.
 
 **Options**
 
 | Setting | Choices | Starts as |
 |---|---|---|
-| Version | The versions of IFC. The help names 2x3 and does not list the others. | IFC 4.3 **(to confirm in VisualARQ)** |
-| Curves as polylines | Yes, no | No **(to confirm in VisualARQ)** |
-| Surfaces as meshes | Yes, no. In IFC 2x3 solids always become meshes. | No **(to confirm in VisualARQ)** |
-| What to export | Objects and properties, or geometry only | Objects and properties **(to confirm in VisualARQ)** |
+| Version | VisualARQ 3.2 offers only IFC 2x3, as tried. OPO writes only IFC 4.3. | IFC 4.3 for us, as long as OPO writes nothing else |
+| Curves as polylines | Yes, no | Yes, as tried there |
+| Surfaces as meshes | Yes, no. In IFC 2x3 solids always become meshes. | Yes, as tried there |
+| What to export | Objects and properties, or geometry only | Objects and properties, as tried there |
 
+- OPO's writer gives exact solids and has none of the last three choices yet. Until it has, the window does not show them.
 - "Geometry only" writes shapes without data.
 - Meshes are as fine as the render mesh settings of the file, or those of the object when it has its own. A mesh that is
   already in the model is written as it is.
 
 **Layers**
 
-- A list of all layers, each with a tick and an IFC type.
+- A list of all layers, each with a tick and an IFC type. The tab is there in VisualARQ 3.2; its list could not be read by script.
 - Without the tick, the plain Rhino objects on that layer are not written. Whether that also holds for objects of Curva Lite
   **(to confirm)**.
 - The type starts as `Ifc Proxy` **(to confirm)**: a thing without a meaning.

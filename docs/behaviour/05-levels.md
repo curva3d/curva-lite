@@ -15,7 +15,8 @@ tried there on 15 December. Points marked **(to confirm)** are our reading.
 A new file has one building, Building, with one level, Floor 1, at elevation 0 with its cut plane at 1.4 m.
 Files from before levels show the same list, and opening one does not mark it as changed.
 
-**Open.** A new model in VisualARQ 3.2 has no building and no level, as tried. The paragraph above is what Curva Lite does now.
+**Our choice.** A new model in VisualARQ 3.2 has no building and no level, as tried. Curva Lite keeps its first building and level,
+as objects that are linked need a level.
 A new building there comes with one level at elevation 0, with its cut plane at 1.4 m and a top offset of -350 mm. Only the
 offset differs from ours (description 36).
 
@@ -44,7 +45,8 @@ level, elevation, height and cut plane height, and buttons above it.
   objects then stand on the construction plane, and nothing follows a level.
 - New walls, doors and openings start at the construction plane, so they land on the current level. Nothing
   new is needed for that.
-- The elevation shown for a level is measured from its building.
+- The elevation shown for a level is measured from its building for now. VisualARQ 3.2 starts with elevations from zero, as tried:
+  description 36.
 - When the file's unit is changed, levels do what walls do: real sizes stay if the model is scaled, and the
   numbers stay if it is not.
 - Solids cut by the floor plan cut look filled, in the same way as in a live section. The swing of a door and

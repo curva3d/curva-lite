@@ -11,15 +11,15 @@ Our description: `docs/behaviour/10-columns-and-beams.md`. Core: `member.rs`, `p
 
 ## Commands and buttons
 
-Curva Lite has no toolbar and no menu yet, so every button and menu line is missing.
+Curva Lite has toolbars and a menu since commit f07e087. Buttons and entries exist for what Curva Lite has.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Command to place a column | **done** | `Column`. `AColumnStandsAtAPointOnItsOwnLayer` |
-| Button Column on the Objects toolbar, left click | **missing** | Typed command only |
-| The same button, right click: Column Styles | **missing** | Typed `ColumnStyles` only |
-| Toolbar Columns of its own: Column, Column Styles, Extend, Unextend | **missing** |  |
-| Menu Column: Column, Extend, Unextend, Column Styles | **missing** |  |
+| Button Column on the Objects toolbar, left click | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| The same button, right click: Column Styles | **done** | `ToolbarTests.TheRightClickIsForStylesAndTheTooltipNamesBothClicks` |
+| Toolbar Columns of its own: Column, Column Styles, Extend, Unextend | **differs** | Without Extend and Unextend. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| Menu Column: Column, Extend, Unextend, Column Styles | **differs** | Without Extend and Unextend. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Command and button Extend | **missing** | In the description under Later |
 | Command option and button Unextend | **missing** | Not in description |
 | Command for column styles | **done** | `ColumnStyles`. `StylesOfColumnsAreMadeAndChangedInTheirWindow` |
@@ -105,10 +105,10 @@ The help names no options for this command. It says that all settings are in the
 | A panel opens when the command starts and closes when it ends | **done** | `Column`. `ItWorksWithThePanelOpen` |
 | It shows every setting of the object | **differs** | Only the settings marked done below. Sizes of the finished object are empty in it |
 | Each setting is also an option on the command line, such as `Height=3` | **done** | `SeveralOptionsWorkTogetherAndBetweenPoints`, `AnOptionWithoutAValueStillAsks` |
-| The panel can be docked | **missing** | Ours floats at the top left of the view. Not in description |
-| Groups that fold open and shut: General, Display, Geometry, Location | **missing** | Ours is one list. Not in description |
-| A picture of the chosen style, in plan and in 3D, which folds away | **missing** | The model has a live preview, the panel has none. Not in description |
-| The settings you used last are there the next time | **missing** | Ours starts from the same values each time. Not in description |
+| The panel can be docked | **done** | `InsertWindowTests.ThePanelTakesTheSettingsWhenItIsOpen` |
+| Groups that fold open and shut: General, Display, Geometry, Location | **done** | `InsertWindowTests.TheSettingsAreInFourGroupsInTheSameOrder`, `AFoldedGroupStaysFoldedInTheNextWindow` |
+| A picture of the chosen style, in plan and in 3D, which folds away | **done** | `InsertWindowTests.EveryKindHasAPictureThatLeavesTheModelAlone`, `AFoldedPictureIsNotWorkedOut` |
+| The settings you used last are there the next time | **done** | Until the file closes. `InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind` |
 
 ## Settings in the properties panel
 
@@ -229,11 +229,11 @@ the old profile.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Open the properties: button or menu, then pick the object | **missing** | No such command. Select it and use Rhino's Properties panel. Not in description |
-| Open the properties: double-click the object | **missing** | Nothing in our code reacts to a double click. Not in description |
-| Open the properties: long right-click, Column > Properties | **missing** | Our code adds nothing to the right-click menu. Not in description |
-| Open its style: button or menu, then pick the object | **missing** | Only the command with all styles, which does not start at the style of the selection. Not in description |
-| Open its style: Alt, Shift or Ctrl with a double-click | **missing** | Not in description |
+| Open the properties: button or menu, then pick the object | **done** | `ObjectProperties` opens Rhino's Properties panel. `PropertiesTests.WithoutASelectionTheCommandsAskForAnObject` |
+| Open the properties: double-click the object | **done** | Opens Rhino's Properties panel. `PropertiesTests.ADoubleClickShowsTheProperties` |
+| Open the properties: long right-click, Column > Properties | **missing** | Our code adds nothing to the right-click menu. Description 25 has it |
+| Open its style: button or menu, then pick the object | **done** | `StyleProperties`. `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` |
+| Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Column > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelColumns` |
@@ -263,17 +263,16 @@ the old profile.
 ## Missing, in order of importance for an architect
 
 1. Extend to a slab, stair or roof, up and down, and Unextend.
-2. Buttons and menu for Column, Extend, Unextend and the styles.
+2. Buttons and menu for Extend and Unextend, with the commands.
 3. Profiles of your own from a curve, with the Profile Manager (waits on OPO, library issue 149).
 4. The library of standard steel sections.
 5. Coating.
 6. Several sizes in one style, picked when placing.
-7. Settings remembered from the last column.
-8. Columns from 2D and 3D blocks.
-9. Plan visibility per column, and layer, colour and fill per style.
-10. Insert marks in plan.
-11. Double-click and right-click to reach the settings.
-12. Select all columns.
-13. Grasshopper styles, parameters and IFC export.
+7. Columns from 2D and 3D blocks.
+8. Plan visibility per column, and layer, colour and fill per style.
+9. Insert marks in plan.
+10. The right-click menu to reach the settings.
+11. Select all columns.
+12. Grasshopper styles, parameters and IFC export.
 
-Lines: 43 done, 7 differ, 72 missing, 2 wait on OPO, 7 unsure.
+Lines: 55 done, 9 differ, 61 missing, 2 wait on OPO, 4 unsure.

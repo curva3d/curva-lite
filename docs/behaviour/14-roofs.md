@@ -57,8 +57,10 @@ layers, and sets the edge cut.
 ## With other objects
 
 - Roofs that touch or cross are cut where they meet **(to confirm)**.
-- Roofs meet walls as slabs do **(to confirm)**: trying it in VisualARQ 3.2 did not settle it.
-- A normal layer of a roof cuts a normal layer of a slab, as tried in VisualARQ 3.2 on 15 December.
+- Roofs and walls leave each other whole, with every mix of core and normal layers, as tried in VisualARQ 3.2 about six times.
+- A normal layer of a roof cuts a normal layer of a slab, as tried there on 15 December.
+- In VisualARQ 3.2 a roof lost two of its four slopes when its slab style was changed to core, as tried once. That is a fault, which
+  we do not copy.
 
 ## In plans, sections and drawings
 

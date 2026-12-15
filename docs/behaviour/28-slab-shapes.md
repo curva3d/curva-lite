@@ -34,8 +34,9 @@ All of these make a sloped slab, as tried in VisualARQ 3.2:
 - `3Point` on a sloped construction plane.
 - Turning a level slab with `Rotate3D`. Until now Curva Lite puts it back.
 
-Two clicks on a sloped construction plane do the same **(to confirm)**. An upright curve makes no slab
-**(to confirm)**.
+Two clicks on a sloped construction plane do the same **(to confirm)**. In VisualARQ 3.2 two typed corners there gave a level slab,
+as tried twice; clicks were not tried. An upright curve makes no slab. VisualARQ leaves an empty object, as tried once, which
+we do not copy.
 
 What follows from a slope:
 

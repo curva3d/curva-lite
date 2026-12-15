@@ -22,7 +22,7 @@ need them.
 
 | # | Step | Covers | Read | Done when |
 |---|---|---|---|---|
-| 1 | **Shared: finish what is under way.** Toolbar, menu, insert window, last values, double-click; what is selected already; the starting sizes of doors, windows and openings | P00; P08 "The insert dialog"; P02 to P04 "Command-line options and starting values" | B25, B01, B02, B11 | The "Before you start" part of `docs/hand-test.md` passes. A door starts at 900 x 2000, a window at 900 x 1000 at 1000, an opening at 900 x 1000 |
+| 1 | **Shared: finish what is under way.** Toolbar, menu, insert window, last values, double-click; what is selected already; the starting sizes of doors, windows and openings | P00; P08 "The insert dialog"; P02 to P04 "Command-line options and starting values" | B25, B01, B02, B11 | The "Before you start" part of `docs/hand-test.md` passes. A door starts at 900 x 2000, a window at 900 x 1000 at 1000, an opening at 900 x 1000. After a restart, and in a new model, the insert window has the starting values again |
 | 2 | **Slabs: making and editing.** The command goes on; several slabs and curves in Add and Subtract; a slab of two pieces, or of none; the stair height has to be typed | P07 "Ways of making it", "Edits and other commands" | B09, B28 | Cutting a slab in two leaves one object. Every result is said on the command line, and nothing is refused for leaving nothing or loose pieces |
 | 3 | **Slabs: own thickness** for each layer of one slab; load bearing | P07 "Geometry", "General" | B28, B09 | Only the one slab changes. Emptying the field gives the thickness of the style again |
 | 4 | **Shared: attributes of styles and layers.** The tab, the choices, the values; slabs and walls first, then every other style window | P08 "Attributes of a style and of each part"; "Each layer" in P01 and P07 | B31, first half | A layer of a wall has its own Rhino layer, colour and material, and one object can have its own |
@@ -37,33 +37,33 @@ need them.
 | 13 | **Doors: styles.** `DoorStyles` with frame, stop, one leaf, handle and sizes; new in steps | P02 "Style settings" | B29 | Two styles side by side. Only settings that OPO shows are offered |
 | 14 | **Doors: open leaf and cut depth** | P02 "Opening", "Geometry", "In plans, sections and drawings" | B01, B29 "What OPO has" | The leaf stands open in 3D, and the plan shows one leaf |
 | 15 | **Windows: kinds of leaves**, handles, cut depth | P03 "The style", "Handle", "Geometry" | B30 | Sliding, awning and hopper can be chosen for each leaf. How far a leaf is open has no setting yet |
-| 16 | **Windows: other shapes and from curves** | P03 "From curves", "The style" | B30, B29 "Shape", "From curves" | A closed, upright curve with straight sides gives a window with its hole and one fixed pane. Curves with arcs are skipped with a message: OPO's outline has straight sides only |
-| 17 | **Openings: styles and arrays.** `OpeningStyles` with sizes; shapes with straight sides, also from curves; `OpeningArray`, also for doors and windows | P04 "Style settings", "From curves", "Opening array" | B29, B24 | An array of three by two windows undoes in one step. The frame of an opening comes only if OPO has one |
+| 16 | **Windows: other shapes and from curves** | P03 "From curves", "The style" | B30, B29 "Shape", "From curves" | A closed, upright curve with straight sides gives a window with its hole and one fixed pane. Curves with arcs are skipped with a message: OPO's outline has straight sides only. A level curve gives a free one that cuts no slab |
+| 17 | **Openings: styles and arrays.** `OpeningStyles` with sizes; shapes with straight sides, also from curves; `OpeningArray`, also for doors and windows | P04 "Style settings", "From curves", "Opening array" | B29, B24 | An array of three by two windows undoes in one step. The frame of an opening comes only if OPO has one. A level curve gives a free opening that cuts no slab |
 | 18 | **Columns and beams: steel sections** and all sizes of a profile | P09, P10 "Style settings", "Settings in the properties panel" | B34 "Several sizes in a style" | IPE, HEA, HEB, angles and tubes by name, from sources with a free licence. No channel or angle for columns |
 | 19 | **Shared: styles from blocks**, for columns, doors, windows and openings | P09 "From your own blocks"; P02 to P04 "The style" | B34 "Columns from blocks", B29 "From blocks" | Model and plan each show their block, and the hole stays |
 | 20 | **Shared: another path or point** from the panel, and control points of several objects (F10) | P09, P10, P12, P13 "Settings in the properties panel", "Control points and arrows" | B34 "Another path", B25 "Control points of several objects" | It works for columns, beams, railings and curtain walls. F10 shows the points of a wall and a door together |
-| 21 | **Stairs.** Winders, also for one turn; clearance contour; first step number; limits of the comfort rule | P11 "Balanced stair", "Each flight and each landing", "Clearance contour" | B34 "Stairs with winders", "Clearance contour"; B12 "Settings", "Styles" | A stair with a landing in one turn and winders in the other. A second stair counts on from the first |
+| 21 | **Stairs.** Winders, also for one turn; clearance contour; first step number; limits of the comfort rule | P11 "Balanced stair", "Each flight and each landing", "Clearance contour" | B34 "Stairs with winders", "Clearance contour"; B12 "Settings", "Styles" | A stair with a landing in one turn and winders in the other. A second stair counts on from the first, and the first number can also be 0 or negative. The comfort rule starts off |
 | 22 | **Railings.** The next railing in one command; smaller gaps under the rail; glass or mesh | P12 "Along points", "Ours only" | B34 "Railings one after the other", B13 | No gap is larger than the one typed |
-| 23 | **Curtain walls.** From upright, rectangular surfaces; another material for the panel of one cell | P13 "From surfaces", "Infill" | B34 "Curtain walls from surfaces", B15 "Another material for one cell" | Leaning and other surfaces are skipped, with one message. One cell has another material, also after saving |
+| 23 | **Curtain walls.** From upright, rectangular surfaces; another material for the panel of one cell | P13 "From surfaces", "Infill" | B34 "Curtain walls from surfaces", B15 "Another material for one cell" | Leaning and other surfaces are skipped, with one message. One cell has another material, also after saving. The curtain wall has the height of its surface, and the surface stays |
 | 24 | **Spaces.** A name after each click; one at a time from curves and surfaces | P15 "Ways of making it" | B34, part on spaces | Five rooms with their names in one command |
 | 25 | **Tags.** Use what is selected at once; frame from a block; font and alignment | P16 "Ways of making it", "Style settings" | B17, B31 "The attributes" | Selected objects get tags without Enter. A tag shows its text in a block of the file |
-| 26 | **Tables: lists instead of typing.** Window to place a table, columns, sort and sharing from lists, filters with Apply, page for a placed table | P17 "Ways of making it", "The Table Report panel", "Style settings" | B35, B18 | A table style is made without typing a code |
+| 26 | **Tables: lists instead of typing.** Window to place a table, columns, sort and sharing from lists, filters with Apply, page for a placed table | P17 "Ways of making it", "The Table Report panel", "Style settings" | B35, B18 | A table style is made without typing a code. The filters need a try with the mouse in VisualARQ first |
 | 27 | **Guides.** Along curves; first label; grid options at both corners; snap radius; one page for both links | P18 "Ways of making it", "Style settings" | B34 "Guides from curves", B24 "Links to levels and guides" | A column on a curved guide moves with it |
 | 28 | **Shared: own fields.** Making them in three places, and their values | P08 "Parameters" | B32 | A field "Fire rating" on a style, with another value on one door |
 | 29 | **Shared: own fields in tags, labels and tables** | P15, P16 "Style settings"; P17 "Columns" | B32 "Where they show" | The value shows in all three, and can be typed in the table |
 | 30 | **Shared: right-click menu, selecting, one `Update`** | P00 (right-click); P08 "Select", "Update" | B25 "Long right click", B24 | Every kind has its name in Rhino's menu. The select commands skip hidden and locked objects |
-| 31 | **Shared: solids and interferences** | P08 "Add, subtract and extract solids", "Interferences" | B22 | Plans, sections and volumes have the result, and the objects can still be changed |
+| 31 | **Shared: solids and interferences** | P08 "Add, subtract and extract solids", "Interferences" | B22 | Plans, sections and volumes have the result, and the objects can still be changed. With an interference, the cut follows when the cutting object moves, and the hole stays when that object is deleted |
 | 32 | **Walls from solids** | P01 "From a solid", "A custom solid" | B23 "Walls from solids" | A door cuts such a wall |
 | 33 | **Export to DWG** | P19 "Export to DWG" | B33 "DWG" | A layout becomes a file with flat lines at true size |
-| 34 | **Export to IFC, first part:** walls, doors and windows of one storey | P19 "IFC" | B33 "IFC", step 1 | The file opens in another program. The message says what was left out |
+| 34 | **Export to IFC, first part:** walls, doors and windows of one storey | P19 "IFC" | B33 "IFC", step 1 | The file opens in another program. The message says what was left out. The file is IFC 4.3, the only version that OPO writes. VisualARQ offers only 2x3. Choices that OPO does not have are not shown |
 
 Not in the order you gave, but also possible now. They follow after step 34:
 
 | # | Step | Covers | Read |
 |---|---|---|---|
-| 35 | Levels: several at once, duplicate, top and bottom offset, level marks, right-click menu | P05 | B36, B05, B06 |
-| 36 | Section lines with jogs, and their styles | P06 "Section lines" | B37, B07, B31 "The attributes" |
-| 37 | Drawing styles with overrides, ceiling plans, areas from a curve | P06 "Drawings" | B08, B31 "Drawings" |
+| 35 | Levels: several at once, duplicate, top and bottom offset, level marks at the right edge with a dashed line, right-click menu. Also two changes to what is built: the link switch of a level starts off, and the list shows elevations from zero at the start | P05 | B36, B05, B06 |
+| 36 | Section lines with jogs, and their styles, with seven kinds of arrow. In a drawing the pieces stand side by side, not unfolded | P06 "Section lines" | B37, B07, B31 "The attributes" |
+| 37 | Drawing styles with overrides, ceiling plans, areas from a curve. Also two changes to what is built: the border of a plan starts on, and the title of a section starts as `A - A'` | P06 "Drawings" | B08, B31 "Drawings" |
 | 38 | Opening elevations: finish the command, its button and its styles | P19 "Opening elevations" | B20 |
 | 39 | Furniture and elements, in plans, tables and tags too. Uses step 19 | P19 "Furniture", "Elements" | B21 |
 | 40 | Annotations | P19 "Annotations" | B24 "Annotations" |
@@ -81,18 +81,18 @@ column is done.
 | opo 65 | Curved slabs and round holes (P07; B28). Then curved beams, railings and curtain walls (B34), and fillets with an arc for them (B22) | 2 |
 | opo 66 | Wrapping at ends and openings (P01; B03) | 7 |
 | opo 67 | Curtain walls that lean, or with another outline (P13; B34) | 23 |
-| opo 68 | Walls, slabs and columns that cut each other (P01, P07, P09; B27). Roofs and slabs with library 136. Stairs, and roofs against walls, are not in it | 5 |
+| opo 68 | Walls, slabs and columns that cut each other (P01, P07, P09; B27). Roofs and slabs with library 136. Stairs, and roofs against walls, need nothing: they leave each other whole, as tried in VisualARQ 3.2 | 5 |
 | opo 69 | The kind of a wall joint, butt by itself between styles, sort order (P01; B26) | 7 |
 | opo 70 | Curved walls, with their openings; then fillets with an arc for walls (P01; B26, B22) | 9 |
 | library 133 | How far a window stands open, in 3D and in plan (P03; B30) | 15 |
-| library 136 | Roofs (P14; B14) | 5 |
+| library 136 | Roofs (P14; B14). Roofs and walls do not cut each other | 5 |
 | library 137 | Sills cut out of the wall, and glazing bars that stop at the leaf (P03) | 15 |
 | library 138 | Stairs without a slab, treads, risers, a landing in a straight flight (P11; B34) | 21 |
 | library 139 | Railings: free parts, other profiles, closed corners (P12; B13) | 22 |
 | library 140 | Curtain walls: exact cells, empty cells, no frame, mitred corners (P13; B15) | 23 |
 | library 141 | Rooms in IFC (P15; B33) | 34 |
 | library 145 | Sloped slabs, with their edge cuts (P07; B28) | 3 |
-| library 146 | Spiral and curved stairs, balanced winders (P11; B34) | 21 |
+| library 146 | Spiral and curved stairs, balanced winders (P11; B34). How a spiral stair is made is settled by a try | 21 |
 | library 147 | Double, sliding, folding and glazed doors (P02; B29) | 13 |
 | library 148 | Hung windows (P03; B30) | 15 |
 | library 149 | Profiles from curves, and channels and angles for columns (P08 "Profiles"; B24, B34) | 18 |

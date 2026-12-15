@@ -53,8 +53,8 @@ above that it lacks.
 
 ## Another material for one cell
 
-In VisualARQ the cells are parts of the style, and each has its own attributes, so its own material too **(to confirm)**. It has no
-way to change one cell of one curtain wall, as far as the help says. Curva Lite starts with that, since OPO can do it, and
+In VisualARQ 3.2 a style has one part for all its cells, with one material, as tried once. The help names no way to change one cell
+of one curtain wall; whether the Properties panel has one **(to confirm)**. Curva Lite starts with that, since OPO can do it, and
 it needs no cells in the style:
 
 1. Select one curtain wall. In its properties, press `Cell material`.

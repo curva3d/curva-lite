@@ -39,8 +39,8 @@ The shape is the hole in the wall, seen from the front. Frame, stop and leaves f
 - A style has a list of sizes, each with a name, such as `70 x 200`. Sizes can be added, renamed, changed and deleted.
 - The settings of a door show this list under `Profile`, with `Other` at the end. `Other` opens boxes for a size of one's
   own, for this door only.
-- A new door starts with the profile `Default`, as tried in VisualARQ 3.2. That this is the first size of its style
-  **(to confirm)**. There a door starts at 900 x 2000 mm and an
+- A new door starts with the profile `Default`, as tried in VisualARQ 3.2: the name of the one size of its first style. With more
+  sizes, the first one is the start **(to confirm)**. There a door starts at 900 x 2000 mm and an
   opening at 900 x 1000 mm, as tried.
 - Changing a size in the style changes every door that uses it. Doors with `Other` stay.
 - Deleting a size that doors use turns them to `Other` with the same numbers **(to confirm)**.
@@ -111,12 +111,13 @@ Option `FromCurves` of `Door` and `Opening`.
 3. Select one or more closed, flat curves. For openings they have to be upright. Enter.
 
 - Each curve gives one door with that shape and size, at its own place.
-- Tried in VisualARQ 3.2: an upright rectangle in a wall gives one in that wall. A level rectangle on a slab gives one that stands
-  free and upright at height 0. It does not cut the slab.
-- The rest of this list comes from the help. That a level curve goes into a slab or roof contradicts the try. That
-  is open.
-- When a wall, curtain wall, slab or roof is close enough, it goes in there and turns to fit. The curve need not be
+- An upright curve in a wall gives one in that wall, as tried in VisualARQ 3.2.
+- A level curve gives one that stands free and upright. It does not cut the slab it lies on. Tried there about six times, with a
+  circle and a rectangle, on and inside the slab, also with the slab selected first. No option asks for the slab. The help says
+  that it goes into the slab; we follow what was tried.
+- When a wall or curtain wall is close enough, it goes in there and turns to fit. The curve need not be
   parallel to it. Otherwise it stands free, and snaps in when it is moved near one.
+- After the curves the command asks for an insert point again, and Enter ends it, as tried there.
 - Which curves are too far away is as for a click: one wall thickness **(to confirm)**.
 - The door keeps its shape as `Other` in its settings **(to confirm)**. The curves stay.
 - Curves that cannot be used are skipped with one message.
@@ -124,8 +125,8 @@ Option `FromCurves` of `Door` and `Opening`.
 ## What they go into
 
 Each door style says which of these it goes into: walls, curtain walls, slabs, roofs. The others are not noticed while
-placing. All start on **(to confirm)**. In a slab or roof, a door lies in its face and cuts it, says the help. The one try with
-a curve on a slab did not show that (see "From curves").
+placing. All start on **(to confirm)**. In a slab or roof, a door that is clicked lies in its face and cuts it, says the help
+**(to confirm)**. One from a level curve does not (see "From curves").
 
 ## From blocks
 

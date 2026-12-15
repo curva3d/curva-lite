@@ -87,5 +87,6 @@ While a command that makes an object runs, a window shows its settings. It can b
   isocurves and plan visibility, as tried in VisualARQ 3.2.
 - Below, a picture of the object from above and in 3D, with the chosen style. Folded, it is not worked out.
 - The values stay for the next object of that kind, also in the next command. Tried in VisualARQ 3.2 for walls.
+- After a restart of Rhino the window has its starting values again, as tried there twice. In a new model too, which is our choice.
 - For a slab it has no elevation, as tried there (description 09).
 - The same settings are in the properties panel after an object is selected.

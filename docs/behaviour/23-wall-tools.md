@@ -8,7 +8,7 @@ not yet. Points marked **(to confirm)** are our reading.
 Commands `WallExtend`, `ColumnExtend` and `CurtainWallExtend` work the same way.
 
 1. Select the objects.
-2. Choose `Top` or `Bottom`, or `Unextend`. Enter takes `Top`, as tried in VisualARQ 3.2 for walls.
+2. Choose `Top` or `Bottom`, or `Unextend`. Enter takes `Top`, as tried in VisualARQ 3.2 for walls and columns.
 3. Select what they reach: surfaces, solids, walls, stairs, slabs or roofs.
 
 - The top (or bottom) follows the shape of what is above (or below) it, such as a sloping slab.

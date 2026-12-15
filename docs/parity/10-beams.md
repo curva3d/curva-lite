@@ -11,15 +11,15 @@ Our description: `docs/behaviour/10-columns-and-beams.md`. Core: `member.rs`, `p
 
 ## Commands and buttons
 
-Curva Lite has no toolbar and no menu yet, so every button and menu line is missing.
+Curva Lite has toolbars and a menu since commit f07e087. Buttons and entries exist for what Curva Lite has.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Command to draw beams | **done** | `Beam`. `ABeamLiesUnderItsLineAndCanSlope` |
-| Button Beam on the Objects toolbar, left click | **missing** | Typed command only |
-| The same button, right click: Beam Styles | **missing** | Typed `BeamStyles` only |
-| Toolbar Beams of its own: Beam, Beam Styles, Beam from Curves | **missing** |  |
-| Menu Beam: Beam, from curves, Beam Styles | **missing** |  |
+| Button Beam on the Objects toolbar, left click | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| The same button, right click: Beam Styles | **done** | `ToolbarTests.TheRightClickIsForStylesAndTheTooltipNamesBothClicks` |
+| Toolbar Beams of its own: Beam, Beam Styles, Beam from Curves | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| Menu Beam: Beam, from curves, Beam Styles | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Command for beam styles | **done** | `BeamStyles`. `AnImpossibleSizeOfABeamStyleIsRefusedWithAMessage` |
 | Profile from Curve and Profile Manager, also for beams | **missing** | See `09-columns.md` |
 
@@ -55,8 +55,8 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| The button Beam from Curves | **missing** | `docs/behaviour/34` |
-| The option `FromCurves` | **differs** | Works, but there is no button. Several curves can be picked at once. `LinesAndPolylinesGiveBeamsAndTheRestIsSkippedWithOneMessage` |
+| The button Beam from Curves | **done** | `ToolbarTests.AButtonMakesItsObjectFromWhatIsPicked` |
+| The option `FromCurves` | **done** | With its own button. Several curves can be picked at once. `LinesAndPolylinesGiveBeamsAndTheRestIsSkippedWithOneMessage` |
 | A line gives one beam | **done** | The same test |
 | A polyline gives one beam for each straight piece | **done** | The same test |
 | An arc or a free curve gives one curved beam | **waits on OPO** | Ours skips it with a message. OPO issue 65. `docs/behaviour/34` |
@@ -82,7 +82,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| FromCurves | **differs** | Option only, no button |
+| FromCurves | **done** | With its own button. |
 | Start style | **unsure** | Ours: Concrete 250 x 500 mm. Also there: IPE 270, Glulam 140 x 400 mm. VisualARQ: to try in VisualARQ |
 | Start alignment | **differs** | Ours: top centre. VisualARQ 3.2, as tried: centre |
 | Start offset, roll, mirrored | **unsure** | Ours: 0, 0, No. VisualARQ 3.2, as tried: roll 0. Offset and mirrored: to try in VisualARQ |
@@ -97,10 +97,10 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | A panel opens when the command starts and closes when it ends | **done** | `Beam`. `ItWorksWithThePanelOpen` |
 | It shows every setting of the object | **differs** | Only the settings marked done below. Sizes of the finished object are empty in it |
 | Each setting is also an option on the command line, such as `Height=3` | **done** | `SeveralOptionsWorkTogetherAndBetweenPoints`, `AnOptionWithoutAValueStillAsks` |
-| The panel can be docked | **missing** | Ours floats at the top left of the view. Not in description |
-| Groups that fold open and shut: General, Display, Geometry, Location | **missing** | Ours is one list. Not in description |
-| A picture of the chosen style, in plan and in 3D, which folds away | **missing** | The model has a live preview, the panel has none. Not in description |
-| The settings you used last are there the next time | **missing** | Ours starts from the same values each time. Not in description |
+| The panel can be docked | **done** | `InsertWindowTests.ThePanelTakesTheSettingsWhenItIsOpen` |
+| Groups that fold open and shut: General, Display, Geometry, Location | **done** | `InsertWindowTests.TheSettingsAreInFourGroupsInTheSameOrder`, `AFoldedGroupStaysFoldedInTheNextWindow` |
+| A picture of the chosen style, in plan and in 3D, which folds away | **done** | `InsertWindowTests.EveryKindHasAPictureThatLeavesTheModelAlone`, `AFoldedPictureIsNotWorkedOut` |
+| The settings you used last are there the next time | **done** | Until the file closes. `InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind` |
 
 ## Settings in the properties panel
 
@@ -178,11 +178,11 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Open the properties: button or menu, then pick the object | **missing** | No such command. Select it and use Rhino's Properties panel. Not in description |
-| Open the properties: double-click the object | **missing** | Nothing in our code reacts to a double click. Not in description |
-| Open the properties: long right-click, Beam > Properties | **missing** | Our code adds nothing to the right-click menu. Not in description |
-| Open its style: button or menu, then pick the object | **missing** | Only the command with all styles, which does not start at the style of the selection. Not in description |
-| Open its style: Alt, Shift or Ctrl with a double-click | **missing** | Not in description |
+| Open the properties: button or menu, then pick the object | **done** | `ObjectProperties` opens Rhino's Properties panel. `PropertiesTests.WithoutASelectionTheCommandsAskForAnObject` |
+| Open the properties: double-click the object | **done** | Opens Rhino's Properties panel. `PropertiesTests.ADoubleClickShowsTheProperties` |
+| Open the properties: long right-click, Beam > Properties | **missing** | Our code adds nothing to the right-click menu. Description 25 has it |
+| Open its style: button or menu, then pick the object | **done** | `StyleProperties`. `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` |
+| Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Beam > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelBeams` |
@@ -217,17 +217,15 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 
 1. Beams that are cut to fit where they meet, with the cut plane at each end and the maximum extension (waits on OPO, issue 55).
 2. Curved beams, from arcs and free curves (waits on OPO, issue 65).
-3. Buttons and menu for Beam, Beam from Curves and the styles.
-4. The library of standard steel sections.
-5. Several sizes in one style, picked when drawing.
-6. Profiles of your own from a curve (waits on OPO, library issue 149).
-7. Settings remembered from the last beam.
-8. Split, fillet and flip.
-9. A new path or new end points from the panel.
-10. No line where a beam touches a wall or slab of the same fill.
-11. Line type of the beam line in plan, and layer, colour and fill per style.
-12. Cut length in the panel and in tables (waits on OPO, issue 55).
-13. Double-click and right-click to reach the settings, and selecting all beams.
-14. Grasshopper styles, parameters and IFC export.
+3. The library of standard steel sections.
+4. Several sizes in one style, picked when drawing.
+5. Profiles of your own from a curve (waits on OPO, library issue 149).
+6. Split, fillet and flip.
+7. A new path or new end points from the panel.
+8. No line where a beam touches a wall or slab of the same fill.
+9. Line type of the beam line in plan, and layer, colour and fill per style.
+10. Cut length in the panel and in tables (waits on OPO, issue 55).
+11. The right-click menu to reach the settings, and selecting all beams.
+12. Grasshopper styles, parameters and IFC export.
 
-Lines: 44 done, 10 differ, 45 missing, 13 wait on OPO, 7 unsure.
+Lines: 59 done, 9 differ, 32 missing, 13 wait on OPO, 6 unsure.

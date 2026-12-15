@@ -45,7 +45,8 @@ Elevation is measured from the construction plane, so a wall drawn on a raised o
 A free-standing door does the same **(to confirm)**.
 
 The panel starts with these values the first time. After that it keeps the last values for the next command,
-as tried in VisualARQ 3.2.
+as tried in VisualARQ 3.2. After a restart of Rhino it has its starting values again, as tried there twice. Ours also has them again
+in a new model.
 
 The style is our own. VisualARQ's first one has layers of 100, 50 and 100 mm, and its other starting values are
 those above.
@@ -69,12 +70,12 @@ those above.
 2. Within one wall thickness of a wall's line, it snaps into the wall, turns with it and shows the
    opening it will cut.
    Click to place it, then click the side it opens to.
-3. Away from any wall, click to place it, then set its direction, then its opening side. It stands free
-   and cuts nothing.
+3. Away from any wall, click to place it, then click a second point for the direction of its width, then its opening side. It
+   stands free and cuts nothing.
 4. Carry on placing doors. Enter or Esc finishes.
 
-In a second try in VisualARQ 3.2, on 15 December, a point that hit no wall was asked a second time. Whether that second point
-is the direction of step 3, or the place once more **(to confirm)**.
+VisualARQ 3.2 asks for that second point with the same words as for the first, but it gives the direction, as tried with two doors.
+It asks for it in a wall too, where it has no use. Curva Lite does not ask for it there, which is our choice.
 
 ### Settings
 
@@ -83,8 +84,8 @@ is the direction of step 3, or the place once more **(to confirm)**.
 | Name, description, tag | Empty |
 | Style | Hinged: one swing leaf in a frame, with OPO's values |
 | Size | 900 mm wide, 2000 mm high, as tried in VisualARQ 3.2 on 15 December. It was 700 mm wide there on 13 December. This is the size of the opening in the wall. |
-| Profile | `Default`, as tried in VisualARQ 3.2: the size of the style |
-| Cut depth | Automatic: enough to cut right through the wall. The other choice is `None`, as tried there. |
+| Profile | `Default`, as tried in VisualARQ 3.2: the name of the one size that the first style has |
+| Cut depth | Automatic: enough to cut right through the wall. `None` makes no hole. A number cuts only that deep, in the middle of the door's depth, as tried there once with 100 mm. |
 | Alignment in the wall | Centre. Also interior and exterior. |
 | Alignment offset | 0 |
 | Horizontal alignment | Centre. Also left and right. |

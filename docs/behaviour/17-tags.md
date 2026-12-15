@@ -1,7 +1,7 @@
 # Tags
 
-From VisualARQ's public help, read on 14 December 2026. Not tried out there yet. Points marked
-**(to confirm)** are our reading.
+From VisualARQ's public help, read on 14 December 2026. The window of the tag styles was tried in VisualARQ 3.2 on 15 December, but
+no tag was placed. Points marked **(to confirm)** are our reading.
 
 A tag is a small label next to an object. It shows something about that object, such as `D3` or its width, and
 changes when the object does.
@@ -43,15 +43,16 @@ A value that the object does not have, or that is empty, shows nothing.
 
 ## Styles
 
-Command `TagStyles` opens the same window as `WallStyles`. A style has a text, a text height and a frame: none
-**(to confirm)**, rounded, rectangle or hexagon, or a block. A style for doors and windows that shows `tag` comes with the
-plug-in.
+Command `TagStyles` opens the same window as `WallStyles`. A style has a text, a text height and a frame: none, rounded, rectangle
+or hexagon, or a block. These are the five of VisualARQ 3.2, as tried, and rounded is the start. Its first style shows
+`%<element.tag>%`. A style for doors and windows that shows `tag` comes with the plug-in.
 
 **Frame from a block.** With `From block`, the style shows a list of the blocks in the file.
 
 - The block is drawn flat around the text. The middle of the text is at the base point of the block **(to confirm)**.
 - The block keeps the size it was drawn at, and does not grow with the text **(to confirm)**. The ready frames do grow.
-- Whether it has a scale of its own **(to confirm)**. Ours has one, which starts at 1.
+- VisualARQ has a switch `Uniform scaling` below the block, which cannot be used with a rounded frame, as tried. What it does
+  **(to confirm)**. Ours has a scale, which starts at 1.
 - It turns with the orientation of the tag.
 - The text of the tag comes on top. Text inside the block stays as drawn.
 - Changing the block in Rhino changes all tags with it. When the block is gone, the tag has no frame.

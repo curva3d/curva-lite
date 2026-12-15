@@ -24,9 +24,9 @@ styles.
 
 All of these were tried in VisualARQ 3.2. The choices are those of a door.
 
-It has no aperture. Name, description and tag are as for a door. This page also says that it has no opening side. In the second
-try VisualARQ asked for one after the point, as for a door. It changes nothing in an empty hole, so Curva Lite still leaves it
-out. That is open.
+It has no aperture. Name, description and tag are as for a door. It has no opening side either. VisualARQ 3.2 does ask for one
+after each opening, in a wall and free, as tried more than five times. It changes nothing in an empty hole, so Curva Lite does not
+ask for it, which is our choice.
 
 ## What the user does, and what happens
 

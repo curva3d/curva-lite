@@ -12,15 +12,15 @@ Our description: `docs/behaviour/16-spaces.md`. Core: `space.rs`, `room.rs`, `sp
 
 ## Commands and buttons
 
-Curva Lite has no toolbar and no menu yet, so every button and menu line is missing.
+Curva Lite has toolbars and a menu since commit f07e087. Buttons and entries exist for what Curva Lite has.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Command to make spaces | **done** | `Space`. `ItFillsTheRoomAroundTheClick` |
-| Button Space on the Documentation toolbar, left click: from a point | **missing** | Typed command only |
-| The same button, right click: Space Styles | **missing** | Typed `SpaceStyles` only |
-| Toolbar Spaces of its own: Space, Space Styles, From Curve, From Surface, Element Set, Element Unset | **missing** |  |
-| Menu Space: Space (From Point), From Curve, From Planar Surface, Element set, Element unset, Space Styles | **missing** |  |
+| Button Space on the Documentation toolbar, left click: from a point | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| The same button, right click: Space Styles | **done** | `ToolbarTests.TheRightClickIsForStylesAndTheTooltipNamesBothClicks` |
+| Toolbar Spaces of its own: Space, Space Styles, From Curve, From Surface, Element Set, Element Unset | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| Menu Space: Space (From Point), From Curve, From Planar Surface, Element set, Element unset, Space Styles | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Command for space styles | **done** | `SpaceStyles`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Command to give a space another outline | **done** | `SpaceSetOutline`. `AnotherOutlineKeepsEverythingElse` |
 | Command to make any object close off rooms | **done** | `SpatialElementSet`. `ALineASurfaceAMeshAndABlockDoTheSame` |
@@ -59,8 +59,8 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| The button From Curve | **missing** | `docs/behaviour/34` |
-| The option to do it | **differs** | Option `FromCurves` of `Space`, but there is no button. `EachClosedFlatCurveGivesOneAndTheRestIsSkipped` |
+| The button From Curve | **done** | `ToolbarTests.AButtonMakesItsObjectFromWhatIsPicked` |
+| The option to do it | **done** | Option `FromCurves` of `Space`, with its own button. `EachClosedFlatCurveGivesOneAndTheRestIsSkipped` |
 | One curve at a time, each with its own name | **differs** | Ours takes several curves at once, all with the same name |
 | A space with a hole, from one curve in another | **unsure** | To try in VisualARQ. Ours: one space for each curve |
 
@@ -70,15 +70,15 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| The button From Planar Surface | **missing** | `docs/behaviour/34` |
-| The option to do it | **differs** | Option `FromSurfaces` of `Space`, but there is no button. `ASurfaceGivesOneWithItsHoles` |
+| The button From Planar Surface | **done** | `ToolbarTests.AButtonMakesItsObjectFromWhatIsPicked` |
+| The option to do it | **done** | Option `FromSurfaces` of `Space`, with its own button. `ASurfaceGivesOneWithItsHoles` |
 | Holes in the surface are holes in the space | **done** | `ASurfaceGivesOneWithItsHoles`. The help does not say it |
 
 ## Command-line options and starting values
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| FromCurves, FromSurfaces | **differs** | Options only, no buttons |
+| FromCurves, FromSurfaces | **done** | With its own button. |
 | Start area type | **unsure** | Ours: Usable. VisualARQ: to try in VisualARQ |
 | Start style | **unsure** | Ours: Room, a solid light fill with name and area. VisualARQ: to try in VisualARQ |
 | Start height: that of its level, 3 m with one level or none | **done** | `TheHeightIsThatOfItsLevelOrThreeMetres` |
@@ -90,7 +90,7 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 |---|---|---|
 | A window with name, area type and style | **done** | `Space` shows these and all other settings. `ThePanelTheWindowOfStylesAndThePreviewLookRight` |
 | OK makes the space; Cancel leaves it out | **differs** | Ours has no OK: the click makes it |
-| The settings you used last are there the next time | **missing** | Ours starts from the same values each time. Not in description |
+| The settings you used last are there the next time | **done** | Until the file closes. `InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind` |
 
 ## Settings in the properties panel
 
@@ -164,7 +164,7 @@ Surface and pick one. The settings stay.
 |---|---|---|
 | Drag the hatch or the label into another room: the space takes that room | **done** | `MovingOrCopyingItToAnotherRoomFillsThatRoom` |
 | After changes to walls, update the spaces by a command | **done** | `UpdateSpaces`. `ItFollowsWallsOnlyWhenItIsUpdated` |
-| Update also from a button, and with the same command as all other objects | **missing** | `docs/behaviour/24` describes `Update` |
+| Update also from a button, and with the same command as all other objects | **differs** | `UpdateSpaces` has a button. One `Update` for all is in `docs/behaviour/24` |
 
 ### Spatial elements
 
@@ -177,17 +177,17 @@ Steps in VisualARQ: run Element set (or Element unset); select the objects; Ente
 | Unset | **done** | `SpatialElementUnset` |
 | Spaces from curves and surfaces are not changed by them | **done** | The command leaves out spaces with their own outline. No test of its own |
 | It stays set when the object is copied or saved | **done** | `ItStaysSetWhenItIsCopiedSavedAndInAnotherUnit` |
-| Buttons Element Set and Element Unset | **missing** | Typed commands only |
+| Buttons Element Set and Element Unset | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 
 ### Others
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Open the properties: button or menu, then pick the object | **missing** | No such command. Select it and use Rhino's Properties panel. Not in description |
-| Open the properties: double-click the object | **missing** | Nothing in our code reacts to a double click. Not in description |
-| Open the properties: long right-click, Space > Properties | **missing** | Our code adds nothing to the right-click menu. Not in description |
-| Open its style: button or menu, then pick the object | **missing** | Only the command with all styles, which does not start at the style of the selection. Not in description |
-| Open its style: Alt, Shift or Ctrl with a double-click | **missing** | Not in description |
+| Open the properties: button or menu, then pick the object | **done** | `ObjectProperties` opens Rhino's Properties panel. `PropertiesTests.WithoutASelectionTheCommandsAskForAnObject` |
+| Open the properties: double-click the object | **done** | Opens Rhino's Properties panel. `PropertiesTests.ADoubleClickShowsTheProperties` |
+| Open the properties: long right-click, Space > Properties | **missing** | Our code adds nothing to the right-click menu. Description 25 has it |
+| Open its style: button or menu, then pick the object | **done** | `StyleProperties`. `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` |
+| Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Space > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelSpaces` |
@@ -215,16 +215,14 @@ Steps in VisualARQ: run Element set (or Element unset); select the objects; Ente
 
 ## Missing, in order of importance for an architect
 
-1. Buttons and menu: from point, from curve, from surface, element set and unset, styles.
-2. Your own fields for rooms, such as the floor finish, shown in the label and in tables.
-3. A window after each click, so that each room gets its name at once.
-4. Font, alignment and scale of the label text.
-5. One space at a time from curves and surfaces, each with its own name.
-6. Double-click and right-click to reach the settings, and selecting all spaces.
-7. One Update command for all objects, with a button.
-8. Settings remembered from the last space.
-9. Layer, colours and line types per style.
-10. A picture of the style in its window.
-11. Rooms in IFC (waits on OPO, library issue 141).
+1. Your own fields for rooms, such as the floor finish, shown in the label and in tables.
+2. A window after each click, so that each room gets its name at once.
+3. Font, alignment and scale of the label text.
+4. One space at a time from curves and surfaces, each with its own name.
+5. The right-click menu to reach the settings, and selecting all spaces.
+6. One Update command for all objects.
+7. Layer, colours and line types per style.
+8. A picture of the style in its window.
+9. Rooms in IFC (waits on OPO, library issue 141).
 
-Lines: 55 done, 9 differ, 24 missing, 1 wait on OPO, 12 unsure.
+Lines: 70 done, 7 differ, 11 missing, 1 wait on OPO, 12 unsure.

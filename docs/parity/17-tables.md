@@ -11,14 +11,14 @@ Our description: `docs/behaviour/18-tables.md`. Core: `table.rs`, `table_rows.rs
 
 ## Commands and buttons
 
-Curva Lite has no toolbar and no menu yet. The Tables panel does have buttons.
+Curva Lite has toolbars and a menu since commit f07e087. The Tables panel has buttons of its own.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Command to open the Table Report panel | **done** | `Tables`. `TheCommandsAndStartingStylesAreThere` |
-| Button Table Report on the Documentation toolbar, left click | **missing** | Typed command only |
-| The same button, right click: Table Styles | **missing** | Typed `TableStyles`, or Styles in the panel |
-| Menu Table: Table, Table Report, Export, Table Styles | **missing** |  |
+| Button Table Report on the Documentation toolbar, left click | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| The same button, right click: Table Styles | **done** | `ToolbarTests.TheRightClickIsForStylesAndTheTooltipNamesBothClicks` |
+| Menu Table: Table, Table Report, Export, Table Styles | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Command to put a table in the model | **done** | `Table`. `ATableInTheModelIsMadeInOneStepAndKeepsWhatItShowedUntilUpdated` |
 | Command to export a table | **done** | `TableExport`. `ExportWritesCsvForAPointOrACommaAndExcel` |
 | Command for table styles | **done** | `TableStyles`. `TheTableStylesWindowChangesColumnsSortAndRows` |
@@ -39,7 +39,7 @@ The table also joins the list in the panel.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A window with the styles and the two choices | **differs** | Ours has only the command-line options `Style`, `Objects` and `Scale`. Not in description |
+| A window with the styles and the two choices | **done** | The insert window. `InsertWindowTests.TheWindowIsThereWhileTheCommandRuns` |
 | Pick the style | **done** | Option `Style`. `ATableInTheModelIsMadeInOneStepAndKeepsWhatItShowedUntilUpdated` |
 | Dynamic table | **done** | Option `Objects=Dynamic`. `a_dynamic_table_takes_new_objects_and_a_picked_one_does_not` |
 | Select objects by hand | **done** | Option `Objects=Picked`. `ATableThatIsNotDynamicListsOnlyItsObjects` |
@@ -81,7 +81,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A window with style and object choice, and the settings kept for next time | **missing** | See way 1. Not in description |
+| A window with style and object choice, and the settings kept for next time | **differs** | The window is there, as in way 1. No test checks that the settings are kept |
 
 ## Settings in the properties panel
 
@@ -209,7 +209,7 @@ Steps in VisualARQ: select the table; run Update. A placed table does not change
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Update one table, or all | **done** | `UpdateTables`. `ATableInTheModelIsMadeInOneStepAndKeepsWhatItShowedUntilUpdated` |
-| Button for it, and the same command for all objects | **missing** | `docs/behaviour/24` describes `Update` |
+| Button for it, and the same command for all objects | **differs** | `UpdateTables` has a button. One `Update` for all is in `docs/behaviour/24` |
 
 ### Export
 
@@ -235,11 +235,11 @@ The file does not follow the model. Export again and write over it.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Open the properties: button or menu, then pick the object | **missing** | No such command. Select it and use Rhino's Properties panel. Not in description |
-| Open the properties: double-click the object | **missing** | Nothing in our code reacts to a double click. Not in description |
-| Open the properties: long right-click, Table > Properties | **missing** | Our code adds nothing to the right-click menu. Not in description |
-| Open its style: button or menu, then pick the object | **missing** | Only the command with all styles, which does not start at the style of the selection. Not in description |
-| Open its style: Alt, Shift or Ctrl with a double-click | **missing** | Not in description |
+| Open the properties: button or menu, then pick the object | **done** | `ObjectProperties` opens Rhino's Properties panel. `PropertiesTests.WithoutASelectionTheCommandsAskForAnObject` |
+| Open the properties: double-click the object | **done** | Opens Rhino's Properties panel. `PropertiesTests.ADoubleClickShowsTheProperties` |
+| Open the properties: long right-click, Table > Properties | **missing** | Our code adds nothing to the right-click menu. Description 25 has it |
+| Open its style: button or menu, then pick the object | **done** | `StyleProperties`. `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` |
+| Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Table > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelTables` |
@@ -262,15 +262,13 @@ The file does not follow the model. Export again and write over it.
 ## Missing, in order of importance for an architect
 
 1. Your own fields in tables, such as price, fire rating or finish.
-2. Buttons and menu for Table Report, Table, Export and the styles.
-3. A window to place a table with style and object choice, instead of options.
-4. Choosing types, values, sort and grouping from lists instead of typing them.
-5. Roofs, furniture and elements in tables, once these exist.
-6. A right-click menu on rows: zoom, select, add, remove, insert, export.
-7. A page for a placed table in the Properties panel, with description.
-8. Filters with Apply, and ticks that mean shown.
-9. Style and other choices from a list in a row.
-10. Font, line types and print widths of a table, and a border around totals.
-11. The wizard for a new table style.
+2. Choosing types, values, sort and grouping from lists instead of typing them.
+3. Roofs, furniture and elements in tables, once these exist.
+4. A right-click menu on rows: zoom, select, add, remove, insert, export.
+5. A page for a placed table in the Properties panel, with description.
+6. Filters with Apply, and ticks that mean shown.
+7. Style and other choices from a list in a row.
+8. Font, line types and print widths of a table, and a border around totals.
+9. The wizard for a new table style.
 
-Lines: 51 done, 21 differ, 28 missing, 0 wait on OPO, 13 unsure.
+Lines: 59 done, 22 differ, 19 missing, 0 wait on OPO, 13 unsure.

@@ -269,9 +269,9 @@ hidden, locked or in a block.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Update what is selected, `vaUpdate`, button and menu | **differs** | Ours has `UpdateDrawings`, `UpdateSpaces` and `UpdateTables`. The description has one `Update` |
-| Object properties as a window, `vaProperties`, button and menu | **missing** | Not in description. See `08-common.md` |
-| Style of a picked object, `vaStyleProperties`, button and menu | **missing** | Not in description. See `08-common.md` |
+| Update what is selected, `vaUpdate`, button and menu | **differs** | Ours has `UpdateDrawings`, `UpdateSpaces` and `UpdateTables`, each with a button. The description has one `Update` |
+| Object properties as a window, `vaProperties`, button and menu | **differs** | `ObjectProperties` opens Rhino's Properties panel. `PropertiesTests.WithoutASelectionTheCommandsAskForAnObject` |
+| Style of a picked object, `vaStyleProperties`, button and menu | **done** | `StyleProperties`. `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` |
 | Set the view to a level or to the model, `vaSetView` | **missing** | See `05-levels.md` for what the Levels panel does |
 | Level marks in views from the front and the side, with number, name and height | **missing** | Not in description |
 | Scale symbol in views without perspective | **missing** | Not in description |
@@ -294,4 +294,4 @@ hidden, locked or in a block.
 9. Clashes between sets of objects.
 10. Templates, help, about window and other languages.
 
-Lines: 13 done, 1 differ, 106 missing, 0 wait on OPO, 7 unsure.
+Lines: 14 done, 2 differ, 104 missing, 0 wait on OPO, 7 unsure.

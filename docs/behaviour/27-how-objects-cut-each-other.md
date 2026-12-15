@@ -9,7 +9,7 @@ Where two objects share space, one keeps it and the other loses it. This happens
 ## Three rules
 
 1. **Core goes before normal.** Layers of walls, slabs and roofs are core (what carries) or normal (our "finish"). A core
-   layer keeps its space against a normal layer.
+   layer keeps its space against a normal layer. Walls and roofs are the exception: they never cut each other.
 2. **Between two layers of the same kind**, the table below decides. Sometimes nobody gives way, and both stay whole.
 3. **The same look, no line.** Where two parts that touch look the same where they are cut, the line between them is left
    out, whatever kind they are.
@@ -21,10 +21,11 @@ Where two objects share space, one keeps it and the other loses it. This happens
 | Wall | Wall | The wall joints decide: descriptions 01, 03 and 26 |
 | Slab | Slab | Core before normal, also when the core was made later. Same kind: the slab made first. Slabs made in one go from curves inside each other all stay whole. **Tried** |
 | Wall | Slab | 1. Core against core: the wall. 2. The core of the slab, against normal layers of the wall. 3. The core of the wall, against normal layers of the slab. 4. Normal against normal: nobody, both stay whole. **Tried** |
-| Wall | Roof | As wall and slab, with the roof in the place of the slab **(to confirm)**: trying it did not settle it |
+| Wall | Roof | Nobody: both stay whole, with every mix of core and normal. **Tried** about six times |
 | Slab | Roof | Normal against normal: the roof. **Tried.** Core before normal, and core against core: the roof **(to confirm)** |
 | Roof | Roof | They are cut where they meet when close enough. As two slabs: the roof made first **(to confirm)** |
-| Stair | Wall, slab or roof | 1. Their core layers, against the stair. 2. The stair, against their normal layers. From the help **(to confirm)**: trying it did not settle it, as the starting stair seems to have no slab of its own |
+| Stair | Wall, slab | Nobody: both stay whole, also when the stair has a slab. **Tried** once each with a normal and a core layer of both |
+| Stair | Roof | The same **(to confirm)** |
 | Column | Wall | The column, against every layer, core too. **Tried** |
 | Column | Slab, beam, stair, curtain wall | Nobody: both stay whole. **Tried** |
 | Column | Roof | The same **(to confirm)** |
@@ -43,7 +44,10 @@ screed both stay whole, so they share a little space.
 
 More about single cases:
 
-- For a stair, the slab below the steps is what counts. Whether the steps themselves cut too **(to confirm)**.
+- The help says that stairs, and roofs against walls, do cut each other. VisualARQ 3.2 does not do it, so neither do we.
+- `SlabSubtractStair` makes the hole for a stair (description 12).
+- In VisualARQ 3.2 a style that changes between core and normal does not redo all cuts of objects that are there, as tried. Ours
+  always does, which is our choice.
 - The help says that "Load bearing" of a beam plays a part in how it meets other objects, without saying how
   **(to confirm)**.
 - Openings, doors and windows cut their wall after all of this. A slab does not fill a door again.
@@ -56,7 +60,7 @@ Two parts look the same when their section styles are equal: the hatch with its 
 | Between | Line left out when they look the same |
 |---|---|
 | Layers of walls, slabs and roofs | Yes, core or normal |
-| Slab layer and stair slab | Yes |
+| Slab layer and stair slab | Yes, says the help. Both stay whole there, so whether the line goes too **(to confirm)** |
 | Wall layer and stair slab | Not in the help **(to confirm)** |
 | Beam and wall, slab or roof, touching each other | Yes |
 | Column and wall | Not in the help **(to confirm)** |
@@ -88,8 +92,8 @@ Two parts look the same when their section styles are equal: the hatch with its 
 
 OPO's decision 0028 makes one solid of a wall and draws its layers where it is cut. Cutting layer by layer fits that:
 the one solid gets steps where its layers end at different places. Opo issue 68 asks
-OPO to work this out, and Curva Lite waits for it. Roofs against walls, and stairs, are not in that issue: they are not
-settled yet. Where two normal layers both stay whole, the two solids overlap, as in VisualARQ. That is decided.
+OPO to work this out, and Curva Lite waits for it. Stairs, and roofs against walls, need nothing from OPO, as they stay whole.
+Where two normal layers both stay whole, the two solids overlap, as in VisualARQ. That is decided.
 
 ## Later
 
@@ -101,5 +105,5 @@ Columns and beams with core and normal parts.
 - `07-slabs.md`: "Other slabs"; "Walls"; "Roofs, stairs and beams"; "Each layer" (type).
 - `09-columns.md`: "With other objects" (a column cuts a wall in 3D too).
 - `10-beams.md`: "With other objects" (the line where a beam touches).
-- `11-stairs.md`: "With other objects" (core layers cut the stair; the stair cuts the rest).
-- `14-roofs.md`: "With other objects" (roofs that meet; layers of roofs and walls).
+- `11-stairs.md`: "With other objects" (a stair leaves the others whole).
+- `14-roofs.md`: "With other objects" (roofs that meet; roofs and slabs).

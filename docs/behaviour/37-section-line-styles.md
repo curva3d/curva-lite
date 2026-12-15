@@ -1,6 +1,7 @@
 # Section lines: jogs and styles
 
-From VisualARQ's public help, read on 15 December 2026. Only drawing a line was tried in VisualARQ 3.2 that day. Points
+From VisualARQ's public help, read on 15 December 2026. Drawing a line, a drawing from a line with jogs, and the arrows were tried in
+VisualARQ 3.2 that day. Points
 marked **(to confirm)** are our reading. The straight section line and the panel are in [07-sections.md](07-sections.md).
 
 ## Jogs
@@ -10,7 +11,7 @@ A jog is a step in the section line, so that one section goes through two rooms 
 **While drawing.** `SectionLine` opens a window for the style, then takes two or more points. Enter ends the line. Then come one
 click for the depth and the side, and the reference. This is the order of VisualARQ 3.2, as tried.
 
-- The pieces can have any angle **(to confirm)**. A line that crosses itself is refused, which is our choice.
+- The pieces can have any angle, as tried in VisualARQ 3.2. A line that crosses itself is refused, which is our choice.
 - The viewing direction is square to the first piece **(to confirm)**.
 
 **Adding one.** Command `SectionAddJog`, also in the right-click menu:
@@ -27,11 +28,11 @@ neighbours are joined by a straight line. The two ends cannot be removed **(to c
 **What is cut.**
 
 - Each piece cuts the model upright along itself, between its two ends.
-- Pieces that run in the viewing direction cut nothing to see. They only join the others, and no line is drawn there
-  **(to confirm)**.
+- Pieces that run in the viewing direction cut nothing to see. They only join the others, and no line is drawn there, as tried in
+  VisualARQ 3.2 once.
 - The depth is measured from the first piece, for all pieces **(to confirm)**.
 - In a live section everything stays at its real place. In a section drawing the pieces are side by side as seen in the viewing
-  direction, not unfolded **(to confirm)**.
+  direction, not unfolded, as tried there once.
 - `Align` and `Set` look straight at the first piece.
 
 ## Control points
@@ -52,7 +53,7 @@ style that looks as they do now.
 **Attributes.** Those of description 31 that fit: layer, visible, colour, line type and its scale, print colour, print width,
 annotation style, text height and alignment.
 
-**Arrow.** The same at both ends:
+**Arrow.** The same at both ends. VisualARQ 3.2 has these kinds, as tried, with two sorts of ribbon:
 
 | Shape | Looks like |
 |---|---|
@@ -66,9 +67,9 @@ annotation style, text height and alignment.
 
 | Setting | Meaning |
 |---|---|
-| Size | Of the arrow, in the units of the file (to confirm in VisualARQ, also whether it follows the scale of the drawing) |
-| Offset | The distance from the end of the line to the arrow. Along the line or square to it **(to confirm)** |
-| Filled | On or off. Not for `Line` and `None`, which have nothing to fill |
+| Size | Of the arrow, in the units of the file. Starts at 500 mm. Both tried in VisualARQ 3.2. A triangle is twice as wide as high there. |
+| Offset | The distance from the line to the arrow, square to the line. Starts at 500 mm. Both tried there. Only for triangle, arrow and ribbon |
+| Filled | On or off. Not for `Line`, `None` and a block, as there |
 | Mirrored | Only for a block: the one at the end of the line is the mirror image of the one at the start |
 
 - A block stands with its base point at the end of the line. Its upward direction turns to the viewing direction

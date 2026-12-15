@@ -1,6 +1,6 @@
 # Tables
 
-From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked
+From VisualARQ's public help, read on 15 December 2026. Only making one table was tried in VisualARQ 3.2 (description 35). Points marked
 **(to confirm)** are our reading. The windows are in [35-table-windows.md](35-table-windows.md).
 
 A table lists objects of the model with their values, such as a door schedule or a list of rooms with areas. It
@@ -12,7 +12,7 @@ Command `Tables` opens it. At the top are the tables of the model: name, style, 
 Below are the rows of the chosen one. The rows are always up to date.
 
 - Buttons: new, remove, put in the model, export, styles.
-- **Dynamic:** the table takes every object of the types in its style, also those made later. When it is off,
+- **Dynamic:** on at the start, as tried in VisualARQ 3.2. The table takes every object of the types in its style, also those made later. When it is off,
   objects are added and taken out by hand.
 - **Filters** leave out objects by level, style or layer. The button shows when a filter is on.
 - Click a row to highlight its objects, double-click to zoom to them. Objects selected in the model highlight

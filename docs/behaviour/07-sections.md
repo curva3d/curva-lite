@@ -11,8 +11,8 @@ you look and how far you see.
 - Command: `SectionLine`, because Rhino already has `Section`.
 - Steps: first point, next points, Enter. Then move the cursor to the side to look towards and click; the
   distance from the line is the depth. Then type the reference text. The suggested text is the next free one:
-  S1, S2 and so on. VisualARQ 3.2 asks in this order too, after a window for the style, and the click for the depth also sets
-  the side, as tried.
+  S1, S2 and so on. VisualARQ 3.2 asks in this order too, after a window for the style, and looks towards the click, as tried twice.
+  The help says the opposite. It offers no text for the reference.
 - Two points give a straight section. More points give a section with jogs. **The first version is straight
   only:** it takes two points.
 - It is drawn at the height of the construction plane, on a layer of its own, Sections. It shows the line, an

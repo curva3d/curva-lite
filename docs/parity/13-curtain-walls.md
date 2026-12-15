@@ -13,15 +13,15 @@ says "No setting in OPO", no issue asks for it yet.
 
 ## Commands and buttons
 
-Curva Lite has no toolbar and no menu yet, so every button and menu line is missing.
+Curva Lite has toolbars and a menu since commit f07e087. Buttons and entries exist for what Curva Lite has.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Command to draw curtain walls | **done** | `CurtainWall`. `ItFillsTheLengthBetweenTwoPoints` |
-| Button Curtain Wall on the Objects toolbar, left click | **missing** | Typed command only |
-| The same button, right click: Curtain Wall Styles | **missing** | Typed `CurtainWallStyles` only |
-| Toolbar Curtain Walls of its own: Curtain Wall, Styles, From Curves, From Surfaces, Extend (left click) and Unextend (right click) | **missing** |  |
-| Menu Curtain Wall: Curtain Wall, From Curves, From Surfaces, Extend, Unextend, Curtain Wall Styles | **missing** |  |
+| Button Curtain Wall on the Objects toolbar, left click | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| The same button, right click: Curtain Wall Styles | **done** | `ToolbarTests.TheRightClickIsForStylesAndTheTooltipNamesBothClicks` |
+| Toolbar Curtain Walls of its own: Curtain Wall, Styles, From Curves, From Surfaces, Extend (left click) and Unextend (right click) | **differs** | Without From Surfaces, Extend and Unextend. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| Menu Curtain Wall: Curtain Wall, From Curves, From Surfaces, Extend, Unextend, Curtain Wall Styles | **differs** | Without From Surfaces, Extend and Unextend. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Command for curtain wall styles | **done** | `CurtainWallStyles`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Command and button Extend | **missing** | In the description under Later |
 | Command option and button Unextend | **missing** | Not in description |
@@ -58,8 +58,8 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| The button From Curves | **missing** | `docs/behaviour/34` |
-| The option `FromCurves` | **differs** | Works, but there is no button. `EachStraightPieceOfACurveGivesOneAndTheRestIsSkipped` |
+| The button From Curves | **done** | `ToolbarTests.AButtonMakesItsObjectFromWhatIsPicked` |
+| The option `FromCurves` | **done** | With its own button. `EachStraightPieceOfACurveGivesOneAndTheRestIsSkipped` |
 | Several curves at once | **done** | The same test |
 | One curtain wall for each straight piece of a polyline | **done** | The same test |
 | Arcs and free curves, flat | **waits on OPO** | Ours skips them with a message. OPO issue 65. `docs/behaviour/34` |
@@ -92,7 +92,7 @@ The curtain wall takes the outline and the lean of the surface.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| FromCurves | **differs** | Option only, no button |
+| FromCurves | **done** | With its own button. |
 | FromSurfaces | **missing** |  |
 | Extend, option Direction: Top or Bottom | **missing** | Starting value: to try in VisualARQ |
 | Extend, option Unextend, and in it the option All | **missing** |  |
@@ -107,10 +107,10 @@ The curtain wall takes the outline and the lean of the surface.
 | A panel opens when the command starts and closes when it ends | **done** | `CurtainWall`. `ItWorksWithThePanelOpen`, `TheSettingsOnTheCommandLineAreThoseOfTheCurtainWall` |
 | It shows every setting of the object | **differs** | Only the settings marked done below. Sizes of the finished object are empty in it |
 | Each setting is also an option on the command line, such as `Height=3` | **done** | `SeveralOptionsWorkTogetherAndBetweenPoints`, `AnOptionWithoutAValueStillAsks` |
-| The panel can be docked | **missing** | Ours floats at the top left of the view. Not in description |
-| Groups that fold open and shut: General, Display, Geometry, Location | **missing** | Ours is one list. Not in description |
-| A picture of the chosen style, in plan and in 3D, which folds away | **missing** | The model has a live preview, the panel has none. Not in description |
-| The settings you used last are there the next time | **missing** | Ours starts from the same values each time. Not in description |
+| The panel can be docked | **done** | `InsertWindowTests.ThePanelTakesTheSettingsWhenItIsOpen` |
+| Groups that fold open and shut: General, Display, Geometry, Location | **done** | `InsertWindowTests.TheSettingsAreInFourGroupsInTheSameOrder`, `AFoldedGroupStaysFoldedInTheNextWindow` |
+| A picture of the chosen style, in plan and in 3D, which folds away | **done** | `InsertWindowTests.EveryKindHasAPictureThatLeavesTheModelAlone`, `AFoldedPictureIsNotWorkedOut` |
+| The settings you used last are there the next time | **done** | Until the file closes. `InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind` |
 
 ## Settings in the properties panel
 
@@ -267,11 +267,11 @@ object also ends the link.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Open the properties: button or menu, then pick the object | **missing** | No such command. Select it and use Rhino's Properties panel. Not in description |
-| Open the properties: double-click the object | **missing** | Nothing in our code reacts to a double click. Not in description |
-| Open the properties: long right-click, Curtain Wall > Properties | **missing** | Our code adds nothing to the right-click menu. Not in description |
-| Open its style: button or menu, then pick the object | **missing** | Only the command with all styles, which does not start at the style of the selection. Not in description |
-| Open its style: Alt, Shift or Ctrl with a double-click | **missing** | Not in description |
+| Open the properties: button or menu, then pick the object | **done** | `ObjectProperties` opens Rhino's Properties panel. `PropertiesTests.WithoutASelectionTheCommandsAskForAnObject` |
+| Open the properties: double-click the object | **done** | Opens Rhino's Properties panel. `PropertiesTests.ADoubleClickShowsTheProperties` |
+| Open the properties: long right-click, Curtain Wall > Properties | **missing** | Our code adds nothing to the right-click menu. Description 25 has it |
+| Open its style: button or menu, then pick the object | **done** | `StyleProperties`. `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` |
+| Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Curtain Wall > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelCurtainWalls` |
@@ -304,7 +304,7 @@ object also ends the link.
 
 1. A fixed number of columns and rows, and exact cells with a chosen starting side (waits on OPO, library issue 140).
 2. Curved curtain walls (waits on OPO, issue 65).
-3. Buttons and menu: draw, from curves, from surfaces, extend, unextend, styles.
+3. Buttons and menu for From Surfaces, Extend and Unextend, with the commands.
 4. Cells divided again into parts of their own size, so that a real facade can be made.
 5. Curtain walls from surfaces: upright rectangles are our work, leaning ones and other outlines wait on OPO.
 6. Extend to a slab or roof, and Unextend.
@@ -315,9 +315,8 @@ object also ends the link.
 11. Another style inside a cell.
 12. A new path or new end points from the panel.
 13. Split, fillet and flip.
-14. Settings remembered from the last one.
-15. Materials, layers, colours and fills per part.
-16. Double-click and right-click to reach the settings, and selecting all curtain walls.
-17. Grasshopper styles, parameters and IFC export.
+14. Materials, layers, colours and fills per part.
+15. The right-click menu to reach the settings, and selecting all curtain walls.
+16. Grasshopper styles, parameters and IFC export.
 
-Lines: 46 done, 13 differ, 64 missing, 20 wait on OPO, 5 unsure.
+Lines: 60 done, 13 differ, 51 missing, 20 wait on OPO, 4 unsure.

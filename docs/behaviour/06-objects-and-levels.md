@@ -7,14 +7,17 @@ on 15 December, by moving a level. Hiding was not tried yet. Points marked **(to
 
 - Each level has a switch, **Linked**, in the Levels panel. Each wall, door and opening has a switch,
   **Link to level**, in its properties. An object follows only when both are on.
-- The switch of a level starts off, as tried in VisualARQ 3.2. Changing its elevation then moves nothing. This page said on
-  before, and Curva Lite was built that way. The switch of an object starts on **(to confirm)**.
+- The switch of a level starts off, also for the level that comes with a new building, as tried in VisualARQ 3.2 with four
+  buildings. Changing its elevation then moves nothing. This page said on before, and Curva Lite was built that way. The switch of
+  an object starts on **(to confirm)**.
 - The switch that counts is that of the level whose elevation changes. That of the level below has no effect, as tried there.
 - An object belongs to the level whose elevation is at or below its base, and below the next level of that
   building. A base exactly at the elevation counts. A solid 40 mm below it did not move along, though the level had a bottom
   offset of -50 mm, so offsets do not count here. Tried there. An object below the lowest level belongs to none
   **(to confirm)**.
-- When two levels have the same elevation, which one the object belongs to **(to confirm)**.
+- When two levels have the same elevation, an object goes along with whichever of them is moved, as tried there.
+- An object never moves twice with one change. VisualARQ 3.2 moves it twice as far when a linked level and its linked sub-level
+  have the same elevation. That is a fault, and ours moves it once.
 - When the elevation of a level or of its building changes, the objects on it move up or down with it. This
   also happens when the change comes from typing a height.
 - Walls, columns, curtain walls and stairs whose top is exactly at the elevation of the level that changes get a new height, so
@@ -23,8 +26,8 @@ on 15 December, by moving a level. Hiding was not tried yet. Points marked **(to
 - Doors and openings in a wall move with the wall. They are never moved twice.
 - With several buildings, levels can overlap in height. An object that fits levels of more than one building
   follows the first building in the list **(to confirm)**.
-- Plain Rhino solids that stand on the level follow too, as tried there. They are only moved, never stretched. Curves, surfaces
-  and blocks the same **(to confirm)**. They have no switch of their own **(to confirm)**.
+- Plain Rhino solids and curves that stand on the level follow too, as tried there in two models. They are only moved, never
+  stretched. Surfaces and blocks the same **(to confirm)**. They have no switch of their own **(to confirm)**.
 - The change of the level and everything that moved with it are one undo step.
 - Deleting a level moves nothing.
 - A door or opening that no longer fits after its wall got lower is handled as when the wall is edited by hand.

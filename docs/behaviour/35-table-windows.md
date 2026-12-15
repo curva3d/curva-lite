@@ -1,6 +1,7 @@
 # Windows for tables
 
-From VisualARQ's public help, read on 15 December 2026. Not tried out there yet. Points marked **(to confirm)** are our
+From VisualARQ's public help, read on 15 December 2026. Placing a table and the tabs of its style were tried in VisualARQ 3.2 that
+day, once. Points marked **(to confirm)** are our
 reading. What a table shows, and how it counts, is in [18-tables.md](18-tables.md). This page is about choosing from
 lists instead of typing codes.
 
@@ -11,9 +12,11 @@ Command `Table` opens a window while it runs, as other commands do (description 
 | Setting | Choices |
 |---|---|
 | Style | The table styles of the file |
-| Objects | `Dynamic`, the start **(to confirm)**: all objects of the types in the style, also later ones. Or `Pick`: the objects that the user selects. |
+| Objects | `Dynamic`, the start, as tried in VisualARQ 3.2: all objects of the types in the style, also later ones. Or `Pick`: the objects that the user selects. |
 | Name, description | Free text. An empty name becomes that of the style. |
 | Scale | Ours only, in the model: how many times larger than on paper |
+
+The window of VisualARQ 3.2 has only the style and the choice of objects, and closes before the click. The rest is ours.
 
 1. Choose. With `Pick`, select the objects and press Enter. Only objects of the types in the style can be selected.
 2. Click the top left corner.
@@ -39,7 +42,8 @@ A change here also changes the table in the panel, since it is the same table. T
 **Include and exclude.** Press the button, then pick objects in the model and press Enter. Objects selected before count at
 once. Both buttons are off for a dynamic table.
 
-**Filters.** A window with three lists: levels, styles and layers.
+**Filters.** From the help: they were not found in VisualARQ 3.2 by script, and need the mouse. A window with three lists: levels,
+styles and layers.
 
 - Each line has a box. A tick means that its objects are shown **(to confirm)**. All are ticked at the start.
 - `Apply` shows the result and leaves the window open. `OK` applies and closes. `Cancel` goes back to the filters from before
@@ -74,9 +78,9 @@ On the left are the styles, with their columns below them. A style has the tabs 
 |---|---|
 | Attributes | Those of description 31 that fit: layer, visible, annotation style, colour, line type, print width, print colour |
 | Types | A box for each type of object |
-| Sort | `Add` puts a column in the list, with up or down. Arrows change the order. |
+| Sort | `Add` puts a column in the list, with up or down. Arrows change the order. The first style of VisualARQ 3.2 for openings sorts by type, width and height, all up. |
 | Grouping | A box for each column. Without a quantity column, the first tick asks whether to add one. No means that nothing is ticked. |
-| Total | One switch for the last row with totals |
+| Total | One switch for the last row with totals. On in that style. |
 
 A column has these tabs:
 

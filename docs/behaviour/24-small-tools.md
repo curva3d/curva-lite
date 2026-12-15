@@ -34,8 +34,9 @@ Command `OpeningArray`.
 4. Click a base point, then the distance along the wall.
 5. With more than one above each other, the same for the distance upwards **(to confirm)**.
 
-Steps 1 to 4 are in the order of VisualARQ 3.2, as tried. Whether the number counts the one that is there already
-**(to confirm)**. The copies stand in the same wall, with the same settings. Undo removes them all at once.
+Steps 1 to 4 are in the order of VisualARQ 3.2, as tried. Both numbers are always asked for and have no starting value: Enter ends
+the command there. Whether the number counts the one that is there already **(to confirm)**: the distance could only be given with
+the mouse. The copies stand in the same wall, with the same settings. Undo removes them all at once.
 
 ## Profiles from curves
 
