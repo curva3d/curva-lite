@@ -139,7 +139,7 @@ others show their plan drawing. The display mode, the zoom and dynamic sections:
 ### Undo and refusals
 
 - Changing the view is not a change of the model. It has no undo step **(to confirm)**.
-- No building or level in the file: "This file has no level." VisualARQ 3.2 gives no message: `Level` asks for a building with nothing to choose, as tried. Our message is our choice.
+- No building or level in the file: "This file has no level." As tried in VisualARQ 3.2: `Level` asks for a building with nothing to choose; Enter there says that the building does not exist and asks again, until Esc. `Model` in a file with no level ends at once with no message. Our message, given at once, is our choice.
 - Picking a level that is not in the list: the command asks again.
 
 ### Note on the Levels panel
