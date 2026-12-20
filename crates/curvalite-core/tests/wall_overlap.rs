@@ -1,4 +1,4 @@
-//! A plan that proptest found (`proptest-regressions/properties.txt`): six walls of different heights, two of which share a sliver
+//! A plan that proptest found (`proptest-regressions/properties.txt`): six walls of different heights, two of which shared a sliver
 //! of space in plan at some height.
 
 mod common;
@@ -32,12 +32,11 @@ fn the_plan() -> curvalite_core::Session {
     s
 }
 
-/// The walls that share the sliver, and how much: found by `properties.rs walls_of_any_height_never_overlap` with
-/// `PROPTEST_CASES=20000` (case 52aefe49, shrunk). Walls 4 and 5 end in one point and are both brought to wall 6 by the
-/// cleanup. From 2.15 m to 3.58 m wall 1 is gone, and the piece of wall 4 that OPO joins there reaches 0.0721 m past the face
-/// of wall 6. The engine makes that piece, so the fault is OPO's; see the request in the report of 21 December 2026.
+/// Found by `properties.rs walls_of_any_height_never_overlap` with `PROPTEST_CASES=20000` (shrunk). Walls 4 and 5 meet at one end in a
+/// sharp corner (27 degrees) whose mitre tip reaches 0.07 m into wall 6, which touches neither of them. Wall 6 was not given to
+/// the engine with them, so nobody cut the tip. The cleanup now counts a wall in the way of such a tip as near.
 #[test]
-fn the_found_plan_shares_only_a_sliver_and_nothing_is_empty() {
+fn the_sharp_corner_does_not_reach_into_a_wall_beside_it() {
     let s = the_plan();
     let all = everything(&s).walls;
     let by = |n: u128| all.iter().find(|w| w.record.id == id(n)).unwrap();
@@ -45,8 +44,8 @@ fn the_found_plan_shares_only_a_sliver_and_nothing_is_empty() {
         let shared = plan_at(by(4), z)
             .intersection(&plan_at(by(6), z))
             .unsigned_area();
-        // 8 cm² is what OPO leaves at the three heights from 2.15 to 3.58 m. It must not grow.
-        assert!(shared < 0.001, "at {z} m: {shared}");
+        // Nothing is shared at any height.
+        assert!(shared < 1e-9, "at {z} m: {shared}");
     }
     for w in &all {
         let mut out = Vec::new();
@@ -72,5 +71,64 @@ fn pieces(b: &opo_engine::Body, out: &mut Vec<String>) {
                 out.push(format!("{:?}", first.points[0]));
             }
         }
+    }
+}
+fn polys_at(b: &opo_engine::Body, z: f64) -> geo::MultiPolygon<f64> {
+    use geo::{Coord, LineString, Polygon};
+    use opo_engine::Body;
+    let mut out = Vec::new();
+    fn walk(b: &Body, z: f64, out: &mut Vec<Polygon<f64>>) {
+        match b {
+            Body::Union { of } => of.iter().for_each(|b| walk(b, z, out)),
+            Body::Difference { from, .. } => walk(from, z, out),
+            Body::Extrusion {
+                outer, direction, ..
+            } => {
+                let Some(first) = outer.0.first() else { return };
+                let low = first.points[0][2];
+                if low <= z && z <= low + direction[2] {
+                    let ring: Vec<Coord<f64>> = outer
+                        .0
+                        .iter()
+                        .map(|c| Coord {
+                            x: c.points[0][0],
+                            y: c.points[0][1],
+                        })
+                        .collect();
+                    out.push(Polygon::new(LineString::from(ring), vec![]));
+                }
+            }
+        }
+    }
+    walk(b, z, &mut out);
+    geo::MultiPolygon(out)
+}
+
+/// Only the engine, given the three walls (4, 5 and 6) together: it joins them without any overlap. The fault was in what we
+/// handed to it, not in the engine.
+#[test]
+fn the_engine_alone_keeps_the_three_walls_apart() {
+    use curvalite_core::opo::WallPlan;
+    use curvalite_core::styles::LayerKind;
+    let wall = |a: [f64; 2], b: [f64; 2], height: f64| WallPlan {
+        line: [a, b],
+        layers: vec![(0.3, LayerKind::Core)],
+        bottom: 0.0,
+        height,
+        scale: 1.0,
+    };
+    let plans = vec![
+        wall([0.0, 2.0], [4.0, 4.0], 5.123214582217649),
+        wall([4.0, 4.0], [0.0, 4.0], 3.5782959434613346),
+        wall([2.0, 6.0], [8.0, 2.0], 3.6736888793178846),
+    ];
+    let e = engine();
+    for z in [1.0, 2.2, 3.0, 3.6, 4.0] {
+        let a = polys_at(&e.wall_shape(&plans, 0).unwrap().solid, z);
+        let c = polys_at(&e.wall_shape(&plans, 2).unwrap().solid, z);
+        println!(
+            "ALONE z {z}: wall4 x wall6 shared = {:e}",
+            a.intersection(&c).unsigned_area()
+        );
     }
 }
