@@ -8,6 +8,7 @@ use crate::attributes::{self, StyleAttributes};
 use crate::block_source::BlockSource;
 use crate::grasshopper::GrasshopperStyle;
 use crate::model::check_size;
+use crate::own_profile::OwnProfile;
 use crate::styles::{Style, check_name};
 use crate::{Error, Result};
 
@@ -115,6 +116,20 @@ pub struct ProfileStyle {
     /// The definition that makes the shape, for a style made from a Grasshopper file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grasshopper: Option<GrasshopperStyle>,
+    /// An outline of the user that is the profile, instead of the kinds of OPO. Its width and depth are in `profile`, so that
+    /// everything that shows the size of the profile keeps working.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub own: Option<OwnProfile>,
+}
+
+impl ProfileStyle {
+    /// Take this outline as the profile. The width and the depth of the profile become those of its outline.
+    pub fn use_own(&mut self, own: &OwnProfile) {
+        let [width, depth] = own.size();
+        self.profile.width = width;
+        self.profile.depth = depth;
+        self.own = Some(own.clone());
+    }
 }
 
 /// A concrete rectangle with the thicknesses that OPO starts with.
@@ -136,6 +151,7 @@ fn concrete(of: MemberKind, name: &str, size: [f64; 2], wall: f64) -> ProfileSty
         section: None,
         attributes: StyleAttributes::default(),
         grasshopper: None,
+        own: None,
     }
 }
 
@@ -193,7 +209,7 @@ impl Style for ProfileStyle {
     }
 
     fn needs_newest(&self) -> bool {
-        self.grasshopper.is_some()
+        self.grasshopper.is_some() || self.own.is_some()
     }
 
     fn has_blocks(&self) -> bool {
@@ -235,6 +251,9 @@ impl Style for ProfileStyle {
             return Err(Error::new(
                 "A column style needs a height, and a beam style has none.",
             ));
+        }
+        if let Some(own) = &self.own {
+            own.check()?;
         }
         self.blocks.check()?;
         if self.of == MemberKind::Beam && !self.blocks.is_empty() {

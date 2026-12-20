@@ -670,6 +670,7 @@ fn save(model: &Model) -> Result<String> {
         "element_styles": StyleList::new(&model.element_styles),
         "annotation_styles": StyleList::new(&model.annotation_styles),
         "opening_elevation_styles": StyleList::new(&model.opening_elevation_styles),
+        "own_profile_styles": StyleList::new(&model.own_profile_styles),
         "tables": TableList::new(&model.tables),
     }))
 }
@@ -749,6 +750,7 @@ fn defaults() -> Result<String> {
         "element_styles": StyleList::<curvalite_core::furniture::FurnitureStyle>::new(&[]),
         "annotation_styles": StyleList::<curvalite_core::furniture::FurnitureStyle>::new(&[]),
         "opening_elevation_styles": StyleList::new(starting_elevation_styles()),
+        "own_profile_styles": StyleList::<curvalite_core::own_profile::OwnProfile>::new(&[]),
         "shortest_wall": SHORTEST_WALL,
     }))
 }

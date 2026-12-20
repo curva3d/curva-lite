@@ -94,21 +94,32 @@ internal abstract class StylesWindow : Dialog<bool>
         return ButtonRow.Of(button, ButtonRow.Button("Edit…", EditGrasshopper, "Change the Grasshopper style that is chosen"));
     }
 
-    /// <summary>The menu of a right click on the list: New, with the two ways to make a style. The list has no folders, so it is the menu of the whole list.</summary>
+    /// <summary>
+    /// The menu of a right click on the list: New (with the two ways to make a style where a Grasshopper file can be one),
+    /// Duplicate, Rename and Delete, as the buttons do. The list has no folders, so it is the menu of the whole list.
+    /// </summary>
     private void ListMenu()
     {
-        if (!Gh.GhStyleDialogs.Supports(Draft.Kind))
-        {
-            return;
-        }
         ButtonMenuItem make = new() { Text = "New" };
-        make.Items.Add(new ButtonMenuItem((_, _) => New()) { Text = "Object style" });
-        make.Items.Add(new ButtonMenuItem((_, _) => NewGrasshopper()) { Text = "Grasshopper style" });
-        list.ContextMenu = new ContextMenu(make);
-        ListNew = make;
+        if (Gh.GhStyleDialogs.Supports(Draft.Kind))
+        {
+            make.Items.Add(new ButtonMenuItem((_, _) => New()) { Text = "Object style" });
+            make.Items.Add(new ButtonMenuItem((_, _) => NewGrasshopper()) { Text = "Grasshopper style" });
+            ListNew = make;
+        }
+        else
+        {
+            make.Click += (_, _) => New();
+        }
+        ButtonMenuItem rename = new((_, _) => name.Focus()) { Text = "Rename" };
+        ListMenuItems = [make, new ButtonMenuItem((_, _) => Duplicate()) { Text = "Duplicate" }, rename, new ButtonMenuItem((_, _) => Delete()) { Text = "Delete" }];
+        list.ContextMenu = new ContextMenu(ListMenuItems);
     }
 
-    /// <summary>The New entry of the right click menu of the list, for tests: its sub-entries are Object style and Grasshopper style.</summary>
+    /// <summary>The entries of the right click menu of the list, for tests.</summary>
+    internal ButtonMenuItem[] ListMenuItems { get; private set; } = [];
+
+    /// <summary>The New entry of the right click menu of the list when it has two ways, for tests: its sub-entries are Object style and Grasshopper style.</summary>
     internal ButtonMenuItem? ListNew { get; private set; }
 
     /// <summary>Make a style from a Grasshopper file with the wizard.</summary>

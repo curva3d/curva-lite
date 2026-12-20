@@ -29,10 +29,12 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
         steel = draft.Sections.ToDictionary(x => x.Name);
         ProfileChoice[] named = [new("", "None, sizes of my own", []), .. draft.Sections.Select(x => new ProfileChoice(x.Name, x.Name, []))];
         AddChoice("section", "Steel section", named, s => s.Section ?? "", (s, key) => key == "" ? s with { Section = null } : Take(s, steel[key]));
-        AddChoice("profile", "Profile", choices.Kinds, s => s.Profile.Kind, (s, key) => s with { Profile = s.Profile with { Kind = key }, Section = null });
+        AddChoice("profile", "Profile", choices.Kinds, s => s.Profile.Kind, (s, key) => s with { Profile = s.Profile with { Kind = key }, Section = null, Own = null });
+        var own = Draft.Model.StylesOf(ObjectKind.OwnProfile).Styles.OfType<OwnProfile>().ToArray();
+        AddChoice("own", "Own profile", [new ProfileChoice("", "None", []), .. own.Select(o => new ProfileChoice(o.Name, o.Name, []))], s => s.Own?.Name ?? "", (s, key) => Own(s, own.FirstOrDefault(o => o.Name == key)));
         foreach ((string key, string label, Func<Profile, double> read, Func<Profile, double, Profile> write) in Sizes)
         {
-            AddLength(key, label, s => read(s.Profile), (s, v) => s with { Profile = write(s.Profile, v), Section = null });
+            AddLength(key, label, s => read(s.Profile), (s, v) => s with { Profile = write(s.Profile, v), Section = null , Own = null });
         }
         AddLength("height", "Height", s => s.Height ?? 0, (s, v) => s with { Height = v });
         if (draft.Kind == ObjectKind.Column)
@@ -45,11 +47,22 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
         Fill(Table(), new TableRow(styleInputs), new TableRow { ScaleHeight = true });
     }
 
+    /// <summary>The style with an own profile, or without one. The width and depth of its profile are those of the outline.</summary>
+    private static ProfileStyle Own(ProfileStyle style, OwnProfile? own)
+    {
+        if (own is null)
+        {
+            return style with { Own = null };
+        }
+        (double width, double depth) = own.Size();
+        return style with { Own = own, Section = null, Profile = style.Profile with { Width = width, Depth = depth } };
+    }
+
     /// <summary>The style with the kind and the sizes of a steel section. The name of the style stays.</summary>
-    private static ProfileStyle Take(ProfileStyle style, SteelSection section) => style with { Profile = section.Profile, Section = section.Name };
+    private static ProfileStyle Take(ProfileStyle style, SteelSection section) => style with { Profile = section.Profile, Section = section.Name, Own = null };
 
     /// <summary>The sizes that are shown, with their names, for tests.</summary>
-    internal IEnumerable<(string Label, string Value)> ShownSizes => Values.Where(s => s.Label is not ("Profile" or "Material" or "Steel section"));
+    internal IEnumerable<(string Label, string Value)> ShownSizes => Values.Where(s => s.Label is not ("Profile" or "Material" or "Steel section" or "Own profile"));
 
     /// <summary>The inputs that the style sets, with what their controls show, for tests.</summary>
     internal Dictionary<string, Control> StyleInputs { get; } = [];

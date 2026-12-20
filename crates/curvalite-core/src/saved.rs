@@ -83,6 +83,8 @@ pub struct Saved {
     pub annotation_styles: Option<StyleList<FurnitureStyle>>,
     /// The same for the styles of opening elevations.
     pub opening_elevation_styles: Option<StyleList<ElevationStyle>>,
+    /// The same for the own profiles.
+    pub own_profile_styles: Option<StyleList<crate::own_profile::OwnProfile>>,
     /// The tables of the file, or nothing to keep those of the model.
     pub tables: Option<TableList>,
     /// The fields of the file, or nothing to keep those of the model.
@@ -179,6 +181,10 @@ impl Saved {
         )?;
         let elevations = self.opening_elevation_styles.as_ref();
         put_back(&mut model.opening_elevation_styles, elevations)?;
+        put_back(
+            &mut model.own_profile_styles,
+            self.own_profile_styles.as_ref(),
+        )?;
         if let Some(tables) = &self.tables {
             tables.restore(model)?;
         }

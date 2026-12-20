@@ -140,7 +140,7 @@ internal sealed record Changes(
     WindowStyleList? WindowStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles,
     CurtainWallStyleList? CurtainWallStyles, SpaceStyleList? SpaceStyles, TagStyleList? TagStyles, TableStyleList? TableStyles,
     GuideStyleList? GuideStyles, FurnitureStyleList? FurnitureStyles, FurnitureStyleList? ElementStyles,
-    FurnitureStyleList? AnnotationStyles, ElevationStyleList? OpeningElevationStyles, TableList? Tables, Problem[] Problems, int Untouched,
+    FurnitureStyleList? AnnotationStyles, ElevationStyleList? OpeningElevationStyles, OwnProfileList? OwnProfileStyles, TableList? Tables, Problem[] Problems, int Untouched,
     System.Text.Json.Nodes.JsonNode? DocumentFields = null)
 {
     /// <summary>The styles of a kind of object, or null when none changed.</summary>
@@ -161,6 +161,7 @@ internal sealed record Changes(
         ObjectKind.Element => ElementStyles,
         ObjectKind.Annotation => AnnotationStyles,
         ObjectKind.OpeningElevation => OpeningElevationStyles,
+        ObjectKind.OwnProfile => OwnProfileStyles,
         _ => Styles,
     };
 }
@@ -181,7 +182,7 @@ internal sealed record Preview(
     WindowStyleList? WindowStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles,
     CurtainWallStyleList? CurtainWallStyles, SpaceStyleList? SpaceStyles, TagStyleList? TagStyles, TableStyleList? TableStyles,
     GuideStyleList? GuideStyles, FurnitureStyleList? FurnitureStyles, FurnitureStyleList? ElementStyles,
-    FurnitureStyleList? AnnotationStyles, ElevationStyleList? OpeningElevationStyles, Guid[] Removed)
+    FurnitureStyleList? AnnotationStyles, ElevationStyleList? OpeningElevationStyles, OwnProfileList? OwnProfileStyles, Guid[] Removed)
 {
     /// <summary>The styles of a kind of object, or null when none would change.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch
@@ -201,6 +202,7 @@ internal sealed record Preview(
         ObjectKind.Element => ElementStyles,
         ObjectKind.Annotation => AnnotationStyles,
         ObjectKind.OpeningElevation => OpeningElevationStyles,
+        ObjectKind.OwnProfile => OwnProfileStyles,
         _ => Styles,
     };
 }

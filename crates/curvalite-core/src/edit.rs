@@ -15,6 +15,7 @@ use crate::hosting::DoorSide;
 use crate::level_view::Band;
 use crate::levels::LevelList;
 use crate::model::{DoorKind, DoorSettings, End, Horizontal, Id, WallSettings};
+use crate::own_profile::OwnProfile;
 use crate::plan::Point;
 use crate::profile::{MemberKind, ProfileStyle};
 use crate::railing::RailingStyle;
@@ -897,6 +898,23 @@ pub enum Edit {
     DeleteFurnitureStyle {
         /// The kind of object.
         kind: FurnitureKind,
+        /// Its name.
+        name: String,
+    },
+    /// Make an own profile, from the outline of a flat closed curve.
+    AddOwnProfileStyle {
+        /// The profile.
+        style: OwnProfile,
+    },
+    /// Give an own profile another name or outline, and the column and beam styles and objects that use it too.
+    ChangeOwnProfileStyle {
+        /// The name it has.
+        name: String,
+        /// What it becomes.
+        style: OwnProfile,
+    },
+    /// Delete an own profile that no column or beam style or object uses.
+    DeleteOwnProfileStyle {
         /// Its name.
         name: String,
     },

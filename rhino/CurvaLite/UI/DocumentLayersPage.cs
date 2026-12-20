@@ -40,7 +40,7 @@ internal sealed class DocumentLayersPage(RhinoDoc doc) : OptionsDialogPage("Curv
     {
         TableLayout table = new() { Padding = 12 };
         table.Rows.Add(new TableRow(new Label { Text = "New objects go to this layer, by kind" }));
-        foreach (ObjectKind kind in Enum.GetValues<ObjectKind>().Where(k => k != ObjectKind.Table))
+        foreach (ObjectKind kind in Enum.GetValues<ObjectKind>().Where(k => k is not (ObjectKind.Table or ObjectKind.OwnProfile)))
         {
             TextBox box = new();
             boxes[kind] = box;

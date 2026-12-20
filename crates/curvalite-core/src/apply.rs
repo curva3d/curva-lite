@@ -145,6 +145,11 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::DeleteFurnitureStyle { .. }
         | Edit::AddFurniture { .. }
         | Edit::ChangeFurniture { .. } => furniture::apply(model, edit)?,
+        Edit::AddOwnProfileStyle { .. }
+        | Edit::ChangeOwnProfileStyle { .. }
+        | Edit::DeleteOwnProfileStyle { .. } => {
+            crate::own_profile::apply(model, edit)?;
+        }
         Edit::Field(edit) => crate::field_edit::apply(model, edit)?,
         Edit::Tool(edit) => edit_tools::apply(model, edit)?,
         Edit::Solids(edit) => crate::attached::apply(model, edit)?,
