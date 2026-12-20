@@ -81,7 +81,7 @@ impl Frame {
     }
 
     /// A point in plan, seen from this frame by something that is `size` times larger.
-    fn see(&self, p: Point, size: f64) -> Point {
+    pub(crate) fn see(&self, p: Point, size: f64) -> Point {
         let d = sub(p, flat(self.origin));
         [dot(d, self.x_axis), dot(d, left_of(self.x_axis))].map(|v| round(v / size))
     }
@@ -520,7 +520,12 @@ fn joints(walls: &[&Wall], cleaned: &[CleanLine], near: &[Vec<usize>]) -> Vec<Jo
 }
 
 /// A wall as it is seen by one that is `size` times larger than its style.
-fn wall_plan(wall: &Wall, line: &CleanLine, frame: &Frame, size: f64) -> Result<WallPlan> {
+pub(crate) fn wall_plan(
+    wall: &Wall,
+    line: &CleanLine,
+    frame: &Frame,
+    size: f64,
+) -> Result<WallPlan> {
     let bottom = round((wall.settings.elevation - frame.origin[2]) / size);
     Ok(WallPlan {
         bottom,
@@ -584,7 +589,7 @@ fn host<'a>(model: &'a Model, door: &Door) -> Option<(&'a Wall, f64)> {
 }
 
 /// What OPO makes the door from.
-fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
+pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
     let (angle, recess) = match door.kind {
         DoorKind::Door => (rules::opening_angle(&door.settings), None),
         DoorKind::Opening => (0.0, wall.and_then(|t| rules::recess(&door.settings, t))),

@@ -96,7 +96,7 @@ VisualARQ)**.
 
 ### What OPO can do
 
-OPO's newer engine has a writer, `opo-ifc`. Our pinned engine is older and does not have it. It was read, not tried out.
+OPO has a writer, `opo-ifc`. Curva Lite uses it since the pin `4025b64`, for walls, doors and windows of one level.
 
 | Part | OPO's writer |
 |---|---|

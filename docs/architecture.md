@@ -1284,7 +1284,7 @@ these. Gaps of railings are in library issue 139, of curtain walls in 140, of st
 | Glazing bars run on through the edge of a leaf | They are as long as the leaf, not as its glass, and at the middle of the frame. A section along the wall shows them over the edge of the leaf (library issue 137). |
 | A stair always has a slab, and no treads, nosings or risers of their own | Curva Lite has no settings for them (library issue 138) |
 | There is no spiral stair, no curved one, and no winders with steps of equal depth on the middle line | Curva Lite has no settings for them (library issue 146) |
-| The IFC writer takes only walls and the doors, windows and openings in them, for one storey | Curva Lite has no export yet (`docs/behaviour/33-export.md`). Types, plans, materials and quantities: opo-rs issue 101. The rest: opo-rs issue 118. |
+| The IFC writer takes only walls and the doors, windows and openings in them, for one storey | Curva Lite writes only these (`ExportToIFC`) and says in a message what it left out. Types, plans, materials and quantities: opo-rs issue 101. The rest: opo-rs issue 118. |
 | A stair cannot turn 120° or more at one landing, or have a landing in a straight line | The first is refused with a message. Two turns of 90° go back, with at least one step between the landings (library issues 150 and 138). |
 | A curtain wall cannot lean, and its outline is a rectangle | No curtain walls from leaning surfaces or gables (opo issue 67) |
 | The landing of a stair is thicker than its slab | By one riser and what the slope adds: 384 mm with a slab of 150 mm, a riser of 200 mm and a tread of 280 mm |
@@ -1309,7 +1309,7 @@ these. Gaps of railings are in library issue 139, of curtain walls in 140, of st
 
 ### What OPO can do, and Curva Lite does not use yet
 
-This is work of our own. "Newer" means a newer engine than the pin (`bee4e4b`), or a newer copy of the object than the one in `opo/`.
+This is work of our own. "Newer" means a newer engine than the pin (`4025b64`), or a newer copy of the object than the one in `opo/`.
 
 | What | In OPO | Needs | Today in Curva Lite |
 |---|---|---|---|
@@ -1319,36 +1319,49 @@ This is work of our own. "Newer" means a newer engine than the pin (`bee4e4b`), 
 | Handles, and their height | `handle_height` of the door and the window | Nothing | Not drawn: the core leaves the handles out |
 | A slab whose middle lies on its boundary | `reference`: `centre` | Newer object | `centre` is the top with an offset of half the thickness |
 | Material, colour and hatch of each layer | The layer names a material. That has a colour and a hatch where it is cut. | Nothing | Layers show as lines. Two layers that should look different need two materials. |
-| Joints that look at the core, and corners of two thicknesses | `opo_recipe::joins` since opo-rs 89. The hole where three walls meet was filled in 117. | Newer engine | See Layers below |
-| Railings with glass or mesh | `infill`, exact since opo-rs 103 | Newer engine | Curva Lite does not offer them |
-| Bars of a railing with no gap too large | `railing-guard` since library 144 | Newer object | With a gap of 100 mm, the one under the top rail is 188 mm for a railing of 1 m, 204 mm for 0.9 m, 172 mm for 1.1 m and 156 mm for 1.2 m |
+| Joints that look at the core, and corners of two thicknesses | `opo_recipe::joins` since opo-rs 89, filled where three walls meet since 117 | Used since the pin `4025b64` | See Layers below |
+| Railings with glass or mesh | `infill`, exact since opo-rs 103 | Nothing, since the pin `4025b64` | Curva Lite does not offer them |
+| Bars of a railing with no gap too large | `railing-guard` since library 144 | Newer object, built and tried; not taken, because it changes old files | With a gap of 100 mm, the one under the top rail is 188 mm for a railing of 1 m, 204 mm for 0.9 m, 172 mm for 1.1 m and 156 mm for 1.2 m |
 | The largest gap of a railing | `gap`, since library 142 | Newer object | Curva Lite does not show it |
 | Winders at the turns of a stair | `corners`, `corner_1` to `corner_4`, `winders` | Nothing | Landings only |
 | Another material for the panel of one cell of a curtain wall | `overrides`, with `glass_material` and `back_material` | Nothing | No setting for it |
-| IFC files of walls, doors and windows | `opo-ifc`, since opo-rs 102 | Newer engine | No export. See `docs/behaviour/33-export.md` |
+| IFC files of walls, doors and windows | `opo-ifc`, since opo-rs 102 | Used since the pin `4025b64` | `ExportToIFC`: walls, doors and windows of one level. See `docs/behaviour/33-export.md` |
 
 ### Layers
 
 The lines of the layers are as OPO gives them (`docs/behaviour/03-layered-walls.md`). By its decision 0028 a wall is
-one solid, and its layers are areas to hatch in plan. OPO makes no solids of them.
-Wrapping waits for OPO, whose decision 0028 puts it off (opo issue 66). Joining core to core waits for the next pin.
-`crates/curvalite-core/tests/layers.rs` compares the two: layers fill the wall and run round a corner, and the
-tests whose names start with `gap` show these differences.
+one solid, and its layers are areas to hatch in plan. OPO makes no solids of them. Wrapping waits for OPO (opo issue 66).
+`crates/curvalite-core/tests/layers.rs` compares the two: layers fill the wall, run round a corner and join core to
+core, and the tests whose names start with `gap` show what is still different.
 
-| Gap | What OPO does at our pin |
+| Gap | What OPO does |
 |---|---|
 | Nothing wraps round the ends of a wall | Every layer runs to the end. A layer cannot say that it wraps (opo issue 66). |
 | Nothing wraps round openings | Every layer is cut square (opo issue 66) |
-| A T joint does not look at the core | The side wall stops at the face of the other, whose finishes run on |
-| A crossing does not look at the core | The first wall runs through with all its layers |
-| A corner of walls with their layers in opposite order does not look at the core | Every layer ends at the mitre, whatever it meets there. The core drawn first does not run through, and the finishes do not run round outside the cores. |
-| Layers overlap at joints | By 0.01 mm on each side. The walls themselves do not. |
-| Walls of two thicknesses make no clean corner | The mitre goes through the corner of the middle lines, so the thicker wall sticks out |
+| At a corner of walls with their layers in opposite order, the cores meet in a mitre | The finishes run round outside the cores as described. The core drawn first does not run through. No line shows there between walls of one style. |
+| Which of two styles runs through at a butt, and the sort order | Not in OPO yet (opo issue 69) |
 | Layers are areas for the whole wall, joined with every wall that it meets at any height | Where the walls that join a wall are not all as high, the core asks once for each range of heights, with only the walls that are there |
 
-On its main branch OPO still has the two gaps of wrapping, and its layers still do not look at heights. It joins
-layers core to core since its #89. Until its #117, three or more walls that ended in one point then left a hole when
-their layers were not the same from both sides. So the pin is the commit before #89. With #117 in, it can move.
+Since the pin `4025b64` OPO joins layers core to core (its #89) and fills the hole where three or more walls with
+uneven layers meet (its #117). At a T joint the core of the side wall goes on to the core of the other wall; at a
+crossing the core of the first wall runs through; at a corner of two thicknesses the outer faces meet in one point.
+Layers share no space at a joint: the 0.01 mm that they overlapped is gone, so lines between layers at a joint are
+0.014 mm shorter than before. A wall of layers can now be given as two pieces that touch, one of them for the layers
+on one side of the core. `layers.rs` leaves the seam between them out of the lines.
+
+## Pin of OPO
+
+The engine (`opo-rs`) is at `4025b649699eb60b0d1137a3bc883b6b19315c4d`, the newest commit of its main branch on 20 December
+2026, which is #117, the fix for three or more walls with uneven layers that end in one point. The tests of the
+workspace pass on it, except the one note below. It brings joins core to core (#89), exact IFC 4.3 files (`opo-ifc`, #102),
+`Evaluated::frame` (#106), refused values that are not one of a choice (#108) and several fixes of joins at sharp
+angles (#100, #107). The objects of `opo/` stay, except the slab (library `03b50de`, reference `centre`): the newer window (library 155) and railing
+(library 144) change windows and railings of old files, so they are not taken. They are the first thing to take once the owner
+accepts that change; their build is described in `opo/README.md`. The spec that it uses (`opo-spec`) is the same as before (`f585c3e`), so the copies in `opo/` that
+come from it did not change.
+
+`properties.rs walls_of_any_height_never_overlap` is random. In one run of three, walls 1 and 4 of a plan shared 0.0145 m²
+at some height. It could not be repeated in two more runs. See the report of 20 December 2026 for the text for OPO.
 
 ## Tests
 

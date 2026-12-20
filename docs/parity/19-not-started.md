@@ -186,23 +186,23 @@ Steps in VisualARQ, in the styles window of the kind:
 
 ## IFC
 
-Description: `docs/behaviour/33-export.md`. OPO's newer engine writes IFC for walls with their doors and windows. Nothing in Curva Lite
-uses it yet.
+Description: `docs/behaviour/33-export.md`. OPO's newer engine writes IFC for walls with their doors and windows. It
+is used by `ExportToIFC` for one level; see below.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Export to IFC, from Save As with the type IFC | **missing** | |
-| Options window, from the menu, the command `IfcExportOptionsDialog`, or Options in Save As | **missing** | |
-| Version of the IFC format | **missing** | Choices and starting value: to try in VisualARQ |
-| Curves written as polylines | **missing** | Starting value: to try in VisualARQ |
-| Surfaces written as meshes | **missing** | Starting value: to try in VisualARQ |
-| Objects with their data, or geometry only | **missing** | Starting value: to try in VisualARQ |
+| Export to IFC, from Save As with the type IFC | **differs** | Command `ExportToIFC` and `ExportSelectedToIFC`, with a file dialog, on the toolbar tab Tools and in the menu. Save As with the type IFC is not hooked. `ifc.rs walls_doors_and_windows_are_in_the_file`, `IfcExportTests.AFileHasTheWallsAndDoorsOfTheModelAndTheModelIsNotChanged` |
+| Options window, from the menu, the command `IfcExportOptionsDialog`, or Options in Save As | **differs** | Command `IfcExportOptions` asks on the command line, no window: level, name of the project, and the tick `AlwaysUseTheseSettings`, kept with the file |
+| Version of the IFC format | **differs** | Only IFC 4.3, the one OPO writes. The choice is not shown |
+| Curves written as polylines | **waits on OPO** (opo-rs 118) | Starting value: to try in VisualARQ |
+| Surfaces written as meshes | **waits on OPO** (opo-rs 118) | Starting value: to try in VisualARQ |
+| Objects with their data, or geometry only | **waits on OPO** (opo-rs 118) | Starting value: to try in VisualARQ |
 | An IFC type for each layer, and layers left out by a tick | **missing** | |
-| Each kind of object gets its IFC type by itself: wall, curtain wall, beam, column, door, window, stair, railing, slab, roof, space | **missing** | |
+| Each kind of object gets its IFC type by itself: wall, curtain wall, beam, column, door, window, stair, railing, slab, roof, space | **differs** | Wall, door and window only. The rest is left out and the message says how many (`ifc.rs what_the_file_cannot_hold_is_said`). The rest waits on OPO (opo-rs 118) |
 | The page IFC Tag for plain Rhino objects: type by layer, not exported, proxy, or one of about 40 types | **missing** | |
-| Its fields name, description and tag | **missing** | |
+| Its fields name, description and tag | **waits on OPO** (opo-rs 118) | |
 | Reading IFC files | **unsure** | The help pages we have do not describe it: to try in VisualARQ |
-| Building storeys from levels | **unsure** | The help pages we have do not describe it: to try in VisualARQ |
+| Building storeys from levels | **differs** | One level for each file: the lowest with walls, or the one chosen (`ifc.rs`). Several storeys wait on OPO (opo-rs 118). |
 
 ## Export to DWG
 

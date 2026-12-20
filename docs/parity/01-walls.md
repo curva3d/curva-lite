@@ -258,9 +258,9 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Joined by themselves within the cleanup radius and the maximum extension — **done** (`behaviour.rs a_gap_of_both_radii_together_closes_and_the_lines_stay`)
 - Walls that cross share no space — **done** (`CrossingTests.TheWallDrawnFirstRunsThrough`)
 - Only where both walls are, in height — **done** (`WallHeightTests`, `heights.rs`)
-- Core layers join core layers at a T and at a crossing — **missing**: newer OPO does it, also where three walls end in one point (`layers.rs gap_a_t_joint_stops_at_the_face_and_not_at_the_core`, `gap_a_crossing_stops_at_the_faces_and_not_at_the_core`)
-- Normal layers join normal layers after that — **missing**, the same
-- Walls of different thickness make a clean corner — **missing**: newer OPO does it (`layers.rs gap_walls_of_two_thicknesses_make_no_clean_corner`). Tried: between styles the thicker wall runs through
+- Core layers join core layers at a T and at a crossing — **done** (the engine since `4025b64`): `layers.rs at_a_t_joint_the_core_stops_at_the_other_core`, `at_a_crossing_the_first_core_runs_through`, `gap_the_cores_of_walls_with_opposite_layers_meet_in_a_mitre`. Where three or more walls end in one point OPO fills the gap (its #117); `layers_share_no_space_where_walls_meet`
+- Normal layers join normal layers after that — **missing**: the joints of OPO look only at the core
+- Walls of different thickness make a clean corner — **done**: `layers.rs walls_of_two_thicknesses_make_a_clean_corner`, `styles.rs the_finishes_run_round_a_corner_of_walls_with_opposite_layers`. Tried: between styles the thicker wall runs through
 - No line between layers with the same hatch — **differs**: ours goes by the same style, not by layer (`JointTests.WallsOfDifferentStylesKeepTheLine`). Tried: only between two cores, and the colour of the hatch does not count
 
 ### Openings
@@ -300,7 +300,7 @@ In VisualARQ a style that changes between core and normal does not redo all cuts
 5. Extend to a slab or to a level plain surface or solid, and unextend. A sloping face, a stair, a roof and another wall wait on OPO.
 6. The height in the wall style, and length, area, volume and thickness in the panel.
 7. Fillet, split, flip and set path.
-8. Core to core at a T with the newer OPO, and wrapping at ends and openings (opo 66).
+8. Wrapping at ends and openings (opo 66). Core to core at a T is done.
 9. Thickness of each layer of one wall, and its top and bottom offset (library 154).
 10. Walls from solids.
 11. `Undo` and `Close` while drawing.

@@ -97,6 +97,14 @@ internal sealed partial class CoreSession : IDisposable
     public void ExportTable(Guid id, JsonObject view, string path, bool units, bool comma) =>
         Read<JsonElement>("table_export", ("id", id.ToString()), ("view", view.DeepClone()), ("path", path), ("units", units), ("comma", comma));
 
+    /// <summary>Write the walls, doors and windows of one level to an IFC file.</summary>
+    /// <param name="levels">The levels of the file.</param>
+    /// <param name="options">The core's options: <c>project</c>, <c>level</c> and <c>only</c>.</param>
+    /// <param name="path">The file.</param>
+    /// <exception cref="CoreException">The file could not be written.</exception>
+    internal IfcWritten ExportIfc(LevelList levels, JsonObject options, string path) => Read<IfcWritten>(
+        "ifc_export", ("saved", Edits.Json(levels)), ("unit", levels.Unit), ("written", levels.Unit), ("options", options.DeepClone()), ("path", path));
+
     /// <summary>Where walls or beams of the same style join.</summary>
     public Joint[] Joints() => Read<Joint[]>("joints");
 

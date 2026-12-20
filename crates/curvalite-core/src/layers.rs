@@ -72,7 +72,23 @@ fn body_edges(body: &Body, out: &mut Vec<Segment>) {
                 .chain(holes)
                 .for_each(|l| loop_edges(l, out));
         }
-        Body::Union { of } => of.iter().for_each(|b| body_edges(b, out)),
+        Body::Union { of } => {
+            // Where two parts of a wall touch, the seam between them is no edge of the wall.
+            let parts: Vec<Vec<Segment>> = of
+                .iter()
+                .map(|b| {
+                    let mut edges = Vec::new();
+                    body_edges(b, &mut edges);
+                    edges
+                })
+                .collect();
+            for (i, edges) in parts.iter().enumerate() {
+                let others = || parts.iter().enumerate().filter(|(j, _)| *j != i);
+                out.extend(edges.iter().filter(|e| {
+                    !others().any(|(_, o)| o.iter().any(|l| covers(l, e) && covers(e, l)))
+                }));
+            }
+        }
         Body::Difference { from, .. } => body_edges(from, out),
     }
 }

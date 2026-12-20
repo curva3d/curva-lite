@@ -50,7 +50,7 @@ fn names(s: &Session) -> Vec<String> {
 fn every_kind_of_style_is_written_and_read_again() {
     let s = session();
     let file = file_of(&s);
-    assert_eq!(file.kinds.len(), 12, "{:?}", file.kinds.keys());
+    assert_eq!(file.kinds.len(), 13, "{:?}", file.kinds.keys());
     let again = StylesFile::parse(&file.text()).unwrap();
     assert_eq!(again, file);
     // A new file takes in nothing that it has already.

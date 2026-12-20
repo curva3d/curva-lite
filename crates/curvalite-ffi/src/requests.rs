@@ -204,6 +204,16 @@ enum Request {
         #[serde(default)]
         comma: bool,
     },
+    /// Write the walls, doors and windows of one level to an IFC file.
+    IfcExport {
+        session: u64,
+        saved: Json,
+        unit: f64,
+        written: f64,
+        #[serde(default)]
+        options: curvalite_core::ifc_export::IfcOptions,
+        path: PathBuf,
+    },
     /// The guides that a view from aside shows, looking in a level direction. With a `cut`, a
     /// point on the plane of a live section, only what is behind it.
     SeenGuides {
@@ -440,6 +450,17 @@ fn handle(request: Request) -> Result<String> {
             let written = Written { units, comma };
             lock(&*find(session)?).export_table(&id, &view, &path, written)?;
             text(&Json::Null)
+        }
+        Request::IfcExport {
+            session,
+            saved,
+            unit,
+            written,
+            options,
+            path,
+        } => {
+            let levels = LevelList::read(&saved)?.in_unit(written, unit);
+            text(&lock(&*find(session)?).export_ifc(&levels, &options, &path)?)
         }
         Request::SeenGuides {
             session,

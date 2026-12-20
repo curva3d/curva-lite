@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use opo_engine::{Body, Evaluated, Library, NurbsCurve, Object, Part, build_scene};
+use opo_engine::{Body, Context, Evaluated, Library, NurbsCurve, Object, Part, build_scene};
 use opo_model::{Limits, Lod, ParameterType, Severity};
 use serde::Serialize;
 use serde_json::{Map, Value as Json, json};
@@ -54,10 +54,10 @@ const KEPT_SHAPES: usize = 256;
 /// The OPO engine with the objects Curva Lite uses.
 pub struct Engine {
     pub(crate) library: Library,
-    wall: Object,
-    door: Object,
+    pub(crate) wall: Object,
+    pub(crate) door: Object,
     pub(crate) opening: Object,
-    slab: Object,
+    pub(crate) slab: Object,
     pub(crate) column: Object,
     pub(crate) beam: Object,
     pub(crate) window: Object,
@@ -405,6 +405,15 @@ impl Engine {
     }
 
     pub(crate) fn evaluate_wall(&self, wall: &WallPlan) -> Result<Evaluated<'_>> {
+        self.evaluate_wall_in(wall, &Context::default())
+    }
+
+    /// The same on a storey, for a file that holds one.
+    pub(crate) fn evaluate_wall_in(
+        &self,
+        wall: &WallPlan,
+        context: &Context,
+    ) -> Result<Evaluated<'_>> {
         let mut values = map([
             (
                 "layers",
@@ -418,7 +427,9 @@ impl Engine {
         // Where another wall starts is no setting of it, so a limit does not apply.
         values.insert("base_offset".into(), json!(wall.bottom));
         let line = map([("path", json!(wall.line))]);
-        Ok(self.wall.evaluate(&self.library, &values, &line, None)?)
+        Ok(self
+            .wall
+            .evaluate_in(&self.library, &values, &line, None, context)?)
     }
 
     /// The shape of a slab.

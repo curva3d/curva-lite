@@ -177,6 +177,7 @@ version = "0.1.0"
 dependencies = [
  "geo",
  "opo-engine",
+ "opo-ifc",
  "opo-model",
  "proptest",
  "rayon",
@@ -530,24 +531,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
-name = "opo-check"
-version = "0.1.0"
-source = "git+https://github.com/opo-format/opo-rs?rev=bee4e4b1726cb35fddbd24bccc0ee04b37dab050#bee4e4b1726cb35fddbd24bccc0ee04b37dab050"
-dependencies = [
- "opo-feel",
- "opo-ifcx",
- "opo-model",
- "opo-recipe",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "opo-engine"
 version = "0.1.0"
-source = "git+https://github.com/opo-format/opo-rs?rev=bee4e4b1726cb35fddbd24bccc0ee04b37dab050#bee4e4b1726cb35fddbd24bccc0ee04b37dab050"
+source = "git+https://github.com/opo-format/opo-rs?rev=4025b649699eb60b0d1137a3bc883b6b19315c4d#4025b649699eb60b0d1137a3bc883b6b19315c4d"
 dependencies = [
- "opo-check",
  "opo-feel",
  "opo-model",
  "opo-recipe",
@@ -559,15 +546,26 @@ dependencies = [
 [[package]]
 name = "opo-feel"
 version = "0.1.0"
-source = "git+https://github.com/opo-format/opo-rs?rev=bee4e4b1726cb35fddbd24bccc0ee04b37dab050#bee4e4b1726cb35fddbd24bccc0ee04b37dab050"
+source = "git+https://github.com/opo-format/opo-rs?rev=4025b649699eb60b0d1137a3bc883b6b19315c4d#4025b649699eb60b0d1137a3bc883b6b19315c4d"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
+name = "opo-ifc"
+version = "0.1.0"
+source = "git+https://github.com/opo-format/opo-rs?rev=4025b649699eb60b0d1137a3bc883b6b19315c4d#4025b649699eb60b0d1137a3bc883b6b19315c4d"
+dependencies = [
+ "opo-engine",
+ "opo-model",
+ "serde_json",
+ "uuid",
+]
+
+[[package]]
 name = "opo-ifcx"
 version = "0.1.0"
-source = "git+https://github.com/opo-format/opo-rs?rev=bee4e4b1726cb35fddbd24bccc0ee04b37dab050#bee4e4b1726cb35fddbd24bccc0ee04b37dab050"
+source = "git+https://github.com/opo-format/opo-rs?rev=4025b649699eb60b0d1137a3bc883b6b19315c4d#4025b649699eb60b0d1137a3bc883b6b19315c4d"
 dependencies = [
  "serde",
  "serde_json",
@@ -576,7 +574,7 @@ dependencies = [
 [[package]]
 name = "opo-model"
 version = "0.1.0"
-source = "git+https://github.com/opo-format/opo-rs?rev=bee4e4b1726cb35fddbd24bccc0ee04b37dab050#bee4e4b1726cb35fddbd24bccc0ee04b37dab050"
+source = "git+https://github.com/opo-format/opo-rs?rev=4025b649699eb60b0d1137a3bc883b6b19315c4d#4025b649699eb60b0d1137a3bc883b6b19315c4d"
 dependencies = [
  "serde",
  "serde_json",
@@ -585,11 +583,12 @@ dependencies = [
 [[package]]
 name = "opo-recipe"
 version = "0.1.0"
-source = "git+https://github.com/opo-format/opo-rs?rev=bee4e4b1726cb35fddbd24bccc0ee04b37dab050#bee4e4b1726cb35fddbd24bccc0ee04b37dab050"
+source = "git+https://github.com/opo-format/opo-rs?rev=4025b649699eb60b0d1137a3bc883b6b19315c4d#4025b649699eb60b0d1137a3bc883b6b19315c4d"
 dependencies = [
  "earcutr",
  "geo",
  "opo-feel",
+ "opo-ifcx",
  "opo-model",
  "serde",
  "serde_json",
@@ -823,6 +822,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "sha1_smol"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bbfa15b3dddfee50a0fff136974b3e1bde555604ba463834a7eb7deb6417705d"
+
+[[package]]
 name = "sif-itree"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -975,6 +980,7 @@ checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
 dependencies = [
  "js-sys",
  "serde_core",
+ "sha1_smol",
  "wasm-bindgen",
 ]
 
