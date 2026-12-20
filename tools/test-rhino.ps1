@@ -24,6 +24,9 @@ param(
     [switch]$Shown
 )
 $ErrorActionPreference = 'Stop'
+# One test Rhino at a time, also from another copy of the repository: they share the registry and the licence.
+$turn = New-Object Threading.Mutex $false, 'Local\CurvaLiteTestRhino'
+try { $null = $turn.WaitOne() } catch [Threading.AbandonedMutexException] { }
 $root = Split-Path $PSScriptRoot
 $scheme = 'CurvaLiteTest'
 $registry = 'HKCU:\Software\McNeel\Rhinoceros\8.0'
@@ -202,6 +205,7 @@ finally {
     }
     Remove-Item "$registry\Scheme: $scheme" -Recurse -Force -ErrorAction Ignore
     Remove-Registration
+    $turn.ReleaseMutex()
 }
 if ($problem) { "FAILED: $problem" }
 if ($problem -or -not $output -or $output[-1] -ne 'Finished: 0') { exit 1 }

@@ -133,7 +133,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 
 - Opens at the side — **done**: each leaf, with its hinges at the start or end (`WindowViewTests.EachWayOfOpeningShowsInAPlanDrawing`)
 - Sliding sideways — **missing**. OPO can do it
-- Sliding leaves in one line — **waits on OPO**. No issue number
+- Sliding leaves in one line — **waits on OPO**. Library issue 158
 - Hung: sliding up and down — **waits on OPO** (library 148)
 - Awning: hinges level, opening from the bottom up — **missing**. Tried: it opens to the opening side. OPO can do it. Ours has "Tilts", which is not the same
 - Hopper: hinges level, opening from the top down — **differs**: "Tilts" comes nearest. VisualARQ has it as a kind of its own, and it opens to the opening side (tried)

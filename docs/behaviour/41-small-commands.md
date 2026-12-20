@@ -1,0 +1,274 @@
+# Small commands
+
+Written from VisualARQ's public help on 20 December 2026. Nothing here was tried by hand in VisualARQ yet. Points marked
+**(to confirm)** are our reading, or the help does not say. Points marked **(to confirm in VisualARQ)** are our choice where the
+help is silent.
+
+This file covers what `19-not-started.md` marks "Not in description": the selection commands, the view to a level, the level marks,
+the scale symbol, Help, About, templates, styles carried between files, and the language setting. Clashes are in `40-clashes.md`.
+Grasshopper styles are in `42-grasshopper-styles.md`.
+
+**Names.** Check that Rhino has no command with each name below. Where Rhino has one, the second word is added.
+
+| Thing | Our name |
+|---|---|
+| Set the view to a level | `SetLevelView` |
+| Help | `CurvaLiteHelp` |
+| About | `CurvaLiteAbout` |
+| Select all of Curva Lite | `SelCurvaLite` |
+| Select same style, select same kind | `SelSameStyle`, `SelSameKind` |
+| One select per kind | `SelWalls`, `SelDoors`, and so on (list in section 1) |
+
+**Smallest useful first version:** the selection commands `SelCurvaLite`, `SelSameKind` and `SelSameStyle`, with `CurvaLiteAbout`
+showing the version. These need no drawing and no new setting. Everything else comes after.
+
+## 1. Selection commands
+
+Each command selects objects. It does not change them, so it has no undo step.
+
+### Where they are
+
+- Each has a button on the toolbar Select, left click.
+- Each has a line in the menu: Select, then the name (for example Select > Walls).
+- Each can be typed on the command line.
+
+### Rules that all of them follow
+
+- Hidden objects are not selected.
+- Locked objects are not selected.
+- Objects inside a block are not selected.
+- Nothing of the kind in the model: nothing is selected and a message says so **(to confirm in VisualARQ)**.
+- The new selection replaces the old one **(to confirm in VisualARQ)**.
+
+### Select all of a kind (no prompt)
+
+| Command | Selects | Help name (`va...`) |
+|---|---|---|
+| `SelWalls` | All walls | `vaSelWall` |
+| `SelCurtainWalls` | All curtain walls | `vaSelCurtainWall` |
+| `SelDoors` | All doors | `vaSelDoor` |
+| `SelWindows` | All windows | `vaSelWindow` |
+| `SelOpenings` | All openings | none in the help **(to confirm)** |
+| `SelSlabs` | All slabs | `vaSelSlab` |
+| `SelRoofs` | All roofs | `vaSelRoof` |
+| `SelColumns` | All columns | `vaSelColumn` |
+| `SelBeams` | All beams | `vaSelBeam` |
+| `SelStairs` | All stairs | `vaSelStair` |
+| `SelRailings` | All railings | `vaSelRailing` |
+| `SelSpaces` | All spaces | `vaSelSpace` |
+| `SelTags` | All tags | `vaSelTag` |
+| `SelTables` | All tables | `vaSelTable` |
+| `SelGuides` | All guides | `vaSelGuide` |
+| `SelSectionLines` | All section lines | `vaSelSection` |
+| `SelAnnotations` | All annotations | `vaSelAnnotation` |
+| `SelFurniture` | All furniture | `vaSelFurniture` |
+| `SelElements` | All elements | `vaSelElement` |
+| `SelOpeningElevations` | All opening elevations | `vaSelOpeningElevation` |
+| `SelPlanViews` | All plan views | `vaSelPlanView` |
+| `SelSectionViews` | All section views | `vaSelSectionView` |
+
+The help names are read from each help page. Each page says only: the command, that it selects all of the kind in the model, and that
+hidden, locked and blocked objects are left out. Openings have no help page of their own.
+
+Lines in the help that are the same for each one: a button on Select, a menu line, and the rule about hidden, locked and blocked objects.
+
+### Select all of Curva Lite
+
+| Command | Selects | Help name |
+|---|---|---|
+| `SelCurvaLite` | Every Curva Lite object in the model, of every kind | `vaSelAll` |
+
+- It does not select plain Rhino objects.
+- Tags, tables and guides are included **(to confirm)**: the help says "VisualARQ objects" and does not list them.
+
+### Walls: options
+
+`SelWalls` has the options below, from the earlier note in `24-small-tools.md` (tried in VisualARQ 3.2). The help does not list them.
+
+| Option | Selects | Starting value |
+|---|---|---|
+| `All` | All walls | Yes, the starting option |
+| `ConnectedWalls` | The walls that join the walls picked first | **(to confirm)** |
+| `ContainedDoors` | The doors in the picked walls | **(to confirm)** |
+| `ContainedWindows` | The windows in the picked walls | **(to confirm)** |
+
+- With no picked wall the options ask for walls first **(to confirm in VisualARQ)**.
+- Whether the walls that join the joined walls are also picked **(to confirm)**.
+
+### Pick one, select others of the same
+
+| Command | Prompt | Selects | Picked object |
+|---|---|---|---|
+| `SelSameStyle` | "Select object" | All others of the same kind with the same style | Stays selected **(to confirm)** |
+| `SelSameKind` | "Select object" | All others of the same kind | Stays selected **(to confirm)** |
+
+Help names: `vaSelSameStyle` and `vaSelSameType`.
+
+Steps:
+
+1. Run the command. The prompt asks for one object.
+2. Click one Curva Lite object. Its style or kind is read.
+3. Every other object of that style, or that kind, is selected too.
+4. The command ends. Enter or Esc with nothing picked ends it without a selection.
+
+Refusals:
+
+- A Rhino object, or a hidden object: "Pick a Curva Lite object." **(to confirm in VisualARQ)**
+- Only the picked object has its style or kind: it stays selected, and the message says nothing else is of that kind. **(to confirm)**
+
+## 2. The view to a level
+
+Command `SetLevelView` (help name `vaSetView`). The help says it changes the current view to a top view and turns on the cut plane of a
+building and a level.
+
+### Options
+
+| Option | What it does | Starting value |
+|---|---|---|
+| `Level` | Pick a building and a level. The view becomes a top view with the cut plane of that level on. | Starting option |
+| `Model` | The view goes back to the model: the cut plane of the level is off and the view is no longer a plan. **(to confirm)** | |
+
+- Both options work in any view, the help says.
+- With `Level`: the prompt asks for the level. Pick it in a list or click on a level in a view **(to confirm)**.
+
+### What the view shows
+
+The current viewport becomes a Top view. The cut plane of the level is on. Objects above the cut plane are hidden. Doors, windows, stairs and the
+others show their plan drawing. The display mode, the zoom and dynamic sections: the help does not say. Our choice: no change **(to confirm in VisualARQ)**.
+
+### Undo and refusals
+
+- Changing the view is not a change of the model. It has no undo step **(to confirm)**.
+- No building or level in the file: "This file has no level." **(to confirm in VisualARQ)**
+- Picking a level that is not in the list: the command asks again.
+
+### Note on the Levels panel
+
+The Levels panel has the same actions as buttons: Align Floor Plan, Set Floor Plan, Toggle Cut Plane. They are in `05-levels.md`.
+
+## 3. Level marks in the front and side views
+
+Level marks are short marks beside the front and side views. They show the levels of the building, one for each level.
+
+### What is drawn
+
+| Part | Shows |
+|---|---|
+| Number of marks | One for each level of the building |
+| Name | The name of the level |
+| Height | The elevation of the level |
+| Current level | Highlighted. It is the level you are working on. |
+
+- Elevations are read from the building elevation, or from the world zero. Level Manager has a button to change this. The help does not say the starting choice **(to confirm)**.
+- The marks are drawn in front and side views only, not in top or plan views, and not in the model views.
+
+### Setting
+
+Rhino Options, VisualARQ section, General, Display: option to show the level marks in elevation views. Turn it off to hide them.
+
+- Starting value: **(to confirm in VisualARQ)**.
+- The marks cannot be printed or edited in this version, the help says.
+- No undo step: nothing in the model changes.
+
+## 4. Scale symbol
+
+A small symbol at the lower right corner of a view. It shows the scale of the view in the drawing units.
+
+### Where it shows
+
+- In every view with parallel projection: top, front, right, and the others.
+- Not in the perspective view.
+- Only when the file uses one of the template files **(to confirm)**. The help says it shows when VisualARQ is loaded and a template is used. Our choice: any Curva Lite file **(to confirm in VisualARQ)**.
+
+### Setting
+
+Rhino Options, VisualARQ section, Scale Icon:
+
+| Setting | Meaning | Starting value |
+|---|---|---|
+| On or off | Shows the symbol or hides it | On **(to confirm in VisualARQ)** |
+| Edit options | Changes the look of the symbol. The help does not name the choices. | **(to confirm in VisualARQ)** |
+
+- The symbol cannot be printed in this version, the help says.
+- The symbol cannot be moved or edited on the view.
+
+## 5. Help
+
+Command `CurvaLiteHelp`. A menu line too, at the end of the Curva Lite menu.
+
+| Action | Result |
+|---|---|
+| Run the command, or click the menu line | Opens the help file of Curva Lite in the reader of the computer. |
+
+- The help file is ours, and not yet written. **(to confirm: the help file's languages.)** The help has it in seven languages. We have English only.
+- The help has links to technical support and to the website. Ours: a link to the project's place of issues **(to confirm with the owner)**.
+- If the help file is missing: "The help file is not on this computer." **(to confirm in VisualARQ)**
+
+## 6. About
+
+Command `CurvaLiteAbout`. A menu line too.
+
+Opens a small window. It shows:
+
+| Line | Shows |
+|---|---|
+| Version | `0.1.0` now. The version is only raised by the owner. |
+| Rhino version | The version of Rhino in use **(to confirm)** |
+
+- VisualARQ's About shows licence, user name, organisation and serial number. Curva Lite has none of these yet. Leave them out **(to confirm with the owner)**.
+- The window closes with OK or Esc.
+- No undo step.
+
+## 7. Templates
+
+A template is a file that has ready styles for each kind of object. It opens in new files.
+
+- Curva Lite copies its template file or files into Rhino's default template folder when it is installed **(to confirm in VisualARQ)**.
+- The template holds a ready list of styles, for each kind of object. Those styles can be changed, imported and exported (section 9).
+- The template has a tolerance of 1 mm. Our starting tolerance is the same **(to confirm)**.
+- A new file made from the template has the styles of the template. Changing one style does not change the template.
+- Metric is the starting unit system. Imperial is also supported by VisualARQ. Ours: metric first, imperial later **(to confirm with the owner)**.
+
+### When the drawing unit changes
+
+The help says: when the drawing units change, VisualARQ asks whether to scale the style and profile definitions. Ours, the same question:
+
+| Choice | Result |
+|---|---|
+| Yes | Every style and profile size is scaled with the new unit. |
+| No | The styles and profiles keep their numbers. |
+
+- The question comes once, after the unit change.
+- Undo: the unit change and the scale of the styles are one step **(to confirm)**.
+
+## 8. Language
+
+The help says the interface is in 11 languages, and a list picks one in Rhino Options, VisualARQ section. The choice is "Same as Rhino" or
+one language of the list.
+
+- Curva Lite: English only for now. A list with one choice is shown for later **(to confirm with the owner)**.
+- The help file has seven languages, see section 5.
+
+## 9. Carrying styles between files
+
+The help says styles of a template can be imported and exported to be used in other files. It does not give the steps.
+
+Our reading, to try in VisualARQ first:
+
+| Step | What happens |
+|---|---|
+| Export | Pick the styles of one kind, or all styles. Choose a file name. The styles are written to that file. |
+| Import | Pick a file. Its styles are added to the list of each kind. |
+| Name taken | The imported style keeps its name and gets a number after it. Or it asks **(to confirm in VisualARQ)**. |
+| Scale | Styles are scaled to the units of the file that receives them. The help says this. |
+
+- A style that a model uses cannot be replaced by an import. Its values stay **(to confirm)**.
+- Undo: an import is one step **(to confirm)**.
+- The file exported is not a Rhino file. Its form is **(to confirm in VisualARQ)**.
+
+## 10. Not yet known
+
+- Starting values of the level marks, scale symbol and the selection options. **(to confirm in VisualARQ)**
+- Exactly what `SelCurvaLite` takes in tags, tables and guides. **(to confirm)**
+- How styles are carried between files: the steps, the file form, and what happens on a taken name. **(to confirm in VisualARQ)**
+- Whether the view change of `SetLevelView` is an undo step. **(to confirm)**

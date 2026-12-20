@@ -163,7 +163,7 @@ supports can be added and deleted.
 | Each attribute can come from the object, its parent, the layer or the projection | **missing** | Not in description |
 | Height by style | **done** | `Height`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Panels curved or flat on a curved path | **waits on OPO** | OPO issue 65 asks for flat panels first. Not in description |
-| Place of the panels in the frame: interior, centre, exterior | **waits on OPO** | `Gap behind glass` only. OPO's `glass_plane` moves the frame along with the glass. No issue asks for it |
+| Place of the panels in the frame: interior, centre, exterior | **waits on OPO** | `Gap behind glass` only. OPO's `glass_plane` moves the frame along with the glass. Library issue 157 |
 
 ### Cells: how the wall is divided
 
@@ -202,7 +202,7 @@ supports can be added and deleted.
 | A frame of its own, with one profile for top and bottom and another for the sides | **waits on OPO** | Ours uses the mullions and transoms. Library issue 140 |
 | Leave the frame out | **waits on OPO** | Library issue 140 |
 | Profile from the list, or your own, with its sizes | **waits on OPO** | Boxes only. Library issue 140 |
-| Turn of the profile | **waits on OPO** | No setting in OPO |
+| Turn of the profile | **waits on OPO** | Library issue 157 |
 
 ### Mullions between the cells
 
@@ -211,7 +211,7 @@ supports can be added and deleted.
 | One profile for upright ones and another for level ones | **differs** | Ours: boxes with width and depth, `Mullion width`, `Transom width` and so on. Other profiles: library issue 140 |
 | Leave the mullions out | **waits on OPO** | Library issue 140 |
 | Profile of your own | **waits on OPO** | Library issue 140 |
-| Turn of the profile | **waits on OPO** | No setting in OPO |
+| Turn of the profile | **waits on OPO** | Library issue 157 |
 
 ### Supports behind the panels
 

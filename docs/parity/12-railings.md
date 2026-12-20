@@ -162,17 +162,17 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 |---|---|---|
 | Top rail | **done** | `Top rail diameter`. `OnlyARailingWithBarsCanGoWithoutATopRail` |
 | More rails, in the middle or at the bottom | **differs** | Ours has horizontal bars at equal gaps. `BarsRunAlongThePath`. Single rails: library issue 139 |
-| Place across the path: exterior, centre, interior | **waits on OPO** | OPO has no such setting (`docs/architecture.md`) |
-| Distance from the path, sideways | **waits on OPO** | The same |
+| Place across the path: exterior, centre, interior | **waits on OPO** | Library issue 156 |
+| Distance from the path, sideways | **waits on OPO** | Library issue 156 |
 | Place in height: top, centre, bottom | **waits on OPO** | Library issue 139 asks for a middle and a bottom rail |
-| Distance up or down from that place | **waits on OPO** | No setting in OPO |
+| Distance up or down from that place | **waits on OPO** | Library issue 156 |
 | Orientation on a slope: profile square to the rail (Aligned) or upright (Vertical) | **missing** | Not in description |
 | End cut: square or plumb | **missing** | Not in description |
-| Margin: how far the rail stops before the ends of the path | **waits on OPO** | No setting in OPO |
+| Margin: how far the rail stops before the ends of the path | **waits on OPO** | Library issue 156 |
 | Corner in plan: none, break or mitre | **differs** | Ours is always a square end, with an open notch outside the corner. Library issue 139, point 5 |
 | Corner where the slope changes: none, break, mitre or flat | **missing** | Not in description |
 | Profile from the list, or your own, with its sizes | **waits on OPO** | Round only. Library issue 139 |
-| Turn of the profile | **waits on OPO** | No setting in OPO |
+| Turn of the profile | **waits on OPO** | Library issue 157 |
 
 ### Post
 
@@ -180,12 +180,12 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 |---|---|---|
 | Posts at both ends and at every corner | **done** | `posts_and_balusters_are_spread_over_each_stretch` |
 | Posts in between, at a distance you set | **done** | `Distance of posts`. Ours only: the help names none in VisualARQ |
-| Leave the posts out | **waits on OPO** | OPO leaves them out only for glass in a base channel and for a handrail on a wall |
-| Place across the path: exterior, centre, interior | **waits on OPO** | No setting in OPO |
-| Distance from the path, sideways | **waits on OPO** | No setting in OPO |
+| Leave the posts out | **waits on OPO** | OPO leaves them out only for glass in a base channel and for a handrail on a wall. Library issue 156 |
+| Place across the path: exterior, centre, interior | **waits on OPO** | Library issue 156 |
+| Distance from the path, sideways | **waits on OPO** | Library issue 156 |
 | Distance of the end posts from the ends of the path | **waits on OPO** | Library issue 139 |
 | Profile from the list, or your own, with its sizes | **waits on OPO** | Square only, `Size of posts`. Library issue 139 |
-| Turn of the profile | **waits on OPO** | No setting in OPO |
+| Turn of the profile | **waits on OPO** | Library issue 157 |
 | Posts stand square to their own stretch | **waits on OPO** | Ours are square to the first stretch. Library issue 139, point 3 |
 
 ### Baluster
@@ -194,15 +194,15 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 |---|---|---|
 | Balusters between the posts | **done** | `BalustersAndPostsAreSpreadOverEachStretch` |
 | Leave them out | **differs** | You can only change them for horizontal bars. `OnlyARailingWithBarsCanGoWithoutATopRail` |
-| Place across the path: interior, centre, exterior | **waits on OPO** | No setting in OPO |
-| Distance from the path, sideways | **waits on OPO** | No setting in OPO |
+| Place across the path: interior, centre, exterior | **waits on OPO** | Library issue 156 |
+| Distance from the path, sideways | **waits on OPO** | Library issue 156 |
 | Largest distance along the path, axis to axis | **differs** | Ours sets the clear gap between them, `Gap of balusters`. Not in description |
-| Spread: from the start, middle or end, or evenly (Justify) | **waits on OPO** | Ours is always evenly. No setting in OPO |
+| Spread: from the start, middle or end, or evenly (Justify) | **waits on OPO** | Ours is always evenly. Library issue 156 |
 | Margin between the posts and the nearest baluster | **waits on OPO** | Ours can even stand in a post. Library issue 139, point 4 |
-| Gap at the top | **waits on OPO** | No setting in OPO |
+| Gap at the top | **waits on OPO** | Library issue 156 |
 | Gap at the bottom | **done** | `Gap at the bottom`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Profile from the list, or your own, with its sizes | **waits on OPO** | Round only, `Baluster diameter` |
-| Turn of the profile | **waits on OPO** | No setting in OPO |
+| Turn of the profile | **waits on OPO** | Library issue 157 |
 
 ### Ours only
 
