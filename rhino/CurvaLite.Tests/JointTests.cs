@@ -98,8 +98,8 @@ public sealed class JointTests : DrawingsTest
     {
         Walls(Layered, "0,0 3,0", "3,0 6,0", "6,0 6,3");
         Guid plan = PlanOfArea();
-        // The middle of the wall is its line: the layers are 20, 120, 200 and 10 mm thick, from the right.
-        double[] between = [-0.155, -0.035, 0.165];
+        // The middle of the wall is its line: the layers are 20, 120, 200 and 10 mm thick, from the left.
+        double[] between = [0.155, 0.035, -0.165];
         Assert.That(between.Select(y => HasLineAt(plan, PartKind.Layer, 3, y)), Is.All.True);
         Assert.That(between.Select(y => HasLineAt(plan, PartKind.Layer, 6 - y, y)), Is.All.True, "up to the corner");
     }

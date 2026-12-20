@@ -591,7 +591,7 @@ public sealed class LevelTests : LevelsTest
         double[][] arc = lines.Single(l => l.Id == door).Lines.First(l => l.Length > 4);
         Point3d swing = OnRhino.Get(() => Doc.Objects.FindId(door) is InstanceObject block ? block.InstanceXform
             * new Point3d(arc[arc.Length / 2][0], arc[arc.Length / 2][1], 0) : Point3d.Origin);
-        Point3d layer = new(0.8, -0.035, 1.4);
+        Point3d layer = new(0.8, 0.035, 1.4);
         (bool, bool) Seen() => (IsDrawn("Top", swing), IsDrawn("Top", layer));
         Assert.That(Seen().Item1, Is.False, "without a cut the door shows only its solids");
         Activate("Top");

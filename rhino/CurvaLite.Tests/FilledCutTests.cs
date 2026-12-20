@@ -152,7 +152,7 @@ public sealed class FilledCutTests : SectionsTest
         });
         Show("Top", new BoundingBox(0, -0.6, 0, 4, 1, 1));
         On("Floor 1", (p, _) => p.ToggleCut());
-        Point3d layer = new(0.8, -0.035, 1.4), core = new(0.8, 0.08, 1.4);
+        Point3d layer = new(0.8, 0.035, 1.4), core = new(0.8, -0.08, 1.4);
         if (isSelected)
         {
             System.Drawing.Color[] Colours() => [Colour("Top", core), Colour("Top", layer), Colour("Top", swing)];

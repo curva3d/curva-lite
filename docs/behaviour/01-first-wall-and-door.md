@@ -16,7 +16,7 @@ anything else is built. It is small on purpose.
 3. Typed coordinates, lengths and angles, object snaps and Ortho work as in Rhino's own commands.
 4. Each click adds the next wall from the end of the last one. The first Enter ends the run and asks
    for a new start point. A second Enter ends the command. From the third point on, the option `Close` draws
-   the last wall back to the start. `Undo` takes back the last point **(to confirm)**. VisualARQ 3.2 has both
+   the last wall back to the start and ends the command, as does a click on the start. `Undo` takes back the last point **(to confirm)**. VisualARQ 3.2 has both
    options, as tried.
 5. Each straight piece is its own wall. Walls already drawn stay when you press Esc.
 6. One undo takes back every wall drawn in that command.
