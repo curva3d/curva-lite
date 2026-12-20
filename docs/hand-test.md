@@ -345,6 +345,21 @@ Tab Documentation, button Guide.
 
 Not built yet: a snap radius, curved guides.
 
+## Export to DWG
+
+Make a model with a wall, a door and a slab, and two layouts: one with a plan detail at 1:50 and a title, one with a section detail. Open the files in AutoCAD, or in a viewer, or in Rhino with Import.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| E1 | Tab Tools, click Export to DWG. Then the same from the menu `Curva Lite` | The window opens both times | yes | |
+| E2 | Untick one layout, press Browse, choose a folder, choose AutoCAD 2007, press OK | One file for the ticked layout, with the name of the layout. The command line says how many files were written | yes | |
+| E3 | Do it again into the same folder | One question for all files that are there; No keeps them, Yes writes them again | yes | |
+| E4 | Open the file: the sheet, then the detail | The sheet is drawn at the size of the page with a frame for the page and for each detail. Beside it lie the flat lines of the detail at true size (measure a wall: its real length). Walls are hatched where they are cut. VisualARQ puts the sheet on paper space with a viewport: note what the file of VisualARQ looks like | no | |
+| E5 | Set a floor plan cut on the detail (a view of a level) and export | The cut walls have an outline and a hatch; doors have their swing; what lies above the cut is dashed | no | |
+| E6 | Make a perspective detail and export | Its lines are there, without a scale | no | |
+| E7 | Export a big model and press Esc while it works | It stops. Files that were done stay; there is no file with `.part` in its name | yes | |
+| E8 | Type `-ExportToDWG`: Replace, Version, LightweightPolylines, FullLayerPath, Colour; then the layouts or All; then the folder | The options of the file change as named | no | |
+| E9 | Press Esc in another program while an export runs | The export goes on | yes | |
 ## Own fields
 
 First draw two walls of the same style, and a door in one of them. Tab Tools, button Fields.

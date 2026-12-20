@@ -217,11 +217,15 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Command `vaExportToDWG`, button on the Tools toolbar, menu | **missing** | |
-| Pick the layouts | **missing** | |
-| What the details show becomes 2D geometry in the model space | **missing** | |
-| The sheet, its details and its settings go along | **missing** | |
-| Pick one of Rhino's export schemes | **missing** | Starting scheme: to try in VisualARQ |
+| Command `vaExportToDWG`, button on the Tools toolbar, menu | **done** | `ExportToDWG`, button and menu line from `toolbar.json`. Test `TheScriptWritesEachLayoutAndKeepsTheFilesThatAreThere`; the button and the menu line are tried by hand only (hand-test E1) |
+| Pick the layouts | **done** | Window with ticks (by hand, E2); in a script the names or All: `TheScriptWritesEachLayoutAndKeepsTheFilesThatAreThere`. `AModelWithoutLayoutsSaysSo` |
+| Files that are there: one question for all | **done** | Window: one question after OK (by hand, E3); script: `Replace`; `TheScriptWritesEachLayoutAndKeepsTheFilesThatAreThere` |
+| What the details show becomes 2D geometry in the model space | **done** | Hidden lines left out, lines stop at the edge of the detail, true size, flat, layers: `ALayoutBecomesOneFileOfFlatLinesAtTrueSize`, `HiddenLinesAreLeftOut`, `LinesStopAtTheEdgeOfTheDetail`, `LayersKeepTheirNames` |
+| Hatches of cut objects, cut plane of a view, drawings with their fills | **done** | `ACutPlaneOfTheDetailGivesTheCutAnOutlineAndAHatch`, `ADrawingInTheModelGoesWithItsHatches` |
+| A perspective detail | **done** | Lines only, no scale: `APerspectiveDetailGivesLinesToo` |
+| The sheet goes along, with a frame for each detail | **done, differs** | In the model space at the size of the page: Rhino writes no paper space and no viewports from RhinoCommon (tried in a headless and in the open document, Rhino 8). `TheSheetIsDrawnAtThePageSizeWithItsOwnLine` |
+| Esc stops, and no half file stays | **done** | Rhino's own escape handling; `EscStopsTheExportAndLeavesNoHalfFile` |
+| Pick one of Rhino's export schemes | **differs** | RhinoCommon has no list of the saved schemes. The window and the command line give the settings that a scheme holds for flat drawings: version, light polylines, layer path, colours; they stay for the next export. `TheOptionsOfTheScriptChangeTheFile`. The starting scheme: to try in VisualARQ |
 
 ## Selection commands
 

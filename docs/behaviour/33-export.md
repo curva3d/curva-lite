@@ -156,6 +156,13 @@ Command `ExportToDWG`, with a button on the tab Tools and a line in the menu.
 - Cancel at any step writes nothing. Esc stops a long export; files that are done stay.
 - A model without layouts says so.
 
+### What Rhino can write
+
+Tried in Rhino 8: `FileDwg.Write` writes the model space only. A headless document writes nothing when it was made empty and filled
+with objects; and paper space and viewports are not written from any document. So the sheet is drawn in the model space at the size
+of the page, with a frame for the page and for each detail, and the flat lines of each detail lie beside it at true size. A detail
+with a viewport on paper space (to confirm in VisualARQ) has to wait for a way to write it.
+
 ### What is in a file
 
 | In Rhino | In the DWG |
