@@ -22,10 +22,15 @@ public sealed class OwnProfileTests : MembersTest
         Assert.That(Profiles(), Is.Empty);
         Guid curve = AddL();
         Select(curve);
-        OneAction(() => Type("_-ProfileFromCurve L _Enter"));
+        Type("_-ProfileFromCurve L _Enter");
         Assert.That(Profiles().Select(p => p.Name), Is.EqualTo(new[] { "L" }));
         (double width, double depth) = Profiles()[0].Size();
         Assert.That((width, depth), Is.EqualTo((0.3, 0.4)).Within(1e-6));
+        // The profiles live in the text of the file, not in a block, so the undo is checked on them.
+        Type("_Undo");
+        Assert.That(Profiles(), Is.Empty);
+        Type("_Redo");
+        Assert.That(Profiles(), Has.Length.EqualTo(1));
     }
 
     [Test]

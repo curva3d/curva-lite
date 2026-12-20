@@ -1465,7 +1465,7 @@
       <help_text><locale_1033>Copy doors, windows or openings of one wall in rows and columns</locale_1033></help_text>
       <button_text><locale_1033>Opening array</locale_1033></button_text>
       <menu_text><locale_1033>Opening array</locale_1033></menu_text>
-      <script>! _-OpeningArray</script>
+      <script>! _OpeningArray</script>
     </macro_item>
     <macro_item guid="638950cc-61a4-06e7-f2d2-20040f19e3a6" bitmap_id="cb5f9529-f86d-61ab-ab53-0de559bb392f">
       <text><locale_1033>Split objects</locale_1033></text>

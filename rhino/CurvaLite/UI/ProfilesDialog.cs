@@ -62,7 +62,7 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
     private static ProfileStyle Take(ProfileStyle style, SteelSection section) => style with { Profile = section.Profile, Section = section.Name, Own = null };
 
     /// <summary>The sizes that are shown, with their names, for tests.</summary>
-    internal IEnumerable<(string Label, string Value)> ShownSizes => Values.Where(s => s.Label is not ("Profile" or "Material" or "Steel section" or "Own profile"));
+    internal IEnumerable<(string Label, string Value)> ShownSizes => Values.Where(s => s.Label is not ("Profile" or "Material" or "Steel section" or "Own profile" or "Block for the model" or "Block for plans"));
 
     /// <summary>The inputs that the style sets, with what their controls show, for tests.</summary>
     internal Dictionary<string, Control> StyleInputs { get; } = [];
