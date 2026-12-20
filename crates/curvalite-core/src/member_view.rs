@@ -34,6 +34,9 @@ pub struct ChangedMember {
     pub scale: f64,
     /// The solid, in the frame. `None` when it could not be made.
     pub solid: Option<Body>,
+    /// The coating around a column, a part of its own with the looks of the part Coating.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub coating: Option<Body>,
     /// The material of the solid.
     pub material: String,
     /// The length of a beam, or the height of a column.
@@ -91,6 +94,7 @@ pub(crate) fn changed_members(before: &State, after: &State, out: &mut Changes) 
                 ),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
+            coating: shape.ok().and_then(|s| s.coating.clone()),
             material: record.style.material.clone(),
             length: record.length(),
             volume: record.solids.volume(area * record.length(), None),

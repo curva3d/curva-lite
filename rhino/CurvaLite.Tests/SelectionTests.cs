@@ -83,6 +83,18 @@ public sealed class SelectionTests : SlabsTest
     }
 
     [Test]
+    public void SameStyleSelectsTheSlabsOfThatStyleOnly()
+    {
+        Guid first = Slab(0, 0, 4, 4);
+        Guid same = Slab(6, 0, 10, 4);
+        Guid other = Slab(12, 0, 16, 4, "_Style=Concrete_200_mm");
+        Select(first);
+        Type("_-SelSameStyle");
+        Assert.That(IsSelected(same), Is.True);
+        Assert.That(IsSelected(other), Is.False);
+    }
+
+    [Test]
     public void UpdateWithOnlyAWallSelectedSaysThereIsNothingToUpdate()
     {
         Guid wall = Wall(0, 0, 4, 0);

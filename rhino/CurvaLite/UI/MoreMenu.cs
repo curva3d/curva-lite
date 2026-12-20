@@ -47,7 +47,7 @@ internal static class MoreMenu
         return button;
     }
 
-    private static void Run(RhinoDoc? doc, string macro)
+    internal static void Run(RhinoDoc? doc, string macro)
     {
         if (doc is not null)
         {

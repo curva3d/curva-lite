@@ -213,7 +213,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 - Add, subtract and extract solids — **done** (`SolidKindsTests.ASlabTakesAndGivesBackSolids`)
 - Split — **done** for a polyline (core `edit_tools.rs`, `ReachTests`). A true curve is refused with a message. Tried: a curve across its outline divides it. Description 22
 - Interferences — **done** in the core and the same code as walls (`SolidsTests`); not tried on a slab in Rhino
-- Select all slabs, same style — **missing**
+- Select all slabs, same style — **done** (`SelSameStyle`, `SelectionTests.SameStyleSelectsTheSlabsOfThatStyleOnly`)
 
 ## With other objects
 

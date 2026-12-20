@@ -212,7 +212,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("volume", "Volume", FieldKind.ShownVolume),
     ];
 
-    private static readonly SettingField[] ColumnFields = [.. MemberFields(ObjectKind.Column), new("volume", "Volume", FieldKind.ShownVolume)];
+    private static readonly SettingField[] ColumnFields =
+        [.. MemberFields(ObjectKind.Column), new("insertion_point", "Insertion point", FieldKind.Position), new("volume", "Volume", FieldKind.ShownVolume)];
 
     private static readonly SettingField[] BeamFields =
         [.. MemberFields(ObjectKind.Beam), new("length", "Length", FieldKind.ShownLength), new("volume", "Volume", FieldKind.ShownVolume)];
