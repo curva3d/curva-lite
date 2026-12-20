@@ -754,7 +754,7 @@ Answers: `06-sections-and-drawings.md` lines 19, 20, 34 (more points, jogs), 72 
   2. Click near the line, where the jog should be. The jog goes to the nearest point of the line.
 - **Result:** new jog points on the line. To see them, select the line and turn its control points on.
 - **The point does not have to be exactly on the line.** The jog is made at the nearest point (help).
-- **Several sections:** one section at a time (help: "Select a section").
+- **Several sections:** one section at a time (help: "Select a section"). As tried in VisualARQ 3.2, a section line selected before the command is taken at once; otherwise the prompt asks for one and accepts `_SelID`. One click adds one jog and ends the command.
 - **Undo:** one step.
 
 ### Remove a jog
@@ -891,7 +891,7 @@ Answers: `06-sections-and-drawings.md` lines 158 (insert window), 203–205 (tol
 
 ### Options and their start values
 
-- **Title:** starts as the reference of the section line with a `'` added. For the reference `A`, the title is `A-A'` (help, tried). Ours is `A`. This is a difference to fix.
+- **Title:** starts as the reference of the section line, a dash, and the reference with a `'` added. As tried again in VisualARQ 3.2, for the reference `A` the title shown is `A - A'`, with a space on each side of the dash. Ours is `A`. This is a difference to fix.
 - **Section:** change the section line the drawing uses. A list of section lines (help).
 - **Auto update:** when on, the drawing updates when its line moves or changes (help). Start value: **(to confirm)**. The parity file says the help calls it an option in one place and says it happens by itself in another.
 - **Show projection:** when off, only what is cut is drawn: the contour and the hatch. When on, what is behind the cut is drawn too (help). Start value: on **(to confirm)**.
