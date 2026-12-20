@@ -123,6 +123,9 @@ pub struct TableContent {
     pub rows: Vec<ShownRow>,
     /// The last row, when a column has a total.
     pub total: Option<Vec<String>>,
+    /// For each column, whether the cell with its total has a heavier border. Empty when no column has one.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub total_borders: Vec<bool>,
     /// The height of the letters on paper, in millimetres.
     pub text_height: f64,
     /// The colour of the lines, as `#rrggbb`.
@@ -546,6 +549,11 @@ impl Grid {
                 })
                 .collect(),
             total: self.total.as_deref().map(write),
+            total_borders: if self.total.is_some() && style.columns.iter().any(|c| c.total_border) {
+                style.columns.iter().map(|c| c.total_border).collect()
+            } else {
+                Vec::new()
+            },
             text_height: style.text_height,
             line_colour: style.line_colour.clone(),
             looks: style.looks(),
