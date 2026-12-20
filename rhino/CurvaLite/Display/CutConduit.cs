@@ -53,19 +53,6 @@ internal sealed class CutConduit : DisplayConduit
     /// <inheritdoc/>
     protected override void PreDrawObjects(DrawEventArgs e)
     {
-        long began = System.Diagnostics.Stopwatch.GetTimestamp();
-        try
-        {
-            Begin(e);
-        }
-        finally
-        {
-            Spent[0] += System.Diagnostics.Stopwatch.GetTimestamp() - began;
-        }
-    }
-
-    private void Begin(DrawEventArgs e)
-    {
         // Some display modes begin twice before they end once.
         hasPasses = hasPlanes || (hasPasses && !isOnTop);
         Unclip(e.Display, planes);
@@ -97,19 +84,6 @@ internal sealed class CutConduit : DisplayConduit
 
     /// <summary>Rhino only comes here with what is really visible in this view.</summary>
     protected override void PreDrawObject(DrawObjectEventArgs e)
-    {
-        long began = System.Diagnostics.Stopwatch.GetTimestamp();
-        try
-        {
-            Each(e);
-        }
-        finally
-        {
-            Spent[1] += System.Diagnostics.Stopwatch.GetTimestamp() - began;
-        }
-    }
-
-    private void Each(DrawObjectEventArgs e)
     {
         if (pieces is null || isDrawingPart || e.RhinoObject is not { } item || PreviewConduit.Hides(item.Id))
         {
@@ -145,32 +119,14 @@ internal sealed class CutConduit : DisplayConduit
         }
     }
 
-    /// <summary>Milliseconds spent in each part of drawing, for the test of speed.</summary>
-    internal static readonly long[] Spent = new long[6];
-
     /// <inheritdoc/>
     protected override void PostDrawObjects(DrawEventArgs e)
-    {
-        long began = System.Diagnostics.Stopwatch.GetTimestamp();
-        try
-        {
-            Finish(e);
-        }
-        finally
-        {
-            Spent[2] += System.Diagnostics.Stopwatch.GetTimestamp() - began;
-        }
-    }
-
-    private void Finish(DrawEventArgs e)
     {
         if (pieces is null)
         {
             return;
         }
-        long mark = System.Diagnostics.Stopwatch.GetTimestamp();
         DrawLater(e.Display);
-        Spent[3] += System.Diagnostics.Stopwatch.GetTimestamp() - mark;
         // Previews, control points and the gumball can be where something is hidden, and must stay visible.
         Unclip(e.Display, planes);
         planes = [];
@@ -286,19 +242,6 @@ internal sealed class CutConduit : DisplayConduit
     /// as a line, so there it is not filled.
     /// </summary>
     private void FillCuts(DisplayPipeline display, IReadOnlyCollection<RhinoObject> items)
-    {
-        long mark = System.Diagnostics.Stopwatch.GetTimestamp();
-        try
-        {
-            FillCutsInner(display, items);
-        }
-        finally
-        {
-            Spent[4] += System.Diagnostics.Stopwatch.GetTimestamp() - mark;
-        }
-    }
-
-    private void FillCutsInner(DisplayPipeline display, IReadOnlyCollection<RhinoObject> items)
     {
         foreach (Piece piece in pieces!)
         {
