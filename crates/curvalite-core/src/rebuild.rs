@@ -18,6 +18,7 @@ use serde::Serialize;
 use crate::attributes::StyleAttributes;
 use crate::cleanup::{CleanLine, WallLine, are_joined, clean, neighbours};
 use crate::curtain_wall_view::{self, BuiltCurtainWall};
+use crate::door_style::DoorStyle;
 use crate::hosting::middle_of_opening;
 use crate::joints::beam_joints;
 use crate::layers::without_openings;
@@ -611,6 +612,17 @@ pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
         recess: recess.map(|(depth, side)| (round(depth / door.scale), side)),
         mirrored: rules::mirrored(door),
         window: window_plan(door, wall),
+        plan: (door.kind == DoorKind::Door)
+            .then(|| door.door_style().ok().map(DoorStyle::plan))
+            .flatten(),
+        outline: (door.kind == DoorKind::Opening)
+            .then(|| door.outline())
+            .flatten()
+            .map(|o| {
+                o.iter()
+                    .map(|p| [round(p[0] / door.scale), round(p[1] / door.scale)])
+                    .collect()
+            }),
     }
 }
 

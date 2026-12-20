@@ -62,7 +62,7 @@ public sealed class StyleFileTests : GuidesTest
         Assert.That((string?)file["format"], Is.EqualTo("curvalite-styles"));
         Assert.That((int)file["version"]!, Is.EqualTo(1));
         Assert.That(file["kinds"]!.AsObject().Select(k => k.Key), Is.EquivalentTo(new[]
-            { "wall", "slab", "column", "beam", "window", "stair", "railing", "curtain_wall", "space", "tag", "table", "guide", "opening_elevation" }));
+            { "wall", "slab", "column", "beam", "door", "window", "opening", "stair", "railing", "curtain_wall", "space", "tag", "table", "guide", "opening_elevation" }));
         Assert.That(History, Does.Contain("were written to"));
     }
 
@@ -201,8 +201,8 @@ public sealed class StyleFileTests : GuidesTest
     public void ScalingTheStylesIsOneStepAndMakesTheirSizesLarger()
     {
         double before = WallThickness();
-        OneAction(() => Type("_-StylesScale 2"));
-        Assert.That(WallThickness(), Is.EqualTo(before * 2).Within(1e-9));
+        OneAction(() => Type("_-StylesScale 1.2"));
+        Assert.That(WallThickness(), Is.EqualTo(before * 1.2).Within(1e-9));
     }
 
     [Test]

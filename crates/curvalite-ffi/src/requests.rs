@@ -6,6 +6,7 @@ use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
 use crate::styles_requests;
 use curvalite_core::curtain_wall::starting_curtain_wall_styles;
+use curvalite_core::door_style::starting_door_styles;
 use curvalite_core::drawing::Source;
 use curvalite_core::elevation_style::starting_elevation_styles;
 use curvalite_core::field_view;
@@ -14,6 +15,7 @@ use curvalite_core::guide::starting_guide_styles;
 use curvalite_core::guide_follow::PlainObject;
 use curvalite_core::level_view::{Band, LevelView, ViewEdit};
 use curvalite_core::model::{DoorKind, SHORTEST_WALL};
+use curvalite_core::opening_style::starting_opening_styles;
 use curvalite_core::placeholder::Format;
 use curvalite_core::plan::Point;
 use curvalite_core::profile::MemberKind;
@@ -659,6 +661,8 @@ fn save(model: &Model) -> Result<String> {
         "column_styles": StyleList::new(&model.column_styles),
         "beam_styles": StyleList::new(&model.beam_styles),
         "window_styles": StyleList::new(&model.window_styles),
+        "door_styles": StyleList::new(&model.door_styles),
+        "opening_styles": StyleList::new(&model.opening_styles),
         "stair_styles": StyleList::new(&model.stair_styles),
         "railing_styles": StyleList::new(&model.railing_styles),
         "curtain_wall_styles": StyleList::new(&model.curtain_wall_styles),
@@ -737,6 +741,8 @@ fn defaults() -> Result<String> {
         "column_styles": StyleList::new(MemberKind::Column.starting_styles()),
         "beam_styles": StyleList::new(MemberKind::Beam.starting_styles()),
         "window_styles": StyleList::new(starting_window_styles()),
+        "door_styles": StyleList::new(starting_door_styles()),
+        "opening_styles": StyleList::new(starting_opening_styles()),
         "stair_styles": StyleList::new(starting_stair_styles()),
         "railing_styles": StyleList::new(starting_railing_styles()),
         "curtain_wall_styles": StyleList::new(starting_curtain_wall_styles()),

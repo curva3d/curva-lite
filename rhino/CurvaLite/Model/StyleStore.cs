@@ -12,7 +12,7 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
 {
     /// <summary>The kinds of objects that have styles of their own.</summary>
     public static readonly ObjectKind[] Kinds =
-        [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Column, ObjectKind.Beam, ObjectKind.Window, ObjectKind.Stair, ObjectKind.Railing, ObjectKind.CurtainWall, ObjectKind.Space, ObjectKind.Tag, ObjectKind.Table,
+        [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Column, ObjectKind.Beam, ObjectKind.Window, ObjectKind.Door, ObjectKind.Opening, ObjectKind.Stair, ObjectKind.Railing, ObjectKind.CurtainWall, ObjectKind.Space, ObjectKind.Tag, ObjectKind.Table,
             ObjectKind.Guide, ObjectKind.OpeningElevation, ObjectKind.Furniture, ObjectKind.Element, ObjectKind.Annotation];
 
     private static readonly Dictionary<ObjectKind, IStyleList> Starting = Kinds.ToDictionary(
@@ -82,6 +82,8 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
                     text, s => s is { Of: not null, Name: not null, Profile.Kind: not null, Material: not null }),
                 ObjectKind.Window => Read<WindowStyleList, WindowStyle>(
                     text, s => s is { Name: not null, Leaves.Length: > 0, FrameMaterial: not null }),
+                ObjectKind.Door => Read<DoorStyleList, DoorStyle>(text, s => s is { Name: not null, Sizes.Length: > 0, GoesInto: not null }),
+                ObjectKind.Opening => Read<OpeningStyleList, OpeningStyle>(text, s => s is { Name: not null, Sizes.Length: > 0, GoesInto: not null }),
                 ObjectKind.Stair => Read<StairStyleList, StairStyle>(text, s => s is { Name: not null }),
                 ObjectKind.Railing => Read<RailingStyleList, RailingStyle>(text, s => s is { Name: not null, Infill: not null }),
                 ObjectKind.CurtainWall => Read<CurtainWallStyleList, CurtainWallStyle>(text, s => s is { Name: not null, Through: not null }),

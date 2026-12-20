@@ -133,7 +133,7 @@ internal static class SettingPrompt
         {
             return false;
         }
-        settings[field.Key] = value;
+        SettingField.Set(settings, field, value, doc);
         return true;
     }
 
@@ -172,6 +172,7 @@ internal static class SettingPrompt
     private static IEnumerable<string> Choices(SettingField field, RhinoDoc doc) => field.Kind switch
     {
         FieldKind.Toggle => ["Yes", "No"],
+        FieldKind.Profile => field.ChoicesIn(doc).Select(c => SettingField.AsOption(c.Label)),
         FieldKind.Choice => field.Choices.Select(c => SettingField.AsOption(c.Label)),
         _ when field.IsStyle => field.ChoicesIn(doc).Select(c => SettingField.AsOption(c.Label)).Distinct()
             .Where(CommandLineOption.IsValidOptionName),

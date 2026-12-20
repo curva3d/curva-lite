@@ -510,10 +510,15 @@ fn door_with_wall(door: &mut Door, t: &Ready, selected: bool) {
 
 fn resize(door: &mut Door, t: &Ready) {
     let (width, height) = door.size();
-    door.set_size((
+    let new = (
         width * t.stretch(door.direction),
         height * t.height_factor(),
-    ));
+    );
+    door.set_size(new);
+    // A size of its own, no longer that of its style.
+    if (new.0 - width).abs() > 1e-9 || (new.1 - height).abs() > 1e-9 {
+        door.settings.profile = None;
+    }
 }
 
 /// A door that is transformed without its wall.

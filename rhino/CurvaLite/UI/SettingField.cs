@@ -48,6 +48,15 @@ internal enum FieldKind
     /// <summary>A choice from the window styles of the document.</summary>
     WindowStyle,
 
+    /// <summary>A choice from the door styles of the document.</summary>
+    DoorStyle,
+
+    /// <summary>A choice from the opening styles of the document.</summary>
+    OpeningStyle,
+
+    /// <summary>A size of the style of a door or an opening, or <c>Other</c>: a size of its own.</summary>
+    Profile,
+
     /// <summary>A choice from the stair styles of the document.</summary>
     StairStyle,
 
@@ -147,7 +156,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("name", "Name", FieldKind.Text),
         new("description", "Description", FieldKind.Text),
         new("tag", "Tag", FieldKind.Text),
-        new("style", "Style", FieldKind.Choice, ("Hinged", "Hinged")),
+        new("style", "Style", FieldKind.DoorStyle),
+        new("profile", "Profile", FieldKind.Profile),
         new("width", "Width", FieldKind.Length),
         new("height", "Height", FieldKind.Length),
         new("cut_depth", "Cut depth", FieldKind.AutomaticLength),
@@ -314,7 +324,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     /// <summary>The settings of a section drawing.</summary>
     public static readonly IReadOnlyList<SettingField> SectionDrawingFields = [.. DrawingFields, new("section", "Section", FieldKind.Section)];
 
-    private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key))];
+    private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key)).Select(OfOpening)];
 
     /// <summary>The kind of object whose style gives an automatic length its value. Null when no style does.</summary>
     public ObjectKind? From { get; init; }
@@ -323,7 +333,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     public bool IsOnlyShown => Kind is FieldKind.ShownChoice or FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume or FieldKind.Note;
 
     /// <summary>Whether it is a choice from a list.</summary>
-    public bool IsChoice => IsStyle || Kind is FieldKind.Choice or FieldKind.Level or FieldKind.Section;
+    public bool IsChoice => IsStyle || Kind is FieldKind.Choice or FieldKind.Level or FieldKind.Section or FieldKind.Profile;
 
     /// <summary>Whether it is a choice from styles.</summary>
     public bool IsStyle => StyleOf is not null;
@@ -335,6 +345,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.ColumnStyle => ObjectKind.Column,
         FieldKind.BeamStyle => ObjectKind.Beam,
         FieldKind.WindowStyle => ObjectKind.Window,
+        FieldKind.DoorStyle => ObjectKind.Door,
+        FieldKind.OpeningStyle => ObjectKind.Opening,
         FieldKind.StairStyle => ObjectKind.Stair,
         FieldKind.RailingStyle => ObjectKind.Railing,
         FieldKind.CurtainWallStyle => ObjectKind.CurtainWall,
@@ -463,11 +475,52 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         }
     }
 
+    /// <summary>The names of the sizes of all door and opening styles, and <c>Other</c>, which is nothing.</summary>
+    private static (string Value, string Label)[] ProfileNames(RhinoDoc doc) =>
+    [
+        .. SizesOfStyles(doc, ObjectKind.Door).Concat(SizesOfStyles(doc, ObjectKind.Opening)).Select(s => s.Name).Distinct().Select(n => (n, n)),
+        ("", "Other"),
+    ];
+
+    private static IEnumerable<NamedSize> SizesOfStyles(RhinoDoc doc, ObjectKind kind) => StyleStore.AllOf(doc, kind).SelectMany(s => SizesOf(s));
+
+    private static NamedSize[] SizesOf(IStyle? style) => style switch { DoorStyle d => d.Sizes, OpeningStyle o => o.Sizes, _ => [] };
+
+    /// <summary>
+    /// Change a setting of a door or an opening that is not made yet. A size of the style gives its width and height, a typed width
+    /// or height makes the size <c>Other</c>, and another style starts with its first size.
+    /// </summary>
+    public static void Set(JsonObject settings, SettingField field, JsonNode? value, RhinoDoc doc)
+    {
+        settings[field.Key] = value;
+        if (!settings.ContainsKey("profile"))
+        {
+            return;
+        }
+        ObjectKind kind = settings.ContainsKey("hinge") ? ObjectKind.Door : ObjectKind.Opening;
+        string? style = settings["style"]?.GetValue<string>();
+        NamedSize[] sizes = SizesOf(StyleStore.AllOf(doc, kind).FirstOrDefault(s => s.Name == style));
+        void Take(NamedSize size) => (settings["profile"], settings["width"], settings["height"]) = (size.Name, size.Width, size.Height);
+        switch (field.Key)
+        {
+            case "profile" when value?.GetValue<string>() is { } name && sizes.FirstOrDefault(s => s.Name == name) is { } named:
+                Take(named);
+                break;
+            case "width" or "height":
+                settings["profile"] = null;
+                break;
+            case "style" when settings["profile"] is not null && sizes.Length > 0:
+                Take(sizes.FirstOrDefault(s => s.Name == settings["profile"]?.GetValue<string>()) ?? sizes[0]);
+                break;
+        }
+    }
+
     /// <summary>The core's values and their names, for a choice in this document.</summary>
     public (string Value, string Label)[] ChoicesIn(RhinoDoc doc) => Kind switch
     {
         _ when StyleOf is { } kind => [.. StyleStore.AllOf(doc, kind).Select(s => (s.Name, s.Name))],
         FieldKind.Level => Levels(doc),
+        FieldKind.Profile => ProfileNames(doc),
         FieldKind.Section => Models.Find(doc) is { } model ? Sections(model) : [],
         _ => Choices,
     };
@@ -515,6 +568,10 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         LinkToLevel,
     ];
 
+    /// <summary>A setting of a door as an opening has it: its style is an opening style.</summary>
+    private static SettingField OfOpening(SettingField field) =>
+        field.Key == "style" ? new(field.Key, field.Label, FieldKind.OpeningStyle) : field;
+
     /// <summary>A setting of a door as a window has it: its style is in the document, and it gives the size.</summary>
     private static SettingField OfWindow(SettingField field) => field.Key switch
     {
@@ -560,7 +617,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     /// <summary>A value as the user sees it. Empty for an automatic one.</summary>
     public string Show(JsonNode? value, RhinoDoc doc) => Kind switch
     {
-        _ when value is null => "",
+        _ when value is null => Kind == FieldKind.Profile ? "Other" : "",
         // A depth of nothing: no hole in the wall.
         _ when Key == "cut_depth" && value.GetValue<double>() == 0 => "None",
         FieldKind.Length or FieldKind.AutomaticLength or FieldKind.ShownLength => ShowLength(value.GetValue<double>(), doc),
@@ -668,6 +725,11 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
                 (string Value, string Label)[] all = ChoicesIn(doc);
                 value = all.FirstOrDefault(c => c.Label == typed || c.Value == typed).Value
                     ?? all.FirstOrDefault(c => Means(typed, c.Label)).Value;
+                if (Kind == FieldKind.Profile && value is JsonValue { } named && named.GetValue<string>() == "")
+                {
+                    value = null;
+                    return true;
+                }
                 return value is not null;
             default:
                 value = typed;

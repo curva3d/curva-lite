@@ -23,8 +23,8 @@ internal sealed record MakingWay(string Name, string Option, WayIcon Icon)
         [
             new("Point in a room", First, WayIcon.Room), new("Curves", FromCurves, WayIcon.ClosedCurves), new("Surfaces", FromSurfaces, WayIcon.Surfaces),
         ],
-        ObjectKind.Window => [new("Points", First, WayIcon.Points), new("Curves", FromCurves, WayIcon.Curves)],
         ObjectKind.Tag => [new("Selected objects", First, WayIcon.Objects), new("One by one", AtPoint, WayIcon.Place)],
+        ObjectKind.Door or ObjectKind.Opening or ObjectKind.Window => [new("Points", First, WayIcon.Points), new("Curves", FromCurves, WayIcon.Curves)],
         ObjectKind.Wall or ObjectKind.CurtainWall or ObjectKind.Beam or ObjectKind.Railing or ObjectKind.Guide =>
             [new("Points", First, WayIcon.Points), new("Curves", FromCurves, WayIcon.Curves)],
         _ => [],

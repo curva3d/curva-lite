@@ -29,15 +29,17 @@ public abstract class PlaceInWallCommand : Command
             {
                 if (way == MakingWay.FromCurves)
                 {
-                    new WindowsFromCurves(ask, Kind).RunUntilDone();
+                    while (new HolesFromCurves(ask, Kind).Run())
+                    {
+                    }
                     return null;
                 }
-                string? next = null;
-                while (Place(ask, o => next = o) is { } made)
+                string? option = null;
+                while (Place(ask, ref option) is { } made)
                 {
                     ask.Make(made);
                 }
-                return next;
+                return option;
             });
             return Result.Success;
         }
@@ -49,7 +51,7 @@ public abstract class PlaceInWallCommand : Command
     }
 
     /// <summary>Ask for everything one object needs. Nothing when the user is finished.</summary>
-    private JsonObject? Place(ObjectPrompt ask, Action<string?> chosen)
+    private JsonObject? Place(ObjectPrompt ask, ref string? option)
     {
         DocumentModel model = ask.Model;
         JsonObject settings = ask.Settings;
@@ -67,10 +69,10 @@ public abstract class PlaceInWallCommand : Command
             seen = SeenSpace.Walls(model.Doc);
             return IsInWall(to) ? to : new Point3d(to.X, to.Y, level);
         }
-        PointAnswer first = ask.Ask($"Place of {name}", null, false, (preview, to, level) => preview.Show(Made(Standing(to, level))), Ways);
+        PointAnswer first = ask.Ask($"Place of {name}", null, false, (preview, to, level) => preview.Show(Made(Standing(to, level))), MakingWay.FromCurves);
         if (first.At is not { } picked)
         {
-            chosen(first.Option);
+            option = first.Option;
             return null;
         }
         Point3d place = Standing(picked, first.Level);

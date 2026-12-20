@@ -7,10 +7,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::curtain_wall::{CurtainWall, CurtainWallStyle, starting_curtain_wall_styles};
 pub use crate::door::{Depth, Door, DoorKind, DoorSettings, Horizontal, Host, Vertical};
+use crate::door_style::{DoorStyle, starting_door_styles};
 use crate::elevation_style::{ElevationStyle, starting_elevation_styles};
 use crate::furniture::{Furniture, FurnitureStyle};
 use crate::guide::{Guide, GuideStyle, starting_guide_styles};
 use crate::member::Member;
+use crate::opening_style::{OpeningStyle, starting_opening_styles};
 use crate::plan::{Point, distance, unit};
 use crate::profile::{MemberKind, ProfileStyle};
 use crate::railing::{Railing, RailingStyle, starting_railing_styles};
@@ -49,10 +51,11 @@ const WITH_WINDOWS: u32 = 5;
 /// The version of a model with walls whose sides differ. Until version 5 the first layer was on the
 /// left of a wall; now it is on the right. An older one would turn such walls round.
 pub(crate) const FIRST_LAYER_RIGHT: u32 = 6;
-/// The version of a model with walls or windows whose style has attributes of its own. Version 6 does
-/// not know them, so it would drop them with the next change. A window with a shape of its own, a handle, a cut
-/// depth, or a leaf that slides or hangs at the top needs it too: an older one would draw a plain window.
-/// So does a wall that reaches a slab, or that has a thickness of its own.
+/// The version of a model with walls, windows, doors or openings whose style has attributes of its own, or with
+/// doors or openings of another style than the first. Version 6 does not know them, so it would drop them with the
+/// next change. A window or an opening with a shape of its own, a handle, a cut depth, or a leaf that slides or hangs
+/// at the top needs it too. So does a wall that reaches a slab, or that has a thickness of its own.
+/// All that is new since 0.1.0 shares this one version.
 const WITH_LOOKS: u32 = 7;
 
 /// The shortest wall that can be drawn.
@@ -218,6 +221,10 @@ pub struct Model {
     pub beam_styles: Vec<ProfileStyle>,
     /// The window styles, in the order the user sees.
     pub window_styles: Vec<WindowStyle>,
+    /// The door styles, in the order the user sees.
+    pub door_styles: Vec<DoorStyle>,
+    /// The opening styles, in the order the user sees.
+    pub opening_styles: Vec<OpeningStyle>,
     /// The stair styles, in the order the user sees.
     pub stair_styles: Vec<StairStyle>,
     /// The railing styles, in the order the user sees.
@@ -284,6 +291,8 @@ impl Model {
             column_styles: self.column_styles.clone(),
             beam_styles: self.beam_styles.clone(),
             window_styles: self.window_styles.clone(),
+            door_styles: self.door_styles.clone(),
+            opening_styles: self.opening_styles.clone(),
             stair_styles: self.stair_styles.clone(),
             railing_styles: self.railing_styles.clone(),
             curtain_wall_styles: self.curtain_wall_styles.clone(),
@@ -308,6 +317,8 @@ impl Default for Model {
             column_styles: MemberKind::Column.starting_styles().to_vec(),
             beam_styles: MemberKind::Beam.starting_styles().to_vec(),
             window_styles: starting_window_styles().to_vec(),
+            door_styles: starting_door_styles().to_vec(),
+            opening_styles: starting_opening_styles().to_vec(),
             stair_styles: starting_stair_styles().to_vec(),
             railing_styles: starting_railing_styles().to_vec(),
             curtain_wall_styles: starting_curtain_wall_styles().to_vec(),
@@ -379,6 +390,8 @@ impl Model {
     pub(crate) fn set_versions(&mut self) {
         let has_opening = self.doors.values().any(|d| d.kind == DoorKind::Opening);
         let differs = |w: &Wall| w.style().is_ok_and(|s| !s.is_symmetrical());
+        let hole_styles =
+            |d: &Door| d.door_style.is_some() || d.opening_style.is_some() || d.shape.is_some();
         let reaches = |w: &Wall| w.extended.is_some() || !w.own_thickness.is_empty();
         let has_looks =
             |w: &Wall| !w.fields.is_empty() || w.style().is_ok_and(|s| !attributes::is_plain(s));
@@ -389,7 +402,7 @@ impl Model {
             || self.doors.values().any(|d| !d.solids.is_empty());
         let version = if has_solids
             || self.walls.values().any(has_looks)
-            || self.doors.values().any(window_has)
+            || self.doors.values().any(|d| window_has(d) || hole_styles(d))
             || self.doors.values().any(Door::has_new_window_features)
             || self.walls.values().any(reaches)
         {
