@@ -122,6 +122,8 @@ pub struct Changes {
     pub annotation_styles: Option<StyleList<FurnitureStyle>>,
     /// The same for the styles of opening elevations.
     pub opening_elevation_styles: Option<StyleList<ElevationStyle>>,
+    /// The same for the own profiles.
+    pub own_profile_styles: Option<StyleList<crate::own_profile::OwnProfile>>,
     /// The own fields of the file, when they changed and after loading.
     pub document_fields: Option<crate::fields::FieldList>,
     /// All tables, when one of them changed and after loading.
@@ -197,6 +199,8 @@ pub struct Preview {
     pub annotation_styles: Option<StyleList<FurnitureStyle>>,
     /// The same for the styles of opening elevations.
     pub opening_elevation_styles: Option<StyleList<ElevationStyle>>,
+    /// The same for the own profiles.
+    pub own_profile_styles: Option<StyleList<crate::own_profile::OwnProfile>>,
     /// Objects that would be gone.
     pub removed: Vec<Id>,
 }
@@ -335,6 +339,7 @@ impl Session {
         changes.annotation_styles = Some(StyleList::new(&next.model.annotation_styles));
         changes.opening_elevation_styles =
             Some(StyleList::new(&next.model.opening_elevation_styles));
+        changes.own_profile_styles = Some(StyleList::new(&next.model.own_profile_styles));
         changes.tables = Some(TableList::new(&next.model.tables));
         changes.document_fields = Some(next.model.document_fields.clone());
         self.state = next;
@@ -654,6 +659,10 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
             &before.model.opening_elevation_styles,
             &after.model.opening_elevation_styles,
         ),
+        own_profile_styles: new_styles(
+            &before.model.own_profile_styles,
+            &after.model.own_profile_styles,
+        ),
         tables: (before.model.tables != after.model.tables)
             .then(|| TableList::new(&after.model.tables)),
         document_fields: (before.model.document_fields != after.model.document_fields)
@@ -758,6 +767,10 @@ fn preview(before: &State, after: &State) -> Preview {
         opening_elevation_styles: new_styles(
             &before.model.opening_elevation_styles,
             &after.model.opening_elevation_styles,
+        ),
+        own_profile_styles: new_styles(
+            &before.model.own_profile_styles,
+            &after.model.own_profile_styles,
         ),
         removed: removed(before, after),
     }

@@ -43,7 +43,7 @@ public sealed class NarrowPanelTests : GuidesTest
         Dictionary<ObjectKind, Guid> objects = new() { [ObjectKind.Wall] = wall, [ObjectKind.Slab] = slab, [ObjectKind.Door] = Door(2, 0), [ObjectKind.Stair] = Make("_-Stair 0,8 4,8 _Enter _Enter", ObjectKind.Stair) };
         Assert.Multiple((Action)(() =>
         {
-            foreach (ObjectKind kind in Enum.GetValues<ObjectKind>().Where(k => k != ObjectKind.Table))
+            foreach (ObjectKind kind in Enum.GetValues<ObjectKind>().Where(k => k is not (ObjectKind.Table or ObjectKind.OwnProfile)))
             {
                 SettingsPage? page = null;
                 string[] outside = Outside(

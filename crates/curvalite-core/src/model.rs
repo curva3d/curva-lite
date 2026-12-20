@@ -247,6 +247,8 @@ pub struct Model {
     pub guide_styles: Vec<GuideStyle>,
     /// The styles of opening elevations.
     pub opening_elevation_styles: Vec<ElevationStyle>,
+    /// The own profiles: outlines of the user that columns and beams can take as their profile.
+    pub own_profile_styles: Vec<crate::own_profile::OwnProfile>,
     /// The walls.
     pub walls: BTreeMap<Id, Wall>,
     /// The doors, openings and windows.
@@ -308,6 +310,7 @@ impl Model {
             element_styles: self.element_styles.clone(),
             annotation_styles: self.annotation_styles.clone(),
             opening_elevation_styles: self.opening_elevation_styles.clone(),
+            own_profile_styles: self.own_profile_styles.clone(),
             ..Model::default()
         }
     }
@@ -332,6 +335,7 @@ impl Default for Model {
             tables: Vec::new(),
             guide_styles: starting_guide_styles().to_vec(),
             opening_elevation_styles: starting_elevation_styles().to_vec(),
+            own_profile_styles: Vec::new(),
             walls: BTreeMap::new(),
             doors: BTreeMap::new(),
             slabs: BTreeMap::new(),
