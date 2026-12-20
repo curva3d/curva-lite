@@ -209,7 +209,7 @@ public sealed class SelectionTests : SlabsTest
         Wall(6, 0, 6, 4);
         Wall(6, 4, 0, 4);
         Wall(0, 4, 0, 0);
-        Guid space = Make("_-Space _Style=Room 2,2 _Enter", ObjectKind.Space);
+        Guid space = Make("_-Space _Style=Room 2,2 _Enter _Enter", ObjectKind.Space);
         Guid other = Wall(0, 8, 4, 8);
         AssertOnlyThisIsSelected("_-SelSpaces", "1 space selected.", space, other);
     }

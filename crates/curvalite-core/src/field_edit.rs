@@ -81,6 +81,7 @@ fn all_values_mut(model: &mut Model) -> Vec<&mut ObjectValues> {
     all.extend(model.tags.values_mut().map(|o| &mut o.fields));
     all.extend(model.sections.values_mut().map(|o| &mut o.fields));
     all.extend(model.guides.values_mut().map(|o| &mut o.fields));
+    all.extend(model.furniture.values_mut().map(|o| &mut o.fields));
     all
 }
 
@@ -102,7 +103,8 @@ pub(crate) fn values_mut(model: &mut Model, id: Id) -> Option<&mut ObjectValues>
         spaces,
         tags,
         sections,
-        guides
+        guides,
+        furniture
     );
     None
 }

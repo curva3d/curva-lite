@@ -19,6 +19,7 @@ public sealed class PickVisibleTests : LevelsTest
     public void MakeObjects()
     {
         On("Floor 1", (p, _) => p.AddLevel());
+        WithoutOffsets();
         names.Clear();
         names[AddBox(0, 0, 1, 2)] = 'a';
         names[AddBox(2, 0, 4, 6)] = 'A';
@@ -189,6 +190,7 @@ public sealed class PickVisibleTests : LevelsTest
     public void AClickReachesWhatIsBehindAndBelow(string mode)
     {
         On("Floor 2", (p, _) => p.AddLevel());
+        WithoutOffsets();
         names.Clear();
         OnRhino.Do(() => Doc.Objects.Clear());
         names[AddBox(0, 0, 0, 3)] = 'a';
@@ -233,6 +235,7 @@ public sealed class PickVisibleTests : LevelsTest
     public void AClickOnAFaceTakesTheOneThatCanBeSeen()
     {
         On("Floor 2", (p, _) => p.AddLevel());
+        WithoutOffsets();
         names.Clear();
         OnRhino.Do(() => Doc.Objects.Clear());
         Guid low = AddBox(0, 0, 0, 2.9);

@@ -27,6 +27,8 @@ internal static class Watcher
         RhinoDoc.BeforeTransformObjects += (_, e) => Guard.Run(() => Moving(e));
         RhinoDoc.BeginOpenDocument += (_, e) => Guard.Run(() => Opening(e));
         RhinoDoc.EndOpenDocument += (_, e) => Guard.Run(() => Opened(e));
+        // A tag in a block follows the block when the user changes it.
+        RhinoDoc.InstanceDefinitionTableEvent += (_, e) => Guard.Run(() => BlockChanged(e));
         RhinoDoc.NewDocument += (_, e) => Guard.Run(() => Models.Read(e.Document));
         RhinoDoc.UnitsChangedWithScaling += (_, e) => Guard.Run(() =>
         {
@@ -155,6 +157,20 @@ internal static class Watcher
         if (Models.Find(e.Document) is { IsWriting: false, UnitChanged: false } model)
         {
             Update(model, e.CommandEnglishName);
+        }
+    }
+
+    /// <summary>The user changed, deleted or brought back a block of their own: the tags that are framed by blocks are made again at idle.</summary>
+    private static void BlockChanged(Rhino.DocObjects.Tables.InstanceDefinitionTableEventArgs e)
+    {
+        RhinoDoc? doc = e.Document ?? RhinoDoc.ActiveDoc;
+        int index = e.InstanceDefinitionIndex;
+        InstanceDefinition? block = doc is not null && index >= 0 && index < doc.InstanceDefinitions.Count ? doc.InstanceDefinitions[index] : null;
+        if (e.EventType is Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Added or Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Modified
+            or Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Deleted or Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Undeleted
+            && block?.Name?.StartsWith(Definitions.Prefix, StringComparison.Ordinal) != true && Models.Find(doc) is { } model)
+        {
+            model.TagsFollowBlock(block?.Name);
         }
     }
 

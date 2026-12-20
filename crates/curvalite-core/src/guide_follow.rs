@@ -9,11 +9,8 @@ use crate::apply::apply;
 use crate::edit::Edit;
 use crate::guide::{Guide, Holds};
 use crate::model::{End, Id, Model};
-use crate::plan::{Point, flat, nearest_on_segment, offset};
+use crate::plan::{Point, flat, offset};
 use crate::{Result, Transform, rules};
-
-/// How far from a guide a point still lies on it: a millimetre, for a guide of an ordinary size.
-const ON: f64 = 1e-3;
 
 /// A plain Rhino object: the corners of its edges, in the model.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -55,8 +52,8 @@ impl<'a> Moving<'a> {
     /// Whether a point lies on one of the guides that hold this kind of object.
     fn holds(&self, kind: fn(&Holds) -> bool, p: Point) -> bool {
         self.0.iter().any(|g| {
-            let (_, away) = nearest_on_segment(p, g.start, g.end);
-            kind(&g.style.holds) && away <= ON * g.scale
+            let (away, _) = g.nearest(p);
+            kind(&g.style.holds) && away <= g.style.snap_radius * g.scale
         })
     }
 

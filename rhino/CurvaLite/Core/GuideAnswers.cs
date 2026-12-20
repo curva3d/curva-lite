@@ -16,8 +16,9 @@ internal sealed record GuideHolds(bool Walls, bool CurtainWalls, bool Columns, b
 /// <param name="Holds">Which kinds of objects move with its guides.</param>
 /// <param name="Shows">Where its guides show: <c>nowhere</c>, <c>every_level</c> or <c>current_plane</c>.</param>
 /// <param name="InFront">Whether its guides are drawn over the objects in front of them.</param>
+/// <param name="SnapRadius">How near to a guide an object has to be to lie on it, in metres.</param>
 internal sealed record GuideStyle(
-    string Name, string TextDirection, string TextPlace, string Label, double TextHeight, GuideHolds Holds, string Shows, bool InFront) : IStyle
+    string Name, string TextDirection, string TextPlace, string Label, double TextHeight, GuideHolds Holds, string Shows, bool InFront, double SnapRadius = 0.001) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
 
@@ -37,7 +38,7 @@ internal sealed record GuideStyleList(int Version, GuideStyle[] Styles) : IStyle
 internal sealed record GuideLabel(Frame Frame, DrawnTag Drawn);
 
 /// <summary>The points a user drags on a guide, in metres.</summary>
-internal sealed record GuideHandles(double[] Start, double[] End, double[] Top, double[] Bottom);
+internal sealed record GuideHandles(double[] Start, double[] End, double[] Top, double[] Bottom, bool Curved = false);
 
 /// <summary>A guide that changed. Its line and labels are in its frame.</summary>
 internal sealed record ChangedGuide(
@@ -59,6 +60,11 @@ internal static class GuideEdits
     /// <summary>Draw a guide. Without a name it gets the next free label.</summary>
     public static JsonObject Add(Guid id, double[] start, double[] end, LevelList levels, JsonObject settings) => Edits.Make(
         "add_guide", id, ("start", Edits.Flat(start)), ("end", Edits.Flat(end)), ("levels", Edits.Json(levels)), ("settings", settings.DeepClone()));
+
+    /// <summary>Draw a guide along a curve, whose points come with the start and the end as its first and last.</summary>
+    public static JsonObject Add(Guid id, IReadOnlyList<double[]> path, LevelList levels, JsonObject settings) => Edits.Make(
+        "add_guide", id, ("start", Edits.Flat(path[0])), ("end", Edits.Flat(path[^1])), ("path", Edits.Flats(path)), ("levels", Edits.Json(levels)),
+        ("settings", settings.DeepClone()));
 
     /// <summary>Draw a grid of guides between two corners: first the columns, then the rows.</summary>
     public static JsonObject Grid(

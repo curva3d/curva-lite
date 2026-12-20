@@ -1,3 +1,4 @@
+using System.Text.Json;
 using CurvaLite.Core;
 
 namespace CurvaLite;
@@ -41,6 +42,9 @@ internal sealed record Tracked(
     /// <summary>The bottom and top of a column, or the ends of the line of a beam, in metres.</summary>
     public double[][]? MemberEnds { get; init; }
 
+    /// <summary>The key of the run of its Grasshopper definition, or null.</summary>
+    public string? GhKey { get; init; }
+
     /// <summary>Where a stair starts, turns and ends, or the points of the path of a railing, in metres.</summary>
     public double[][]? PathPoints { get; init; }
 
@@ -65,6 +69,12 @@ internal sealed record Tracked(
     /// <summary>Whether a guide is drawn over the objects in front of it.</summary>
     public bool InFront { get; init; }
 
+    /// <summary>The blocks that draw a furniture, an element or an annotation.</summary>
+    public BlockSource? Blocks { get; init; }
+
+    /// <summary>How much larger its blocks are than they were drawn, in x, y and z.</summary>
+    public double[]? BlockScale { get; init; }
+
     /// <summary>What a section line shows.</summary>
     public SectionView? SectionView { get; init; }
 
@@ -87,7 +97,10 @@ internal sealed record Tracked(
     public static Tracked From(ChangedMember m) => new(ObjectRecord.FromMember(m.Record), m.Frame, m.Length, null, null)
     {
         MemberEnds = m.Ends,
+        GhKey = m.Grasshopper?.Key,
         Sizes = new ShownSizes(m.Volume, Length: m.Length),
+        Blocks = m.Blocks,
+        BlockScale = [1, 1, 1],
     };
 
     public static Tracked From(ChangedStair s)
@@ -134,6 +147,22 @@ internal sealed record Tracked(
             SectionView = new SectionView(s.Looks, s.Limits),
         };
 
+    public static Tracked From(ChangedFurniture f) => new(ObjectRecord.From(ObjectRecordKind(f.Record), f.Record), f.Frame, 0, null, null)
+    {
+        Sizes = new ShownSizes(f.Volume, Position: f.Point),
+        Base = f.Point[2],
+        Blocks = f.Blocks,
+        BlockScale = f.Scale,
+    };
+
+    /// <summary>What kind of object a record of furniture, an element or an annotation is.</summary>
+    internal static ObjectKind ObjectRecordKind(JsonElement record) => record.GetProperty("kind").GetString() switch
+    {
+        "element" => ObjectKind.Element,
+        "annotation" => ObjectKind.Annotation,
+        _ => ObjectKind.Furniture,
+    };
+
     public static Tracked From(ChangedGuide g) => new(ObjectRecord.From(ObjectKind.Guide, g.Record), g.Frame, GuideLength(g.Handles), null, null)
     {
         GuideHandles = g.Handles,
@@ -149,7 +178,7 @@ internal sealed record Tracked(
         [.. changes.Walls.Select(From), .. changes.Doors.Select(From), .. changes.Slabs.Select(From),
             .. changes.Members.Select(From), .. changes.Stairs.Select(From), .. changes.Railings.Select(From),
             .. changes.CurtainWalls.Select(From), .. changes.Spaces.Select(From), .. changes.Tags.Select(From),
-            .. changes.Sections.Select(From), .. changes.Guides.Select(From)];
+            .. changes.Sections.Select(From), .. changes.Guides.Select(From), .. changes.Furniture.Select(From)];
 
     public static Tracked From(ChangedDoor d)
     {
@@ -157,6 +186,8 @@ internal sealed record Tracked(
         return new(record, d.Frame, 0, null, d.Handles)
         {
             HidesCutDepth = record.Kind == ObjectKind.Opening && d.NotShown.Contains("cut_depth"),
+            Blocks = d.Blocks,
+            BlockScale = [1, 1, 1],
         };
     }
 }

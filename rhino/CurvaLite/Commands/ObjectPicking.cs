@@ -30,9 +30,10 @@ internal static class ObjectPicking
         One(doc, $"Select {kind.Words().ToLowerInvariant()}", item => ObjectRecord.Read(item)?.Kind == kind);
 
     /// <returns>The object, or null when the user stops or presses Enter.</returns>
-    public static Guid? One(RhinoDoc doc, string prompt, Func<RhinoObject, bool> can)
+    /// <param name="filter">What kind of object, which is a block of Curva Lite unless said otherwise.</param>
+    public static Guid? One(RhinoDoc doc, string prompt, Func<RhinoObject, bool> can, ObjectType filter = ObjectType.InstanceReference)
     {
-        using GetObject get = new() { GeometryFilter = ObjectType.InstanceReference, SubObjectSelect = false };
+        using GetObject get = new() { GeometryFilter = filter, SubObjectSelect = false };
         get.SetCommandPrompt(prompt);
         get.SetCustomGeometryFilter((item, _, _) => can(item));
         get.AcceptNothing(true);

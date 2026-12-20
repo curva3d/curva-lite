@@ -47,6 +47,8 @@ Command `TagStyles` opens the same window as `WallStyles`. A style has a text, a
 or hexagon, or a block. These are the five of VisualARQ 3.2, as tried, and rounded is the start. Its first style shows
 `%<element.tag>%`. A style for doors and windows that shows `tag` comes with the plug-in.
 
+A style also has a font, from the fonts of the computer (the start is Arial), and the alignment of its lines: left, centre or right. The centre is the start, as the lines were before.
+
 **Frame from a block.** With `From block`, the style shows a list of the blocks in the file.
 
 - The block is drawn flat around the text. The middle of the text is at the base point of the block **(to confirm)**.

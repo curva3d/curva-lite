@@ -209,7 +209,7 @@ public sealed class TagTests : TagsTest
         Line(-1, 2, 7, 2, 7, 5, "A");
         Edit(Edits.AddStyle(TagStyleNamed(Starting) with { Name = "With name", Text = "%<style.name>%|" }, ObjectKind.Tag));
         // A table has no block to tag, and a guide has a label of its own.
-        foreach (ObjectKind kind in Enum.GetValues<ObjectKind>().Where(k => k is not (ObjectKind.Tag or ObjectKind.Table or ObjectKind.Guide)))
+        foreach (ObjectKind kind in Enum.GetValues<ObjectKind>().Where(k => k is not (ObjectKind.Tag or ObjectKind.Table or ObjectKind.Guide or ObjectKind.OpeningElevation)))
         {
             Guid element = Ids(kind)[0];
             Select();

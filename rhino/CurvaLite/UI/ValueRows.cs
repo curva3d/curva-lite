@@ -78,7 +78,7 @@ internal sealed class ValueRows<T>(RhinoDoc doc, Func<T?> current, Action<T, T> 
             () => box.Checked == true ? "Yes" : "No", text => box.Checked = text == "Yes"));
     }
 
-    public void AddChoice(string key, string label, IEnumerable<ProfileChoice> choices, Func<T, string?> read, Func<T, string, T> write)
+    public DropDown AddChoice(string key, string label, IEnumerable<ProfileChoice> choices, Func<T, string?> read, Func<T, string, T> write)
     {
         DropDown list = new();
         list.Items.AddRange(choices.Select(c => new ListItem { Text = c.Label, Key = c.Key }));
@@ -91,6 +91,7 @@ internal sealed class ValueRows<T>(RhinoDoc doc, Func<T?> current, Action<T, T> 
         };
         Add(new Row(key, new Label { Text = label }, list, s => list.SelectedKey = s is null ? null : read(s),
             () => list.SelectedValue is ListItem item ? item.Text : "", text => list.SelectedKey = text));
+        return list;
     }
 
     /// <param name="key">What it is called in the window.</param>

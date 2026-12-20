@@ -5,6 +5,8 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 
 use crate::attributes::{self, StyleAttributes};
+use crate::block_source::BlockSource;
+use crate::grasshopper::GrasshopperStyle;
 use crate::model::check_size;
 use crate::styles::{Style, check_name};
 use crate::{Error, Result};
@@ -101,12 +103,18 @@ pub struct ProfileStyle {
     /// Height of a column that has none of its own. A beam has no height.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub height: Option<f64>,
+    /// Blocks that draw the column instead of its profile. Only a column can have them.
+    #[serde(default, skip_serializing_if = "BlockSource::is_empty")]
+    pub blocks: BlockSource,
     /// The name of the steel section that the sizes were taken from, such as `IPE 270`. Kept only so the window can show it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub section: Option<String>,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
+    /// The definition that makes the shape, for a style made from a Grasshopper file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grasshopper: Option<GrasshopperStyle>,
 }
 
 /// A concrete rectangle with the thicknesses that OPO starts with.
@@ -124,8 +132,10 @@ fn concrete(of: MemberKind, name: &str, size: [f64; 2], wall: f64) -> ProfileSty
         },
         material: "reinforced_concrete".into(),
         height: None,
+        blocks: BlockSource::default(),
         section: None,
         attributes: StyleAttributes::default(),
+        grasshopper: None,
     }
 }
 
@@ -182,6 +192,14 @@ impl Style for ProfileStyle {
         self.name = name;
     }
 
+    fn needs_newest(&self) -> bool {
+        self.grasshopper.is_some()
+    }
+
+    fn has_blocks(&self) -> bool {
+        !self.blocks.is_empty()
+    }
+
     fn attributes(&self) -> &StyleAttributes {
         &self.attributes
     }
@@ -194,6 +212,18 @@ impl Style for ProfileStyle {
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
         attributes::check(self)?;
+        if let Some(gh) = &self.grasshopper {
+            gh.check()?;
+            if self.of == MemberKind::Beam
+                && gh
+                    .input(crate::grasshopper::BEAM_LENGTH)
+                    .is_some_and(|i| i.editable != crate::grasshopper::EditableBy::Definition)
+            {
+                return Err(Error::new(
+                    "The input Length of a beam style gets the length of each beam, so nobody else can change it.",
+                ));
+            }
+        }
         let p = &self.profile;
         check_size("The profile's width", Some(p.width))?;
         check_size("The profile's depth", Some(p.depth))?;
@@ -205,6 +235,10 @@ impl Style for ProfileStyle {
             return Err(Error::new(
                 "A column style needs a height, and a beam style has none.",
             ));
+        }
+        self.blocks.check()?;
+        if self.of == MemberKind::Beam && !self.blocks.is_empty() {
+            return Err(Error::new("A beam cannot be drawn from blocks yet."));
         }
         Ok(())
     }

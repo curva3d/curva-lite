@@ -35,6 +35,21 @@ pub enum TagFrame {
     Rectangle,
     /// A rectangle with pointed ends.
     Hexagon,
+    /// The lines and hatches of a block of the file, drawn around the text.
+    Block,
+}
+
+/// How the lines of a text lie against each other: their left ends, their middles or their right ends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TagAlignment {
+    /// Left ends under each other.
+    Left,
+    /// Middles under each other.
+    #[default]
+    Centre,
+    /// Right ends under each other.
+    Right,
 }
 
 /// A tag style.
@@ -48,9 +63,22 @@ pub struct TagStyle {
     pub text_height: f64,
     /// What is around it.
     pub frame: TagFrame,
+    /// The block that frames the text when `frame` is `block`. A block that the file no longer has leaves no frame.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block: Option<String>,
+    /// The font of the letters, or none for the file's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
+    /// How the lines of the text lie against each other.
+    #[serde(default, skip_serializing_if = "is_centre")]
+    pub alignment: TagAlignment,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
+}
+
+fn is_centre(alignment: &TagAlignment) -> bool {
+    *alignment == TagAlignment::Centre
 }
 
 static STARTING: LazyLock<[TagStyle; 1]> = LazyLock::new(|| {
@@ -59,6 +87,9 @@ static STARTING: LazyLock<[TagStyle; 1]> = LazyLock::new(|| {
         text: "%<tag>%".into(),
         text_height: 0.15,
         frame: TagFrame::Rounded,
+        block: None,
+        font: None,
+        alignment: TagAlignment::Centre,
         attributes: StyleAttributes::default(),
     }]
 });
@@ -94,6 +125,13 @@ impl Style for TagStyle {
         &self.attributes
     }
 
+    fn needs_newest(&self) -> bool {
+        self.block.is_some()
+            || self.font.is_some()
+            || !is_centre(&self.alignment)
+            || self.frame == TagFrame::Block
+    }
+
     fn attributes_mut(&mut self) -> &mut StyleAttributes {
         &mut self.attributes
     }
@@ -102,6 +140,13 @@ impl Style for TagStyle {
         check_name(&self.name)?;
         attributes::check(self)?;
         check_size("The text height", Some(self.text_height))?;
+        if self.frame == TagFrame::Block
+            && self.block.as_deref().is_none_or(|b| b.trim().is_empty())
+        {
+            return Err(Error::new(
+                "A tag with a block frame needs the block that frames it.",
+            ));
+        }
         check_place(&[self.text_height * 100.0])
     }
 }
@@ -267,7 +312,11 @@ fn add(model: &mut Model, edit: &Edit) -> Result<()> {
     if levels.as_ref().is_some_and(|l| !l.is_usable()) {
         return Err(Error::new("The list of levels cannot be used."));
     }
+    let sets_text = settings.contains_key("text");
     let settings = changed(&TagSettings::default(), settings)?;
+    if sets_text {
+        check_own_text(&settings)?;
+    }
     let style = styles::find(&model.tag_styles, &settings.style)?.clone();
     let mut tag = Tag {
         fields: Default::default(),
@@ -287,6 +336,14 @@ fn add(model: &mut Model, edit: &Edit) -> Result<()> {
     Ok(())
 }
 
+/// A text of its own must use only values that exist, so that a mistake is said at once and not shown as typed.
+fn check_own_text(settings: &TagSettings) -> Result<()> {
+    settings
+        .text
+        .as_deref()
+        .map_or(Ok(()), crate::tag_values::check_text)
+}
+
 fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()> {
     let tag = model.tags.get_mut(&id);
     let tag = tag.ok_or_else(|| Error::new(NO_TAG))?;
@@ -295,7 +352,11 @@ fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()>
         let read = serde_json::from_value(position);
         tag.point = read.map_err(|_| Error::new("The position needs an X, a Y and a Z."))?;
     }
-    tag.settings = changed(&tag.settings, &settings)?;
+    let next = changed(&tag.settings, &settings)?;
+    if settings.contains_key("text") {
+        check_own_text(&next)?;
+    }
+    tag.settings = next;
     if settings.contains_key("style") {
         let style = styles::find(&model.tag_styles, &tag.settings.style)?;
         tag.set_style(style);

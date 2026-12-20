@@ -37,6 +37,7 @@ internal abstract class StylesWindow : Dialog<bool>
         Padding = new Padding(12);
         Resizable = true;
         list.SelectedIndexChanged += (_, _) => ShowStyle();
+        ListMenu();
         name.LostFocus += (_, _) => Rename();
         name.KeyDown += (_, e) =>
         {
@@ -65,7 +66,74 @@ internal abstract class StylesWindow : Dialog<bool>
     /// <summary>The style that is shown.</summary>
     protected IStyle? Current => list.SelectedIndex >= 0 && list.SelectedIndex < Draft.Styles.Count ? Draft.Styles[list.SelectedIndex] : null;
 
-    internal void New() => Add(Draft.Styles[0].Named(Draft.FreeName("New style")));
+    internal void New()
+    {
+        if ((Draft.Styles.Count > 0 ? Draft.Styles[0].Named(Draft.FreeName("New style")) : Blank()) is { } style)
+        {
+            Add(style);
+        }
+    }
+
+    /// <summary>The first style of a kind that starts without any, or null when there is nothing to make it from.</summary>
+    protected virtual IStyle? Blank() => null;
+
+    /// <summary>
+    /// The New button. Where a style can be made from a Grasshopper file, it has a menu with the two ways, and a button next to it edits one.
+    /// </summary>
+    private Control NewButton()
+    {
+        if (!Gh.GhStyleDialogs.Supports(Draft.Kind))
+        {
+            return ButtonRow.Button("New", New);
+        }
+        ContextMenu menu = new();
+        menu.Items.Add(new ButtonMenuItem(( _, _) => New()) { Text = "Object style" });
+        menu.Items.Add(new ButtonMenuItem((_, _) => NewGrasshopper()) { Text = "Grasshopper style" });
+        Button button = new() { Text = "New" };
+        button.Click += (_, _) => menu.Show(button);
+        return ButtonRow.Of(button, ButtonRow.Button("Edit…", EditGrasshopper, "Change the Grasshopper style that is chosen"));
+    }
+
+    /// <summary>The menu of a right click on the list: New, with the two ways to make a style. The list has no folders, so it is the menu of the whole list.</summary>
+    private void ListMenu()
+    {
+        if (!Gh.GhStyleDialogs.Supports(Draft.Kind))
+        {
+            return;
+        }
+        ButtonMenuItem make = new() { Text = "New" };
+        make.Items.Add(new ButtonMenuItem((_, _) => New()) { Text = "Object style" });
+        make.Items.Add(new ButtonMenuItem((_, _) => NewGrasshopper()) { Text = "Grasshopper style" });
+        list.ContextMenu = new ContextMenu(make);
+        ListNew = make;
+    }
+
+    /// <summary>The New entry of the right click menu of the list, for tests: its sub-entries are Object style and Grasshopper style.</summary>
+    internal ButtonMenuItem? ListNew { get; private set; }
+
+    /// <summary>Make a style from a Grasshopper file with the wizard.</summary>
+    internal void NewGrasshopper()
+    {
+        if (Gh.GhStyleDialogs.Run(Draft.Doc, Draft.Kind, Draft.Styles.Select(s => s.Name), null, this) is { } style)
+        {
+            Add(style);
+        }
+    }
+
+    /// <summary>Open the wizard on the chosen style, when it is from a Grasshopper file.</summary>
+    internal void EditGrasshopper()
+    {
+        if (Current is not ProfileStyle { Grasshopper: not null } old)
+        {
+            Say("This style is not made from a Grasshopper file.");
+            return;
+        }
+        if (Gh.GhStyleDialogs.Run(Draft.Doc, Draft.Kind, Draft.Styles.Select(s => s.Name), old, this) is { } style)
+        {
+            TryChange(old, style);
+            ShowList(Draft.Styles.ToList().FindIndex(s => s.Name == style.Name));
+        }
+    }
 
     internal void Duplicate()
     {
@@ -131,7 +199,7 @@ internal abstract class StylesWindow : Dialog<bool>
         { Spacing = new Size(6, 6) };
         TableLayout left = new(
             new TableRow(list) { ScaleHeight = true },
-            ButtonRow.Of(ButtonRow.Button("New", New), ButtonRow.Button("Duplicate", Duplicate), ButtonRow.Button("Delete", Delete)),
+            ButtonRow.Of(NewButton(), ButtonRow.Button("Duplicate", Duplicate), ButtonRow.Button("Delete", Delete)),
             ButtonRow.Of(ButtonRow.Button("Import…", () => Carry(true)), ButtonRow.Button("Export…", () => Carry(false), "Writes the styles of this kind as they are in the file now.")))
         { Spacing = new Size(6, 6) };
         Content = new TableLayout(

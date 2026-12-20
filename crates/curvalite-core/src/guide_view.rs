@@ -13,7 +13,7 @@ use crate::preview::Line;
 use crate::rebuild::Frame;
 use crate::session::{PreviewObject, Session, State};
 use crate::styles::Style;
-use crate::tag::TagFrame;
+use crate::tag::{TagAlignment, TagFrame};
 use crate::tag_view::DrawnTag;
 
 /// The space between a label's text and its frame, in heights of its letters, as Rhino draws it.
@@ -43,6 +43,9 @@ pub struct GuideHandles {
     pub top: [f64; 3],
     /// The arrow for its bottom elevation.
     pub bottom: [f64; 3],
+    /// Whether it follows a curve, so that its ends are not dragged alone.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub curved: bool,
 }
 
 /// A guide that changed: what to save and what to draw.
@@ -102,6 +105,9 @@ impl Guide {
         let drawn = DrawnTag {
             texts: label::lines(vec![name.to_owned()], [0.0, 0.0], height),
             frame: self.style.label,
+            block: None,
+            font: None,
+            alignment: TagAlignment::Centre,
             height,
         };
         // As Rhino draws it: never narrower than high, and round or pointed ends are beside the
@@ -109,18 +115,23 @@ impl Guide {
         let text = half + MARGIN * height;
         let across = match self.style.label {
             TagFrame::Rounded | TagFrame::Hexagon => text.max(up / 2.0) + up / 2.0,
-            TagFrame::None | TagFrame::Rectangle => text.max(up),
+            // A guide label has no block of its own, so it is as tall as a rectangle.
+            TagFrame::None | TagFrame::Rectangle | TagFrame::Block => text.max(up),
         };
         (drawn, across, up)
     }
 
     /// Which way the text of its labels runs, in the model.
     fn text_runs(&self) -> Point {
+        self.text_runs_at(self.direction())
+    }
+
+    /// The same where its line runs this way.
+    fn text_runs_at(&self, way: Point) -> Point {
         match self.text_direction() {
             TextDirection::Horizontal => [1.0, 0.0],
             TextDirection::Vertical => [0.0, 1.0],
             TextDirection::Along => {
-                let way = self.direction();
                 // Never upside down.
                 let turned = way[0] < -PARALLEL || (way[0] < PARALLEL && way[1] < 0.0);
                 if turned { [-way[0], -way[1]] } else { way }
@@ -130,6 +141,9 @@ impl Guide {
 
     /// Its labels in its frame: just beyond its ends, so that their edge touches the line.
     fn labels(&self) -> Vec<GuideLabel> {
+        if self.is_curved() {
+            return self.curved_labels();
+        }
         let (drawn, across, up) = self.label();
         let way = self.direction();
         let runs = self.text_runs();
@@ -158,6 +172,9 @@ impl Guide {
     }
 
     fn lines(&self) -> Vec<Line> {
+        if self.is_curved() {
+            return vec![self.curved_line()];
+        }
         vec![vec![[0.0; 3], [self.rounded_length(), 0.0, 0.0]]]
     }
 
@@ -169,6 +186,7 @@ impl Guide {
             end: at(self.end, s.elevation),
             top: at(self.start, s.top),
             bottom: at(self.start, s.bottom),
+            curved: self.is_curved(),
         }
     }
 
@@ -210,10 +228,7 @@ impl Guide {
         };
         DrawnGuide {
             id: self.id,
-            lines: vec![vec![
-                [self.start[0], self.start[1], z],
-                [self.end[0], self.end[1], z],
-            ]],
+            lines: vec![self.line().iter().map(|p| [p[0], p[1], z]).collect()],
             labels: self.labels().iter().map(in_model).collect(),
             in_front: self.style.in_front,
         }
@@ -223,6 +238,10 @@ impl Guide {
     /// elevation, with its label above. Only a guide that runs straight away from the viewer is
     /// seen, and only the part of it behind `cut`, a depth along `looks`.
     fn drawn_upright(&self, looks: Point, cut: Option<f64>) -> Option<DrawnGuide> {
+        if self.is_curved() {
+            // Only a guide that runs straight away from the viewer is seen from aside.
+            return None;
+        }
         if cross(self.direction(), looks).abs() > PARALLEL {
             return None;
         }
@@ -349,4 +368,44 @@ pub(crate) fn guides_preview(before: &State, after: &State) -> Vec<PreviewObject
         .into_iter()
         .map(object)
         .collect()
+}
+
+impl Guide {
+    /// The points of its curve in its frame, whose x axis runs from its start to its end.
+    fn curved_line(&self) -> Line {
+        let (way, here) = (self.direction(), self.start);
+        let left = left_of(way);
+        let round = |v: f64| (v * 1e9).round() / 1e9;
+        let local = |p: &Point| {
+            let d = sub(*p, here);
+            [round(dot(d, way)), round(dot(d, left)), 0.0]
+        };
+        self.path.iter().map(local).collect()
+    }
+
+    /// The labels of a curved guide: beyond each end, where the line runs there. A closed curve has one, at its start.
+    fn curved_labels(&self) -> Vec<GuideLabel> {
+        let (drawn, across, up) = self.label();
+        let (way, (first, last)) = (self.direction(), self.tangents());
+        let left = left_of(way);
+        let local = |v: Point| [dot(v, way), dot(v, left)];
+        let place = self.text_place();
+        let label = |at: [f64; 2], outward: Point, line: Point| {
+            let x_axis = local(self.text_runs_at(line));
+            let reach = x_axis[0].abs() * across + x_axis[1].abs() * up;
+            let o = local(outward);
+            GuideLabel {
+                frame: Frame::upright([at[0] + o[0] * reach, at[1] + o[1] * reach, 0.0], x_axis),
+                drawn: drawn.clone(),
+            }
+        };
+        let mut out = Vec::new();
+        if place != TextPlace::End {
+            out.push(label([0.0, 0.0], [-first[0], -first[1]], first));
+        }
+        if place != TextPlace::Start && !self.is_closed() {
+            out.push(label([self.rounded_length(), 0.0], last, last));
+        }
+        out
+    }
 }

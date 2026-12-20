@@ -284,7 +284,9 @@ pub(crate) fn tidy<S: Style>(style: &mut S) {
 
 /// Whether a style gives nothing another look than its object has.
 pub(crate) fn is_plain<S: Style>(style: &S) -> bool {
-    style.attributes().fields.is_empty() && style.all_attributes().iter().all(|(_, a)| a.is_empty())
+    !style.has_blocks()
+        && style.attributes().fields.is_empty()
+        && style.all_attributes().iter().all(|(_, a)| a.is_empty())
 }
 
 /// What a style says by itself.
@@ -361,7 +363,11 @@ pub(crate) fn same_looks<S: Style>(old: Option<&S>, new: &S) -> bool {
 /// The version of an object of a style: the newest for one whose attributes an older Curva Lite would
 /// drop without a word.
 pub(crate) fn version<S: Style>(style: &S, newest: u32, plain: u32) -> u32 {
-    if is_plain(style) { plain } else { newest }
+    if is_plain(style) && !style.needs_newest() {
+        plain
+    } else {
+        newest
+    }
 }
 
 #[cfg(test)]

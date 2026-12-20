@@ -85,6 +85,8 @@ internal static class Example
                 return [SpaceEdits.Add(id, SpaceEdits.Outline(floor), 0, new Surroundings(levels, []), settings)];
             case ObjectKind.Guide:
                 return [GuideEdits.Add(id, start, At(4, 0), levels, GuideCommand.Placed(settings, 0, Units.Of(doc)))];
+            case ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation:
+                return [FurnitureEdits.Add(kind, id, start, settings)];
             case ObjectKind.Section:
                 return [Edits.AddSection(id, start, At(4, 0), At(2, 2), settings)];
             case ObjectKind.Tag:

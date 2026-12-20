@@ -86,6 +86,32 @@ public sealed class TableTests : TablesTest
     }
 
     [Test]
+    public void TheMenuOfARowSelectsUnselectsAndClearsAndAddAndRemoveAreForTablesThatAreNotDynamic()
+    {
+        (_, Guid[] doors) = ThreeDoors();
+        InPanel(p => p.New());
+        InPanel(p =>
+        {
+            Assert.That(p.MenuItems, Is.EqualTo(new[]
+            {
+                "Insert table", "Export", "Add objects", "Remove objects", "Zoom to its objects", "Select its objects",
+                "Unselect its objects", "Clear the selection", "Edit the table style",
+            }));
+            p.SelectRows(0);
+            p.UnselectRowObjects();
+            Assert.That(Doc.Objects.GetSelectedObjects(false, false), Is.Empty, "unselect");
+            p.SelectRowObjects();
+            Assert.That(Doc.Objects.GetSelectedObjects(false, false).Select(o => o.Id), Is.EquivalentTo(new[] { doors[1], doors[2] }), "select");
+            p.ClearSelection();
+            Assert.That(Doc.Objects.GetSelectedObjects(false, false), Is.Empty, "clear");
+            Assert.That(p.SelectedRows, Is.Empty, "clear the rows");
+            Assert.That(p.MenuState(), Is.EqualTo((false, false)), "a dynamic table has its objects by itself");
+            p.Change("dynamic", false);
+            Assert.That(p.MenuState(), Is.EqualTo((true, true)));
+        });
+    }
+
+    [Test]
     public void AHeaderClickSortsByItAndTheNextTurnsItRound()
     {
         (_, Guid[] doors) = ThreeDoors();

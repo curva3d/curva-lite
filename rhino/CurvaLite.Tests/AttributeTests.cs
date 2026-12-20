@@ -91,7 +91,7 @@ public sealed class AttributeTests : GuidesTest
             ObjectKind.Beam => Beam("0,0,3", "4,0,3"),
             ObjectKind.Window => WindowInWall(),
             ObjectKind.Stair => Make("_-Stair 0,0 9,0", ObjectKind.Stair),
-            ObjectKind.Railing => Make("_-Railing 0,0 3,0 _Enter", ObjectKind.Railing),
+            ObjectKind.Railing => Make("_-Railing 0,0 3,0 _Enter _Enter", ObjectKind.Railing),
             ObjectKind.CurtainWall => Make("_-CurtainWall 0,0 4,0 _Enter", ObjectKind.CurtainWall),
             ObjectKind.Space => RoomSpace(),
             ObjectKind.Tag => Tag(OutsideWall()),

@@ -34,7 +34,7 @@ use crate::slab::Slab;
 use crate::stair::Stair;
 use crate::stair_layout::Layout;
 use crate::styles::Layered;
-use crate::{Result, rules};
+use crate::{Error, Result, rules};
 
 /// Where an object stands.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -344,6 +344,12 @@ fn build_member(engine: &Engine, member: &Member, old: Option<&BuiltMember>) -> 
         length: size(member.length()),
     };
     let shape = match old.filter(|o| o.plan == plan) {
+        _ if member.style.grasshopper.is_some() => {
+            // Rhino runs the definition and makes this shape.
+            Arc::new(Err(Error::new(
+                "Rhino makes the shape of a Grasshopper style.",
+            )))
+        }
         Some(o) => o.shape.clone(),
         None => Arc::new(engine.member_shape(&plan)),
     };

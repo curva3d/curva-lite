@@ -39,6 +39,9 @@ pub fn object_kind(model: &Model, id: &Id) -> Option<&'static str> {
             "beam"
         });
     }
+    if let Some(object) = model.furniture.get(id) {
+        return Some(object.kind.name());
+    }
     let kinds: [(&'static str, bool); 9] = [
         ("wall", model.walls.contains_key(id)),
         ("slab", model.slabs.contains_key(id)),
@@ -179,7 +182,8 @@ pub(crate) fn own_values<'a>(model: &'a Model, id: &Id) -> Option<&'a ObjectValu
         spaces,
         tags,
         sections,
-        guides
+        guides,
+        furniture
     );
     None
 }
@@ -197,6 +201,9 @@ pub fn style_fields<'a>(model: &'a Model, id: &Id) -> Option<&'a FieldList> {
     }
     if let Some(door) = model.doors.get(id) {
         return door.style.as_ref().map(|s| &s.attributes().fields);
+    }
+    if let Some(o) = model.furniture.get(id) {
+        return Some(&o.style.attributes().fields);
     }
     find!(
         walls,
@@ -254,7 +261,7 @@ pub fn parameters_of(model: &Model, id: &Id) -> Vec<fields::Parameter> {
 pub const PLAIN_KIND: &str = "rhino object";
 
 /// The kinds of object that fields can be limited to, as the user sees them.
-pub const OBJECT_KINDS: [&str; 15] = [
+pub const OBJECT_KINDS: [&str; 18] = [
     "wall",
     "door",
     "opening",
@@ -269,6 +276,9 @@ pub const OBJECT_KINDS: [&str; 15] = [
     "tag",
     "section line",
     "guide",
+    "furniture",
+    "element",
+    "annotation",
     PLAIN_KIND,
 ];
 
@@ -290,6 +300,7 @@ pub fn uses_of(model: &Model, name: &str) -> usize {
         spaces,
         tags,
         sections,
-        guides
+        guides,
+        furniture
     )
 }

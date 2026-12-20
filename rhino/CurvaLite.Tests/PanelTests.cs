@@ -11,6 +11,14 @@ public sealed class PanelTests : RhinoTest
 {
     internal static void Change(ObjectKind kind, Guid[] ids, string key, string typed) => OnRhino.Do(() =>
     {
+        if (key == "link_to_level")
+        {
+            // The link to levels is on the page Constraints, and not on the page of the object.
+            ConstraintsPage constraints = new();
+            constraints.Use(Doc, ids);
+            constraints.LevelBox.Checked = typed == "Yes";
+            return;
+        }
         SettingsPage page = new(kind);
         page.Show(Doc, ids);
         SettingField field = SettingField.OfDrawn(kind).Single(f => f.Key == key);
@@ -31,6 +39,12 @@ public sealed class PanelTests : RhinoTest
 
     internal static string Shown(ObjectKind kind, Guid[] ids, string key) => OnRhino.Get(() =>
     {
+        if (key == "link_to_level")
+        {
+            ConstraintsPage constraints = new();
+            constraints.Use(Doc, ids);
+            return constraints.LevelBox.Checked?.ToString() ?? "(Varies)";
+        }
         SettingsPage page = new(kind);
         page.Show(Doc, ids);
         return page.Settings.Control(key) switch

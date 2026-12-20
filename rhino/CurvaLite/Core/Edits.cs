@@ -49,6 +49,7 @@ internal static class Edits
             ObjectKind.Space => "change_spaces",
             ObjectKind.Tag => "change_tags",
             ObjectKind.Guide => "change_guides",
+            ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation => "change_furniture",
             _ => "change_doors",
         },
         ["ids"] = Ids(ids),
@@ -125,6 +126,10 @@ internal static class Edits
     public static JsonObject AddMember(ObjectKind kind, Guid id, double[] start, double[]? end, JsonObject settings) => Make(
         "add_member", id, ("kind", kind == ObjectKind.Column ? "column" : "beam"), ("start", Numbers(start)),
         ("end", end is null ? null : Numbers(end)), ("settings", settings.DeepClone()));
+
+    /// <summary>Give columns values of their own for their Grasshopper style. A null takes one back to the style's.</summary>
+    public static JsonObject SetMemberValues(IEnumerable<Guid> ids, JsonObject values) =>
+        new() { ["do"] = "set_member_values", ["ids"] = Ids(ids), ["values"] = values.DeepClone() };
 
     /// <summary>Move an end of a beam, or a column by its point.</summary>
     public static JsonObject MoveMemberEnd(Guid id, string end, double[] to) =>
@@ -212,6 +217,7 @@ internal static class Edits
             ("members", Of(ObjectKind.Column, ObjectKind.Beam)), ("stairs", Of(ObjectKind.Stair)),
             ("railings", Of(ObjectKind.Railing)), ("curtain_walls", Of(ObjectKind.CurtainWall)), ("spaces", Of(ObjectKind.Space)), ("tags", Of(ObjectKind.Tag)),
             ("sections", Of(ObjectKind.Section)), ("guides", Of(ObjectKind.Guide)),
+            ("furniture", Of(ObjectKind.Furniture, ObjectKind.Element, ObjectKind.Annotation)),
         ];
     }
 
@@ -220,7 +226,17 @@ internal static class Edits
 
     /// <summary>Give a style other layers or sizes or another name, also in every object that has it.</summary>
     public static JsonObject ChangeStyle(string name, IStyle style, ObjectKind kind = ObjectKind.Wall) =>
-        new() { ["do"] = $"change_{StyleOf(kind)}", ["name"] = name, ["style"] = Json(style) };
+        WithKind(new() { ["do"] = $"change_{StyleOf(kind)}", ["name"] = name, ["style"] = Json(style) }, kind);
+
+    /// <summary>Furniture, elements and annotations have styles of three kinds under one name, so an edit says which.</summary>
+    private static JsonObject WithKind(JsonObject edit, ObjectKind kind)
+    {
+        if (kind is ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation)
+        {
+            edit["kind"] = kind.Key();
+        }
+        return edit;
+    }
 
     /// <summary>Make every length of every style this many times larger.</summary>
     public static JsonObject ScaleStyles(double factor) => new() { ["do"] = "scale_styles", ["factor"] = factor };
@@ -231,11 +247,12 @@ internal static class Edits
 
     public static JsonObject DeleteStyle(string name, ObjectKind kind = ObjectKind.Wall)
     {
-        JsonObject edit = new() { ["do"] = $"delete_{StyleOf(kind)}", ["name"] = name };
+        JsonObject edit = WithKind(new() { ["do"] = $"delete_{StyleOf(kind)}", ["name"] = name }, kind);
         if (kind is ObjectKind.Column or ObjectKind.Beam)
         {
             edit["of"] = kind.Key();
         }
+        WithKind(edit, kind);
         return edit;
     }
 
@@ -276,6 +293,7 @@ internal static class Edits
         ObjectKind.Tag => "tag_style",
         ObjectKind.Table => "table_style",
         ObjectKind.Guide => "guide_style",
+        ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation => "furniture_style",
         ObjectKind.OpeningElevation => "opening_elevation_style",
         _ => "style",
     };

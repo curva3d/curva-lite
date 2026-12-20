@@ -21,7 +21,7 @@ public sealed class ToolbarTests : TagsTest
     };
 
     private static readonly string[] Objects =
-        ["Wall", "CurtainWall", "Beam", "Column", "Door", "Window", "Opening", "Stair", "Railing", "FloorSlab", "Space", "Tag", "Guide"];
+        ["Wall", "CurtainWall", "Beam", "Column", "Door", "Window", "Opening", "Stair", "Railing", "FloorSlab", "Space", "Tag", "Guide", "Furniture", "Element"];
 
     private static ToolbarPlan Saved => ToolbarPlan.Saved;
 
@@ -195,7 +195,7 @@ public sealed class ToolbarTests : TagsTest
     [TestCase("Wall from curves", false, "Wall", 4)]
     [TestCase("Curtain wall from curves", false, "CurtainWall", 4)]
     [TestCase("Beam from curves", false, "Beam", 4)]
-    [TestCase("Guide from curves", false, "Guide", 4)]
+    [TestCase("Guide from curves", false, "Guide", 1)]
     [TestCase("Slab from curves", false, "Slab", 1)]
     [TestCase("Slab from surfaces", true, "Slab", 1)]
     [TestCase("Space from curves", false, "Space", 1)]
@@ -206,7 +206,7 @@ public sealed class ToolbarTests : TagsTest
             ? Doc.Objects.AddSurface(new PlaneSurface(Plane.WorldXY, new Interval(0, 4), new Interval(0, 3)))
             : Doc.Objects.AddRectangle(new Rectangle3d(Plane.WorldXY, 4, 3)));
         // The slabs go on with a next one.
-        OneAction(() => Press(button, $"_SelID {picked} _Enter _Enter"));
+        OneAction(() => Press(button, $"_SelID {picked} _Enter _Enter" + (kind == "Guide" ? " _Enter" : "")));
         Assert.That(Ids(Enum.Parse<ObjectKind>(kind)), Has.Length.EqualTo(count));
     }
 
@@ -238,7 +238,7 @@ public sealed class ToolbarTests : TagsTest
         Wall(4, 0, 4, 3);
         Wall(4, 3, 0, 3);
         Wall(0, 3, 0, 0);
-        OneAction(() => Press("Space", "2,1.5 _Enter"));
+        OneAction(() => Press("Space", "2,1.5 _Enter _Enter"));
         OneAction(() => Press("Tag at a point", $"_SelID {wall} 2,-2 _Enter"));
         Select(wall);
         OneAction(() => Press("Tag", "_Enter"));

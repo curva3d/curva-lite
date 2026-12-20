@@ -176,6 +176,7 @@ public sealed class HiddenLevelTests : LevelsTest
         Assert.That(OnRhino.Get(() => Doc.Modified), Is.False);
         Assert.That(Drawn("Front", 0), Is.EqualTo("1-3"));
         Assert.That(OnRhino.Get(() => LevelViews.HiddenText(View("Top").ActiveViewport)), Is.Null);
+        // The offsets of a new level: its top shows 0.35 m less, its bottom 0.05 m more.
         Core.Band[] Bands() => OnRhino.Get(() => LevelViews.Bands(Doc, View("Front").ActiveViewport) ?? []);
         Type("Floor 1", r => r.Height = "2");
         AssertBands(Bands(), (null, 1.65), (4.95, null));

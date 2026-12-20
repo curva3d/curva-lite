@@ -6,6 +6,7 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 
 use crate::attributes::{self, StyleAttributes};
+use crate::block_source::BlockSource;
 use crate::edit::Edit;
 use crate::hole::{self, Shape};
 use crate::model::{Door, DoorKind, DoorSettings, Model, check_size};
@@ -88,6 +89,9 @@ pub struct WindowStyle {
     pub exterior_sill: bool,
     /// How far the sills stick out of the wall.
     pub sill_projection: f64,
+    /// Blocks that draw the window instead of its parts.
+    #[serde(default, skip_serializing_if = "BlockSource::is_empty")]
+    pub blocks: BlockSource,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
@@ -132,6 +136,7 @@ fn starting(name: &str, leaves: &[Leaf]) -> WindowStyle {
         interior_sill: true,
         exterior_sill: true,
         sill_projection: 0.04,
+        blocks: BlockSource::default(),
         handle: false,
         handle_height: 0.0,
         shape: None,
@@ -182,6 +187,10 @@ impl Style for WindowStyle {
         self.name = name;
     }
 
+    fn has_blocks(&self) -> bool {
+        !self.blocks.is_empty()
+    }
+
     fn attributes(&self) -> &StyleAttributes {
         &self.attributes
     }
@@ -199,6 +208,7 @@ impl Style for WindowStyle {
         if !(1..=MOST_LEAVES).contains(&self.leaves.len()) {
             return Err(Error::new("A window has one to three leaves."));
         }
+        self.blocks.check()?;
         if let Some(shape) = &self.shape {
             hole::check(shape)?;
         }

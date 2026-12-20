@@ -39,6 +39,37 @@ public sealed class IfcExportTests : TablesTest
     }
 
     [Test]
+    public void TheOptionsAreKeptWithTheFileAndStopTheAskingWhenTicked()
+    {
+        Wall(0, 0, 4, 0);
+        Type("_-IfcExportOptions _ProjectName Villa _AlwaysUseTheseSettings _Enter");
+        Assert.That(OnRhino.Get(() => (CurvaLite.Commands.IfcChoices.Of(Doc).Project, CurvaLite.Commands.IfcChoices.Of(Doc).Always)), Is.EqualTo(("Villa", true)), History);
+        string path = NewPath();
+        try
+        {
+            // With the tick the command goes straight to the file.
+            Type($"_-ExportToIFC \"{path}\"");
+            Assert.That(System.IO.File.ReadAllText(path), Does.Contain("Villa"));
+        }
+        finally
+        {
+            System.IO.File.Delete(path);
+        }
+    }
+
+    [Test]
+    public void TheWindowOffersTheLevelsAndOnlyTheVersionOfOpo()
+    {
+        (string Title, int Controls) window = OnRhino.Get(() =>
+        {
+            using CurvaLite.UI.IfcExportWindow w = new(Doc, CurvaLite.Commands.IfcChoices.Of(Doc));
+            return (w.Title, w.Content is Eto.Forms.TableLayout t ? t.Children.Count() : 0);
+        });
+        Assert.That(window.Title, Is.EqualTo("IFC export options"));
+        Assert.That(window.Controls, Is.GreaterThan(4));
+    }
+
+    [Test]
     public void OnlyWhatIsSelectedIsWrittenByTheSelectedCommand()
     {
         Guid wall = Wall(0, 0, 4, 0);

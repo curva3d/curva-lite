@@ -87,11 +87,11 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A page for a placed table in Rhino's Properties panel | **missing** | Ours has none: you change the table in the Tables panel. Not in description |
+| A page for a placed table in Rhino's Properties panel | **done** | Name, style and dynamic; the drawing follows at once, in one undo step. `TablePageTests.ThePageChangesTheTableInOneStepAndTheDrawingFollowsAtOnce`. The description is on it too, `TablePageTests` |
 | Name | **differs** | Only in the panel. `TableItem` in `TablesPanel.cs` |
-| Description | **missing** | Our tables have none. Not in description |
+| Description | **done** | A table with a description has record version 2; one without keeps version 1. `TablePageTests`, `tables.rs` |
 | Style | **differs** | Only in the panel |
-| Dynamic, on or off | **differs** | Only in the panel |
+| Dynamic, on or off | **done** | Also on the page. Off keeps the objects it lists now. `TablePageTests.ATableThatIsNotDynamicKeepsTheObjectsItHas` |
 | Tag, plan visibility, isocurves | **unsure** | The help lists none for tables |
 | Link to levels or guides | **unsure** | The help lists none |
 
@@ -118,18 +118,18 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | Those two buttons are off for a dynamic table | **differs** | Ours are on, and say that Dynamic must be off first |
 | Button Dynamic table | **done** | A box in the list of tables |
 | Filters: leave out by level, style and layer | **done** | Button `Filters`. `FiltersLeaveOutObjectsByLayerAndStyle`, `filters_leave_out_objects_by_layer_style_and_level` |
-| Filters: a box to tick for each one, on means shown | **differs** | Ours is the other way round: ticked means left out |
-| Filters: Apply shows the result while the window stays open | **missing** | Ours only has OK. Not in description |
+| Filters: a box to tick for each one, on means shown | **done** | `TableFilterTests.ATickMeansShownApplyShowsAtOnceAndCancelGoesBack` |
+| Filters: Apply shows the result while the window stays open | **done** | OK, Apply and Cancel; Cancel after Apply puts the old filters back. The same test |
 | The button shows that a filter is on | **done** | `Filters (on)`. `FiltersLeaveOutObjectsByLayerAndStyle` |
 | Click a row: its objects light up | **done** | `ARowSelectsItsObjectsAndSelectedObjectsSelectTheirRows` |
 | Double-click a row: zoom to them | **done** | `TablesPanel.cs`, `Zoom`. No test |
-| Double-click an empty place: nothing is selected | **missing** | Not in description |
+| Double-click an empty place: nothing is selected | **done** | `ClearSelection`, which the double-click calls; the double-click itself is not tested by mouse |
 | Objects selected in the model light up their rows | **done** | `ARowSelectsItsObjectsAndSelectedObjectsSelectTheirRows` |
 | Click a header to sort; again to turn it round | **done** | `AHeaderClickSortsByItAndTheNextTurnsItRound` |
 | Type name, tag, height and other values of an object in the row | **done** | `TypingInARowChangesAllItsObjectsButNotWhatIsWorkedOut` |
 | Style in the row from a list that drops down | **differs** | Ours takes typed text, for style too |
 | Worked-out values, such as area, cannot be typed | **done** | The same test; it says why |
-| Right-click a row: insert table, export, add, remove, zoom, select, unselect, clear selection, edit style | **missing** | No right-click menu. Not in description |
+| Right-click a row: insert table, export, add, remove, zoom, select, unselect, clear selection, edit style | **done** | Menu items, select, unselect, clear, and add and remove off for a dynamic table. `TableTests.TheMenuOfARow...`; the style button opening at the chosen style is not tested |
 
 ## Style settings
 
@@ -140,7 +140,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | Run the wizard again with Edit | **missing** | Not in description |
 | Duplicate, rename, and delete when nothing uses it | **done** | `a_style_change_reaches_its_tables_and_a_style_in_use_stays` |
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Not in description |
-| Attributes: layer and visibility | **missing** | Placed tables go on one layer. Not in description |
+| Attributes: layer and visibility | **done** | In the table style window with the attributes of every style. `AttributeTests` (tables included) |
 | Attributes: text style and dimension style | **missing** | Ours has `Text height (mm)` only. Not in description |
 | Attributes: colour of the lines | **done** | `Line colour` |
 | Attributes: line type, line print width, line print colour | **missing** | Not in description |
@@ -161,7 +161,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 |---|---|---|
 | Add and delete columns, and change their order | **done** | Buttons `Add`, `Remove`, `Up`, `Down`. `TheTableStylesWindowChangesColumnsSortAndRows` |
 | Title of a column | **done** | `Title` |
-| Value from a list, for each object type | **differs** | Ours is typed, such as `width; space: area` |
+| Value from a list, for each object type | **done** | `Shows` is a list of plain names, and `Other kinds` is typed. `TableListTests.ColumnsShowAValueChosenByItsPlainName` |
 | Value from one style only, or from a Grasshopper style | **missing** | Not in description |
 | Value from your own parameters, of object, style or document | **done** (`FieldTests.ATypedValueInATableRowBecomesTheObjectsOwnValue`; typing too) | In the description under Later |
 | Quantity column, how many objects share a row | **done** | Value `quantity`. `a_door_table_has_a_row_for_each_mark_with_how_many_there_are` |
@@ -172,7 +172,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Sort by several columns, the first one first | **differs** | Ours is typed: `Mark, Height down`. VisualARQ has Add, a list and arrows |
+| Sort by several columns, the first one first | **done** | A list with Add, Remove, Up and Down; the typed field stays. `TableListTests.ARowOfTheSortListHasAColumnAndADirectionAndTheListCanBeChanged` |
 | Up or down for each | **done** | The same field. `TheTableStylesWindowChangesColumnsSortAndRows` |
 | A click on a header changes it only in the panel, not in the placed table | **done** | `AHeaderClickSortsByItAndTheNextTurnsItRound` |
 
@@ -180,8 +180,8 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Objects with equal values share a row | **differs** | Ours is typed in `Share rows by`; VisualARQ has a list to tick. `a_door_table_has_a_row_for_each_mark_with_how_many_there_are` |
-| It needs a quantity column, and offers to make one | **differs** | Ours refuses with a message. `a_style_that_cannot_be_used_is_refused` |
+| Objects with equal values share a row | **done** | A list of the columns to tick, besides the typed field. `TableListTests.SharingIsTickedPerColumnAndWithoutAQuantityColumnTheUserIsAsked`. Before: `a_door_table_has_a_row_for_each_mark_with_how_many_there_are` |
+| It needs a quantity column, and offers to make one | **done** | The window asks and adds it; the typed field still refuses with a message. `TableListTests.SharingIsTickedPerColumnAndWithoutAQuantityColumnTheUserIsAsked`, `a_style_that_cannot_be_used_is_refused` |
 | Lengths, areas and volumes add up; other values only show when they are equal | **done** | `rooms_that_share_a_row_add_up_their_areas_and_keep_only_what_they_have_alike` |
 
 ### Totals

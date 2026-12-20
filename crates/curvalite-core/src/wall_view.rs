@@ -110,9 +110,19 @@ pub struct ChangedDoor {
     pub handles: DoorHandles,
     /// Settings the solids do not show yet.
     pub not_shown: Vec<&'static str>,
+    /// The blocks of the file that a window is drawn from. Empty for a door, and for a window of its own parts.
+    pub blocks: crate::block_source::BlockSource,
     /// How its parts look, where that is not as the object itself says.
     #[serde(skip_serializing_if = "Looks::is_empty")]
     pub looks: Looks,
+}
+
+/// The blocks that a window is drawn from.
+fn blocks_of(door: &Door) -> crate::block_source::BlockSource {
+    door.style
+        .as_ref()
+        .map(|s| s.blocks.clone())
+        .unwrap_or_default()
 }
 
 fn same_wall(old: &BuiltWall, new: &BuiltWall) -> bool {
@@ -177,7 +187,12 @@ pub(crate) fn changed_doors(before: &State, after: &State, out: &mut Changes) {
             continue;
         }
         let was = before.model.doors.get(id).and_then(|d| d.style.as_ref());
-        let looks_same = record.style.as_ref().is_none_or(|s| same_looks(was, s));
+        let looks_same = record.style.as_ref().is_none_or(|s| same_looks(was, s))
+            && before
+                .model
+                .doors
+                .get(id)
+                .is_none_or(|b| blocks_of(b) == blocks_of(record));
         out.problems.extend(problem(*id, new.shape.as_ref().err()));
         out.doors.push(ChangedDoor {
             record: record.clone(),
@@ -193,6 +208,7 @@ pub(crate) fn changed_doors(before: &State, after: &State, out: &mut Changes) {
             in_wall: new.in_wall,
             handles: door_handles(record, &new.frame),
             not_shown: not_shown(record, host_thickness(&after.model, record)),
+            blocks: blocks_of(record),
             looks: record.style.as_ref().map(Style::looks).unwrap_or_default(),
         });
     }

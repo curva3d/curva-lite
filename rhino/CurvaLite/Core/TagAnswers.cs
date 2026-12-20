@@ -8,8 +8,12 @@ namespace CurvaLite.Core;
 /// <param name="Name">Its name.</param>
 /// <param name="Text">What the tag says.</param>
 /// <param name="TextHeight">The height of its letters.</param>
-/// <param name="Frame">What is around the text: <c>none</c>, <c>rounded</c>, <c>rectangle</c> or <c>hexagon</c>.</param>
-internal sealed record TagStyle(string Name, string Text, double TextHeight, string Frame) : IStyle
+/// <param name="Frame">What is around the text: <c>none</c>, <c>rounded</c>, <c>rectangle</c>, <c>hexagon</c> or <c>block</c>.</param>
+/// <param name="Block">The block that frames the text when the frame is a block.</param>
+/// <param name="Font">The font of the letters, or null for Arial.</param>
+/// <param name="Alignment">How the lines lie against each other: <c>left</c>, <c>centre</c> or <c>right</c>.</param>
+internal sealed record TagStyle(
+    string Name, string Text, double TextHeight, string Frame, string? Block = null, string? Font = null, string Alignment = "centre") : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
 
@@ -28,8 +32,12 @@ internal sealed record TagStyleList(int Version, TagStyle[] Styles) : IStyleList
 /// <summary>What is drawn of a tag, in its frame and in real metres.</summary>
 /// <param name="Texts">The lines of its text. An empty value leaves an empty line.</param>
 /// <param name="Frame">What is around them, as in the style.</param>
+/// <param name="Block">The block that frames them when the frame is a block.</param>
+/// <param name="Font">The font of the letters, or null for Arial.</param>
+/// <param name="Alignment">How the lines lie against each other.</param>
 /// <param name="Height">The height of its letters.</param>
-internal sealed record DrawnTag(SectionText[] Texts, string Frame, double Height);
+internal sealed record DrawnTag(
+    SectionText[] Texts, string Frame, double Height, string? Block = null, string? Font = null, string Alignment = "centre");
 
 /// <summary>A tag that changed.</summary>
 /// <param name="Record">What to save.</param>

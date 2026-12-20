@@ -104,6 +104,10 @@ internal sealed class SelectedBefore(RhinoDoc doc)
     private Guid[] ids =
         [.. doc.Objects.GetSelectedObjects(false, false).OrderBy(o => o.RuntimeSerialNumber).Select(o => o.Id)];
 
+    /// <summary>Whether it has curves or surfaces, which <see cref="Take"/> would give.</summary>
+    public bool Has(ObjectType filter) => ids.Select(id => doc.Objects.FindId(id)?.Geometry)
+        .Any(g => g is not null && (filter == ObjectType.Curve ? g is Curve : Brep.TryConvertBrep(g) is { Faces.Count: 1 }));
+
     /// <summary>The curves or the surfaces among it.</summary>
     public GeometryBase[] Take(ObjectType filter)
     {

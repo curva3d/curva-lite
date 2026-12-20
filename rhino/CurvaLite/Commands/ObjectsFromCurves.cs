@@ -46,6 +46,10 @@ internal sealed class ObjectsFromCurves(
             return false;
         }
         Read(curves);
+        if (kind == ObjectKind.Guide && made.Count > 0)
+        {
+            NameGuides();
+        }
         if (made.Count > 0)
         {
             model.Edit([.. made]);
@@ -91,11 +95,81 @@ internal sealed class ObjectsFromCurves(
                 placed = GuideCommand.Placed(settings, curve.PointAtStart.Z, model.Units);
                 placed["name"] = "";
             }
+            if (kind == ObjectKind.Guide)
+            {
+                // One guide for each curve, along its shape.
+                AddGuide(curve, placed);
+                continue;
+            }
             foreach (Line? piece in CurvePicking.Pieces(curve, doc.ModelAbsoluteTolerance))
             {
                 Add(piece, placed);
             }
         }
+    }
+
+    /// <summary>
+    /// Ask for the label of the first guide, as VisualARQ does. The next free one is offered, and the others count on from it.
+    /// </summary>
+    private void NameGuides()
+    {
+        string offered = model.Core.GuideLabel(null);
+        using Rhino.Input.Custom.GetString get = new();
+        get.SetCommandPrompt("Label of the first guide");
+        get.SetDefaultString(offered);
+        get.AcceptNothing(true);
+        Rhino.Input.GetResult result = get.GetLiteralString();
+        if (result == Rhino.Input.GetResult.Cancel)
+        {
+            made.Clear();
+            return;
+        }
+        string label = result == Rhino.Input.GetResult.String && get.StringResult().Trim() is { Length: > 0 } typed ? typed : offered;
+        foreach (JsonObject guide in made)
+        {
+            guide["settings"]!["name"] = label;
+            label = model.Core.GuideLabel(label);
+        }
+    }
+
+    /// <summary>A guide for a curve: straight when the curve is, and else with the points of its shape.</summary>
+    private void AddGuide(Curve curve, JsonObject placed)
+    {
+        Point3d[] points = GuidePoints(curve, doc.ModelAbsoluteTolerance);
+        if (points.Length < 2 || points.Length > MostGuidePoints)
+        {
+            skipped.Add("curve that is too long or too short", "curves that are too long or too short");
+            return;
+        }
+        double[][] path = [.. points.Select(model.Units.Metres)];
+        AddIfPossible("curve", path.Length == 2
+            ? GuideEdits.Add(Guid.NewGuid(), path[0], path[1], LevelStore.Of(doc).List, placed)
+            : GuideEdits.Add(Guid.NewGuid(), path, LevelStore.Of(doc).List, placed));
+    }
+
+    private const int MostGuidePoints = 4000;
+
+    /// <summary>The points of a curve for a guide: its corners when it has only straight pieces, and else points close enough to look smooth.</summary>
+    internal static Point3d[] GuidePoints(Curve curve, double tolerance)
+    {
+        if (curve.TryGetPolyline(out Polyline corners))
+        {
+            return [.. corners];
+        }
+        if (curve is PolyCurve && curve.DuplicateSegments().All(s => s.TryGetPolyline(out _) || s.IsLinear(tolerance)))
+        {
+            return [.. CurvePicking.Pieces(curve, tolerance).OfType<Line>().Select(l => l.From).Append(curve.PointAtEnd)];
+        }
+        if (curve.IsLinear(tolerance))
+        {
+            return [curve.PointAtStart, curve.PointAtEnd];
+        }
+        PolylineCurve? smooth = curve.ToPolyline(0, 0, 0.05, 0, 0, tolerance, 0, 0, true);
+        if (smooth is not null && smooth.PointCount >= 3)
+        {
+            return [.. Enumerable.Range(0, smooth.PointCount).Select(smooth.Point)];
+        }
+        return curve.DivideByCount(100, true, out Point3d[] divided) is not null ? divided : [];
     }
 
     private void AddRailing(Curve curve)

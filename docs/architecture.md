@@ -1284,6 +1284,18 @@ points only give their place in plan. A run of walls keeps the height it started
 bottom or top of the wall, it is stretched 10 mm past it before cutting. The wall has nothing there, so the
 solid is the same, but Rhino does not have to cut two faces in one plane.
 
+### Furniture, elements and annotations
+
+One record kind (`CurvaLiteFurniture`, `CurvaLiteElement`, `CurvaLiteAnnotation`) for the three; the core answer is `ChangedFurniture` with the frame at the base point of the block, the scale of the block in x, y and z, and the box around the outline.
+
+- The style keeps the size and the corner of the outline, measured from the base point of the block at scale 1, so that the nine alignments count from the outline (`BlockLibrary.Measure`).
+- The block of the object holds the block of the file for the model, nested, with the scale as its own transform. A mirror is a negative scale in y inside the block, because a frame with a mirror would turn the object upside down. A block of the file that is gone is replaced by the box lines. A column or a window whose block is gone is drawn as an ordinary one: `Shape.Plain` holds that, `Definitions.Resolve` chooses it by the file as it is, the name of the definition says which, and the command line says so once for each block.
+- The block for plans is never in the object. `PlanBlocks` hides the block of the model in floor plans and draws the plan block, and `DrawingSources.Leaves` takes it for plan drawings. A section shows the block for the model only. An annotation holds its plan block in all views, and no section drawing shows it.
+- A column or a window drawn from a block: `ChangedMember.blocks` and `ChangedDoor.blocks` say which; the block stands at the point of the column or at the insertion point of the window, unstretched. The hole of a window is the wall's, so it stays. Doors and openings are left out.
+- Record versions: a style with a block counts as having attributes (`attributes::is_plain`), so such a list of columns or windows and the objects with it are not of the plain version, and the model of a file with a window from a block is version 7. Without a block everything keeps its version, so older Curva Lite opens those files (`tests/old_files.rs`). Furniture has no older record: its styles hold attributes from the first version, and nothing is converted.
+- Link to levels: `link_to_level` of the settings; `follow.rs` moves the position in Z with the level, as for railings. The control point (`HandleKind.FurniturePoint`) sits at the position and sets `position`.
+- Tests: `FurnitureTests` in Rhino hold the plan block in a floor plan (`PlanBlocks.For`), a live section, a plan drawing, the missing block, and the control point. `tests/follow.rs` holds the link to levels.
+
 ### Building and packaging
 
 - `tools/build.ps1` builds the core and the plug-in.
@@ -1346,7 +1358,7 @@ This is work of our own. "Newer" means a newer engine than the pin (`4025b64`), 
 | Cut depth of a door | `cut_depth` of the same object | Newer object | `cut_depth` is saved and not used |
 | Leaves of a window that slide sideways, or hang from the top | `panel_1_operation` to `panel_3_operation`: `sliding_left`, `sliding_right`, `top_hung` | Nothing | No settings for them. How far they are open waits: library issue 133. |
 | Handles, and their height | `handle_height` of the door and the window | Nothing | Not drawn: the core leaves the handles out |
-| A slab whose middle lies on its boundary | `reference`: `centre` | Newer object | `centre` is the top with an offset of half the thickness |
+| A slab whose middle lies on its boundary | `reference`: `centre` | Used since the slab object of library `03b50de` | Before it, `centre` was the top with an offset of half the thickness. The shape is the same |
 | Material, colour and hatch of each layer | The layer names a material. That has a colour and a hatch where it is cut. | Nothing | Layers show as lines. Two layers that should look different need two materials. |
 | Joints that look at the core, and corners of two thicknesses | `opo_recipe::joins` since opo-rs 89, filled where three walls meet since 117 | Used since the pin `4025b64` | See Layers below |
 | Railings with glass or mesh | `infill`, exact since opo-rs 103 | Nothing, since the pin `4025b64` | Curva Lite does not offer them |
@@ -1389,8 +1401,15 @@ angles (#100, #107). The objects of `opo/` stay, except the slab (library `03b50
 accepts that change; their build is described in `opo/README.md`. The spec that it uses (`opo-spec`) is the same as before (`f585c3e`), so the copies in `opo/` that
 come from it did not change.
 
-`properties.rs walls_of_any_height_never_overlap` is random. In one run of three, walls 1 and 4 of a plan shared 0.0145 m²
-at some height. It could not be repeated in two more runs. See the report of 20 December 2026 for the text for OPO.
+`properties.rs walls_of_any_height_never_overlap` is random and fails once in about 5000 plans. With `PROPTEST_CASES=20000` it was found and shrunk (case `52aefe49`): six walls of different heights, and walls 4 and 6 share 0.0008 m² between 2.15 m and 3.58 m. That piece of wall 4 is made by OPO, where walls 4 and 5 end in one point and the cleanup brings both to wall 6: it reaches 0.07 m past the face of wall 6. The fixed case is `tests/wall_overlap.rs`. The file of proptest is not in the repository, as it would fail every run until OPO has fixed this. An empty outline from OPO is dropped by `tidy`.
+
+### Two versions of one object, side by side
+
+The old window and railing for records of earlier versions, the new ones for new objects: it is not small. (1) A record names no version of the OPO object, only of its own data, so every old file would need a new field, or every record before the change would count as old. (2) `Engine` holds one object for each kind, so it would hold two, with a folder for each in `opo/` and two loads. (3) Every place that makes a window or a railing would take the version from the record, also the cache of shapes and the tests of `old_files`. (4) A style that is copied to another file must take its version along. (5) Two copies of an object that OPO changes in every release grow with each one. So it waits until the owner accepts the new look of old windows and railings.
+
+### Save As with the type IFC
+
+Rhino adds a file type with a `FileExportPlugIn`. A plug-in has one base class, and Curva Lite is a `PlugIn`. A second plug-in (another `.rhp` in the package, with its own ID) is needed. Not done; `ExportToIFC` is the way until then.
 
 ## Tests
 
@@ -1414,6 +1433,20 @@ at some height. It could not be repeated in two more runs. See the report of 20 
   refreshes `cloudzoo.json` and `cloudzoo_avatar_version.txt` there. The plug-in it tests is a copy with
   another ID, because Rhino registers plug-ins by ID for every profile. The script takes the registrations of
   the tests away as soon as they appear.
+
+## Styles from Grasshopper files
+
+`docs/behaviour/42-grasshopper-styles.md` says what the user sees. How it is built:
+
+1. **The file is in the style.** `ProfileStyle.grasshopper` (`grasshopper.rs`) holds the `.gh` as base64, with the inputs, pieces and number outputs that the wizard read. Each record of a column or beam carries its style (as for every kind), so the file travels with the object, and a record that is copied to another file brings its style along. This costs one copy of the file in each record: base64 is a third larger than the file, so ten columns of a definition of 30 KB hold about 400 KB of records. To keep the file once for the whole document, records would have to name their style instead of holding it. That is a change to every kind, so it was not done here. The shape is an ordinary block, so it stays without a definition that can run, and without Curva Lite.
+2. **The core keeps the data, Rhino makes the shape.** Input values live in the style (`value`) and in the object (`Member.values`, set by `set_member_values`). `Member::run` works out each input's value from `editable` and gives it a `key`. The answer has `grasshopper` and no `solid`.
+3. **Running.** `rhino/CurvaLite/Grasshopper/` is the only code that names Grasshopper's types, in classes that are only entered when a style needs it (the package `Grasshopper` is referenced with `ExcludeAssets="runtime"`). `GhRunner` runs a definition once for each `key` and keeps the result, so a hundred equal columns run it once.
+4. **Scripts.** A definition can hold C# or Python. Opening a file runs nothing and asks nothing: blocks keep their shapes (`FindOutdated` skips them). Before the first run in a file, `GhTrust` asks once, in words that say a script runs on this PC. The answer belongs to the SHA-256 of the definition, not to a path or a document: another definition, or a changed one, asks again. A yes is kept in the plug-in settings, a no for the session, and neither is ever in the file, so a sender cannot grant it. `GhRunner.Run` refuses a definition that was not allowed, so not even a preview runs before.
+5. **Failing.** A run that throws, passes 60 seconds, is stopped with Esc (only while a window of Rhino is the one in front, so keys in another program do not count), or gives no geometry leaves the block as it was (a new object gets a line) and says why in the command line.
+6. **Code that makes shapes** is `GhShapes` (geometry to `Shape.Ready` parts). A style from a block, made by another part, can fill `Shape.Ready` the same way.
+7. **Versions.** A column whose style is from Grasshopper has version 2, and the list of column styles version 2 (`Style::is_extended`); these are the versions that everything new since 0.1.0 shares. Columns of other styles are written as before.
+8. **Beams** share ProfileStyle. A beam style's definition is made with its start at the origin and the beam along the x axis. An input called Length gets the length of each beam in the document's unit (Member::run), so nobody else can change it, and beams of one length share one run.
+9. **Value lists** are inputs of kind list: the value is the number of the chosen item, the style keeps the item names, and the properties show a drop-down.
 
 ## Styles between files, templates and units
 
