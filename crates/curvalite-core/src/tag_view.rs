@@ -20,6 +20,8 @@ pub struct DrawnTag {
     pub texts: Vec<Text>,
     /// What is around them.
     pub frame: TagFrame,
+    /// The block that is drawn around them when the frame is a block, or none when the file has no such block.
+    pub block: Option<String>,
     /// The height of its letters, also when it shows none.
     pub height: f64,
 }
@@ -72,6 +74,7 @@ fn look(tag: &Tag, state: &State) -> ChangedTag {
         drawn: DrawnTag {
             texts: label::lines(texts, [0.0, 0.0], height),
             frame: tag.style.frame,
+            block: tag.style.block.clone(),
             height,
         },
         base: place.map_or(tag.point[2], |p| p.base),

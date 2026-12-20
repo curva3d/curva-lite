@@ -204,9 +204,9 @@ internal sealed class Definitions(RhinoDoc doc)
         TagShape made = TagShape.Make(doc, tag, scale);
         parts.AddRange(made.Letters);
         List<ObjectAttributes> all = [.. made.Letters.Select(_ => Attributes("Text", of))];
-        if (made.Border is { } border)
+        foreach (GeometryBase frame in made.Frame)
         {
-            parts.Add(border);
+            parts.Add(frame);
             all.Add(Attributes("Frame", of));
         }
         if (parts.Count == 0)
@@ -228,10 +228,10 @@ internal sealed class Definitions(RhinoDoc doc)
         double scale = Scale(of.Shape);
         TagShape made = TagShape.Make(doc, label.Drawn, scale);
         Transform place = new Units(scale).Place(label.Frame);
-        GeometryBase[] all = [.. made.Letters, .. made.Border is { } border ? (GeometryBase[])[border] : []];
+        GeometryBase[] all = [.. made.Letters, .. made.Frame];
         Array.ForEach(all, p => p.Transform(place));
         parts.AddRange(all);
-        return [.. made.Letters.Select(_ => Attributes("Text", of)), .. made.Border is null ? [] : (ObjectAttributes[])[Attributes("Frame", of)]];
+        return [.. made.Letters.Select(_ => Attributes("Text", of)), .. made.Frame.Select(_ => Attributes("Frame", of))];
     }
 
     /// <summary>Adds a definition, and frees the attributes that were made for its parts.</summary>

@@ -79,7 +79,7 @@ internal sealed class UprightGuides : DisplayConduit
         {
             TagShape shape = TagShape.Make(doc, label.Drawn, units.Scale);
             Transform place = units.Place(label.Frame);
-            GeometryBase[] parts = [.. shape.Letters, .. shape.Border is { } border ? (GeometryBase[])[border] : []];
+            GeometryBase[] parts = [.. shape.Letters, .. shape.Frame];
             Array.ForEach(parts, p => p.Transform(place));
             return parts;
         })];

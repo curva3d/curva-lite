@@ -28,13 +28,10 @@ internal static class ElevationParts
         parts.AddRange(FilledText.Of(doc, elevation.Texts, scale).Select(l => new DrawnPart(PartKind.DimensionText, l)));
         TagShape reference = TagShape.Make(doc, elevation.Reference.Drawn, scale);
         Transform place = units.Place(elevation.Reference.Frame);
-        reference.Border?.Transform(place);
+        Array.ForEach(reference.Frame, f => f.Transform(place));
         Array.ForEach(reference.Letters, l => l.Transform(place));
         parts.AddRange(reference.Letters.Select(l => new DrawnPart(PartKind.TagLabel, l)));
-        if (reference.Border is { } border)
-        {
-            parts.Add(new DrawnPart(PartKind.TagFrame, border));
-        }
+        parts.AddRange(reference.Frame.Select(f => new DrawnPart(PartKind.TagFrame, f)));
         return [.. parts];
     }
 }

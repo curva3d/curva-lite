@@ -12,7 +12,8 @@ use crate::styles::{self, Style, Styled, check_name};
 use crate::{Error, Result};
 
 /// The newest version of a saved tag that can be read.
-pub(crate) const VERSION: u32 = 1;
+/// Version 2 added the block frame. Older versions cannot read a frame of a block, so they leave such a tag alone.
+pub(crate) const VERSION: u32 = 2;
 
 /// The starting tag style.
 pub const TAG_STYLE: &str = "Door or window tag";
@@ -32,6 +33,8 @@ pub enum TagFrame {
     Rectangle,
     /// A rectangle with pointed ends.
     Hexagon,
+    /// The lines and hatches of a block of the file, drawn around the text.
+    Block,
 }
 
 /// A tag style.
@@ -45,6 +48,9 @@ pub struct TagStyle {
     pub text_height: f64,
     /// What is around it.
     pub frame: TagFrame,
+    /// The block that frames the text when `frame` is `block`. A block that the file no longer has leaves no frame.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block: Option<String>,
 }
 
 static STARTING: LazyLock<[TagStyle; 1]> = LazyLock::new(|| {
@@ -53,6 +59,7 @@ static STARTING: LazyLock<[TagStyle; 1]> = LazyLock::new(|| {
         text: "%<tag>%".into(),
         text_height: 0.15,
         frame: TagFrame::Rounded,
+        block: None,
     }]
 });
 
@@ -84,6 +91,9 @@ impl Style for TagStyle {
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
         check_size("The text height", Some(self.text_height))?;
+        if self.frame == TagFrame::Block && self.block.as_deref().is_none_or(|b| b.trim().is_empty()) {
+            return Err(Error::new("A tag with a block frame needs the block that frames it."));
+        }
         check_place(&[self.text_height * 100.0])
     }
 }
@@ -246,7 +256,11 @@ fn add(model: &mut Model, edit: &Edit) -> Result<()> {
     if levels.as_ref().is_some_and(|l| !l.is_usable()) {
         return Err(Error::new("The list of levels cannot be used."));
     }
+    let sets_text = settings.contains_key("text");
     let settings = changed(&TagSettings::default(), settings)?;
+    if sets_text {
+        check_own_text(&settings)?;
+    }
     let style = styles::find(&model.tag_styles, &settings.style)?.clone();
     let mut tag = Tag {
         version: VERSION,
@@ -265,6 +279,14 @@ fn add(model: &mut Model, edit: &Edit) -> Result<()> {
     Ok(())
 }
 
+/// A text of its own must use only values that exist, so that a mistake is said at once and not shown as typed.
+fn check_own_text(settings: &TagSettings) -> Result<()> {
+    settings
+        .text
+        .as_deref()
+        .map_or(Ok(()), crate::tag_values::check_text)
+}
+
 fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()> {
     let tag = model.tags.get_mut(&id);
     let tag = tag.ok_or_else(|| Error::new(NO_TAG))?;
@@ -273,7 +295,11 @@ fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()>
         let read = serde_json::from_value(position);
         tag.point = read.map_err(|_| Error::new("The position needs an X, a Y and a Z."))?;
     }
-    tag.settings = changed(&tag.settings, &settings)?;
+    let next = changed(&tag.settings, &settings)?;
+    if settings.contains_key("text") {
+        check_own_text(&next)?;
+    }
+    tag.settings = next;
     if settings.contains_key("style") {
         let style = styles::find(&model.tag_styles, &tag.settings.style)?;
         tag.set_style(style);

@@ -1,5 +1,6 @@
 using CurvaLite.Core;
 using Rhino;
+using Rhino.DocObjects;
 using Rhino.Geometry;
 
 namespace CurvaLite;
@@ -8,9 +9,9 @@ namespace CurvaLite;
 /// What a tag looks like, flat on the XY plane of its frame and in the document's unit: the same in the model and in a
 /// plan drawing.
 /// </summary>
-/// <param name="Border">What is around the text, or null without a frame.</param>
+/// <param name="Frame">What is around the text: a line, or the lines and hatches of a block. Empty without a frame.</param>
 /// <param name="Letters">The text as filled letters.</param>
-internal sealed record TagShape(Curve? Border, GeometryBase[] Letters)
+internal sealed record TagShape(GeometryBase[] Frame, GeometryBase[] Letters)
 {
     /// <summary>The space between the text and its frame, in heights of its letters.</summary>
     private const double Margin = 0.5;
@@ -27,7 +28,29 @@ internal sealed record TagShape(Curve? Border, GeometryBase[] Letters)
         double half = box.IsValid ? Math.Max(Math.Abs(box.Min.X), Math.Abs(box.Max.X)) : 0;
         // The lines count and not the letters, so that frames with other texts are as high.
         double up = (tag.Texts.Length == 0 ? 0 : tag.Texts.Max(t => Math.Abs(t.At[1])) * scale) + (height / 2) + (Margin * height);
-        return new TagShape(Around(tag.Frame, half, up, Margin * height), letters);
+        GeometryBase[] frame = tag.Frame == "block"
+            ? OfBlock(doc, tag.Block)
+            : Around(tag.Frame, half, up, Margin * height) is { } curve ? [curve] : [];
+        return new TagShape(frame, letters);
+    }
+
+    /// <summary>
+    /// The lines and hatches of a block of the file, with its base point at the middle of the text. It keeps the size it was
+    /// drawn at, and solids are left out. A block that the file no longer has leaves no frame.
+    /// </summary>
+    private static GeometryBase[] OfBlock(RhinoDoc doc, string? name)
+    {
+        InstanceDefinition? definition = name is null ? null : doc.InstanceDefinitions.Find(name);
+        if (definition is null || definition.IsDeleted)
+        {
+            return [];
+        }
+        // The block is taken as it is drawn, with its base point at the origin: the text is centred there. Its base point is
+        // not read yet, which the hand test must check with a block that has another base point.
+        return [.. definition.GetObjects()
+            .Select(o => o.Geometry)
+            .Where(g => g is Curve or Hatch)
+            .Select(g => g.Duplicate())];
     }
 
     /// <param name="frame">Which frame.</param>

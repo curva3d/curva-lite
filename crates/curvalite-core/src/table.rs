@@ -220,6 +220,18 @@ impl Style for TableStyle {
                 "A table style sorts or groups by a column that it does not have.",
             ));
         }
+        for column in &self.columns {
+            let values = std::iter::once(column.value.as_str())
+                .chain(column.by_kind.values().map(String::as_str));
+            for value in values {
+                if value != QUANTITY && !crate::tag_values::is_value_name(value) {
+                    return Err(Error::new(format!(
+                        "The column “{}” shows “{value}”, which is not a value a table can show.",
+                        column.title
+                    )));
+                }
+            }
+        }
         if !self.group.is_empty() && !self.columns.iter().any(|c| c.value == QUANTITY) {
             return Err(Error::new(
                 "Objects can only share a row with a quantity column, which says how many there are.",
@@ -441,6 +453,11 @@ mod tests {
                 ..good.clone()
             },
         ];
+        let mut unknown = good.clone();
+        unknown.columns[0].value = "colour".into();
+        let message = unknown.check().unwrap_err().to_string();
+        assert!(message.contains("colour") && message.contains(&unknown.columns[0].title), "{message}");
+        bad.push(unknown);
         let mut no_count = good.clone();
         no_count.columns.remove(1);
         no_count.group = vec![0];

@@ -33,7 +33,8 @@ public sealed class TagCommand : Command
                 result = Result.Success;
                 return null;
             }
-            string? chosen = Choose(ask);
+            // Objects selected before the command get their tags at once, without waiting for Enter, as in VisualARQ.
+            string? chosen = doc.Objects.GetSelectedObjects(false, false).Any(o => Can(o)) ? Done : Choose(ask);
             result = chosen is null ? Result.Cancel : Result.Success;
             if (chosen is not Done)
             {

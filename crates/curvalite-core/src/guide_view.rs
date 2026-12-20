@@ -97,6 +97,7 @@ impl Guide {
         let drawn = DrawnTag {
             texts: label::lines(vec![name.to_owned()], [0.0, 0.0], height),
             frame: self.style.label,
+            block: None,
             height,
         };
         // As Rhino draws it: never narrower than high, and round or pointed ends are beside the
@@ -104,7 +105,8 @@ impl Guide {
         let text = half + MARGIN * height;
         let across = match self.style.label {
             TagFrame::Rounded | TagFrame::Hexagon => text.max(up / 2.0) + up / 2.0,
-            TagFrame::None | TagFrame::Rectangle => text.max(up),
+            // A guide label has no block of its own, so it is as tall as a rectangle.
+            TagFrame::None | TagFrame::Rectangle | TagFrame::Block => text.max(up),
         };
         (drawn, across, up)
     }

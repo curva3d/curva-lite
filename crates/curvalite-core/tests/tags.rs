@@ -443,9 +443,25 @@ fn a_value_that_an_object_does_not_have_shows_nothing() {
             "{value}"
         );
     }
-    // What no object can have is a mistake in the text, which the user should see.
-    assert_eq!(shows(&mut s, 1, "%<colour>%"), "%<colour>%");
     assert!(shows(&mut s, 1, "%<width>%").is_empty());
+}
+
+/// A code that is not a value is refused with a message that names it, instead of being shown as typed.
+#[test]
+fn a_code_that_is_not_a_value_is_refused_with_a_message() {
+    let mut s = door_in_wall();
+    let err = s
+        .apply(&[add(78, 1, &json!({ "text": "W %<colour>%" }))])
+        .unwrap_err();
+    assert!(err.to_string().contains("%<colour>%"), "{err}");
+    assert!(err.to_string().contains("width"), "{err}");
+    // The names that do exist still work, with the layer numbers.
+    s.apply(&[add(
+        79,
+        2,
+        &json!({ "text": "%<element.layerThicknesses[0]>% %<layerBottomOffsets[12]>%" }),
+    )])
+    .unwrap();
 }
 
 #[test]
@@ -655,4 +671,23 @@ fn damaged_tags_are_refused_and_do_not_crash() {
     s.apply(&[transform(&[TAG, 1], &shift([1.0, 0.0, 0.0]))])
         .unwrap();
     assert!(says(&s, TAG).join("").is_empty());
+}
+
+/// A tag can be framed by a block of the file. Its name goes with the drawing, and a block frame needs a name.
+#[test]
+fn a_tag_can_be_framed_by_a_block_of_the_file() {
+    let mut s = tagged();
+    let framed = json!({ "name": "Boxed", "text": "%<tag>%", "text_height": 0.2, "frame": "block", "block": "Frame A" });
+    s.apply(&[edit(json!({ "do": "add_tag_style", "style": framed }))])
+        .unwrap();
+    s.apply(&[change(&json!({ "style": "Boxed" }))]).unwrap();
+    let drawn = seen(&s, TAG).drawn;
+    assert_eq!(json!(drawn.frame), "block");
+    assert_eq!(drawn.block.as_deref(), Some("Frame A"));
+
+    let no_name = json!({ "name": "Nameless", "text": "%<tag>%", "text_height": 0.2, "frame": "block" });
+    let err = s
+        .apply(&[edit(json!({ "do": "add_tag_style", "style": no_name }))])
+        .unwrap_err();
+    assert!(err.to_string().contains("block"), "{err}");
 }

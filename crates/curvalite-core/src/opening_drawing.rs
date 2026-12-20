@@ -300,6 +300,7 @@ pub(crate) fn drawn(
         drawn: DrawnTag {
             texts: texts.into_iter().filter(|t| !t.text.is_empty()).collect(),
             frame: style.frame,
+            block: style.block.clone(),
             height: style.text_height,
         },
     };

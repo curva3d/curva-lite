@@ -231,3 +231,19 @@ mod tests {
         assert_eq!(filled("%<height>% %<area>%", exact), "2.5 12.3457");
     }
 }
+
+/// The names of the values in a text, without `element.`, in the order in which they come.
+pub(crate) fn names(text: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut rest = text;
+    while let Some(start) = rest.find(OPENS) {
+        let inside = &rest[start + OPENS.len()..];
+        let Some(end) = inside.find(CLOSES) else {
+            break;
+        };
+        let name = inside[..end].trim();
+        found.push(name.strip_prefix(OF_ELEMENT).unwrap_or(name).to_owned());
+        rest = &inside[end + CLOSES.len()..];
+    }
+    found
+}

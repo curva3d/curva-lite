@@ -86,5 +86,5 @@ internal static class PreviewShapes
     }
 
     private static (GeometryBase, Color?)[] OfLabel(TagShape shape) =>
-        [.. shape.Border is { } border ? [(border, null)] : Array.Empty<(GeometryBase, Color?)>(), .. shape.Letters.Select(l => (l, (Color?)null))];
+        [.. shape.Frame.Select(f => (f, (Color?)null)), .. shape.Letters.Select(l => (l, (Color?)null))];
 }
