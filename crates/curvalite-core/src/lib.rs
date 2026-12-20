@@ -70,6 +70,7 @@ pub mod opo_railing;
 pub mod opo_stair;
 pub mod opo_window;
 mod order;
+pub mod own_profile;
 pub mod placeholder;
 pub mod plan;
 pub mod plan_cut;

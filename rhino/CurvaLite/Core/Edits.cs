@@ -297,6 +297,7 @@ internal static class Edits
         ObjectKind.Guide => "guide_style",
         ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation => "furniture_style",
         ObjectKind.OpeningElevation => "opening_elevation_style",
+        ObjectKind.OwnProfile => "own_profile_style",
         _ => "style",
     };
 

@@ -57,6 +57,7 @@ public abstract class StylesCommand : Command
         GuideStyle g => SettingField.ShowExactly(g.TextHeight, doc),
         FurnitureStyle f => string.Join(", ", new[] { f.Blocks.Model, f.Blocks.Plan }.OfType<string>()),
         ElevationStyle e => SettingField.ShowExactly(e.TextHeight, doc),
+        OwnProfile o => o.Outer.Length + " corners",
         _ => "",
     };
 
@@ -81,6 +82,7 @@ public abstract class StylesCommand : Command
                 ObjectKind.Guide => new GuidesDialog(model.Doc, draft),
                 ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation => new FurnitureDialog(model.Doc, draft),
                 ObjectKind.OpeningElevation => new ElevationsDialog(model.Doc, draft),
+                ObjectKind.OwnProfile => new OwnProfilesDialog(model.Doc, draft),
                 _ => new StylesDialog(model.Doc, draft),
             };
             dialog.UseRhinoStyle();

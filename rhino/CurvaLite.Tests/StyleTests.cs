@@ -104,6 +104,10 @@ public sealed class StyleTests : RhinoTest
     }
 
     [Test]
+    public void TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete() => InWindow(w =>
+        Assert.That(w.ListMenuItems.Select(i => i.Text), Is.EqualTo(new[] { "New", "Duplicate", "Rename", "Delete" })));
+
+    [Test]
     public void TheWindowMakesRenamesChangesAndDeletesStyles()
     {
         Guid wall = Wall(Partition, 0, 0, 4, 0);

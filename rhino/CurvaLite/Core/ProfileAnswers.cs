@@ -36,7 +36,8 @@ internal sealed record ProfileStyle(
     string Of, string Name, Profile Profile, string Material,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Height,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Section = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BlockSource? Blocks = null) : IStyle
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BlockSource? Blocks = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OwnProfile? Own = null) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
 

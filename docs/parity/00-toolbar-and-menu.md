@@ -167,8 +167,8 @@ The column "What it can run today" says what is behind it:
 | Button: left / right | What it can run today | Status |
 |---|---|---|
 | Update selected objects | nothing for a selection. A row with `UpdateDrawings`, `UpdateSpaces` and `UpdateTables`, which each do a part | **differs** |
-| Opening array | nothing yet | **missing** |
-| Profile from curve / profile manager | nothing yet | **missing** |
+| Opening array | `OpeningArray`, `HoleStyleTests` | **done** |
+| Profile from curve / profile manager | `ProfileFromCurve`, `Profiles` | **done** |
 | Object properties / style properties | `ObjectProperties` / `StyleProperties` | **done** |
 | Document parameters | nothing yet | **missing** |
 | Clashes panel / clash tests | nothing yet | **missing** |

@@ -28,7 +28,9 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
         : base(doc, draft)
     {
         choices = draft.Profiles;
-        AddChoice("profile", "Profile", choices.Kinds, s => s.Profile.Kind, WithKind);
+        AddChoice("profile", "Profile", choices.Kinds, s => s.Profile.Kind, (s, key) => WithKind(s, key) with { Own = null });
+        OwnProfile[] own = [.. draft.Model.StylesOf(ObjectKind.OwnProfile).Styles.OfType<OwnProfile>()];
+        AddChoice("own", "Own profile", [new ProfileChoice("", "None", []), .. own.Select(o => new ProfileChoice(o.Name, o.Name, []))], s => s.Own?.Name ?? "", (s, key) => Own(s, own.FirstOrDefault(o => o.Name == key)));
         sizeList.SelectedIndexChanged += (_, _) =>
         {
             if (!IsLoading && sizeList.SelectedIndex >= 0)
@@ -58,6 +60,18 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
         Fill(Table(), new TableRow(styleInputs), new TableRow { ScaleHeight = true });
     }
 
+    /// <summary>The style with an own profile, or without one. The shown size takes the width and depth of the outline.</summary>
+    private ProfileStyle Own(ProfileStyle style, OwnProfile? own)
+    {
+        if (own is null)
+        {
+            return style with { Own = null };
+        }
+        (double width, double depth) = own.Size();
+        ProfileSize size = SizeOf(style);
+        return WithSize(style, size with { Width = width, Depth = depth, Section = null }) with { Own = own };
+    }
+
     /// <summary>The style with the shown size as that of a steel section, and with the kind of its profile. All names stay.</summary>
     private ProfileStyle Take(ProfileStyle style, SteelSection section)
     {
@@ -71,7 +85,7 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
         (style with { Profile = style.Profile with { Kind = kind } }).WithSizes([.. style.AllSizes.Select(s => s with { Section = null })]);
 
     /// <summary>The sizes that are shown, with their names, for tests.</summary>
-    internal IEnumerable<(string Label, string Value)> ShownSizes => Values.Where(s => s.Label is not ("Profile" or "Material" or "Size" or "Size name" or "Steel section" or "Block for the model" or "Block for plans" or ""));
+    internal IEnumerable<(string Label, string Value)> ShownSizes => Values.Where(s => s.Label is not ("Profile" or "Material" or "Size" or "Size name" or "Steel section" or "Own profile" or "Block for the model" or "Block for plans" or ""));
 
     /// <summary>The names of the sizes of the style, for tests.</summary>
     internal IEnumerable<string> SizeNames => Chosen?.AllSizes.Select(s => s.Name) ?? [];
