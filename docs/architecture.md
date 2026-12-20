@@ -1296,6 +1296,10 @@ One record kind (`CurvaLiteFurniture`, `CurvaLiteElement`, `CurvaLiteAnnotation`
 - Link to levels: `link_to_level` of the settings; `follow.rs` moves the position in Z with the level, as for railings. The control point (`HandleKind.FurniturePoint`) sits at the position and sets `position`.
 - Tests: `FurnitureTests` in Rhino hold the plan block in a floor plan (`PlanBlocks.For`), a live section, a plan drawing, the missing block, and the control point. `tests/follow.rs` holds the link to levels.
 
+### Own profiles and opening array
+
+`own_profile.rs` holds `OwnProfile` (outline and holes, in metres) as a list of styles of its own (`own_profile_styles`, key `own_profile`, so export, import, scale and the templates take it from `style_kinds.rs`). A column or beam style and a member carry a copy in `ProfileStyle.own`; a change of the list follows into styles and members. A style with `own` needs the newest version, so older files stay as they were. `opo_profile.rs` makes the solid of an own profile by extruding the outline with the engine's `Body::Extrusion`, not by an OPO object: OPO's columns, beams, door and window frames and railing parts take only their fixed kinds and sizes, so the core refuses an own profile for doors, windows and railing parts. `ProfileFromCurve` and `Profiles` are in `Commands`; `OpeningArray` copies the blocks with Rhino's own transform, so each copy goes into its wall the way a Copy does.
+
 ### Building and packaging
 
 - `tools/build.ps1` builds the core and the plug-in.

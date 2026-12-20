@@ -164,3 +164,23 @@ fn profiles_are_saved_and_read_again_and_an_old_file_has_none() {
     // A file without them has none, and the first list is the one that an older Curva Lite never wrote.
     assert!(session().model().own_profile_styles.is_empty());
 }
+
+#[test]
+fn profiles_travel_with_exported_styles_and_a_scale_makes_them_larger() {
+    use curvalite_core::style_transfer::{self, Selection, StylesFile};
+    let l = l_shape("L");
+    let s = made(&[add(&l), style_with("column", "Ell", &l)]);
+    let file = style_transfer::export(s.model(), &Selection::default(), &[], &[]).unwrap();
+    assert!(file.kinds.contains_key("own_profile"), "{:?}", file.kinds.keys());
+    let again = StylesFile::parse(&file.text()).unwrap();
+    let mut other = session();
+    other
+        .apply(&[edit(json!({ "do": "import_styles", "text": again.text(), "only": {} }))])
+        .unwrap();
+    assert_eq!(other.model().own_profile_styles, s.model().own_profile_styles);
+    assert_eq!(other.model().column_styles.last().unwrap().own, s.model().column_styles.last().unwrap().own);
+    other.apply(&[edit(json!({ "do": "scale_styles", "factor": 2.0 }))]).unwrap();
+    let p = &other.model().own_profile_styles[0];
+    assert!((p.outer[1][0] - 0.6).abs() < 1e-9, "{:?}", p.outer);
+    assert!((p.size()[1] - 0.8).abs() < 1e-9);
+}

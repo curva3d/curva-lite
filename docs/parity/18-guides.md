@@ -124,7 +124,7 @@ Afterwards every guide stands on its own.
 | A window with all styles of this kind | **done** | `GuideStyles`. `AStyleCanHideItsGuidesOrHoldOnlySomeKinds` |
 | New style | **done** | Adds one at once, as VisualARQ does. `TheWindowMakesRenamesChangesAndDeletesStyles` shows the shared window |
 | Duplicate, rename, and delete when nothing uses it | **done** | The same test |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Three buttons under the list only. Not in description |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
 | A picture of the style | **missing** | The model shows the changes while the window is open. Not in description |
 | Attributes: layer and visibility | **missing** | Guides go on the layer Guides. Not in description |
 | Attributes: font, text height, alignment, and the Rhino annotation style | **differs** | Ours has `Text height` only. Not in description |

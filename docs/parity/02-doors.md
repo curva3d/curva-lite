@@ -13,7 +13,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 |---|---|---|
 | Door | `Door`, `DrawingTests.ADoorNearAWallGoesIntoItAndCutsIt` | **done** |
 | Door styles | none: the only style is "Hinged" | **missing** |
-| Opening array, for doors too | none, see `04-openings.md` | **missing** |
+| Opening array, for doors too | `OpeningArray`, see `04-openings.md` | **done** |
 | Toolbar button and menu entries | those for `Door`, `ToolbarTests.AButtonMakesItsObjectFromPoints` | **differs**: none for styles |
 
 ## Ways of making it
@@ -190,7 +190,7 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - A free door can be turned any way in 3D — **differs**: ours stays upright. From the help, not tried
 - Copy, mirror, scale, delete, explode — **done** (`ChangingTests.CopyingADoorAlongItsWallCutsAnotherOpening`, `DoorSideTests.AMirroredDoorIsItsMirrorImage`, `ChangingTests.ScalingADoorChangesItsWidthAndHeight`)
 - Flip — **done** (core `edit_tools.rs`). Tried: the door turns half around in its place and its settings stay the same
-- Opening array — **missing**
+- Opening array — **done** (`OpeningArrayTests`; windows and doors alike)
 - Add, subtract and extract solids; interferences — **missing**
 - Select all doors, same style — **missing**
 

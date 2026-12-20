@@ -13,8 +13,8 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 |---|---|---|
 | Opening | `Opening`, `OpeningTests.AnOpeningCutsItsWallAndShowsItsOutlineOnBothFaces` | **done** |
 | Opening styles | none | **missing** |
-| Opening array | none (description 24, `OpeningArray`) | **missing** |
-| Toolbar button and menu entries | those for `Opening`, `ToolbarTests.AButtonMakesItsObjectFromPoints` | **differs**: none for styles and array |
+| Opening array | `OpeningArray`, `OpeningArrayTests.ThreeAlongAndTwoAboveMakeFiveCopiesInTheWallInOneUndoStep` | **done** |
+| Toolbar button and menu entries | those for `Opening`, `ToolbarTests.AButtonMakesItsObjectFromPoints` | **differs**: none for styles |
 
 ## Ways of making it
 
@@ -122,7 +122,7 @@ Nothing here exists. Description 02 names only a frame that comes later, so the 
 6. Click a base point for the distance upwards.
 7. Click or type that distance.
 
-- All of it — **missing**. Whether the number counts the first one, and whether steps 6 and 7 come: needs the mouse. About 8 ways to give the distance by script failed
+- All of it — **done** (`OpeningArrayTests`). Own choice: the number counts the first one, so 3 along and 2 above make five copies; steps 6 and 7 come only when the number above is more than one. About 8 ways to give the distance by script failed
 
 ### Shared edits
 
