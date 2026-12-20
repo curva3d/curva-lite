@@ -10,6 +10,7 @@ use crate::drawing::ObjectLines;
 use crate::grasshopper::Run;
 use crate::member::Member;
 use crate::model::Id;
+use crate::plan_visibility::{PlanVisibility, outlines_above};
 use crate::preview::{Line, bounds, solid_lines};
 use crate::profile::MemberKind;
 use crate::rebuild::{BuiltMember, Frame};
@@ -127,12 +128,13 @@ pub(crate) fn members_preview(before: &State, after: &State) -> Vec<PreviewObjec
 }
 
 impl Session {
-    /// The lines of the beams and the stairs above a cut at this height: of a beam as far as the whole depth of a beam is
-    /// higher than the cut. With `top`, the height where the next level starts, beams that are
+    /// The lines above a cut at this height, of what shows there: of a beam as far as the whole depth of a beam is
+    /// higher than the cut, of a stair its upper part, and of anything else its outline when all of it is higher. With `top`, the height where the next level starts, beams that are
     /// wholly above that are left out.
     pub fn overhead(&self, z: f64, top: Option<f64>) -> Vec<ObjectLines> {
         let beams = self.model().members.iter();
-        let beams = beams.filter(|(_, m)| m.kind == MemberKind::Beam);
+        let is_shown = |m: &Member| m.settings.plan_visibility == PlanVisibility::Overhead;
+        let beams = beams.filter(|(_, m)| m.kind == MemberKind::Beam && is_shown(m));
         let line = |(id, member): (&Id, &Member)| {
             let built = self.built().members.get(id)?;
             let ends = member.ends();
@@ -147,6 +149,7 @@ impl Session {
         };
         let mut all: Vec<ObjectLines> = beams.filter_map(line).collect();
         all.extend(stairs_above(self, z, top));
+        all.extend(outlines_above(self.model(), self.built(), z, top));
         all
     }
 }

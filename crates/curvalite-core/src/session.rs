@@ -8,6 +8,7 @@ use serde::Serialize;
 use crate::apply::apply;
 use crate::curtain_wall::{CurtainWall, CurtainWallStyle};
 use crate::curtain_wall_view::{ChangedCurtainWall, changed_curtain_walls, curtain_walls_preview};
+use crate::door_style::DoorStyle;
 use crate::edit::Edit;
 use crate::elevation_style::ElevationStyle;
 use crate::furniture::{Furniture, FurnitureStyle};
@@ -19,6 +20,7 @@ use crate::level_view::Band;
 use crate::member::Member;
 use crate::member_view::{ChangedMember, changed_members, members_preview};
 use crate::model::{Door, DoorSettings, Id, Model, Wall};
+use crate::opening_style::OpeningStyle;
 use crate::opo::{Engine, Material};
 use crate::opo_profile::ProfileChoices;
 use crate::opo_window::WindowChoices;
@@ -94,6 +96,10 @@ pub struct Changes {
     pub beam_styles: Option<StyleList<ProfileStyle>>,
     /// The same for the window styles.
     pub window_styles: Option<StyleList<WindowStyle>>,
+    /// The same for the door styles.
+    pub door_styles: Option<StyleList<DoorStyle>>,
+    /// The same for the opening styles.
+    pub opening_styles: Option<StyleList<OpeningStyle>>,
     /// The same for the stair styles.
     pub stair_styles: Option<StyleList<StairStyle>>,
     /// The same for the railing styles.
@@ -165,6 +171,10 @@ pub struct Preview {
     pub beam_styles: Option<StyleList<ProfileStyle>>,
     /// The same for the window styles.
     pub window_styles: Option<StyleList<WindowStyle>>,
+    /// The same for the door styles.
+    pub door_styles: Option<StyleList<DoorStyle>>,
+    /// The same for the opening styles.
+    pub opening_styles: Option<StyleList<OpeningStyle>>,
     /// The same for the stair styles.
     pub stair_styles: Option<StyleList<StairStyle>>,
     /// The same for the railing styles.
@@ -311,6 +321,8 @@ impl Session {
         changes.column_styles = Some(StyleList::new(&next.model.column_styles));
         changes.beam_styles = Some(StyleList::new(&next.model.beam_styles));
         changes.window_styles = Some(StyleList::new(&next.model.window_styles));
+        changes.door_styles = Some(StyleList::new(&next.model.door_styles));
+        changes.opening_styles = Some(StyleList::new(&next.model.opening_styles));
         changes.stair_styles = Some(StyleList::new(&next.model.stair_styles));
         changes.railing_styles = Some(StyleList::new(&next.model.railing_styles));
         changes.curtain_wall_styles = Some(StyleList::new(&next.model.curtain_wall_styles));
@@ -511,6 +523,16 @@ impl Session {
                 self.engine.check_window_style(style)?;
             }
         }
+        for style in &after.door_styles {
+            if !before.door_styles.contains(style) {
+                self.engine.check_door_style(style)?;
+            }
+        }
+        for style in &after.opening_styles {
+            if !before.opening_styles.contains(style) {
+                self.engine.check_opening_style(style)?;
+            }
+        }
         for style in &after.stair_styles {
             if !before.stair_styles.contains(style) {
                 self.engine.check_stair_style(style)?;
@@ -607,6 +629,8 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         column_styles: new_styles(&before.model.column_styles, &after.model.column_styles),
         beam_styles: new_styles(&before.model.beam_styles, &after.model.beam_styles),
         window_styles: new_styles(&before.model.window_styles, &after.model.window_styles),
+        door_styles: new_styles(&before.model.door_styles, &after.model.door_styles),
+        opening_styles: new_styles(&before.model.opening_styles, &after.model.opening_styles),
         stair_styles: new_styles(&before.model.stair_styles, &after.model.stair_styles),
         railing_styles: new_styles(&before.model.railing_styles, &after.model.railing_styles),
         curtain_wall_styles: new_styles(
@@ -710,6 +734,8 @@ fn preview(before: &State, after: &State) -> Preview {
         column_styles: new_styles(&before.model.column_styles, &after.model.column_styles),
         beam_styles: new_styles(&before.model.beam_styles, &after.model.beam_styles),
         window_styles: new_styles(&before.model.window_styles, &after.model.window_styles),
+        door_styles: new_styles(&before.model.door_styles, &after.model.door_styles),
+        opening_styles: new_styles(&before.model.opening_styles, &after.model.opening_styles),
         stair_styles: new_styles(&before.model.stair_styles, &after.model.stair_styles),
         railing_styles: new_styles(&before.model.railing_styles, &after.model.railing_styles),
         curtain_wall_styles: new_styles(

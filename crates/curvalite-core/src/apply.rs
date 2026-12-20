@@ -6,6 +6,7 @@ use serde_json::{Map, Value as Json};
 
 use crate::edit::{Edit, changed};
 use crate::guide_edit::GuideEdit;
+use crate::hole_edit;
 use crate::model::{
     Door, DoorKind, DoorSettings, End, Horizontal, Id, Model, Vertical, Wall, check_place,
 };
@@ -145,6 +146,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::DeleteFurnitureStyle { .. }
         | Edit::AddFurniture { .. }
         | Edit::ChangeFurniture { .. } => furniture::apply(model, edit)?,
+        Edit::Hole(edit) => hole_edit::apply(model, edit)?,
         Edit::Field(edit) => crate::field_edit::apply(model, edit)?,
         Edit::Tool(edit) => edit_tools::apply(model, edit)?,
         Edit::Solids(edit) => crate::attached::apply(model, edit)?,
@@ -181,6 +183,7 @@ fn new_ids(edit: &Edit) -> Vec<Id> {
         | Edit::Guide(GuideEdit::AddGuide { id, .. })
         | Edit::AddSection { id, .. } => vec![*id],
         Edit::Guide(GuideEdit::AddGuideGrid { ids, .. }) => ids.clone(),
+        Edit::Hole(edit) => hole_edit::new_ids(edit),
         Edit::Tool(tool) => tool.new_ids(),
         _ => Vec::new(),
     }
@@ -317,13 +320,12 @@ fn change_walls(model: &mut Model, ids: &[Id], settings: &Map<String, Json>) -> 
 }
 
 fn change_doors(model: &mut Model, ids: &[Id], settings: &Map<String, Json>) -> Result<()> {
-    let Model {
-        doors,
-        window_styles,
-        ..
-    } = model;
     for id in ids {
-        let door = doors.get_mut(id).ok_or_else(|| Error::new(NO_DOOR))?;
+        let mut door = model
+            .doors
+            .get(id)
+            .cloned()
+            .ok_or_else(|| Error::new(NO_DOOR))?;
         if let Some(name) = settings.keys().find(|name| !door.kind.has(name)) {
             return Err(Error(format!(
                 "{} has no setting named “{name}”.",
@@ -335,8 +337,10 @@ fn change_doors(model: &mut Model, ids: &[Id], settings: &Map<String, Json>) -> 
         door.made_for((new.width.unwrap_or(old.0), new.height.unwrap_or(old.1)));
         door.settings = new;
         if door.is_window() && settings.contains_key("style") {
-            door.set_style(styles::find(window_styles, &door.settings.style)?);
+            door.set_style(styles::find(&model.window_styles, &door.settings.style)?);
         }
+        hole_edit::settle(&mut door, model, Some(settings))?;
+        model.doors.insert(*id, door);
     }
     Ok(())
 }
@@ -370,16 +374,20 @@ struct Curved {
 }
 
 fn curved(kind: DoorKind, corners: &[[f64; 3]], settings: &DoorSettings) -> Result<Curved> {
-    if kind != DoorKind::Window {
-        return Err(Error::new("Only windows can be made from curves yet."));
-    }
     let shape = hole::from_curve(corners)?;
+    if kind == DoorKind::Door && !hole::is_rectangle(&shape.shape) {
+        // OPO makes a door only as a rectangle (library 151).
+        return Err(Error::new(
+            "Doors of this shape wait for OPO. Use a rectangle, or make an opening or a window.",
+        ));
+    }
     let (width, height) = hole::size_of(&shape.shape);
     let settings = DoorSettings {
         width: Some(width),
         height: Some(height),
         horizontal_alignment: Horizontal::Centre,
         vertical_alignment: Vertical::Bottom,
+        profile: None,
         ..settings.clone()
     };
     Ok(Curved { shape, settings })
@@ -456,7 +464,14 @@ fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
     if door.is_window() {
         door.set_style(styles::find(&model.window_styles, &settings.style)?);
     }
-    hosting::place(&model.walls, &mut door, at, snap, seen, hidden);
+    hole_edit::settle(&mut door, model, None)?;
+    let none = std::collections::BTreeMap::new();
+    let walls = if door.goes_into_walls() {
+        &model.walls
+    } else {
+        &none
+    };
+    hosting::place(walls, &mut door, at, snap, seen, hidden);
     if let Some(c) = &curve {
         window::stand_by_curve(model, &mut door, &c.shape);
     }

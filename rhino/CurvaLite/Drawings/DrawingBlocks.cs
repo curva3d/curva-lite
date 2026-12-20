@@ -140,14 +140,37 @@ internal static class DrawingBlocks
         int? linetype = kind switch
         {
             PartKind.Above or PartKind.GuideLine => LinetypeOf(doc, "DashDot", 8, 2, 0.5, 2),
-            PartKind.StepsAbove => LinetypeOf(doc, "Dashed", 3, 1.5),
+            PartKind.StepsAbove or PartKind.OutlineAbove => LinetypeOf(doc, "Dashed", 3, 1.5),
             _ => null,
         };
         if (linetype is { } index)
         {
             (made.LinetypeSource, made.LinetypeIndex) = (ObjectLinetypeSource.LinetypeFromObject, index);
         }
+        if (kind is PartKind.Above or PartKind.StepsAbove or PartKind.OutlineAbove)
+        {
+            LookAbove(doc, made);
+        }
         return made;
+    }
+
+    /// <summary>Give a line above the cut what the file says about those.</summary>
+    private static void LookAbove(RhinoDoc doc, ObjectAttributes made)
+    {
+        OverheadLook look = OverheadLook.Of(doc);
+        if (look.OnScreen is { } colour)
+        {
+            (made.ColorSource, made.ObjectColor) = (ObjectColorSource.ColorFromObject, colour);
+        }
+        if (look.OnPaper is { } print)
+        {
+            (made.PlotColorSource, made.PlotColor) = (ObjectPlotColorSource.PlotColorFromObject, print);
+        }
+        if (look.LineTypeIndex(doc) is { } line)
+        {
+            made.LinetypeIndex = line;
+        }
+        made.PlotWeight = look.PrintWidth ?? made.PlotWeight;
     }
 
     /// <summary>The linetype for what is above the cut. Rhino's templates have one with this name, and else it is made.</summary>
@@ -173,7 +196,7 @@ internal static class DrawingBlocks
     internal static double Weight(PartKind kind) => kind switch
     {
         PartKind.Cut => 0.5,
-        PartKind.Symbol or PartKind.Above or PartKind.StepsAbove or PartKind.Number or PartKind.SpaceLabel or PartKind.SpaceOutline or PartKind.SpaceBorder or PartKind.TagFrame or PartKind.TagLabel or PartKind.GuideFrame or PartKind.GuideLabel or PartKind.DimensionText or PartKind.Boundary or PartKind.Title => 0.18,
+        PartKind.Symbol or PartKind.Above or PartKind.StepsAbove or PartKind.OutlineAbove or PartKind.Number or PartKind.SpaceLabel or PartKind.SpaceOutline or PartKind.SpaceBorder or PartKind.TagFrame or PartKind.TagLabel or PartKind.GuideFrame or PartKind.GuideLabel or PartKind.DimensionText or PartKind.Boundary or PartKind.Title => 0.18,
         _ => 0.13,
     };
 }

@@ -1,0 +1,49 @@
+using System.Text.Json.Serialization;
+
+namespace CurvaLite.Core;
+
+/// <summary>A size of a style, with a name such as <c>70 x 200</c>.</summary>
+internal sealed record NamedSize(string Name, double Width, double Height);
+
+/// <summary>What a style goes into. The others are not noticed while placing.</summary>
+internal sealed record GoesInto(bool Walls, bool CurtainWalls, bool Slabs, bool Roofs);
+
+/// <summary>A door style.</summary>
+internal sealed record DoorStyle(
+    string Name, NamedSize[] Sizes, GoesInto GoesInto, double FrameWidth, double? FrameDepth, double StopWidth, double LeafThickness,
+    bool Handle, double HandleHeight) : IStyle
+{
+    public IStyle Named(string name) => this with { Name = name };
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StyleAttributes? Attributes { get; init; }
+
+    public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
+}
+
+/// <summary>The door styles of a file, as they are saved in it.</summary>
+internal sealed record DoorStyleList(int Version, DoorStyle[] Styles) : IStyleList
+{
+    IReadOnlyList<IStyle> IStyleList.All => Styles;
+}
+
+/// <summary>An opening style.</summary>
+internal sealed record OpeningStyle(string Name, NamedSize[] Sizes, GoesInto GoesInto) : IStyle
+{
+    public IStyle Named(string name) => this with { Name = name };
+
+    /// <summary>The corners of the hole across and up, in metres, when it is not a rectangle.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double[][]? Shape { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StyleAttributes? Attributes { get; init; }
+
+    public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
+}
+
+/// <summary>The opening styles of a file, as they are saved in it.</summary>
+internal sealed record OpeningStyleList(int Version, OpeningStyle[] Styles) : IStyleList
+{
+    IReadOnlyList<IStyle> IStyleList.All => Styles;
+}

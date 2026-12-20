@@ -18,6 +18,7 @@ use serde_json::{Map, Value as Json, json};
 use crate::area::Area;
 use crate::attributes::layer_part;
 use crate::curtain_wall::CurtainWallStyle;
+use crate::door_style::DoorStyle;
 use crate::layer_solids::together;
 use crate::layers::layer_lines;
 use crate::meetings::arrange;
@@ -250,6 +251,10 @@ pub struct DoorValues {
     pub mirrored: Mirrored,
     /// The rest of what a window is.
     pub window: Option<WindowPlan>,
+    /// The parts of a door that its style decides.
+    pub plan: Option<DoorStyle>,
+    /// The corners of the hole of an opening that is not a rectangle, for its size.
+    pub outline: Option<Vec<Point>>,
 }
 
 /// A mirror image of a door. The fourth way to hang it, with both the other way round, is the
@@ -275,7 +280,7 @@ impl DoorValues {
         let numbers = [self.width, self.height, wall, self.angle, depth];
         let is_left = side == Side::Left;
         // A window has too many values to name here.
-        let window = json!(self.window).to_string();
+        let window = json!((&self.window, &self.plan, &self.outline)).to_string();
         (
             self.kind,
             numbers.map(f64::to_bits),
@@ -543,6 +548,11 @@ impl Engine {
             ("nominal_width", json!(door.width)),
             ("nominal_height", json!(door.height)),
         ]);
+        let plan = door
+            .plan
+            .clone()
+            .unwrap_or_else(|| crate::door_style::starting_door_styles()[0].plan());
+        values.extend(door_plan_values(&plan));
         check_limits(&self.door, &values)?;
         // OPO declares 30 to 180 degrees for this angle, so it is added after the limits are
         // checked: a door may be nearly closed.
@@ -558,7 +568,9 @@ impl Engine {
             .evaluate(&self.library, &values, &Map::new(), host.as_ref())?;
         check(&self.door, &made)?;
         let mut parts = made.model(Lod::High)?;
-        parts.retain(|p| p.part.as_deref() != Some(HIDDEN_PART));
+        if !plan.handle {
+            parts.retain(|p| p.part.as_deref() != Some(HIDDEN_PART));
+        }
         let swing = made.plan_symbols(Lod::Low)?;
         Ok(DoorShape {
             parts,
@@ -570,6 +582,7 @@ impl Engine {
     }
 
     fn make_opening(&self, opening: &DoorValues) -> Result<DoorShape> {
+        let mut slots = Map::new();
         let mut values = map([
             ("width", json!(opening.width)),
             ("height", json!(opening.height)),
@@ -583,6 +596,10 @@ impl Engine {
                 ("recess_side", json!(from)),
             ]));
         }
+        if let Some(corners) = &opening.outline {
+            values.extend(map([("outline_mode", json!("custom"))]));
+            slots.insert("outline".into(), json!(corners));
+        }
         check_limits(&self.opening, &values)?;
         let thickness = opening.wall.unwrap_or(FREE_THICKNESS);
         let half = thickness / 2.0;
@@ -593,7 +610,7 @@ impl Engine {
         ]);
         let made = self
             .opening
-            .evaluate(&self.library, &values, &Map::new(), Some(&host))?;
+            .evaluate(&self.library, &values, &slots, Some(&host))?;
         check(&self.opening, &made)?;
         let hole = made.void()?;
         Ok(DoorShape {
@@ -722,4 +739,65 @@ pub(crate) fn check(object: &Object, made: &Evaluated<'_>) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// What OPO's door gets from the style of a door.
+fn door_plan_values(plan: &DoorStyle) -> Map<String, Json> {
+    let mut values = map([
+        ("lining_thickness", json!(plan.frame_width)),
+        ("stop_width", json!(plan.stop_width)),
+        ("leaf_thickness", json!(plan.leaf_thickness)),
+        ("handle_height", json!(plan.handle_height)),
+    ]);
+    if let Some(depth) = plan.frame_depth {
+        values.extend(map([
+            ("frame_type", json!("block")),
+            ("block_depth", json!(depth)),
+        ]));
+    }
+    values
+}
+
+impl Engine {
+    /// Whether OPO can make a door of this style in each of its sizes.
+    pub fn check_door_style(&self, style: &DoorStyle) -> Result<()> {
+        for size in &style.sizes {
+            let values = DoorValues {
+                kind: DoorKind::Door,
+                width: size.width,
+                height: size.height,
+                wall: None,
+                angle: 0.0,
+                recess: None,
+                mirrored: Mirrored::No,
+                window: None,
+                plan: Some(style.plan()),
+                outline: None,
+            };
+            self.make_door(&values)?;
+        }
+        Ok(())
+    }
+
+    /// Whether OPO can make an opening of this style in each of its sizes.
+    pub fn check_opening_style(&self, style: &crate::opening_style::OpeningStyle) -> Result<()> {
+        for size in &style.sizes {
+            let values = DoorValues {
+                kind: DoorKind::Opening,
+                width: size.width,
+                height: size.height,
+                wall: None,
+                angle: 0.0,
+                recess: None,
+                mirrored: Mirrored::No,
+                window: None,
+                plan: None,
+                outline: style.shape.as_ref().map(|s| {
+                    crate::hole::scaled(s, crate::hole::size_of(s), (size.width, size.height))
+                }),
+            };
+            self.make_opening(&values)?;
+        }
+        Ok(())
+    }
 }

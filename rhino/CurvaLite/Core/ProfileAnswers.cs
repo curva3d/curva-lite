@@ -27,6 +27,10 @@ internal interface IStyleList
 /// <summary>A profile with its sizes. Which of them its kind uses is for the core to say.</summary>
 internal sealed record Profile(string Kind, double Width, double Depth, double WebThickness, double FlangeThickness, double WallThickness);
 
+/// <summary>A named size of a style of columns or beams, and the name of the steel section that it was taken from.</summary>
+internal sealed record ProfileSize(string Name, double Width, double Depth, double WebThickness, double FlangeThickness, double WallThickness,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Section = null);
+
 /// <summary>A style of columns or beams. Only a column style has a height.</summary>
 internal sealed record ProfileStyle(
     string Of, string Name, Profile Profile, string Material,
@@ -35,6 +39,22 @@ internal sealed record ProfileStyle(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BlockSource? Blocks = null) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
+
+    /// <summary>Its sizes, or null when it has only that of its profile.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ProfileSize[]? Sizes { get; init; }
+
+    /// <summary>Its sizes, at least one. A style without a list has one that the core calls <c>Default</c>.</summary>
+    [JsonIgnore]
+    public ProfileSize[] AllSizes => Sizes is { Length: > 0 } all ? all
+        : [new("Default", Profile.Width, Profile.Depth, Profile.WebThickness, Profile.FlangeThickness, Profile.WallThickness, Section)];
+
+    /// <summary>The same style with these sizes. The first one is also that of the profile.</summary>
+    public ProfileStyle WithSizes(ProfileSize[] sizes)
+    {
+        (_, double width, double depth, double web, double flange, double wall, string? section) = sizes[0];
+        return this with { Sizes = sizes, Section = section, Profile = new(Profile.Kind, width, depth, web, flange, wall) };
+    }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StyleAttributes? Attributes { get; init; }

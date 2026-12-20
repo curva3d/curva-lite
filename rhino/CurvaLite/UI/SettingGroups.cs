@@ -16,7 +16,7 @@ internal static class SettingGroups
         ["name", "reference", "description", "tag", "style", "load_bearing", "title", "enabled", "level", "section"];
 
     private static readonly HashSet<string> Display =
-        ["aperture", "text", "orientation", "fixed_position", "text_direction", "text_place", "show_boundary", "scale"];
+        ["plan_visibility", "aperture", "text", "orientation", "fixed_position", "text_direction", "text_place", "show_boundary", "scale"];
 
     private static readonly HashSet<string> Location =
     [

@@ -136,12 +136,27 @@ fn assert_looks_as_before(s: &Session) {
                     assert!(moved || same, "{what}");
                 } else if kind == "walls" && *part == "layer_lines" {
                     // The lines between layers ran 0.01 mm too far at joints, and have a line more or less where cores meet.
-                    let (a, b) = (
-                        found[part].as_array().unwrap(),
-                        wanted[part].as_array().unwrap(),
-                    );
+                    let (mut found, mut wanted) = (found[part].clone(), wanted[part].clone());
+                    if *id == json!(common::id(3)) {
+                        // This one goes on to the core of wall 1, as above. Its lines are the same otherwise, in any order and direction.
+                        let lines = wanted.as_array_mut().unwrap();
+                        lines.iter_mut().for_each(|l| l[0][0] = json!(0.035));
+                        for lines in [&mut found, &mut wanted] {
+                            for line in lines.as_array_mut().unwrap() {
+                                let x = |p: &Value| p[0].as_f64().unwrap();
+                                line.as_array_mut()
+                                    .unwrap()
+                                    .sort_by(|a, b| x(a).total_cmp(&x(b)));
+                            }
+                            let y = |l: &Value| l[0][1].as_f64().unwrap();
+                            let lines = lines.as_array_mut().unwrap();
+                            lines.sort_by(|a, b| y(a).total_cmp(&y(b)));
+                        }
+                        assert_eq!(found.as_array().unwrap().len(), 2, "{what}");
+                    }
+                    let (a, b) = (found.as_array().unwrap(), wanted.as_array().unwrap());
                     if a.len() == b.len() {
-                        assert_close(&found[part], &wanted[part], &what);
+                        assert_close(&found, &wanted, &what);
                     }
                 } else {
                     assert_same(&found[part], &wanted[part], &what);
