@@ -8,10 +8,11 @@ use serde_json::{Map, Value as Json};
 
 use crate::attributes::{self, StyleAttributes};
 use crate::edit::changed;
+use crate::guide_curve::CURVED_END;
 use crate::guide_edit::GuideEdit;
 use crate::levels::LevelList;
 use crate::model::{End, Id, Model, check_place, check_place_at, check_scale, check_size};
-use crate::plan::{Point, distance, sub, unit};
+use crate::plan::{Point, sub, unit};
 use crate::styles::{self, Style, Styled, check_name};
 use crate::tag::TagFrame;
 use crate::{Error, Result};
@@ -315,6 +316,10 @@ pub struct Guide {
     pub start: Point,
     /// End of its line.
     pub end: Point,
+    /// The points of its line from start to end when it is curved, close enough together to look smooth. Empty for a straight guide, which
+    /// is saved as before.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub path: Vec<Point>,
     /// How many times larger its labels are than its style says. It is not 1 after the file got
     /// another unit and kept its numbers.
     #[serde(default = "one")]
@@ -358,7 +363,8 @@ impl Guide {
         let s = &self.settings;
         let places = [self.start, self.end, [s.elevation, s.top], [s.bottom, 0.0]];
         check_place_at(self.scale, places.as_flattened())?;
-        if distance(self.start, self.end) < SHORTEST * self.scale {
+        self.check_path()?;
+        if self.length() < SHORTEST * self.scale {
             return Err(Error::new("The guide is too short."));
         }
         if s.top <= s.bottom {
@@ -372,6 +378,7 @@ impl Guide {
     /// Make everything about it this many times larger, as after another unit.
     pub(crate) fn enlarge(&mut self, factor: f64, scale: f64) {
         self.scale = scale;
+        self.path.iter_mut().flatten().for_each(|v| *v *= factor);
         let s = &mut self.settings;
         let heights = [&mut s.elevation, &mut s.top, &mut s.bottom];
         let points = self.start.iter_mut().chain(&mut self.end);
@@ -510,11 +517,16 @@ fn apply_to_guides(model: &mut Model, edit: &GuideEdit) -> Result<()> {
             id,
             start,
             end,
+            path,
             levels,
             settings,
         } => {
             let mut guide = new_guide(model, *id, levels.as_ref(), settings)?;
             (guide.start, guide.end) = (*start, *end);
+            guide.path.clone_from(path);
+            if let (Some(first), Some(last)) = (path.first(), path.last()) {
+                (guide.start, guide.end) = (*first, *last);
+            }
             if guide.settings.name.trim().is_empty() {
                 guide.settings.name = model.next_guide_label(None);
             }
@@ -529,6 +541,9 @@ fn apply_to_guides(model: &mut Model, edit: &GuideEdit) -> Result<()> {
         GuideEdit::MoveGuideEnd { id, end, to } => {
             check_place(to)?;
             let guide = guide_mut(model, *id)?;
+            if guide.is_curved() {
+                return Err(Error::new(CURVED_END));
+            }
             match end {
                 End::Start => guide.start = *to,
                 End::End => guide.end = *to,
@@ -571,6 +586,7 @@ fn new_guide(
         id,
         start: [0.0; 2],
         end: [0.0; 2],
+        path: Vec::new(),
         scale: 1.0,
         settings,
         style,

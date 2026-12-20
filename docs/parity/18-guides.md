@@ -55,7 +55,7 @@ Steps in VisualARQ:
 |---|---|---|
 | The button From Curves | **done** | `ToolbarTests.AButtonMakesItsObjectFromWhatIsPicked` |
 | The option `FromCurves` | **done** | With its own button. `ObjectsFromCurves.cs`; no test for guides |
-| One guide for each curve, along a curved path too | **differs** | Ours makes one for each straight piece and skips curved ones with a message. `docs/behaviour/34` |
+| One guide for each curve, along a curved path too | **done** | A curve is one guide that keeps its shape (a path of points); objects on it follow when it moves. A curve that is not flat is skipped with a message. Dragging one end of a curved guide is refused with a message. Objects that cannot be curved are not in Curva Lite yet, so nothing waits on OPO for this. `CurvedGuideTests`, `curved_guides.rs` |
 | Type the first label after picking | **done** | The next free label is offered; Enter keeps it, and the others count on from the one that is typed. `ConstraintsPageTests.GuidesFromCurvesAskForTheFirstLabelAndCountOnFromIt` |
 | The curves stay in the model | **unsure** | Ours stay. The help does not say: to try in VisualARQ |
 
@@ -192,7 +192,7 @@ Afterwards every guide stands on its own.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A page Constraints for every object, with two boxes | **done** | The page `Constraints` has `Link to levels` and `Link to guides`. `Link to level` is also still on the object's own page. `ConstraintsPageTests.BothLinksAreOnTheOnePageAndOnAtTheStart` |
+| A page Constraints for every object, with two boxes | **done** | The page `Constraints` has `Link to levels` and `Link to guides`. `ConstraintsPageTests.BothLinksAreOnTheOnePageAndOnAtTheStart` |
 | Link to guides, on or off; starts on | **done** | `LinkToGuidesOffLetsGoAndOnFollowsAgain`, `an_object_that_was_let_go_stays` |
 | The same for plain Rhino objects | **done** | The page Guides is there for them too. `WhatWasLetGoStays` |
 | Link to levels, on or off; starts on | **done** | `Link to level`. `BothSwitchesMustBeOn` |

@@ -165,10 +165,15 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         }
         if (item.GuideHandles is { } g)
         {
-            return
+            // The ends of a curved guide cannot be dragged alone, because it would lose its shape.
+            Handle[] ends = g.Curved ? [] :
             [
                 new(id, HandleKind.GuideStart, units.Point(g.Start), Vector3d.Zero),
                 new(id, HandleKind.GuideEnd, units.Point(g.End), Vector3d.Zero),
+            ];
+            return
+            [
+                .. ends,
                 new(id, HandleKind.GuideTop, units.Point(g.Top), Vector3d.ZAxis),
                 new(id, HandleKind.GuideBottom, units.Point(g.Bottom), -Vector3d.ZAxis),
             ];

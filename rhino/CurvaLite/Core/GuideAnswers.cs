@@ -38,7 +38,7 @@ internal sealed record GuideStyleList(int Version, GuideStyle[] Styles) : IStyle
 internal sealed record GuideLabel(Frame Frame, DrawnTag Drawn);
 
 /// <summary>The points a user drags on a guide, in metres.</summary>
-internal sealed record GuideHandles(double[] Start, double[] End, double[] Top, double[] Bottom);
+internal sealed record GuideHandles(double[] Start, double[] End, double[] Top, double[] Bottom, bool Curved = false);
 
 /// <summary>A guide that changed. Its line and labels are in its frame.</summary>
 internal sealed record ChangedGuide(
@@ -60,6 +60,11 @@ internal static class GuideEdits
     /// <summary>Draw a guide. Without a name it gets the next free label.</summary>
     public static JsonObject Add(Guid id, double[] start, double[] end, LevelList levels, JsonObject settings) => Edits.Make(
         "add_guide", id, ("start", Edits.Flat(start)), ("end", Edits.Flat(end)), ("levels", Edits.Json(levels)), ("settings", settings.DeepClone()));
+
+    /// <summary>Draw a guide along a curve, whose points come with the start and the end as its first and last.</summary>
+    public static JsonObject Add(Guid id, IReadOnlyList<double[]> path, LevelList levels, JsonObject settings) => Edits.Make(
+        "add_guide", id, ("start", Edits.Flat(path[0])), ("end", Edits.Flat(path[^1])), ("path", Edits.Flats(path)), ("levels", Edits.Json(levels)),
+        ("settings", settings.DeepClone()));
 
     /// <summary>Draw a grid of guides between two corners: first the columns, then the rows.</summary>
     public static JsonObject Grid(
