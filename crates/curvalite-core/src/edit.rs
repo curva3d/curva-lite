@@ -11,6 +11,7 @@ use crate::curtain_wall::CurtainWallStyle;
 use crate::elevation_style::ElevationStyle;
 use crate::furniture::{FurnitureKind, FurnitureStyle};
 use crate::guide_edit::GuideEdit;
+use crate::hole_edit::HoleEdit;
 use crate::hosting::DoorSide;
 use crate::level_view::Band;
 use crate::levels::LevelList;
@@ -927,6 +928,9 @@ pub enum Edit {
     /// An edit of guides. Its own `do` says which.
     #[serde(untagged)]
     Guide(GuideEdit),
+    /// An edit of door and opening styles and arrays of openings.
+    #[serde(untagged)]
+    Hole(HoleEdit),
     /// An edit of own fields. Its own `do` says which, so it is untagged like guides.
     #[serde(untagged)]
     Field(crate::field_edit::FieldEdit),

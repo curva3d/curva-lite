@@ -38,6 +38,10 @@ internal abstract class ValuesWindow<T> : StylesWindow
 
     protected void AddColour(string key, string label, Func<T, string?> read, Func<T, string, T> write) => rows.AddColour(key, label, read, write);
 
+    /// <summary>A row with a control of its own. <paramref name="show"/> puts a style in it.</summary>
+    protected void AddControl(string key, string label, Control control, Action<T?> show) =>
+        rows.AddControl(key, label, control, show);
+
     protected void AddCount(string key, string label, Func<T, int> read, Func<T, int, T> write) => rows.AddCount(key, label, read, write);
 
     protected void AddToggle(string key, string label, Func<T, bool> read, Func<T, bool, T> write) => rows.AddToggle(key, label, read, write);

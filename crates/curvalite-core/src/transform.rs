@@ -510,10 +510,15 @@ fn door_with_wall(door: &mut Door, t: &Ready, selected: bool) {
 
 fn resize(door: &mut Door, t: &Ready) {
     let (width, height) = door.size();
-    door.set_size((
+    let new = (
         width * t.stretch(door.direction),
         height * t.height_factor(),
-    ));
+    );
+    door.set_size(new);
+    // A size of its own, no longer that of its style.
+    if (new.0 - width).abs() > 1e-9 || (new.1 - height).abs() > 1e-9 {
+        door.settings.profile = None;
+    }
 }
 
 /// A door that is transformed without its wall.
@@ -627,7 +632,11 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
             [&mut s.cut_depth, &mut s.width, &mut s.height]
                 .into_iter()
                 .flatten()
-                .chain([&mut s.elevation, &mut s.alignment_offset])
+                .chain([
+                    &mut s.elevation,
+                    &mut s.alignment_offset,
+                    &mut s.plan_cut_height,
+                ])
                 .for_each(larger);
         }
     }

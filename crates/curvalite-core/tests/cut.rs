@@ -132,3 +132,20 @@ fn a_door_that_is_closed_shows_how_far_it_can_open() {
     assert!(furthest(25.0, 0.0) < quarter - 0.1);
     assert!(furthest(0.0, 0.0) < 0.2, "a door that cannot open");
 }
+
+/// The layers beside a joint end there, while the core runs through. The line between them is there once.
+#[test]
+fn no_line_of_a_joint_lies_on_another() {
+    let mut s = session();
+    let style = serde_json::json!({ "do": "change_walls", "ids": [id(1)], "settings": { "style": "Outside wall 350 mm" } });
+    s.apply(&[
+        add_wall(1, [0.0, 0.0], [8.0, 0.0]),
+        serde_json::from_value(style).unwrap(),
+        add_wall(2, [4.0, 0.0], [4.0, 6.0]),
+    ])
+    .unwrap();
+    let cut = s.cut_lines(1.4);
+    let lines = &cut.iter().find(|c| c.id == id(1)).unwrap().lines;
+    // Two pieces of the line that stops at the other wall, and two whole lines.
+    assert_eq!(lines.len(), 4, "{lines:?}");
+}

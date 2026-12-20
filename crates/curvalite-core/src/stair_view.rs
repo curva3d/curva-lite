@@ -11,6 +11,7 @@ use crate::drawing::ObjectLines;
 use crate::model::Id;
 use crate::opo::Engine;
 use crate::plan::{Point, cross, distance, dot, flat, sub, unit};
+use crate::plan_visibility::PlanVisibility;
 use crate::preview::{Line, solid_lines};
 use crate::rebuild::{BuiltStair, Frame};
 use crate::session::{Changes, PreviewObject, State, enlarge, problem};
@@ -156,6 +157,15 @@ pub(crate) fn stairs_above(session: &Session, z: f64, top: Option<f64>) -> Vec<O
     let above = |(id, stair): (&Id, &Stair)| {
         let built = session.built().stairs.get(id)?;
         let foot = stair.settings.elevation;
+        let is_shown = match stair.settings.plan_visibility {
+            PlanVisibility::Hidden => false,
+            // The dashes are the other part of a stair that is cut.
+            PlanVisibility::Projection => foot < z - SAME,
+            PlanVisibility::Overhead => true,
+        };
+        if !is_shown {
+            return None;
+        }
         if top.is_some_and(|top| foot > top - SAME) {
             return None;
         }

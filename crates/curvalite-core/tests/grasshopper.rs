@@ -205,3 +205,18 @@ fn a_value_list_gives_the_number_of_its_item() {
         assert!(s.apply(&[e]).is_err(), "{bad}");
     }
 }
+
+#[test]
+fn another_style_drops_the_values_that_it_does_not_allow() {
+    let mut s = with(&style("object"));
+    let mut closed = style("definition");
+    closed["name"] = json!("Closed");
+    s.apply(&[
+        edit(json!({"do": "add_profile_style", "style": closed})),
+        edit(json!({"do": "set_member_values", "ids": [id(1)], "values": {"Width": 0.6}})),
+        edit(json!({"do": "change_members", "ids": [id(1)], "settings": {"style": "Closed"}})),
+    ])
+    .unwrap();
+    assert!(s.model().members[&id(1)].values.is_empty());
+    assert_eq!(run(&s, 1)["values"]["Width"], json!(0.4));
+}

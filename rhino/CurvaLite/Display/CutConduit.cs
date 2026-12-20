@@ -15,6 +15,9 @@ namespace CurvaLite.Display;
 /// </summary>
 internal sealed class CutConduit : DisplayConduit
 {
+    /// <summary>On an ordinary screen of 96 dots in an inch.</summary>
+    private const double PixelsPerMillimetre = 96 / 25.4;
+
     private readonly List<PlanLine> drawn = [];
     private readonly PlanLines lines = new();
 
@@ -108,6 +111,7 @@ internal sealed class CutConduit : DisplayConduit
             // Rhino draws what is selected after everything else.
             FillCuts(e.Display, [item]);
             DrawLines(e.Display, own);
+            DrawOwnCuts(e.RhinoDoc, e.Display, lines.Own.Where(o => o.Wall == item.Id || o.Id == item.Id));
         }
     }
 
@@ -129,6 +133,7 @@ internal sealed class CutConduit : DisplayConduit
         }
         DrawLines(e.Display, drawn);
         drawn.Clear();
+        DrawOwnCuts(e.RhinoDoc, e.Display, lines.Own);
     }
 
     /// <inheritdoc/>
@@ -140,15 +145,61 @@ internal sealed class CutConduit : DisplayConduit
         hasPlanes = true;
     }
 
-    /// <summary>The beams and stairs above the cut. Rhino does not ask about those one by one, as nothing of them is in front of the planes.</summary>
+    /// <summary>What shows above the cut, such as beams, stairs and slabs. Rhino does not ask about those one by one, as nothing of them is in front of the planes.</summary>
     private IEnumerable<PlanLine> Above(RhinoDoc doc, RhinoViewport view)
     {
+        if (lines.Above.Count == 0)
+        {
+            yield break;
+        }
+        OverheadLook look = OverheadLook.Of(doc);
+        double[]? pattern = look.Pattern(doc);
+        Dashes? chosen = pattern is { Length: > 0 } ? new Dashes([.. pattern.Select(l => Math.Max(1, l * PixelsPerMillimetre))]) : null;
         foreach ((Guid id, Point3d[][] own) in lines.Above)
         {
             if (Models.Find(doc) is { } model && model.Block(id) is { } item && Joints.IsVisible(item, view))
             {
-                yield return new(own, ColorOf(item, view), model.Get(id)?.Kind == ObjectKind.Stair ? Dashes.Dashed : Dashes.DashDot, []);
+                Dashes usual = model.Get(id)?.Kind == ObjectKind.Beam ? Dashes.DashDot : Dashes.Dashed;
+                Color color = item.IsSelected(false) > 0 ? ColorOf(item, view) : look.OnScreen ?? ColorOf(item, view);
+                yield return new(own, color, pattern is null ? usual : chosen, []);
             }
+        }
+    }
+
+    /// <summary>
+    /// Draw the doors, windows and openings that are cut at a height of their own, where everything else is cut. Those wholly above the cut
+    /// are drawn in no other way.
+    /// </summary>
+    private void DrawOwnCuts(RhinoDoc doc, DisplayPipeline display, IEnumerable<PlacedCut> all)
+    {
+        if (planCut is not { } plane || Models.Find(doc) is not { } model)
+        {
+            return;
+        }
+        foreach (PlacedCut own in all)
+        {
+            if (model.Block(own.Id) is not { } item || !Joints.IsVisible(item, display.Viewport))
+            {
+                continue;
+            }
+            Limit at = plane with { Point = plane.Point - new Vector3d(0, 0, own.Shift) };
+            (RhinoObject Item, CutFace Face)[] faces = CutFaces.Of([item], at);
+            List<int> sides = Clip(display, [.. around.Where(l => l.Keeps.Z == 0)]);
+            display.PushModelTransform(Joints.Forwards(plane, Units.Of(doc)) * Transform.Translation(0, 0, own.Shift));
+            Draw(display, [.. faces.Select(f => (f.Item, f.Face, Open(f.Item, f.Face, at, display.Viewport, null)))]);
+            display.PopModelTransform();
+            Unclip(display, sides);
+            DrawLines(display, [new(own.Swing, ColorOf(item, display.Viewport), null, [])]);
+        }
+    }
+
+    /// <summary>The holes of what is cut at a height of its own, as empty as the paper.</summary>
+    private static void DrawHoles(DisplayPipeline display, (RhinoObject Item, CutFace Face)[] faces)
+    {
+        foreach ((RhinoObject item, CutFace face) in faces.Where(f => f.Face.Holes.Length > 0))
+        {
+            DrawFill(display, face.Holes, Rhino.ApplicationSettings.AppearanceSettings.ViewportBackgroundColor);
+            display.DrawLines(face.HoleEdges, ColorOf(item, display.Viewport), 1);
         }
     }
 
@@ -167,7 +218,7 @@ internal sealed class CutConduit : DisplayConduit
             {
                 if (dashes is not null)
                 {
-                    display.DrawLines(dashes.Of(new Line(line[0], line[^1]), display.Viewport), color, 1);
+                    display.DrawLines(line.Zip(line.Skip(1)).SelectMany(l => dashes.Of(new Line(l.First, l.Second), display.Viewport)), color, 1);
                 }
                 else
                 {
@@ -191,13 +242,14 @@ internal sealed class CutConduit : DisplayConduit
         {
             foreach (Limit limit in piece.Limits.Where(l => l.IsFacing(display.Viewport)))
             {
-                (RhinoObject Item, CutFace Face)[] faces = CutFaces.Of(limit == planCut ? items.Where(i => ObjectRecord.Read(i)?.Kind != ObjectKind.Stair) : items, limit);
+                (RhinoObject Item, CutFace Face)[] faces = limit == planCut ? CutFaces.Of(items.Where(IsFilledInPlan), limit, lines.Holes) : CutFaces.Of(items, limit);
                 if (faces.Length == 0)
                 {
                     continue;
                 }
                 List<int> others = Clip(display, [.. piece.Limits.Where(l => l != limit)]);
                 SameHatch? same = SameHatch.In(faces);
+                DrawHoles(display, faces);
                 ILookup<bool, (RhinoObject Item, CutFace Face)> sorted = faces.ToLookup(f => ObjectRecord.Read(f.Item)?.Kind == ObjectKind.Column);
                 Draw(display, [.. sorted[false].Select(f => (f.Item, f.Face, Open(f.Item, f.Face, limit, display.Viewport, same)))]);
                 foreach ((RhinoObject item, CutFace face) in faces.Where(f => f.Face.Layers.Length > 0))
@@ -215,6 +267,9 @@ internal sealed class CutConduit : DisplayConduit
             }
         }
     }
+
+    /// <summary>A plan shows the cut of a stair as a line, and what has a cut of its own is drawn apart.</summary>
+    private bool IsFilledInPlan(RhinoObject item) => ObjectRecord.Read(item)?.Kind != ObjectKind.Stair && !Array.Exists(lines.Own, o => o.Id == item.Id);
 
     /// <summary>The outline of a face without what is left out of it, and the lines to what joins it.</summary>
     private (Line[] Outline, Line[] Between) Open(
@@ -318,7 +373,7 @@ internal sealed class CutConduit : DisplayConduit
     /// <returns>Whether any of it can be seen.</returns>
     private bool DrawParts(DrawObjectEventArgs e, RhinoObject item)
     {
-        if (SectionViews.Hides(item, e.Viewport))
+        if (SectionViews.Hides(item, e.Viewport) || PlanHidden.Hides(item, e.Viewport))
         {
             e.DrawObject = false;
             return false;

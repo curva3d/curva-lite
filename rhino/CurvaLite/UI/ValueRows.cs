@@ -67,6 +67,10 @@ internal sealed class ValueRows<T>(RhinoDoc doc, Func<T?> current, Action<T, T> 
             () => Text(picker.Value), text => picker.Value = Color.Parse(text)));
     }
 
+    /// <summary>A row with a control of its own. <paramref name="show"/> puts a style in it.</summary>
+    public void AddControl(string key, string label, Control control, Action<T?> show) =>
+        Add(new Row(key, new Label { Text = label }, control, show, () => "", _ => { }));
+
     public void AddCount(string key, string label, Func<T, int> read, Func<T, int, T> write) =>
         AddText(key, label, s => $"{read(s)}", (s, text) => int.TryParse(text.Trim(), out int count) && count >= 0 ? write(s, count) : s);
 

@@ -23,6 +23,9 @@ internal sealed record DrawingContent(
 {
     /// <summary>The guides, in the model. Older answers have none.</summary>
     public DrawnGuide[] Guides { get; init; } = [];
+
+    /// <summary>What a plan cuts at a height of its own. Most answers have none.</summary>
+    public OwnCut[] OwnCuts { get; init; } = [];
 }
 
 /// <summary>A drawing, and how to make it. When it has no view, <c>Lost</c> says why it cannot be made.</summary>
