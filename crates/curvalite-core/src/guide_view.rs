@@ -11,7 +11,7 @@ use crate::plan::{Point, cross, distance, dot, flat, left_of, sub, unit};
 use crate::preview::Line;
 use crate::rebuild::Frame;
 use crate::session::{PreviewObject, Session, State};
-use crate::tag::TagFrame;
+use crate::tag::{TagAlignment, TagFrame};
 use crate::tag_view::DrawnTag;
 
 /// The space between a label's text and its frame, in heights of its letters, as Rhino draws it.
@@ -98,6 +98,8 @@ impl Guide {
             texts: label::lines(vec![name.to_owned()], [0.0, 0.0], height),
             frame: self.style.label,
             block: None,
+            font: None,
+            alignment: TagAlignment::Centre,
             height,
         };
         // As Rhino draws it: never narrower than high, and round or pointed ends are beside the

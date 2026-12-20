@@ -212,7 +212,10 @@ pub(crate) fn is_value_name(name: &str) -> bool {
 }
 
 /// A message for the names that are not values, or nothing when all of them are.
-pub(crate) fn check_names<'a>(names: impl IntoIterator<Item = &'a str>, what: &str) -> crate::Result<()> {
+pub(crate) fn check_names<'a>(
+    names: impl IntoIterator<Item = &'a str>,
+    what: &str,
+) -> crate::Result<()> {
     let unknown: Vec<&str> = names.into_iter().filter(|n| !is_value_name(n)).collect();
     let Some(first) = unknown.first() else {
         return Ok(());
@@ -225,5 +228,8 @@ pub(crate) fn check_names<'a>(names: impl IntoIterator<Item = &'a str>, what: &s
 
 /// Whether a text uses only values that exist.
 pub(crate) fn check_text(text: &str) -> crate::Result<()> {
-    check_names(crate::placeholder::names(text).iter().map(String::as_str), "This text")
+    check_names(
+        crate::placeholder::names(text).iter().map(String::as_str),
+        "This text",
+    )
 }

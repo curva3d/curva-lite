@@ -55,7 +55,8 @@ public sealed class CurvaLitePlugIn : PlugIn
         {
             collection.Add(new SettingsPage(kind));
         }
-        collection.Add(new GuideFreePage());
+        collection.Add(new ConstraintsPage());
+        collection.Add(new TablePage());
         collection.Add(new DrawingPage("plan"));
         collection.Add(new DrawingPage("section"));
         collection.Add(new DrawingPage("opening_elevation"));

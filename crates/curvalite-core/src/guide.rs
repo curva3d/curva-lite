@@ -135,6 +135,9 @@ pub struct GuideStyle {
     /// Whether its guides are drawn over the objects in front of them.
     #[serde(default)]
     pub in_front: bool,
+    /// How near to a guide a point has to be to lie on it, in metres. It starts as a millimetre.
+    #[serde(default = "snap", skip_serializing_if = "is_snap")]
+    pub snap_radius: f64,
 }
 
 static STARTING: LazyLock<[GuideStyle; 1]> = LazyLock::new(|| {
@@ -147,6 +150,7 @@ static STARTING: LazyLock<[GuideStyle; 1]> = LazyLock::new(|| {
         holds: Holds::default(),
         shows: Shows::EveryLevel,
         in_front: false,
+        snap_radius: SNAP,
     }]
 });
 
@@ -178,6 +182,7 @@ impl Style for GuideStyle {
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
         check_size("The text height", Some(self.text_height))?;
+        check_size("The snap radius", Some(self.snap_radius))?;
         check_place(&[self.text_height * 100.0])
     }
 }
@@ -226,6 +231,17 @@ impl Default for GuideSettings {
 
 fn one() -> f64 {
     1.0
+}
+
+/// The snap radius that a style starts with, and that older files have: a millimetre.
+pub(crate) const SNAP: f64 = 1e-3;
+
+fn snap() -> f64 {
+    SNAP
+}
+
+fn is_snap(radius: &f64) -> bool {
+    (*radius - SNAP).abs() < f64::EPSILON
 }
 
 /// A choice that can be left to the style. It is one more value, so that a user picks it from the

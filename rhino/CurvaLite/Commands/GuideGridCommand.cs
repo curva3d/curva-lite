@@ -25,8 +25,17 @@ public sealed class GuideGridCommand : Command
     private int rows = 4, columns = 6;
     private string firstRow = "1", firstColumn = "A";
 
+    /// <summary>Rhino makes one of each command.</summary>
+    public GuideGridCommand() => Instance = this;
+
+    /// <summary>The command, as Rhino has it.</summary>
+    public static GuideGridCommand Instance { get; private set; } = null!;
+
     /// <inheritdoc/>
     public override string EnglishName => "GuideGrid";
+
+    /// <summary>Back to what a grid starts with, as when Rhino starts.</summary>
+    internal void ResetOptions() => (rows, columns, firstRow, firstColumn) = (4, 6, "1", "A");
 
     /// <inheritdoc/>
     protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>

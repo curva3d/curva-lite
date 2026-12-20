@@ -46,6 +46,10 @@ internal sealed class ObjectsFromCurves(
             return false;
         }
         Read(curves);
+        if (kind == ObjectKind.Guide && made.Count > 0)
+        {
+            NameGuides();
+        }
         if (made.Count > 0)
         {
             model.Edit([.. made]);
@@ -95,6 +99,30 @@ internal sealed class ObjectsFromCurves(
             {
                 Add(piece, placed);
             }
+        }
+    }
+
+    /// <summary>
+    /// Ask for the label of the first guide, as VisualARQ does. The next free one is offered, and the others count on from it.
+    /// </summary>
+    private void NameGuides()
+    {
+        string offered = model.Core.GuideLabel(null);
+        using Rhino.Input.Custom.GetString get = new();
+        get.SetCommandPrompt("Label of the first guide");
+        get.SetDefaultString(offered);
+        get.AcceptNothing(true);
+        Rhino.Input.GetResult result = get.GetLiteralString();
+        if (result == Rhino.Input.GetResult.Cancel)
+        {
+            made.Clear();
+            return;
+        }
+        string label = result == Rhino.Input.GetResult.String && get.StringResult().Trim() is { Length: > 0 } typed ? typed : offered;
+        foreach (JsonObject guide in made)
+        {
+            guide["settings"]!["name"] = label;
+            label = model.Core.GuideLabel(label);
         }
     }
 
