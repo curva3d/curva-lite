@@ -132,6 +132,8 @@
         <text><locale_1033>Properties</locale_1033></text>
         <menu_item guid="f98e1af6-d013-1f39-36d1-dff25ec1b5e6"><macro_id>45cfe6bb-b30d-eb3b-8526-215021a4242e</macro_id></menu_item>
         <menu_item guid="262818a3-7c86-a284-9338-b619aa3cbda0"><macro_id>71ee7a8f-5c3e-a958-e4f9-e6e3c2290986</macro_id></menu_item>
+        <menu_item guid="db291b17-b5a0-5e3e-fef7-1b453ad56211" item_type="separator" />
+        <menu_item guid="1cf34a69-b3fb-57de-276b-92401b0f6bc1"><macro_id>c093920b-b2e3-3bdc-79fe-07dc2f068edc</macro_id></menu_item>
       </menu>
       <menu guid="6a3ff272-330f-0eb8-375e-67048bf03950">
         <text><locale_1033>Select</locale_1033></text>
@@ -381,6 +383,9 @@
       <tool_bar_item guid="8e511c25-3ad1-cfb4-3871-069d73481bb9">
         <left_macro_id>45cfe6bb-b30d-eb3b-8526-215021a4242e</left_macro_id>
         <right_macro_id>71ee7a8f-5c3e-a958-e4f9-e6e3c2290986</right_macro_id>
+      </tool_bar_item>
+      <tool_bar_item guid="fce693c2-2278-40a7-e7b1-b39892fa3e5c">
+        <left_macro_id>c093920b-b2e3-3bdc-79fe-07dc2f068edc</left_macro_id>
       </tool_bar_item>
       <tool_bar_item guid="a604e69a-e27d-d863-057f-a9abbcc54643" button_style="spacer" />
       <tool_bar_item guid="242519f2-bdb1-a41f-1143-669a9115e062">
@@ -1057,6 +1062,14 @@
       <menu_text><locale_1033>Update tables</locale_1033></menu_text>
       <script>! _UpdateTables</script>
     </macro_item>
+    <macro_item guid="c093920b-b2e3-3bdc-79fe-07dc2f068edc" bitmap_id="37f04cb9-979b-8530-5b7b-47994f1edcfc">
+      <text><locale_1033>Fields</locale_1033></text>
+      <tooltip><locale_1033>Fields of your own for objects: make, change and remove them</locale_1033></tooltip>
+      <help_text><locale_1033>Fields of your own for objects: make, change and remove them</locale_1033></help_text>
+      <button_text><locale_1033>Fields</locale_1033></button_text>
+      <menu_text><locale_1033>Fields</locale_1033></menu_text>
+      <script>! _Fields</script>
+    </macro_item>
     <macro_item guid="45cfe6bb-b30d-eb3b-8526-215021a4242e" bitmap_id="26a1b365-03b5-e17b-6c0b-1aa3ea825ce2">
       <text><locale_1033>Object properties</locale_1033></text>
       <tooltip><locale_1033>Left click: Properties of the selected objects. Right click: Style of a selected object</locale_1033></tooltip>
@@ -1502,6 +1515,10 @@
     <icon guid="c8cfbcea-a2ed-6aed-0107-1f9e5f0e0989" name="table-update.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h13v11h-13z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" /><path d="M1.5 2.5h13v3h-13z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M1.5 9.5h13M6.5 2.5v11" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><path d="M13.9 11.5a2.4 2.4 0 1 1-.9-1.9M13.4 8.3v1.6h-1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h13v11h-13z" fill="#2a3138" stroke="#d3dde6" stroke-linejoin="round" /><path d="M1.5 2.5h13v3h-13z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M1.5 9.5h13M6.5 2.5v11" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><path d="M13.9 11.5a2.4 2.4 0 1 1-.9-1.9M13.4 8.3v1.6h-1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-linejoin="round" /></svg></dark>
+    </icon>
+    <icon guid="37f04cb9-979b-8530-5b7b-47994f1edcfc" name="fields.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M1.5 6.2h13M1.5 9.8h13M6 2.5v11" fill="none" stroke="#465a6e" stroke-linejoin="round" /><path d="M8 8h5" fill="none" stroke="#465a6e" stroke-linecap="round" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" rx="1" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M1.5 6.2h13M1.5 9.8h13M6 2.5v11" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><path d="M8 8h5" fill="none" stroke="#d3dde6" stroke-linecap="round" /></svg></dark>
     </icon>
     <icon guid="26a1b365-03b5-e17b-6c0b-1aa3ea825ce2" name="properties.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 1.5h11v13h-11z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" /><path d="M4.5 4.5h2v2h-2zM4.5 9.5h2v2h-2z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M8.5 5.5h3M8.5 10.5h3" fill="none" stroke="#465a6e" stroke-linejoin="round" /></svg></light>

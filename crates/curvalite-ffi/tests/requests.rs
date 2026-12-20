@@ -633,3 +633,71 @@ fn objects_follow_levels_and_a_view_hides_them() {
         json!({"hidden": [floor], "current": null, "cut": null})
     );
 }
+
+fn own_fields(session: &Value, unit: f64) -> Value {
+    ok(&json!({"do": "fields", "session": session, "id": WALL, "layer": "Walls", "unit": unit}))
+}
+
+#[test]
+fn a_field_is_made_typed_on_a_wall_read_and_saved() {
+    let s = open();
+    draw(&s);
+    ok(&json!({"do": "apply", "session": s, "edits": [
+        {"do": "add_document_field", "field": {"name": "Fire rating", "kind": "text"}},
+        {"do": "add_document_field", "field": {"name": "Cover", "kind": "length"}},
+        {"do": "type_value", "id": WALL, "name": "Fire rating", "text": "EI60", "unit": 1},
+        {"do": "type_value", "id": WALL, "name": "Cover", "text": "250", "unit": 1000}
+    ]}));
+    let view = own_fields(&s, 1000.0);
+    assert_eq!(view["document"].as_array().unwrap().len(), 2);
+    let lines = view["object"].as_array().unwrap();
+    let fire = lines.iter().find(|l| l["name"] == "Fire rating").unwrap();
+    assert_eq!(fire["shown"], "EI60");
+    let cover = lines.iter().find(|l| l["name"] == "Cover").unwrap();
+    assert_eq!(
+        cover["shown"], 250.0,
+        "a length is shown in the units of the file"
+    );
+    assert_eq!(view["kinds"].as_array().unwrap().len(), 12);
+
+    let saved = ok(&json!({"do": "save", "session": s}));
+    let other = open();
+    ok(&json!({"do": "load", "session": other, "file": saved}));
+    let again = own_fields(&other, 1000.0);
+    let fire = again["object"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["name"] == "Fire rating")
+        .unwrap()
+        .clone();
+    assert_eq!(fire["shown"], "EI60");
+}
+
+#[test]
+fn a_bad_typed_value_is_an_error_and_a_fitting_one_is_kept() {
+    let s = open();
+    draw(&s);
+    ok(&json!({"do": "apply", "session": s, "edits": [
+        {"do": "add_document_field", "field": {"name": "Count", "kind": "integer"}}
+    ]}));
+    let bad = ask(&json!({"do": "apply", "session": s, "edits": [
+        {"do": "type_value", "id": WALL, "name": "Count", "text": "2.5", "unit": 1}
+    ]}));
+    assert!(bad.get("error").is_some(), "{bad}");
+    assert!(
+        own_fields(&s, 1.0)["object"][0]
+            .get("own")
+            .is_none_or(|v| v.is_null())
+    );
+}
+
+#[test]
+fn a_field_for_doors_only_is_not_offered_on_a_wall() {
+    let s = open();
+    draw(&s);
+    ok(&json!({"do": "apply", "session": s, "edits": [
+        {"do": "add_document_field", "field": {"name": "Lock", "kind": "text", "objects": ["door"]}}
+    ]}));
+    assert!(own_fields(&s, 1.0)["object"].as_array().unwrap().is_empty());
+}

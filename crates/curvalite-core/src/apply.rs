@@ -128,6 +128,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             guide_follow::move_with(model, ids, by, free)?;
         }
         Edit::Guide(edit) => guide::apply(model, edit)?,
+        Edit::Field(edit) => crate::field_edit::apply(model, edit)?,
         Edit::Restore(_)
         | Edit::Transform { .. }
         | Edit::ChangeUnit { .. }

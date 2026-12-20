@@ -171,7 +171,9 @@ impl Model {
         let at = flat(place.at);
         if let Some(space) = self.spaces.get(id) {
             // Outside the room it would seem to belong to the next one, so it goes under the label.
-            let lines = space.label_lines(&Format::default()).len() as f64;
+            let lines = space
+                .label_lines(&Format::default(), &crate::fields::FieldList::default())
+                .len() as f64;
             let label = lines * LINE * space.style.text_height * space.scale;
             return Some((space.label, DOWN, label / 2.0));
         }

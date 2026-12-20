@@ -32,7 +32,7 @@ internal sealed class TablesDialog : ValuesWindow<TableStyle>
             Table(),
             new Label { Text = "Columns. A value such as “width; space: area” shows the area of spaces and the width of all else." },
             new TableRow(grid) { ScaleHeight = true },
-            CodeList("Value of the selected column...", ValueCodes.OfColumns, code => WithRow(i => ChooseValue(i, code))),
+            CodeList("Value of the selected column...", ValueCodes.With(doc, ValueCodes.OfColumns), code => WithRow(i => ChooseValue(i, code))),
             ButtonRow.Of(
                 ButtonRow.Button("Add", AddColumn), ButtonRow.Button("Remove", () => WithRow(RemoveColumn)),
                 ButtonRow.Button("Up", () => WithRow(i => MoveColumn(i, -1))), ButtonRow.Button("Down", () => WithRow(i => MoveColumn(i, 1)))));

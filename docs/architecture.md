@@ -153,6 +153,30 @@ and works out what each part gets; Rhino's layers, materials, line types and hat
 - **Versions.** A model with a wall, door, opening or window in it whose style has attributes has `version` 7. Slabs and stairs then have version 3,
   and the other kinds version 2. A list of styles gets the next version too, only when one of its styles has attributes.
 
+### Own fields
+
+`fields.rs`, `field_edit.rs` and `field_view.rs` hold the user's own fields, as `docs/behaviour/32-own-fields.md` describes.
+
+- **Three places.** The file (`Model::document_fields`: the fields, and their starting values), a style (`attributes.fields` of any style: its own fields,
+  and the values it gives to its own fields and to the fields of the file that are meant for its kind) and an object (`fields` in its record: its own
+  values by name). The nearest value counts: object, then style, then file (`fields::resolve`). A field only counts where its kind of object and its
+  layer fit. Rhino's layer of an object is only known to Rhino, so texts, labels and tables are made without it: there a field limited to layers shows
+  on every layer.
+- **Values are kept in metres, square metres and cubic metres** whatever the unit of the file. `Fields` answers them in the unit of the file, and `TypeValue`
+  reads typed text in it. `field_value` (in the plug-in's requests) reads what was typed in a style window.
+- **Saving.** The file's fields are a text of the document (`CurvaLite`, `Fields`), written when they change, as for tables, and part of `Saved`
+  (`document_fields`). Records have `fields` only when the object has a value, so a record without values is written as before.
+- **Versions.** Everything new since 0.1.0 shares one version for each kind of record: walls, openings and windows 7; slabs and stairs 3; sections 2; the
+  others 2. An object with an own value, or with a style that has fields or values of them, has that version, so an older Curva Lite refuses it with a message
+  instead of dropping the values when it changes the object. A list of styles gets it when one of its styles has fields. Taking the last value away gives the
+  old version back. The fields of the file need no version: an older Curva Lite does not read that text, and keeps it.
+- **Pasting.** `Saved::source_fields` says that objects come from another place. `fields::adopt` brings each value over. A value whose field the file has with a
+  kind that does not hold it is dropped, and the session answers a problem that says so (`Model::field_notes`). The record carries no definitions, so a field of the file
+  that is missing where the object is pasted is not made again: its value stays, and shows when a field of that name is made. To be settled when records carry them.
+- **Texts.** `parameters["Name"]` is the object's value and `style.parameters["Name"]` its style's. Tags, labels of spaces and table columns read them
+  through `placeholder::parameter_value`. A field that is not there or empty shows nothing. A table column that names a field can be typed in: the row says so
+  with its key, and the plug-in changes the objects' own value.
+
 ### Older versions and files with styles
 
 Versions before 0.3 know one style. They would make every wall 300 mm thick. So every record in a model with a wall

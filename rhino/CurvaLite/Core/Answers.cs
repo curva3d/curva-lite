@@ -133,7 +133,8 @@ internal sealed record Changes(
     Guid[] Removed, StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
     WindowStyleList? WindowStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles,
     CurtainWallStyleList? CurtainWallStyles, SpaceStyleList? SpaceStyles, TagStyleList? TagStyles, TableStyleList? TableStyles,
-    GuideStyleList? GuideStyles, ElevationStyleList? OpeningElevationStyles, TableList? Tables, Problem[] Problems, int Untouched)
+    GuideStyleList? GuideStyles, ElevationStyleList? OpeningElevationStyles, TableList? Tables, Problem[] Problems, int Untouched,
+    System.Text.Json.Nodes.JsonNode? DocumentFields = null)
 {
     /// <summary>The styles of a kind of object, or null when none changed.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch

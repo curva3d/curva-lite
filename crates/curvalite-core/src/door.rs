@@ -206,6 +206,9 @@ pub struct Host {
 // Serde makes `Door::serialize` and `Door::deserialize`, for the two traits below to use.
 #[serde(remote = "Self")]
 pub struct Door {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     #[serde(default = "version")]
     pub version: u32,
@@ -262,6 +265,7 @@ impl Door {
     /// A free one at a point.
     pub fn new(id: Id, kind: DoorKind, point: [f64; 3], direction: Point) -> Door {
         Door {
+            fields: Default::default(),
             version: FIRST_VERSION,
             id,
             kind,

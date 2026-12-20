@@ -7,6 +7,8 @@ use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 use curvalite_core::curtain_wall::starting_curtain_wall_styles;
 use curvalite_core::drawing::Source;
 use curvalite_core::elevation_style::starting_elevation_styles;
+use curvalite_core::field_view;
+use curvalite_core::fields::{FieldKind, FieldValue};
 use curvalite_core::guide::starting_guide_styles;
 use curvalite_core::guide_follow::PlainObject;
 use curvalite_core::level_view::{Band, LevelView, ViewEdit};
@@ -60,6 +62,24 @@ enum Request {
     Shapes { session: u64, ids: Vec<Id> },
     /// How numbers in texts are written. Answers what this changes.
     Format { session: u64, format: Format },
+    /// Own fields: the fields of the file, and of one object when `id` is given, with the values they show
+    /// in the units of the file. `layer` is the Rhino layer of the object; `unit` is how many units are in a metre.
+    Fields {
+        session: u64,
+        #[serde(default)]
+        id: Option<Id>,
+        #[serde(default)]
+        layer: String,
+        unit: f64,
+    },
+    /// What was typed for a field of this kind, as the value to save: in metres, square metres and so on. Empty
+    /// text answers `null`. `unit` is how many units of the file are in a metre.
+    FieldValue {
+        session: u64,
+        kind: FieldKind,
+        text: String,
+        unit: f64,
+    },
     /// The wall a door would snap into.
     FindWall {
         session: u64,
@@ -272,6 +292,22 @@ fn handle(request: Request) -> Result<String> {
         Request::Example { session, edits } => text(&lock(&*find(session)?).example(&edits)?),
         Request::Shapes { session, ids } => text(&lock(&*find(session)?).shapes(&ids)?),
         Request::Format { session, format } => text(&lock(&*find(session)?).set_format(format)?),
+        Request::Fields {
+            session,
+            id,
+            layer,
+            unit,
+        } => text(&field_answer(&lock(&*find(session)?), id, &layer, unit)?),
+        Request::FieldValue {
+            kind,
+            text: typed,
+            unit,
+            session,
+        } => {
+            find(session)?;
+            let value = FieldValue::parse(kind, &typed)?;
+            text(&json!(value.map(|v| field_view::to_metres(kind, v, unit))))
+        }
         Request::FindWall {
             session,
             point,
@@ -432,6 +468,7 @@ fn save(model: &Model) -> Result<String> {
         "spaces": spaces,
         "tags": tags,
         "guides": guides,
+        "document_fields": &model.document_fields,
         "styles": StyleList::new(&model.styles),
         "slab_styles": StyleList::new(&model.slab_styles),
         "column_styles": StyleList::new(&model.column_styles),
@@ -514,5 +551,24 @@ fn defaults() -> Result<String> {
         "guide_styles": StyleList::new(starting_guide_styles()),
         "opening_elevation_styles": StyleList::new(starting_elevation_styles()),
         "shortest_wall": SHORTEST_WALL,
+    }))
+}
+
+/// The own fields of the file, and of one object, with the values they show in the units of the file.
+fn field_answer(session: &Session, id: Option<Id>, layer: &str, unit: f64) -> Result<Json> {
+    let model = session.model();
+    let object = match id {
+        Some(id) => Some(field_view::object_lines(model, &id, layer, unit)?),
+        None => None,
+    };
+    let kinds: Vec<Json> = FieldKind::ALL
+        .iter()
+        .map(|kind| json!({ "kind": kind, "label": kind.label(), "unit": kind.has_unit() }))
+        .collect();
+    Ok(json!({
+        "document": field_view::document_lines(model, unit),
+        "object": object,
+        "kinds": kinds,
+        "objects": field_view::OBJECT_KINDS,
     }))
 }

@@ -33,6 +33,7 @@ internal sealed class DocumentModel : IDisposable
         Changes = new RhinoChanges(this);
         AllStyles = [.. StyleStore.Kinds.Select(kind => new StyleStore(doc, kind))];
         Tables = new TableStore(doc);
+        Fields = new FieldStore(doc);
         Load();
     }
 
@@ -53,6 +54,9 @@ internal sealed class DocumentModel : IDisposable
 
     /// <summary>The tables, which have no blocks.</summary>
     public TableStore Tables { get; }
+
+    /// <summary>The own fields of the document, which have no blocks.</summary>
+    public FieldStore Fields { get; }
 
     /// <summary>
     /// Another number when an object changes, so that what is drawn from the model can be kept until then. No two
@@ -102,7 +106,7 @@ internal sealed class DocumentModel : IDisposable
 
     /// <summary>Read the styles and the tables in the document, for the core.</summary>
     public (string Name, JsonNode? Styles)[] ReadStyles() =>
-        [.. AllStyles.Select(s => (s.Name, (JsonNode?)Edits.Json(s.Read()))), (TableStore.Name, Tables.Read())];
+        [.. AllStyles.Select(s => (s.Name, (JsonNode?)Edits.Json(s.Read()))), (TableStore.Name, Tables.Read()), (FieldStore.Name, Fields.Read())];
 
     /// <summary>The block of an object, or null when it is not in the document.</summary>
     public InstanceObject? Block(Guid id) =>
@@ -296,6 +300,7 @@ internal sealed class DocumentModel : IDisposable
         }
         Array.ForEach(AllStyles, s => s.Write(changes.StylesOf(s.Kind)));
         Tables.Write(changes.Tables);
+        Fields.Write(changes.DocumentFields);
         Writing(() =>
         {
             BlockWriter writer = new(this);

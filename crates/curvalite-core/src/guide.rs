@@ -287,6 +287,9 @@ mod by_style {
 /// A guide as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Guide {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     pub version: u32,
     /// Id.
@@ -547,6 +550,7 @@ fn new_guide(
     let settings = changed(&start, settings)?;
     let style = styles::find(&model.guide_styles, &settings.style)?.clone();
     Ok(Guide {
+        fields: Default::default(),
         version: VERSION,
         id,
         start: [0.0; 2],

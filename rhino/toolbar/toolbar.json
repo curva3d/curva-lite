@@ -63,6 +63,7 @@
     "update-drawings": { "name": "Update drawings", "tip": "Make plan and section drawings again", "script": "_UpdateDrawings", "icon": "plan-drawing+update" },
     "update-spaces": { "name": "Update spaces", "tip": "Fill the rooms of spaces again", "script": "_UpdateSpaces", "icon": "space+update" },
     "update-tables": { "name": "Update tables", "tip": "Make placed tables again", "script": "_UpdateTables", "icon": "table+update" },
+    "fields": { "name": "Fields", "tip": "Fields of your own for objects: make, change and remove them", "script": "_Fields", "icon": "fields" },
     "properties": { "name": "Object properties", "tip": "Properties of the selected objects", "script": "_ObjectProperties", "icon": "properties" },
     "style-properties": { "name": "Style properties", "tip": "Style of a selected object", "script": "_StyleProperties", "icon": "properties+styles" },
     "selcurvalite": { "name": "SelCurvaLite", "tip": "Select all Curva Lite objects", "script": "_SelCurvaLite", "icon": "select" },
@@ -117,7 +118,7 @@
       "selspaces", "seltags", "seltables", "selguides", "selsectionlines", "|",
       "selopeningelevations", "selplandrawings", "selsectiondrawings"
     ] },
-    "tools": { "name": "Tools", "buttons": ["update", "|", "update-drawings>update-row", "|", "properties/style-properties", "|", "curva-lite-about", "curva-lite-help", "|", "clashes", "clash-tests"] }
+    "tools": { "name": "Tools", "buttons": ["update", "|", "update-drawings>update-row", "|", "properties/style-properties", "fields", "|", "curva-lite-about", "curva-lite-help", "|", "clashes", "clash-tests"] }
   },
   "menu": [
     { "name": "Wall", "entries": ["wall", "wall-curves", "|", "wall-styles"] },
@@ -141,7 +142,7 @@
     "|",
     "levels", "set-level-view", "sections",
     "|",
-    { "name": "Properties", "entries": ["properties", "style-properties"] },
+    { "name": "Properties", "entries": ["properties", "style-properties", "|", "fields"] },
     { "name": "Select", "entries": ["selcurvalite", "|", "selsamestyle", "selsamekind", "|", "selwalls", "selcurtainwalls", "seldoors", "selwindows", "selopenings", "selslabs", "selcolumns", "selbeams", "selstairs", "selrailings", "selspaces", "seltags", "seltables", "selguides", "selsectionlines", "selopeningelevations", "selplandrawings", "selsectiondrawings"] },
     { "name": "Update", "entries": ["update", "|", "update-drawings", "update-spaces", "update-tables"] },
     { "name": "Clashes", "entries": ["clashes", "clash-tests"] },

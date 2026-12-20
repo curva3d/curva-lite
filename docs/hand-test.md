@@ -345,6 +345,31 @@ Tab Documentation, button Guide.
 
 Not built yet: a snap radius, curved guides.
 
+## Own fields
+
+First draw two walls of the same style, and a door in one of them. Tab Tools, button Fields.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| F1 | Click Fields. Add: name `Fire rating`, type Text, objects: wall. Add `Price`, type Currency, no limits | Both are in the list. `Fire rating` is not offered for the door | yes | |
+| F2 | Add a field `fire rating` | A message that the name is taken. Capitals do not count | yes | |
+| F3 | In the list choose kind `door` in the first filter, then a layer in the second | Only the fields that doors, and objects on that layer, have | yes | |
+| F4 | Type a value in the column Value of `Price` | It is the starting value of every object | yes | |
+| F5 | Document Properties, page Curva Lite fields | The same list, with the same buttons | yes | |
+| F6 | Wall styles, tab Fields: the file's fields for walls are there. Add a field `Finish` and a value, and give `Fire rating` the value `EI30` | Both walls show the style's values in Properties, page Fields | yes | |
+| F7 | Select one wall. Properties, page Fields: type `EI60` | Only this wall changes. The other keeps `EI30` | yes | |
+| F8 | Empty that box | The style's value comes back | yes | |
+| F9 | Select both walls: different values | The box is empty and says "varies". Typing changes both | yes | |
+| F10 | Tag a wall with the text `%<element.parameters["Fire rating"]>%`, then change the value | The tag shows the value and follows at once | yes | |
+| F11 | The same with `%<element.style.parameters["Fire rating"]>%`; in a space label with `%<parameters["Finish"]>%` | The value of the style; the label of the space | yes | |
+| F12 | Make a table of walls. In Value of the selected column choose `Field: Fire rating`. Type a value in a row | The cells show the values. Typing makes it the object's own value | yes | |
+| F13 | Remove `Fire rating` in Fields | The question says how many objects have a value. One undo brings the field and its values back | yes | |
+| F14 | Copy the wall into a file that has `Price` as a Text field, then paste | The wall is there; the command line says that the value of `Price` was left out | yes | |
+| F15 | Type `-Fields` and use List, Add, Remove, Value, ObjectValue | Each does what its name says on the command line, with no window | no | |
+| F16 | Menu Curva Lite, Properties, Fields | The same window as the button | yes | |
+
+Not built yet: fields on plain Rhino objects, fields in IFC, fields of Grasshopper styles, a field of the file that is made again when an object is pasted into a file that lacks it.
+
 ## 15. Clashes
 
 First have two walls that cross each other in plan, and a third wall 300 mm from the first. Tab Tools, button Clashes

@@ -162,6 +162,9 @@ fn is_zero(v: &u64) -> bool {
 /// A straight wall as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Wall {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     #[serde(default = "version")]
     pub version: u32,
@@ -242,6 +245,10 @@ pub struct Model {
     pub sections: BTreeMap<Id, Section>,
     /// The guides.
     pub guides: BTreeMap<Id, Guide>,
+    /// The fields of the file: they are on every object, if the object is meant for them.
+    pub document_fields: crate::fields::FieldList,
+    /// What the user must hear about own fields after pasting; taken by the session that did it.
+    pub(crate) field_notes: Vec<String>,
 }
 
 impl Model {
@@ -294,6 +301,8 @@ impl Default for Model {
             tags: BTreeMap::new(),
             sections: BTreeMap::new(),
             guides: BTreeMap::new(),
+            document_fields: Default::default(),
+            field_notes: Vec::new(),
         }
     }
 }
@@ -336,8 +345,11 @@ impl Model {
     pub(crate) fn set_versions(&mut self) {
         let has_opening = self.doors.values().any(|d| d.kind == DoorKind::Opening);
         let differs = |w: &Wall| w.style().is_ok_and(|s| !s.is_symmetrical());
-        let has_looks = |w: &Wall| w.style().is_ok_and(|s| !attributes::is_plain(s));
-        let window_has = |d: &Door| d.style.as_ref().is_some_and(|s| !attributes::is_plain(s));
+        let has_looks =
+            |w: &Wall| !w.fields.is_empty() || w.style().is_ok_and(|s| !attributes::is_plain(s));
+        let window_has = |d: &Door| {
+            !d.fields.is_empty() || d.style.as_ref().is_some_and(|s| !attributes::is_plain(s))
+        };
         let version = if self.walls.values().any(has_looks)
             || self.doors.values().any(window_has)
             || self.doors.values().any(Door::has_new_window_features)
@@ -363,13 +375,19 @@ impl Model {
             *old = version;
         }
         self.slabs.values_mut().for_each(Slab::set_version);
+        self.sections
+            .values_mut()
+            .for_each(crate::section::Section::set_version);
         // The others stand alone, so each says for itself whether an older one can read it.
         macro_rules! set {
             ($objects:ident, $module:ident) => {
                 for object in self.$objects.values_mut() {
                     if object.version <= $module::VERSION {
-                        object.version =
-                            attributes::version(&object.style, $module::VERSION, $module::PLAIN);
+                        object.version = if !object.fields.is_empty() {
+                            $module::VERSION
+                        } else {
+                            attributes::version(&object.style, $module::VERSION, $module::PLAIN)
+                        };
                     }
                 }
             };
@@ -388,6 +406,7 @@ impl Wall {
     /// A wall with the starting settings.
     pub fn new(id: Id, start: Point, end: Point) -> Wall {
         Wall {
+            fields: Default::default(),
             version: FIRST_VERSION,
             id,
             start,

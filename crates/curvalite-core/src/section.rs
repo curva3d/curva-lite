@@ -12,7 +12,9 @@ use crate::rebuild::Frame;
 use crate::{Error, Result};
 
 /// The newest version of a saved section line that can be read.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
+/// The version of one without own fields, which an older Curva Lite can read.
+const PLAIN: u32 = 1;
 
 const NO_SECTION: &str = "The section line is not in the model.";
 
@@ -62,7 +64,7 @@ impl Default for SectionSettings {
 }
 
 fn version() -> u32 {
-    VERSION
+    PLAIN
 }
 
 fn one() -> f64 {
@@ -76,6 +78,9 @@ fn is_one(v: &f64) -> bool {
 /// A section line as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Section {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     #[serde(default = "version")]
     pub version: u32,
@@ -202,6 +207,18 @@ impl Section {
         let lengths = [&mut s.elevation, &mut s.depth];
         let points = self.start.iter_mut().chain(&mut self.end);
         points.chain(lengths).for_each(|v| *v *= factor);
+    }
+
+    /// Say which version of Curva Lite can read it: one with own values is newer, so that an older one
+    /// leaves it alone instead of dropping them.
+    pub(crate) fn set_version(&mut self) {
+        if self.version <= VERSION {
+            self.version = if self.fields.is_empty() {
+                PLAIN
+            } else {
+                VERSION
+            };
+        }
     }
 
     /// Whether its saved values can be used.
@@ -400,6 +417,7 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             settings,
         } => {
             let mut section = Section {
+                fields: Default::default(),
                 version: 1,
                 id: *id,
                 start: *start,

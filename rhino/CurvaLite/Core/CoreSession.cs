@@ -117,6 +117,19 @@ internal sealed class CoreSession : IDisposable
     /// <summary>The section lines by reference, and the reference for a new one.</summary>
     public SectionList Sections() => Read<SectionList>("sections");
 
+    /// <summary>The own fields of the file, and of one object when <paramref name="id"/> is given, in the units of the file.</summary>
+    /// <param name="id">The object, or null for the file only.</param>
+    /// <param name="layer">The Rhino layer of the object.</param>
+    /// <param name="unit">How many of the file's units are in a metre.</param>
+    public FieldAnswer Fields(Guid? id, string layer, double unit) => Read<FieldAnswer>("fields",
+        ("id", id is null ? null : JsonValue.Create(id.Value.ToString())),
+        ("layer", JsonValue.Create(layer)),
+        ("unit", JsonValue.Create(unit)));
+
+    /// <summary>What was typed for a field of a kind, as the value to save, or null when it was empty.</summary>
+    public JsonNode? FieldValue(string kind, string text, double unit) => Read<JsonNode?>("field_value",
+        ("kind", JsonValue.Create(kind)), ("text", JsonValue.Create(text)), ("unit", JsonValue.Create(unit)));
+
     /// <summary>The levels of a file, after a change when there is one.</summary>
     /// <param name="saved">The list in the file, or null when it has none.</param>
     /// <param name="edit">The change.</param>

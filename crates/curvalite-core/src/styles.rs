@@ -119,14 +119,14 @@ pub trait Style: Clone + PartialEq + 'static {
 
     /// All its attributes, with whether they are those of a part.
     fn all_attributes(&self) -> Vec<(bool, &Attributes)> {
-        let StyleAttributes { own, parts } = self.attributes();
+        let StyleAttributes { own, parts, .. } = self.attributes();
         let parts = parts.values().map(|part| (true, part));
         std::iter::once((false, own)).chain(parts).collect()
     }
 
     /// The same, to change them.
     fn all_attributes_mut(&mut self) -> Vec<(bool, &mut Attributes)> {
-        let StyleAttributes { own, parts } = self.attributes_mut();
+        let StyleAttributes { own, parts, .. } = self.attributes_mut();
         let parts = parts.values_mut().map(|part| (true, part));
         std::iter::once((false, own)).chain(parts).collect()
     }

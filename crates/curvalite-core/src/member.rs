@@ -174,6 +174,9 @@ fn one() -> f64 {
 /// A column or a beam as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Member {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     pub version: u32,
     /// Id.
@@ -415,6 +418,7 @@ fn add(
     let settings = changed(&MemberSettings::starting(kind), settings)?;
     let style = styles::find(model.profile_styles(kind), &settings.style)?.clone();
     let mut member = Member {
+        fields: Default::default(),
         version: VERSION,
         id,
         kind,

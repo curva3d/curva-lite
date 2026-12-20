@@ -157,7 +157,7 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 
 - Link to levels — **done** (`FollowLevelTests.BothSwitchesMustBeOn`)
 - Link to guides — **differs**: our switch is the other way round, `Let go from guides` on a page of its own (`GuideTests.WhatWasLetGoStays`)
-- Own parameters — **missing**
+- Own parameters — **done** (`FieldTests.AStyleHasAValueAndOneObjectCanHaveAnotherOfItsOwn`, `SeveralObjectsShowVariesAndTypingChangesAllOfThem`)
 - IFC tag — **missing** (`docs/behaviour/33-export.md`)
 - Section style of this one wall — **missing**
 
@@ -182,7 +182,7 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Wrapping at the ends: none, exterior, interior — **waits on OPO** (opo 66): a layer cannot wrap (`layers.rs gap_nothing_wraps_round_the_end_of_a_wall`). Tried: starts at exterior
 - Wrapping at openings: none, exterior, interior — **waits on OPO** (opo 66, `layers.rs gap_nothing_wraps_round_an_opening`). Tried: starts at exterior
 - Attributes: layer, visible or not, render material, color, linetype and its scale, print color and width, section style; each by object, parent or layer — **missing**. Description 03 puts them off
-- Own parameters — **missing**. Not in description
+- Own parameters — **done** (`FieldTests.AStyleHasAValueAndOneObjectCanHaveAnotherOfItsOwn`; style windows tab Fields)
 
 ### Each layer
 
