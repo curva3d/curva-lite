@@ -67,3 +67,31 @@ fn walls_of_one_style_still_meet_in_a_mitre() {
         first.unsigned_area()
     );
 }
+
+/// A wall whose middle layer is a finish has no core. Where it meets a wall with a core the one with the core runs
+/// through, whichever is thicker or was drawn first (docs/behaviour/03, rule 1).
+#[test]
+fn a_wall_with_a_core_runs_through_one_without() {
+    let no_core = [(0.2, Finish), (0.2, Finish), (0.2, Finish)]; // 0.6 m, thicker, drawn first
+    let with_core = [(0.05, Finish), (0.1, Core), (0.05, Finish)]; // 0.2 m
+    let walls = [
+        wall([0.0, 0.0], [5.0, 0.0], &no_core),
+        wall([0.0, 0.0], [0.0, 4.0], &with_core),
+    ];
+    let e = engine();
+    let first = flat_at(&e.wall_shape(&walls, 0).unwrap().solid, 1.0);
+    let second = flat_at(&e.wall_shape(&walls, 1).unwrap().solid, 1.0);
+    println!("AREAS {} {}", first.unsigned_area(), second.unsigned_area());
+    assert!(first.intersection(&second).unsigned_area() < 1e-6);
+    // The wall with a core keeps its whole length and reaches 0.3 m below the other wall's axis at the outer corner.
+    assert!(
+        second.unsigned_area() > 0.2 * 4.0,
+        "{}",
+        second.unsigned_area()
+    );
+    assert!(
+        first.unsigned_area() < 0.6 * 5.0,
+        "{}",
+        first.unsigned_area()
+    );
+}

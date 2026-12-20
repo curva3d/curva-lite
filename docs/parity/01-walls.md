@@ -151,7 +151,7 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 3. Choose None, Miter or Butt.
 
 - The button and the three types — **missing**: OPO can do it now (opo 69, closed; `JoinOverride`), the button and the setting of each wall end are ours to build. Tried: with all walls of a corner selected, the panel has a page for the joint, with automatic as a fourth type and the start. Description 26
-- Automatic: miter for the same style, butt for different styles — **differs**: both are built (`meetings.rs`, OPO `build_scene_with_joins`). Tested: the thicker wall runs through whichever was drawn first, and a corner of one style stays a mitre (`meetings.rs`). Not tested: a wall with a core before one without, finish layers without a partner (this line stays open until it is). Tried: at a butt a wall with a core goes before one without, then the thicker one, then the one drawn first; each layer of the other one stops at the layer that matches it
+- Automatic: miter for the same style, butt for different styles — **differs**: both are built (`meetings.rs`, OPO `build_scene_with_joins`). Tested: the thicker wall runs through whichever was drawn first, and a corner of one style stays a mitre (`meetings.rs`). A wall with a core runs through one without, though thicker and drawn first (`meetings.rs a_wall_with_a_core_runs_through_one_without`). Not tested: finish layers without a partner (this line stays open until it is). Tried: at a butt a wall with a core goes before one without, then the thicker one, then the one drawn first; each layer of the other one stops at the layer that matches it
 
 ### Other pages
 
