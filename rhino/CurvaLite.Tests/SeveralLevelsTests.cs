@@ -20,9 +20,9 @@ public sealed class SeveralLevelsTests : LevelsTest
         AddLevelsWindowValues values = new(building, null, 3, "Floor %<startNumber>%", 1, 3.0, 1.4, -0.35, -0.05, false, 3.0);
         OneAction(() => InPanel(p => p.AddLevelsWith(values)));
         Assert.That(Rows(), Is.EqualTo("Floor 1|0\nFloor 2|3\nFloor 3|6\nFloor 4|9"));
-        // New levels start with the offsets of the window, and the link switch off.
+        // New levels start with the offsets of the window, and the link switch on.
         Level added = OnRhino.Get(() => LevelStore.Of(Doc).List.Buildings[0].Levels[1]);
-        Assert.That((added.TopOffset, added.BottomOffset, added.Linked), Is.EqualTo((-0.35, -0.05, false)));
+        Assert.That((added.TopOffset, added.BottomOffset, added.Linked), Is.EqualTo((-0.35, -0.05, true)));
     }
 
     [Test]

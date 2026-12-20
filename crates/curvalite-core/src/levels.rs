@@ -519,7 +519,7 @@ impl Building {
             name: free_name("Floor", first, self.levels.iter().map(|l| &l.name)),
             elevation: highest.map_or(0.0, |h| sum(h, STOREY)),
             cut_plane_height: CUT,
-            linked: false,
+            linked: true,
             top_offset: TOP_OFFSET,
             bottom_offset: BOTTOM_OFFSET,
             parent: None,
@@ -532,7 +532,7 @@ impl Building {
     pub(crate) fn add_sub_level(&mut self, id: Id, parent: Id) {
         let above = self.levels.iter().find(|l| l.id == parent);
         let (elevation, linked) =
-            above.map_or((0.0, false), |l| (sum(l.elevation, SUB_RISE), l.linked));
+            above.map_or((0.0, true), |l| (sum(l.elevation, SUB_RISE), l.linked));
         let name = free_name("Sub-level", 1, self.levels.iter().map(|l| &l.name));
         self.levels.push(Level {
             id,

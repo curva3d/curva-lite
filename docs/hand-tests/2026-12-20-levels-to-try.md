@@ -23,6 +23,6 @@ new file, then the Levels panel.
    window, AddSubLevel, Duplicate, Change, Delete, Boundary, ShowBuilding, IsolateBuilding, Isolate, ShowAll, Environment). Enter
    ends it. Names are `Level` or `Building/Level`.
 10. **Toolbar.** The Documentation tab has the button Building boundary after Levels, and the menu has it too.
-11. **Links.** A new level has the Linked switch off. Walls on it stay when you change its elevation until you turn it on.
+11. **Links.** A new level has the Linked switch on, as in 0.1.0. Turn it off: walls on that level stay when you change its elevation.
 
 Not built yet: several rows selected at once, elevations from zero, level marks in views (another branch).
