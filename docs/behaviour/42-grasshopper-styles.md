@@ -72,7 +72,7 @@ The wizard has four steps. Next and Back move between them. Cancel closes it and
 | Recent list | Picks one of the recent files. |
 
 - Pick a file, and the wizard reads it. Reading it can take a moment.
-- Next is off until a file is read **(to confirm)**.
+- Next is off until a file is read. As tried in VisualARQ 3.2: the wizard opens from the small arrow beside New in the style list of a kind (for columns the menu reads "Column style" and "Grasshopper Column style"). It is its own window, named the Grasshopper style wizard. Its first page has a welcome text, a "Definition file" box that is also a list of recent files, and Browse. With no file, Next stays off and pressing it does nothing.
 
 ### Step 2: name and link
 
