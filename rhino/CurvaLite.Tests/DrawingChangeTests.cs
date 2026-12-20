@@ -176,7 +176,7 @@ public sealed class DrawingChangeTests : DrawingsTest
         Assert.That(State(), Is.EqualTo(before));
         Assert.That((Note(plan), Note(drawn)), Is.EqualTo((Current, Current)));
         OnRhino.Do(() => Doc.Objects.Delete(section, true));
-        Assert.That(Note(drawn), Does.Contain("section line of drawing “S1”"));
+        Assert.That(Note(drawn), Does.Contain("section line of drawing “S1 - S1'”"));
         OneAction(() => Set(plan, "show_boundary", "Yes"));
     }
 
@@ -194,7 +194,7 @@ public sealed class DrawingChangeTests : DrawingsTest
         InstanceReferenceGeometry placed = (InstanceReferenceGeometry)read.Objects.Single(o => o.Id == plan).Geometry;
         InstanceDefinitionGeometry definition = read.AllInstanceDefinitions.Single(d => d.Id == placed.ParentIdefId);
         File3dmObject[] parts = [.. definition.GetObjectIds().Select(id => read.Objects.FindId(id))];
-        Assert.That(parts.Select(p => p.Attributes.Name).Distinct(), Is.EquivalentTo(new[] { "Cut", "Fill", "Beyond", "Symbol", "Title" }));
+        Assert.That(parts.Select(p => p.Attributes.Name).Distinct(), Is.EquivalentTo(new[] { "Cut", "Fill", "Beyond", "Symbol", "Boundary", "Title" }));
         foreach (File3dmObject part in parts)
         {
             Assert.That(part.Geometry, Is.InstanceOf<Curve>().Or.InstanceOf<Hatch>());
