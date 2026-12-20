@@ -13,7 +13,7 @@ in a new file. "Needs the mouse" means it could not be tried by script.
 - Toolbar button and menu entry — **done** (`ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot`)
 - In Rhino's menu of panels — **done** (registered in `CurvaLitePlugIn.cs`, no test)
 - In the menu of a viewport title — **missing**. Not in description
-- A command that sets a view to a level or back to the model, from any view (`SetView` in VisualARQ, options Level and Model) — **missing**: ours is only in the panel. Not in description
+- A command that sets a view to a level or back to the model, from any view (`SetView` in VisualARQ, options Level and Model) — **done** (`SetLevelViewTests`: floor plan and model, names with spaces in a script, the two list boxes). Not tried in a window with the mouse yet
 
 ## Ways of making one
 

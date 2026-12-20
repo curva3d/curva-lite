@@ -59,7 +59,7 @@ internal static class FaceUnder
         {
             // A part of the length is the same in the block as in the model.
             return block.InstanceXform.TryGetInverse(out Transform back) && line.Transform(back)
-                ? block.InstanceDefinition.GetObjects().SelectMany(part => Hits(part, line)) : [];
+                ? PartLooks.Shown(block).SelectMany(part => Hits(part, line)) : [];
         }
         return Faces(item).SelectMany(m => Intersection.MeshLine(m, line, out _) ?? []).Select(line.ClosestParameter);
     }

@@ -666,7 +666,9 @@ fn style(name: &str, thickness: f64) -> SlabStyle {
             name: "Core".into(),
             thickness,
             kind: LayerKind::Core,
+            attributes: std::collections::BTreeMap::new(),
         }],
+        attributes: curvalite_core::attributes::StyleAttributes::default(),
     }
 }
 
@@ -760,7 +762,7 @@ fn slabs_bring_their_style_to_another_file() {
         (&a.model().slabs, &a.model().slab_styles)
     );
     let mut newer = record.clone();
-    newer["version"] = json!(3);
+    newer["version"] = json!(4);
     assert!(refused(&mut b, &restore(&newer, Json::Null)).contains("newer version"));
 }
 

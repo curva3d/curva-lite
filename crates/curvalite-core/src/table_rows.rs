@@ -8,12 +8,14 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
+use crate::attributes::Looks;
 use crate::levels::LevelList;
 use crate::model::{DoorKind, Id, Model};
 use crate::placeholder::{Format, Value, fill, number};
 use crate::rebuild::Built;
 use crate::session::Session;
 use crate::styles;
+use crate::styles::Style;
 use crate::table::{self, QUANTITY, SortKey, Table, TableColumn, TableStyle, Total};
 use crate::table_export::{Written, export};
 use crate::tag_values::Values;
@@ -125,6 +127,9 @@ pub struct TableContent {
     pub text_height: f64,
     /// The colour of the lines, as `#rrggbb`.
     pub line_colour: String,
+    /// How it looks, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
 }
 
 /// An object with its values.
@@ -333,7 +338,8 @@ impl Model {
     }
 }
 
-/// A value as a cell. Lengths are in the unit of the file, areas and volumes in square and cubic metres.
+/// A value as a cell. Lengths are in the unit of the file, areas and volumes in square and cubic metres, or feet in a
+/// file in feet, inches or the like.
 fn cell(value: Value, name: &str, format: &Format) -> Cell {
     match value {
         Value::Text(text) => Cell::text(text),
@@ -343,15 +349,15 @@ fn cell(value: Value, name: &str, format: &Format) -> Cell {
             decimals: format.decimals,
             unit: unit_of(format.unit),
         },
-        Value::Metres(v) => Cell {
-            text: String::new(),
-            number: Some(v),
-            decimals: format.decimals.max(2),
-            unit: match name {
-                "volume" => "m³",
-                _ => "m²",
-            },
-        },
+        Value::Metres(v) => {
+            let (number, unit) = format.measure(v, name == "volume");
+            Cell {
+                text: String::new(),
+                number: Some(number),
+                decimals: format.decimals.max(2),
+                unit,
+            }
+        }
         Value::Nothing => Cell::default(),
     }
 }
@@ -530,6 +536,7 @@ impl Grid {
             total: self.total.as_deref().map(write),
             text_height: style.text_height,
             line_colour: style.line_colour.clone(),
+            looks: style.looks(),
         }
     }
 }

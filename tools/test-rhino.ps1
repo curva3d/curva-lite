@@ -24,9 +24,6 @@ param(
     [switch]$Shown
 )
 $ErrorActionPreference = 'Stop'
-# One test Rhino at a time, also from another copy of the repository: they share the registry and the licence.
-$turn = New-Object Threading.Mutex $false, 'Local\CurvaLiteTestRhino'
-try { $null = $turn.WaitOne() } catch [Threading.AbandonedMutexException] { }
 $root = Split-Path $PSScriptRoot
 $scheme = 'CurvaLiteTest'
 $registry = 'HKCU:\Software\McNeel\Rhinoceros\8.0'
@@ -82,7 +79,7 @@ function Remove-Registration {
         $key = "$registry\Plug-Ins\$id"
         if (-not (Test-Path $key)) { continue }
         $file = (Get-ItemProperty "$key\PlugIn" -ErrorAction Ignore).FileName
-        if (-not $file) { $file = (Get-ItemProperty $key).FileName }
+        if (-not $file) { $file = (Get-ItemProperty $key -ErrorAction Ignore).FileName }
         # Rhino first makes the key and then fills it.
         if (-not $file) { continue }
         if (-not $file.Contains($workName)) {
@@ -93,6 +90,9 @@ function Remove-Registration {
 }
 
 & "$PSScriptRoot\build.ps1" -Configuration Release -Tests | Out-Host
+# One test Rhino at a time, also from another copy of the repository: they share the registry and the licence.
+$turn = New-Object Threading.Mutex $false, 'Local\CurvaLiteTestRhino'
+try { $null = $turn.WaitOne() } catch [Threading.AbandonedMutexException] { }
 Remove-Registration
 
 # A run that was killed leaves its link to the licence folder in Temp. Remove only the link: whoever cleans

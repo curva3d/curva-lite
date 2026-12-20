@@ -8,6 +8,7 @@ use rayon::prelude::*;
 use serde::Serialize;
 
 use crate::Result;
+use crate::attributes::{Looks, same_looks};
 use crate::curtain_wall::CurtainWall;
 use crate::curtain_wall_corner::{Neighbours, corners, mitre};
 use crate::model::{Alignment, Id, Model};
@@ -17,6 +18,7 @@ use crate::plan::{Point, add, distance, dot, flat, left_of, offset, scale};
 use crate::preview::{Line, solid_lines};
 use crate::rebuild::{Frame, round};
 use crate::session::{Changes, PreviewObject, State, WallHandles, enlarge, problem};
+use crate::styles::Style;
 
 /// A curtain wall with its shape.
 #[derive(Debug, Clone)]
@@ -148,6 +150,9 @@ pub struct ChangedCurtainWall {
     pub volume: f64,
     /// Control points.
     pub handles: WallHandles,
+    /// How its parts look, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
 }
 
 fn handles(wall: &CurtainWall, built: &BuiltCurtainWall) -> WallHandles {
@@ -173,12 +178,14 @@ pub(crate) fn changed_curtain_walls(before: &State, after: &State, out: &mut Cha
         if old.is_some_and(|o| o.is_same(new)) && was == Some(record) {
             continue;
         }
+        let was = before.model.curtain_walls.get(id).map(|o| &o.style);
+        let looks_same = same_looks(was, &record.style);
         let shape = new.shape.as_ref().as_ref();
         out.problems.extend(problem(*id, shape.err()));
         out.curtain_walls.push(ChangedCurtainWall {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !old.is_some_and(|o| o.same_shape(new)),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new))),
             scale: record.scale,
             parts: shape.map_or(Vec::new(), |s| s.parts.clone()),
             length: record.length(),
@@ -186,6 +193,7 @@ pub(crate) fn changed_curtain_walls(before: &State, after: &State, out: &mut Cha
             thickness: new.thickness(),
             volume: shape.map_or(0.0, |s| s.volume * new.scale.powi(3)),
             handles: handles(record, new),
+            looks: record.style.looks(),
         });
     }
 }

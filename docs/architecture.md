@@ -23,6 +23,8 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | `order.rs` | The order in which walls were drawn |
 | `window.rs` | The window styles, and what windows have that doors do not |
 | `opo_window.rs` | Windows in OPO: the sizes that it would get wrong, the sills, and the shape |
+| `attributes.rs` | How the objects of a style and their parts look: layer, material, colours, lines and section style |
+| `layer_solids.rs` | A solid for each layer of a wall whose layers look different |
 | `slab.rs` | The same for a slab, and the changes that only slabs have |
 | `member.rs` | The same for a column and a beam. Both are a `Member`: a straight piece with a profile |
 | `profile.rs` | The styles of columns and beams: a profile with its sizes, a material, and for columns a height |
@@ -123,7 +125,7 @@ and `Partition 100 mm`.
 - `Generic 300 mm` can get other layers, but no other name, and it cannot be deleted: new walls start with it.
 - **Walls of different heights.** Two walls join where both are, so a wall that goes on above or below another has a square end
   there. OPO makes one piece for each range of heights, and the plug-in joins the pieces without a line between them.
-- **A wall is still one solid.** `layer_lines` are the edges of OPO's layers that are not edges of the wall: lines
+- **A wall is one solid, unless its layers look different.** See "Attributes of styles". `layer_lines` are the edges of OPO's layers that are not edges of the wall: lines
   on top of it. They are left out where an opening goes through the top. A wall of one layer has none, so its block
   is the same as before. In Rhino they are ordinary curves in the wall's block, so they also show without
   Curva Lite. The solid of a layered wall hides Rhino's own line through the middle of each face, as it would look
@@ -134,6 +136,22 @@ and `Partition 100 mm`.
 
 `styles.rs` does all of this once for every kind of style. A kind says what it is with the trait `Style` (its starting
 list and its limits), and an object that has one with the trait `Styled`.
+
+### Attributes of styles
+
+Every style has `attributes`: `own` for the whole object and `parts` for each part by its name, as
+`docs/behaviour/31-style-attributes.md` describes. The layers of a wall and a slab have theirs in the layer itself. `attributes.rs` checks them
+and works out what each part gets; Rhino's layers, materials, line types and hatch patterns are only names to the core.
+
+- **Only what differs from the start is saved.** At the start the whole is "by object" and a part is "by parent". So a style that nobody
+  gave attributes is written as before.
+- **`looks` in the answers** has, for each part that has any, what it ends up with: that of the part, else that of the style. The empty name
+  is every other part. The parts of a wall or slab are `Layer 1`, `Layer 2` and so on, in the order of the style.
+- **A wall or slab whose layers do not all look the same is made in pieces**, one for each layer (`parts`, besides `solid`). Volumes, joints, tags
+  and spaces still use the one solid. The openings are cut from each piece.
+- `shape_changed` is also true when only the looks changed, so the plug-in makes the block again.
+- **Versions.** A model with a wall, door, opening or window in it whose style has attributes has `version` 7. Slabs and stairs then have version 3,
+  and the other kinds version 2. A list of styles gets the next version too, only when one of its styles has attributes.
 
 ### Older versions and files with styles
 
@@ -168,8 +186,8 @@ from those of a later folder. A file here never changes, and one is never taken 
    commit of the package. It prints what it left out, which must be nothing.
 2. Copy the files whose records or styles are written in another way than before into `tests/old_files/<commit>`. All of them are about
    1.2 MB, so leave out the rest.
-3. Run the test. A new kind of object or setting needs a case in `cases` first. The cases for guides, tables and the own
-   layers and pieces of slabs wait for the first package that has them.
+3. Run the test. A new kind of object or setting needs a case in `cases` first. `ba6643d`, the first published package, is the
+   first with guides, tables, and slabs with layers and pieces of their own.
 
 ## Buildings and levels
 
@@ -404,7 +422,7 @@ to an object of OPO later, only `space_view.rs` has to ask for its shape there. 
   `update_spaces` leaves an outline that the user gave alone, and a space that a wall now stands on becomes one without an area.
 - **Labels.** `placeholder::fill` puts the values in. A name that it does not know stays as typed. Lengths are in the unit of the
   file. Areas and volumes are in m² and m³. Where the text names that unit right after the value, as in `<area> m²`, a file in feet, inches or
-  the like gets ft² or ft³, both the number and the unit. Without a unit after it, the number stays in metres. The `format` request says how many decimals; a space whose text changes by that is in its answer.
+  the like gets ft² or ft³, both the number and the unit. Tables do the same in their texts and columns. Without a unit after it, the number stays in metres. The `format` request says how many decimals; a space whose text changes by that is in its answer.
 
 ## Tags
 
@@ -628,15 +646,17 @@ Store each object's `record` on its block, unchanged.
 - `order` is the wall's place in the drawing order; see "Which wall runs through". Files from before 0.1.2
   do not have it.
 - `version` is 1, 2 for everything in a model with an opening, 3 in a model with a wall of another style, 4 in a model with
-  a door that is a mirror image of OPO's, 5 in a model with a window, or 6 in a model with a wall whose two
-  sides differ. A mirrored door opens left with its hinges at the end, or
+  a door that is a mirror image of OPO's, 5 in a model with a window, 6 in a model with a wall whose two
+  sides differ, or 7 in a model with a wall or window whose style has attributes. A mirrored door opens left with its hinges at the end, or
   right with them at the start. Until version 3 the shape ignored that.
 - **Files with older shapes.** A block definition is named after its content. When a file opens, the plug-in compares the
   name of each block's definition with the one for the shape that the core makes now, and makes blocks that differ
   again, without an undo step. So a better joint in a new OPO also reaches older files. The file then counts as changed.
 - A wall of another style than the first one as every file starts with it also has that style:
   `"style": {"name": "A", "height": 2.7, "layers": [{"name": "Board", "thickness": 0.015, "kind": "finish"}]}`.
-- The list of styles is `{"version": 6, "styles": [...]}`.
+- The list of styles is `{"version": 6, "styles": [...]}`, with 7 when a style in it has attributes.
+- Attributes are like this: `"attributes": {"own": {"layer": {"own": "Walls::Old"}, "print_width": "hairline"}, "parts": {"Frame": {"colour": "by_layer"}}}`.
+  Those of a layer of a wall or slab are in the layer: `"attributes": {"colour": {"own": "#c04020"}}`.
 - An opening is like a door, with `"kind": "opening"` and without the settings of a leaf.
 - A window is like a door, with `"kind": "window"`, with `width` and `height` that can be `null`, and with its style:
   `"style": {"name": "One leaf", "width": 1.2, "height": 1.35, "leaves": ["side_start"], "frame_width": 0.07, "frame_depth": 0.08,
@@ -785,6 +805,7 @@ That of `level_view` is `hide`, `show`, `make_current` or `isolate`, each with t
  "problems": [{"id": "…", "message": "…"}]}
 ```
 
+- Everything also has `looks`, and walls and slabs have `parts`, when their style has attributes: see "Attributes of styles".
 - Neighbours that changed are in the list too. Save and redraw everything in it.
 - `solid` is `null`, or `parts` is empty, when a shape could not be made; `problems` says why. This
   happens only after `load` and `restore`. Other edits are refused instead.
@@ -796,6 +817,9 @@ That of `level_view` is `hide`, `show`, `make_current` or `isolate`, each with t
 - An opening has an `outline` instead of `parts`, and `sides` (`start`, `end`, `top`, `bottom`) instead of
   `opening_side` and `base`. The `base` has the left, the centre and the right of a door or a window, along the wall.
   `move_door` takes it by one of them.
+
+The request `trial` takes edits as `apply` does and gives the same answer, but changes nothing. The style window shows colours and
+materials with it while it is open.
 
 ### Solids
 
@@ -907,7 +931,13 @@ would open its block editor, which breaks the object.
 - A new wall goes on the layer Walls, a door on Doors, an opening on Openings, a window on Windows, a slab on Slabs, a column on Columns, a beam on Beams, a stair on Stairs, a railing on Railings, a curtain wall on Curtain walls, a space on Spaces, a tag on Tags, a guide on Guides and a section line on Sections (`HomeLayers`), made in the same undo step when
   the document does not have it. Only new objects: what is there stays on the layer the user gave it.
 - The parts of a definition are on the layer of their block. Rhino hides a block when the layer of its parts
-  is off, so another layer means another definition.
+  is off, so another layer means another definition. A part whose style names another layer is on that one, and keeps the layer of its
+  block as a text (`CurvaLiteHome`), because that tells the plug-in when the user moved the block to another layer.
+- `PartLooks` gives the parts their attributes. Without any, they are Rhino's "by parent", so they look as the block does. Layers that
+  a style names are made when an object needs them. Other names that the document does not have count as not given.
+  What the document has of them is in the name of the definition, so the block is made again when that changes.
+- Rhino shows every part of a block whose layer is on, whatever the part itself says. So hidden parts are left out of the block. A block cannot be?
+  empty: when all are hidden, they go on the layer `Curva Lite hidden`, which is off. Plans, sections and cut faces skip parts whose layer is off.
 
 ### How Rhino's own commands are followed
 

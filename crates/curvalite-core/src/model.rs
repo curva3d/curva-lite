@@ -21,14 +21,14 @@ use crate::styles::{
 use crate::table::{Table, TableStyle, starting_table_styles};
 use crate::tag::{Tag, TagStyle, starting_tag_styles};
 use crate::window::{WindowStyle, starting_window_styles};
-use crate::{Error, Result};
+use crate::{Error, Result, attributes, curtain_wall, guide, member, railing, space, stair, tag};
 
 /// An object's id. It never changes, and Rhino uses the same kind (a GUID).
 pub type Id = uuid::Uuid;
 
 /// The newest version of the saved data that can be read. An older Curva Lite refuses a newer
 /// one, so raise it when an older one would get something wrong.
-pub const VERSION: u32 = 6;
+pub const VERSION: u32 = 7;
 /// The version of a model without openings: every Curva Lite can read it.
 pub(crate) const FIRST_VERSION: u32 = 1;
 /// The version of a model with openings. Version 1 does not know them, so it would close the hole
@@ -46,6 +46,10 @@ const WITH_WINDOWS: u32 = 5;
 /// The version of a model with walls whose sides differ. Until version 5 the first layer was on the
 /// left of a wall; now it is on the right. An older one would turn such walls round.
 pub(crate) const FIRST_LAYER_RIGHT: u32 = 6;
+
+/// The version of a model with walls or windows whose style has attributes of its own. Version 6 does
+/// not know them, so it would drop them with the next change.
+const WITH_LOOKS: u32 = 7;
 
 /// The shortest wall that can be drawn.
 pub const SHORTEST_WALL: f64 = 0.01;
@@ -327,7 +331,11 @@ impl Model {
     pub(crate) fn set_versions(&mut self) {
         let has_opening = self.doors.values().any(|d| d.kind == DoorKind::Opening);
         let differs = |w: &Wall| w.style().is_ok_and(|s| !s.is_symmetrical());
-        let version = if self.walls.values().any(differs) {
+        let has_looks = |w: &Wall| w.style().is_ok_and(|s| !attributes::is_plain(s));
+        let window_has = |d: &Door| d.style.as_ref().is_some_and(|s| !attributes::is_plain(s));
+        let version = if self.walls.values().any(has_looks) || self.doors.values().any(window_has) {
+            WITH_LOOKS
+        } else if self.walls.values().any(differs) {
             FIRST_LAYER_RIGHT
         } else if self.doors.values().any(Door::is_window) {
             WITH_WINDOWS
@@ -347,6 +355,24 @@ impl Model {
             *old = version;
         }
         self.slabs.values_mut().for_each(Slab::set_version);
+        // The others stand alone, so each says for itself whether an older one can read it.
+        macro_rules! set {
+            ($objects:ident, $module:ident) => {
+                for object in self.$objects.values_mut() {
+                    if object.version <= $module::VERSION {
+                        object.version =
+                            attributes::version(&object.style, $module::VERSION, $module::PLAIN);
+                    }
+                }
+            };
+        }
+        set!(members, member);
+        set!(stairs, stair);
+        set!(railings, railing);
+        set!(curtain_walls, curtain_wall);
+        set!(spaces, space);
+        set!(tags, tag);
+        set!(guides, guide);
     }
 }
 

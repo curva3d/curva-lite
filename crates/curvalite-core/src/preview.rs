@@ -113,7 +113,7 @@ pub fn solid_lines(body: &Body, edges: &mut Vec<Line>, cuts: &mut Vec<Line>) {
 }
 
 /// The volume of extrusions that do not overlap, without what is cut from them.
-pub(crate) fn volume(body: &Body) -> f64 {
+pub fn volume(body: &Body) -> f64 {
     match body {
         Body::Extrusion {
             outer,

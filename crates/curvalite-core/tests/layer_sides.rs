@@ -9,7 +9,6 @@
 mod common;
 
 use common::*;
-use curvalite_core::model::VERSION;
 use curvalite_core::saved::Saved;
 use curvalite_core::stair::Stair;
 use curvalite_core::styles::{StyleList, WallStyle, starting_styles};
@@ -316,5 +315,5 @@ fn only_walls_with_two_different_sides_need_this_version() {
     assert_eq!((wall(&s, 1).version, wall(&s, 2).version), (3, 3));
     s.apply(&[styled(3, OUTSIDE, [0.0, 9.0], [4.0, 9.0])])
         .unwrap();
-    assert_eq!(wall(&s, 2).version, VERSION, "it could join the other");
+    assert_eq!(wall(&s, 2).version, 6, "it could join the other");
 }

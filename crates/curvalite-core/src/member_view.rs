@@ -5,6 +5,7 @@ use opo_engine::Body;
 use serde::Serialize;
 
 use crate::Session;
+use crate::attributes::{Looks, same_looks};
 use crate::drawing::ObjectLines;
 use crate::member::Member;
 use crate::model::Id;
@@ -13,6 +14,7 @@ use crate::profile::MemberKind;
 use crate::rebuild::{BuiltMember, Frame};
 use crate::session::{Changes, PreviewObject, State, enlarge, problem};
 use crate::stair_view::stairs_above;
+use crate::styles::Style;
 
 /// Heights closer than this are the same.
 const SAME: f64 = 1e-6;
@@ -39,6 +41,9 @@ pub struct ChangedMember {
     /// The points a user drags, in the model: the bottom and top of a column, or the ends of the
     /// line of a beam.
     pub ends: [[f64; 3]; 2],
+    /// How its parts look, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
 }
 
 fn is_same(old: &BuiltMember, new: &BuiltMember) -> bool {
@@ -54,19 +59,22 @@ pub(crate) fn changed_members(before: &State, after: &State, out: &mut Changes) 
         if old.is_some_and(|o| is_same(o, new)) && before.model.members.get(id) == Some(record) {
             continue;
         }
+        let was = before.model.members.get(id).map(|o| &o.style);
+        let looks_same = same_looks(was, &record.style);
         let shape = new.shape.as_ref().as_ref();
         out.problems.extend(problem(*id, shape.err()));
         let area = shape.map_or(0.0, |s| s.area * new.scale * new.scale);
         out.members.push(ChangedMember {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !old.is_some_and(|o| o.same_shape(new)),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new))),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
             material: record.style.material.clone(),
             length: record.length(),
             volume: area * record.length(),
             ends: record.ends(),
+            looks: record.style.looks(),
         });
     }
 }

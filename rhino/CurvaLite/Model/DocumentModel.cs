@@ -334,7 +334,7 @@ internal sealed class DocumentModel : IDisposable
         {
             Saved = ObjectRecord.Read(block)?.Text,
             Definition = definition?.Id ?? Guid.Empty,
-            Layer = definition?.GetObjects().FirstOrDefault()?.Attributes.LayerIndex ?? -1,
+            Layer = PartLooks.Home(Doc, definition),
         };
     }
 

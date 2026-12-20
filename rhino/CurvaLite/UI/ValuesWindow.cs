@@ -1,6 +1,4 @@
-using System.Globalization;
 using CurvaLite.Core;
-using Eto.Drawing;
 using Eto.Forms;
 using Rhino;
 
@@ -8,168 +6,57 @@ namespace CurvaLite.UI;
 
 /// <summary>A window with styles that are a list of values: sizes, numbers, switches and choices.</summary>
 /// <typeparam name="T">The kind of style.</typeparam>
-internal abstract class ValuesWindow<T>(RhinoDoc doc, StyleDraft draft) : StylesWindow(draft)
+internal abstract class ValuesWindow<T> : StylesWindow
     where T : class, IStyle
 {
-    private sealed record Row(string Key, Label Label, Control Control, Action<T?> Show, Func<string> Text, Action<string> Enter);
+    private readonly ValueRows<T> rows;
 
-    private readonly List<Row> rows = [];
+    protected ValuesWindow(RhinoDoc doc, StyleDraft draft)
+        : base(doc, draft) => rows = new ValueRows<T>(doc, () => IsLoading ? null : Chosen, Change);
 
     /// <summary>The style that is shown.</summary>
     internal T? Chosen => (T?)Current;
 
     /// <summary>The values that are shown, with their names, for tests.</summary>
-    internal IEnumerable<(string Label, string Value)> Values =>
-        rows.Where(r => r.Control.Visible).Select(r => (r.Label.Text, r.Text()));
+    internal IEnumerable<(string Label, string Value)> Values => rows.Values;
 
     /// <summary>Type a value, or choose one by its key.</summary>
-    internal void Type(string key, string text) => rows.First(r => r.Key == key).Enter(text);
+    internal void Type(string key, string text) => rows.Type(key, text);
 
     /// <inheritdoc/>
-    protected override void ShowParts()
-    {
-        foreach (Row row in rows)
-        {
-            row.Show(Chosen);
-        }
-    }
+    protected override void ShowParts() => rows.Show(Chosen);
 
     /// <summary>The rows so far as a table.</summary>
-    protected TableLayout Table()
-    {
-        TableLayout table = new() { Spacing = new Size(8, 4) };
-        foreach (Row row in rows)
-        {
-            table.Rows.Add(new TableRow(new TableCell(row.Label), new TableCell(row.Control, true)));
-        }
-        return table;
-    }
+    protected TableLayout Table() => rows.Table();
 
     /// <summary>Change the name of a value, or hide it where it does nothing.</summary>
-    protected void Show(string key, string label, bool isVisible)
-    {
-        Row row = rows.First(r => r.Key == key);
-        row.Label.Text = label;
-        row.Label.Visible = row.Control.Visible = isVisible;
-    }
+    protected void Show(string key, string label, bool isVisible) => rows.Show(key, label, isVisible);
 
-    protected void AddLength(string key, string label, Func<T, double> read, Func<T, double, T> write) =>
-        // What cannot be read becomes nothing, which the core refuses with the reason.
-        AddText(key, label, s => SettingField.ShowExactly(read(s), doc),
-            (s, text) => write(s, SettingField.ReadLength(text, doc, out double metres) ? metres : 0));
+    protected void AddLength(string key, string label, Func<T, double> read, Func<T, double, T> write) => rows.AddLength(key, label, read, write);
 
-    /// <summary>A number without a unit. What cannot be read changes nothing.</summary>
-    protected void AddNumber(string key, string label, Func<T, double> read, Func<T, double, T> write) =>
-        AddText(key, label, s => read(s).ToString("0.######", CultureInfo.CurrentCulture),
-            (s, text) => double.TryParse(text.Trim().TrimEnd('°'), NumberStyles.Float, CultureInfo.CurrentCulture, out double number) ? write(s, number) : s);
+    protected void AddNumber(string key, string label, Func<T, double> read, Func<T, double, T> write) => rows.AddNumber(key, label, read, write);
 
-    protected void AddColour(string key, string label, Func<T, string?> read, Func<T, string, T> write)
-    {
-        ColorPicker picker = new() { AllowAlpha = false };
-        static string Text(Color c) => $"#{c.Rb:x2}{c.Gb:x2}{c.Bb:x2}";
-        picker.ValueChanged += (_, _) => Change(s => read(s) is { } now && now != Text(picker.Value) ? write(s, Text(picker.Value)) : s);
-        Add(new Row(key, new Label { Text = label }, picker,
-            s => picker.Value = s is not null && read(s) is { } text && Color.TryParse(text, out Color colour) ? colour : Colors.Black,
-            () => Text(picker.Value), text => picker.Value = Color.Parse(text)));
-    }
+    protected void AddColour(string key, string label, Func<T, string?> read, Func<T, string, T> write) => rows.AddColour(key, label, read, write);
 
-    protected void AddCount(string key, string label, Func<T, int> read, Func<T, int, T> write) =>
-        AddText(key, label, s => $"{read(s)}", (s, text) => int.TryParse(text.Trim(), out int count) && count >= 0 ? write(s, count) : s);
+    protected void AddCount(string key, string label, Func<T, int> read, Func<T, int, T> write) => rows.AddCount(key, label, read, write);
 
-    protected void AddToggle(string key, string label, Func<T, bool> read, Func<T, bool, T> write)
-    {
-        CheckBox box = new();
-        box.CheckedChanged += (_, _) => Change(s => read(s) == (box.Checked == true) ? s : write(s, box.Checked == true));
-        Add(new Row(key, new Label { Text = label }, box, s => box.Checked = s is not null && read(s),
-            () => box.Checked == true ? "Yes" : "No", text => box.Checked = text == "Yes"));
-    }
+    protected void AddToggle(string key, string label, Func<T, bool> read, Func<T, bool, T> write) => rows.AddToggle(key, label, read, write);
 
-    protected void AddChoice(string key, string label, IEnumerable<ProfileChoice> choices, Func<T, string?> read, Func<T, string, T> write)
-    {
-        DropDown list = new();
-        list.Items.AddRange(choices.Select(c => new ListItem { Text = c.Label, Key = c.Key }));
-        list.SelectedIndexChanged += (_, _) =>
-        {
-            if (list.SelectedIndex >= 0)
-            {
-                Change(s => read(s) == list.SelectedKey ? s : write(s, list.SelectedKey));
-            }
-        };
-        Add(new Row(key, new Label { Text = label }, list, s => list.SelectedKey = s is null ? null : read(s),
-            () => list.SelectedValue is ListItem item ? item.Text : "", text => list.SelectedKey = text));
-    }
+    protected void AddChoice(string key, string label, IEnumerable<ProfileChoice> choices, Func<T, string?> read, Func<T, string, T> write) =>
+        rows.AddChoice(key, label, choices, read, write);
 
-    /// <param name="key">What it is called in the window.</param>
-    /// <param name="label">What the user sees.</param>
-    /// <param name="show">The text for a style.</param>
-    /// <param name="write">The style with another text.</param>
-    /// <param name="codes">What can be put in the text from a list, because nobody knows those codes by heart.</param>
-    /// <param name="add">The text with such a code.</param>
     protected void AddText(
         string key, string label, Func<T, string> show, Func<T, string, T> write,
-        (string Name, string Code)[]? codes = null, Func<string, string, string>? add = null)
-    {
-        TextBox box = new() { Width = 240 };
-        void Commit() => Change(s => box.Text == show(s) ? s : write(s, box.Text));
-        box.LostFocus += (_, _) => Commit();
-        box.KeyDown += (_, e) =>
-        {
-            if (e.Key == Keys.Enter)
-            {
-                Commit();
-                e.Handled = true;
-            }
-        };
-        Control shown = codes is null || add is null ? box : new TableLayout(box, CodeList("Add a value...", codes, code =>
-        {
-            box.Text = add(box.Text, code);
-            Commit();
-        })) { Spacing = new Size(0, 2) };
-        Add(new Row(key, new Label { Text = label }, shown, s => box.Text = s is null ? "" : show(s), () => box.Text, text =>
-        {
-            box.Text = text;
-            Commit();
-        }));
-    }
+        (string Name, string Code)[]? codes = null, Func<string, string, string>? add = null) => rows.AddText(key, label, show, write, codes, add);
 
-    /// <summary>A list that does something with the code that the user chooses, and is ready for the next one.</summary>
-    protected static DropDown CodeList(string title, (string Name, string Code)[] codes, Action<string> choose)
-    {
-        DropDown list = new();
-        list.Items.Add(title, "");
-        foreach ((string name, string code) in codes)
-        {
-            list.Items.Add(name, code);
-        }
-        list.SelectedIndex = 0;
-        list.SelectedIndexChanged += (_, _) =>
-        {
-            if (list.SelectedIndex > 0)
-            {
-                string code = list.SelectedKey;
-                list.SelectedIndex = 0;
-                choose(code);
-            }
-        };
-        return list;
-    }
+    protected static DropDown CodeList(string title, (string Name, string Code)[] codes, Action<string> choose) =>
+        ValueRows<T>.CodeList(title, codes, choose);
 
-    private void Add(Row row)
+    private void Change(T old, T next)
     {
-        (row.Label.VerticalAlignment, row.Label.Width) = (VerticalAlignment.Center, 130);
-        rows.Add(row);
-    }
-
-    private void Change(Func<T, T> change)
-    {
-        if (IsLoading || Chosen is not { } style)
+        if (!ReferenceEquals(next, old))
         {
-            return;
-        }
-        T next = change(style);
-        if (!ReferenceEquals(next, style))
-        {
-            TryChange(style, next);
+            TryChange(old, next);
         }
         ShowStyle();
     }

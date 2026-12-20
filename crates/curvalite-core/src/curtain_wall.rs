@@ -6,6 +6,7 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
+use crate::attributes::{self, StyleAttributes};
 use crate::edit::{Edit, changed};
 use crate::model::{
     Alignment, End, Id, Model, check_place, check_place_at, check_scale, check_size,
@@ -16,7 +17,9 @@ use crate::styles::{self, Style, Styled, check_name};
 use crate::{Error, Result};
 
 /// The newest version of a saved curtain wall that can be read.
-pub(crate) const VERSION: u32 = 1;
+pub(crate) const VERSION: u32 = 2;
+/// The version of a curtain wall whose style has no attributes of its own. An older Curva Lite can read it.
+pub(crate) const PLAIN: u32 = 1;
 
 /// The starting curtain wall style.
 pub const CURTAIN_WALL_STYLE: &str = "Glass";
@@ -72,6 +75,9 @@ pub struct CurtainWallStyle {
     pub glass_gap: f64,
     /// Which members run on where they meet.
     pub through: Through,
+    /// How its objects look, where that is not as the object itself says.
+    #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
+    pub attributes: StyleAttributes,
 }
 
 static STARTING: LazyLock<[CurtainWallStyle; 2]> = LazyLock::new(|| {
@@ -91,6 +97,7 @@ static STARTING: LazyLock<[CurtainWallStyle; 2]> = LazyLock::new(|| {
         glass_thickness: 0.032,
         glass_gap: 0.0,
         through: Through::Mullions,
+        attributes: StyleAttributes::default(),
     };
     let spandrels = CurtainWallStyle {
         name: "Glass with spandrels".into(),
@@ -116,12 +123,14 @@ impl CurtainWallStyle {
         let mut style = self.clone();
         style.name.clear();
         style.height = 1.0;
+        style.attributes = StyleAttributes::default();
         style
     }
 }
 
 impl Style for CurtainWallStyle {
     const VERSION: u32 = VERSION;
+    const PLAIN: u32 = PLAIN;
     const PART: &'static str = "values";
 
     fn of(&self) -> &'static str {
@@ -140,9 +149,18 @@ impl Style for CurtainWallStyle {
         self.name = name;
     }
 
+    fn attributes(&self) -> &StyleAttributes {
+        &self.attributes
+    }
+
+    fn attributes_mut(&mut self) -> &mut StyleAttributes {
+        &mut self.attributes
+    }
+
     /// OPO says how large each part can be. That needs its objects, so it is asked later.
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
+        attributes::check(self)?;
         if let Through::Other(name) = &self.through {
             return Err(Error(format!(
                 "This version of Curva Lite cannot let “{name}” run through. Update Curva Lite, or \

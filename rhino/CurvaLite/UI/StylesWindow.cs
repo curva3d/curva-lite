@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using CurvaLite.Core;
 using Eto.Drawing;
 using Eto.Forms;
+using Rhino;
 
 namespace CurvaLite.UI;
 
@@ -15,9 +16,14 @@ internal abstract class StylesWindow : Dialog<bool>
     private readonly TextBox name = new();
     private readonly Label message = new() { Wrap = WrapMode.Word, Height = 48 };
 
-    protected StylesWindow(StyleDraft draft)
+    protected StylesWindow(RhinoDoc doc, StyleDraft draft)
     {
         Draft = draft;
+        Looks = new AttributesPage(doc, draft.Kind, draft.Styles, () => IsLoading ? null : Current, (old, next) =>
+        {
+            Try(Edits.ChangeStyle(old.Name, next, Draft.Kind), true);
+            ShowStyle();
+        });
         Title = $"{draft.Kind.Words()} styles";
         Padding = new Padding(12);
         Resizable = true;
@@ -35,6 +41,9 @@ internal abstract class StylesWindow : Dialog<bool>
 
     /// <summary>What it tells the user, for tests.</summary>
     internal string Message => message.Text;
+
+    /// <summary>The tab with the attributes.</summary>
+    internal AttributesPage Looks { get; }
 
     protected StyleDraft Draft { get; }
 
@@ -92,7 +101,14 @@ internal abstract class StylesWindow : Dialog<bool>
             new TableLayout(new TableRow(
                 new Label { Text = "Name", VerticalAlignment = VerticalAlignment.Center }, new TableCell(name, true)))
             { Spacing = new Size(6, 0) },
-            .. rows,
+            new TableRow(new TabControl
+            {
+                Pages =
+                {
+                    new TabPage { Text = "Style", Content = new TableLayout(rows) { Spacing = new Size(6, 6) }, Padding = new Padding(6) },
+                    new TabPage { Text = "Attributes", Content = Looks, Padding = new Padding(6) },
+                },
+            }) { ScaleHeight = true },
             message,
         ])
         { Spacing = new Size(6, 6) };
@@ -121,6 +137,7 @@ internal abstract class StylesWindow : Dialog<bool>
         IsLoading = true;
         name.Text = Current?.Name ?? "";
         ShowParts();
+        Looks.Show(Current);
         IsLoading = false;
     }
 
@@ -133,9 +150,9 @@ internal abstract class StylesWindow : Dialog<bool>
     /// <summary>Tell the user something about the style that is shown.</summary>
     protected void Say(string text) => message.Text = text;
 
-    private bool Try(JsonObject edit)
+    private bool Try(JsonObject edit, bool looks = false)
     {
-        bool done = Draft.Try(edit);
+        bool done = Draft.Try(edit, looks);
         message.Text = Draft.Error ?? "";
         return done;
     }

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace CurvaLite.Core;
 
@@ -11,6 +12,11 @@ internal sealed record RailingStyle(
     public const string Balusters = "balusters", Bars = "bars";
 
     public IStyle Named(string name) => this with { Name = name };
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StyleAttributes? Attributes { get; init; }
+
+    public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }
 
 /// <summary>The railing styles of a file, as they are saved in it.</summary>
@@ -24,4 +30,8 @@ internal sealed record RailingStyleList(int Version, RailingStyle[] Styles) : IS
 /// those of its path.
 /// </summary>
 internal sealed record ChangedRailing(
-    JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, SolidPart[] Parts, double Length, double Volume, double[][] Points);
+    JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, SolidPart[] Parts, double Length, double Volume, double[][] Points)
+{
+    /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
+    public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+}

@@ -6,13 +6,16 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
+use crate::attributes::{self, StyleAttributes};
 use crate::edit::{Edit, changed};
 use crate::model::{Id, Model, check_place, check_place_at, check_scale, check_size};
 use crate::styles::{self, Style, Styled, check_name};
 use crate::{Error, Result};
 
 /// The newest version of a saved tag that can be read.
-pub(crate) const VERSION: u32 = 1;
+pub(crate) const VERSION: u32 = 2;
+/// The version of a tag whose style has no attributes of its own. An older Curva Lite can read it.
+pub(crate) const PLAIN: u32 = 1;
 
 /// The starting tag style.
 pub const TAG_STYLE: &str = "Door or window tag";
@@ -45,6 +48,9 @@ pub struct TagStyle {
     pub text_height: f64,
     /// What is around it.
     pub frame: TagFrame,
+    /// How its objects look, where that is not as the object itself says.
+    #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
+    pub attributes: StyleAttributes,
 }
 
 static STARTING: LazyLock<[TagStyle; 1]> = LazyLock::new(|| {
@@ -53,6 +59,7 @@ static STARTING: LazyLock<[TagStyle; 1]> = LazyLock::new(|| {
         text: "%<tag>%".into(),
         text_height: 0.15,
         frame: TagFrame::Rounded,
+        attributes: StyleAttributes::default(),
     }]
 });
 
@@ -63,6 +70,8 @@ pub fn starting_tag_styles() -> &'static [TagStyle] {
 
 impl Style for TagStyle {
     const VERSION: u32 = VERSION;
+    const PLAIN: u32 = PLAIN;
+    const HAS_BODY: bool = false;
     const PART: &'static str = "values";
 
     fn of(&self) -> &'static str {
@@ -81,8 +90,17 @@ impl Style for TagStyle {
         self.name = name;
     }
 
+    fn attributes(&self) -> &StyleAttributes {
+        &self.attributes
+    }
+
+    fn attributes_mut(&mut self) -> &mut StyleAttributes {
+        &mut self.attributes
+    }
+
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
+        attributes::check(self)?;
         check_size("The text height", Some(self.text_height))?;
         check_place(&[self.text_height * 100.0])
     }

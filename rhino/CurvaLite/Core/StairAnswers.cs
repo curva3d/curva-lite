@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace CurvaLite.Core;
 
@@ -6,6 +7,11 @@ namespace CurvaLite.Core;
 internal sealed record StairStyle(string Name, double SlabThickness, bool ShowsArrow, bool ShowsNumbers, bool ComfortRule) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StyleAttributes? Attributes { get; init; }
+
+    public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }
 
 /// <summary>The stair styles of a file, as they are saved in it.</summary>
@@ -28,7 +34,11 @@ internal sealed record StairFacts(double Height, int Steps, double Riser, string
 /// </summary>
 internal sealed record ChangedStair(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, int Steps, double Riser, double Volume,
-    string? Note, double[][] Points);
+    string? Note, double[][] Points)
+{
+    /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
+    public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+}
 
 /// <summary>A text in a plan, level and centred on its place in the model.</summary>
 internal sealed record PlanText(string Text, double[] At, double Height);

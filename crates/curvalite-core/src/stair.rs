@@ -6,6 +6,7 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json, json};
 
+use crate::attributes::{self, StyleAttributes};
 use crate::edit::{Edit, changed};
 use crate::levels::LevelList;
 use crate::model::{Alignment, Id, Model, check_place, check_place_at, check_scale, check_size};
@@ -17,9 +18,11 @@ use crate::{Error, Result};
 
 /// The newest version of a saved stair that can be read. In version 1 a stair without a number of steps
 /// had the fewest that are comfortable; now it has 15.
-pub(crate) const VERSION: u32 = 2;
+pub(crate) const VERSION: u32 = 3;
+/// The version of a stair whose style has no attributes of its own. An older Curva Lite can read it.
+pub(crate) const PLAIN: u32 = 2;
 /// The newest version of a saved list of stair styles that can be read.
-const STYLES_VERSION: u32 = 1;
+const STYLES_VERSION: u32 = 2;
 
 /// The starting stair style.
 pub const STAIR_STYLE: &str = "Concrete 150 mm";
@@ -57,6 +60,9 @@ pub struct StairStyle {
     pub shows_numbers: bool,
     /// Whether the user wants to know about steps that are not comfortable.
     pub comfort_rule: bool,
+    /// How its objects look, where that is not as the object itself says.
+    #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
+    pub attributes: StyleAttributes,
 }
 
 static STARTING: LazyLock<[StairStyle; 1]> = LazyLock::new(|| {
@@ -66,6 +72,7 @@ static STARTING: LazyLock<[StairStyle; 1]> = LazyLock::new(|| {
         shows_arrow: true,
         shows_numbers: true,
         comfort_rule: true,
+        attributes: StyleAttributes::default(),
     }]
 });
 
@@ -76,6 +83,7 @@ pub fn starting_stair_styles() -> &'static [StairStyle] {
 
 impl Style for StairStyle {
     const VERSION: u32 = STYLES_VERSION;
+    const PLAIN: u32 = 1;
     const PART: &'static str = "values";
 
     fn of(&self) -> &'static str {
@@ -94,9 +102,18 @@ impl Style for StairStyle {
         self.name = name;
     }
 
+    fn attributes(&self) -> &StyleAttributes {
+        &self.attributes
+    }
+
+    fn attributes_mut(&mut self) -> &mut StyleAttributes {
+        &mut self.attributes
+    }
+
     /// OPO says how thick the slab can be. That needs its objects, so it is asked later.
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
+        attributes::check(self)?;
         check_size("The thickness of the slab", Some(self.slab_thickness))
     }
 }
@@ -228,11 +245,11 @@ pub struct Stair {
 impl Stair {
     /// This stair as it was saved, in the newest version, with the same steps.
     pub(crate) fn updated(mut self) -> Stair {
-        if self.version < VERSION {
+        if self.version < PLAIN {
             let (s, scale) = (&mut self.settings, self.scale);
             let older = || older_automatic(s.height / scale, s.tread / scale);
             s.steps = Some(s.steps.unwrap_or_else(older));
-            self.version = VERSION;
+            self.version = PLAIN;
         }
         self
     }

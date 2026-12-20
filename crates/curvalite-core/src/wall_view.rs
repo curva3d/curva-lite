@@ -4,13 +4,14 @@
 use opo_engine::{Body, Part};
 use serde::Serialize;
 
+use crate::attributes::{Looks, same_looks};
 use crate::model::{Depth, Door, DoorKind, Model, Wall};
 use crate::opo;
 use crate::plan::{flat, offset};
 use crate::preview::{Line, curve_line, solid_lines};
 use crate::rebuild::{BuiltDoor, BuiltWall, Frame};
 use crate::session::{Changes, PreviewObject, State, enlarge, problem};
-use crate::styles::Layered;
+use crate::styles::{Layered, Style};
 use crate::{Result, hosting, rules};
 
 /// The points a user drags on a wall, in the world.
@@ -74,6 +75,11 @@ pub struct ChangedWall {
     pub length: f64,
     /// Control points.
     pub handles: WallHandles,
+    /// A solid for each layer, when they look different. Otherwise it is empty.
+    pub parts: Vec<Part>,
+    /// How its parts look, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
 }
 
 /// A door that changed: what to save and what to draw.
@@ -97,6 +103,9 @@ pub struct ChangedDoor {
     pub handles: DoorHandles,
     /// Settings the solids do not show yet.
     pub not_shown: Vec<&'static str>,
+    /// How its parts look, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
 }
 
 fn same_wall(old: &BuiltWall, new: &BuiltWall) -> bool {
@@ -117,17 +126,21 @@ pub(crate) fn changed_walls(before: &State, after: &State, out: &mut Changes) ->
             continue;
         }
         let shape = new.shape.as_ref().as_ref();
+        let was = before.model.walls.get(id).and_then(|w| w.style().ok());
+        let looks_same = same_looks(was, record.style()?);
         out.problems.extend(problem(*id, shape.err()));
         out.walls.push(ChangedWall {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !old.is_some_and(|o| o.same_shape(new)),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new))),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
             layer_lines: shape.map_or(Vec::new(), |s| s.layer_lines.clone()),
             material: opo::wall_material(record.style()?.main_kind()),
             length: record.length(),
             handles: wall_handles(record)?,
+            parts: shape.map_or(Vec::new(), |s| s.parts.clone()),
+            looks: record.style()?.looks(),
         });
     }
     Ok(())
@@ -142,17 +155,20 @@ pub(crate) fn changed_doors(before: &State, after: &State, out: &mut Changes) {
         if old.is_some_and(|o| same_door(o, new)) && before.model.doors.get(id) == Some(record) {
             continue;
         }
+        let was = before.model.doors.get(id).and_then(|d| d.style.as_ref());
+        let looks_same = record.style.as_ref().is_none_or(|s| same_looks(was, s));
         out.problems.extend(problem(*id, new.shape.as_ref().err()));
         out.doors.push(ChangedDoor {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !old.is_some_and(|o| o.same_shape(new)),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new))),
             scale: record.scale,
             parts: new.shape.as_ref().map_or(Vec::new(), |s| s.parts.clone()),
             outline: new.shape.as_ref().map_or(Vec::new(), |s| s.outline.clone()),
             in_wall: new.in_wall,
             handles: door_handles(record, &new.frame),
             not_shown: not_shown(record, host_thickness(&after.model, record)),
+            looks: record.style.as_ref().map(Style::looks).unwrap_or_default(),
         });
     }
 }

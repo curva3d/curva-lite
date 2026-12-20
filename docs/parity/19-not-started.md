@@ -256,27 +256,27 @@ hidden, locked or in a block.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| All objects of the plug-in, `vaSelAll` | **missing** | `SelCurvaLite` |
-| Same style as the picked object, `vaSelSameStyle` | **missing** | `SelSameStyle` |
-| Same kind as the picked object, `vaSelSameType` | **missing** | `SelSameKind` |
-| Walls, curtain walls, beams, columns, doors, windows | **missing** | One command each |
-| Stairs, railings, slabs, spaces, tags, tables, guides, section lines | **missing** | One command each |
+| All objects of the plug-in, `vaSelAll` | **done** `SelectionTests.SelCurvaLiteSelectsEveryObjectOfCurvaLite` | `SelCurvaLite` |
+| Same style as the picked object, `vaSelSameStyle` | **done** `SelectionTests.SameStyleLeavesOutAnotherStyle` | `SelSameStyle` |
+| Same kind as the picked object, `vaSelSameType` | **done** `SelectionTests.SameKindUsesTheSelectedObject` | `SelSameKind` |
+| Walls, curtain walls, beams, columns, doors, windows | **partly**: walls (`AKindCommandSelectsEveryObjectOfItsKindAndSaysHowMany`), curtain walls, beams, columns, windows tested (`SelectionTests`, `Sel<Kind>SelectsOnly...`); doors by kind not yet tested | One command each |
+| Stairs, railings, slabs, spaces, tags, tables, guides, section lines | **partly**: stairs, railings, slabs, spaces, tags, guides, section lines tested; tables not yet | One command each |
 | Roofs, furniture, elements, annotations | **missing** | Once these exist |
-| Opening elevations, plan drawings, section drawings, `vaSelOpeningElevation`, `vaSelPlanView`, `vaSelSectionView` | **missing** | Not in description |
+| Opening elevations, plan drawings, section drawings, `vaSelOpeningElevation`, `vaSelPlanView`, `vaSelSectionView` | **partly**: plan and section drawings tested; opening elevations not yet | Not in description |
 | Openings without a frame | **unsure** | The help has no such page. The description has `SelOpenings` |
 
 ## Other commands and behaviour
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Update what is selected, `vaUpdate`, button and menu | **differs** | Ours has `UpdateDrawings`, `UpdateSpaces` and `UpdateTables`, each with a button. The description has one `Update` |
+| Update what is selected, `vaUpdate`, button and menu | **done** `UpdateTests.UpdateIsOneUndoStep`, `SelectionTests.UpdateWithOnlyAWallSelectedSaysThereIsNothingToUpdate` | Ours has `UpdateDrawings`, `UpdateSpaces` and `UpdateTables`, each with a button. The description has one `Update` |
 | Object properties as a window, `vaProperties`, button and menu | **differs** | `ObjectProperties` opens Rhino's Properties panel. `PropertiesTests.WithoutASelectionTheCommandsAskForAnObject` |
 | Style of a picked object, `vaStyleProperties`, button and menu | **done** | `StyleProperties`. `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` |
-| Set the view to a level or to the model, `vaSetView` | **missing** | See `05-levels.md` for what the Levels panel does |
-| Level marks in views from the front and the side, with number, name and height | **missing** | Not in description |
-| Scale symbol in views without perspective | **missing** | Not in description |
-| Help from the menu, and `vaHelp` | **missing** | Not in description |
-| About window with the version, `vaAbout` | **missing** | Not in description |
+| Set the view to a level or to the model, `vaSetView` | **done** (`SetLevelViewTests`), except the picking by click, which is not tested | `SetLevelView`. See `05-levels.md` |
+| Level marks in views from the front and the side, with number, name and height | **done** (`LevelMarksTests`); the captured print: **not tested** | Not in description |
+| Scale symbol in views without perspective | **done** (`LevelMarksTests`); the captured print: **not tested** | Not in description |
+| Help from the menu, and `vaHelp` | **done** (`AboutHelpTests.HelpPrintsTheAddressOfTheReadme`); the browser opening: **not tested** | Not in description |
+| About window with the version, `vaAbout` | **partly** (`AboutHelpTests.AboutPrintsTheVersionAndTheLicence`); the window itself: **not tested** | Not in description |
 | Ready templates with styles for each kind, in Rhino's template folder | **missing** | Not in description. See `08-common.md` |
 | Styles carried between files by import and export | **unsure** | The help names it without steps. To try in VisualARQ |
 | Interface in 11 languages | **missing** | English only. Not in description |

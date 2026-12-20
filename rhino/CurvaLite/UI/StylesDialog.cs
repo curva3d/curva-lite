@@ -15,7 +15,7 @@ internal sealed class StylesDialog : StylesWindow
     private readonly ObservableCollection<LayerRow> rows = [];
 
     public StylesDialog(RhinoDoc doc, StyleDraft draft)
-        : base(draft)
+        : base(doc, draft)
     {
         this.doc = doc;
         MakeGrid();

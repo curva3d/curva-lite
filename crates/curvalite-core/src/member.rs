@@ -17,7 +17,9 @@ use crate::transform::turn;
 use crate::{Error, Result};
 
 /// The newest version of a saved column or beam that can be read.
-pub(crate) const VERSION: u32 = 1;
+pub(crate) const VERSION: u32 = 2;
+/// The version of a column or beam whose style has no attributes of its own. An older Curva Lite can read it.
+pub(crate) const PLAIN: u32 = 1;
 
 const NO_MEMBER: &str = "The column or beam is not in the model.";
 
