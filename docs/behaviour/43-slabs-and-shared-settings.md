@@ -124,12 +124,26 @@ Answers: `08-common.md` lines 147 to 152 (language, level marks, messages, welco
 |---|---|---|---|
 | Language | Sets the language of the VisualARQ interface. A list: "Same as Rhino", or one of the languages. The help says 11 languages. | Same as Rhino **(to confirm)** | `08` line 147. See `41`, "Language". Curva Lite: English only |
 | Display: level marks in elevation views | Shows or hides the level marks beside front and side views. | **(to confirm in VisualARQ)** | `08` line 148. See `41`, section 3 |
-| Messages: show VisualARQ messages in a different colour | Off: messages use the normal colour. On: they use the colour set for messages. | Off **(to confirm)** | `08` line 149 **missing**. The help does not name the colour, or the start. We need a colour setting and a start value |
+| Messages: show VisualARQ messages in a different colour | Off: messages use the normal colour. On: they use the colour set for messages. | Off **(to confirm)** | `08` line 149 **missing**. The help does not name the colour, or the start. Not possible for Curva Lite: Rhino gives plug-ins no colour for messages |
 | Hidden windows: show or hide the Welcome window | Shows or hides the Welcome window when VisualARQ loads. | Shown **(to confirm)** | `08` line 150 **missing**. Curva Lite has no Welcome window. Recommend: do not show this setting until there is a window to show. Owner to choose |
 | Scale Icon | Options for the scale symbol at the lower right corner of parallel views. | **(to confirm in VisualARQ)** | `08` line 151 **missing**. See `41`, section 4 |
 | Updates: check for the newest version | Checks if the user has the latest version. | **(to confirm)** | `08` line 152, **differs**: Rhino's Package Manager does this. No setting in Curva Lite |
 
 **Several objects:** these settings are not about objects. They apply to the whole program, and so to every file that opens while the setting is on.
+
+### As built (Curva Lite)
+
+- Curva Lite has its own page, **Curva Lite**, in Rhino's options, not a VisualARQ section. It has these settings:
+  - show level marks in front, back, left and right views (on at the start; `41`, section 3);
+  - show the scale symbol in parallel views (on at the start; `41`, section 4).
+  Rhino keeps them with the settings of the plug-in, so they are remembered for the next start.
+- Language stays English only, with no list. Welcome window and updates are not built: Curva Lite has no welcome window,
+  and Rhino's Package Manager checks for updates.
+- Document Properties, page **Curva Lite**: the layer that new objects of each kind go to, one row for each kind, with the layer
+  that the kind has today as its starting value. The choice is saved with the file. Without a choice, the layers are the ones of today.
+  The overhead display attributes of the General group are not built yet.
+- **Messages in another colour: not possible.** Rhino gives plug-ins no colour for messages, so no switch or colour for them is on the page. The table row above (`08` line 149) stays not possible for this reason.
+
 
 ---
 
@@ -157,7 +171,7 @@ Answers: `08-common.md` lines 145 and 146 (what is above the cut; a layer for ea
 - **What it changes:** only new objects. Existing objects are not moved to another layer **(to confirm)**.
 - **Which kinds:** the help does not list them in words. The figure shows the kinds with a row each. Make the list from the object kinds of Curva Lite, and mark it **(to confirm)** until VisualARQ shows it.
 - **Starting value of each row:** not in the help **(to confirm)**.
-- **Curva Lite today:** fixed layers such as Walls, whatever layer is current (`08`, line 146, **differs**; `LayerTests.EveryWallOfARunIsOnTheLayerWhateverIsCurrent`). A page with one row for each kind would be a change to that rule. The owner decides, so do not build the page without a decision.
+- **Curva Lite today:** fixed layers such as Walls, whatever layer is current (`08`, line 146, **differs**; `LayerTests.EveryWallOfARunIsOnTheLayerWhateverIsCurrent`). The page with one row for each kind changes that rule: with a choice on the page, new objects go to the chosen layer. Without a choice, the layers are the ones of today, as the test holds.
 
 ---
 

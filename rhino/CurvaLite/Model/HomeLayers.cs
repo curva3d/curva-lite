@@ -19,7 +19,7 @@ internal static class HomeLayers
     /// The layer for a new object. It is made when the document does not have it, as part of the undo step
     /// that is open. One that is there stays as the user made it, also when it is off or locked.
     /// </summary>
-    public static int For(RhinoDoc doc, ObjectKind kind) => instead is { } other && other.Kind == kind ? other.Layer : Named(doc, Name(kind));
+    public static int For(RhinoDoc doc, ObjectKind kind) => instead is { } other && other.Kind == kind ? other.Layer : Named(doc, HomeLayerChoice.NameOf(doc, kind));
 
     /// <summary>The same for a layer with this name.</summary>
     public static int Named(RhinoDoc doc, string name)
