@@ -23,11 +23,13 @@ Answers: `09` lines 153 to 163; `10` 150 to 159; `11` 168 to 177; `12` 146 to 15
   menu on a style name. Delete works only on a style that no object in the file uses; otherwise one message says so.
 - **Layout:** the styles are listed at the top left. The settings of the chosen style, or of one of its parts, are on
   tabs on the right.
-- **Picture:** a small picture of the style, in plan and in 3D, can be turned, zoomed and clicked. **(to confirm)** The
+- **Picture:** a small picture of the style, in plan and in 3D, can be turned, zoomed and clicked. The part that is chosen in the tree
+  is lit up in it, and one button above the tree switches it between 3D and plan, as tried in VisualARQ 3.2. **(to confirm)** The
   help does not say whether the click picks a part. We first build only a live picture that updates as values change.
 - **Parts:** a style is made of parts (for example a coating, or a rail, post and baluster). The parts are listed as a
   tree under their style. Right-click a style or part to add a part (New, then the kind), or to delete one. Delete also
-  works from the Delete button. Arrows to move a part up or down **(to confirm)**.
+  works from the Delete button. Two arrow buttons above the tree move a part up or down in the list, as seen in VisualARQ 3.2. The
+  first part cannot go up and the last cannot go down.
 - **Changes:** a change to a style applies to every object that uses it, at once.
 
 ### Attributes of a style and of its parts
@@ -83,7 +85,8 @@ Answers: `09` 134 to 136; `10` 131 to 133; `11` 137 to 139; `12` 124 to 126; `13
 - **Plan visibility** is a choice for each object, with three values: hidden, projection, or projection with what is
   overhead. It starts as projection, as tried in VisualARQ. Curva Lite now uses one fixed rule for every object. Each
   object needs its own setting in the properties panel, and the style can give a start value.
-- **Isocurves**: a switch on or off, and a density. The help gives no start value **(to confirm)**. Start with on.
+- **Isocurves**: a switch on or off, and a density. The switch starts off and the density at 0, as tried in VisualARQ 3.2 with a
+  column.
   Density is a whole number of lines per object in the 3D view **(to confirm)**.
 
 ---
@@ -93,13 +96,16 @@ Answers: `09` 134 to 136; `10` 131 to 133; `11` 137 to 139; `12` 124 to 126; `13
 Answers: `09` lines 96, 127, 128, 129, 259, 260.
 
 - **Insert mark**: a mark in plan only, at the alignment point. Choices: none, triangle, axes, or circle. It starts as
-  triangle, as tried in VisualARQ 3.2 (`09` line 96). The size of the mark is **(to confirm)**.
+  triangle, as tried in VisualARQ 3.2 (`09` line 96). There is no setting for its size there. No mark showed at all for a column of
+  500 x 500 mm with the triangle or the circle: not in a floor plan view with the cut on, nor in a plan drawing. When it shows, and how
+  large it is, is still **(to confirm)**.
 - In the properties panel the mark is a list in the Location group. In the plan drawing it is drawn in the same way, as
   described in `31` and `34`.
 - **Insertion point, picked**: in the Location group, a Point button. Pick a new point in the model. The column moves so
   that the same alignment point sits on the new point. Undo is one step.
 - **Insertion point, coordinates**: X, Y and Z fields in the same group, showing the point in world coordinates. Typing
-  a value moves the column to that point. Whether Z moves the base or the whole column is **(to confirm)**.
+  a value moves the column to that point. Z moves the whole column: base and top go up together and the height stays, as tried in
+  VisualARQ 3.2.
 
 ---
 
@@ -110,10 +116,13 @@ Answers: `09` lines 125, 168, 169, 170, 260. (Several sizes per style are also i
 - A column style can hold more than one size of its profile. In the insert window or the properties panel, the Profile
   list shows these sizes, plus `Other`. Choosing `Other` shows the typed numbers of the object.
 - A change to a size changes every object that uses it. Deleting a size leaves `Other` with the same numbers.
-- Starting size: the first size of the style **(to confirm)**.
+- Starting size: a new column starts with `Default`, the only size of the first style, as tried in VisualARQ 3.2. Ours starts with the
+  first size of the style.
 - **Coating**: a column can have one coating component, added or deleted from the style at any time. Its only
-  setting is its thickness, typed in the Geometry tab. Starting thickness **(to confirm)**.
-- In plan, a coating is drawn as a ring outside the profile, in its own line **(to confirm)**.
+  setting is its thickness, typed in the Geometry tab. It starts at 20 mm, as tried in VisualARQ 3.2. It goes around the profile on all
+  sides, so a column of 500 x 500 mm becomes 540 x 540 mm, over the whole height. In 3D it is a solid of its own.
+- In plan, a coating is drawn as a ring outside the profile, with a line on both sides, as tried there. It has its own attributes and
+  section style, which start as those of the style.
 
 ---
 
@@ -201,7 +210,8 @@ Answers: `10` line 202.
 Answers: `11` lines 98, 133.
 
 - The number of the lowest step in the plan. It is an object setting, typed in the Steps group.
-- It starts at 1. The step numbers go up from there, as the flights go up **(to confirm)**.
+- It starts at 1. The step numbers go up from there, from the start of the stair, as tried in VisualARQ 3.2 with a straight
+  stair of 15 risers: a plan drawing showed 1 to 7, the steps below the cut plane.
 - The number of each step is drawn in the plan, with the text style of the Rhino annotation style.
 - Only a whole number is allowed. Other input is refused with a message **(to confirm)** the range.
 
@@ -214,7 +224,7 @@ Answers: `11` lines 134, 135.
 - Two thicknesses in the Slab group of the object properties: at the top, where the stair lands on a floor; and at the
   bottom, where the stair starts from a floor.
 - They change the thickness of the stair slab at those ends, so that it fits the thickness of the floor slabs there.
-- The values are typed. Their starting values are **(to confirm)**.
+- The values are typed. Both start at 0, as tried in VisualARQ 3.2.
 - The slab thickness of the style is set in its Geometry tab, when the Slab component is chosen.
 
 ---
@@ -226,8 +236,7 @@ Answers: `11` line 100. The command and its rule are in `34` item 10.
 - Command: `StairClearanceContour`. Menu: Stair, then Clearance Contour. Toolbar: Stairs.
 - Steps: 1) pick the stair; 2) type the clearance height; 3) type the slab thickness to keep the height from.
 - The curve is drawn on top of the stair height.
-- Starting values for the clearance height and the slab thickness are **(to confirm in VisualARQ)**. Until then, use
-  the values in the help text of the command, if any.
+- The clearance height and the slab thickness have no starting values: both have to be typed, as tried in VisualARQ 3.2. See `34`.
 
 ---
 
@@ -236,7 +245,8 @@ Answers: `11` line 100. The command and its rule are in `34` item 10.
 Answers: `11` lines 174, 176, 188.
 
 - A stair slab, its treads and its risers can each have their own material, layer and colours, as the style part sets.
-- Each part has its own section style and fill where it is cut **(to confirm)**.
+- Each part has its own section style and fill where it is cut. In VisualARQ 3.2 the parts of railings and the coating of columns have
+  this and start with that of the style, as tried. Those of stairs were not looked at.
 - Render material is an attribute of each part.
 
 ---
@@ -247,12 +257,14 @@ Answers: `12` lines 157, 169, 170, 173.
 
 - A railing style has three kinds of part: rail, post and baluster. Each has a Location, a Geometry and a Profile.
 - **Add and delete parts**: parts can be added or deleted at any time from the style. A railing can have any number of
-  rails. A post or baluster can be left out. The help does not give a limit **(to confirm)**.
-- **Orientation on a slope**: the profile of a rail is either square to the rail (Aligned), or upright (Vertical). The
-  start value is **(to confirm)**; use Aligned until VisualARQ says otherwise.
-- **End cut** of a rail: Square or Plumb. Start value Square **(to confirm)**.
+  rails. A post or baluster can be left out. With one of each in the style, the menu of VisualARQ 3.2 still offers another rail, post
+  and baluster, as seen there.
+- **Orientation on a slope**: the profile of a rail is either square to the rail (Aligned), or upright (Vertical). It starts as
+  Aligned, as tried in VisualARQ 3.2.
+- **End cut** of a rail: Square or Plumb. It starts as Plumb, as tried in VisualARQ 3.2, with a margin of 0.
 - **Corner where the slope changes**: a rail has joints. On a plane path the choices are None, Break or Miter. On a path
-  that leaves the plane the choices are None, Break, Miter or Flat. Start value None **(to confirm)**.
+  that leaves the plane the choices are None, Break, Miter or Flat. The first starts as Miter and the second as Flat, as tried in
+  VisualARQ 3.2.
 - The corner shape in plan (none, break or mitre) is already marked as a difference in `12` (corner in plan). It is not
   part of this subject.
 
@@ -266,9 +278,10 @@ Answers: `13` lines 81, 82, 96.
 - **Option**: `FromSurfaces` in the command line. It is used like `FromCurves`.
 - **Steps**: 1) pick one or more surfaces; 2) the insert options can be set before or after the pick. Each surface gives
   one curtain wall.
-- **Refuse**: a surface that lies flat on a world horizontal plane is refused, with one message **(to confirm)** the wording.
-- Curved surfaces may give imprecise results, the help warns. We say so in the message when a curved surface is picked
-  **(to confirm)**.
+- **Refuse**: a surface that lies flat on a world horizontal plane is refused, with one message. VisualARQ 3.2 makes nothing and says
+  nothing, as tried once, so the message is our choice.
+- Curved surfaces may give imprecise results, the help warns. VisualARQ 3.2 says nothing when one is picked, as tried: a whole cylinder
+  gave only a broken piece of 20 mm. We say in the message that a curved surface was picked, which is our choice.
 - Only upright rectangular surfaces are built now. Other shapes wait on OPO (`34` item 7).
 
 ---
@@ -296,7 +309,7 @@ Answers: `13` line 192.
   Wall.
 - Curtain Wall: the cell holds another curtain wall style. The style is picked from the list of the file.
 - The panel thickness of the infill applies to the panel.
-- A panel thickness of 0 is drawn as one surface. Ours may refuse it; check in VisualARQ **(to confirm)**.
+- A panel thickness of 0 is drawn as one surface. It is the start in VisualARQ 3.2, as tried, so ours must accept it.
 
 ---
 
@@ -310,7 +323,8 @@ Answers: `13` lines 220 to 223.
   separately.
 - **Placement**: an offset from the panels, along the wall (longitudinal) and across it (transversal).
 - **Profile**: as for other parts, with a profile, a rotation and its sizes.
-- Start values are **(to confirm)**.
+- Start values are not known: the first curtain wall style of VisualARQ 3.2 has a cell, a frame and mullions and no support,
+  as tried, and adding one was not tried yet **(to confirm)**.
 
 ---
 
@@ -531,7 +545,9 @@ Answers: `18` lines 84, 132, 151.
 - **Grid style**: the grid is made with a chosen guide style. The help does not say how the style is chosen **(to
   confirm)**. Proposal: a list in the grid settings, with the last style used as the start value.
 - **Snap radius**: how near an object has to be to a guide to snap to it and be linked to it. The help gives no start
-  value. Ours is fixed at 1 mm today. It becomes a setting of the guide style, with VisualARQ's start value **(to confirm)**.
+  value. Ours is fixed at 1 mm today. It becomes a setting of the guide style. In VisualARQ 3.2 it starts at 0.001 in the
+  units of the file, as tried in a file in millimetres. The view starts as On CPlane's elevation, with Draw on top of objects
+  ticked. The label starts horizontal, at both ends, in a rounded shape.
 - **Guide style window**: the view, the label and the shape, as below.
 - **View**: one of four: Invisible (hidden); On every level's elevation (shown on the CPlane of each visible level);
   On CPlane's elevation (shown only on the current CPlane); Draw on top of objects (shown in front of objects, even when

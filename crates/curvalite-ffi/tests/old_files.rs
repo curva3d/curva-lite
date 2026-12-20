@@ -202,6 +202,10 @@ fn differences(at: &str, old: &Value, new: &Value, found: &mut Vec<String>) {
         }
         (Value::Array(a), Value::Array(b)) if a.len() == b.len() => {
             for (i, (a, b)) in a.iter().zip(b).enumerate() {
+                // A solid with a hole can now be one extrusion with a hole, where it was a difference: the same space.
+                if a.get("kind").is_some() && a["kind"] != b["kind"] && reach(a) == reach(b) {
+                    continue;
+                }
                 differences(&format!("{at}[{i}]"), a, b, found);
             }
         }

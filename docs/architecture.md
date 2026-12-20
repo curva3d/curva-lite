@@ -1421,7 +1421,7 @@ core, and the tests whose names start with `gap` show what is still different.
 | Nothing wraps round the ends of a wall | Every layer runs to the end. A layer cannot say that it wraps (opo issue 66). |
 | Nothing wraps round openings | Every layer is cut square (opo issue 66) |
 | At a corner of walls with their layers in opposite order, the cores meet in a mitre | The finishes run round outside the cores as described. The core drawn first does not run through. No line shows there between walls of one style. |
-| Which of two styles runs through at a butt, and the sort order | Not in OPO yet (opo issue 69) |
+| Which of two styles runs through at a butt, and the sort order | Done by us in `meetings.rs` with the list order of OPO (opo issue 69, closed) |
 | Layers are areas for the whole wall, joined with every wall that it meets at any height | Where the walls that join a wall are not all as high, the core asks once for each range of heights, with only the walls that are there |
 
 Since the pin `4025b64` OPO joins layers core to core (its #89) and fills the hole where three or more walls with
@@ -1433,16 +1433,22 @@ on one side of the core. `layers.rs` leaves the seam between them out of the lin
 
 ## Pin of OPO
 
-The engine (`opo-rs`) is at `4025b649699eb60b0d1137a3bc883b6b19315c4d`, the newest commit of its main branch on 20 December
-2026, which is #117, the fix for three or more walls with uneven layers that end in one point. The tests of the
-workspace pass on it, except the one note below. It brings joins core to core (#89), exact IFC 4.3 files (`opo-ifc`, #102),
-`Evaluated::frame` (#106), refused values that are not one of a choice (#108) and several fixes of joins at sharp
-angles (#100, #107). The objects of `opo/` stay, except the slab (library `03b50de`, reference `centre`): the newer window (library 155) and railing
-(library 144) change windows and railings of old files, so they are not taken. They are the first thing to take once the owner
-accepts that change; their build is described in `opo/README.md`. The spec that it uses (`opo-spec`) is the same as before (`f585c3e`), so the copies in `opo/` that
+The engine (`opo-rs`) is at `f730a50c9e7f413354b6a2d200812200697993fd`, the newest commit of its main branch on 21 December
+2026 (opo spec `3e25dbf`). It follows `4025b649` (joins core to core #89, exact IFC 4.3 files #102, `Evaluated::frame` #106, refused
+choice values #108, sharp-angle fixes #100 and #107, three or more walls with uneven layers #117) and adds, all of 20 December: the choice of how walls
+meet (#126, `build_scene_with_joins`), layers that wrap round openings and ends (#128, #133, #141), cuts between walls, slabs and columns (#130, #135, #137, `build_scene_with_elements`), walls along arcs (#131 to #142), exact sweeps along arcs and revolutions
+(#144, `Body::Revolution`), exact solid difference (#143), grids on a polygon and on a leaning surface (#127) and a writer of IFC with storeys, types, quantities and
+parts (#119 to #125, #150 to #154). The moves of this pin in our code are small: `Body::Revolution` is a new kind of solid, which the plan, the preview
+and `tidy` do not draw yet (no object that we take makes one); `Placement` has a `width`, which is `None`; `opo_ifc::Options` has a site, a building and storeys, for which we take its defaults.
+A column with a round hole is now one extrusion with a hole, where it was a difference. The same space, so `old_files` takes that as the same.
+
+What we use from the new engine: `build_scene_with_joins` for butts between walls of different styles (`meetings.rs`). Everything else
+in the list above is not used yet; `opo-now-possible.md` in the folder next to `copies` says what it unlocks. The library objects of `opo/` stay (see below), and the newer
+window and railing (library 144, 155 and the objects of 20 December) still change windows and railings of old files, so they are not taken. They are the first thing to take once the owner
+accepts that change; their build is described in `opo/README.md`. The spec that the objects use is the same as before (`f585c3e`), so the copies in `opo/` that
 come from it did not change.
 
-`properties.rs walls_of_any_height_never_overlap` is random and fails once in about 5000 plans. With `PROPTEST_CASES=20000` it was found and shrunk (case `52aefe49`): six walls of different heights, and walls 4 and 6 share 0.0008 m² between 2.15 m and 3.58 m. That piece of wall 4 is made by OPO, where walls 4 and 5 end in one point and the cleanup brings both to wall 6: it reaches 0.07 m past the face of wall 6. The fixed case is `tests/wall_overlap.rs`. The file of proptest is not in the repository, as it would fail every run until OPO has fixed this. An empty outline from OPO is dropped by `tidy`.
+`properties.rs walls_of_any_height_never_overlap` is random and failed once in about 5000 plans. With `PROPTEST_CASES=20000` it was found and shrunk (case `52aefe49`): six walls of different heights, and walls 4 and 6 shared 0.0008 m² between 2.15 m and 3.58 m. The fault was ours, not OPO's: walls 4 and 5 meet in a corner of 27 degrees, whose mitre tip reaches 0.07 m past the end of the wall, into wall 6, and the cleanup did not give wall 6 to the engine together with the two that form the corner. Given all three, the engine leaves no overlap (`tests/wall_overlap.rs`). `cleanup::neighbours` now counts a wall in the way of the tip of a sharp corner as near. An empty outline from OPO is dropped by `tidy`.
 
 ### Two versions of one object, side by side
 
