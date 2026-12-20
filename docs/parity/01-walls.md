@@ -132,7 +132,7 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 - Height of this wall — **done**
 - Thickness of each layer of this one wall — **done** (`ReachTests.TheThicknessOfOneLayerOfOneWallCanBeTyped`, core `wall_layers.rs`)
 - Top and bottom offset of each layer of this one wall — **waits on OPO** (library 154). Tried: a positive number goes up and a negative one down, at the top and at the bottom. Not in description
-- Sort order, for joints of two or more walls — **waits on OPO** (opo 69). Ours follows the order of drawing (`CrossingTests`) and cannot be changed. Tried: one number for the joint, 1 to 2 for two walls and 1 to 6 for three. Description 26
+- Sort order, for joints of two or more walls — **missing**: OPO takes the list order (opo 69, closed). Ours follows the rule of `docs/behaviour/03` (core, thicker, drawn first) and cannot be set by hand. Tried: one number for the joint, 1 to 2 for two walls and 1 to 6 for three. Description 26
 
 ### Location
 
@@ -150,8 +150,8 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 2. Press the button in the panel.
 3. Choose None, Miter or Butt.
 
-- The button and the three types — **waits on OPO** (opo 69). Tried: with all walls of a corner selected, the panel has a page for the joint, with automatic as a fourth type and the start. Description 26
-- Automatic: miter for the same style, butt for different styles — **waits on OPO** (opo 69): every corner of ours is a miter, also between styles (`behaviour.rs two_walls_meet_with_a_mitre`). Tried: at a butt a wall with a core goes before one without, then the thicker one, then the one drawn first; each layer of the other one stops at the layer that matches it
+- The button and the three types — **missing**: OPO can do it now (opo 69, closed; `JoinOverride`), the button and the setting of each wall end are ours to build. Tried: with all walls of a corner selected, the panel has a page for the joint, with automatic as a fourth type and the start. Description 26
+- Automatic: miter for the same style, butt for different styles — **differs**: both are built (`meetings.rs`, OPO `build_scene_with_joins`). Tested: the thicker wall runs through whichever was drawn first, and a corner of one style stays a mitre (`meetings.rs`). Not tested: a wall with a core before one without, finish layers without a partner (this line stays open until it is). Tried: at a butt a wall with a core goes before one without, then the thicker one, then the one drawn first; each layer of the other one stops at the layer that matches it
 
 ### Other pages
 

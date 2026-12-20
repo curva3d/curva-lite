@@ -75,7 +75,7 @@ matching layer of the one that runs through, so core meets core. Which wall runs
 A finish layer without a partner in the other wall runs on to the outer face of that wall at a corner. At a T and a crossing it
 stops, or is interrupted, as the others. Tried once each.
 
-All this waits on opo issue 69.
+Walls of different styles meet with a butt as described, since the pin of OPO of 20 December (opo issue 69, closed): `meetings.rs` puts the walls in the order of the three rules and asks OPO for a butt at each end that meets a wall of another style. A choice of none, mitre or butt for one corner waits on a setting of our own.
 ## The values of one wall
 
 In the Properties panel, under Geometry. From VisualARQ's public help, read on 15 December 2026.

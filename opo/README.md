@@ -20,7 +20,7 @@ Curva Lite reads these files at run time. The plug-in ships this whole folder ne
 All but the column, the slab, the window, the stair, the railing and the three of a curtain wall are unchanged copies from `conformance/fixtures` in
 [opo-format/opo](https://github.com/opo-format/opo) at revision
 `f585c3e07868abda21498774683ec54ebe50eee3`, the one that
-[opo-rs](https://github.com/opo-format/opo-rs) `4025b649699eb60b0d1137a3bc883b6b19315c4d` uses (the same revision of the spec as `bee4e4b`, so nothing here changed for that).
+[opo-rs](https://github.com/opo-format/opo-rs) `f730a50c9e7f413354b6a2d200812200697993fd` uses (its spec is now `3e25dbf`; the copies here are from `f585c3e` and load and evaluate as before: `old_files` passes).
 
 OPO has no ready copy of the column. Its own tool made this one, and nothing in it was changed by hand. It is what
 `opo generate` gives for `IfcColumn` from `templates/classes.yaml` in
@@ -39,7 +39,7 @@ and the same IFC definitions. Nothing in them was changed by hand.
 
 The slab (`library/templates/IfcSlab`) is newer: `opo generate` of `IfcSlab` from the library at
 `03b50de156c09c8769930a732f6958788c75c90d` (20 December 2026), with the tool of opo-rs at
-`4025b649699eb60b0d1137a3bc883b6b19315c4d` and the same IFC definitions. It has the reference `centre` (library 135). Nothing
+`4025b649699eb60b0d1137a3bc883b6b19315c4d` (the engine is now `f730a50c`) and the same IFC definitions. It has the reference `centre` (library 135). Nothing
 in it was changed by hand.
 
 The window and the railing of that library were built too, and not taken: they change the look of the windows and railings of
