@@ -134,6 +134,7 @@ fn ring(l: &Loop) -> Vec<Space> {
 fn contains(body: &Body, p: Space) -> bool {
     match body {
         Body::Union { of } => of.iter().any(|b| contains(b, p)),
+        Body::Revolution { .. } => false,
         Body::Difference { from, minus } => {
             contains(from, p) && !minus.iter().any(|b| contains(b, p))
         }

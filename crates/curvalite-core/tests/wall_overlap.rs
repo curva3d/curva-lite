@@ -66,6 +66,7 @@ fn pieces(b: &opo_engine::Body, out: &mut Vec<String>) {
     match b {
         Body::Union { of } => of.iter().for_each(|b| pieces(b, out)),
         Body::Difference { from, .. } => pieces(from, out),
+        Body::Revolution { .. } => {}
         Body::Extrusion { outer, .. } => {
             if let Some(first) = outer.0.first() {
                 out.push(format!("{:?}", first.points[0]));
@@ -73,37 +74,6 @@ fn pieces(b: &opo_engine::Body, out: &mut Vec<String>) {
         }
     }
 }
-fn polys_at(b: &opo_engine::Body, z: f64) -> geo::MultiPolygon<f64> {
-    use geo::{Coord, LineString, Polygon};
-    use opo_engine::Body;
-    let mut out = Vec::new();
-    fn walk(b: &Body, z: f64, out: &mut Vec<Polygon<f64>>) {
-        match b {
-            Body::Union { of } => of.iter().for_each(|b| walk(b, z, out)),
-            Body::Difference { from, .. } => walk(from, z, out),
-            Body::Extrusion {
-                outer, direction, ..
-            } => {
-                let Some(first) = outer.0.first() else { return };
-                let low = first.points[0][2];
-                if low <= z && z <= low + direction[2] {
-                    let ring: Vec<Coord<f64>> = outer
-                        .0
-                        .iter()
-                        .map(|c| Coord {
-                            x: c.points[0][0],
-                            y: c.points[0][1],
-                        })
-                        .collect();
-                    out.push(Polygon::new(LineString::from(ring), vec![]));
-                }
-            }
-        }
-    }
-    walk(b, z, &mut out);
-    geo::MultiPolygon(out)
-}
-
 /// Only the engine, given the three walls (4, 5 and 6) together: it joins them without any overlap. The fault was in what we
 /// handed to it, not in the engine.
 #[test]
@@ -124,8 +94,8 @@ fn the_engine_alone_keeps_the_three_walls_apart() {
     ];
     let e = engine();
     for z in [1.0, 2.2, 3.0, 3.6, 4.0] {
-        let a = polys_at(&e.wall_shape(&plans, 0).unwrap().solid, z);
-        let c = polys_at(&e.wall_shape(&plans, 2).unwrap().solid, z);
+        let a = flat_at(&e.wall_shape(&plans, 0).unwrap().solid, z);
+        let c = flat_at(&e.wall_shape(&plans, 2).unwrap().solid, z);
         println!(
             "ALONE z {z}: wall4 x wall6 shared = {:e}",
             a.intersection(&c).unsigned_area()

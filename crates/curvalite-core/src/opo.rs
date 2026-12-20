@@ -8,7 +8,9 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use opo_engine::{Body, Context, Evaluated, Library, NurbsCurve, Object, Part, build_scene};
+use opo_engine::{
+    Body, Context, Evaluated, Library, NurbsCurve, Object, Part, build_scene_with_joins,
+};
 use opo_model::{Limits, Lod, ParameterType, Severity};
 use serde::Serialize;
 use serde_json::{Map, Value as Json, json};
@@ -18,6 +20,7 @@ use crate::attributes::layer_part;
 use crate::curtain_wall::CurtainWallStyle;
 use crate::layer_solids::together;
 use crate::layers::layer_lines;
+use crate::meetings::arrange;
 use crate::model::{Door, DoorKind, Side};
 use crate::opo_window::WindowPlan;
 use crate::plan::Point;
@@ -345,6 +348,8 @@ impl Engine {
 
     /// The shape of one of these walls after joining them all.
     pub fn wall_shape(&self, walls: &[WallPlan], which: usize) -> Result<WallShape> {
+        let meet = arrange(walls, which);
+        let (walls, which) = (meet.walls.as_slice(), meet.which);
         let evaluated = walls
             .iter()
             .map(|w| self.evaluate_wall(w))
@@ -352,7 +357,12 @@ impl Engine {
         if let Some(w) = evaluated.get(which) {
             check(&self.wall, w)?;
         }
-        let scene = build_scene(&evaluated.iter().collect::<Vec<_>>(), &[], Lod::High)?;
+        let scene = build_scene_with_joins(
+            &evaluated.iter().collect::<Vec<_>>(),
+            &[],
+            Lod::High,
+            &meet.overrides,
+        )?;
         let (Some(made), Some(plan)) = (scene.walls.into_iter().nth(which), walls.get(which))
         else {
             return Err(Error::new("The wall is not among the walls to join."));

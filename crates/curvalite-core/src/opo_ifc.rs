@@ -79,6 +79,7 @@ impl Engine {
                 at: d.at,
                 height: d.height,
                 offset: 0.0,
+                width: None,
             })
             .collect();
         let options = opo_ifc::Options {
@@ -88,6 +89,7 @@ impl Engine {
             lod: Lod::High,
             seed: project.into(),
             timestamp: String::new(),
+            ..opo_ifc::Options::default()
         };
         let walls: Vec<&Evaluated> = made.iter().collect();
         let text = opo_ifc::write(&walls, &placed, &options)

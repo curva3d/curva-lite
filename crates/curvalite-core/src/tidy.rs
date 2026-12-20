@@ -18,6 +18,7 @@ pub fn tidy(body: Body) -> Body {
             holes,
             direction,
         } => extrusion(outer, holes, direction),
+        turned @ Body::Revolution { .. } => turned,
         Body::Union { of } => {
             let mut parts = Vec::new();
             for part in of.into_iter().map(tidy) {
@@ -41,6 +42,7 @@ pub fn tidy(body: Body) -> Body {
 pub fn is_empty(body: &Body) -> bool {
     match body {
         Body::Extrusion { outer, .. } => outer.0.is_empty(),
+        Body::Revolution { .. } => false,
         Body::Union { of } => of.iter().all(is_empty),
         Body::Difference { from, .. } => is_empty(from),
     }
