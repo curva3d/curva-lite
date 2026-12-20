@@ -85,7 +85,7 @@ the baluster; draw the railing as in way 1 or 2.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | FromCurves | **done** | With its own button. |
-| Start style | **unsure** | Ours: one with balusters and one with horizontal bars. VisualARQ: to try in VisualARQ |
+| Start style | **differs** | Ours: one with balusters and one with horizontal bars, and stays so. VisualARQ 3.2, tried once: posts 50 x 50 mm at the ends, balusters 20 x 20 mm spread evenly at 200 mm at most, 20 mm free at the top |
 | Start height: from the style | **done** | 1 m by style. VisualARQ 3.2 the same, as tried |
 | Start alignment | **done** | Centre. VisualARQ 3.2 the same, as tried |
 | Start alignment offset | **unsure** | Ours: 0. VisualARQ: to try in VisualARQ |

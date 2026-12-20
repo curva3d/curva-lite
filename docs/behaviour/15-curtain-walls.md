@@ -49,7 +49,8 @@ or the outer side of the frame.
 out.
 
 Profiles are those of columns and beams. We offer what OPO's curtain wall offers, and ask OPO for the parts
-above that it lacks.
+above that it lacks. For comparison, the first style of VisualARQ 3.2 has a frame of 20 x 50 mm and one flat panel in each cell. Tried
+once.
 
 ## Another material for one cell
 

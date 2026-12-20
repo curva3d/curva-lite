@@ -186,7 +186,7 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 | Comfort rule (two risers and one tread), on or off | **done** | `Comfort rule`. `the_panel_hears_about_steps_that_are_not_comfortable` |
 | Comfort rule: type the lowest and highest sum; starts at 540 and 700 mm | **differs** | Ours has the same two values, but they are fixed. Not in description |
 | Material, layer, colours and fill for the slab, treads and risers apart | **missing** | Not in description |
-| Start values of a style: slab, nosing, boards | **unsure** | Ours: slab 150 mm. VisualARQ: to try in VisualARQ |
+| Start values of a style: slab, nosing, boards | **differs** | Ours: slab 150 mm, and stays so. VisualARQ 3.2, tried once: treads 25 mm, nosing 50 mm, risers 25 mm, arrow and step numbers on, balanced steps off with a radius of 200 mm |
 
 ## Control points and arrows
 

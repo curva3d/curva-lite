@@ -177,6 +177,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 ### Sill
 
 - Inside and outside, each on or off — **done** (`windows.rs sills_can_be_left_out`)
+- Starting size — **differs**: ours stays as it is. VisualARQ 3.2, tried once: the lowest 50 mm of the opening, and 1100 mm wide for a window of 1000 mm
 - Depth, inside and outside apart — **waits on OPO** (library 151): ours has one value for both
 - Thickness — **waits on OPO** (library 151)
 - Extension past the sides, inside and outside apart — **waits on OPO** (library 151): OPO's are 10 and 20 mm. Not in description

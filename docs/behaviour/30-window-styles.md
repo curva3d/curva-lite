@@ -53,6 +53,8 @@ At most one, with two sides. It can be left out. It is the one part that windows
 | Depth inside, depth outside | How far it sticks out of the wall on each side |
 | Extension inside, extension outside | How far it goes on past the sides of the window |
 
+For comparison, in VisualARQ 3.2 the sill takes the lowest 50 mm of the opening, and a window of 1000 mm has a sill of 1100 mm. Tried once.
+
 With a depth of 0 there is no sill on that side **(to confirm)**. The sill follows the lower edge of the shape. A round window
 has none **(to confirm)**.
 

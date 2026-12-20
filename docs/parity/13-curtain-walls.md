@@ -96,7 +96,7 @@ The curtain wall takes the outline and the lean of the surface.
 | FromSurfaces | **missing** |  |
 | Extend, option Direction: Top or Bottom | **missing** | Starting value: to try in VisualARQ |
 | Extend, option Unextend, and in it the option All | **missing** |  |
-| Start style | **differs** | Ours: glass, cells of about 1.5 m, storeys of 3 m. VisualARQ 3.2, as tried: cells of exactly 1000 x 1000 mm, the last ones cut |
+| Start style | **differs** | Ours: glass, cells of about 1.5 m, storeys of 3 m, and stays so. VisualARQ 3.2, tried once: cells of exactly 1000 x 1000 mm, the last ones cut, one flat panel in each, frame 20 x 50 mm |
 | Start height: from the style | **done** | Ours: 3 m by style. VisualARQ 3.2, as tried: 2700 mm by style |
 | Start alignment and offset | **done** | Centre, 0, as tried in VisualARQ 3.2 |
 

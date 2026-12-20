@@ -41,7 +41,8 @@ number after its last. It only shows when the style shows step numbers.
 Command `StairStyles` opens the same window as `WallStyles`.
 
 - The slab below the steps, and its thickness, or no slab.
-- Treads: thickness and nosing. Risers: thickness.
+- Treads: thickness and nosing. Risers: thickness. For comparison, the first style of VisualARQ 3.2 has treads of 25 mm with a nosing of
+  50 mm and risers of 25 mm, with arrow and step numbers on, and balanced steps off with a radius of 200 mm. Tried once.
 - Whether a plan shows the arrow, and the step numbers.
 - The comfort rule: two risers and one tread together are between 540 and 700 mm. It starts off, as tried in VisualARQ 3.2. When it is
   on and a new stair breaks it, a question says so and asks whether to go on, as tried there once. Yes makes the stair, No leaves it

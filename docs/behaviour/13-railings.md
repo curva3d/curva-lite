@@ -42,6 +42,8 @@ Each kind can be left out.
   evenly, the distance between them is never more than the one set. Tried in VisualARQ 3.2 with a distance of 200 mm and three lengths:
   the balusters stood 193 to 199 mm apart.
 - In the first style there, posts stand only at the ends. The gap next to a post is measured from the face of the post.
+- For comparison, that style has posts of 50 x 50 mm and balusters of 20 x 20 mm, spread evenly at 200 mm at most, with a gap of 20 mm at
+  the top and none at the bottom. Tried once.
 - Rails meet in a mitre at corners.
 
 OPO's railing also has panels of glass or mesh and horizontal bars as infill. We offer what OPO offers, and ask
