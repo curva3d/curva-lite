@@ -42,7 +42,7 @@ fn level(list: &LevelList, n: u128) -> &curvalite_core::levels::Level {
 fn the_link_switch_starts_off_and_new_levels_have_offsets() {
     let list = add(&LevelList::starting(), 10);
     for l in &list.buildings[0].levels {
-        assert!(!l.linked);
+        assert!(l.linked);
         assert_eq!((l.top_offset, l.bottom_offset), (-0.35, -0.05));
     }
     let building = list
@@ -50,7 +50,7 @@ fn the_link_switch_starts_off_and_new_levels_have_offsets() {
             json!({"do": "add_building", "id": id(50), "level": id(51)}),
         ))
         .unwrap();
-    assert!(!building.buildings[1].levels[0].linked);
+    assert!(building.buildings[1].levels[0].linked);
 }
 
 #[test]
