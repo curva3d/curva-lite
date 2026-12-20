@@ -71,8 +71,10 @@ public sealed class InsertWindowTests : SlabsTest
         string before = State();
         OnRhino.Do(() =>
         {
-            // An opening elevation is made of a door that is there, without this window.
-            foreach (ObjectKind kind in Kinds.Where(k => k != ObjectKind.OpeningElevation))
+            // An opening elevation is made of a door that is there, without this window. Furniture, elements and annotations ask for
+            // a block first when the file has no style for them.
+            ObjectKind[] others = [ObjectKind.OpeningElevation, ObjectKind.Furniture, ObjectKind.Element, ObjectKind.Annotation];
+            foreach (ObjectKind kind in Kinds.Except(others))
             {
                 InsertView view = new(Doc, kind, Starting(kind));
                 Assert.That(view.Picture.Message, Is.Empty, kind.Words());
