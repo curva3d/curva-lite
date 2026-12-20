@@ -1,4 +1,4 @@
-using CurvaLite.Core;
+﻿using CurvaLite.Core;
 using Rhino;
 using Rhino.Commands;
 using Rhino.DocObjects;
@@ -13,7 +13,7 @@ namespace CurvaLite.Commands;
 /// a closed curve with straight sides makes any outline with three to eight convex corners, and None takes it away.
 /// Extract draws it in the model as a curve.
 /// </summary>
-[System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a5e")]
+[System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7d11")]
 public sealed class BuildingBoundaryCommand : Command
 {
     /// <inheritdoc/>
@@ -41,7 +41,7 @@ public sealed class BuildingBoundaryCommand : Command
         {
             throw new CoreException("Nothing was chosen.");
         }
-        return LevelActions.Named(doc, text) is { Level: null } found ? found.Building.Id : throw new CoreException($"“{text}” is not a building.");
+        return LevelActions.Named(doc, text) is { Level: null } found ? found.Building.Id : throw new CoreException($"â€œ{text}â€ is not a building.");
     }
 
     private static Result Run(RhinoDoc doc, Guid building)
