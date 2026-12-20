@@ -158,7 +158,7 @@ internal sealed class BlockWriter(DocumentModel model)
         ToWrite(Tracked.From(w), (w.ShapeChanged || CarriedSolids.HasCutters(w.Record)) && w.Parts.Length > 0 ? ShapeOf(w) : null);
 
     /// <summary>The shape of a curtain wall that could be made.</summary>
-    internal static Shape ShapeOf(ChangedCurtainWall w) => new(ObjectKind.CurtainWall, Parts(w.Parts), w.Length / w.Scale, w.Scale)
+    internal static Shape ShapeOf(ChangedCurtainWall w) => new(ObjectKind.CurtainWall, Parts(w.Parts, w.OwnMaterials), w.Length / w.Scale, w.Scale)
     {
         Looks = w.Looks,
         Carried = CarriedSolids.Of(w.Record, w.Frame),
@@ -174,7 +174,8 @@ internal sealed class BlockWriter(DocumentModel model)
     /// <summary>The shape of a tag. Like that of a space, it is in real metres.</summary>
     internal static Shape ShapeOf(ChangedTag t) => new(ObjectKind.Tag, [], 0, 1) { Tag = t.Drawn, Looks = t.Looks };
 
-    private static ShapePart[] Parts(SolidPart[] parts) => [.. parts.Select(p => new ShapePart(p.Part, p.Body))];
+    private static ShapePart[] Parts(SolidPart[] parts, int[]? own = null) =>
+        [.. parts.Select((p, i) => new ShapePart(p.Part, p.Body, own?.Contains(i) == true ? p.Material : null))];
 
     private Target ToWrite(ChangedDoor d)
     {

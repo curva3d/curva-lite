@@ -132,7 +132,7 @@ pub(crate) fn cut_stairs(session: &Session, z: f64) -> Vec<CutLines> {
         }
         let height = (stair.settings.tread * NUMBER[0]).min(NUMBER[1] * stair.scale);
         let text = |(number, at): (u32, Point)| PlanText {
-            text: number.to_string(),
+            text: (i64::from(number) + i64::from(stair.settings.first_step) - 1).to_string(),
             at: built
                 .frame
                 .in_model([at[0] * built.scale, at[1] * built.scale, up]),

@@ -101,6 +101,9 @@ foreach ($licence in $found.licenses) {
 $missing = @($found.crates | ForEach-Object { $_.package } | Where-Object { $_.name -notlike 'curvalite-*' -and -not $packages.ContainsKey("$($_.name) $($_.version)") })
 if ($missing) { throw "No licence text for: $($missing.name -join ', ')" }
 $standard = Get-StandardLibrary $accepted
+# The list of steel sections is data, not a library. Its file says where it comes from; its licence text is kept beside it.
+$steelText = [IO.File]::ReadAllText("$root\crates\curvalite-core\data\LICENSE-FreeCAD.txt").Trim()
+$steelData = "Steel sections (crates/curvalite-core/data/steel_sections.csv): the families IPE, HEA, HEB, IS Angle, CHS and RHS from FreeCAD, file src/Mod/BIM/Presets/profiles.csv, commit 68f4a30a1b4be46176b883fcdab55a9de8c2433d, https://github.com/FreeCAD/FreeCAD.`nLicence: GNU Library General Public License 2.0 (the LICENSE file of that commit; its source files say LGPL-2.1-or-later). Section 3 of that licence lets the user apply the ordinary GPL, version 2 or any newer one, so the file is used with Curva Lite under GPL-3.0-or-later.`n`n$steelText"
 
 $format = '{0,-28} {1,-12} {2}'
 $parts = @(
@@ -112,6 +115,8 @@ $parts = @(
     (@($format -f 'std, core, alloc', '', 'MIT OR Apache-2.0, with the parts named further below') + @($standard.Libraries | ForEach-Object { $format -f $_.Name, $_.Version, $_.Licence }) -join "`n")
     "$line`n.NET LIBRARIES`n$line"
     'None. Curva Lite uses RhinoCommon and Eto, which are part of Rhino and are not in this package.'
+    "$line`nDATA IN curvalite.dll`n$line"
+    $steelData
 )
 foreach ($text in $texts.Keys) { $parts += "$line`n$($texts[$text].Id)`nUsed by: $($texts[$text].Users -join ', ')`n$line"; $parts += $text }
 $parts += "$line`nRust standard library`n$line", $standard.Own

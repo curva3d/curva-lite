@@ -101,6 +101,9 @@ pub struct ProfileStyle {
     /// Height of a column that has none of its own. A beam has no height.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub height: Option<f64>,
+    /// The name of the steel section that the sizes were taken from, such as `IPE 270`. Kept only so the window can show it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub section: Option<String>,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
@@ -121,6 +124,7 @@ fn concrete(of: MemberKind, name: &str, size: [f64; 2], wall: f64) -> ProfileSty
         },
         material: "reinforced_concrete".into(),
         height: None,
+        section: None,
         attributes: StyleAttributes::default(),
     }
 }

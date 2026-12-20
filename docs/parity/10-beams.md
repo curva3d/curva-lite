@@ -158,7 +158,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Attributes: section style, the fill and outline where it is cut | **missing** | Not in description |
 | Each attribute can come from the object, its parent, the layer or the projection | **missing** | Not in description |
 | Profile: rectangle, circle, I section, rectangular and round tube, channel, angle | **done** | `every_kind_of_profile_has_its_size`, `EveryKindOfProfileGivesOneGoodSolid` |
-| Profile: library of the main European and North American steel sections | **missing** | We have one, IPE 270. `docs/behaviour/34` |
+| Profile: library of the main European and North American steel sections | **differs** | By name, from FreeCAD's table (LGPL): IPE, HEA, HEB, angles, round and rectangular tubes, in the profile window as "Steel section". Without channels, and without North American shapes (the file has none of them). `steel_sections.rs`: `the_sizes_agree_with_a_published_table`, `SteelSectionTests` |
 | Profile: one of your own, at the end of the list | **waits on OPO** | See way 3 |
 | Several sizes in one style, to choose from when drawing | **missing** | One style has one size. `docs/behaviour/34` |
 | Line type of the beam line in plan; starts as dash-dot | **differs** | Ours is always dash-dot and cannot be changed. `TheLineOfABeamAboveLooksRightAtEveryScale`. Not in description |

@@ -23,6 +23,9 @@ internal enum FieldKind
     /// <summary>A whole number that can be left to Curva Lite.</summary>
     AutomaticCount,
 
+    /// <summary>A whole number, also 0 or below.</summary>
+    Whole,
+
     /// <summary>An angle in degrees.</summary>
     Angle,
 
@@ -185,6 +188,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("tread", "Tread", FieldKind.Length),
         new("riser", "Riser", FieldKind.ShownLength),
         new("note", "Comfort rule", FieldKind.Note),
+        new("first_step", "First step number", FieldKind.Whole),
         new("elevation", "Elevation", FieldKind.Length),
         LinkToLevel,
         new("volume", "Volume", FieldKind.ShownVolume),
@@ -513,6 +517,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         _ when Key == "cut_depth" && value.GetValue<double>() == 0 => "None",
         FieldKind.Length or FieldKind.AutomaticLength or FieldKind.ShownLength => ShowLength(value.GetValue<double>(), doc),
         FieldKind.AutomaticCount => value.ToJsonString(),
+        FieldKind.Whole => value.GetValue<int>().ToString(CultureInfo.CurrentCulture),
         FieldKind.Position => string.Join(", ", value.AsArray().Select(v => ShowCoordinate(v!.GetValue<double>(), doc))),
         FieldKind.ShownArea => ShowPower(value.GetValue<double>(), 2, "²", doc),
         FieldKind.ShownVolume => ShowPower(value.GetValue<double>(), 3, "³", doc),
@@ -575,6 +580,10 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         {
             case FieldKind.AutomaticLength or FieldKind.AutomaticCount when typed.Length == 0 || typed.StartsWith("Auto", StringComparison.OrdinalIgnoreCase):
                 return true;
+            case FieldKind.Whole:
+                bool isWhole = int.TryParse(typed, NumberStyles.AllowLeadingSign, CultureInfo.CurrentCulture, out int whole);
+                value = whole;
+                return isWhole;
             case FieldKind.AutomaticCount:
                 bool isCount = int.TryParse(typed, NumberStyles.None, CultureInfo.CurrentCulture, out int count);
                 value = count;

@@ -18,11 +18,11 @@ Curva Lite has toolbars and a menu since commit f07e087. Buttons and entries exi
 | Command to draw a stair | **done** | `Stair`. `OneFlightHasTheFewestComfortableStepsOnItsOwnLayer` |
 | Button Stair on the Objects toolbar, left click | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | The same button, right click: Stair Styles | **done** | `ToolbarTests.TheRightClickIsForStylesAndTheTooltipNamesBothClicks` |
-| Toolbar Stairs of its own: Stair, Stair Styles, Spiral Stair, Clearance Contour | **differs** | Without Spiral Stair and Clearance Contour. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
-| Menu Stair: Stair, Spiral Stair, Clearance Contour, Stair Styles | **differs** | Without Spiral Stair and Clearance Contour. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| Toolbar Stairs of its own: Stair, Stair Styles, Spiral Stair, Clearance Contour | **differs** | Without Spiral Stair; with Clearance Contour. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| Menu Stair: Stair, Spiral Stair, Clearance Contour, Stair Styles | **differs** | Without Spiral Stair; with Clearance Contour. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Command for stair styles | **done** | `StairStyles`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Button Spiral Stair | **missing** | In the description under Later |
-| Button and command Clearance Contour | **missing** | `docs/behaviour/34` |
+| Button and command Clearance Contour: free height and slab thickness are typed; closed curves at the top of the stair | **done** | `the_clearance_contour_is_the_hole_that_a_stair_needs`, `StairExtrasTests.TheClearanceContourIsAClosedCurveAtTheTopOfTheStair`. No starting values: to try in VisualARQ |
 | Command to cut the hole for a stair in a slab | **done** | `SlabSubtractStair`. `ASlabGetsAHoleWithTwoMetresFree` |
 | Its button on the Slabs toolbar, and menu Slab > Subtract Stair Clearance | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 
@@ -76,7 +76,7 @@ tread is measured on the middle of the steps.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Type Balanced: no landing at a turn, the steps turn with it | **missing** | OPO has simple winders now: `corners`, `winders`. Steps of equal depth on the middle line: library issue 146. `docs/behaviour/34` |
+| Type Balanced: no landing at a turn, the steps turn with it | **missing** | Tried: with the pinned OPO, an object with `corners=winders` fails ("winder_soffits has no exact geometry yet", the loft step), so nothing was built. OPO has simple winders now: `corners`, `winders`. Steps of equal depth on the middle line: library issue 146. `docs/behaviour/34` |
 
 ### 4. From a Grasshopper definition
 
@@ -95,7 +95,7 @@ tread is measured on the middle of the steps.
 | Start alignment | **done** | Centre, as tried in VisualARQ 3.2 |
 | Start step count | **done** | 15, as tried in VisualARQ 3.2 for 3 m. `ANewStairStartsWithFifteenSteps`. With risers above 300 mm ours takes more steps, and below 50 mm fewer: `a_new_stair_is_never_refused_for_its_height`. Such heights: to try in VisualARQ |
 | Start tread | **done** | 250 mm, as tried in VisualARQ 3.2. `ANewStairStartsWithFifteenSteps` |
-| First step number | **missing** | VisualARQ starts at 1, as tried, and lets you change it. Ours always starts at 1 |
+| First step number | **done** | Starts at 1; zero and negative numbers work. `the_first_step_number_is_one_unless_it_is_set_and_can_be_zero_or_negative`, `StairExtrasTests` |
 | Free height when cutting a slab | **done** | No starting value, as tried in VisualARQ 3.2. `TheFreeHeightHasToBeTyped` |
 | Free height and slab thickness for the clearance contour | **missing** | Starting values: to try in VisualARQ |
 
@@ -129,8 +129,8 @@ tread is measured on the middle of the steps.
 | Number of steps | **done** | `Number of steps`. `every_setting_does_what_it_says` |
 | Tread, depth of every step | **done** | `Tread`. `every_setting_does_what_it_says` |
 | Riser, shown: height divided by steps | **done** | `ThePanelChangesThemAndShowsWhatFollows` |
-| Pass slope rule, on or off for this stair | **done** | Tried: VisualARQ 3.2 has the switch in the style only, and so do we. The question whether to go on is still missing in ours, which shows a note: description 12. `the_panel_hears_about_steps_that_are_not_comfortable` |
-| First step number in plan; starts at 1 | **missing** | Not in description |
+| Pass slope rule, on or off for this stair | **done** | Tried: VisualARQ 3.2 has the switch in the style only, and so do we. Ours also asks Yes or No whether to go on, when a stair that is drawn breaks the rule; a script goes on. `StairCommand`, not tested by hand `the_panel_hears_about_steps_that_are_not_comfortable` |
+| First step number in plan; starts at 1 | **done** | `the_first_step_number_is_one_unless_it_is_set_and_can_be_zero_or_negative` |
 | Slab thickness at the top, to meet the floor there | **missing** | Not in description |
 | Slab thickness at the bottom, to meet the floor there | **missing** | Not in description |
 | Landing thickness | **waits on OPO** | Ours is thicker than the slab by a riser and the slope: 384 mm for a 150 mm slab. Library issue 138, point 1. The help names no such setting |
@@ -184,7 +184,7 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 | Show the arrow in plan | **done** | `Arrow in plans`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Show the step numbers in plan | **done** | `Step numbers in plans`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Comfort rule (two risers and one tread), on or off | **done** | `Comfort rule`. `the_panel_hears_about_steps_that_are_not_comfortable` |
-| Comfort rule: type the lowest and highest sum; starts at 540 and 700 mm | **differs** | Ours has the same two values, but they are fixed. Not in description |
+| Comfort rule: type the lowest and highest sum; starts at 540 and 700 mm | **done** | `the_comfort_rule_starts_on_and_its_limits_can_be_typed_in_the_style`, `the_lowest_sum_has_to_be_smaller_than_the_highest`. Ours starts with the rule on (VisualARQ off), so that files of earlier versions open unchanged |
 | Material, layer, colours and fill for the slab, treads and risers apart | **missing** | Not in description |
 | Start values of a style: slab, nosing, boards | **differs** | Ours: slab 150 mm, and stays so. VisualARQ 3.2, tried once: treads 25 mm, nosing 50 mm, risers 25 mm, arrow and step numbers on, balanced steps off with a radius of 200 mm |
 
@@ -269,9 +269,6 @@ curve appears at the top of the stair, to cut a slab with by hand.
 5. Slab thickness at the top and the bottom, so that the stair meets the floors.
 6. A landing in a straight flight (waits on OPO, library issue 138).
 7. A landing changed into steps. A flight changed into a landing, and curved landings, wait on OPO.
-8. Clearance contour as a curve.
-9. First step number.
-10. Own limits for the comfort rule.
 11. Materials, layers, colours and fills per part.
 12. The right-click menu to reach the settings, and selecting all stairs.
 13. Grasshopper styles, parameters and IFC export.

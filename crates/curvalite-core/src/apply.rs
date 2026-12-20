@@ -97,6 +97,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::MoveCurtainWallEnd { .. }
         | Edit::StretchCurtainWall { .. }
         | Edit::MoveCurtainWallTop { .. }
+        | Edit::SetCurtainWallCells { .. }
         | Edit::MoveCurtainWallBottom { .. } => curtain_wall::apply(model, edit)?,
         Edit::AddSpace { .. }
         | Edit::AddSpaceStyle { .. }

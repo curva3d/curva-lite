@@ -545,6 +545,17 @@ pub enum Edit {
         /// The height of the cursor.
         z: f64,
     },
+    /// Give the panels of some cells of one curtain wall a material, or take it away again.
+    SetCurtainWallCells {
+        /// The curtain wall.
+        id: Id,
+        /// Column and row of each cell, from 0. Empty is all cells that have a material of their own.
+        #[serde(default)]
+        cells: Vec<[u32; 2]>,
+        /// The material by its OPO key. None gives the cells the material of the style again.
+        #[serde(default)]
+        material: Option<String>,
+    },
     /// Make a new space style.
     AddSpaceStyle {
         /// The style.

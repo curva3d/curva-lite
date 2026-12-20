@@ -178,6 +178,15 @@ enum Request {
     Materials { session: u64 },
     /// The profiles and materials for the styles of columns or beams.
     Profiles { session: u64, of: MemberKind },
+    /// The outline of the hole that a stair needs, for the command `StairClearanceContour`.
+    StairClearance {
+        session: u64,
+        id: Id,
+        free_height: f64,
+        slab_thickness: f64,
+    },
+    /// The steel sections by name that a column or a beam can have.
+    SteelSections { session: u64, of: MemberKind },
     /// What a window style can be made of.
     WindowChoices { session: u64 },
     /// What a table shows now, or a new one with these settings would show.
@@ -237,6 +246,10 @@ enum Request {
         #[serde(default)]
         after: Option<String>,
     },
+    /// The column and row of the cell of a curtain wall that is nearest to a place.
+    CurtainWallCell { session: u64, id: Id, at: [f64; 3] },
+    /// The line and height that a curtain wall from an upright rectangle would have. Needs no model.
+    CurtainWallFromSurface { corners: Vec<[f64; 3]> },
     /// The starting settings of every kind of object.
     Defaults,
     /// What a file of styles has and what taking from it would do. Fails for a damaged or newer file.
@@ -425,6 +438,17 @@ fn handle(request: Request) -> Result<String> {
         }
         Request::Materials { session } => text(&lock(&*find(session)?).materials()),
         Request::Profiles { session, of } => text(&lock(&*find(session)?).profile_choices(of)?),
+        Request::StairClearance {
+            session,
+            id,
+            free_height,
+            slab_thickness,
+        } => text(&lock(&*find(session)?).model().stair_clearance(
+            id,
+            free_height,
+            slab_thickness,
+        )?),
+        Request::SteelSections { of, .. } => text(&curvalite_core::steel_sections::sections(of)),
         Request::WindowChoices { session } => text(&lock(&*find(session)?).window_choices()),
         Request::Table {
             session,
@@ -481,6 +505,12 @@ fn handle(request: Request) -> Result<String> {
             &lock(&*find(session)?)
                 .model()
                 .next_guide_label(after.as_deref()),
+        ),
+        Request::CurtainWallCell { session, id, at } => {
+            text(&lock(&*find(session)?).curtain_wall_cell(id, at)?)
+        }
+        Request::CurtainWallFromSurface { corners } => text(
+            &curvalite_core::curtain_wall_surface::from_surface(&corners)?,
         ),
         Request::Defaults => defaults(),
         Request::StylesPlan {

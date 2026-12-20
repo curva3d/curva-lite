@@ -71,6 +71,16 @@ internal sealed partial class CoreSession : IDisposable
     /// <summary>The profiles and materials for the styles of columns or beams.</summary>
     public ProfileChoices Profiles(ObjectKind kind) => Read<ProfileChoices>("profiles", ("of", kind.Key()));
 
+    /// <summary>The column and row of the cell of a curtain wall that is nearest to a place, in metres. Null when it has none.</summary>
+    public int[]? CurtainWallCell(Guid id, double[] at) => Read<int[]?>("curtain_wall_cell", ("id", id.ToString()), ("at", Edits.Numbers(at)));
+
+    /// <summary>The outline of the hole that a stair needs, in metres: its free height above the steps and the slab above it.</summary>
+    public Clearance StairClearance(Guid stair, double freeHeight, double slabThickness) =>
+        Read<Clearance>("stair_clearance", ("id", stair.ToString()), ("free_height", freeHeight), ("slab_thickness", slabThickness));
+
+    /// <summary>The steel sections by name that a column or a beam can have.</summary>
+    public SteelSection[] SteelSections(ObjectKind kind) => Read<SteelSection[]>("steel_sections", ("of", kind.Key()));
+
     /// <summary>The materials for window styles.</summary>
     public WindowChoices WindowChoices() => Read<WindowChoices>("window_choices");
 

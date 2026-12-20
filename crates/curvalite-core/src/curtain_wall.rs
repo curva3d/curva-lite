@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use crate::attributes::{self, StyleAttributes};
+use crate::curtain_wall_cells::CellMaterial;
 use crate::edit::{Edit, changed};
 use crate::model::{
     Alignment, End, Id, Model, check_place, check_place_at, check_scale, check_size,
@@ -265,6 +266,9 @@ pub struct CurtainWall {
     /// Solids that belong to it besides its own shape.
     #[serde(default, skip_serializing_if = "Attachments::is_empty")]
     pub solids: Attachments,
+    /// Panels with a material of their own. Not saved when there are none, so that older files stay as they were.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cell_materials: Vec<CellMaterial>,
 }
 
 impl CurtainWall {
@@ -364,6 +368,7 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
                 extended: None,
                 solids: Attachments::default(),
                 settings,
+                cell_materials: Vec::new(),
             };
             walls.insert(*id, wall);
         }
@@ -390,6 +395,14 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             settings.height = Some(z - settings.elevation);
         }
         Edit::MoveCurtainWallBottom { id, z } => wall_mut(model, *id)?.settings.elevation = *z,
+        Edit::SetCurtainWallCells {
+            id,
+            cells,
+            material,
+        } => {
+            let own = &mut wall_mut(model, *id)?.cell_materials;
+            set_cells(own, cells, material.as_deref())?;
+        }
         _ => {}
     }
     Ok(())
@@ -414,6 +427,31 @@ fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()>
     if settings.contains_key("style") {
         let style = styles::find(&model.curtain_wall_styles, &name)?.clone();
         wall_mut(model, id)?.set_style(&style);
+    }
+    Ok(())
+}
+
+/// Give cells a material, or take theirs away. No cells named is every cell that has one.
+fn set_cells(
+    own: &mut Vec<CellMaterial>,
+    cells: &[[u32; 2]],
+    material: Option<&str>,
+) -> Result<()> {
+    if material.is_some_and(|m| m.trim().is_empty()) {
+        return Err(Error::new("Choose a material for the cells."));
+    }
+    let named = |c: &CellMaterial| cells.is_empty() || cells.contains(&[c.column, c.row]);
+    own.retain(|c| !named(c));
+    if let Some(material) = material {
+        for [column, row] in cells {
+            let material = material.to_owned();
+            own.push(CellMaterial {
+                column: *column,
+                row: *row,
+                material,
+            });
+        }
+        own.sort_by_key(|c| (c.column, c.row));
     }
     Ok(())
 }

@@ -20,8 +20,8 @@ Curva Lite has toolbars and a menu since commit f07e087. Buttons and entries exi
 | Command to draw curtain walls | **done** | `CurtainWall`. `ItFillsTheLengthBetweenTwoPoints` |
 | Button Curtain Wall on the Objects toolbar, left click | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | The same button, right click: Curtain Wall Styles | **done** | `ToolbarTests.TheRightClickIsForStylesAndTheTooltipNamesBothClicks` |
-| Toolbar Curtain Walls of its own: Curtain Wall, Styles, From Curves, From Surfaces, Extend (left click) and Unextend (right click) | **differs** | Without From Surfaces, Extend and Unextend. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
-| Menu Curtain Wall: Curtain Wall, From Curves, From Surfaces, Extend, Unextend, Curtain Wall Styles | **differs** | Without From Surfaces, Extend and Unextend. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| Toolbar Curtain Walls of its own: Curtain Wall, Styles, From Curves, From Surfaces, Extend (left click) and Unextend (right click) | **differs** | With our Material of cells besides. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| Menu Curtain Wall: Curtain Wall, From Curves, From Surfaces, Extend, Unextend, Curtain Wall Styles | **differs** | With our Material of cells besides. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Command for curtain wall styles | **done** | `CurtainWallStyles`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Command and button Extend | **done** (`CurtainWallExtend`, `ReachTests.ACurtainWallReachesASlabAndLetsGo`) | In the description under Later |
 | Command option and button Unextend | **done** (`CurtainWallUnextend`, `ReachTests`) | Not in description |
@@ -78,8 +78,8 @@ The curtain wall takes the outline and the lean of the surface.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| The button From Surfaces | **missing** | `docs/behaviour/34` |
-| The option `FromSurfaces` | **missing** | In the description under Later |
+| The button From Surfaces | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| The option `FromSurfaces`: upright rectangular surfaces, also selected before; the surface stays and the height is that of the surface | **done** | `CurtainWallSurfaceTests.AnUprightSurfaceMakesOneCurtainWallOfItsOwnHeight`, `an_upright_rectangle_gives_its_bottom_edge_and_height`. A trimmed, leaning or level surface is skipped with a message |
 | A leaning one, or with an outline that is not a rectangle | **waits on OPO** | OPO has upright rectangles. Opo issue 67 |
 
 ### 4. From a Grasshopper definition
@@ -93,7 +93,7 @@ The curtain wall takes the outline and the lean of the surface.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | FromCurves | **done** | With its own button. |
-| FromSurfaces | **missing** |  |
+| FromSurfaces | **done** | See way 3 |
 | Extend, option Direction: Top or Bottom | **done** (core `extend.rs`) | Enter gives Top |
 | Extend, option Unextend, and in it the option All | **done** (`ReachTests`) |  |
 | Start style | **differs** | Ours: glass, cells of about 1.5 m, storeys of 3 m, and stays so. VisualARQ 3.2, tried once: cells of exactly 1000 x 1000 mm, the last ones cut, one flat panel in each, frame 20 x 50 mm |
@@ -193,7 +193,7 @@ supports can be added and deleted.
 | Panel thickness | **done** | `Glass thickness`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Panel thickness 0, drawn as one surface | **unsure** | Ours may refuse it; no test of 0. Not in description |
 | Gap between panels | **waits on OPO** | Library issue 140 |
-| Panel of another material | **missing** | OPO has it for the panel of one cell: `glass_material` and `back_material`, through `overrides`. One for all cells: library issue 140 |
+| Panel of another material, for one cell, our addition: command `CurtainWallCellMaterial`, kept by column and row, also after saving and when cells are lost | **done** | `CurtainWallCellTests.OneCellGetsAnotherMaterialAndItStaysAfterSaving`, `AsStyleAndAllAsStyleTakeTheChoiceAway`, `a_lost_cell_keeps_its_choice_and_it_comes_back`. The materials are those of OPO, not Rhino's own list; the cell is chosen by a click on the wall, and does not light up. One material for all cells: library issue 140 |
 
 ### Frame around the edge
 
@@ -304,9 +304,9 @@ object also ends the link.
 
 1. A fixed number of columns and rows, and exact cells with a chosen starting side (waits on OPO, library issue 140).
 2. Curved curtain walls (waits on OPO, issue 65).
-3. Buttons and menu for From Surfaces, Extend and Unextend, with the commands.
+3. Extend and Unextend, with the commands and buttons.
 4. Cells divided again into parts of their own size, so that a real facade can be made.
-5. Curtain walls from surfaces: upright rectangles are our work, leaning ones and other outlines wait on OPO.
+5. Curtain walls from leaning surfaces and other outlines: wait on OPO.
 6. Extend to a slab or roof, and Unextend.
 7. Other panel materials. Empty cells, and leaving out the frame or mullions, wait on OPO, library issue 140.
 8. A frame with its own profile, and profiles of your own (waits on OPO, library issue 140).

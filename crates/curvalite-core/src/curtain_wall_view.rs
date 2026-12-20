@@ -140,6 +140,8 @@ pub struct ChangedCurtainWall {
     pub scale: f64,
     /// The solids, in the frame. Empty when they could not be made.
     pub parts: Vec<Part>,
+    /// Which of the parts have a material that a cell chose for them.
+    pub own_materials: Vec<usize>,
     /// The length of its line.
     pub length: f64,
     /// Its length times its height.
@@ -182,9 +184,12 @@ pub(crate) fn changed_curtain_walls(before: &State, after: &State, out: &mut Cha
         if old.is_some_and(|o| o.is_same(new)) && was == Some(record) {
             continue;
         }
-        let was = before.model.curtain_walls.get(id).map(|o| &o.style);
-        let looks_same = same_looks(was, &record.style);
+        let was_style = before.model.curtain_walls.get(id).map(|o| &o.style);
+        let looks_same = same_looks(was_style, &record.style);
         let shape = new.shape.as_ref().as_ref();
+        let (parts, own_materials) = shape.map_or((Vec::new(), Vec::new()), |s| {
+            with_cells(&s.parts, &record.cell_materials)
+        });
         out.problems.extend(problem(*id, shape.err()));
         out.curtain_walls.push(ChangedCurtainWall {
             record: record.clone(),
@@ -193,9 +198,11 @@ pub(crate) fn changed_curtain_walls(before: &State, after: &State, out: &mut Cha
                 || crate::attached::changed(
                     before.model.curtain_walls.get(id).map(|r| &r.solids),
                     &record.solids,
-                ),
+                )
+                || was.is_none_or(|w| w.cell_materials != record.cell_materials),
             scale: record.scale,
-            parts: shape.map_or(Vec::new(), |s| s.parts.clone()),
+            parts,
+            own_materials,
             length: record.length(),
             area: record.length() * record.height(),
             thickness: new.thickness(),
@@ -248,4 +255,14 @@ pub(crate) fn curtain_walls_preview(before: &State, after: &State) -> Vec<Previe
         object
     };
     changed.map(object).collect()
+}
+
+/// The parts of a shape, with the materials that cells have of their own.
+fn with_cells(
+    parts: &[Part],
+    cells: &[crate::curtain_wall_cells::CellMaterial],
+) -> (Vec<Part>, Vec<usize>) {
+    let mut parts = parts.to_vec();
+    let own = crate::curtain_wall_cells::apply(&mut parts, cells);
+    (parts, own)
 }

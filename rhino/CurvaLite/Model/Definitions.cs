@@ -10,7 +10,7 @@ using Rhino.Geometry;
 namespace CurvaLite;
 
 /// <summary>One solid of an object, as the core describes it.</summary>
-internal sealed record ShapePart(string Name, JsonElement Body);
+internal sealed record ShapePart(string Name, JsonElement Body, string? Material = null);
 
 /// <summary>The shape of an object. Objects with the same shape on the same layer share one block definition.</summary>
 /// <param name="Kind">What it is.</param>
@@ -107,7 +107,7 @@ internal sealed class Definitions(RhinoDoc doc)
         content.Append(Scale(shape).ToString("R", CultureInfo.InvariantCulture)).Append(doc.Layers[layer].Id);
         foreach (ShapePart part in shape.Parts)
         {
-            content.Append(part.Name).Append(part.Body.GetRawText());
+            content.Append(part.Name).Append(part.Body.GetRawText()).Append(part.Material);
         }
         if (shape.Lines.Length > 0)
         {
@@ -340,7 +340,7 @@ internal sealed class Definitions(RhinoDoc doc)
         try
         {
             // Side by side too, as a railing of 30 m has 286 parts.
-            foreach ((string name, List<Brep> built) in shape.Parts.AsParallel().AsOrdered().Select(p => (p.Name, Build(p))).ToArray())
+            foreach ((string name, List<Brep> built) in shape.Parts.AsParallel().AsOrdered().Select(p => (p.Material is null ? p.Name : p.Name + OwnMaterial + p.Material, Build(p))).ToArray())
             {
                 solids.AddRange(built);
                 names.AddRange(built.Select(_ => name));
@@ -397,10 +397,20 @@ internal sealed class Definitions(RhinoDoc doc)
     /// Parts look like their block, where its style does not say something else. They are on its layer, because Rhino
     /// hides a part when its layer is off.
     /// </summary>
+    /// <summary>Between the name of a part and the material that a cell chose for it.</summary>
+    private const char OwnMaterial = '\u001f';
+
     private ObjectAttributes Attributes(string name, (string Name, Shape Shape, int Layer) of)
     {
-        ObjectAttributes made = AsBlock(name, of);
+        string[] named = name.Split(OwnMaterial);
+        ObjectAttributes made = AsBlock(named[0], of);
         looks.Apply(made, of.Shape, of.Layer);
+        // A material that a cell chose is more particular than what a style says.
+        if (named.Length > 1)
+        {
+            made.MaterialSource = ObjectMaterialSource.MaterialFromObject;
+            made.MaterialIndex = PartMaterials.Index(doc, named[1]);
+        }
         return made;
     }
 

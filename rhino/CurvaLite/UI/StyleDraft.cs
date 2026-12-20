@@ -38,6 +38,9 @@ internal sealed class StyleDraft(DocumentModel model, PreviewConduit preview, Ob
     /// <summary>The profiles and materials that a style of columns or beams can have.</summary>
     public ProfileChoices Profiles => model.Core.Profiles(kind);
 
+    /// <summary>The steel sections by name that the styles of this kind can take their sizes from.</summary>
+    public SteelSection[] Sections => model.Core.SteelSections(kind);
+
     /// <summary>What a window style can be made of.</summary>
     public WindowChoices Windows => model.Core.WindowChoices();
 
