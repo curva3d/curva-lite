@@ -1257,7 +1257,7 @@
       <menu_text><locale_1033>IFC export options</locale_1033></menu_text>
       <script>! _IfcExportOptions</script>
     </macro_item>
-    <macro_item guid="4b61e659-3c5b-1af3-0154-f3a65d82bb7b" bitmap_id="45351f38-8a93-50f0-8384-cf8660254085">
+    <macro_item guid="4b61e659-3c5b-1af3-0154-f3a65d82bb7b" bitmap_id="9ce6d8f5-df93-3c50-c351-8f1088fccee0">
       <text><locale_1033>Export to DWG</locale_1033></text>
       <tooltip><locale_1033>Write each layout to a DWG file with flat lines at true size</locale_1033></tooltip>
       <help_text><locale_1033>Write each layout to a DWG file with flat lines at true size</locale_1033></help_text>
@@ -1950,6 +1950,10 @@
     <icon guid="1054d0e3-089e-d6e7-2378-9950412f65c8" name="properties-export.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 1.5h11v13h-11z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" /><path d="M4.5 4.5h2v2h-2zM4.5 9.5h2v2h-2z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M8.5 5.5h3M8.5 10.5h3" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><path d="M11.5 9v3.5M9.9 11.2l1.6 1.7 1.6-1.7M9.4 14.2h4.2" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 1.5h11v13h-11z" fill="#2a3138" stroke="#d3dde6" stroke-linejoin="round" /><path d="M4.5 4.5h2v2h-2zM4.5 9.5h2v2h-2z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M8.5 5.5h3M8.5 10.5h3" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><path d="M11.5 9v3.5M9.9 11.2l1.6 1.7 1.6-1.7M9.4 14.2h4.2" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-linejoin="round" /></svg></dark>
+    </icon>
+    <icon guid="9ce6d8f5-df93-3c50-c351-8f1088fccee0" name="plan-drawing-export.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 1.5h11v13h-11z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" /><path d="M4.5 12v-8h7v5M4.5 8h3.5" fill="none" stroke="#465a6e" stroke-linejoin="round" stroke-width="1.5" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><path d="M11.5 9v3.5M9.9 11.2l1.6 1.7 1.6-1.7M9.4 14.2h4.2" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 1.5h11v13h-11z" fill="#2a3138" stroke="#d3dde6" stroke-linejoin="round" /><path d="M4.5 12v-8h7v5M4.5 8h3.5" fill="none" stroke="#d3dde6" stroke-linejoin="round" stroke-width="1.5" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><path d="M11.5 9v3.5M9.9 11.2l1.6 1.7 1.6-1.7M9.4 14.2h4.2" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-linejoin="round" /></svg></dark>
     </icon>
     <icon guid="5598b118-e0be-0823-4b94-a928742fab6a" name="table-styles.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h13v11h-13z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" /><path d="M1.5 2.5h13v3h-13z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M1.5 9.5h13M6.5 2.5v11" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><path d="M9.3 9.6h4.4M9.3 11.5h4.4M9.3 13.4h4.4" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" /></svg></light>

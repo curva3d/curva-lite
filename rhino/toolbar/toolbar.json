@@ -65,7 +65,7 @@
     "ifc-export": { "name": "Export to IFC", "tip": "Write walls, doors and windows of a level to an IFC file", "script": "_ExportToIFC", "icon": "wall+export" },
     "ifc-export-selected": { "name": "Export selected to IFC", "tip": "Write the selected objects to an IFC file", "script": "_ExportSelectedToIFC", "icon": "wall+outline" },
     "ifc-export-options": { "name": "IFC export options", "tip": "Level and project name for IFC files", "script": "_IfcExportOptions", "icon": "properties+export" },
-    "export-dwg": { "name": "Export to DWG", "tip": "Write each layout to a DWG file with flat lines at true size", "script": "_ExportToDWG", "icon": "plan-drawing" },
+    "export-dwg": { "name": "Export to DWG", "tip": "Write each layout to a DWG file with flat lines at true size", "script": "_ExportToDWG", "icon": "plan-drawing+export" },
     "table-styles": { "name": "Table styles", "tip": "Table styles", "script": "_TableStyles", "icon": "table+styles" },
     "update-drawings": { "name": "Update drawings", "tip": "Make plan and section drawings again", "script": "_UpdateDrawings", "icon": "plan-drawing+update" },
     "update-spaces": { "name": "Update spaces", "tip": "Fill the rooms of spaces again", "script": "_UpdateSpaces", "icon": "space+update" },
