@@ -31,7 +31,7 @@ so it is not a live view.
 | Title, Name, Description | Text. |
 | Level, or Section | What is drawn. It can be changed. |
 | Cut plane height | Follows the level, or a height of its own. Plans only. |
-| View depth | Plans only. Level: down to the level itself. Level below: one level further. Unlimited: everything below the cut. No projection: only what is cut. Starts at Level **(to confirm)**. |
+| View depth | Plans only. Level: down to the level itself. Level below: one level further. Unlimited: everything below the cut. No projection: only what is cut. Starts at Unlimited, so that a plan drawing shows what the live floor plan shows. Our choice; where VisualARQ starts is **(to confirm)**. |
 | Show boundary | Shows or hides the area of a plan. Starts on, as tried in VisualARQ 3.2 once. Ours was built with off. |
 
 ## Updating
