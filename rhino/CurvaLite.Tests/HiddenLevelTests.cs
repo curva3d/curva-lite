@@ -37,6 +37,15 @@ public sealed class HiddenLevelTests : LevelsTest
     private Guid WallAt(double x, double elevation, double height) => Make(
         $"_-Wall _Elevation {Text(elevation)} _Height {Text(height)} {Text(x)},0 {Text(x + 1)},0 _Enter _Enter", ObjectKind.Wall);
 
+    /// <summary>The bands are these, as far as rounding goes. The offsets of new levels move every limit a little.</summary>
+    private static void AssertBands(Core.Band[] bands, params (double? Low, double? High)[] expected)
+    {
+        Assert.That(bands.Select(b => (b.Low, b.High)), Is.EqualTo(expected).Using<(double? Low, double? High)>(
+            (a, b) => Near(a.Low, b.Low) && Near(a.High, b.High)));
+    }
+
+    private static bool Near(double? a, double? b) => a is null ? b is null : b is not null && Math.Abs(a.Value - b.Value) < 1e-6 * Math.Max(1, Math.Abs(b.Value));
+
     private static void Show(string floor, bool isOn) => Type(floor, r => r.Visible = isOn);
 
     private static string Visible() => string.Concat(OnRhino.Get(() =>
@@ -169,16 +178,16 @@ public sealed class HiddenLevelTests : LevelsTest
         Assert.That(OnRhino.Get(() => LevelViews.HiddenText(View("Top").ActiveViewport)), Is.Null);
         Core.Band[] Bands() => OnRhino.Get(() => LevelViews.Bands(Doc, View("Front").ActiveViewport) ?? []);
         Type("Floor 1", r => r.Height = "2");
-        Assert.That(Bands(), Is.EqualTo(new[] { new Core.Band(null, 2), new Core.Band(5, null) }));
+        AssertBands(Bands(), (null, 1.65), (4.95, null));
         Type("_Undo");
-        Assert.That(Bands(), Is.EqualTo(new[] { new Core.Band(null, 3), new Core.Band(6, null) }));
+        AssertBands(Bands(), (null, 2.65), (5.95, null));
         On("Floor 2", (p, _) => p.Delete());
         Assert.That(Bands(), Is.Empty);
         Type("_Undo");
         Assert.That(Visible(), Does.StartWith("1").And.Contain("-").And.EndWith("3"));
         OnRhino.Do(() => Doc.AdjustModelUnitSystem(UnitSystem.Millimeters, true));
         OnRhino.WaitUntilIdle();
-        Assert.That(Bands(), Is.EqualTo(new[] { new Core.Band(null, 3000), new Core.Band(6000, null) }));
+        AssertBands(Bands(), (null, 2650), (5950, null));
         OnRhino.Do(() => Doc.AdjustModelUnitSystem(UnitSystem.Meters, false));
         OnRhino.WaitUntilIdle();
         Assert.That(Bands(), Is.EqualTo(new[] { new Core.Band(null, 3000), new Core.Band(6000, null) }));

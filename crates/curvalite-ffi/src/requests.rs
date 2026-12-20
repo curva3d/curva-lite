@@ -790,33 +790,3 @@ fn field_answer(session: &Session, id: Option<Id>, layer: &str, unit: f64) -> Re
         "objects": field_view::OBJECT_KINDS,
     }))
 }
-
-/// Which list of styles.
-#[derive(Debug, Clone, Copy, Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum StylesOf {
-    /// The styles of section lines.
-    Section,
-    /// The styles of plan drawings.
-    Plan,
-    /// The styles of section drawings.
-    SectionView,
-}
-
-/// A list of styles after a change.
-fn drawing_styles(of: StylesOf, saved: &Json, edit: Option<Json>) -> Result<String> {
-    fn go<T: Named>(saved: &Json, edit: Option<Json>) -> Result<String> {
-        let mut list = NamedList::<T>::read(saved)?;
-        if let Some(edit) = edit {
-            let edit: StyleEdit<T> = serde_json::from_value(edit)
-                .map_err(|e| Error(format!("This change of styles cannot be read: {e}")))?;
-            list = list.apply(&edit)?;
-        }
-        text(&list)
-    }
-    match of {
-        StylesOf::Section => go::<curvalite_core::section_style::SectionStyle>(saved, edit),
-        StylesOf::Plan => go::<PlanStyle>(saved, edit),
-        StylesOf::SectionView => go::<SectionViewStyle>(saved, edit),
-    }
-}

@@ -86,6 +86,13 @@ public sealed class SeveralLevelsTests : LevelsTest
             said = p.Message;
         });
         string state = OnRhino.Get(() => $"outside hidden {LevelViews.IsOutsideHidden(Doc.Views.ActiveView!.ActiveViewport)}, pieces {LevelViews.Pieces(Doc, Doc.Views.ActiveView.ActiveViewport)?.Length}, boundary {LevelStore.Of(Doc).List.Buildings[0].Boundary?.Length}, said {said}");
+        string limits = OnRhino.Get(() =>
+        {
+            Rhino.DocObjects.RhinoObject item = Doc.Objects.FindId(outside);
+            Piece[]? seen = SeenSpace.In(Doc, Doc.Views.ActiveView!.ActiveViewport);
+            return string.Join("; ", seen![0].Limits.Select(l => $"{l.Keeps}={SeenSpace.Reach(item, l.Keeps)}"));
+        });
+        state += ", limits " + limits;
         bool Shows(Guid id) => OnRhino.Get(() => SeenSpace.Shows(Doc.Objects.FindId(id), Doc.Views.ActiveView!.ActiveViewport));
         Assert.That((Shows(inside), Shows(outside)), Is.EqualTo((true, false)), state);
         // Only the area outside can be hidden by itself too.
