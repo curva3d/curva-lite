@@ -193,7 +193,7 @@ fn older_stairs_keep_their_number_of_steps() {
         .map(|s| serde_json::from_value(s["steps"].clone()).unwrap())
         .collect();
     assert_eq!(wanted[0], 17, "3.4 m high");
-    let written: Vec<(u32, Option<u32>)> = wanted.iter().map(|n| (3, Some(*n))).collect();
+    let written: Vec<(u32, Option<u32>)> = wanted.iter().map(|n| (2, Some(*n))).collect();
     assert_eq!(given(&now), written);
     // Undo can bring the older records back, and new stairs are as they are now.
     s.apply(&[restore(&Saved {
