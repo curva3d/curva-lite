@@ -126,7 +126,7 @@ Tests: `SlabTests.ThePanelChangesSlabsAndShowsTheirSizes`.
 
 - Link to levels — **done** (`SlabSharingTests.ASlabGoesAlongWithItsLevelWhenBothAreLinked`)
 - Link to guides — **differs**: our switch is the other way round, `Let go from guides` on a page of its own (`GuideTests.WhatWasLetGoStays`, `guides.rs a_slab_with_an_edge_or_a_corner_on_a_guide_is_stretched`)
-- Own parameters — **missing**
+- Own parameters — **done** (`field_kinds.rs`)
 - IFC tag — **missing** (`docs/behaviour/33-export.md`). The kind would be a slab by default
 - Section style for this one object — **missing**. Rhino's own setting is on the block: **unsure** whether our cut follows it
 - Several slabs together in one step — **done** (the shared page; tested for walls in `PanelTests.SeveralWallsChangeTogetherInOneStep`)

@@ -123,7 +123,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         List<JsonObject> edits = [];
         if (added.Count > 0)
         {
-            edits.AddRange(Restore(added.Select(a => (a.Record, a.Factor))));
+            edits.AddRange(Restore(added.Select(a => (a.Record, a.Factor)), FieldCarry.Source(added.Select(a => a.Block))));
             edits.Add(Edits.DrawLast(added.Select(a => (a.Saved.Id, a.Block.Id))));
             edits.Add(Edits.RenumberSections(added.Where(a => a.Record.Kind is ObjectKind.Section or ObjectKind.Guide).Select(a => a.Block.Id)));
         }
@@ -305,17 +305,17 @@ internal sealed class RhinoChanges(DocumentModel model)
         ? []
         : model.Core.Preview(Restore(records)).Objects.ToDictionary(o => o.Id, o => o.Frame);
 
-    private static IEnumerable<JsonObject> Restore(IEnumerable<(ObjectRecord Record, double Factor)> saved) =>
+    private static IEnumerable<JsonObject> Restore(IEnumerable<(ObjectRecord Record, double Factor)> saved, JsonObject? source = null) =>
         Edits.ChangeUnit(saved.Select(s => (s.Record.Id, s.Factor)))
-            .Prepend(PastedFields(Edits.Restore([.. saved.Select(s => s.Record)], [], null)));
+            .Prepend(PastedFields(Edits.Restore([.. saved.Select(s => s.Record)], [], null), source));
 
     /// <summary>
     /// Say that the values of these objects come from another place: the core brings them in, and drops those whose
     /// field in this file holds another kind of value, with a message.
     /// </summary>
-    private static JsonObject PastedFields(JsonObject restore)
+    private static JsonObject PastedFields(JsonObject restore, JsonObject? source)
     {
-        restore["source_fields"] = new JsonObject();
+        restore["source_fields"] = source ?? new JsonObject();
         return restore;
     }
 

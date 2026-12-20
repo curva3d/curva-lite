@@ -118,7 +118,7 @@ Tests: `PanelTests.EveryDoorSettingCanBeChanged`.
 
 - Link to levels — **done** (`FollowLevelTests.ADoorThatIsTooHighIsHandledAsByHand`)
 - Link to guides — **differs**: switched on the other way round (`Let go from guides`)
-- Own parameters, IFC tag — **missing** (`docs/behaviour/32-own-fields.md`, `33-export.md`)
+- Own parameters, IFC tag — **partly** (own parameters: `field_kinds.rs`; IFC tag still missing) (`docs/behaviour/32-own-fields.md`, `33-export.md`)
 
 ## Style settings
 

@@ -187,8 +187,13 @@ internal static class Watcher
                     continue;
                 }
             }
-            if (model.HasOutdated || model.FormatChanged || model.LayersChanged)
+            if (model.HasOutdated || model.FormatChanged || model.LayersChanged || model.FieldLayersToCheck)
             {
+                if (model.FieldLayersToCheck)
+                {
+                    model.FieldLayersToCheck = false;
+                    model.FollowFieldLayers();
+                }
                 if (model.LayersChanged)
                 {
                     model.FollowLayers();
@@ -227,7 +232,7 @@ internal static class Watcher
     }
 
     private static bool HasWork(DocumentModel model) =>
-        model.Changes.Any || model.UnitChanged || model.HasOutdated || model.FormatChanged || model.LayersChanged || DrawingLayers.Any(model.Doc);
+        model.Changes.Any || model.UnitChanged || model.HasOutdated || model.FormatChanged || model.LayersChanged || model.FieldLayersToCheck || DrawingLayers.Any(model.Doc);
 
     private static void Update(DocumentModel model, string? command)
     {
@@ -241,6 +246,7 @@ internal static class Watcher
         if (!model.Changes.Any)
         {
             model.Changes.Clear();
+            model.FieldLayersToCheck = true;
             return;
         }
         if (restoring)
@@ -251,6 +257,7 @@ internal static class Watcher
         {
             model.Changes.Apply(command);
         }
+        model.FieldLayersToCheck = true;
         // Rhino draws the views itself after a command ended.
         if (!isCommand)
         {

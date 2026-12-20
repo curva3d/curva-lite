@@ -1029,12 +1029,11 @@ fn changed(old: &DrawingSettings, new: &Map<String, Json>) -> Result<DrawingSett
     let mut all = serde_json::to_value(old).map_err(unusable)?;
     if let Some(map) = all.as_object_mut() {
         for (name, value) in [
-            ("drawing_style", serde_json::Value::Null),
             ("plan_type", serde_json::json!("floor")),
             ("auto_update", Json::Bool(false)),
             ("scale", serde_json::json!(1.0)),
             ("show_projection", Json::Bool(true)),
-            ("style", Json::Null),
+            ("drawing_style", Json::Null),
         ] {
             map.entry(name).or_insert(value);
         }

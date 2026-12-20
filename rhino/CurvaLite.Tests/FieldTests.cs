@@ -171,4 +171,63 @@ public sealed class FieldTests : TagsTest
             Assert.That(unused, Is.Not.Null);
         });
     }
+
+    private static void AddField(FieldDefinition field) => OnRhino.Do(() =>
+    {
+        using FieldsWindow window = new(Models.For(Doc));
+        Assert.That(window.Editor.Add(field), Is.Null);
+    });
+
+    [Test]
+    public void ASpaceLabelShowsAFieldOfTheFileAndTheOwnValueOfTheSpace()
+    {
+        AddField(new FieldDefinition("Finish", "General", "text", "", ["space"], []));
+        OnRhino.Do(() => Models.For(Doc).EditAsAction("Starting value", [FieldEdits.TypeDocumentValue("Finish", "Oak", 1)]));
+        Walls(0, 0, 6, 4);
+        Guid space = Space(3, 2, "_Style=Room");
+        Edit(Edits.ChangeStyle(Room, StyleNamed(Room) with { Text = "F=%<parameters[\"Finish\"]>%" }, ObjectKind.Space));
+        Assert.That(Label(space), Is.EqualTo(new[] { "F=Oak" }), "the value of the file");
+        Assert.That(TypeValue([space], "Pine", "Finish"), Is.Null);
+        Assert.That(Label(space), Is.EqualTo(new[] { "F=Pine" }), "the own value goes first, and the label follows");
+    }
+
+    [Test]
+    public void ATagFollowsTheLayerOfItsObjectForAFieldLimitedToLayers()
+    {
+        OnRhino.Do(() => Doc.Layers.Add("Fire", System.Drawing.Color.Red));
+        AddField(new FieldDefinition(Rating, "General", "text", "", ["wall"], ["Fire"]));
+        Guid wall = Make("_-Wall 0,0 4,0 _Enter _Enter", ObjectKind.Wall);
+        OnRhino.Do(() => Models.For(Doc).EditAsAction("Starting value", [FieldEdits.TypeDocumentValue(Rating, "EI90", 1)]));
+        Guid tag = Tag(wall);
+        SetTag(tag, "text", "[%<element.parameters[\"Fire rating\"]>%]");
+        Assert.That(Words(tag), Is.EqualTo(new[] { "[]" }));
+        Select(wall);
+        OneAction(() => Type("_-ChangeLayer Fire"));
+        Assert.That(Words(tag), Is.EqualTo(new[] { "[EI90]" }));
+    }
+
+    [Test]
+    public void APlainRhinoObjectHasValuesOfTheFileFieldsThatUndoTakesBack()
+    {
+        AddField(TextField("Supplier"));
+        Guid line = OnRhino.Get(() => Doc.Objects.AddLine(new Rhino.Geometry.Point3d(0, 0, 0), new Rhino.Geometry.Point3d(3, 0, 0)));
+        Assert.That(Shown(line, "Supplier"), Is.EqualTo(""));
+        Assert.That(TypeValue([line], "Acme", "Supplier"), Is.Null);
+        Assert.That(Shown(line, "Supplier"), Is.EqualTo("Acme"));
+        Assert.That(OnRhino.Get(() => PlainValues.Read(Doc.Objects.FindId(line)).ToJsonString()), Does.Contain("Acme"));
+        Type("_Undo");
+        Assert.That(Shown(line, "Supplier"), Is.EqualTo(""));
+    }
+
+    [Test]
+    public void AnObjectKeepsTheDefinitionsOfItsFieldsToTakeThemToAnotherFile()
+    {
+        AddField(TextField("Supplier"));
+        Guid wall = Make("_-Wall 0,0 4,0 _Enter _Enter", ObjectKind.Wall);
+        Assert.That(TypeValue([wall], "Acme", "Supplier"), Is.Null);
+        string carried = OnRhino.Get(() => FieldCarry.Source([Doc.Objects.FindId(wall)]).ToJsonString());
+        Assert.That(carried, Does.Contain("Supplier").And.Contain("text"));
+        Assert.That(FieldEditor.RemoveQuestion("Supplier", 2, 1), Does.Contain("2 objects and 1 style have a value of it"));
+        Assert.That(FieldEditor.RemoveQuestion("Supplier", 1, 0), Does.Contain("1 object has"));
+    }
 }

@@ -135,7 +135,7 @@ The curtain wall takes the outline and the lean of the surface.
 | Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_curtain_wall_moves_or_is_stretched` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `ACurtainWallGoesAlongWithItsLevel` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
-| Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **missing** | Not in description |
+| Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **partly** (`field_kinds.rs`; style tab tried only for wall styles) | Not in description |
 | IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. `docs/behaviour/33` |
 
 ## Style settings

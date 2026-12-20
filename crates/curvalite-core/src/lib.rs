@@ -26,6 +26,7 @@ pub mod elevation_style;
 mod error;
 pub mod extend;
 pub mod field_edit;
+pub mod field_strip;
 pub mod field_view;
 pub mod fields;
 mod fillet;

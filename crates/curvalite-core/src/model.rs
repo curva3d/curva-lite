@@ -261,6 +261,9 @@ pub struct Model {
     pub document_fields: crate::fields::FieldList,
     /// What the user must hear about own fields after pasting; taken by the session that did it.
     pub(crate) field_notes: Vec<String>,
+    /// The Rhino layer of objects, as far as the caller told. Not saved: it only decides where fields limited to
+    /// layers show.
+    pub(crate) object_layers: BTreeMap<Id, String>,
 }
 
 impl Model {
@@ -315,6 +318,7 @@ impl Default for Model {
             guides: BTreeMap::new(),
             document_fields: Default::default(),
             field_notes: Vec::new(),
+            object_layers: BTreeMap::new(),
         }
     }
 }

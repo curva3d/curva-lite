@@ -107,7 +107,7 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 | Plan visibility and isocurves | **unsure** | The help lists no Display group for spaces: to try in VisualARQ |
 | Link to levels, on or off | **done** | `Link to level`. `ASpaceGoesAlongWithItsLevel` |
 | Link to guides, on or off | **unsure** | The help does not say if it applies to spaces. Ours has none: guides do not hold spaces |
-| Parameters: your own fields, such as a floor finish or a cost, by object, by style or for the file, also in the label | **missing** | In the description under Later |
+| Parameters: your own fields, such as a floor finish or a cost, by object, by style or for the file, also in the label | **done** (`FieldTests.ASpaceLabelShowsAFieldOfTheFileAndTheOwnValueOfTheSpace`, `field_kinds.rs`) | In the description under Later |
 | IFC export, as IfcSpace | **waits on OPO** | Library issue 141. `docs/behaviour/33` |
 
 ## Style settings
@@ -130,7 +130,7 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 | Label: show a border | **done** | `Border around label`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Label: show the hatch below the label | **done** | `Hatch below label`. The same test |
 | Label contents: text with values in it, such as `%<area>%`, name, perimeter, height, volume | **done** | `Label`. `TheLabelHasTheValuesOfTheSpaceAndKeepsWhatItDoesNotKnow` |
-| Label contents: your own parameters of the object or the style | **missing** | Needs parameters. Not in description |
+| Label contents: your own parameters of the object or the style | **done** (`FieldTests.ASpaceLabelShowsAFieldOfTheFileAndTheOwnValueOfTheSpace`) | Needs parameters. Not in description |
 | Decimals in the label follow the display precision of the document | **done** | `NumbersHaveAsManyDecimalsAsTheModelShows` |
 | Type the label on several lines in a large box | **unsure** | Ours is one text field with a sign for a new line. No test of typing lines |
 | Start values: hatch, outline and label of a new style | **unsure** | Ours: solid fill, outline in plan only, name and area, text 200 mm, no border. VisualARQ: to try in VisualARQ |

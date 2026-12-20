@@ -382,8 +382,14 @@ First draw two walls of the same style, and a door in one of them. Tab Tools, bu
 | F14 | Copy the wall into a file that has `Price` as a Text field, then paste | The wall is there; the command line says that the value of `Price` was left out | yes | |
 | F15 | Type `-Fields` and use List, Add, Remove, Value, ObjectValue | Each does what its name says on the command line, with no window | no | |
 | F16 | Menu Curva Lite, Properties, Fields | The same window as the button | yes | |
+| F17 | In the Fields window, make a field "Finish" for spaces only, limited to layer Fire, value Oak. Draw a room and a label text `%<parameters["Finish"]>%` in its style. Move the room to layer Fire (ChangeLayer: not tried; a test run that did it lost the space from the model, which is to be looked at) | The label shows nothing, then Oak | yes | |
+| F18 | The same with a wall and a tag text `%<element.parameters["Finish"]>%` for a field of walls | The tag follows the layer of the wall | yes | |
+| F19 | Draw a plain Rhino line. Select it. Properties, page Fields. Type a value, then Undo | The fields of the file show; the value comes and goes with undo | yes | |
+| F20 | Give a style a value of a field of the file, and a wall an own value. Remove the field in the Fields window | The question says how many objects and styles lose a value. After yes, no object or style shows it. One Undo brings all back | yes | |
+| F21 | Open a second file. Copy a wall with a value of a field "Supplier" from the first and paste it in the second (no field there) | The field "Supplier" is made in the second file, a message says so, the wall shows the value. One Undo takes both away | yes | |
+| F22 | In the second file make "Supplier" a yes or no field first, then paste the same wall | A message says the value was left out because the kinds differ | yes | |
 
-Not built yet: fields on plain Rhino objects, fields in IFC, fields of Grasshopper styles, a field of the file that is made again when an object is pasted into a file that lacks it.
+Not built yet: fields in IFC, fields of Grasshopper styles, fields of plain Rhino objects in tags and tables, fields of styles carried in a paste.
 
 ## 15. Clashes
 

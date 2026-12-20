@@ -161,8 +161,10 @@ and works out what each part gets; Rhino's layers, materials, line types and hat
 - **Three places.** The file (`Model::document_fields`: the fields, and their starting values), a style (`attributes.fields` of any style: its own fields,
   and the values it gives to its own fields and to the fields of the file that are meant for its kind) and an object (`fields` in its record: its own
   values by name). The nearest value counts: object, then style, then file (`fields::resolve`). A field only counts where its kind of object and its
-  layer fit. Rhino's layer of an object is only known to Rhino, so texts, labels and tables are made without it: there a field limited to layers shows
-  on every layer.
+  layer fit. Rhino's layer of an object is only known to Rhino. The plug-in tells it (`Session::set_object_layers`, `Model::object_layers`, not saved),
+  and the core makes the tags, labels and table cells again when it changes. An object whose layer was not told shows every field, as it did before.
+  A plain Rhino object has the kind "rhino object" and keeps its values itself, as a user string `CurvaLiteFieldValues` (`PlainValues.cs`): only the page
+  Properties shows them, tags and tables do not take plain objects.
 - **Values are kept in metres, square metres and cubic metres** whatever the unit of the file. `Fields` answers them in the unit of the file, and `TypeValue`
   reads typed text in it. `field_value` (in the plug-in's requests) reads what was typed in a style window.
 - **Saving.** The file's fields are a text of the document (`CurvaLite`, `Fields`), written when they change, as for tables, and part of `Saved`
@@ -171,9 +173,12 @@ and works out what each part gets; Rhino's layers, materials, line types and hat
   others 2. An object with an own value, or with a style that has fields or values of them, has that version, so an older Curva Lite refuses it with a message
   instead of dropping the values when it changes the object. A list of styles gets it when one of its styles has fields. Taking the last value away gives the
   old version back. The fields of the file need no version: an older Curva Lite does not read that text, and keeps it.
-- **Pasting.** `Saved::source_fields` says that objects come from another place. `fields::adopt` brings each value over. A value whose field the file has with a
-  kind that does not hold it is dropped, and the session answers a problem that says so (`Model::field_notes`). The record carries no definitions, so a field of the file
-  that is missing where the object is pasted is not made again: its value stays, and shows when a field of that name is made. To be settled when records carry them.
+- **Pasting.** `Saved::source_fields` says that objects come from another place. `fields::adopt` brings each value over, and makes the fields of the file
+  that are missing there, with a message (`Model::field_notes`). A value is dropped, again with a message, when the file has a field of that name with a kind that
+  does not hold it. The plug-in writes the definitions of the fields that an object has values of next to its record, as a user string `CurvaLiteFields`
+  (`FieldCarry.cs`): Rhino keeps it through copy and paste. Fields of styles are not carried: a style is not pasted with the object.
+- **Removing a field of the file** takes its values out of the objects and out of every style that holds one, also the copy that each object keeps
+  (`field_strip.rs`), in one step. The question names how many objects and styles have a value.
 - **Texts.** `parameters["Name"]` is the object's value and `style.parameters["Name"]` its style's. Tags, labels of spaces and table columns read them
   through `placeholder::parameter_value`. A field that is not there or empty shows nothing. A table column that names a field can be typed in: the row says so
   with its key, and the plug-in changes the objects' own value.

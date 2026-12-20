@@ -25,12 +25,14 @@ internal sealed class DocumentModel : IDisposable
     private IStyleList? updatedStyles;
     private double writtenScale;
     private NumberFormat? writtenFormat;
+    private readonly FieldLayers fieldLayers;
 
     public DocumentModel(RhinoDoc doc)
     {
         Doc = doc;
         Last = new LastSettings(doc);
         Changes = new RhinoChanges(this);
+        fieldLayers = new FieldLayers(this);
         AllStyles = [.. StyleStore.Kinds.Select(kind => new StyleStore(doc, kind))];
         Tables = new TableStore(doc);
         Fields = new FieldStore(doc);
@@ -119,6 +121,7 @@ internal sealed class DocumentModel : IDisposable
     public void Load()
     {
         objects.Clear();
+        fieldLayers.Forget();
         Changes.Clear();
         // Rhino adds the blocks of a file before it sets the file's unit.
         writtenScale = Units.Scale;
@@ -165,6 +168,11 @@ internal sealed class DocumentModel : IDisposable
             {
                 Changes.TouchForeign(id);
             }
+        }
+        // The blocks keep the texts they were saved with: only what comes next needs the layers.
+        if (fieldLayers.Differences() is { } layers)
+        {
+            Core.SetObjectLayers(layers);
         }
     }
 
@@ -246,6 +254,19 @@ internal sealed class DocumentModel : IDisposable
         {
             Guid[] old = [.. new BlockWriter(this).FindOutdated(Core.Shapes(near))];
             Unrecorded(() => Write(Core.Shapes(old)));
+        }
+    }
+
+    /// <summary>Whether objects may have moved to other layers since the core was told, to be looked at when Rhino is idle.</summary>
+    public bool FieldLayersToCheck { get; set; }
+
+    /// <summary>Tell the core the layers of objects that changed, so that fields limited to layers show where they should.</summary>
+    public void FollowFieldLayers()
+    {
+        if (fieldLayers.Differences() is { } layers)
+        {
+            Changes changes = Core.SetObjectLayers(layers);
+            Unrecorded(() => Write(changes));
         }
     }
 

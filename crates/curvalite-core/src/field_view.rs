@@ -19,6 +19,8 @@ pub struct Line {
     pub shown: Option<FieldValue>,
     /// How many objects have a value of their own. Only given for the fields of the file.
     pub uses: usize,
+    /// How many styles hold a value of it. Only given for the fields of the file.
+    pub style_uses: usize,
 }
 
 /// The kind of object as the fields name it: a door, an opening, a window, a wall and so on.
@@ -98,6 +100,7 @@ pub fn document_lines(model: &Model, per_metre: f64) -> Vec<Line> {
                 own: value.clone(),
                 shown: value,
                 uses: uses_of(model, &def.name),
+                style_uses: crate::field_strip::style_uses(model, &def.name),
             }
         })
         .collect()
@@ -110,7 +113,30 @@ pub fn object_lines(model: &Model, id: &Id, layer: &str, per_metre: f64) -> Resu
         object_kind(model, id).ok_or_else(|| Error::new("The object is not in the model."))?;
     let own: &ObjectValues =
         own_values(model, id).ok_or_else(|| Error::new("The object is not in the model."))?;
-    let style = style_fields(model, id);
+    Ok(lines_of(
+        model,
+        kind,
+        layer,
+        own,
+        style_fields(model, id),
+        per_metre,
+    ))
+}
+
+/// The lines of a plain Rhino object, which Curva Lite does not hold: the fields of the file that fit "rhino object"
+/// and the layer, with the values the object keeps itself (in metres and so on).
+pub fn plain_lines(model: &Model, layer: &str, own: &ObjectValues, per_metre: f64) -> Vec<Line> {
+    lines_of(model, PLAIN_KIND, layer, own, None, per_metre)
+}
+
+fn lines_of(
+    model: &Model,
+    kind: &str,
+    layer: &str,
+    own: &ObjectValues,
+    style: Option<&FieldList>,
+    per_metre: f64,
+) -> Vec<Line> {
     let defs = style
         .into_iter()
         .flat_map(|s| &s.defs)
@@ -130,9 +156,10 @@ pub fn object_lines(model: &Model, id: &Id, layer: &str, per_metre: f64) -> Resu
             own: value_in(own, &def.name).map(|v| in_file_units(def.kind, v, per_metre)),
             shown: shown.map(|v| in_file_units(def.kind, &v, per_metre)),
             uses: 0,
+            style_uses: 0,
         });
     }
-    Ok(lines)
+    lines
 }
 
 pub(crate) fn own_values<'a>(model: &'a Model, id: &Id) -> Option<&'a ObjectValues> {
@@ -207,23 +234,27 @@ fn value_in<'a>(values: &'a ObjectValues, name: &str) -> Option<&'a FieldValue> 
         .map(|(_, v)| v)
 }
 
-/// The own fields of an object with their values, for texts. Where the layer is not known, a field that is
-/// limited to layers still shows.
+/// The own fields of an object with their values, for texts. The layer is the one the caller told; where it is not
+/// known, a field limited to layers still shows.
 pub fn parameters_of(model: &Model, id: &Id) -> Vec<fields::Parameter> {
     let (Some(kind), Some(own)) = (object_kind(model, id), own_values(model, id)) else {
         return Vec::new();
     };
+    let layer = model.object_layers.get(id).map_or("", String::as_str);
     fields::parameters(
         kind,
-        "",
+        layer,
         own,
         style_fields(model, id),
         &model.document_fields,
     )
 }
 
+/// The kind that stands for the plain Rhino objects: points, curves, surfaces, solids, meshes and blocks.
+pub const PLAIN_KIND: &str = "rhino object";
+
 /// The kinds of object that fields can be limited to, as the user sees them.
-pub const OBJECT_KINDS: [&str; 14] = [
+pub const OBJECT_KINDS: [&str; 15] = [
     "wall",
     "door",
     "opening",
@@ -238,6 +269,7 @@ pub const OBJECT_KINDS: [&str; 14] = [
     "tag",
     "section line",
     "guide",
+    PLAIN_KIND,
 ];
 
 /// How many objects have an own value of the field `name`. Asked before the field is removed.

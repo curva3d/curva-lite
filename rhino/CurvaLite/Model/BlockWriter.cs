@@ -261,6 +261,7 @@ internal sealed class BlockWriter(DocumentModel model)
             attributes.ObjectId = item.Id;
             attributes.LayerIndex = item.Layer;
             item.Tracked.Record.Write(attributes, units);
+            FieldCarry.Write(attributes, item.Tracked.Record, model.Fields);
             if (doc.Objects.AddInstanceObject(definition.Index, place, attributes) != item.Id)
             {
                 throw new CoreException("Rhino could not add an object.");
@@ -279,10 +280,11 @@ internal sealed class BlockWriter(DocumentModel model)
     {
         // Replacing made a new Rhino object, so it has to be looked up again.
         if (model.Block(record.Id) is { } block
-            && (ObjectRecord.Read(block) != record || ObjectRecord.ReadUnit(block) != units.Scale))
+            && (ObjectRecord.Read(block) != record || ObjectRecord.ReadUnit(block) != units.Scale || FieldCarry.IsStale(block, record, model.Fields)))
         {
             using ObjectAttributes attributes = block.Attributes.Duplicate();
             record.Write(attributes, units);
+            FieldCarry.Write(attributes, record, model.Fields);
             doc.Objects.ModifyAttributes(block, attributes, true);
         }
     }

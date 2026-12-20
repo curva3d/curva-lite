@@ -30,7 +30,7 @@ internal sealed class FieldsPage : ObjectPropertiesPage
     public override object PageControl => page;
 
     /// <inheritdoc/>
-    public override ObjectType SupportedTypes => ObjectType.InstanceReference;
+    public override ObjectType SupportedTypes => ObjectType.AnyObject;
 
     /// <inheritdoc/>
     public override System.Drawing.Icon PageIcon(System.Drawing.Size sizeInPixels) => Icons.Make(ObjectKind.Tag, sizeInPixels);
@@ -59,7 +59,8 @@ internal sealed class FieldsPage : ObjectPropertiesPage
             return "There is no document.";
         }
         Guid[] has = [.. ids.Where(id => Lines(doc, [id]).ContainsKey(name))];
-        string? why = FieldValues.Type(model, has, name, text);
+        string? why = FieldValues.Type(model, has.Where(id => model.Get(id) is not null), name, text)
+            ?? PlainValues.Type(model, has.Where(id => model.Get(id) is null).Select(id => doc.Objects.FindId(id)).OfType<RhinoObject>(), name, text);
         if (why is not null)
         {
             Rhino.RhinoApp.WriteLine(why);
@@ -68,8 +69,9 @@ internal sealed class FieldsPage : ObjectPropertiesPage
         return why;
     }
 
+    /// <summary>The objects that can have fields: those of Curva Lite and plain Rhino objects, not what Curva Lite makes of them.</summary>
     private static Guid[] Selected(ObjectPropertiesPageEventArgs e) => Models.Find(e.Document) is { } model
-        ? [.. e.Objects.Select(o => o.Id).Where(id => model.Get(id) is not null)]
+        ? [.. e.Objects.Where(o => model.Get(o.Id) is not null || (ObjectRecord.Read(o) is null && !o.IsReference)).Select(o => o.Id)]
         : [];
 
     /// <summary>The fields of the objects, by name, each with the lines of every object that has it.</summary>
@@ -83,7 +85,9 @@ internal sealed class FieldsPage : ObjectPropertiesPage
         foreach (Guid id in objects)
         {
             string layer = model.Block(id) is { } block ? document.Layers.FindIndex(block.Attributes.LayerIndex)?.FullPath ?? "" : "";
-            FieldLine[] lines = model.Core.Fields(id, layer, model.Units.Scale).Object ?? [];
+            FieldLine[] lines = model.Get(id) is not null
+                ? model.Core.Fields(id, layer, model.Units.Scale).Object ?? []
+                : document.Objects.FindId(id) is { } plain ? PlainValues.Lines(model, plain) : [];
             foreach (FieldLine line in lines)
             {
                 if (!all.TryGetValue(line.Name, out List<FieldLine>? list))

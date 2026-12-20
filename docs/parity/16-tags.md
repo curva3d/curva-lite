@@ -125,7 +125,7 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 | Frame: none | **done** | Ours only. The help does not name it |
 | Frame: from your own block | **missing** | In the description under Later |
 | Contents: text with values in it | **done** | `Text`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
-| Parameters tab: your own fields, with values by style | **missing** | Not in description |
+| Parameters tab: your own fields, with values by style | **partly** (tag style tab not tried) | Not in description |
 | Ready styles: one for doors and windows | **unsure** | Ours has one that shows the Tag field. What VisualARQ has for other objects: to try in VisualARQ |
 
 ## Control points and arrows

@@ -67,6 +67,12 @@ enum Request {
     Shapes { session: u64, ids: Vec<Id> },
     /// How numbers in texts are written. Answers what this changes.
     Format { session: u64, format: Format },
+    /// The Rhino layer of objects, by id, so that fields limited to layers show where they should in texts. An empty
+    /// name forgets one. Answers what this changes.
+    ObjectLayers {
+        session: u64,
+        layers: std::collections::BTreeMap<curvalite_core::model::Id, String>,
+    },
     /// Own fields: the fields of the file, and of one object when `id` is given, with the values they show
     /// in the units of the file. `layer` is the Rhino layer of the object; `unit` is how many units are in a metre.
     Fields {
@@ -79,6 +85,15 @@ enum Request {
     },
     /// What was typed for a field of this kind, as the value to save: in metres, square metres and so on. Empty
     /// text answers `null`. `unit` is how many units of the file are in a metre.
+    /// The fields that fit a plain Rhino object on `layer`, with the values it keeps itself, in metres and so on.
+    PlainFields {
+        session: u64,
+        #[serde(default)]
+        own: curvalite_core::fields::ObjectValues,
+        #[serde(default)]
+        layer: String,
+        unit: f64,
+    },
     FieldValue {
         session: u64,
         kind: FieldKind,
@@ -375,12 +390,26 @@ fn handle(request: Request) -> Result<String> {
         Request::Example { session, edits } => text(&lock(&*find(session)?).example(&edits)?),
         Request::Shapes { session, ids } => text(&lock(&*find(session)?).shapes(&ids)?),
         Request::Format { session, format } => text(&lock(&*find(session)?).set_format(format)?),
+        Request::ObjectLayers { session, layers } => {
+            text(&lock(&*find(session)?).set_object_layers(layers)?)
+        }
         Request::Fields {
             session,
             id,
             layer,
             unit,
         } => text(&field_answer(&lock(&*find(session)?), id, &layer, unit)?),
+        Request::PlainFields {
+            session,
+            own,
+            layer,
+            unit,
+        } => text(&field_view::plain_lines(
+            lock(&*find(session)?).model(),
+            &layer,
+            &own,
+            unit,
+        )),
         Request::FieldValue {
             kind,
             text: typed,
