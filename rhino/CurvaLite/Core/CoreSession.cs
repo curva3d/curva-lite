@@ -131,6 +131,16 @@ internal sealed class CoreSession : IDisposable
         ["written"] = written,
     }).Deserialize<FileLevels>(Names)!;
 
+    /// <summary>The names and elevations that the window for several levels would make, in metres.</summary>
+    public static PlannedLevel[] AddLevelsPlan(LevelList list, JsonObject window) => NativeCore.Call(new JsonObject
+    {
+        ["do"] = "add_levels_plan",
+        ["saved"] = Edits.Json(list),
+        ["unit"] = list.Unit,
+        ["written"] = list.Unit,
+        ["window"] = window,
+    }).Deserialize<PlannedLevel[]>(Names)!;
+
     /// <summary>What a view shows of the levels, after a change when there is one.</summary>
     public static SeenLevels LevelView(LevelList list, LevelView view, JsonObject? edit) => NativeCore.Call(new JsonObject
     {

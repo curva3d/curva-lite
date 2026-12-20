@@ -19,7 +19,7 @@ public sealed class LevelTests : LevelsTest
     {
         OnRhino.Do(() => Doc.Modified = false);
         Assert.That(Shown(), Is.EqualTo("Building||0 m||\nFloor 1|✓|0 m||1.4 m"));
-        Type("_-Levels");
+        Type("_-Levels _Enter");
         Assert.That(History, Does.Contain("Building: 0 m").And.Contain("Floor 1: 0 m"));
         Assert.That(OnRhino.Get(() => (Doc.Modified, Doc.Strings.Count)), Is.EqualTo((false, 0)));
     }
@@ -473,7 +473,7 @@ public sealed class LevelTests : LevelsTest
             p.AddLevel();
             p.ToggleCut();
         });
-        Type("_-Levels");
+        Type("_-Levels _Enter");
         Assert.That(History, Does.Contain("newer version"));
         Assert.That(OnRhino.Get(() => Doc.Strings.GetValue("CurvaLite", "Levels")), Is.EqualTo(newer));
     }

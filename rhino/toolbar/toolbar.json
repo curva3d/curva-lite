@@ -47,6 +47,7 @@
     "plan-drawing": { "name": "Plan drawing", "tip": "Make a drawing of a floor plan", "script": "_PlanDrawing", "icon": "plan-drawing" },
     "section-drawing": { "name": "Section drawing", "tip": "Make a drawing of a section", "script": "_SectionDrawing", "icon": "section-drawing" },
     "levels": { "name": "Levels", "tip": "Buildings and levels", "script": "_Levels", "icon": "levels" },
+    "building-boundary": { "name": "Building boundary", "tip": "Set the outline of a building from two corners or a closed curve, so that a view can show the building alone", "script": "_BuildingBoundary", "icon": "boundary" },
     "set-level-view": { "name": "Set level view", "tip": "Floor plan of a level, or back to the model", "script": "_SetLevelView", "icon": "set-level-view" },
     "curva-lite-about": { "name": "About Curva Lite", "tip": "Version and licence of Curva Lite", "script": "_CurvaLiteAbout", "icon": "about" },
     "curva-lite-help": { "name": "Curva Lite help", "tip": "Help of Curva Lite", "script": "_CurvaLiteHelp", "icon": "help" },
@@ -103,7 +104,7 @@
       "stair/stair-styles", "railing/railing-styles>railing-row", "slab/slab-styles>slab-row"] },
     "documentation": { "name": "Documentation", "buttons": [
       "space/space-styles>space-row", "tag/tag-styles>tag-row", "section>section-row", "guide/guide-styles>guide-row", "|",
-      "plan-drawing", "section-drawing", "|", "levels", "set-level-view", "sections", "tables/table-styles>table-row"] },
+      "plan-drawing", "section-drawing", "|", "levels", "building-boundary", "set-level-view", "sections", "tables/table-styles>table-row"] },
     "select": { "name": "Select", "buttons": [
       "selcurvalite", "selsamestyle", "selsamekind", "|",
       "selwalls", "selcurtainwalls", "seldoors", "selwindows", "selopenings", "|",
@@ -132,7 +133,7 @@
     { "name": "Plan and section drawings", "entries": ["plan-drawing", "section-drawing"] },
     { "name": "Table", "entries": ["table", "tables", "table-export", "|", "table-styles"] },
     "|",
-    "levels", "set-level-view", "sections",
+    "levels", "building-boundary", "set-level-view", "sections",
     "|",
     { "name": "Properties", "entries": ["properties", "style-properties"] },
     { "name": "Select", "entries": ["selcurvalite", "|", "selsamestyle", "selsamekind", "|", "selwalls", "selcurtainwalls", "seldoors", "selwindows", "selopenings", "selslabs", "selcolumns", "selbeams", "selstairs", "selrailings", "selspaces", "seltags", "seltables", "selguides", "selsectionlines", "selopeningelevations", "selplandrawings", "selsectiondrawings"] },

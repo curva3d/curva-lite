@@ -59,7 +59,7 @@ public sealed class HiddenLevelTests : LevelsTest
         Guid wall = Make("_-Wall _Height 9 8,0 10,0 _Enter _Enter", ObjectKind.Wall);
         string before = State();
         OnRhino.Do(() => Doc.Modified = false);
-        Type("_-Levels");
+        Type("_-Levels _Enter");
         string[] Seen(string view) => [.. new[] { 0.0, 2, 4, 6, Math.Round(Box(wall).Min.X, 6) }.Select(x => Drawn(view, x, mode))];
         Assert.That(Seen("Front"), Is.EqualTo(new[] { "123", "-2-", "12-", "-23", "123" }));
         Show("Floor 2", false);

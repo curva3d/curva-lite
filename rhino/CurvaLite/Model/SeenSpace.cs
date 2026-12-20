@@ -99,6 +99,11 @@ internal static class SeenSpace
     {
         Band[]? bands = LevelViews.Bands(doc, view);
         Limit[]? section = SectionViews.Limits(doc, view);
+        if (LevelViews.Pieces(doc, view) is { } places)
+        {
+            // Boundaries of buildings: what is shown differs from place to place.
+            return [.. places.Select(p => new Piece([.. Heights(new Band(p.Low, p.High)), .. Sides(p), .. section ?? []]))];
+        }
         return bands is null && section is null
             ? null
             : [.. (bands ?? [new Band(null, null)]).Select(b => new Piece([.. Heights(b), .. section ?? []]))];
@@ -157,6 +162,15 @@ internal static class SeenSpace
         }
         return range;
     }
+
+    /// <summary>The edges of the plan that a piece keeps, as planes that stand upright.</summary>
+    private static IEnumerable<Limit> Sides(SeenPiece piece) => piece.Sides.Select(s =>
+    {
+        // The core gives the direction as long as the edge. A limit needs one of length 1.
+        Vector3d keeps = new(s.Keeps[0], s.Keeps[1], 0);
+        keeps.Unitize();
+        return new Limit(new Point3d(s.Point[0], s.Point[1], 0), keeps, true);
+    });
 
     private static IEnumerable<Limit> Heights(Band band)
     {

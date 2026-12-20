@@ -11,7 +11,7 @@ namespace CurvaLite.UI;
 
 /// <summary>The panel with the buildings and levels of the document, and what the active view does with them.</summary>
 [Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a10")]
-public sealed class LevelsPanel : Panel
+public sealed partial class LevelsPanel : Panel
 {
     /// <summary>What the rows were made from. When it is another one, they are made again.</summary>
     private sealed record Source(uint Doc, UnitSystem Unit, FileLevels? Levels, Guid? Current, Guid? Cut, string? Hidden);
@@ -25,6 +25,12 @@ public sealed class LevelsPanel : Panel
         ToolTip = "Hide everything above the cut plane of the selected level in the active view",
     };
 
+    private readonly ToggleButton outside = new()
+    {
+        Text = "Hide outside",
+        ToolTip = "Hide what is outside the boundaries of all buildings in the active view",
+    };
+
     private Source? source;
 
     /// <summary>Make the panel. Rhino does this when it is shown.</summary>
@@ -32,10 +38,20 @@ public sealed class LevelsPanel : Panel
     {
         MakeGrid();
         cut.Click += (_, _) => ToggleCut();
+        outside.Click += (_, _) => ToggleOutside();
+        MakeMenu();
         Content = new FittingPage(new TableLayout(
             ButtonRow.Flow(
                 ButtonRow.Button("New building", AddBuilding), ButtonRow.Button("New level", AddLevel),
                 ButtonRow.Button("Delete", Delete, "Take the selected row out of the list. Objects in the model stay.")),
+            ButtonRow.Flow(
+                ButtonRow.Button("Add levels", AddLevels, "Add several levels at once to the selected building"),
+                ButtonRow.Button("Sub-level", AddSubLevel, "Add a sub-level inside the selected level"),
+                ButtonRow.Button("Duplicate", Duplicate, "Copy the selected building or level. Objects are not copied."),
+                ButtonRow.Button("Show building", ShowBuilding, "Show all levels of the selected building in the active view"),
+                ButtonRow.Button("Isolate building", IsolateBuilding, "Show only the selected building in the active view. It needs a boundary."),
+                ButtonRow.Button("Boundary", SetBoundary, "Set the outline of the selected building"),
+                outside),
             ButtonRow.Flow(
                 cut, ButtonRow.Button("Floor plan", ShowPlan, "Make the active view a top view, cut at the selected level"),
                 ButtonRow.Button("Isolate", Isolate, "Show only the selected level in the active view, and make it current"),
@@ -226,7 +242,11 @@ public sealed class LevelsPanel : Panel
         ShowCut();
     }
 
-    private void ShowCut() => cut.Checked = Chosen?.Place is { } level && level.Id == source?.Cut;
+    private void ShowCut()
+    {
+        cut.Checked = Chosen?.Place is { } level && level.Id == source?.Cut;
+        outside.Checked = Doc?.Views.ActiveView is { } active && LevelViews.IsOutsideHidden(active.ActiveViewport);
+    }
 
     /// <summary>A cell with a check box, and an empty one where there is no switch. Eto's own cell shows a filled box there.</summary>
     internal static CustomCell Switch(Func<LevelRow, bool?> get, Action<LevelRow, bool?> set) => new()
@@ -269,6 +289,8 @@ public sealed class LevelsPanel : Panel
         grid.Columns.Add(Column("Elevation", Text(r => r.Elevation), 75));
         grid.Columns.Add(Column("Height", Text(r => r.Height), 75));
         grid.Columns.Add(Column("Cut plane height", Text(r => r.CutPlaneHeight), 105));
+        grid.Columns.Add(Column("Top offset", Text(r => r.TopOffset), 75));
+        grid.Columns.Add(Column("Bottom offset", Text(r => r.BottomOffset), 85));
         grid.SelectionChanged += (_, _) => ShowCut();
         grid.CellFormatting += (_, e) =>
         {

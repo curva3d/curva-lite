@@ -23,7 +23,7 @@ internal sealed class LevelRow(
     /// <summary>The name. Levels are set in below their building.</summary>
     public string Name
     {
-        get => level is null ? building.Name : $"     {level.Name}";
+        get => level is null ? building.Name : (level.Parent is null ? $"     {level.Name}" : $"          {level.Name}");
         set => Set("name", value, Name, () => value.Trim());
     }
 
@@ -60,6 +60,20 @@ internal sealed class LevelRow(
     {
         get => level is null ? "" : SettingField.ShowExactly(level.CutPlaneHeight, doc);
         set => SetLength("cut_plane_height", value, CutPlaneHeight);
+    }
+
+    /// <summary>How far the upper limit of the level moves when levels are hidden. Empty for a building.</summary>
+    public string TopOffset
+    {
+        get => level is null ? "" : SettingField.ShowExactly(level.TopOffset, doc);
+        set => SetLength("top_offset", value, TopOffset);
+    }
+
+    /// <summary>The same for the lower limit.</summary>
+    public string BottomOffset
+    {
+        get => level is null ? "" : SettingField.ShowExactly(level.BottomOffset, doc);
+        set => SetLength("bottom_offset", value, BottomOffset);
     }
 
     private void Set(string what, bool? chosen, bool? shown)
