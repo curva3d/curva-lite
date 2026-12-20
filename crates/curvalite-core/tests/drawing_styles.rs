@@ -143,18 +143,18 @@ fn a_style_travels_in_the_drawing_and_is_checked() {
         },
         ..DrawingStyle::default()
     };
-    let plan = made(&new_plan(json!({"style": style})));
+    let plan = made(&new_plan(json!({"drawing_style": style})));
     assert_eq!(
         plan.drawing
             .settings
-            .style
+            .drawing_style
             .as_ref()
             .unwrap()
             .cut
             .print_width,
         Some(0.5)
     );
-    let bad = json!({"style": {"name": "", "of": "plan"}});
+    let bad = json!({"drawing_style": {"name": "", "of": "plan"}});
     assert!(
         session()
             .drawing(

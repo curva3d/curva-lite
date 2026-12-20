@@ -104,9 +104,9 @@ pub struct DrawingSettings {
     /// Whether a section shows what is behind the cut. Without it, only what is cut.
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub show_projection: bool,
-    /// Its style, whole. Without one nothing changes about the objects in it.
+    /// The style of a plan or section drawing, whole. Without one nothing changes about the objects in it.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub style: Option<Box<DrawingStyle>>,
+    pub drawing_style: Option<Box<DrawingStyle>>,
     /// The doors or windows of an opening elevation. It shows the first that is still in the model.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub openings: Vec<Id>,
@@ -129,8 +129,9 @@ impl Default for DrawingSettings {
             auto_update: false,
             scale: 1.0,
             show_projection: true,
-            style: None,
+            drawing_style: None,
             openings: Vec::new(),
+            style: String::new(),
         }
     }
 }
@@ -338,7 +339,7 @@ impl Drawing {
         if !(self.settings.scale.is_finite() && self.settings.scale > 0.0) {
             return Err(Error::new("The scale of a drawing must be more than zero."));
         }
-        if let Some(style) = &self.settings.style {
+        if let Some(style) = &self.settings.drawing_style {
             style.check()?;
         }
         check_size("The cut plane height", self.settings.cut_plane_height)

@@ -484,7 +484,10 @@ fn handle(request: Request) -> Result<String> {
             free_height,
             slab_thickness,
         )?),
-        Request::SteelSections { of, .. } => text(&curvalite_core::steel_sections::sections(of)),
+        Request::SteelSections { session, of } => {
+            find(session)?;
+            text(&curvalite_core::steel_sections::sections(of))
+        }
         Request::WindowChoices { session } => text(&lock(&*find(session)?).window_choices()),
         Request::Table {
             session,
