@@ -51,7 +51,7 @@ public sealed class LevelTests : LevelsTest
     {
         On("Floor 1", (p, _) => p.AddLevel());
         string before = State();
-        Assert.That(Type("Floor 2", r => r.Elevation = "0"), Does.Contain("same elevation"));
+        Assert.That(Type("Floor 2", r => r.Elevation = "0.0004"), Does.Contain("cannot be closer"));
         Assert.That(Type("Floor 2", r => r.Height = "3"), Does.Contain("top level"));
         Assert.That(Type("Floor 2", r => r.Elevation = "high"), Does.Contain("not a length"));
         Assert.That(Type("Floor 2", r => r.CutPlaneHeight = "0"), Does.Contain("more than zero"));
@@ -97,6 +97,8 @@ public sealed class LevelTests : LevelsTest
         Guid door = Door(2, 0);
         Assert.That(Box(wall).Min.Z, Is.EqualTo(3).Within(1e-5));
         Assert.That(Record(door).Point()[2], Is.EqualTo(3).Within(1e-9));
+        // The link switch starts off, so the objects only go along when the level is linked.
+        Type("Floor 2", r => r.Linked = true);
         // The plane stays on its level, also by undo. The walls on it go along.
         Type("Floor 1", r => r.Height = "3.5");
         Assert.That(PlaneOf("Top"), Is.EqualTo(3.5).Within(1e-9));
@@ -460,7 +462,7 @@ public sealed class LevelTests : LevelsTest
             Put(damaged);
             Assert.That(Shown(), Is.EqualTo("Building||0 m||\nFloor 1|✓|0 m||1.4 m"));
         }
-        const string newer = """{"version":2,"towers":[]}""";
+        const string newer = """{"version":3,"towers":[]}""";
         Put(newer);
         Activate("Top");
         InPanel(p =>

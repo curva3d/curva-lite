@@ -150,12 +150,12 @@ enum Request {
         written: f64,
         /// The saved drawing, or `null` for a new one.
         #[serde(default)]
-        drawing: Option<Drawing>,
+        drawing: Option<Box<Drawing>>,
         /// How many times larger another unit made it since it was saved.
         #[serde(default = "one")]
         factor: f64,
         #[serde(default)]
-        edit: Option<DrawingEdit>,
+        edit: Option<Box<DrawingEdit>>,
         /// All objects that can be drawn, to know what it shows.
         #[serde(default)]
         objects: Option<Vec<Source>>,
@@ -357,9 +357,10 @@ fn handle(request: Request) -> Result<String> {
             if let Some(drawing) = &mut drawing {
                 drawing.enlarge(factor);
             }
+            let drawing = drawing.map(|d| *d);
             let shared = find(session)?;
             let session = lock(&shared);
-            text(&session.drawing(&levels, drawing, edit.as_ref(), objects.as_deref(), make)?)
+            text(&session.drawing(&levels, drawing, edit.as_deref(), objects.as_deref(), make)?)
         }
         Request::OpeningGroups { session, ids } => {
             text(&lock(&*find(session)?).opening_groups(&ids))

@@ -30,7 +30,7 @@ fn names(list: &LevelList) -> Vec<String> {
         .collect()
 }
 
-fn level<'a>(list: &'a LevelList, n: u128) -> &'a curvalite_core::levels::Level {
+fn level(list: &LevelList, n: u128) -> &curvalite_core::levels::Level {
     list.buildings
         .iter()
         .flat_map(|b| &b.levels)

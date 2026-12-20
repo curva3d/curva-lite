@@ -83,12 +83,12 @@ public abstract class SectionsTest : LevelsTest
     }
 
     /// <summary>Whether a section line along x shows this text once at each end.</summary>
-    private protected static bool ShowsAtBothEnds(IEnumerable<GeometryBase> parts, string text, double height)
+    private protected static bool ShowsAtBothEnds(IEnumerable<GeometryBase> parts, string text, double height, string? endText = null)
     {
         GeometryBase[] all = [.. parts];
         double middle = all.OfType<Curve>().Aggregate(BoundingBox.Empty, (box, c) => BoundingBox.Union(box, c.GetBoundingBox(true))).Center.X;
         ILookup<bool, GeometryBase> ends = all.Where(p => p is not Curve).ToLookup(p => p.GetBoundingBox(true).Center.X < middle);
-        return AreLetters(ends[true], text, height) && AreLetters(ends[false], text, height);
+        return AreLetters(ends[true], text, height) && AreLetters(ends[false], endText ?? (text + "'"), height);
     }
 
     private protected static GeometryBase[] PartsOf(Guid id) => OnRhino.Get(() =>
