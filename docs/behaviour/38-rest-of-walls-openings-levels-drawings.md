@@ -29,7 +29,7 @@ Answers: `01-walls.md` line 18 (command row), lines 220–226 (Set path, all of 
   1. Select one wall. The help speaks of "a wall path", so one wall at a time **(to confirm)**.
   2. Select the new curve. It must be open and planar. Any shape is fine, as long as it is flat and open.
   3. Enter ends the command.
-- **Result:** the wall takes the shape and the position of the new curve. Doors and windows in it move with the wall. The tests (tried) show that a doors go to the nearest point of the new path.
+- **Result:** the wall takes the shape and the position of the new curve. Doors and windows in it move with the wall. Tried: doors and windows go to the nearest point of the new path.
 - **Tried:** a free curve and a circle were accepted. A polyline with a corner was refused. A straight line cannot be picked. The help says the curve must be open, so the circle is **(to confirm)**.
 - **Refusal:** a curve that is closed, bent or not flat is refused with a message. Our wording **(to confirm)**.
 - **Undo:** one step.
@@ -319,7 +319,7 @@ This is one window for each kind: `DoorStyles` (menu: Door > Door Styles) and `W
 
 - **Open it:** from the command, from the right-click menu (Door > Style Properties), or with Alt, Shift or Ctrl and a double click on a door (help). Right now a door has no style window in our product; that is the gap.
 - **List of styles:** new, duplicate, rename, delete. Delete is allowed only when no object uses the style, and never for the last style in the file (help). **Refusal:** message **(to confirm)** that names the reason.
-- **Parts tree:** the left side lists the style and its parts: frame, stop (door only in the help list; the help also has a sill for windows), leaves, and each leaf's handles and glass. A part is added with a right-click on the style name > New > the part name. A part is deleted with Delete (help).
+- **Parts tree:** the left side lists the style and its parts: frame, stop, leaves, and each leaf's handles and glass. Windows also have a sill. A part is added with a right-click on the style name > New > the part name. A part is deleted with Delete (help).
 - **Preview:** plan and 3D. A part may be clicked to choose it (help) **(to confirm)** for the click.
 - **Attributes:** layer, visible or not, material, colour, line type, print colour and width, section style. They are set for the style and for each part. Each can be by object, by parent or by layer (help).
 - **Undo:** one step per change.
@@ -428,7 +428,7 @@ Answers: `02-doors.md` line 103; `03-windows.md` line 98; `04-openings.md` line 
 
 - In the Location group, a button with a point icon picks a new insert point. The help says "change the insert points" from this button.
 - Click the button, then pick the point. The object moves so that the point sits there.
-- **Start:** the insert point is the one set in the insert panel: `Centre`, bottom, interior or centre by the alignment (tried).
+- **Start:** the insert point is the one the alignment choices give: horizontal `Centre`, vertical `Bottom`, and `Centre` for the wall alignment (tried).
 - **Snap to a wall:** when the new point is near a wall, the object goes into it (as for dragging). Exact rule **(to confirm)**.
 - **Undo:** one step.
 
@@ -454,7 +454,7 @@ Answers: `02-doors.md` lines 192, 194, 195; `03-windows.md` lines 196–199.
 
 ## Door and window: free leaves turned in 3D
 
-Answers: `02-doors.md` line 209 (leaf open in 3D, see above); `02-doors.md` the line on free doors (in "Edits and other commands"); `03-windows.md` line 180.
+Answers: `02-doors.md` lines 190 (free door turned in 3D) and 209 (leaf open in 3D); `03-windows.md` line 195 (free window turned in 3D).
 
 - **A free door can be turned any way in 3D.** The help says so. Ours stays upright. The rule in the code should be: the object can be rotated about its insert point in 3D **(to confirm)** whether this needs the Ctrl key, as the unextend arrow does.
 
@@ -472,7 +472,7 @@ Answers: `03-windows.md` lines 137–140 (awning, hopper). Sliding and hung are 
 
 - **Awning:** the hinges are level, at the top. The leaf opens from the bottom up. Tried: it opened to the opening side. Ours uses `Tilts`, which is not the same. The help lists awning as a kind of its own.
 - **Hopper:** the hinges are level, at the bottom. The leaf opens from the top down. Tried: it opens to the opening side. Ours uses `Tilts` as the nearest match.
-- **Start value:** `Swing` for every new window (help: the first kind on the list, tried).
+- **Start value:** the help does not give one **(to confirm)**. The kind in use for each new window is the one of its style.
 - **Shape of the leaves for these two:** may need OPO **(to confirm)**.
 
 ## Window: Frame that follows the wall
@@ -524,7 +524,7 @@ Answers: `04-openings.md` line 131.
 
 ## Level: Set View (command and right-click)
 
-Answers: `05-levels.md` line 16; `00-toolbar-and-menu.md` line 259 (viewport title) if present in that file (see section "Viewport title" below).
+Answers: `05-levels.md` line 16; `00-toolbar-and-menu.md` line 277 (the viewport title menu).
 
 - **Command:** `SetView`. Typed on the command line: `SetView`, then `Level` or `Model`. The help says it works in any view (help: `vaSetView > Level` and `vaSetView > Model`).
 - **Level:** changes the view to Top, turns on the cut plane of the chosen building and level. This is the same as the Set floor plan button (see below). Ask for the level by name from a list **(to confirm)** how the level is picked.
@@ -534,7 +534,7 @@ Answers: `05-levels.md` line 16; `00-toolbar-and-menu.md` line 259 (viewport tit
 
 ## Level: viewport title menu
 
-Answers: `05-levels.md` line 15; `00-toolbar-and-menu.md` lines 249, 260 (section line menu item and viewport menu), `06-sections-and-drawings.md` line 117.
+Answers: `05-levels.md` line 15; `00-toolbar-and-menu.md` lines 249 and 277; `06-sections-and-drawings.md` line 117.
 
 - Click the title of a viewport (its name, such as Top). A menu opens. Choose `VisualARQ`. In it: `Levels...` and `Sections...` (help: "Expand the Viewport Title > VisualARQ > Levels...").
 - `Levels...` opens the Level manager. `Sections...` opens the Section manager.
@@ -615,7 +615,7 @@ Answers: `05-levels.md` line 86.
 - The list has a row named `Environment`. It is the area around the building boundaries (help).
 - It can be hidden as soon as a building has a boundary (help).
 - **Hide:** by its visible switch, or by a right-click item **(to confirm)**. The help does not say.
-- **Start:** shown.
+- **Start:** shown **(to confirm)**.
 
 ## Level: building boundary
 
@@ -655,7 +655,7 @@ Answers: `05-levels.md` lines 84, 85.
 Answers: `05-levels.md` line 98.
 
 - Select several levels in the list, even if they are not next to each other or are in different buildings (help). Then turn their visible switch off or on. All change in one step.
-- **Current level:** if the current level is hidden, the construction plane moves to the level below (tried in ours).
+- **Current level:** if the current level is hidden, the construction plane moves to the level below. Ours does this already.
 - **Undo:** one step.
 
 ## Level: visible switch and reference plan
@@ -677,7 +677,7 @@ Answers: `05-levels.md` lines 100, 102.
 
 ## Level: Align and Set floor plan, floor plan drawing
 
-Answers: `05-levels.md` lines 108 (align floor plan), 110 (insert the plan from the panel), 90–94 as differing (set floor plan; see the parity file).
+Answers: `05-levels.md` lines 108 (align floor plan), 109 (set floor plan), 110 (insert the plan from the panel).
 
 - **Align floor plan:** changes the view to Top, turns the cut plane on for the selected level. Nothing else changes (help).
 - **Set floor plan:** the same as Align, and also:
@@ -719,7 +719,7 @@ Answers: `05-levels.md` line 115.
 Answers: `05-levels.md` line 116.
 
 - A button, `Level states`, opens a dialog.
-- `New state`: saves the current level state under a name. What is saved: which levels are visible, and the cut plane setting (help).
+- `New state`: saves the current level state under a name. The help does not say what a state holds. The parity file says the hidden levels are kept **(to confirm)**.
 - `Load`: applies a saved state to the active view.
 - `Delete`: removes a saved state from the list.
 - **Undo:** one step for a load.
@@ -744,7 +744,7 @@ Answers: `05-levels.md` line 162; `00-toolbar-and-menu.md`, viewport title.
 
 ## Sections: section line menu items (add jog, remove jog, reverse)
 
-Answers: `06-sections-and-drawings.md` lines 19, 20, 34 (more points, jogs), 72 (jogs as control points), 83 (add a jog), 90 (remove a jog), 111 (align with jogs), 22 (reverse menu).
+Answers: `06-sections-and-drawings.md` lines 19, 20, 34 (more points, jogs), 72 (jogs as control points), 83 (add a jog), 90 (remove a jog), 111 (align with jogs); `00-toolbar-and-menu.md` line 260 (section line menu items).
 
 ### Add a jog
 
@@ -766,7 +766,7 @@ Answers: `06-sections-and-drawings.md` lines 19, 20, 34 (more points, jogs), 72 
 - **Several sections:** one section at a time.
 - **Undo:** one step.
 
-### Reverse viewer direction (line 22 of the table)
+### Reverse viewer direction (line 21 of the table)
 
 - **Command:** `ReverseSection` (already in the code, typed only).
 - **New:** a right-click menu entry, Section cutting line > Section > Reverse viewer direction (help).
@@ -875,7 +875,7 @@ This is the look of a cut: its hatch, its outline, and its colour. The help sect
 
 ## Sections: section view (drawing)
 
-Answers: `06-sections-and-drawings.md` lines 57, 62 (attributes of the title), 67 (own parameters), 74 (title place), 157–160 (window), 220 (show projection), 226–230 (style and overrides), 236 (place of a section drawing), 237 (title place), 244 (update by selecting the section line), 253 (dashed objects).
+Answers: `06-sections-and-drawings.md` lines 158 (insert window), 203–205 (tolerances, elevation, own parameters), 220 (show projection), 226–230 (style and overrides), 236 (place of a section drawing), 237 (title place), 244 (update by selecting the section line), 254 (dashed objects).
 
 ### Command and steps
 
@@ -885,7 +885,7 @@ Answers: `06-sections-and-drawings.md` lines 57, 62 (attributes of the title), 6
   2. Select the section line.
   3. Click the place for the drawing.
 - **Result:** the drawing shows what the section cuts, and what is behind it, as seen from the section line. It is in the layer that is on when the command runs (help).
-- **Linked:** the drawing stays attached to its section line. If the line is deleted, the drawing is deleted too (help). Ours keeps the drawing (parity line 116 of the sections part).
+- **Linked:** the drawing stays attached to its section line. If the line is deleted, the drawing is deleted too (help). Ours keeps the drawing (`06-sections-and-drawings.md` line 108).
 - **Print width of no print:** objects in those layers are not drawn (help).
 - **Undo:** one step.
 
@@ -967,7 +967,7 @@ Answers: `06-sections-and-drawings.md` lines 142, 146, 158–159 (two windows, c
 | Absolute tolerance | the document's | override possible |
 | Angle tolerance | the document's | override possible |
 
-- **Cut plane elevation as typed:** the help says the value is measured from the world's zero Z. Our code measures it from the level (parity line 201). Change to world zero.
+- **Cut plane elevation as typed:** the help says the value is measured from the world's zero Z. Our code measures it from the level (`06-sections-and-drawings.md` line 211). Change to world zero.
 - **Scale:** the factor the drawing is shown at. True size is the start value (tried). A typed scale is the difference.
 
 ### Ceiling plan
@@ -1006,9 +1006,9 @@ Answers: `06-sections-and-drawings.md` lines 142, 226–230.
 
 ## Plan view: title and boundary
 
-Answers: `06-sections-and-drawings.md` lines 57, 62, 66, 226–230 (title attributes), 237 (title place).
+Answers: `06-sections-and-drawings.md` lines 199 (title follows the level), 227 (title attributes), 230 (own parameters), 237 (title place).
 
-- **Title:** starts as the level's name, through `%<level.name>%` (help). Can be typed over. When it is the level's name, it follows the level's name (tried; parity line 209 says ours does this).
+- **Title:** starts as the level's name, through `%<level.name>%` (help). Can be typed over. When it is the level's name, it follows the level's name (our code does this, parity line 199).
 - **Show boundary:** on or off. Start on (tried).
 - **Title attributes:** layer, text style, height, alignment, colour, line type, print colour and width (parity line 227; help: annotation attributes).
 - **Undo:** one step.
@@ -1045,15 +1045,15 @@ Answers: `06-sections-and-drawings.md` lines 236, 237 (see above).
 
 ---
 
-## Questions for the owner (the few that need one)
+## Where the help and the tries differ
 
-These are the places where the help or the tests disagree, or where a choice is the owner's:
+What was tried in VisualARQ 3.2 counts more than its help. Where this file says otherwise, follow this list, and files 01 to 37.
 
-1. **Door and window: a second click for a door in a wall.** The help has a second point for a door away from walls. Ours asks for it only away from walls. Parity lines 45 in `02-doors.md`, 25 in `03-windows.md`.
-2. **Cut depth.** Ours saves the setting but does nothing with it. Should it do so before OPO supplies the hole?
-3. **Section line: sub-level cut plane.** The help says 10 cm. Tests show 1 m. Which one?
-4. **Flip direction on doors and windows in a wall.** The help says they may change side. Tests show they do not. Which one?
-5. **Rhino version for ceiling plans.** The help says the Level manager's ceiling plan commands are not for Rhino 7.
+1. A door or window in a wall takes one click, as tried. No second point.
+2. Cut depth is in step 14 of `docs/build-order.md`.
+3. A sub-level starts 1000 mm above its level, with its cut plane at 1000 mm (`36-more-on-levels.md`).
+4. Flip leaves a door or window on its side of the wall, as tried.
+5. Curva Lite is for Rhino 8, so ceiling plans are built.
 
 ## Summary of coverage
 
