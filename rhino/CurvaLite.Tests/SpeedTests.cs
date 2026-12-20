@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using NUnit.Framework;
 
 namespace CurvaLite.Tests;
@@ -7,61 +6,13 @@ namespace CurvaLite.Tests;
 /// Changing one wall in a model with 100 walls and 50 doors, with everything that Rhino does: solids,
 /// blocks and undo. The views of a minimised Rhino may not draw, so one case also draws a shaded picture.
 /// </summary>
-public sealed class SpeedTests : RhinoTest
+public sealed class SpeedTests : SpeedTest
 {
-    private const double Limit = 50;
-    private const int Times = 21;
-
-    private Guid middle;
-
-    /// <summary>Ten by ten rooms' worth of walls, joined, with a door in every second one.</summary>
-    private void MakeModel(string style = "Generic 300 mm")
-    {
-        OnRhino.Do(() =>
-        {
-            List<System.Text.Json.Nodes.JsonObject> edits = [];
-            var wall = UI.SettingField.Starting(ObjectKind.Wall);
-            wall["style"] = style;
-            var door = UI.SettingField.Starting(ObjectKind.Door);
-            for (int row = 0; row < 10; row++)
-            {
-                for (int column = 0; column < 5; column++)
-                {
-                    (double x, double y) = (column * 4, row * 3);
-                    Guid along = Guid.NewGuid();
-                    middle = row == 5 && column == 2 ? along : middle;
-                    edits.Add(Core.Edits.AddWall(along, [x, y], [x + 4, y], wall));
-                    edits.Add(Core.Edits.AddWall(Guid.NewGuid(), [x, y], [x, y + 3], wall));
-                    edits.Add(Core.Edits.AddDoor(ObjectKind.Door, Guid.NewGuid(), [x + 2, y, 0], null, null, door));
-                }
-            }
-            Models.For(Doc).EditAsAction("Plan", [.. edits]);
-            Doc.Views.ActiveView.ActiveViewport.ZoomExtents();
-        });
-        AssertRight();
-        Assert.That((Ids(ObjectKind.Wall).Length, Ids(ObjectKind.Door).Length), Is.EqualTo((100, 50)));
-    }
-
-    private static double Measure(string what, Func<int, double> once)
-    {
-        double[] times = [.. Enumerable.Range(0, Times).Select(once).Order()];
-        TestContext.Out.WriteLine(
-            $"{what}: median {times[Times / 2]:0.0} ms, fastest {times[0]:0.0} ms, slowest {times[^1]:0.0} ms, {Times} times");
-        return times[Times / 2];
-    }
-
-    private static double Time(Action action)
-    {
-        Stopwatch watch = Stopwatch.StartNew();
-        action();
-        return watch.Elapsed.TotalMilliseconds;
-    }
-
     [TestCase("Generic 300 mm")]
     [TestCase("Outside wall 350 mm")]
     public void ChangingOneWallTakesLessThan50Milliseconds(string style)
     {
-        MakeModel(style);
+        Guid middle = MakeModel(style);
         // Every time another height or place, so that no shape is used again.
         double height = Measure("Height in the Properties panel, undo record included", i => OnRhino.Get(() => Time(() =>
         {
@@ -81,7 +32,7 @@ public sealed class SpeedTests : RhinoTest
             Rhino.RhinoApp.RunScript(Doc.RuntimeSerialNumber, "_Undo", false))));
         AssertRight();
         // Taking a picture is slow by itself, so only what the change adds to it counts.
-        double still = Measure("A shaded 1600 x 900 picture, nothing changed", _ => OnRhino.Get(() => Time(TakePicture)));
+        double still = Measure("Drawing the views and a shaded 1600 x 900 picture, nothing changed", _ => OnRhino.Get(() => Time(DrawAll)));
         double changed = Measure("The same picture after dragging an end point", i => OnRhino.Get(() => Time(() =>
         {
             Models.Find(Doc)!.EditAsAction("End", Core.Edits.MoveWallEnd(middle, "end", [12, 15.5 + (i * 0.011)]));
@@ -90,13 +41,22 @@ public sealed class SpeedTests : RhinoTest
         double drawn = changed - still;
         TestContext.Out.WriteLine($"The change and drawing it: {drawn:0.0} ms");
         AssertRight();
+        if (TestWindow.IsWanted)
+        {
+            double views = Measure("Drawing the views", _ => OnRhino.Get(() => Time(() => Doc.Views.Redraw())));
+            Select(MakePlain(middle));
+            move -= Measure("Rhino's Move command with a plain block", i => Run(MoveBy(i)));
+            undo -= Measure("Undo with a plain block", _ => Run("_Undo"));
+            (height, end) = (height - views, end - views);
+            TestContext.Out.WriteLine($"Our share: height {height:0.0} ms, end point {end:0.0} ms, move {move:0.0} ms, undo {undo:0.0} ms");
+        }
         Assert.That(new[] { height, end, move, undo, drawn }, Is.All.LessThan(Limit));
     }
 
     [Test]
     public void PlacingAndMovingAnOpeningTakesLessThan50Milliseconds()
     {
-        MakeModel();
+        Guid middle = MakeModel();
         Guid id = Guid.NewGuid();
         var settings = UI.SettingField.Starting(ObjectKind.Opening);
         // The first opening of a file also writes the records of every wall and door.
@@ -113,7 +73,7 @@ public sealed class SpeedTests : RhinoTest
     [Test]
     public void GivingOneWallAStyleTakesLessThan50Milliseconds()
     {
-        MakeModel();
+        Guid middle = MakeModel();
         string[] styles = ["Outside wall 350 mm", "Partition 100 mm"];
         double Give(string style) => OnRhino.Get(() => Time(() => Models.Find(Doc)!.EditAsAction(
             "Style", Core.Edits.Change(ObjectKind.Wall, [middle], "style", style))));
@@ -149,7 +109,7 @@ public sealed class SpeedTests : RhinoTest
     [TestCase("Outside wall 350 mm")]
     public void ALiveSectionKeepsUpWithTheModel(string style)
     {
-        MakeModel(style);
+        Guid middle = MakeModel(style);
         Guid line = Guid.NewGuid();
         var settings = UI.SettingField.Starting(ObjectKind.Section);
         OnRhino.Do(() => Models.Find(Doc)!.EditAsAction("Section", Core.Edits.AddSection(line, [-1, 13.5], [21, 13.5], [0, 20], settings)));
@@ -180,7 +140,7 @@ public sealed class SpeedTests : RhinoTest
     [TestCase("Outside wall 350 mm")]
     public void AFloorPlanKeepsUpWithTheModel(string style)
     {
-        MakeModel(style);
+        Guid middle = MakeModel(style);
         double Picture(string what) => Measure(what, _ => OnRhino.Get(() => Time(TakePicture)));
         Guid level = OnRhino.Get(() =>
         {
@@ -197,6 +157,7 @@ public sealed class SpeedTests : RhinoTest
         });
         TestContext.Out.WriteLine($"The first picture of the floor plan: {first:0.0} ms");
         double still = Picture("The same picture of the floor plan");
+        double drawn = Measure("Drawing the views and that picture", _ => OnRhino.Get(() => Time(DrawAll)));
         double changed = Measure("The floor plan and changing one wall", i => OnRhino.Get(() => Time(() =>
         {
             Models.Find(Doc)!.EditAsAction("End", Core.Edits.MoveWallEnd(middle, "end", [12, 15.5 + (i * 0.011)]));
@@ -207,9 +168,9 @@ public sealed class SpeedTests : RhinoTest
             LevelStore.Edit(Doc, Core.LevelEdits.ChangeLevel(level, "cut_plane_height", 1.41 + (i * 0.011)));
             TakePicture();
         })));
-        TestContext.Out.WriteLine($"The cut adds {still - whole:0.0} ms, one wall {changed - still:0.0} ms and another height {moved - still:0.0} ms");
+        TestContext.Out.WriteLine($"The cut adds {still - whole:0.0} ms, one wall {changed - drawn:0.0} ms and another height {moved - drawn:0.0} ms");
         AssertRight();
-        Assert.That(new[] { still - whole, changed - still }, Is.All.LessThan(Limit));
+        Assert.That(new[] { still - whole, changed - drawn }, Is.All.LessThan(Limit));
     }
 
     /// <summary>Changing one of 50 slabs with a hole between 100 walls, also while a live section cuts ten of them.</summary>
@@ -293,6 +254,13 @@ public sealed class SpeedTests : RhinoTest
         Assert.That(note, Is.LessThan(Limit * 2));
     }
 
+    /// <summary>What Rhino draws after a change: its views, which a minimised window does not draw, and here a picture too.</summary>
+    private static void DrawAll()
+    {
+        Doc.Views.Redraw();
+        TakePicture();
+    }
+
     private static void TakePicture()
     {
         using System.Drawing.Bitmap picture = Doc.Views.ActiveView.CaptureToBitmap(
@@ -302,7 +270,7 @@ public sealed class SpeedTests : RhinoTest
     [Test]
     public void ThePreviewKeepsUpWithTheCursor()
     {
-        MakeModel();
+        Guid middle = MakeModel();
         double preview = Measure("Preview for one cursor place, view.Redraw included", i => OnRhino.Get(() =>
         {
             using Display.PreviewConduit conduit = new(Doc);

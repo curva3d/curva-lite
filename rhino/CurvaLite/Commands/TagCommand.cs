@@ -13,7 +13,8 @@ namespace CurvaLite.Commands;
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a40")]
 public sealed class TagCommand : Command
 {
-    private const string AtPoint = "Point";
+    /// <summary>The user selected everything that gets a tag.</summary>
+    private const string Done = "Done";
 
     /// <inheritdoc/>
     public override string EnglishName => "Tag";
@@ -22,29 +23,37 @@ public sealed class TagCommand : Command
     protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         using ObjectPrompt ask = new(doc, ObjectKind.Tag, mode);
-        switch (Choose(ask))
+        Result result = Result.Success;
+        ask.InWays(way =>
         {
-            case AtPoint:
+            if (way == MakingWay.AtPoint)
+            {
                 doc.Objects.UnselectAll();
                 PlaceOneByOne(ask);
-                return Result.Success;
-            case null:
-                return Result.Cancel;
-            default:
-                JsonObject[] tags = Beside(ask);
-                doc.Objects.UnselectAll();
-                if (tags.Length > 0 && ask.Make(tags))
-                {
-                    SayWhatIsEmpty(ask.Model, [.. tags.Select(t => t["id"]!.GetValue<string>()).Select(Guid.Parse)]);
-                }
-                return Result.Success;
-        }
+                result = Result.Success;
+                return null;
+            }
+            string? chosen = Choose(ask);
+            result = chosen is null ? Result.Cancel : Result.Success;
+            if (chosen is not Done)
+            {
+                return chosen;
+            }
+            JsonObject[] tags = Beside(ask);
+            doc.Objects.UnselectAll();
+            if (tags.Length > 0 && ask.Make(tags))
+            {
+                SayWhatIsEmpty(ask.Model, [.. tags.Select(t => t["id"]!.GetValue<string>()).Select(Guid.Parse)]);
+            }
+            return null;
+        });
+        return result;
     });
 
     /// <summary>
     /// Let the user select objects, and show the tags of those that are selected now. What was selected before counts too.
     /// </summary>
-    /// <returns>The option that was chosen, an empty text when the user is done, or null when the user stops.</returns>
+    /// <returns>The way that was chosen, <see cref="Done"/> when the user is done, or null when the user stops.</returns>
     private static string? Choose(ObjectPrompt ask)
     {
         RhinoDoc doc = ask.Model.Doc;
@@ -54,12 +63,11 @@ public sealed class TagCommand : Command
             doc.Views.Redraw();
         }
         void Selected(object? sender, RhinoObjectSelectionEventArgs e) => Show();
-        void Changed(SettingField field, JsonNode? value) => Show();
         RhinoDoc.SelectObjects += Selected;
         RhinoDoc.DeselectObjects += Selected;
         if (ask.Form is { } form)
         {
-            form.Settings.Changed += Changed;
+            form.Changed += Show;
         }
         try
         {
@@ -67,24 +75,27 @@ public sealed class TagCommand : Command
             {
                 Show();
                 using GetObject get = new() { GeometryFilter = ObjectType.InstanceReference, SubObjectSelect = false };
-                get.SetCommandPrompt("Select objects to tag. Press Enter when done");
+                get.SetCommandPrompt("Select objects to tag");
                 get.SetCustomGeometryFilter((item, _, _) => Can(item));
                 get.AcceptNothing(true);
+                get.AcceptCustomMessage(true);
                 get.EnablePreSelect(false, true);
                 get.DeselectAllBeforePostSelect = false;
                 get.EnableUnselectObjectsOnExit(false);
-                Dictionary<int, SettingField> options = SettingPrompt.AddOptions(get, ObjectKind.Tag, ask.Settings, doc);
-                int point = get.AddOption(AtPoint);
+                Dictionary<int, SettingField> options = SettingPrompt.AddOptions(get, SettingField.Of(ObjectKind.Tag), ask.Settings, doc);
+                int point = get.AddOption(MakingWay.AtPoint);
                 switch (get.GetMultiple(1, 0))
                 {
                     case GetResult.Option when get.OptionIndex() == point:
-                        return AtPoint;
+                        return MakingWay.AtPoint;
                     case GetResult.Option:
                         SettingPrompt.Change(options[get.OptionIndex()], ask.Settings, doc, get);
                         ask.Form?.Refresh();
                         continue;
+                    case GetResult.CustomMessage when ask.Form?.HasWanted != true:
+                        continue;
                     case GetResult.Object or GetResult.Nothing:
-                        return "";
+                        return Done;
                     default:
                         return null;
                 }
@@ -96,7 +107,7 @@ public sealed class TagCommand : Command
             RhinoDoc.DeselectObjects -= Selected;
             if (ask.Form is { } open)
             {
-                open.Settings.Changed -= Changed;
+                open.Changed -= Show;
             }
             ask.Preview.Clear();
         }

@@ -240,6 +240,8 @@ pub(crate) fn walls_preview(before: &State, after: &State) -> Vec<PreviewObject>
             lines,
             details,
             length: after.model.walls.get(id).map(Wall::length),
+            space: None,
+            labels: Vec::new(),
         });
         enlarge(objects.last_mut(), new.scale);
     }
@@ -267,6 +269,8 @@ pub(crate) fn walls_preview(before: &State, after: &State) -> Vec<PreviewObject>
             lines,
             details,
             length: None,
+            space: None,
+            labels: Vec::new(),
         });
         enlarge(objects.last_mut(), new.scale);
     }

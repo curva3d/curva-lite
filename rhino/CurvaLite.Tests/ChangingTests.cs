@@ -10,7 +10,7 @@ public sealed class ChangingTests : RhinoTest
     private void Drag(Guid id, string point, string to)
     {
         Select(id);
-        Type($"_DragWallDoorPoint _{point} {to}");
+        Type($"_MoveObjectPoint _{point} {to}");
     }
 
     private static double Along(Guid door) =>
@@ -173,11 +173,11 @@ public sealed class ChangingTests : RhinoTest
     public void BringingAFreeDoorToAWallPutsItIn()
     {
         Guid wall = Wall(0, 0, 4, 0);
-        Guid door = Make("_-Door 2,3 5,3 2,5 _Enter", ObjectKind.Door);
+        Guid door = Make($"_-Door {DoorSize} 2,3 5,3 2,5 _Enter", ObjectKind.Door);
         OneAction(() => Drag(door, "BaseCentre", "2,0.1"));
         Assert.That(Host(door), Is.EqualTo(wall));
         AssertVolume(wall, FourMetreWall - DoorOpening);
-        Guid second = Make("_-Door 1,3 5,3 1,5 _Enter", ObjectKind.Door);
+        Guid second = Make($"_-Door {DoorSize} 1,3 5,3 1,5 _Enter", ObjectKind.Door);
         Select(second);
         OneAction(() => Type("_Move 1,3 1,0.1"));
         AssertVolume(wall, FourMetreWall - (2 * DoorOpening));
@@ -199,7 +199,7 @@ public sealed class ChangingTests : RhinoTest
     public void ChangingWallsAndDoorsTogetherKeepsEverything(string command)
     {
         Guid[] walls = [Wall(0, 0, 4, 0), Wall(4, 0, 4, 3)];
-        Guid[] doors = [Door(1, 0), Make("_-Door 4,1.5 2,1.5 _Enter", ObjectKind.Door)];
+        Guid[] doors = [Door(1, 0), Make($"_-Door {DoorSize} 4,1.5 2,1.5 _Enter", ObjectKind.Door)];
         double[] before = [.. walls.Select(Volume)];
         Select([.. walls, .. doors]);
         OneAction(() => Type(command));
@@ -275,7 +275,7 @@ public sealed class ChangingTests : RhinoTest
     public void ScalingADoorChangesItsWidthAndHeight()
     {
         Wall(0, 0, 4, 4);
-        Guid door = Make("_-Door 2,2 0,4 _Enter", ObjectKind.Door);
+        Guid door = Make($"_-Door {DoorSize} 2,2 0,4 _Enter", ObjectKind.Door);
         Select(door);
         OneAction(() => Type("_Scale 2,2 1.2"));
         Assert.That(Setting(door, "width")!.GetValue<double>(), Is.EqualTo(0.84).Within(1e-9));
@@ -441,7 +441,7 @@ public sealed class ChangingTests : RhinoTest
         AssertRight();
         OneAction(() => Type("_-Wall 4,0 4,3 _Enter _Enter"));
         AssertVolume(hidden, FourMetreWall);
-        OneAction(() => Type("_-Door 2,0 2,1 _Enter"));
+        OneAction(() => Type($"_-Door {DoorSize} 2,0 2,1 _Enter"));
         AssertVolume(hidden, FourMetreWall - DoorOpening);
     }
 }

@@ -51,11 +51,11 @@ public sealed class WindowTests : WindowsTest
     }
 
     [Test]
-    public void TheFirstOneStandsOnTheBottomOfTheWallAndTheNextKeepsTheTypedElevation()
+    public void TheFirstOneStartsAtOneMetreAndTheNextKeepsTheTypedElevation()
     {
         Guid wall = Wall(0, 0, 8, 0);
-        Assert.That(OnRhino.Get(() => SettingField.Starting(ObjectKind.Window)["elevation"]!.GetValue<double>()), Is.Zero);
-        OneAction(() => Type("_-Window _Elevation=0.9 1,0 1,1 3,0 3,-1 _Elevation=1.2 5,0 5,1 _Enter"));
+        Assert.That(OnRhino.Get(() => SettingField.Starting(ObjectKind.Window)["elevation"]!.GetValue<double>()), Is.EqualTo(1));
+        OneAction(() => Type($"_-Window {WindowSize} _Elevation=0.9 1,0 1,1 3,0 3,-1 _Elevation=1.2 5,0 5,1 _Enter"));
         Guid[] windows = [.. Ids(ObjectKind.Window).OrderBy(w => Frame(w).Min.X)];
         Assert.That(windows.Select(w => Frame(w).Min.Z), Is.EqualTo(new[] { 0.9 + Joint, 0.9 + Joint, 1.2 + Joint }).Within(1e-6));
         Assert.That(windows.Select(w => Setting(w, "opens_to")!.GetValue<string>()), Is.EqualTo(new[] { "left", "right", "left" }));
@@ -67,7 +67,7 @@ public sealed class WindowTests : WindowsTest
     {
         Guid wall = Wall(0, 0, 4, 0);
         // Its direction comes first, and then the side.
-        Guid window = Make("_-Window _Elevation=0.9 2,3 3,3 2,4 _Enter", ObjectKind.Window);
+        Guid window = Make($"_-Window {WindowSize} _Elevation=0.9 2,3 3,3 2,4 _Enter", ObjectKind.Window);
         Assert.That(Setting(window, "opens_to")!.GetValue<string>(), Is.EqualTo("left"));
         Assert.That(Host(window), Is.Null);
         AssertVolume(wall, FourMetreWall);
@@ -102,16 +102,16 @@ public sealed class WindowTests : WindowsTest
         Assert.That(shown.Select(h => h.Name), Is.EqualTo(new[] { "BaseLeft", "BaseCentre", "BaseRight", "OpeningSide" }));
         Assert.That(shown.Take(3).Select(h => Math.Round(h.Place.X, 6)), Is.EqualTo(new[] { 1.4, 2, 2.6 }));
         Assert.That(shown.Take(3).Select(h => Math.Round(h.Place.Z, 6)), Is.All.EqualTo(0.9));
-        OneAction(() => Type("_DragWallDoorPoint _BaseLeft 0.5,0"));
+        OneAction(() => Type("_MoveObjectPoint _BaseLeft 0.5,0"));
         AssertFrame(window, 0.5, 1.7, 0.9, 2.25);
-        OneAction(() => Type("_DragWallDoorPoint _BaseRight 5.5,0"));
+        OneAction(() => Type("_MoveObjectPoint _BaseRight 5.5,0"));
         AssertFrame(window, 4.3, 5.5, 0.9, 2.25);
-        OneAction(() => Type("_DragWallDoorPoint _BaseCentre 3,0"));
+        OneAction(() => Type("_MoveObjectPoint _BaseCentre 3,0"));
         AssertFrame(window, 2.4, 3.6, 0.9, 2.25);
         AssertVolume(wall, (6 * 0.3 * 2.7) - WindowOpening);
-        OneAction(() => Type("_DragWallDoorPoint _OpeningSide 3,-1"));
+        OneAction(() => Type("_MoveObjectPoint _OpeningSide 3,-1"));
         Assert.That(Setting(window, "opens_to")!.GetValue<string>(), Is.EqualTo("right"));
-        OneAction(() => Type("_DragWallDoorPoint _BaseCentre 3,4"));
+        OneAction(() => Type("_MoveObjectPoint _BaseCentre 3,4"));
         AssertVolume(wall, 6 * 0.3 * 2.7);
         Assert.That(Frame(window).Min.Z, Is.EqualTo(0.9 + Joint).Within(1e-6), "it keeps its height");
     }
@@ -224,7 +224,7 @@ public sealed class WindowTests : WindowsTest
     public void ItWorksWithThePanelOpen()
     {
         Wall(0, 0, 4, 0);
-        OneAction(() => Type("_Window 2,0 2,1 _Enter"));
+        OneAction(() => Type($"_Window {WindowSize} 2,0 2,1 _Enter"));
         Assert.That(OnRhino.Get(() => Application.Instance.Windows.OfType<SettingsForm>().Count(f => f.Visible)), Is.Zero);
         Assert.That(Ids(ObjectKind.Window), Has.Length.EqualTo(1));
     }

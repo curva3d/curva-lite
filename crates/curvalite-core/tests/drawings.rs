@@ -87,14 +87,22 @@ fn a_new_plan_has_the_name_and_the_cut_of_its_level() {
     let d = &made.drawing;
     assert_eq!(d.kind, DrawingKind::Plan);
     assert_eq!(d.settings.title, list.buildings[0].levels[0].name);
-    assert_eq!(d.settings.view_depth, ViewDepth::Level);
+    assert_eq!(d.settings.view_depth, ViewDepth::Unlimited);
     assert!(!d.settings.show_boundary);
     assert_eq!(d.area, Some([[1.0, 2.0], [5.0, 4.0]]));
     let view = made.view.unwrap();
     assert_eq!(view.origin, [1.0, 2.0, 0.0]);
     assert_eq!((view.width, view.height), (4.0, Some(2.0)));
     assert_eq!(view.cut.point[2], list.places()[0].cut_z);
-    assert_eq!(view.depth.unwrap().point[2], 0.0);
+    assert!(view.depth.is_none(), "as much as a live floor plan");
+}
+
+#[test]
+fn a_new_plan_shows_the_slab_that_the_level_lies_on() {
+    let (s, (list, ground)) = (session(), levels());
+    let d = plan(&s, &list, ground, [[0.0, 0.0], [9.0, 9.0]]).drawing;
+    let floor = object(1, [1.0, 1.0, -0.3], [8.0, 8.0, 0.0]);
+    assert_eq!(shown(&s, &list, &d, &[floor]), [1]);
 }
 
 #[test]
@@ -400,6 +408,9 @@ fn the_layers_of_a_wall_show_in_a_plan_and_in_a_section() {
     );
     assert!((line[0][1] - 1.0).abs() < 1e-9 && line[0][0] == line[1][0]);
     assert!((line[0][0] - 2.0).abs() < 0.18, "inside the wall");
+    // A live section asks for the same lines without a drawing.
+    assert_eq!(s.wall_layers_at([0.0, 1.0], [0.0, 1.0]), upright);
+    assert!(s.wall_layers_at([0.0, 9.0], [0.0, 1.0]).is_empty());
 }
 
 #[test]

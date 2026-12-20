@@ -95,7 +95,7 @@ impl Saved {
             guides,
             ..
         } = model;
-        walls.extend(self.walls.iter().map(|w| (w.id, w.clone())));
+        walls.extend(self.walls.iter().map(|w| (w.id, w.clone().updated())));
         doors.extend(self.doors.iter().map(|d| {
             let mut door = d.clone();
             door.direction = unit(door.direction).unwrap_or(door.direction);
@@ -103,7 +103,7 @@ impl Saved {
         }));
         slabs.extend(self.slabs.iter().map(|s| (s.id, s.clone())));
         members.extend(self.members.iter().map(|m| (m.id, m.clone())));
-        stairs.extend(self.stairs.iter().map(|s| (s.id, s.clone())));
+        stairs.extend(self.stairs.iter().map(|s| (s.id, s.clone().updated())));
         railings.extend(self.railings.iter().map(|r| (r.id, r.clone())));
         curtain_walls.extend(self.curtain_walls.iter().map(|w| (w.id, w.clone())));
         spaces.extend(self.spaces.iter().map(|s| (s.id, s.clone())));

@@ -154,6 +154,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("description", "Description", FieldKind.Text),
         new("tag", "Tag", FieldKind.Text),
         new("style", "Style", FieldKind.SlabStyle),
+        LoadBearing,
         new("thickness", "Thickness", FieldKind.ShownLength),
         new("alignment", "Alignment", FieldKind.Choice, ("top", "Top"), ("centre", "Center"), ("bottom", "Bottom")),
         new("elevation", "Elevation", FieldKind.Length),
@@ -344,6 +345,16 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         ObjectKind.Guide => GuideFields,
         ObjectKind.Table => TableFields,
         _ => OpeningFields,
+    };
+
+    /// <summary>The settings that the window of a command shows, where it does not have all of them.</summary>
+    public static IReadOnlyList<SettingField> OfNew(ObjectKind kind) => kind switch
+    {
+        // A slab lies as high as its points, its curve or its surface.
+        ObjectKind.Slab => [.. SlabFields.Where(f => f.Key != "elevation")],
+        // The height and the depth of a section line come from its points.
+        ObjectKind.Section => [.. SectionFields.Where(f => f.Key is not ("elevation" or "depth"))],
+        _ => Of(kind),
     };
 
     /// <summary>The same for an object that is drawn already.</summary>
@@ -544,7 +555,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     public bool Read(string typed, RhinoDoc doc, out JsonNode? value)
     {
         typed = typed.Trim();
-        if (Kind is FieldKind.Length or FieldKind.AutomaticLength or FieldKind.Percent or FieldKind.Angle or FieldKind.Toggle)
+        if (Kind is FieldKind.Length or FieldKind.AutomaticLength or FieldKind.AutomaticCount or FieldKind.Percent or FieldKind.Angle or FieldKind.Toggle)
         {
             typed = typed.Replace('_', ' ').Trim();
         }
@@ -635,10 +646,17 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         (metres * Units.Of(doc).Scale).ToString("0.######", CultureInfo.CurrentCulture)
         + " " + Unit(doc);
 
-    /// <summary>An area or a volume in the document's unit, with as many digits as Rhino shows of a length.</summary>
-    private static string ShowPower(double metres, int power, string mark, RhinoDoc doc) =>
-        (metres * Math.Pow(Units.Of(doc).Scale, power)).ToString($"0.{new string('#', Math.Max(2, doc.ModelDistanceDisplayPrecision))}", CultureInfo.CurrentCulture)
-        + $" {Unit(doc)}{mark}";
+    /// <summary>
+    /// An area or a volume in metres, or in feet in a file in inches, feet or the like. Nobody measures a room in square
+    /// millimetres.
+    /// </summary>
+    private static string ShowPower(double metres, int power, string mark, RhinoDoc doc)
+    {
+        bool isImperial = doc.ModelUnitSystem is UnitSystem.Inches or UnitSystem.Feet or UnitSystem.Yards or UnitSystem.Miles or UnitSystem.Mils or UnitSystem.Microinches;
+        double scale = isImperial ? RhinoMath.UnitScale(UnitSystem.Meters, UnitSystem.Feet) : 1;
+        string digits = new('#', Math.Max(2, doc.ModelDistanceDisplayPrecision));
+        return $"{(metres * Math.Pow(scale, power)).ToString($"0.{digits}", CultureInfo.CurrentCulture)} {(isImperial ? "ft" : "m")}{mark}";
+    }
 
     private static string Unit(RhinoDoc doc) => doc.GetUnitSystemName(true, false, true, true);
 }

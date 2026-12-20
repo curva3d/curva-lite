@@ -1,4 +1,5 @@
 using CurvaLite.Core;
+using CurvaLite.Display;
 using CurvaLite.Drawings;
 using Rhino;
 using Rhino.Commands;
@@ -21,58 +22,57 @@ internal static class Watcher
         RhinoDoc.DeleteRhinoObject += (_, e) => Touch(e.TheObject);
         RhinoDoc.ReplaceRhinoObject += (_, e) => Touch(e.NewRhinoObject ?? e.OldRhinoObject);
         RhinoDoc.ModifyObjectAttributes += (_, e) => Touch(e.RhinoObject);
-        RhinoDoc.BeforeTransformObjects += (_, e) => Guarded(() => Moving(e));
-        RhinoDoc.BeginOpenDocument += (_, e) => Guarded(() => Opening(e));
-        RhinoDoc.EndOpenDocument += (_, e) => Guarded(() => Opened(e));
-        RhinoDoc.NewDocument += (_, e) => Guarded(() => Models.Read(e.Document));
-        RhinoDoc.UnitsChangedWithScaling += (_, e) => Guarded(() =>
+        RhinoDoc.BeforeTransformObjects += (_, e) => Guard.Run(() => Moving(e));
+        RhinoDoc.BeginOpenDocument += (_, e) => Guard.Run(() => Opening(e));
+        RhinoDoc.EndOpenDocument += (_, e) => Guard.Run(() => Opened(e));
+        RhinoDoc.NewDocument += (_, e) => Guard.Run(() => Models.Read(e.Document));
+        RhinoDoc.UnitsChangedWithScaling += (_, e) => Guard.Run(() =>
         {
             if (e.Document is { } doc)
             {
                 LevelStore.Scaled(doc, e.Scale);
             }
         });
-        RhinoDoc.BeginSaveDocument += (_, e) => Guarded(() =>
+        RhinoDoc.BeginSaveDocument += (_, e) => Guard.Run(() =>
         {
             if (e.Document is { } doc)
             {
                 LevelStore.Saving(doc);
             }
         });
-        RhinoDoc.CloseDocument += (_, e) => Guarded(() =>
+        RhinoDoc.CloseDocument += (_, e) => Guard.Run(() =>
         {
             UndoChain.Forget(e.Document);
             Models.Close(e.Document);
             LevelStore.Forget(e.Document);
+            LevelViews.Forget();
+            DrawingLayers.Forget(e.Document);
+            Restoring.Remove(e.Document.RuntimeSerialNumber);
         });
-        Command.UndoRedo += (_, e) => Guarded(() => NoteUndo(e));
-        Command.EndCommand += (_, e) => Guarded(() => Ended(e));
-        RhinoApp.Idle += (_, _) => Guarded(Idle);
-        RhinoApp.Idle += (_, _) => Guarded(() => LevelStore.Update(RhinoDoc.ActiveDoc));
+        Command.UndoRedo += (_, e) => Guard.Run(() => NoteUndo(e));
+        Command.EndCommand += (_, e) => Guard.Run(() => Ended(e));
+        RhinoApp.Idle += (_, _) => Guard.Run(Idle);
+        RhinoApp.Idle += (_, _) => Guard.Run(() => LevelStore.Update(RhinoDoc.ActiveDoc));
+        RhinoApp.Idle += (_, _) => Guard.Run(() => ActiveViews.Keep(RhinoDoc.ActiveDoc));
         foreach (RhinoDoc doc in RhinoDoc.OpenDocuments())
         {
-            Guarded(() => Models.Read(doc));
-        }
-    }
-
-    /// <summary>An error here must never end Rhino, and the user must know that something went wrong.</summary>
-    private static void Guarded(Action action)
-    {
-        try
-        {
-            action();
-        }
-        catch (Exception e)
-        {
-            RhinoApp.WriteLine(e is CoreException ? e.Message : $"Curva Lite had a problem: {e.Message}");
+            Guard.Run(() => Models.Read(doc));
         }
     }
 
     private static void Opening(DocumentOpenEventArgs e)
     {
-        if (e.Merge && e.Document is { } doc)
+        if (e.Document is not { } doc)
+        {
+            return;
+        }
+        if (e.Merge)
         {
             LevelStore.BeforeImport(doc);
+        }
+        else
+        {
+            Models.Opens(doc);
         }
     }
 
@@ -90,13 +90,15 @@ internal static class Watcher
         }
     }
 
-    private static void Touch(RhinoObject? item)
+    /// <summary>Note that an object of ours came, went or changed.</summary>
+    internal static void Touch(RhinoObject? item)
     {
-        if (item is not InstanceObject || item.Document is not { } doc)
+        // Rhino can still say that the objects of a file are deleted after it closed the file.
+        if (item is not InstanceObject || item.Document is not { } doc || Models.IsClosed(doc))
         {
             return;
         }
-        Guarded(() =>
+        Guard.Run(() =>
         {
             DrawingLayers.Touch(doc, item);
             DocumentModel? model = Models.Find(doc);
@@ -206,6 +208,7 @@ internal static class Watcher
 
     private static void Update(DocumentModel model, string? command)
     {
+        bool isCommand = command is not null;
         bool restoring = Restoring.Remove(model.Doc.RuntimeSerialNumber);
         DrawingLayers.Follow(model.Doc, restoring);
         if (!model.Changes.Any)
@@ -221,6 +224,10 @@ internal static class Watcher
         {
             model.Changes.Apply(command);
         }
-        model.Doc.Views.Redraw();
+        // Rhino draws the views itself after a command ended.
+        if (!isCommand)
+        {
+            model.Doc.Views.Redraw();
+        }
     }
 }

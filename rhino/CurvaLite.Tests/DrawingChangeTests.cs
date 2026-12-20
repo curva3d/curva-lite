@@ -120,7 +120,7 @@ public sealed class DrawingChangeTests : DrawingsTest
             * Parts(plan, PartKind.Fill).Single().GetBoundingBox(true).Center;
         Point3d middle = Middle();
         Select(plan);
-        OneAction(() => Type($"_DragWallDoorPoint {typed}"));
+        OneAction(() => Type($"_MoveObjectPoint {typed}"));
         Point3d[] corners = OnRhino.Get(() => Placed(plan).Corners());
         Assert.That(corners[0].DistanceTo(new Point3d(10 + left, bottom, 0)), Is.LessThan(1e-6), corners[0].ToString());
         Assert.That(corners[2].DistanceTo(new Point3d(10 + left + width, bottom + height, 0)), Is.LessThan(1e-6), corners[2].ToString());
@@ -155,7 +155,7 @@ public sealed class DrawingChangeTests : DrawingsTest
         Guid plan = Plan(0, 0, 5, 5, 10, 0);
         Select(plan);
         string before = State();
-        Type("_DragWallDoorPoint _AreaCorner3 10,4");
+        Type("_MoveObjectPoint _AreaCorner3 10,4");
         Assert.That(History, Does.Contain("too small"));
         Assert.That(State(), Is.EqualTo(before));
     }
@@ -271,7 +271,7 @@ public sealed class DrawingChangeTests : DrawingsTest
         Assert.That(OnRhino.Get(() => Placed(plan).Corners()[2]).DistanceTo(corner), Is.LessThan(1e-6 * size));
         Assert.That(IsFilled(plan, 2.5 * size, 3.5 * size), "the box, in the new unit");
         Select(plan);
-        OneAction(() => Type($"_DragWallDoorPoint _AreaCorner3 {Text(17 * size)},{Text(6 * size)}"));
+        OneAction(() => Type($"_MoveObjectPoint _AreaCorner3 {Text(17 * size)},{Text(6 * size)}"));
         Assert.That(OnRhino.Get(() => Placed(plan).Corners()[2]).DistanceTo(new Point3d(17, 6, 0) * size), Is.LessThan(1e-6 * size));
     }
 

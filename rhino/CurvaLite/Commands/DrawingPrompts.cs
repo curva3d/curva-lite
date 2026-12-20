@@ -64,16 +64,21 @@ internal static class DrawingPrompts
     public static Result FromStarts(RhinoDoc doc, RunMode mode, ObjectKind kind, Func<ObjectPrompt, Point3d, double, bool> draw) => Guarded(() =>
     {
         using ObjectPrompt ask = new(doc, kind, mode);
-        PointAnswer Start() => ask.Ask($"Start of {kind.Words().ToLowerInvariant()}", null, false, null, "FromCurves");
-        PointAnswer first = Start();
-        while (first.At is { } start && draw(ask, start, first.Level))
+        PointAnswer Start() => ask.Ask($"Start of {kind.Words().ToLowerInvariant()}", null, false, null, MakingWay.FromCurves);
+        ask.InWays(way =>
         {
-            first = Start();
-        }
-        if (first.Option is not null)
-        {
-            new ObjectsFromCurves(ask.Model, kind, ask.Settings, ask.Form, ask.Preview).Run();
-        }
+            if (way == MakingWay.FromCurves)
+            {
+                new ObjectsFromCurves(ask, kind).RunUntilDone();
+                return null;
+            }
+            PointAnswer first = Start();
+            while (first.At is { } start && draw(ask, start, first.Level))
+            {
+                first = Start();
+            }
+            return first.Option;
+        });
         return Result.Success;
     });
 

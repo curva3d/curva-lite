@@ -398,7 +398,7 @@ fn labels_lie_beyond_the_ends_and_follow_the_settings() {
     let both = shape(&s);
     assert_eq!(both.labels.len(), 2);
     let xs: Vec<f64> = both.labels.iter().map(|l| l.frame.origin[0]).collect();
-    // The guide is 20 long; a label of one letter is as wide as it is high.
+    // The guide is 20 long, and the text runs across it: a label is twice as high as its letters.
     let up = 0.25;
     assert!(near(&xs, &[-up, 20.0 + up]));
     assert_eq!(both.labels[0].drawn.texts[0].text, "1");
@@ -410,6 +410,10 @@ fn labels_lie_beyond_the_ends_and_follow_the_settings() {
     let one = shape(&s);
     assert_eq!(one.labels.len(), 1);
     assert!(near(&one.labels[0].frame.x_axis, &[1.0, 0.0]));
+    // Along the guide, the round ends are beside the text, which is 0.8 of its height wide, with
+    // half a height of space on both sides.
+    let half = 0.25 * (0.4 + 0.5 + 0.5);
+    assert!((one.labels[0].frame.origin[0] + half).abs() < 1e-9);
     let back = json!({ "do": "change_guides", "ids": [id(GUIDE)], "settings": { "text_place": "by_style" } });
     s.apply(&[edit(back)]).unwrap();
     assert_eq!(shape(&s).labels.len(), 2);

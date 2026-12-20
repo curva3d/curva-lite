@@ -22,6 +22,7 @@ internal sealed class DocumentModel : IDisposable
     private readonly Dictionary<Guid, Tracked> objects = [];
     private (int Revision, ILookup<Guid, (Guid, double)> Found)? joints;
     private Guid[] outdated = [];
+    private IStyleList? updatedStyles;
     private double writtenScale;
     private NumberFormat? writtenFormat;
 
@@ -73,8 +74,8 @@ internal sealed class DocumentModel : IDisposable
     /// <summary>Whether the blocks are being changed by Curva Lite itself.</summary>
     public bool IsWriting { get; private set; }
 
-    /// <summary>Whether a version that made other shapes saved some of the objects.</summary>
-    public bool HasOutdated => outdated.Length > 0;
+    /// <summary>Whether a version that made other shapes, or wrote them down in another way, saved some of the objects or the wall styles.</summary>
+    public bool HasOutdated => outdated.Length > 0 || updatedStyles is not null;
 
     public Units Units => Units.Of(Doc);
 
@@ -131,6 +132,7 @@ internal sealed class DocumentModel : IDisposable
             }
         }
         Changes loaded = Core.Load(records, ReadStyles());
+        IStyleList? read = loaded.StylesOf(ObjectKind.Wall);
         Track(loaded);
         Report(loaded.Problems);
         JsonObject[] resized = [.. Edits.ChangeUnit(factors)];
@@ -142,7 +144,9 @@ internal sealed class DocumentModel : IDisposable
             Report(larger.Problems);
             loaded = Core.Shapes(objects.Keys);
         }
-        outdated = [.. new BlockWriter(this).FindOutdated(loaded)];
+        IEnumerable<Guid> older = records.Where(r => Get(r.Id) is { } known && r.Version() < known.Record.Version()).Select(r => r.Id);
+        outdated = [.. new BlockWriter(this).FindOutdated(loaded).Union(older)];
+        updatedStyles = read is { } styles && !StylesOf(ObjectKind.Wall).IsSaved(styles) ? styles : null;
         foreach ((Guid id, Tracked known) in objects)
         {
             if (Block(id) is { } block && !Units.SamePlace(block.InstanceXform, Units.Place(known.Frame)))
@@ -153,11 +157,14 @@ internal sealed class DocumentModel : IDisposable
     }
 
     /// <summary>Change the model and write the result into the undo record that is open.</summary>
+    /// <returns>What changed.</returns>
     /// <exception cref="CoreException">The change is not possible. Nothing has changed.</exception>
-    public void Edit(params JsonObject[] edits)
+    public Changes Edit(params JsonObject[] edits)
     {
         FollowUnit();
-        Write(Core.Apply(edits));
+        Changes changes = Core.Apply(edits);
+        Write(changes);
+        return changes;
     }
 
     /// <summary>
@@ -201,8 +208,14 @@ internal sealed class DocumentModel : IDisposable
     public void Renew()
     {
         Guid[] old = outdated;
+        IStyleList? styles = updatedStyles;
         outdated = [];
-        Unrecorded(() => Write(Core.Shapes(old)));
+        Unrecorded(() =>
+        {
+            StylesOf(ObjectKind.Wall).Write(styles);
+            Write(Core.Shapes(old));
+        });
+        updatedStyles = null;
     }
 
     /// <summary>Write the numbers in labels as the document shows numbers now. Rhino cannot undo that setting either.</summary>
@@ -230,6 +243,10 @@ internal sealed class DocumentModel : IDisposable
     /// <summary>Change the model as one user action of its own, outside a command.</summary>
     public void EditAsAction(string name, params JsonObject[] edits)
     {
+        // Rhino draws the views again for each definition that comes or goes. Once at the end is enough.
+        bool isDrawn = Doc.Views.RedrawEnabled;
+        int layers = Doc.Layers.Count;
+        Doc.Views.EnableRedraw(false, false, false);
         uint record = Doc.BeginUndoRecord(name);
         try
         {
@@ -238,8 +255,9 @@ internal sealed class DocumentModel : IDisposable
         finally
         {
             Doc.EndUndoRecord(record);
+            // With the list of layers Rhino draws everything a second time, so only when it has a new one.
+            Doc.Views.EnableRedraw(isDrawn, isDrawn, isDrawn && Doc.Layers.Count != layers);
         }
-        Doc.Views.Redraw();
     }
 
     /// <summary>Write changed objects into Rhino: their place, shape and record.</summary>
@@ -248,6 +266,10 @@ internal sealed class DocumentModel : IDisposable
         // Only when it starts to be so: moving such an opening should not say it again.
         bool hidesCutDepth = changes.Doors.Select(Tracked.From)
             .Any(d => d.HidesCutDepth && Get(d.Record.Id) is not { HidesCutDepth: true });
+        if (changes.StylesOf(ObjectKind.Wall) is not null)
+        {
+            updatedStyles = null;
+        }
         Array.ForEach(AllStyles, s => s.Write(changes.StylesOf(s.Kind)));
         Tables.Write(changes.Tables);
         Writing(() =>

@@ -21,6 +21,7 @@ public sealed class SpaceSetOutlineCommand : Command
     /// <inheritdoc/>
     protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
+        SelectedBefore before = new(doc);
         if (ObjectPicking.One(doc, ObjectKind.Space) is not { } space || Models.Find(doc) is not { } model)
         {
             return Result.Cancel;
@@ -33,7 +34,7 @@ public sealed class SpaceSetOutlineCommand : Command
         JsonObject? edit = get.Get() switch
         {
             GetResult.Point => Room(get.Point()),
-            GetResult.Option => FromShape(doc, space, get.OptionIndex() == surface, preview),
+            GetResult.Option => FromShape(doc, space, get.OptionIndex() == surface, before, preview),
             _ => null,
         };
         preview.Clear();
@@ -50,7 +51,7 @@ public sealed class SpaceSetOutlineCommand : Command
         return Result.Success;
     });
 
-    private static JsonObject? FromShape(RhinoDoc doc, Guid space, bool isSurface, PreviewConduit preview)
+    private static JsonObject? FromShape(RhinoDoc doc, Guid space, bool isSurface, SelectedBefore before, PreviewConduit preview)
     {
         FlatAreas areas = new(doc, true);
         // The space stays on its floor, so the curve can be at any height.
@@ -62,7 +63,8 @@ public sealed class SpaceSetOutlineCommand : Command
             doc.Views.Redraw();
         }
         GeometryBase[] picked = CurvePicking.Pick(
-            doc, isSurface ? "Select one level surface" : "Select one closed curve", isSurface ? ObjectType.Surface : ObjectType.Curve, null, preview, Show);
+            doc, isSurface ? "Select one level surface" : "Select one closed curve",
+            isSurface ? ObjectType.Surface : ObjectType.Curve, before, null, preview, Show, true);
         if (picked.Length == 0)
         {
             return null;

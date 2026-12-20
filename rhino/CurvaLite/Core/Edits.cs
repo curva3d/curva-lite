@@ -10,6 +10,14 @@ internal static class Edits
     public static JsonObject AddWall(Guid id, double[] start, double[] end, JsonObject settings, ObjectKind kind = ObjectKind.Wall) =>
         Make($"add_{kind.Key()}", id, ("start", Flat(start)), ("end", Flat(end)), ("settings", settings.DeepClone()));
 
+    /// <summary>Draw one wall, unless there is one on this line already: it could not be seen.</summary>
+    public static JsonObject DrawWall(Guid id, double[] start, double[] end, JsonObject settings)
+    {
+        JsonObject edit = AddWall(id, start, end, settings);
+        edit["refuse_double"] = true;
+        return edit;
+    }
+
     /// <summary>Place a door, an opening or a window, in a wall that is seen or in none.</summary>
     public static JsonObject AddDoor(
         ObjectKind kind, Guid id, double[] at, double[]? direction, double[]? opensTowards, JsonObject settings, SeenWalls? seen = null)
@@ -95,15 +103,23 @@ internal static class Edits
     };
 
     /// <param name="id">The slab.</param>
-    /// <param name="ring">0 for its boundary, and from 1 for its holes.</param>
+    /// <param name="ring">0 for its boundary, and from 1 for its holes, and so on for its other pieces.</param>
     /// <param name="corner">Which corner of it, from 0.</param>
     /// <param name="to">Where to.</param>
     public static JsonObject MoveSlabCorner(Guid id, int ring, int corner, double[] to) =>
         Make("move_slab_corner", id, ("ring", ring), ("corner", corner), ("to", Flat(to)));
 
-    /// <summary>Make a slab larger or smaller by these areas.</summary>
-    public static JsonObject ChangeArea(Guid id, bool isAdded, IEnumerable<JsonObject> areas) => Make(
-        isAdded ? "add_to_slab" : "subtract_from_slab", id, ("areas", new JsonArray([.. areas.Select(a => a.DeepClone())])));
+    /// <summary>Make slabs larger or smaller by these areas.</summary>
+    public static JsonObject ChangeAreas(IEnumerable<Guid> slabs, bool isAdded, IEnumerable<JsonObject> areas) => new()
+    {
+        ["do"] = isAdded ? "add_to_slabs" : "subtract_from_slabs",
+        ["ids"] = Ids(slabs),
+        ["areas"] = new JsonArray([.. areas.Select(a => a.DeepClone())]),
+    };
+
+    /// <summary>Give a layer of slabs its own thickness, or with nothing that of the style again.</summary>
+    public static JsonObject SetSlabLayer(IEnumerable<Guid> slabs, int layer, double? thickness) =>
+        new() { ["do"] = "set_slab_layer", ["ids"] = Ids(slabs), ["layer"] = layer, ["thickness"] = thickness };
 
     /// <summary>Draw a column at a point, or a beam between two. The elevation of the settings is measured from there.</summary>
     public static JsonObject AddMember(ObjectKind kind, Guid id, double[] start, double[]? end, JsonObject settings) => Make(

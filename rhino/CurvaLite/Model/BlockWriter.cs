@@ -81,8 +81,12 @@ internal sealed class BlockWriter(DocumentModel model)
     }
 
     /// <summary>The shape of a slab that could be made.</summary>
-    internal static Shape ShapeOf(ChangedSlab s) =>
-        new(ObjectKind.Slab, [new ShapePart("Slab", s.Solid)], 0, s.Scale) { Lines = s.LayerLines };
+    internal static Shape ShapeOf(ChangedSlab s)
+    {
+        // Pieces that touch in one corner cannot be one solid, so each is a part of its own.
+        JsonElement[] pieces = s.Solid.GetProperty("kind").GetString() == "union" ? [.. s.Solid.GetProperty("of").EnumerateArray()] : [s.Solid];
+        return new(ObjectKind.Slab, [.. pieces.Select(p => new ShapePart("Slab", p))], 0, s.Scale) { Lines = s.LayerLines };
+    }
 
     private Target ToWrite(ChangedMember m)
     {

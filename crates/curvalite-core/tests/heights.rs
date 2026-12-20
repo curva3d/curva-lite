@@ -21,6 +21,7 @@ fn add(n: u128, start: Point, end: Point, bottom: f64, height: f64, style: Optio
         settings.style = style.into();
     }
     Edit::AddWall {
+        refuse_double: false,
         id: id(n),
         start,
         end,

@@ -21,7 +21,7 @@ public sealed class CurtainWallJoiningTests : CurtainWallsTest
         // Turning the second away takes the corner apart, and so does deleting it.
         Activate("Top");
         Select(second);
-        OneAction(() => Type("_DragWallDoorPoint _StartPoint 7,0"));
+        OneAction(() => Type("_MoveObjectPoint _StartPoint 7,0"));
         AssertVolume(first, apart);
         Type("_Undo");
         Select(second);
@@ -65,7 +65,7 @@ public sealed class CurtainWallJoiningTests : CurtainWallsTest
         ObjectKind kind = Enum.Parse<ObjectKind>(name);
         Guid wall = Curtain("0,0", "6,0");
         double before = Volume(wall);
-        Type(kind == ObjectKind.Opening ? "_-Opening 3,0 _Enter" : $"_-{kind} 3,0 3,1 _Enter");
+        Type(kind == ObjectKind.Opening ? $"_-Opening {OpeningSize} 3,0 _Enter" : $"_-{kind} 3,0 3,1 _Enter");
         AssertRight();
         Assert.That(Ids(kind).Select(Host), Is.All.Null);
         AssertVolume(wall, before);

@@ -87,6 +87,8 @@ pub(crate) fn members_preview(before: &State, after: &State) -> Vec<PreviewObjec
             lines,
             details: Vec::new(),
             length: after.model.members.get(id).map(Member::length),
+            space: None,
+            labels: Vec::new(),
         };
         enlarge(Some(&mut object), m.scale);
         object

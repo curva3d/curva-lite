@@ -45,6 +45,10 @@ public sealed class StyleTests : RhinoTest
     });
 
     [Test]
+    public void TheLayerWindowSaysWhichEndOfTheListIsInside() => InWindow(dialog => Assert.That(
+        dialog.Children.OfType<Eto.Forms.Label>().Where(l => l.Visible).Select(l => l.Text), Does.Contain("Inside").And.Contain("Outside")));
+
+    [Test]
     public void TheWallCommandHasTheStyles()
     {
         Guid wall = Wall(Outside, 0, 0, 4, 0);
@@ -153,6 +157,20 @@ public sealed class StyleTests : RhinoTest
         AssertVolume(wall, 4 * 0.1 * 2.7);
     }
 
+    [Test]
+    public void TheWindowSaysWhyTheOnlyLayerOrTheNameCannotGo() => InWindow(w =>
+    {
+        w.Select(Generic);
+        Assert.That(w.Rows, Has.Count.EqualTo(1));
+        w.RemoveLayer(0);
+        Assert.That(w.Rows, Has.Count.EqualTo(1));
+        Assert.That(w.Message, Does.Contain("layer"));
+        w.Select(Generic, "");
+        w.Rename();
+        Assert.That(w.Chosen!.Name, Is.EqualTo(Generic));
+        Assert.That(w.Message, Does.Contain("name"));
+    });
+
     [TestCase(true)]
     [TestCase(false)]
     public void TheCommandOpensItsWindowAndOkOrCancelDecides(bool keep)
@@ -241,6 +259,136 @@ public sealed class StyleTests : RhinoTest
             [.. plain.AllInstanceDefinitions.FindId(block.ParentIdefId).GetObjectIds().Select(i => plain.Objects.FindId(i).Geometry)];
         Assert.That((parts.OfType<Brep>().Count(), parts.OfType<Curve>().Count()), Is.EqualTo((1, 2)));
     }
+
+    [Test]
+    public void TheFirstLayerIsOnTheRightOfAWall()
+    {
+        Guid wall = Wall(Outside, 0, 0, 4, 0);
+        // 10 mm of plaster, 200 of blocks, 120 of insulation and 20 of render, about the middle of the wall.
+        Assert.That(LayerPlaces(wall), Is.EqualTo(new[] { -0.165, 0.035, 0.155 }).Within(1e-4));
+    }
+
+    /// <summary>
+    /// Until saved version 5 the first layer was on the left. A file from then, as the package of that version writes it,
+    /// with or without a list of its styles: most files have none, as it is saved when a style changes.
+    /// </summary>
+    [TestCase(true, TestName = "WallsOfAnOlderFileLookAsBefore")]
+    [TestCase(false, TestName = "WallsOfAnOlderFileWithoutAListLookAsBefore")]
+    public void OlderFile(bool hasList)
+    {
+        (string old, Guid wall) = SaveAsVersion5(hasList);
+        if (!hasList)
+        {
+            // Without a list the file does not know this one.
+            Edit(Edits.DeleteStyle("Unused"));
+        }
+        // Its walls have a starting style, so without a list it does not get one either.
+        string right = hasList ? Shapes() : Shapes().Replace(OnRhino.Get(() => Doc.Strings.GetValue("CurvaLite", "WallStyles")), "", StringComparison.Ordinal);
+        double[] places = LayerPlaces(wall);
+        Assert.That(places, Is.EqualTo(new[] { -0.165, 0.035, 0.155 }).Within(1e-4), "render on the left");
+        for (int time = 0; time < 2; time++)
+        {
+            NewModel(UnitSystem.Meters);
+            OpenFile(old);
+            AssertRight();
+            Assert.That(LayerPlaces(wall), Is.EqualTo(places).Within(1e-4));
+            Assert.That(Shapes(), Is.EqualTo(right));
+            Assert.That(Setting(wall, "style")!.GetValue<string>(), Is.EqualTo(Outside), "it keeps its name");
+            Assert.That(Names(), Is.EqualTo(hasList ? [Generic, Outside, Partition, "Unused"] : new[] { Generic, Outside, Partition }));
+            Assert.That(LayersOf(Outside), Is.EqualTo(new[] { "Plaster", "Blocks", "Insulation", "Render" }));
+            Assert.That(OnRhino.Get(() => Doc.Modified), Is.True, "there is something to save");
+            Assert.That(Version(wall), Is.EqualTo(6));
+            Type("_Undo");
+            Assert.That(Shapes(), Is.EqualTo(right), "there is nothing to undo");
+        }
+        if (hasList)
+        {
+            Assert.That(LayersOf("Unused"), Is.EqualTo(new[] { "Core", "Tile" }), "a style that no wall has");
+        }
+        string saved = File($"layers-saved-{hasList}.3dm");
+        Type($"_-Save {saved} _Enter");
+        NewModel(UnitSystem.Meters);
+        OpenFile(saved);
+        Assert.That(LayerPlaces(wall), Is.EqualTo(places).Within(1e-4), "they are turned round once");
+        Assert.That(OnRhino.Get(() => Doc.Modified), Is.False, "once saved, it is up to date");
+        Select(wall);
+        OneAction(() => Type("_Move 0,0 0,1"));
+        Assert.That(LayerPlaces(wall), Is.EqualTo(places.Select(p => p + 1)).Within(1e-4));
+    }
+
+    [Test]
+    public void WallsOfAnOlderFileComeIntoANewOneAsTheyWere()
+    {
+        (string old, Guid wall) = SaveAsVersion5(true);
+        double[] places = LayerPlaces(wall);
+        NewModel(UnitSystem.Meters);
+        Guid here = Wall(Outside, 0, 9, 4, 9);
+        double[] before = LayerPlaces(here);
+        OneAction(() => Type($"_-Import {old} _Enter"));
+        Assert.That(LayerPlaces(wall), Is.EqualTo(places).Within(1e-4));
+        Assert.That(LayerPlaces(here), Is.EqualTo(before).Within(1e-9));
+        Assert.That(Setting(here, "style")!.GetValue<string>(), Is.EqualTo(Outside));
+        Assert.That(Setting(wall, "style")!.GetValue<string>(), Is.EqualTo(Outside), "the outside is on the left in both");
+        Assert.That(Names(), Does.Not.Contain(Outside + " 2"));
+        Assert.That(LayersOf(Outside), Is.EqualTo(new[] { "Plaster", "Blocks", "Insulation", "Render" }));
+    }
+
+    /// <summary>A file with a wall of the starting style as it was, and perhaps a list with a style that no wall has.</summary>
+    private (string File, Guid Wall) SaveAsVersion5(bool hasList)
+    {
+        string old = File($"layers-old-{hasList}.3dm"), made = File($"layers-made-{hasList}.3dm");
+        Edit(Edits.AddStyle(new LayerStyle("Unused", 2.7, [new("Core", 0.1, "core"), new("Tile", 0.01, "finish")])));
+        Guid wall = Wall(Outside, 0, 0, 4, 0);
+        Type($"_-Save {made} _Enter");
+        using File3dm plain = File3dm.Read(made);
+        File3dmObject item = plain.Objects.FindId(wall);
+        ObjectAttributes attributes = item.Attributes.Duplicate();
+        JsonObject record = JsonNode.Parse(attributes.GetUserString("CurvaLiteWall"))!.AsObject();
+        TurnRound(record["style"]!);
+        record["version"] = 3;
+        attributes.SetUserString("CurvaLiteWall", record.ToJsonString());
+        GeometryBase block = item.Geometry.Duplicate();
+        Assert.That(plain.Objects.Delete(wall), Is.True);
+        Assert.That(plain.Objects.AddInstanceObject((InstanceReferenceGeometry)block, attributes), Is.EqualTo(wall));
+        JsonObject list = JsonNode.Parse(plain.Strings.GetValue("CurvaLite", "WallStyles"))!.AsObject();
+        list["version"] = 3;
+        list["styles"]!.AsArray().ToList().ForEach(s => TurnRound(s!));
+        if (hasList)
+        {
+            plain.Strings.SetString("CurvaLite", "WallStyles", list.ToJsonString());
+        }
+        else
+        {
+            plain.Strings.Delete("CurvaLite", "WallStyles");
+        }
+        Assert.That(plain.Write(old, 8), Is.True);
+        return (old, wall);
+    }
+
+    private static void OpenFile(string file)
+    {
+        OnRhino.Do(() =>
+        {
+            Doc.Modified = false;
+            Assert.That(RhinoDoc.Open(file, out _), Is.Not.Null);
+        });
+        AssertRight();
+    }
+
+    private static void TurnRound(JsonNode style) =>
+        style["layers"] = new JsonArray([.. style["layers"]!.AsArray().Reverse().Select(l => l!.DeepClone())]);
+
+    private static string[] LayersOf(string style) => OnRhino.Get(() => StyleStore.Of(Doc).Single(s => s.Name == style).Layers.Select(l => l.Name).ToArray());
+
+    private static int Version(Guid wall) => OnRhino.Get(() => ObjectRecord.Read(Doc.Objects.FindId(wall))!.Version());
+
+    /// <summary>The heights in plan of the lines between the layers, as the block in the model has them.</summary>
+    private static double[] LayerPlaces(Guid wall) => OnRhino.Get(() =>
+    {
+        InstanceObject block = (InstanceObject)Doc.Objects.FindId(wall);
+        return block.InstanceDefinition.GetObjects().Select(o => o.Geometry).OfType<Curve>()
+            .Select(c => Math.Round((block.InstanceXform * c.PointAtStart).Y, 5)).Distinct().Order().ToArray();
+    });
 
     [TestCase(UnitSystem.Meters, TestName = "AnImportBringsItsStyle")]
     [TestCase(UnitSystem.Millimeters, TestName = "AnImportInAnotherUnitBringsItsStyle")]

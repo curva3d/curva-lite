@@ -11,8 +11,12 @@ internal sealed record FlatArea(JsonObject Area, double Height);
 /// <summary>Reads closed curves and level surfaces as areas with straight edges, and counts what is not one.</summary>
 /// <param name="doc">The document.</param>
 /// <param name="allowsArcs">Whether something curved becomes short straight edges. Else it is skipped.</param>
-internal sealed class FlatAreas(RhinoDoc doc, bool allowsArcs = false)
+/// <param name="canSlope">Whether a curve can slope, as only its outline seen from above counts.</param>
+internal sealed class FlatAreas(RhinoDoc doc, bool allowsArcs = false, bool canSlope = false)
 {
+    /// <summary>A plane that leans less than this from standing on end has no outline from above.</summary>
+    private const double Upright = 1e-6;
+
     private readonly Units units = Units.Of(doc);
 
     public Skipped Skipped { get; } = new();
@@ -30,9 +34,17 @@ internal sealed class FlatAreas(RhinoDoc doc, bool allowsArcs = false)
         {
             Skipped.Add("curve that is not closed", "curves that are not closed");
         }
-        else if (!CurvePicking.IsLevel(curve, doc))
+        else if (!canSlope && !CurvePicking.IsLevel(curve, doc))
         {
             Skipped.Add("curve that is not level", "curves that are not level");
+        }
+        else if (!curve.TryGetPlane(out Plane plane, doc.ModelAbsoluteTolerance))
+        {
+            Skipped.Add("curve that is not flat", "curves that are not flat");
+        }
+        else if (Math.Abs(plane.ZAxis.Z) < Upright)
+        {
+            Skipped.Add("curve that is upright", "curves that are upright");
         }
         else if (Ring(curve) is { } ring)
         {

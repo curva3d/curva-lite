@@ -10,14 +10,17 @@ namespace CurvaLite.Display;
 
 /// <summary>
 /// Draws what a change would do, as lines, instead of the objects it would change. The lines come from the
-/// core.
+/// core. Spaces and texts are drawn as they will be.
 /// </summary>
 internal sealed class PreviewConduit : DisplayConduit, IDisposable
 {
+    private const int TextHeight = 16;
+
     private static readonly List<PreviewConduit> Showing = [];
 
     private readonly RhinoDoc doc;
     private readonly List<(Line[] Lines, bool IsDetail)> drawn = [];
+    private readonly List<PreviewShape> shapes = [];
     private readonly HashSet<Guid> hidden = [];
     private BoundingBox box = BoundingBox.Empty;
     private (Point3d From, Point3d To, string Text)? dimension;
@@ -28,6 +31,12 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
         Showing.Add(this);
         Enabled = true;
     }
+
+    /// <summary>The most objects that show their fills and texts. Of more, as of every space of a large building, the edges are enough.</summary>
+    private const int MostWithTexts = 200;
+
+    /// <summary>The fills and texts that are shown, for tests.</summary>
+    internal IReadOnlyList<PreviewShape> Shapes => shapes;
 
     /// <summary>What the last preview shows, for tests.</summary>
     internal Preview? Last { get; private set; }
@@ -57,12 +66,21 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
             Error = e.Message;
             return;
         }
+        bool hasTexts = Last.Objects.Count(o => o.HasTexts) <= MostWithTexts;
         foreach (PreviewObject item in Last.Objects)
         {
             hidden.Add(item.Id);
             Transform place = units.Place(item.Frame);
             Add(item.Lines, place, units, false);
-            Add(item.Details, place, units, true);
+            if (hasTexts && item.HasTexts)
+            {
+                shapes.AddRange(PreviewShapes.Of(doc, item, units));
+                Include(item.Details, place, units);
+            }
+            else
+            {
+                Add(item.Details, place, units, true);
+            }
             if (item.Id == measured && item.Length is { } length)
             {
                 Measure(place * Point3d.Origin, place * new Point3d(length * units.Scale, 0, 0));
@@ -72,9 +90,12 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
     }
 
     /// <summary>Show lines that are there already, such as those of a drawing.</summary>
-    public void Show(Line[] lines)
+    /// <param name="lines">The lines.</param>
+    /// <param name="more">Fills and texts with them.</param>
+    public void Show(Line[] lines, IEnumerable<PreviewShape>? more = null)
     {
         Clear();
+        shapes.AddRange(more ?? []);
         foreach (Line line in lines)
         {
             box.Union(line.BoundingBox);
@@ -93,6 +114,7 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
     public void Clear()
     {
         drawn.Clear();
+        shapes.Clear();
         hidden.Clear();
         dimension = null;
         box = BoundingBox.Empty;
@@ -133,6 +155,8 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
         }
         Color color = Rhino.ApplicationSettings.AppearanceSettings.DefaultObjectColor;
         Color detail = Rhino.ApplicationSettings.AppearanceSettings.FeedbackColor;
+        // The fills come first, so that lines and texts are on top.
+        shapes.ForEach(s => PreviewShapes.Draw(e.Display, s, color));
         foreach ((Line[] lines, bool isDetail) in drawn)
         {
             e.Display.DrawLines(lines, isDetail ? detail : color, isDetail ? 1 : 2);
@@ -154,7 +178,8 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
             return;
         }
         Color color = Rhino.ApplicationSettings.AppearanceSettings.FeedbackColor;
-        Vector2d aside = new Vector2d(along.Y, -along.X) * 45;
+        Vector2d away = new(along.Y, -along.X);
+        Vector2d aside = away * 45;
         (PointF p, PointF q) = (Pixel(a + aside), Pixel(b + aside));
         e.Display.Draw2dLine(p, q, color, 1);
         foreach ((Point2d end, PointF line) in new[] { (a, p), (b, q) })
@@ -164,7 +189,19 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
             e.Display.Draw2dLine(new PointF(line.X - (float)tick.X, line.Y - (float)tick.Y),
                 new PointF(line.X + (float)tick.X, line.Y + (float)tick.Y), color, 2);
         }
-        e.Display.Draw2dText(text, color, ((a + b) / 2) + (aside * 1.4), true, 16);
+        // The text stands beside the line, however long it is.
+        Rectangle size = e.Display.Measure2dText(text, Point2d.Origin, true, 0, TextHeight, "Arial");
+        double half = ((Math.Abs(away.X) * size.Width) + (Math.Abs(away.Y) * TextHeight)) / 2;
+        e.Display.Draw2dText(text, color, ((a + b) / 2) + aside + (away * (half + 6)), true, TextHeight, "Arial");
+    }
+
+    /// <summary>Let the view reach as far as these lines, which are about the edges of texts.</summary>
+    private void Include(double[][][] lines, Transform place, Units units)
+    {
+        foreach (Point3d[] points in units.Lines(place, lines))
+        {
+            box.Union(new BoundingBox(points));
+        }
     }
 
     private static PointF Pixel(Point2d p) => new((float)p.X, (float)p.Y);

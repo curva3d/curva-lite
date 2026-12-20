@@ -431,10 +431,12 @@ fn build_slab(engine: &Engine, slab: &Slab, old: Option<&BuiltSlab>) -> BuiltSla
     let start = slab.area.boundary.first().copied().unwrap_or_default();
     let origin = [start[0], start[1], slab.settings.elevation];
     let frame = Frame::upright(origin, slab.direction());
-    let layers = slab.style.layers.iter();
     let plan = SlabPlan {
-        area: slab.area.mapped(|p| frame.see(p, slab.scale)),
-        layers: layers.map(|l| (l.thickness, l.kind)).collect(),
+        pieces: slab
+            .pieces()
+            .map(|a| a.mapped(|p| frame.see(p, slab.scale)))
+            .collect(),
+        layers: slab.layers().collect(),
         alignment: slab.settings.alignment,
     };
     let shape = match old.filter(|o| o.plan == plan) {
@@ -516,10 +518,12 @@ fn wall_plan(wall: &Wall, line: &CleanLine, frame: &Frame, size: f64) -> Result<
     Ok(WallPlan {
         bottom,
         line: line.ends.map(|p| frame.see(p, size)),
+        // The first layer of a style is on the right of the wall, and OPO's on the left.
         layers: wall
             .style()?
             .layers
             .iter()
+            .rev()
             .map(|l| (l.thickness, l.kind))
             .collect(),
         height: round(wall.height()? / size),

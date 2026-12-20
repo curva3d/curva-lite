@@ -66,6 +66,35 @@ public sealed class MemberViewTests : MembersTest
     }
 
     [Test]
+    public void ASlopingBeamAboveTheCutIsDashedOverItsWholeLength()
+    {
+        AddLevel(6);
+        Beam("0,0,3", "4,0,4.5");
+        Show("Top", new BoundingBox(-0.5, -0.5, 0, 4.5, 2.5, 1));
+        On("Floor 1", (p, _) => p.ToggleCut());
+        Select();
+        foreach (double x in new[] { 0.3, 1.3, 2.3, 3.0 })
+        {
+            Assert.That(Colours(new(x, 0, 0), new(x + 0.7, 0, 0)), Is.GreaterThan(1), $"at {x}");
+        }
+    }
+
+    [Test]
+    public void ABeamAboveTheCutHasItsPointsInAPlan()
+    {
+        AddLevel(3);
+        Guid above = Beam("0,0,2.7", "4,0,2.7"), next = Beam("0,2,6", "4,2,6");
+        Show("Top", new BoundingBox(-0.5, -0.5, 0, 4.5, 2.5, 1));
+        Select(above);
+        int plain = OnRhino.Get(() => Display.Handles.Shown(Doc, View("Top").ActiveViewport).Length);
+        Assert.That(plain, Is.GreaterThan(1));
+        On("Floor 1", (p, _) => p.ToggleCut());
+        Assert.That(OnRhino.Get(() => Display.Handles.Shown(Doc, View("Top").ActiveViewport).Length), Is.EqualTo(plain));
+        Select(next);
+        Assert.That(OnRhino.Get(() => Display.Handles.Shown(Doc, View("Top").ActiveViewport).Length), Is.Zero, "a beam of the next level is not there");
+    }
+
+    [Test]
     public void ABeamAboveTheCutCanBeClicked()
     {
         AddLevel(3);

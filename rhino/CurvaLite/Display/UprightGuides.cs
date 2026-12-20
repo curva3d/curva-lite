@@ -47,7 +47,7 @@ internal sealed class UprightGuides : DisplayConduit
         {
             e.Display.EnableDepthTesting(!front);
             Array.ForEach(lines, l => e.Display.DrawCurve(l, colour));
-            Array.ForEach(labels, l => Draw(e.Display, l, colour));
+            Array.ForEach(labels, l => PreviewShapes.Draw(e.Display, l, colour));
         }
         e.Display.EnableDepthTesting(false);
         Array.ForEach(inFront, o => e.Display.DrawObject(o));
@@ -56,22 +56,6 @@ internal sealed class UprightGuides : DisplayConduit
 
     private static bool IsInFront(RhinoObject? item) => item is InstanceObject { Attributes.IsInstanceDefinitionObject: false, Document: { } doc }
         && Models.Find(doc)?.Get(item.Id) is { Kind: ObjectKind.Guide, InFront: true };
-
-    private static void Draw(DisplayPipeline display, GeometryBase part, Color colour)
-    {
-        switch (part)
-        {
-            case Hatch hatch:
-                display.DrawHatch(hatch, colour, colour);
-                break;
-            case TextEntity text:
-                display.DrawText(text, colour);
-                break;
-            case Curve curve:
-                display.DrawCurve(curve, colour);
-                break;
-        }
-    }
 
     /// <summary>The upright guides of a view from aside: behind the cut of its live section, if it has one.</summary>
     private (Curve[] Lines, GeometryBase[] Labels, bool InFront)[] Upright(RhinoDoc doc, DocumentModel model, RhinoViewport view)

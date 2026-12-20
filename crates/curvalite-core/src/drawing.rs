@@ -376,6 +376,8 @@ impl Session {
                     DrawingSettings {
                         title: levels.level_name(Some(*level)).unwrap_or_default().into(),
                         level: Some(*level),
+                        // As much as a live floor plan shows, so that both agree.
+                        view_depth: ViewDepth::Unlimited,
                         ..DrawingSettings::default()
                     },
                 );
@@ -564,11 +566,18 @@ impl Session {
         (lines, texts)
     }
 
-    /// Where the planes between the layers of walls meet the plane of a section: an upright line
-    /// each, as high as the wall. Openings do not interrupt them.
+    /// Where the planes between the layers of walls meet the plane of a section.
     fn upright_layer_lines(&self, view: &DrawingView) -> Vec<ObjectLines> {
-        let start = [view.origin[0], view.origin[1]];
-        let looks = [view.cut.keeps[0], view.cut.keeps[1]];
+        self.wall_layers_at(
+            [view.origin[0], view.origin[1]],
+            [view.cut.keeps[0], view.cut.keeps[1]],
+        )
+    }
+
+    /// Where the planes between the layers of walls meet an upright plane through `start` that
+    /// looks in `looks`: an upright line each, as high as the wall. Openings do not interrupt
+    /// them.
+    pub fn wall_layers_at(&self, start: Point, looks: Point) -> Vec<ObjectLines> {
         let away = |p: [f64; 3]| dot(sub([p[0], p[1]], start), looks);
         let walls = self.built().walls.iter().filter_map(|(id, wall)| {
             let shape = wall.shape.as_ref().as_ref().ok()?;
@@ -592,7 +601,7 @@ impl Session {
                     lines.push(vec![[x, y, low], [x, y, high]]);
                 }
             }
-            Some(ObjectLines { id: *id, lines })
+            (!lines.is_empty()).then_some(ObjectLines { id: *id, lines })
         });
         walls.collect()
     }

@@ -2,6 +2,7 @@
 
 use serde::Serialize;
 
+use crate::guide_view::GuideLabel;
 use crate::label::{self, Text};
 use crate::model::Id;
 use crate::placeholder::fill;
@@ -101,9 +102,14 @@ pub(crate) fn tags_preview(before: &State, after: &State) -> Vec<PreviewObject> 
     let object = |tag: ChangedTag| PreviewObject {
         id: tag.record.id,
         frame: tag.frame,
-        lines: tag.drawn.edge().into_iter().collect(),
-        details: Vec::new(),
+        lines: Vec::new(),
+        details: tag.drawn.edge().into_iter().collect(),
         length: None,
+        space: None,
+        labels: vec![GuideLabel {
+            frame: Frame::upright([0.0; 3], [1.0, 0.0]),
+            drawn: tag.drawn,
+        }],
     };
     changed(before, after).into_iter().map(object).collect()
 }

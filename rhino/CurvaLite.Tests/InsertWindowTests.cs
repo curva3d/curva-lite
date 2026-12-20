@@ -97,6 +97,54 @@ public sealed class InsertWindowTests : SlabsTest
     });
 
     [Test]
+    public void ThePictureIsTheSameWhateverIsInTheModel()
+    {
+        static string Picture() => OnRhino.Get(() => string.Join("\n", new InsertView(Doc, ObjectKind.Wall, Starting(ObjectKind.Wall)).Picture.Drawn
+            .SelectMany(d => d.Lines).Select(l => $"{l}")));
+        string empty = Picture();
+        Wall(0, 0, 0, 4);
+        Wall(3, -2, 3, 2);
+        Assert.That(Picture(), Is.EqualTo(empty), "walls that a new one would join");
+    }
+
+    [Test]
+    public void AnErrorThatNobodyExpectedIsSaidAndDoesNotEndRhino() => OnRhino.Do(() =>
+    {
+        JsonObject settings = Starting(ObjectKind.Wall);
+        InsertView view = new(Doc, ObjectKind.Wall, settings);
+        RhinoApp.ClearCommandHistoryWindow();
+        settings["tag"] = 5;
+        TextBox box = (TextBox)view.Settings.Control("height");
+        box.Text = "3";
+        view.Settings.Commit(SettingField.Of(ObjectKind.Wall).Single(f => f.Key == "height"), box);
+        Assert.That(RhinoApp.CommandHistoryWindowText, Does.Contain("Curva Lite"));
+    });
+
+    [Test]
+    public void OnlyTheLastWindowThatOpenedIsTheCurrentOne() => OnRhino.Do(() =>
+    {
+        InsertWindow first = InsertWindow.Open(Doc, ObjectKind.Wall, Starting(ObjectKind.Wall), true)!;
+        InsertWindow second = InsertWindow.Open(Doc, ObjectKind.Slab, Starting(ObjectKind.Slab), true)!;
+        Assert.That(InsertWindow.Current, Is.SameAs(second));
+        first.Dispose();
+        Assert.That(InsertWindow.Current, Is.SameAs(second), "another one is gone");
+        second.Dispose();
+        Assert.That(InsertWindow.Current, Is.Null);
+    });
+
+    [Test]
+    public void ThePanelThatTheSettingsLeaveIsEmptied() => OnRhino.Do(() =>
+    {
+        using InsertPanel one = new(), other = new();
+        using InsertWindow window = InsertWindow.Open(Doc, ObjectKind.Wall, Starting(ObjectKind.Wall), true)!;
+        window.MoveTo(one);
+        Assert.That(one.Inside, Is.SameAs(window.View));
+        window.MoveTo(other);
+        Assert.That(other.Inside, Is.SameAs(window.View));
+        Assert.That(one.Inside, Is.Not.SameAs(window.View).And.Not.Null);
+    });
+
+    [Test]
     public void AFoldedPictureIsNotWorkedOut() => OnRhino.Do(() =>
     {
         JsonObject settings = Starting(ObjectKind.Slab);
@@ -121,15 +169,15 @@ public sealed class InsertWindowTests : SlabsTest
     [Test]
     public void TheValuesStayForTheNextObjectOfThatKind()
     {
-        Type("_FloorSlab _Elevation=1 0,0 4,3");
-        Type("_FloorSlab 10,0 14,3");
-        Type("_FloorSlab _3Point 20,0 24,0 24,3");
-        Assert.That(Ids(ObjectKind.Slab).Select(s => Setting(s, "elevation")!.GetValue<double>()), Is.All.EqualTo(1));
+        Type("_FloorSlab _Alignment=_Bottom 0,0 4,3 _Enter");
+        Type("_FloorSlab 10,0 14,3 _Enter");
+        Type("_FloorSlab _3Point 20,0 24,0 24,3 _Enter");
+        Assert.That(Ids(ObjectKind.Slab).Select(s => Setting(s, "alignment")!.GetValue<string>()), Is.All.EqualTo("bottom"));
         // Another kind, and a script, start from the beginning.
         Type("_Wall 0,5 4,5 _Enter _Enter");
-        Assert.That(Setting(Ids(ObjectKind.Wall).Single(), "elevation")!.GetValue<double>(), Is.Zero);
-        Guid scripted = Make("_-FloorSlab 30,0 34,3", ObjectKind.Slab);
-        Assert.That(Setting(scripted, "elevation")!.GetValue<double>(), Is.Zero);
+        Assert.That(Setting(Ids(ObjectKind.Wall).Single(), "alignment")!.GetValue<string>(), Is.Not.EqualTo("bottom"));
+        Guid scripted = Make("_-FloorSlab 30,0 34,3 _Enter", ObjectKind.Slab);
+        Assert.That(Setting(scripted, "alignment")!.GetValue<string>(), Is.EqualTo("top"));
     }
 
     [Test]
@@ -137,10 +185,10 @@ public sealed class InsertWindowTests : SlabsTest
     {
         string own = "Own";
         OnRhino.Do(() => Models.For(Doc).Edit(CurvaLite.Core.Edits.AddStyle(StyleStore.AllOf(Doc, ObjectKind.Slab)[0].Named(own), ObjectKind.Slab)));
-        Type("_FloorSlab _Style=Own 0,0 4,3");
+        Type("_FloorSlab _Style=Own 0,0 4,3 _Enter");
         Type("_Undo");
         OnRhino.Do(() => Models.For(Doc).Edit(CurvaLite.Core.Edits.DeleteStyle(own, ObjectKind.Slab)));
-        Type("_FloorSlab 0,0 4,3");
+        Type("_FloorSlab 0,0 4,3 _Enter");
         Assert.That(Setting(Ids(ObjectKind.Slab).Single(), "style")!.GetValue<string>(), Is.Not.EqualTo(own));
     }
 
@@ -227,6 +275,199 @@ public sealed class InsertWindowTests : SlabsTest
         Until(() => !Command.InCommand());
         Assert.That(Setting(Ids(ObjectKind.Section).Single(), "reference")!.GetValue<string>(), Is.EqualTo("Q"));
     }
+
+    /// <summary>The owner did not find how to make a slab from a curve, so the window offers it.</summary>
+    [Test]
+    public void TheWindowOffersTheWaysOfMakingAndAClickSwitches()
+    {
+        OnRhino.Do(() => Doc.Objects.AddCircle(new Rhino.Geometry.Circle(new Rhino.Geometry.Point3d(20, 20, 0), 1)));
+        Wait("_FloorSlab 0,0");
+        try
+        {
+            Assert.That(OnRhino.Now(() => Ways().Buttons.Select(b => b.Button.Text).ToArray()),
+                Is.EqualTo(new[] { "Two corners", "Three points", "Curves", "Surfaces" }));
+            Assert.That(Pressed(), Is.EqualTo("Two corners"));
+            Press("Curves");
+            Until(() => RhinoApp.CommandPrompt.StartsWith("Select closed curves for slabs", StringComparison.Ordinal));
+            Assert.That(Pressed(), Is.EqualTo("Curves"));
+            Press("Curves");
+            Assert.That(Pressed(), Is.EqualTo("Curves"), "a second click does not let go");
+            Press("Three points");
+            Until(() => RhinoApp.CommandPrompt.StartsWith("Start of edge", StringComparison.Ordinal));
+            Press("Surfaces");
+            Until(() => RhinoApp.CommandPrompt.StartsWith("Select level surfaces for slabs", StringComparison.Ordinal));
+            Press("Two corners");
+            Until(() => RhinoApp.CommandPrompt.StartsWith("First corner of slab", StringComparison.Ordinal));
+            RhinoApp.SendKeystrokes("0,0", true);
+            Until(() => RhinoApp.CommandPrompt.StartsWith("Opposite corner", StringComparison.Ordinal));
+            RhinoApp.SendKeystrokes("4,3", true);
+            Until(() => RhinoApp.CommandPrompt.StartsWith("First corner of slab", StringComparison.Ordinal));
+        }
+        finally
+        {
+            OnRhino.StopCommand();
+        }
+        AssertVolume(Ids(ObjectKind.Slab).Single(), 12 * Thick);
+    }
+
+    [TestCase("_Wall", "Curves", "Select curves for walls")]
+    [TestCase("_CurtainWall", "Curves", "Select curves for curtain walls")]
+    [TestCase("_Beam", "Curves", "Select curves for beams")]
+    [TestCase("_Railing", "Curves", "Select curves for railings")]
+    [TestCase("_Guide", "Curves", "Select curves for guides")]
+    [TestCase("_Space", "Surfaces", "Select level surfaces for spaces")]
+    [TestCase("_Tag", "One by one", "Select an object to tag")]
+    public void EveryObjectWithMoreWaysOffersThem(string command, string way, string prompt)
+    {
+        Wall(0, 0, 4, 0);
+        Wait(command);
+        try
+        {
+            string first = Pressed();
+            string before = OnRhino.Now(() => RhinoApp.CommandPrompt);
+            Press(way);
+            Until(() => RhinoApp.CommandPrompt.StartsWith(prompt, StringComparison.Ordinal));
+            Assert.That(Pressed(), Is.EqualTo(way));
+            Press(first);
+            Until(() => RhinoApp.CommandPrompt == before);
+        }
+        finally
+        {
+            OnRhino.StopCommand();
+        }
+    }
+
+    [Test]
+    public void TheCommandLineMarksTheWayInTheWindowToo()
+    {
+        Wait("_FloorSlab _3Point");
+        string pressed = Pressed();
+        OnRhino.StopCommand();
+        Assert.That(pressed, Is.EqualTo("Three points"));
+    }
+
+    [Test]
+    public void TheCommandLineShowsWhatIsTypedInTheWindow()
+    {
+        Wait("_Wall");
+        try
+        {
+            Enter(ObjectKind.Wall, "height", "3.5");
+            Until(() => RhinoApp.CommandPrompt.Contains("Height=3.5", StringComparison.Ordinal));
+            RhinoApp.SendKeystrokes("0,0", true);
+            Until(() => RhinoApp.CommandPrompt.StartsWith("Next point", StringComparison.Ordinal));
+            RhinoApp.SendKeystrokes("4,0", true);
+            Until(() => Doc.Objects.Any(o => ObjectRecord.Read(o)?.Kind == ObjectKind.Wall));
+        }
+        finally
+        {
+            OnRhino.StopCommand();
+        }
+        Assert.That(Setting(Ids(ObjectKind.Wall).Single(), "height")!.GetValue<double>(), Is.EqualTo(3.5));
+    }
+
+    [Test]
+    public void AValueThatCannotBeIsNotKept()
+    {
+        Wait("_Wall");
+        string shown;
+        try
+        {
+            Enter(ObjectKind.Wall, "height", "0");
+            shown = OnRhino.Now(() => ((TextBox)InsertWindow.Current!.Settings.Control("height")).Text);
+        }
+        finally
+        {
+            OnRhino.StopCommand();
+        }
+        Assert.That(shown, Is.Empty, "automatic, as before");
+        Assert.That(OnRhino.Get(() => RhinoApp.CommandHistoryWindowText), Does.Contain("eight"), "it says why");
+        Type("_Wall 0,0 4,0 _Enter _Enter");
+        Assert.That(Ids(ObjectKind.Wall), Has.Length.EqualTo(1));
+    }
+
+    [Test]
+    public void ThePanelIsUsedInTheNextFileToo()
+    {
+        OnRhino.Do(() => Panels.OpenPanel(typeof(InsertPanel).GUID));
+        try
+        {
+            NewModel(UnitSystem.Meters);
+            Wait("_Wall");
+            (int forms, bool isInPanel) = OnRhino.Now(() => (Application.Instance.Windows.OfType<SettingsForm>().Count(f => f.Visible),
+                InsertPanel.Open?.Inside == InsertWindow.Current!.View && Panels.GetPanel<InsertPanel>(Doc) == InsertPanel.Open));
+            OnRhino.StopCommand();
+            Assert.That((forms, isInPanel), Is.EqualTo((0, true)));
+        }
+        finally
+        {
+            OnRhino.Do(() => Panels.ClosePanel(typeof(InsertPanel).GUID));
+        }
+    }
+
+    [Test]
+    public void TheWindowComesBackWhereItWasLeft()
+    {
+        Eto.Drawing.Point left = default;
+        Wait("_Wall");
+        OnRhino.Now(() =>
+        {
+            SettingsForm form = Application.Instance.Windows.OfType<SettingsForm>().Single(f => f.Visible);
+            left = form.Location = new Eto.Drawing.Point((int)Screen.PrimaryScreen.WorkingArea.X + 140, (int)Screen.PrimaryScreen.WorkingArea.Y + 60);
+            return 0;
+        });
+        OnRhino.StopCommand();
+        Eto.Drawing.Point? kept = OnRhino.Get(() => Places.Kept);
+        Wait("_FloorSlab");
+        Eto.Drawing.Point next = OnRhino.Now(() => Application.Instance.Windows.OfType<SettingsForm>().Single(f => f.Visible).Location);
+        OnRhino.StopCommand();
+        Assert.That(Math.Abs(next.X - left.X) + Math.Abs(next.Y - left.Y), Is.LessThan(3), $"left at {left}, kept {kept}, next {next}");
+    }
+
+    /// <summary>Rhino adds the sentence itself after the first object.</summary>
+    [TestCase("_Tag", true)]
+    [TestCase("_Tag _Point", false)]
+    public void TheQuestionSaysOnceThatEnterEndsIt(string command, bool picksFirst)
+    {
+        Wall(0, 0, 4, 0);
+        Wait(command);
+        if (picksFirst)
+        {
+            RhinoApp.SendKeystrokes("_SelAll", true);
+            Until(() => RhinoApp.CommandPrompt.Contains("Press Enter when done", StringComparison.Ordinal));
+        }
+        string asked = OnRhino.Now(() => RhinoApp.CommandPrompt);
+        OnRhino.StopCommand();
+        Assert.That(asked.Split("Press Enter when done"), Has.Length.EqualTo(2), asked);
+    }
+
+    [Test]
+    public void AWindowThatWasOnAScreenThatIsGoneComesBack() => OnRhino.Do(() =>
+    {
+        Eto.Drawing.RectangleF screen = Screen.PrimaryScreen.WorkingArea;
+        Eto.Drawing.Point place = Places.OnScreen(new Eto.Drawing.Point(90000, 90000), new Eto.Drawing.Size(300, 400));
+        Assert.That(Screen.Screens.Any(s => s.WorkingArea.Contains(new Eto.Drawing.RectangleF(place.X, place.Y, 300, 400))), Is.True, $"{place} {screen}");
+    });
+
+    private static WayRow Ways() => InsertWindow.Current!.View.Ways!;
+
+    private static string Pressed() => OnRhino.Now(() => Ways().Buttons.Single(b => b.Button.Checked).Button.Text);
+
+    /// <summary>Click a way of making in the window.</summary>
+    private static void Press(string way) => OnRhino.Now(() =>
+    {
+        ToggleButton button = Ways().Buttons.Single(b => b.Button.Text == way).Button;
+        button.Checked = !button.Checked;
+        return 0;
+    });
+
+    private static void Enter(ObjectKind kind, string key, string typed) => OnRhino.Now(() =>
+    {
+        TextBox box = (TextBox)InsertWindow.Current!.Settings.Control(key);
+        box.Text = typed;
+        InsertWindow.Current.Settings.Commit(SettingField.Of(kind).Single(f => f.Key == key), box);
+        return 0;
+    });
 
     [TestCase("_-FloorSlab", "First corner of slab ( 3Point  FromCurves  FromSurface  ")]
     [TestCase("_-Wall", "Start of wall ( FromCurves  ")]

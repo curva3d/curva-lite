@@ -10,7 +10,7 @@ internal sealed record StyleLayer(string Name, double Thickness, string Kind);
 internal sealed record Joint(Guid[] Walls, double Near);
 
 /// <summary>
-/// A style of walls or slabs. Its layers go from the left of the wall to its right, or from the top of the slab to its
+/// A style of walls or slabs. Its layers go from the right of the wall to its left, or from the top of the slab to its
 /// bottom. Only a wall style has a height.
 /// </summary>
 internal sealed record LayerStyle(
@@ -61,11 +61,15 @@ internal sealed record ChangedDoor(
 
 /// <summary>
 /// A slab that changed. It is <c>Scale</c> times larger than its solid says; the other sizes are real ones. The corners are
-/// those of its boundary and then those of each hole.
+/// those of its boundary and then those of each hole, for one piece after the other. <c>Holes</c> is how many holes each
+/// piece has.
 /// </summary>
 internal sealed record ChangedSlab(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, double[][][] LayerLines,
-    string Material, double Thickness, double Area, double Volume, double[][][] Corners);
+    string Material, double Thickness, double Area, double Volume, double[][][] Corners, int[] Holes, SlabLayer[] Layers);
+
+/// <summary>A layer of one slab: how thick it is there, and whether that is not the thickness of the style.</summary>
+internal sealed record SlabLayer(string Name, double Thickness, bool IsOwn);
 
 /// <summary>The points a user drags on a section line, in metres.</summary>
 internal sealed record SectionHandles(double[] Start, double[] End, double[] Depth, double[] Turn)
@@ -93,7 +97,8 @@ internal sealed record SectionList(Guid[] Order, string Next);
 internal sealed record Problem(Guid Id, string Message);
 
 /// <summary>
-/// Everything an edit changed. The styles are null when none changed.
+/// Everything an edit changed. The styles are null when none changed. <c>Untouched</c> is how many of the areas to add to slabs,
+/// or to take away, touched none of them.
 /// </summary>
 internal sealed record Changes(
     ChangedWall[] Walls, ChangedDoor[] Doors, ChangedSlab[] Slabs, ChangedMember[] Members, ChangedStair[] Stairs,
@@ -101,7 +106,7 @@ internal sealed record Changes(
     Guid[] Removed, StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
     WindowStyleList? WindowStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles,
     CurtainWallStyleList? CurtainWallStyles, SpaceStyleList? SpaceStyles, TagStyleList? TagStyles, TableStyleList? TableStyles,
-    GuideStyleList? GuideStyles, TableList? Tables, Problem[] Problems)
+    GuideStyleList? GuideStyles, TableList? Tables, Problem[] Problems, int Untouched)
 {
     /// <summary>The styles of a kind of object, or null when none changed.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch
@@ -121,8 +126,15 @@ internal sealed record Changes(
     };
 }
 
-/// <summary>The light shape of an object for the live preview.</summary>
-internal sealed record PreviewObject(Guid Id, Frame Frame, double[][][] Lines, double[][][] Details, double? Length);
+/// <summary>
+/// The light shape of an object for the live preview. A space also has what is drawn of it, and a tag or a guide its labels.
+/// Their details are only about the edges of the texts.
+/// </summary>
+internal sealed record PreviewObject(
+    Guid Id, Frame Frame, double[][][] Lines, double[][][] Details, double? Length, DrawnSpace? Space = null, GuideLabel[]? Labels = null)
+{
+    public bool HasTexts => Space is not null || Labels is { Length: > 0 };
+}
 
 /// <summary>What an edit would change. The styles are null when none would.</summary>
 internal sealed record Preview(

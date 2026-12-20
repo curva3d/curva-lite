@@ -11,21 +11,35 @@ internal sealed class SettingsPage : ObjectPropertiesPage
 {
     private readonly ObjectKind kind;
     private readonly SettingsControl control;
+    private readonly FittingPage page;
+
+    /// <summary>The layers of slabs and the part of the page that they are in. Null for other objects.</summary>
+    private readonly SlabLayers? layers;
+    private readonly Fold? layersPart;
+
     private RhinoDoc? doc;
     private Guid[] ids = [];
 
     public SettingsPage(ObjectKind kind)
     {
         this.kind = kind;
-        control = new SettingsControl(SettingField.OfDrawn(kind));
+        if (kind == ObjectKind.Slab)
+        {
+            layers = new SlabLayers();
+            layers.Changed += (layer, thickness) => Change("thickness of a layer", _ => Edits.SetSlabLayer(ids, layer, thickness));
+            layersPart = new Fold("Layers", layers);
+        }
+        control = new SettingsControl(SettingField.OfDrawn(kind), layersPart);
         control.Changed += Change;
+        page = new FittingPage(control);
+        control.Folded += page.Fit;
     }
 
     /// <inheritdoc/>
     public override string EnglishPageTitle => kind.Words();
 
     /// <inheritdoc/>
-    public override object PageControl => control;
+    public override object PageControl => page;
 
     /// <inheritdoc/>
     public override ObjectType SupportedTypes => ObjectType.InstanceReference;
@@ -54,27 +68,31 @@ internal sealed class SettingsPage : ObjectPropertiesPage
     /// <summary>The control, for tests.</summary>
     internal SettingsControl Settings => control;
 
+    /// <summary>The layers of slabs, for tests.</summary>
+    internal SlabLayers? Layers => layers;
+
+    /// <summary>Whether the layers are shown, for tests.</summary>
+    internal bool HasLayers => layersPart is { Visible: true };
+
     private Guid[] Selected(ObjectPropertiesPageEventArgs e) => Models.Find(e.Document) is { } model
         ? [.. e.Objects.Select(o => o.Id).Where(id => model.Get(id)?.Kind == kind)]
         : [];
 
-    private void Change(SettingField field, JsonNode? value)
+    private void Change(SettingField field, JsonNode? value) => Change(field.Label, model =>
+    {
+        bool isBackToLevel = kind == ObjectKind.Space && field.Key == "height" && value is null;
+        return isBackToLevel ? SpaceEdits.AutomaticHeight(ids, LevelStore.Of(model.Doc).List) : Edits.Change(kind, ids, field.Key, value);
+    });
+
+    /// <summary>Change the objects in one undo step, or say why it is not possible, and show what they are then.</summary>
+    private void Change(string what, Func<DocumentModel, JsonObject> edit)
     {
         if (Models.Find(doc) is not { } model)
         {
             return;
         }
-        try
-        {
-            bool isBackToLevel = kind == ObjectKind.Space && field.Key == "height" && value is null;
-            model.EditAsAction($"Change {field.Label}", isBackToLevel
-                ? SpaceEdits.AutomaticHeight(ids, LevelStore.Of(model.Doc).List) : Edits.Change(kind, ids, field.Key, value));
-        }
-        catch (CoreException e)
-        {
-            RhinoApp.WriteLine(e.Message);
-        }
-        Refresh();
+        Guard.Run(() => model.EditAsAction($"Change {what}", edit(model)));
+        Guard.Run(Refresh);
     }
 
     private void Refresh()
@@ -84,6 +102,11 @@ internal sealed class SettingsPage : ObjectPropertiesPage
             Tracked[] shown = [.. ids.Select(model.Get).OfType<Tracked>()];
             double[] scales = [.. shown.Select(t => t.Record.Scale()).Distinct()];
             control.Show(doc, [.. shown.Select(t => SettingField.WithSizes(kind, t.Record.Settings(), t.Sizes, doc))], scales.Length == 1 ? scales[0] : null);
+            if (layersPart is not null)
+            {
+                layersPart.Visible = layers!.Show(doc, [.. shown.Select(t => t.SlabLayers)]);
+            }
+            page.Fit();
         }
     }
 }

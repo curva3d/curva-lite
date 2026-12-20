@@ -175,9 +175,11 @@ pub(crate) fn spaces_preview(before: &State, after: &State) -> Vec<PreviewObject
         PreviewObject {
             id: *id,
             frame: s.frame(),
-            lines: drawn.rings,
+            lines: drawn.rings.clone(),
             details: label::about(&drawn.texts).into_iter().collect(),
             length: None,
+            space: Some(drawn),
+            labels: Vec::new(),
         }
     };
     changed.map(object).collect()

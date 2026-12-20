@@ -22,8 +22,7 @@ public sealed class SectionLineCommand : Command
     {
         try
         {
-            // Its height and depth come from the points.
-            using ObjectPrompt ask = new(doc, ObjectKind.Section, mode, [.. SettingField.Of(ObjectKind.Section).Where(f => f.Key is not ("elevation" or "depth"))]);
+            using ObjectPrompt ask = new(doc, ObjectKind.Section, mode);
             return Draw(ask);
         }
         catch (CoreException e)

@@ -99,7 +99,15 @@ internal abstract class ValuesWindow<T>(RhinoDoc doc, StyleDraft draft) : Styles
             () => list.SelectedValue is ListItem item ? item.Text : "", text => list.SelectedKey = text));
     }
 
-    protected void AddText(string key, string label, Func<T, string> show, Func<T, string, T> write)
+    /// <param name="key">What it is called in the window.</param>
+    /// <param name="label">What the user sees.</param>
+    /// <param name="show">The text for a style.</param>
+    /// <param name="write">The style with another text.</param>
+    /// <param name="codes">What can be put in the text from a list, because nobody knows those codes by heart.</param>
+    /// <param name="add">The text with such a code.</param>
+    protected void AddText(
+        string key, string label, Func<T, string> show, Func<T, string, T> write,
+        (string Name, string Code)[]? codes = null, Func<string, string, string>? add = null)
     {
         TextBox box = new() { Width = 240 };
         void Commit() => Change(s => box.Text == show(s) ? s : write(s, box.Text));
@@ -112,11 +120,38 @@ internal abstract class ValuesWindow<T>(RhinoDoc doc, StyleDraft draft) : Styles
                 e.Handled = true;
             }
         };
-        Add(new Row(key, new Label { Text = label }, box, s => box.Text = s is null ? "" : show(s), () => box.Text, text =>
+        Control shown = codes is null || add is null ? box : new TableLayout(box, CodeList("Add a value...", codes, code =>
+        {
+            box.Text = add(box.Text, code);
+            Commit();
+        })) { Spacing = new Size(0, 2) };
+        Add(new Row(key, new Label { Text = label }, shown, s => box.Text = s is null ? "" : show(s), () => box.Text, text =>
         {
             box.Text = text;
             Commit();
         }));
+    }
+
+    /// <summary>A list that does something with the code that the user chooses, and is ready for the next one.</summary>
+    protected static DropDown CodeList(string title, (string Name, string Code)[] codes, Action<string> choose)
+    {
+        DropDown list = new();
+        list.Items.Add(title, "");
+        foreach ((string name, string code) in codes)
+        {
+            list.Items.Add(name, code);
+        }
+        list.SelectedIndex = 0;
+        list.SelectedIndexChanged += (_, _) =>
+        {
+            if (list.SelectedIndex > 0)
+            {
+                string code = list.SelectedKey;
+                list.SelectedIndex = 0;
+                choose(code);
+            }
+        };
+        return list;
     }
 
     private void Add(Row row)

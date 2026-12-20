@@ -85,6 +85,9 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
     /// <summary>Of a slab or a space: 0 for a corner of its boundary, and from 1 for its holes. Then which corner, from 0.</summary>
     public (int Ring, int Number) Corner { get; init; }
 
+    /// <summary>The name of the boundary or the hole that a corner is of. Empty for the boundary of a slab or space in one piece.</summary>
+    private string RingName { get; init; } = "";
+
     /// <summary>Which point of a stair or a railing, from 0 at its start, and its name.</summary>
     public (int Number, string Name) OfPath { get; init; }
 
@@ -94,10 +97,12 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
     /// <summary>Its name on the command line.</summary>
     public string Name => Kind switch
     {
-        HandleKind.SlabCorner or HandleKind.SpaceCorner => (Corner.Ring > 0 ? $"Hole{Corner.Ring}" : "") + $"Corner{Corner.Number + 1}",
+        HandleKind.SlabCorner or HandleKind.SpaceCorner => $"{RingName}Corner{Corner.Number + 1}",
         HandleKind.StairPoint or HandleKind.RailingPoint => OfPath.Name,
         _ => Kind.ToString(),
     };
+
+    private static string HoleName(int ring) => ring > 0 ? $"Hole{ring}" : "";
 
     public static Handle[] Of(Tracked item, Units units)
     {
@@ -120,8 +125,10 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         }
         if (item.SlabCorners is { } rings)
         {
+            string[] names = [.. item.SlabHoles.SelectMany((holes, piece) =>
+                Enumerable.Range(0, holes + 1).Select(ring => (piece > 0 ? $"Piece{piece + 1}" : "") + HoleName(ring)))];
             return [.. rings.SelectMany((ring, r) => ring.Select((p, c) =>
-                new Handle(id, HandleKind.SlabCorner, units.Point(p), Vector3d.Zero) { Corner = (r, c) }))];
+                new Handle(id, HandleKind.SlabCorner, units.Point(p), Vector3d.Zero) { Corner = (r, c), RingName = names[r] }))];
         }
         if (item.MemberEnds is [double[] first, double[] last])
         {
@@ -142,7 +149,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
                 .. space.Point is { } inRoom ? (Handle[])[new(id, HandleKind.SpacePoint, units.Point(inRoom), Vector3d.Zero)] : [],
                 new(id, HandleKind.SpaceLabel, units.Point(space.Label), Vector3d.Zero),
                 .. space.Corners.SelectMany((ring, r) => ring.Select((p, c) => (Place: units.Point(p), Number: c)).Where(p => IsCorner(ring, p.Number))
-                    .Select(p => new Handle(id, HandleKind.SpaceCorner, p.Place, Vector3d.Zero) { Corner = (r, p.Number) })),
+                    .Select(p => new Handle(id, HandleKind.SpaceCorner, p.Place, Vector3d.Zero) { Corner = (r, p.Number), RingName = HoleName(r) })),
             ];
         }
         if (item.SectionHandles is { } l)

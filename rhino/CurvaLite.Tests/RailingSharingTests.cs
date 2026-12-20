@@ -27,7 +27,7 @@ public sealed class RailingSharingTests : RailingsTest
         Assert.That(StyleNames(ObjectKind.Railing), Is.EqualTo(new[] { BalusterStyle, BarStyle, "High" }));
         Activate("Top");
         Select(railing);
-        OneAction(() => Type("_DragWallDoorPoint _Point2 3.5,0"));
+        OneAction(() => Type("_MoveObjectPoint _Point2 3.5,0"));
         Select(railing);
         OneAction(() => Type("_Move 0,0 1,0"));
     }

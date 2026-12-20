@@ -108,8 +108,8 @@ fn slabs_are_drawn_changed_saved_and_read_back() {
     let rectangle = json!({"kind": "rectangle", "from": [0, 0], "to": [6, 4], "along": [1, 0]});
     for edit in [
         json!({"do": "add_slab", "id": slab, "outline": rectangle, "settings": {"elevation": 3}}),
-        json!({"do": "subtract_from_slab", "id": slab, "areas": [square(1, 2)]}),
-        json!({"do": "add_to_slab", "id": slab, "areas": [square(-1, 1)]}),
+        json!({"do": "subtract_from_slabs", "ids": [slab], "areas": [square(1, 2)]}),
+        json!({"do": "add_to_slabs", "ids": [slab], "areas": [square(-1, 1)]}),
         json!({"do": "move_slab_corner", "id": slab, "ring": 1, "corner": 0, "to": [1.2, 1.3]}),
         json!({"do": "add_slab_style", "style":
             {"name": "A", "layers": [{"name": "Slab", "thickness": 0.1, "kind": "core"}]}}),
@@ -138,6 +138,8 @@ fn windows_are_drawn_changed_saved_and_read_back() {
     let defaults = ok(&json!({"do": "defaults"}));
     let mut settings = defaults["window"].clone();
     settings["elevation"] = json!(0.9);
+    // Without a size of its own it has the one of its style.
+    (settings["width"], settings["height"]) = (Value::Null, Value::Null);
     let c = ok(&json!({"do": "apply", "session": s, "edits": [
         {"do": "add_wall", "id": WALL, "start": [0, 0], "end": [4, 0]},
         {"do": "add_door", "kind": "window", "id": DOOR, "at": [2, 0.1, 0], "settings": settings}
@@ -494,6 +496,10 @@ fn the_other_requests_answer() {
             .iter()
             .any(|m| m["key"] == "concrete_block")
     );
+    let edits = json!([{"do": "add_wall", "id": "00000000-0000-4000-8000-0000000000aa",
+                        "start": [0, 0], "end": [3, 0]}]);
+    let example = ok(&json!({"do": "example", "session": s, "edits": edits}));
+    assert_eq!(example["objects"].as_array().unwrap().len(), 1);
     let shapes = ok(&json!({"do": "shapes", "session": s, "ids": [DOOR]}));
     assert_eq!(shapes["doors"].as_array().unwrap().len(), 1);
     ok(&json!({"do": "close", "session": s}));
@@ -506,7 +512,7 @@ fn the_starting_settings_are_those_of_each_kind() {
     let d = ok(&json!({"do": "defaults"}));
     assert_eq!(d["door"]["opens_to"], "left");
     assert_eq!(d["opening"]["width"], 0.9);
-    assert_eq!(d["opening"]["height"], 2.1);
+    assert_eq!(d["opening"]["height"], 1.0);
     assert!(d["opening"].get("opens_to").is_none());
     let styles = d["wall_styles"]["styles"].as_array().unwrap();
     assert_eq!((styles.len(), &styles[0]["name"]), (3, &d["wall"]["style"]));

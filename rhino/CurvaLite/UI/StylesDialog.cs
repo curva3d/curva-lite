@@ -23,14 +23,19 @@ internal sealed class StylesDialog : StylesWindow
             new Label
             {
                 Text = draft.Kind == ObjectKind.Slab ? "The first layer is at the top of the slab."
-                    : "The first layer is on the left of a wall, seen from its start to its end.",
+                    : "The first layer is on the right of a wall, seen from its start to its end.",
             },
+            End("Inside"),
             new TableRow(grid) { ScaleHeight = true },
+            End("Outside"),
             ButtonRow.Of(
                 ButtonRow.Button("Add", () => AddLayer(grid.SelectedRow)), ButtonRow.Button("Remove", () => WithRow(RemoveLayer)),
                 ButtonRow.Button("Up", () => WithRow(i => MoveLayer(i, -1))), ButtonRow.Button("Down", () => WithRow(i => MoveLayer(i, 1)))),
             total);
     }
+
+    /// <summary>What lies at an end of the list. A slab says it in the line above, and an empty row takes no room.</summary>
+    private TableRow End(string name) => new(new Label { Text = name, Visible = Draft.Kind != ObjectKind.Slab });
 
     /// <summary>The rows of the style that is shown, for tests.</summary>
     internal IReadOnlyList<LayerRow> Rows => rows;

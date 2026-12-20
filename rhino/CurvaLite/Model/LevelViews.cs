@@ -18,6 +18,12 @@ internal static class LevelViews
     /// <summary>The last answer for each view, as this is asked each time it is drawn.</summary>
     private static readonly Dictionary<Guid, (FileLevels Levels, string? Hidden, Guid? Cut, Band[]? Bands)> Answers = [];
 
+    /// <summary>How many answers are kept, for tests.</summary>
+    internal static int Kept => Answers.Count;
+
+    /// <summary>A document closed, and its views with it. What other views show is worked out again.</summary>
+    public static void Forget() => Answers.Clear();
+
     /// <summary>The level whose cut plane a view has, or null.</summary>
     public static LevelPlace? Cut(RhinoDoc doc, RhinoViewport view) =>
         Named(view, CutKey) is { } level ? LevelStore.Find(doc)?.Place(level) : null;

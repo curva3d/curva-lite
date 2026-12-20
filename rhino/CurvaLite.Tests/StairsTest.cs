@@ -12,21 +12,24 @@ public abstract class StairsTest : PicturesTest
     /// <summary>The size of a step, in metres, unless a test changes it: 15 steps for 3 m.</summary>
     protected const double Tread = 0.28, Riser = 0.2;
 
+    /// <summary>A new stair starts with other steps. These are the ones that the tests calculate with.</summary>
+    protected const string Calculated = "_Tread=\"280 mm\" _NumberOfSteps=_Automatic";
+
     /// <summary>How far the corner of the stair with two flights is from its start: nine treads and half the landing of 1 m.</summary>
     protected const double Corner = 3.02;
 
     /// <summary>A stair through these clicks, each written as x,y. The last one only gives the direction of one straight flight.</summary>
     private protected Guid Stair(string clicks, string options = "") =>
-        Make($"_-Stair {options} {clicks} _Enter", ObjectKind.Stair);
+        Make($"_-Stair {Calculated} {options} {clicks} _Enter", ObjectKind.Stair);
 
     /// <summary>Fourteen treads along x. The click past its end finishes it.</summary>
-    private protected Guid OneFlight(string options = "") => Make($"_-Stair {options} 0,0 9,0", ObjectKind.Stair);
+    private protected Guid OneFlight(string options = "") => Make($"_-Stair {Calculated} {options} 0,0 9,0", ObjectKind.Stair);
 
     /// <summary>Nine treads along x, a landing and four treads along y.</summary>
-    private protected Guid TwoFlights(string options = "") => Make($"_-Stair {options} 0,0 2.5,0 2.5,9", ObjectKind.Stair);
+    private protected Guid TwoFlights(string options = "") => Make($"_-Stair {Calculated} {options} 0,0 2.5,0 2.5,9", ObjectKind.Stair);
 
     /// <summary>Seven treads along x, four along y and one back.</summary>
-    private protected Guid ThreeFlights(string options = "") => Make($"_-Stair {options} 0,0 2,0 2,1.5 -9,1.5", ObjectKind.Stair);
+    private protected Guid ThreeFlights(string options = "") => Make($"_-Stair {Calculated} {options} 0,0 2,0 2,1.5 -9,1.5", ObjectKind.Stair);
 
     /// <summary>Where the number of a step is in a drawing whose area starts at -1,-1, for a step of the first flight along x.</summary>
     private protected static BoundingBox OnStep(int step) => new(1 + ((step - 1) * Tread), 0.5, 0, 1 + (step * Tread), 1.5, 0);

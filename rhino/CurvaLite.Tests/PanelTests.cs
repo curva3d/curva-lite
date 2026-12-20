@@ -57,6 +57,32 @@ public sealed class PanelTests : RhinoTest
         Assert.That(walls.Select(w => Box(w).Max.Z), Is.All.EqualTo(2.7).Within(1e-5));
     }
 
+    /// <summary>The box shows 2.7 for this height, and leaving it must not make the wall that high.</summary>
+    [TestCase(1, 1)]
+    [TestCase(1, 4)]
+    [TestCase(4, 1)]
+    public void ABoxThatIsOnlyLeftChangesNothing(int shown, int later)
+    {
+        const double height = 2.71234567;
+        Guid wall = Wall(0, 0, 4, 0);
+        OnRhino.Do(() => Models.For(Doc).EditAsAction("Height", CurvaLite.Core.Edits.Change(ObjectKind.Wall, [wall], "height", height)));
+        OnRhino.Do(() =>
+        {
+            Doc.ModelDistanceDisplayPrecision = shown;
+            SettingsPage page = new(ObjectKind.Wall);
+            page.Show(Doc, [wall]);
+            Doc.ModelDistanceDisplayPrecision = later;
+            foreach (SettingField field in SettingField.OfDrawn(ObjectKind.Wall))
+            {
+                if (page.Settings.Control(field.Key) is TextBox box)
+                {
+                    page.Settings.Commit(field, box);
+                }
+            }
+        });
+        Assert.That(Setting(wall, "height")!.GetValue<double>(), Is.EqualTo(height));
+    }
+
     [TestCase("name", "Outside wall", "Outside wall")]
     [TestCase("description", "Façade – “north”", "Façade – “north”")]
     [TestCase("tag", "W1", "W1")]

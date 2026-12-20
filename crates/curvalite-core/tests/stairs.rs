@@ -5,6 +5,7 @@ mod common;
 use common::{id, session};
 use curvalite_core::drawing::{DrawingEdit, Source};
 use curvalite_core::preview::curve_line;
+use curvalite_core::stair::StairSettings;
 use curvalite_core::stair_view::ChangedStair;
 use curvalite_core::{Edit, LevelEdit, LevelList, Session, Stair};
 use opo_engine::{Body, Loop};
@@ -20,12 +21,38 @@ fn edit(value: Json) -> Edit {
     serde_json::from_value(value).unwrap()
 }
 
+/// The settings with the tread that the tests calculate with and the fewest comfortable steps, whatever
+/// a new stair starts with.
+fn calculated(settings: &Json) -> Json {
+    let mut all = json!({ "steps": null, "tread": 0.28 });
+    let given = settings.as_object().unwrap().clone();
+    all.as_object_mut().unwrap().extend(given);
+    all
+}
+
 /// A stair from the origin through these clicks.
 fn stair(n: u128, turns: &[Flat], towards: Flat, settings: &Json) -> Edit {
+    let settings = calculated(settings);
     edit(json!({
         "do": "add_stair", "id": id(n), "start": [0.0, 0.0, 0.0], "turns": turns,
         "towards": towards, "settings": settings
     }))
+}
+
+#[test]
+fn a_new_stair_starts_with_fifteen_steps() {
+    let defaults = StairSettings::default();
+    assert_eq!((defaults.height, defaults.width), (3.0, 1.0));
+    assert_eq!((defaults.steps, defaults.tread), (None, 0.25));
+    // Another height changes the riser and not the number of steps.
+    for height in [2.0, 3.0, 4.0] {
+        let s = made(&[edit(json!({
+            "do": "add_stair", "id": id(1), "start": [0.0, 0.0, 0.0], "turns": [],
+            "towards": [1.0, 0.0], "settings": { "height": height }
+        }))]);
+        assert_eq!(record(&s, 1).steps(), 15);
+        assert!(near(record(&s, 1).riser(), height / 15.0));
+    }
 }
 
 /// Nine treads along x, a landing and four treads along y.
@@ -276,11 +303,11 @@ fn every_setting_does_what_it_says() {
         let c = shape(&s, 1);
         (c.steps, c.riser, c)
     };
-    // Without a number of steps, it follows from the height and the tread.
+    // Without a number of steps there are 15, and only the riser changes.
     let (steps, riser, _) = set(json!({ "height": 3.4 }));
-    assert_eq!((steps, near(riser, 0.2)), (17, true));
+    assert_eq!((steps, near(riser, 3.4 / 15.0)), (15, true));
     let (steps, ..) = set(json!({ "tread": 0.3 }));
-    assert_eq!(steps, 17);
+    assert_eq!(steps, 15);
     let (steps, riser, c) = set(json!({ "steps": 20 }));
     assert_eq!((steps, near(riser, 0.17)), (20, true));
     let corner = 9.0 * 0.3 + 0.5;
@@ -291,13 +318,22 @@ fn every_setting_does_what_it_says() {
     let flights = [([0.0, 0.0], [1.0, 0.0], 9), ([corner, 0.7], [0.0, 1.0], 9)];
     assert_steps(&c, &flights, &[[corner, 0.0]]);
     let (steps, ..) = set(json!({ "steps": null }));
-    assert_eq!(steps, 17);
+    assert_eq!(steps, 15);
     let before = shape(&s, 1).frame;
     let words = json!({ "name": "A", "description": "B", "tag": "C", "link_to_level": false });
     let changed = s.apply(&[change(1, &words)]).unwrap();
     assert!(!changed.stairs[0].shape_changed);
     assert_eq!(changed.stairs[0].frame, before);
     assert_eq!(record(&s, 1).settings.tag, "C");
+}
+
+#[test]
+fn a_new_stair_is_never_refused_for_its_height() {
+    // 15 steps make risers of 50 to 300 mm, which is what OPO allows. Otherwise there are as few as can be.
+    for (height, steps) in [(0.6, 2), (0.75, 15), (4.5, 15), (4.6, 16), (6.0, 20)] {
+        let s = made(&[stair(1, &[], [9.0, 0.0], &json!({ "height": height }))]);
+        assert_eq!(shape(&s, 1).steps, steps, "{height} m");
+    }
 }
 
 #[test]
@@ -390,7 +426,7 @@ fn it_goes_up_to_the_next_level_and_follows_it() {
     let on = |n: u128, z: f64, settings: Json| {
         edit(json!({
             "do": "add_stair", "id": id(n), "start": [0.0, 0.0, z], "towards": [5.0, 0.0],
-            "levels": two, "settings": settings
+            "levels": two, "settings": calculated(&settings)
         }))
     };
     let mut s = made(&[
@@ -410,13 +446,13 @@ fn it_goes_up_to_the_next_level_and_follows_it() {
     assert!(near(heights(&s)[0], 3.4), "as high as its level");
     assert!(near(heights(&s)[3], 2.5) && near(heights(&s)[4], 2.8));
     assert!(near(feet(&s)[2], 3.4));
-    assert_eq!(record(&s, 1).steps(), 17);
+    assert_eq!(record(&s, 1).steps(), 15);
 }
 
 #[test]
 fn drawing_says_what_follows_and_when_the_stair_is_full() {
     let s = session();
-    let given = |settings: Json| settings.as_object().unwrap().clone();
+    let given = |settings: Json| calculated(&settings).as_object().unwrap().clone();
     let facts = |settings: Json, turns: &[Flat]| {
         let start = [0.0, 0.0, 0.0];
         s.model()
@@ -607,7 +643,7 @@ fn a_saved_model_and_an_undo_bring_it_back() {
         .unwrap();
     assert_eq!(third.model().stair_styles, s.model().stair_styles);
     let mut newer = json!(stairs[0]);
-    newer["version"] = json!(2);
+    newer["version"] = json!(3);
     let file = edit(json!({ "do": "restore", "stairs": [newer] }));
     assert!(other.load_all(&file).unwrap_err().0.contains("newer"));
     // An undo restores the record and removes what was new.

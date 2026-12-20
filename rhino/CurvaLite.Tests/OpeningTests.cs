@@ -29,7 +29,7 @@ public sealed class OpeningTests : RhinoTest
     public void AnOpeningCutsItsWallAndShowsItsOutlineOnBothFaces()
     {
         Guid wall = Wall(0, 0, 4, 0);
-        OneAction(() => Type("_-Opening 2,0.1 _Enter"));
+        OneAction(() => Type($"_-Opening {OpeningSize} 2,0.1 _Enter"));
         Guid opening = Ids(ObjectKind.Opening).Single();
         Assert.That(Host(opening), Is.EqualTo(wall));
         AssertVolume(wall, FourMetreWall - Hole);
@@ -44,7 +44,7 @@ public sealed class OpeningTests : RhinoTest
     public void SeveralOpeningsCanBePlacedInOneStep()
     {
         Guid wall = Wall(0, 0, 4, 0);
-        OneAction(() => Type("_-Opening _Width 0.5 1,0 2,0 3,0 _Enter"));
+        OneAction(() => Type($"_-Opening {OpeningSize} _Width 0.5 1,0 2,0 3,0 _Enter"));
         AssertVolume(wall, FourMetreWall - (3 * 0.5 * 2.1 * 0.3));
     }
 
@@ -52,7 +52,7 @@ public sealed class OpeningTests : RhinoTest
     public void AwayFromWallsItAsksForItsDirectionAndCutsNothing()
     {
         Guid wall = Wall(0, 0, 4, 0);
-        Guid opening = Make("_-Opening 2,3 2,5 _Enter", ObjectKind.Opening);
+        Guid opening = Make($"_-Opening {OpeningSize} 2,3 2,5 _Enter", ObjectKind.Opening);
         Assert.That(Host(opening), Is.Null);
         AssertVolume(wall, FourMetreWall);
         AssertBox(opening, new Point3d(1.9, 2.55, 0), new Point3d(2.1, 3.45, 2.1));
@@ -110,7 +110,7 @@ public sealed class OpeningTests : RhinoTest
         foreach ((string point, string to, Point3d min, Point3d max) in drags)
         {
             Select(opening);
-            OneAction(() => Type($"_DragWallDoorPoint _{point} {to}"));
+            OneAction(() => Type($"_MoveObjectPoint _{point} {to}"));
             AssertBox(opening, min, max);
             Vector3d size = max - min;
             AssertVolume(wall, FourMetreWall - (size.X * size.Y * size.Z));
@@ -158,7 +158,7 @@ public sealed class OpeningTests : RhinoTest
         Guid wall = Wall(0, 0, 4, 0);
         Guid opening = Opening(2, 0);
         Select(opening);
-        OneAction(() => Type("_DragWallDoorPoint _TopSide 0,0,2.7"));
+        OneAction(() => Type("_MoveObjectPoint _TopSide 0,0,2.7"));
         AssertVolume(wall, 3.1 * 0.3 * 2.7);
     }
 
@@ -166,7 +166,7 @@ public sealed class OpeningTests : RhinoTest
     public void ACutDepthLeavesTheRestOfTheWall()
     {
         Guid wall = Wall(0, 0, 4, 0);
-        Guid opening = Make("_-Opening _CutDepth 0.1 _Alignment _Exterior 2,0 _Enter", ObjectKind.Opening);
+        Guid opening = Make($"_-Opening {OpeningSize} _CutDepth 0.1 _Alignment _Exterior 2,0 _Enter", ObjectKind.Opening);
         AssertVolume(wall, FourMetreWall - (0.9 * 2.1 * 0.1));
         AssertBox(opening, new Point3d(1.55, 0.05, 0), new Point3d(2.45, 0.15, 2.1));
     }
@@ -176,9 +176,9 @@ public sealed class OpeningTests : RhinoTest
     {
         Guid wall = Wall(0, 0, 4, 0);
         // Deeper than the wall, so nothing is hidden.
-        Make("_-Opening _CutDepth 0.5 0.6,0 _Enter", ObjectKind.Opening);
+        Make($"_-Opening {OpeningSize} _CutDepth 0.5 0.6,0 _Enter", ObjectKind.Opening);
         Assert.That(History, Does.Not.Contain("cut depth is not shown"));
-        Guid opening = Make("_-Opening _CutDepth 0.1 2,0 _Enter", ObjectKind.Opening);
+        Guid opening = Make($"_-Opening {OpeningSize} _CutDepth 0.1 2,0 _Enter", ObjectKind.Opening);
         Assert.That(History, Does.Contain("cut depth is not shown"));
         AssertVolume(wall, FourMetreWall - (2 * Hole));
         Select(opening);

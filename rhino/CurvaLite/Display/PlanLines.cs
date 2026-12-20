@@ -1,4 +1,5 @@
 using CurvaLite.Core;
+using Rhino;
 using Rhino.Display;
 using Rhino.DocObjects;
 using Rhino.Geometry;
@@ -11,7 +12,7 @@ namespace CurvaLite.Display;
 /// </summary>
 internal sealed class PlanLines
 {
-    private (int Revision, double Z, double? Top) last;
+    private (DocumentModel? Model, int Revision, double Z, double? Top) last;
 
     /// <summary>The lines of each object that is cut.</summary>
     public Dictionary<Guid, Point3d[][]> Cut { get; private set; } = [];
@@ -26,7 +27,7 @@ internal sealed class PlanLines
     {
         // What belongs to the next level is not shown.
         double? top = level.Height is { } height ? level.Z + height : null;
-        (int, double, double?) wanted = (model?.Revision ?? 0, level.CutZ, top);
+        (DocumentModel?, int, double, double?) wanted = (model, model?.Revision ?? 0, level.CutZ, top);
         if (wanted == last)
         {
             return;
@@ -41,6 +42,17 @@ internal sealed class PlanLines
             Texts = cut.Where(c => c.Texts.Length > 0).ToDictionary(c => c.Id, c => c.Texts.Select(t => Text(t, units)).ToArray());
             Above = model.Core.Overhead(level.CutZ, top).ToDictionary(b => b.Id, b => units.Lines(Transform.Identity, b.Lines));
         }
+    }
+
+    /// <summary>Whether a floor plan shows an object as lines above its cut, and in no other way.</summary>
+    public bool HasAbove(RhinoDoc doc, RhinoViewport view, Guid id)
+    {
+        if (!LevelViews.IsPlan(view) || LevelViews.Cut(doc, view) is not { } level)
+        {
+            return false;
+        }
+        Find(Models.Find(doc), level);
+        return Above.ContainsKey(id);
     }
 
     private static Text3d Text(PlanText text, Units units) =>

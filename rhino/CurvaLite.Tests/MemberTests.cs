@@ -98,7 +98,7 @@ public sealed class MemberTests : MembersTest
             Doc.Objects.AddCircle(new Circle(new Point3d(20, 0, 3), 1)),
             Doc.Objects.AddArc(new Arc(new Point3d(30, 0, 0), new Point3d(31, 1, 0), new Point3d(32, 0, 0))),
         });
-        string macro = $"_-Beam _FromCurves {string.Join(" ", curves.Select(c => $"_SelID {c}"))} _Enter";
+        string macro = $"_-Beam _FromCurves {string.Join(" ", curves.Select(c => $"_SelID {c}"))} _Enter _Enter";
         OneAction(() => Type(macro));
         // The last command was a redo, so ask again what it says.
         Type("_Undo");
@@ -136,9 +136,9 @@ public sealed class MemberTests : MembersTest
         Guid column = Column(0, 0);
         Select(column);
         Assert.That(OnRhino.Get(() => Handles.Shown(Doc).Select(h => h.Name).ToArray()), Is.EqualTo(new[] { "ColumnPoint", "ColumnTop" }));
-        OneAction(() => Type("_DragWallDoorPoint _ColumnPoint 2,1"));
+        OneAction(() => Type("_MoveObjectPoint _ColumnPoint 2,1"));
         AssertBox(column, new(1.85, 0.85, 0), new(2.15, 1.15, 3));
-        OneAction(() => Type("_DragWallDoorPoint _ColumnTop 2,1,4"));
+        OneAction(() => Type("_MoveObjectPoint _ColumnTop 2,1,4"));
         AssertBox(column, new(1.85, 0.85, 0), new(2.15, 1.15, 4));
         Assert.That(Setting(column, "height")!.GetValue<double>(), Is.EqualTo(4).Within(1e-9));
     }
@@ -151,11 +151,11 @@ public sealed class MemberTests : MembersTest
         Select(beam);
         Assert.That(OnRhino.Get(() => Handles.Shown(Doc).Select(h => h.Name).ToArray()),
             Is.EqualTo(new[] { "BeamStart", "BeamEnd", "BeamStartArrow", "BeamEndArrow" }));
-        OneAction(() => Type("_DragWallDoorPoint _BeamEnd 4,3"));
+        OneAction(() => Type("_MoveObjectPoint _BeamEnd 4,3"));
         Assert.That(Known(beam).MemberEnds, Is.EqualTo(new double[][] { [0, 0, 3], [4, 3, 3] }).Within(1e-9), "it keeps its height");
-        OneAction(() => Type("_DragWallDoorPoint _BeamEndArrow 8,6,3"));
+        OneAction(() => Type("_MoveObjectPoint _BeamEndArrow 8,6,3"));
         Assert.That(Known(beam).Length, Is.EqualTo(10).Within(1e-9));
-        OneAction(() => Type("_DragWallDoorPoint _BeamStartArrow 4,3,3"));
+        OneAction(() => Type("_MoveObjectPoint _BeamStartArrow 4,3,3"));
         Assert.That(Known(beam).MemberEnds, Is.EqualTo(new double[][] { [4, 3, 3], [8, 6, 3] }).Within(1e-9));
     }
 
@@ -166,7 +166,7 @@ public sealed class MemberTests : MembersTest
         Guid beam = Beam("0,5,3", "4,5,3");
         Activate("Front");
         Select(beam);
-        OneAction(() => Type("_DragWallDoorPoint _BeamEnd 4,4"));
+        OneAction(() => Type("_MoveObjectPoint _BeamEnd 4,4"));
         Assert.That(Known(beam).MemberEnds, Is.EqualTo(new double[][] { [0, 5, 3], [4, 5, 4] }).Within(1e-9));
     }
 
@@ -214,7 +214,7 @@ public sealed class MemberTests : MembersTest
         Set([columns[0]], "height", "2500 mm");
         AssertVolume(columns[0], 0.5 * 0.3 * 2.5);
         AssertVolume(columns[1], 0.5 * 0.3 * 3);
-        Assert.That(Shown(columns, "volume"), Is.EqualTo("(Varies)"));
+        Assert.That(Shown(columns, "volume"), Is.EqualTo("Varies"));
         Set(columns, "rotation", "90°");
         Assert.That(Shown(columns, "rotation"), Is.EqualTo("90°"));
         AssertBox(columns[1], new(4.85, -0.25, 0), new(5.15, 0.25, 3));
@@ -232,7 +232,7 @@ public sealed class MemberTests : MembersTest
         {
             SettingsPage page = new(ObjectKind.Beam);
             page.Show(Doc, beams);
-            Assert.That(new[] { "length", "volume" }.Select(k => ((TextBox)page.Settings.Control(k)).ReadOnly), Is.All.True);
+            Assert.That(new[] { "length", "volume" }.Select(k => page.Settings.Control(k)), Is.All.InstanceOf<Label>(), "they cannot be typed");
             Assert.That(SettingField.Of(ObjectKind.Beam).Select(f => f.Key), Does.Not.Contain("height"));
         });
     }

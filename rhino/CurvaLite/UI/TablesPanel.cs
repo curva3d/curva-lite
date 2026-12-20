@@ -73,21 +73,21 @@ public sealed class TablesPanel : Panel
         lines.SelectionChanged += (_, _) => Highlight();
         lines.CellDoubleClick += (_, _) => Zoom();
         lines.ColumnHeaderClick += (_, e) => SortBy(lines.Columns.IndexOf(e.Column));
-        Content = new TableLayout(
-            ButtonRow.Of(
+        Content = new FittingPage(new TableLayout(
+            ButtonRow.Flow(
                 ButtonRow.Button("New", New, "Make a table with the first style"),
                 ButtonRow.Button("Remove", Remove, "Remove the chosen table, and not what it lists"),
                 ButtonRow.Button("Put in model", Place, "Put the chosen table in the model or on the active layout"),
                 ButtonRow.Button("Export", Export, "Write the chosen table to an Excel or CSV file"),
                 ButtonRow.Button("Styles", () => RhinoApp.RunScript("_TableStyles", false), "Change the table styles")),
             new TableRow(tables),
-            ButtonRow.Of(
+            ButtonRow.Flow(
                 filters,
                 ButtonRow.Button("Add selected", () => Pick(true), "Let a table that is not dynamic list the selected objects too"),
                 ButtonRow.Button("Take out selected", () => Pick(false), "Let a table that is not dynamic leave out the selected objects")),
             new TableRow(lines) { ScaleHeight = true },
             message)
-        { Spacing = new Size(6, 6), Padding = new Padding(8) };
+        { Spacing = new Size(6, 6), Padding = new Padding(8) }, 440);
         Load += (_, _) =>
         {
             RhinoApp.Idle += Follow;
@@ -173,6 +173,11 @@ public sealed class TablesPanel : Panel
             return;
         }
         ShownRow line = rows[row].Row;
+        if (column < line.Cells.Length && text == line.Cells[column])
+        {
+            // The cell was only left. It can show fewer digits than the value has.
+            return;
+        }
         if (column >= line.Keys.Length || line.Keys[column] is not { } key)
         {
             message.Text = $"{content?.Titles[column]} is worked out, so it cannot be typed.";
@@ -201,16 +206,28 @@ public sealed class TablesPanel : Panel
 
     internal void Remove() => WithChosen((model, table) => model.EditAsAction("Remove table", TableEdits.Delete([table.Id])));
 
-    internal void Place() => WithChosen((model, table) =>
-    {
-        TableCommand.Next = table.Id;
-        RhinoApp.RunScript(model.Doc.RuntimeSerialNumber, "_Table", false);
-    });
+    internal void Place() => RunFor("_Table", id => TableCommand.Next = id);
 
-    internal void Export() => WithChosen((model, table) =>
+    internal void Export() => RunFor("_TableExport", id => TableExportCommand.Next = id);
+
+    /// <summary>Run a command for the chosen table.</summary>
+    private void RunFor(string command, Action<Guid?> tell) => WithChosen((model, table) =>
     {
-        TableExportCommand.Next = table.Id;
-        RhinoApp.RunScript(model.Doc.RuntimeSerialNumber, "_TableExport", false);
+        if (Rhino.Commands.Command.InCommand())
+        {
+            message.Text = "Finish the command that is running first.";
+            return;
+        }
+        try
+        {
+            tell(table.Id);
+            RhinoApp.RunScript(model.Doc.RuntimeSerialNumber, command, false);
+        }
+        finally
+        {
+            // When the command did not start, a later one, perhaps in another file, must not use it.
+            tell(null);
+        }
     });
 
     /// <summary>Let a table that is not dynamic list the objects that are selected in the model, or leave them out.</summary>
@@ -281,14 +298,7 @@ public sealed class TablesPanel : Panel
 
     private void Try(Action action)
     {
-        try
-        {
-            action();
-        }
-        catch (CoreException e)
-        {
-            message.Text = e.Message;
-        }
+        Guard.Run(action, why => message.Text = why);
         source = null;
         Follow(this, EventArgs.Empty);
     }

@@ -32,9 +32,9 @@ public sealed class FollowLevelTests : LevelsTest
     public void AHeightTakesEverythingAboveAlongInOneStep()
     {
         Guid fits = WallAt(0, 0, 3), low = WallAt(5, 0, 2.7), above = WallAt(10, 3, 3);
-        Guid door = Make("_-Door 2,10,3 2,11,3 _Enter", ObjectKind.Door);
-        Guid opening = Make("_-Opening 1,10,3 _Enter", ObjectKind.Opening);
-        Guid free = Make("_-Door _Elevation 3 20,20 22,20 20,22 _Enter", ObjectKind.Door);
+        Guid door = Make($"_-Door {DoorSize} 2,10,3 2,11,3 _Enter", ObjectKind.Door);
+        Guid opening = Make($"_-Opening {OpeningSize} 1,10,3 _Enter", ObjectKind.Opening);
+        Guid free = Make($"_-Door {DoorSize} _Elevation 3 20,20 22,20 20,22 _Enter", ObjectKind.Door);
         Assert.That((Host(door), Host(opening), Host(free)), Is.EqualTo(((Guid?)above, (Guid?)above, (Guid?)null)));
         Guid plain = OnRhino.Get(() => Doc.Objects.AddPoint(0, 0, 3));
         double bottom = Box(free).Min.Z;
@@ -151,7 +151,7 @@ public sealed class FollowLevelTests : LevelsTest
     public void AfterAnotherUnitObjectsStillStandOnTheirLevel(bool scale, string height, double bottom, double size)
     {
         Guid first = WallAt(0, 0, 3), second = WallAt(5, 3, 3);
-        Guid free = Make("_-Door 20,20 22,20 20,22 _Enter", ObjectKind.Door);
+        Guid free = Make($"_-Door {DoorSize} 20,20 22,20 20,22 _Enter", ObjectKind.Door);
         OnRhino.Do(() => Doc.AdjustModelUnitSystem(UnitSystem.Kilometers, scale));
         OnRhino.WaitUntilIdle();
         AssertRight();

@@ -15,8 +15,11 @@ use crate::stair_layout::{Drawn, Layout, draw};
 use crate::styles::{self, Style, Styled, check_name};
 use crate::{Error, Result};
 
-/// The newest version of a saved stair that can be read.
-pub(crate) const VERSION: u32 = 1;
+/// The newest version of a saved stair that can be read. In version 1 a stair without a number of steps
+/// had the fewest that are comfortable; now it has 15.
+pub(crate) const VERSION: u32 = 2;
+/// The newest version of a saved list of stair styles that can be read.
+const STYLES_VERSION: u32 = 1;
 
 /// The starting stair style.
 pub const STAIR_STYLE: &str = "Concrete 150 mm";
@@ -27,8 +30,14 @@ const HEIGHT: f64 = 3.0;
 /// How long two risers and one tread are together in a comfortable stair.
 const COMFORTABLE: [f64; 2] = [0.54, 0.70];
 
-/// The lowest and highest riser that a stair gets when the user gives no number of steps.
-const USUAL_RISER: [f64; 2] = [0.1, 0.3];
+/// The steps of a stair when the user gives no number, as long as their risers can be made.
+const USUAL_STEPS: u32 = 15;
+
+/// The lowest and highest riser that a stair of version 1 got when the user gave no number of steps.
+const OLDER_RISER: [f64; 2] = [0.1, 0.3];
+
+/// The lowest and highest riser that OPO makes.
+const RISER: [f64; 2] = [0.05, 0.3];
 
 /// Heights that are closer together than this are the same.
 const SAME: f64 = 1e-6;
@@ -66,7 +75,7 @@ pub fn starting_stair_styles() -> &'static [StairStyle] {
 }
 
 impl Style for StairStyle {
-    const VERSION: u32 = VERSION;
+    const VERSION: u32 = STYLES_VERSION;
     const PART: &'static str = "values";
 
     fn of(&self) -> &'static str {
@@ -111,7 +120,7 @@ pub struct StairSettings {
     /// Which side of the stair lies on the points that the user gave, looking up.
     pub alignment: Alignment,
     /// The number of steps, which is also the number of risers: the last step is the floor at the
-    /// top. `None` is the fewest that are comfortable.
+    /// top. `None` is 15, or the fewest that can be made when 15 cannot.
     pub steps: Option<u32>,
     /// Depth of a step.
     pub tread: f64,
@@ -132,7 +141,7 @@ impl Default for StairSettings {
             width: 1.0,
             alignment: Alignment::Centre,
             steps: None,
-            tread: 0.28,
+            tread: 0.25,
             elevation: 0.0,
             link_to_level: true,
         }
@@ -142,8 +151,7 @@ impl Default for StairSettings {
 impl StairSettings {
     /// The number of steps of a stair that is `scale` times larger than its style.
     pub(crate) fn count(&self, scale: f64) -> u32 {
-        self.steps
-            .unwrap_or_else(|| fewest(self.height / scale, self.tread / scale))
+        self.steps.unwrap_or_else(|| automatic(self.height / scale))
     }
 
     /// Why the steps are not comfortable, or nothing when they are.
@@ -164,10 +172,25 @@ impl StairSettings {
     }
 }
 
-/// The fewest steps that are comfortable.
-fn fewest(height: f64, tread: f64) -> u32 {
-    let [lowest, highest] = USUAL_RISER;
+/// The number of steps that version 1 gave a stair without one: the fewest that are comfortable.
+fn older_automatic(height: f64, tread: f64) -> u32 {
+    let [lowest, highest] = OLDER_RISER;
     let riser = ((COMFORTABLE[1] - tread) / 2.0).clamp(lowest, highest);
+    fewest(height, riser)
+}
+
+/// The number of steps for a height, so that no stair is refused for its risers.
+fn automatic(height: f64) -> u32 {
+    let [lowest, highest] = RISER;
+    let usual = height / f64::from(USUAL_STEPS);
+    if (lowest - SAME..=highest + SAME).contains(&usual) {
+        return USUAL_STEPS;
+    }
+    fewest(height, highest)
+}
+
+/// The fewest steps that are no higher than a riser.
+fn fewest(height: f64, riser: f64) -> u32 {
     // Unusable sizes are refused later, so here they only must not do harm.
     let steps = (height / riser - 1e-9).ceil().clamp(2.0, 1e4);
     if steps.is_finite() { steps as u32 } else { 2 }
@@ -203,6 +226,17 @@ pub struct Stair {
 }
 
 impl Stair {
+    /// This stair as it was saved, in the newest version, with the same steps.
+    pub(crate) fn updated(mut self) -> Stair {
+        if self.version < VERSION {
+            let (s, scale) = (&mut self.settings, self.scale);
+            let older = || older_automatic(s.height / scale, s.tread / scale);
+            s.steps = Some(s.steps.unwrap_or_else(older));
+            self.version = VERSION;
+        }
+        self
+    }
+
     /// The number of steps, which is also that of its risers.
     pub fn steps(&self) -> u32 {
         self.settings.count(self.scale)
@@ -467,5 +501,8 @@ fn subtract(model: &mut Model, id: Id, stair: Id, free_height: f64) -> Result<()
             "The stair has that free height under the slab already, so nothing was changed.",
         ));
     }
-    slab::subtract(model, id, &areas, "The stair")
+    if !slab::subtract(model, id, &areas)? {
+        return Err(Error::new("The stair does not overlap the slab."));
+    }
+    Ok(())
 }

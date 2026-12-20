@@ -54,7 +54,7 @@ public sealed class TablePlacingTests : TablesTest
         PlacedTable placed = Placed().Single();
         Select(placed.Block.Id);
         Assert.That(OnRhino.Get(() => Display.Handles.Shown(Doc).Select(h => h.Name).ToArray()), Is.EqualTo(new[] { "TableCorner" }));
-        OneAction(() => Type("_DragWallDoorPoint _TableCorner 25,5,0"));
+        OneAction(() => Type("_MoveObjectPoint _TableCorner 25,5,0"));
         Assert.That(Placed().Single().Corner.DistanceTo(new Point3d(25, 5, 0)), Is.LessThan(1e-9));
     }
 

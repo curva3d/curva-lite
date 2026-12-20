@@ -25,12 +25,17 @@ internal sealed class PreviewGetPoint : GetPoint
     {
         (this.preview, this.show) = (preview, show);
         SetCommandPrompt(prompt);
+        // A script can close a layout and draw at once.
+        ActiveViews.Keep(RhinoDoc.ActiveDoc);
         // Walls that the preview changes are drawn differently, so the whole view has to be drawn.
         FullFrameRedrawDuringGet = true;
     }
 
     /// <summary>The cursor moved to a point in a view.</summary>
     public event Action<RhinoViewport, Point3d>? Moved;
+
+    /// <summary>Where the cursor was last, with the height of its construction plane, or null when it was in no view.</summary>
+    public (Point3d At, double Level)? Cursor { get; private set; }
 
     /// <summary>Let a control point be dragged, or picked up with one click and put down with the next.</summary>
     /// <param name="isMouseDown">Whether the mouse button is down on it already.</param>
@@ -75,6 +80,7 @@ internal sealed class PreviewGetPoint : GetPoint
     /// <inheritdoc/>
     protected override void OnMouseMove(GetPointMouseEventArgs e)
     {
+        Cursor = (e.Point, HeightIn(e.Viewport));
         show?.Invoke(preview, e.Point, HeightIn(e.Viewport));
         Moved?.Invoke(e.Viewport, e.Point);
         base.OnMouseMove(e);
@@ -86,10 +92,10 @@ internal static class SettingPrompt
 {
     /// <summary>Let the settings be changed on the command line too.</summary>
     /// <returns>The field of each option, by its index.</returns>
-    public static Dictionary<int, SettingField> AddOptions(GetBaseClass get, ObjectKind kind, JsonObject settings, RhinoDoc doc)
+    public static Dictionary<int, SettingField> AddOptions(GetBaseClass get, IReadOnlyList<SettingField> fields, JsonObject settings, RhinoDoc doc)
     {
         Dictionary<int, SettingField> options = [];
-        foreach (SettingField field in SettingField.Of(kind).Where(f => !f.IsOnlyShown && (f.Kind != FieldKind.Choice || f.Choices.Length > 1)))
+        foreach (SettingField field in fields.Where(f => !f.IsOnlyShown && (f.Kind != FieldKind.Choice || f.Choices.Length > 1)))
         {
             string shown = field.Show(settings[field.Key], doc);
             string value = field.IsStyle ? SettingField.AsOption(shown) : shown.Replace(' ', '_');

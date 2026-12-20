@@ -7,17 +7,31 @@ using Rhino.Geometry;
 
 namespace CurvaLite.UI;
 
-/// <summary>The lines of an object with some settings, to show in a window. The core makes them, as for the live preview.</summary>
+/// <summary>What an object with some settings looks like, or why it cannot be made.</summary>
+/// <param name="Lines">Its lines. Details are the thinner ones.</param>
+/// <param name="Refusal">Why it cannot be made, or null when it can.</param>
+internal sealed record Looks((Line[] Lines, bool IsDetail)[] Lines, string? Refusal);
+
+/// <summary>
+/// The lines of an object with some settings, to show in a window. The core makes them, as for the live preview, but
+/// without the objects of the model, so that a large one is as fast.
+/// </summary>
 internal static class Example
 {
-    /// <summary>
-    /// Where the example stands, in metres: so far away that no object of the model joins it. It is never added to the model.
-    /// </summary>
-    private const double Away = -50000;
+    /// <summary>What an object with these settings looks like. It is never added to the model.</summary>
+    public static Looks Of(RhinoDoc doc, ObjectKind kind, JsonObject settings)
+    {
+        try
+        {
+            return new Looks(Lines(doc, kind, settings), null);
+        }
+        catch (CoreException e)
+        {
+            return new Looks([], e.Message);
+        }
+    }
 
-    /// <summary>What the object looks like. Details are the thinner lines.</summary>
-    /// <exception cref="CoreException">It cannot be made with these settings.</exception>
-    public static (Line[] Lines, bool IsDetail)[] Of(RhinoDoc doc, ObjectKind kind, JsonObject settings)
+    private static (Line[] Lines, bool IsDetail)[] Lines(RhinoDoc doc, ObjectKind kind, JsonObject settings)
     {
         if (kind == ObjectKind.Table)
         {
@@ -25,7 +39,7 @@ internal static class Example
         }
         Guid id = Guid.NewGuid();
         Units units = Units.Of(doc);
-        Preview preview = Models.For(doc).Core.Preview(Edit(doc, id, kind, settings));
+        Preview preview = Models.For(doc).Core.Example(Edit(doc, id, kind, settings));
         return
         [
             .. preview.Objects.Where(o => o.Id == id).SelectMany(o =>
@@ -40,7 +54,7 @@ internal static class Example
     private static Line[] Table(RhinoDoc doc, JsonObject settings)
     {
         TableContent content = Models.For(doc).Core.NewTable(new JsonObject { ["style"] = settings["style"]!.DeepClone(), ["dynamic"] = true }, []);
-        return TableBlocks.Outline(doc, content, TableBlocks.Millimetre(doc, false, settings["scale"]!.GetValue<double>()));
+        return TableBlocks.Shown(doc, content, TableBlocks.Millimetre(doc, false, settings["scale"]!.GetValue<double>())).Lines;
     }
 
     private static Line[] Pieces(IEnumerable<Point3d[]> lines) =>
@@ -49,8 +63,8 @@ internal static class Example
     /// <summary>An object of a usual size.</summary>
     private static JsonObject[] Edit(RhinoDoc doc, Guid id, ObjectKind kind, JsonObject settings)
     {
-        double[] start = [Away, Away, 0];
-        double[] At(double x, double y, double z = 0) => [Away + x, Away + y, z];
+        double[] start = [0, 0, 0];
+        double[] At(double x, double y, double z = 0) => [x, y, z];
         LevelList levels = LevelStore.Of(doc).List;
         switch (kind)
         {

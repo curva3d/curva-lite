@@ -500,7 +500,8 @@ fn a_tag_changes_when_its_object_does() {
     let mut s = tagged();
     let mark = json!({ "do": "change_doors", "ids": [id(2)], "settings": { "tag": "D9" } });
     let preview = s.preview(&[edit(mark.clone())]).unwrap();
-    assert!(preview.objects.iter().any(|o| o.id == id(TAG)));
+    let tag = preview.objects.iter().find(|o| o.id == id(TAG)).unwrap();
+    assert_eq!(tag.labels[0].drawn.texts[0].text, "D9");
     let c = s.apply(&[edit(mark)]).unwrap();
     assert_eq!(c.tags.len(), 1);
     assert!(c.tags[0].shape_changed && c.tags[0].drawn.texts[0].text == "D9");

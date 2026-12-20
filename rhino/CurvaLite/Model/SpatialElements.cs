@@ -29,13 +29,18 @@ internal static class SpatialElements
         RhinoDoc.DeleteRhinoObject += (_, _) => Documents.Clear();
         RhinoDoc.ReplaceRhinoObject += (_, _) => Documents.Clear();
         RhinoDoc.ModifyObjectAttributes += (_, _) => Documents.Clear();
-        RhinoDoc.CloseDocument += (_, _) => Documents.Clear();
+        RhinoDoc.CloseDocument += (_, _) => Forget();
         RhinoDoc.UnitsChangedWithScaling += (_, _) => Documents.Clear();
-        SeenSpace.BlocksChanged += () =>
-        {
-            Documents.Clear();
-            Outlines.Clear();
-        };
+        SeenSpace.BlocksChanged += Forget;
+    }
+
+    /// <summary>How many outlines are kept, for tests.</summary>
+    internal static int Kept => Outlines.Count;
+
+    private static void Forget()
+    {
+        Documents.Clear();
+        Outlines.Clear();
     }
 
     /// <summary>What the core has to be told about the surroundings of a room in this document.</summary>

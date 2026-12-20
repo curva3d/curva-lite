@@ -62,10 +62,10 @@ public sealed class StairTests : StairsTest
     public void EscMakesNothingAndAnImpossibleTurnIsAskedAgain()
     {
         string before = State();
-        Type("_-Stair 0,0 2.5,0 !");
+        Type($"_-Stair {Calculated} 0,0 2.5,0 !");
         Assert.That(State(), Is.EqualTo(before));
         // Back over the first flight, and then a turn that can be made.
-        Guid stair = Make("_-Stair 0,0 2.5,0 0,0.1 2.5,9", ObjectKind.Stair);
+        Guid stair = Make($"_-Stair {Calculated} 0,0 2.5,0 0,0.1 2.5,9", ObjectKind.Stair);
         Assert.That(Points(stair), Has.Length.EqualTo(3));
     }
 
@@ -73,15 +73,15 @@ public sealed class StairTests : StairsTest
     public void ItGoesUpToTheNextLevel()
     {
         AddLevel(2.8);
-        Guid low = OneFlight(), raised = Make("_-Stair _Elevation=0.4 0,3 9,3", ObjectKind.Stair), own = Make("_-Stair _Height=2.5 0,6 9,6", ObjectKind.Stair);
+        Guid low = OneFlight(), raised = Make($"_-Stair {Calculated} _Elevation=0.4 0,3 9,3", ObjectKind.Stair), own = Make($"_-Stair {Calculated} _Height=2.5 0,6 9,6", ObjectKind.Stair);
         Assert.That(new[] { low, raised, own }.Select(s => Number(s, "height")), Is.EqualTo(new[] { 2.8, 2.4, 2.5 }).Within(1e-9));
-        Assert.That(Facts(low).Steps, Is.EqualTo(14));
+        Assert.That(Facts(low).Steps, Is.EqualTo(15));
         OnRhino.Do(() =>
         {
             Doc.Views.ActiveView = View("Top");
             View("Top").ActiveViewport.SetConstructionPlane(new Plane(new Point3d(0, 0, 2.8), Vector3d.ZAxis));
         });
-        Guid upper = Make("_-Stair 0,9 9,9", ObjectKind.Stair);
+        Guid upper = Make($"_-Stair {Calculated} 0,9 9,9", ObjectKind.Stair);
         Assert.That((Number(upper, "height"), Number(upper, "elevation")), Is.EqualTo((3.0, 2.8)));
     }
 
@@ -106,17 +106,17 @@ public sealed class StairTests : StairsTest
         (double X, double Y)[] before = Points(stair);
         Select(stair);
         Assert.That(OnRhino.Get(() => Handles.Shown(Doc).Select(h => h.Name).ToArray()), Is.EqualTo(new[] { "StairStart", "StairTurn1", "StairEnd" }));
-        OneAction(() => Type("_DragWallDoorPoint _StairEnd 3.5,3"));
+        OneAction(() => Type("_MoveObjectPoint _StairEnd 3.5,3"));
         (double X, double Y)[] end = Points(stair);
         Assert.That(TopAt(stair, 8.99 * Tread, 0.49), Is.EqualTo(9 * Riser).Within(1e-4), "the first flight stays");
         Assert.That(end[0], Is.EqualTo(before[0]));
         Assert.That(Way(end[1], end[2]), Is.EqualTo(Way(end[1], (3.5, 3))).Within(0.01));
         Select(stair);
-        OneAction(() => Type("_DragWallDoorPoint _StairTurn1 3,-0.6"));
+        OneAction(() => Type("_MoveObjectPoint _StairTurn1 3,-0.6"));
         (double X, double Y)[] turn = Points(stair);
         Assert.That((turn[0], Way(turn[0], turn[1])), Is.EqualTo(((0.0, 0.0), Way((0, 0), (3, -0.6)))).Using<double>((a, b) => Math.Abs(a - b) < 0.01 ? 0 : 1));
         Select(stair);
-        OneAction(() => Type("_DragWallDoorPoint _StairStart 0,1"));
+        OneAction(() => Type("_MoveObjectPoint _StairStart 0,1"));
         (double X, double Y)[] start = Points(stair);
         Assert.That(start[1].X, Is.EqualTo(turn[1].X).Within(1e-3), "the turn stays");
         Assert.That(start[1].Y, Is.EqualTo(turn[1].Y).Within(1e-3));
@@ -129,7 +129,7 @@ public sealed class StairTests : StairsTest
     [Test]
     public void ThePanelChangesThemAndShowsWhatFollows()
     {
-        Guid[] stairs = [TwoFlights(), Make("_-Stair 10,0 19,0", ObjectKind.Stair)];
+        Guid[] stairs = [TwoFlights(), Make($"_-Stair {Calculated} 10,0 19,0", ObjectKind.Stair)];
         string Shown(string key, params Guid[] of) => PanelTests.Shown(ObjectKind.Stair, of.Length > 0 ? of : stairs, key);
         void Set(string key, string typed) => OneAction(() => PanelTests.Change(ObjectKind.Stair, stairs, key, typed));
         Assert.That(new[] { "height", "steps", "riser", "note", "tread" }.Select(k => Shown(k)),
@@ -140,9 +140,9 @@ public sealed class StairTests : StairsTest
         Set("steps", "Automatic");
         Assert.That(Shown("note"), Is.EqualTo("(hidden)"));
         Set("height", "3400 mm");
-        Assert.That(new[] { "steps", "riser" }.Select(k => Shown(k)), Is.EqualTo(new[] { "(Automatic (17))", "0.200 m" }));
+        Assert.That(new[] { "steps", "riser" }.Select(k => Shown(k)), Is.EqualTo(new[] { "(Automatic (15))", "0.227 m" }));
         Set("tread", "0.3");
-        Assert.That(Points(stairs[1])[1].X, Is.EqualTo(10 + (16 * 0.3)).Within(1e-4));
+        Assert.That(Points(stairs[1])[1].X, Is.EqualTo(10 + (14 * 0.3)).Within(1e-4));
         Set("width", "1.4");
         Assert.That(Box(stairs[1]).Max.Y, Is.EqualTo(0.7).Within(1e-5));
         Set("alignment", "Left");
@@ -158,7 +158,7 @@ public sealed class StairTests : StairsTest
         {
             SettingsPage page = new(ObjectKind.Stair);
             page.Show(Doc, stairs);
-            Assert.That(new[] { "riser", "volume" }.Select(k => ((TextBox)page.Settings.Control(k)).ReadOnly), Is.All.True);
+            Assert.That(new[] { "riser", "volume" }.Select(k => page.Settings.Control(k)), Is.All.InstanceOf<Label>(), "they cannot be typed");
         });
     }
 
@@ -228,8 +228,10 @@ public sealed class StairTests : StairsTest
         OnRhino.Do(() =>
         {
             using PreviewConduit conduit = new(Doc);
+            System.Text.Json.Nodes.JsonObject settings = SettingField.Starting(ObjectKind.Stair);
+            (settings["tread"], settings["steps"]) = (Tread, null);
             conduit.Show(Edits.AddStair(
-                Guid.NewGuid(), [0, 0, 0], [[2.5, 0]], [2.5, 3], LevelStore.Of(Doc).List, SettingField.Starting(ObjectKind.Stair)));
+                Guid.NewGuid(), [0, 0, 0], [[2.5, 0]], [2.5, 3], LevelStore.Of(Doc).List, settings));
             double[][] points = [.. conduit.Last!.Objects.Single().Lines.SelectMany(l => l)];
             Assert.That((points.Max(p => p[0]), points.Max(p => p[1]), points.Max(p => p[2])),
                 Is.EqualTo((Corner + 0.5, 0.5 + (4 * Tread), 14 * Riser)).Using<double>((a, b) => Math.Abs(a - b) < 1e-6 ? 0 : 1));
@@ -240,7 +242,7 @@ public sealed class StairTests : StairsTest
     [Test]
     public void ItWorksWithThePanelOpen()
     {
-        OneAction(() => Type("_Stair 0,0 2.5,0 2.5,9"));
+        OneAction(() => Type($"_Stair {Calculated} 0,0 2.5,0 2.5,9"));
         Assert.That(OnRhino.Get(() => Application.Instance.Windows.OfType<SettingsForm>().Count(f => f.Visible)), Is.Zero);
         Assert.That(Ids(ObjectKind.Stair), Has.Length.EqualTo(1));
     }

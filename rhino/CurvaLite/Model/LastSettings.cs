@@ -4,7 +4,7 @@ using Rhino;
 
 namespace CurvaLite;
 
-/// <summary>The settings of each kind of object as the user left them, for the next one. They last until the document closes.</summary>
+/// <summary>The settings of each kind of object as the user left them, for the next one, but for the elevation. They last until the document closes.</summary>
 internal sealed class LastSettings(RhinoDoc doc)
 {
     private readonly Dictionary<ObjectKind, JsonObject> kept = [];
@@ -31,7 +31,14 @@ internal sealed class LastSettings(RhinoDoc doc)
         // The ends and the reference of a section line are asked for each one.
         if (kind != ObjectKind.Section)
         {
-            kept[kind] = settings.DeepClone().AsObject();
+            JsonObject last = settings.DeepClone().AsObject();
+            // The next command starts at its own construction plane or level. An elevation that stays puts a slab
+            // at a height that nobody expects.
+            if (SettingField.Starting(kind)["elevation"] is { } elevation)
+            {
+                last["elevation"] = elevation.DeepClone();
+            }
+            kept[kind] = last;
         }
     }
 }

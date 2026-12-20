@@ -47,7 +47,7 @@ public sealed class MouseTests : RhinoTest
     /// The lines between the layers must not be in the way: the wall is one thing to click. Rhino selects no block,
     /// of one layer either, with a click in the middle of a face.
     /// </summary>
-    [TestCase(1, -0.175, TestName = "AClickOnTheEdgeOfALayeredWallSelectsIt")]
+    [TestCase(1, 0.175, TestName = "AClickOnTheEdgeOfALayeredWallSelectsIt")]
     [TestCase(1, 0.035, TestName = "AClickOnALayerLineSelectsTheWall")]
     public void Clicked(double x, double y)
     {
@@ -173,7 +173,7 @@ public sealed class MouseTests : RhinoTest
         Save(folder!, "layers-whole-shaded", "Perspective", "Shaded", whole);
         Save(folder!, "layers-whole-rendered", "Perspective", "Rendered", whole);
         Draw("opening-to-the-top", [$"{outside} 0,0 4,0"], "_-Opening _Height 3 2,0 _Enter");
-        Draw("door", [$"{outside} 0,0 4,0"], "_-Door 2,0 2,1 _Enter");
+        Draw("door", [$"{outside} 0,0 4,0"], $"_-Door {DoorSize} 2,0 2,1 _Enter");
     }
 
     private static readonly BoundingBox Usual = new(-1, -1.5, 0, 6, 4, 2);

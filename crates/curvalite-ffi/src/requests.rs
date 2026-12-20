@@ -51,6 +51,8 @@ enum Request {
     Apply { session: u64, edits: Vec<Edit> },
     /// Lines to draw for a change that is not made.
     Preview { session: u64, edits: Vec<Edit> },
+    /// Lines to draw for objects that are made in a model with only the styles of this one.
+    Example { session: u64, edits: Vec<Edit> },
     /// Objects with their full shapes.
     Shapes { session: u64, ids: Vec<Id> },
     /// How numbers in texts are written. Answers what this changes.
@@ -70,6 +72,12 @@ enum Request {
     },
     /// What a floor plan shows besides the solids, cut at this height.
     CutLines { session: u64, z: f64 },
+    /// The lines between the layers of walls on an upright plane through a point.
+    WallLayers {
+        session: u64,
+        start: [f64; 2],
+        looks: [f64; 2],
+    },
     /// The lines of beams and stairs above a cut at this height, up to where the next level starts.
     Overhead {
         session: u64,
@@ -257,6 +265,7 @@ fn handle(request: Request) -> Result<String> {
         Request::Save { session } => save(lock(&*find(session)?).model()),
         Request::Apply { session, edits } => text(&lock(&*find(session)?).apply(&edits)?),
         Request::Preview { session, edits } => text(&lock(&*find(session)?).preview(&edits)?),
+        Request::Example { session, edits } => text(&lock(&*find(session)?).example(&edits)?),
         Request::Shapes { session, ids } => text(&lock(&*find(session)?).shapes(&ids)?),
         Request::Format { session, format } => text(&lock(&*find(session)?).set_format(format)?),
         Request::FindWall {
@@ -275,6 +284,11 @@ fn handle(request: Request) -> Result<String> {
         )),
         Request::CutLines { session, z } => text(&lock(&*find(session)?).cut_lines(z)),
         Request::Overhead { session, z, top } => text(&lock(&*find(session)?).overhead(z, top)),
+        Request::WallLayers {
+            session,
+            start,
+            looks,
+        } => text(&lock(&*find(session)?).wall_layers_at(start, looks)),
         Request::Joints { session } => text(&lock(&*find(session)?).joints()),
         Request::Levels {
             saved,

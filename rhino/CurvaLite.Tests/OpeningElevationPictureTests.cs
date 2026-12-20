@@ -17,10 +17,10 @@ public sealed class OpeningElevationPictureTests : TablesTest
         PanelTests.Change(ObjectKind.Door, [doors[2]], "hinge", "end");
         Guid[] windows =
         [
-            Make("_-Window 0,2 -1,2 _Enter", ObjectKind.Window),
-            Make("_-Window 0,4 -1,4 _Enter", ObjectKind.Window),
-            Make("_-Window 10,3 11,3 _Enter", ObjectKind.Window),
-            Make("_-Window 3,6 3,7 _Enter", ObjectKind.Window),
+            Make($"_-Window {WindowSize} 0,2 -1,2 _Enter", ObjectKind.Window),
+            Make($"_-Window {WindowSize} 0,4 -1,4 _Enter", ObjectKind.Window),
+            Make($"_-Window {WindowSize} 10,3 11,3 _Enter", ObjectKind.Window),
+            Make($"_-Window {WindowSize} 3,6 3,7 _Enter", ObjectKind.Window),
         ];
         PanelTests.Change(ObjectKind.Window, [windows[2]], "style", "Two leaves");
         PanelTests.Change(ObjectKind.Window, [windows[3]], "style", "Fixed pane");

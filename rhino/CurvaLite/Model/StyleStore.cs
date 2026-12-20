@@ -46,6 +46,9 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
         return Read(saved, kind) ?? Starting[kind];
     }
 
+    /// <summary>Whether the document has the same styles, saved by the same version, as the core.</summary>
+    public bool IsSaved(IStyleList styles) => Text(Read()) == Text(styles);
+
     /// <summary>Remember what the core says.</summary>
     public void Track(IStyleList? styles) => Styles = styles?.All ?? Styles;
 
@@ -56,13 +59,15 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
         {
             return;
         }
-        text.Write(JsonSerializer.Serialize(styles, styles.GetType(), CoreSession.Names));
+        text.Write(Text(styles));
         saved = text.Value;
         Track(styles);
     }
 
     /// <summary>Take back what an import did to the text: objects bring the styles they need themselves.</summary>
     public void PutBack() => text.WriteUnrecorded(saved);
+
+    private static string Text(IStyleList styles) => JsonSerializer.Serialize(styles, styles.GetType(), CoreSession.Names);
 
     private static DocumentText In(RhinoDoc doc, ObjectKind kind) => new(doc, $"{kind}Styles");
 

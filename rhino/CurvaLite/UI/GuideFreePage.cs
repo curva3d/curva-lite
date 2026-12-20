@@ -12,20 +12,26 @@ namespace CurvaLite.UI;
 internal sealed class GuideFreePage : ObjectPropertiesPage
 {
     private readonly CheckBox free = new() { Text = "Let go from guides", ThreeState = true };
+    private readonly FittingPage page;
     private RhinoDoc? doc;
     private Guid[] ids = [];
     private bool isShowing;
 
     public GuideFreePage()
     {
-        free.CheckedChanged += (_, _) => Change();
+        free.CheckedChanged += (_, _) => Guard.Run(Change);
+        // Rhino asks for the control more than once, and a new one each time would leave the one that shows empty.
+        page = new FittingPage(new Panel { Content = free, Padding = new Eto.Drawing.Padding(8) });
     }
 
     /// <inheritdoc/>
     public override string EnglishPageTitle => "Guides";
 
     /// <inheritdoc/>
-    public override object PageControl => new Panel { Content = free, Padding = new Eto.Drawing.Padding(8) };
+    public override object PageControl => page;
+
+    /// <summary>The box, for tests.</summary>
+    internal CheckBox Box => free;
 
     /// <inheritdoc/>
     public override System.Drawing.Icon PageIcon(System.Drawing.Size sizeInPixels) => Icons.Make(ObjectKind.Guide, sizeInPixels);

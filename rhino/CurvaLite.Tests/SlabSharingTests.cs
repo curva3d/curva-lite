@@ -30,7 +30,7 @@ public sealed class SlabSharingTests : SlabsTest
         Assert.That(OnRhino.Get(() => StyleStore.Of(Doc, ObjectKind.Slab).Count), Is.EqualTo(3));
         Select(slab);
         OneAction(() => Type("_Move 0,0 1,0"));
-        OneAction(() => Type("_DragWallDoorPoint _Corner1 0,0"));
+        OneAction(() => Type("_MoveObjectPoint _Corner1 0,0"));
         AssertVolume(slab, (24 + 2 - 1) * Thick);
     }
 

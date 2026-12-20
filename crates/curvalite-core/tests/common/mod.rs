@@ -32,6 +32,7 @@ pub fn id(n: u128) -> Id {
 
 pub fn add_wall(n: u128, start: Point, end: Point) -> Edit {
     Edit::AddWall {
+        refuse_double: false,
         id: id(n),
         start,
         end,
@@ -42,6 +43,7 @@ pub fn add_wall(n: u128, start: Point, end: Point) -> Edit {
 /// A wall of this style.
 pub fn styled(n: u128, style: &str, start: Point, end: Point) -> Edit {
     Edit::AddWall {
+        refuse_double: false,
         id: id(n),
         start,
         end,
@@ -49,6 +51,15 @@ pub fn styled(n: u128, style: &str, start: Point, end: Point) -> Edit {
             style: style.into(),
             ..WallSettings::default()
         },
+    }
+}
+
+/// A door of the sizes that the tests calculate with, whatever a new one starts with.
+fn calculated_door() -> DoorSettings {
+    DoorSettings {
+        width: Some(0.7),
+        aperture: 50.0,
+        ..DoorSettings::default()
     }
 }
 
@@ -62,7 +73,7 @@ pub fn add_door(n: u128, at: Point) -> Edit {
         snap: None,
         seen: None,
         hidden: Vec::new(),
-        settings: DoorSettings::default(),
+        settings: calculated_door(),
     }
 }
 

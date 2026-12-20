@@ -16,9 +16,9 @@ public sealed class StairPictureTests : StairsTest
         _ = Folder;
         AddLevel(3);
         BoundingBox[] places = [new(-0.5, -1, 0, 4.5, 1, 3), new(-0.5, 3, 0, 4, 6.5, 3), new(-0.5, 9, 0, 4, 13, 3)];
-        Make("_-Stair 0,0 9,0", ObjectKind.Stair);
-        Make("_-Stair 0,4 2.5,4 2.5,15", ObjectKind.Stair);
-        Make("_-Stair 0,10 2,10 2,11.5 -9,11.5", ObjectKind.Stair);
+        Make($"_-Stair {Calculated} 0,0 9,0", ObjectKind.Stair);
+        Make($"_-Stair {Calculated} 0,4 2.5,4 2.5,15", ObjectKind.Stair);
+        Make($"_-Stair {Calculated} 0,10 2,10 2,11.5 -9,11.5", ObjectKind.Stair);
         string[] names = ["one", "two", "three"];
         for (int i = 0; i < 3; i++)
         {
@@ -37,9 +37,9 @@ public sealed class StairPictureTests : StairsTest
         SavePicture("stairs-plan-drawing.png", new BoundingBox(19.5, -1, 0, 26.5, 15.5, 0), 1200, 2400);
         SavePicture("stair-plan-drawing-two-flights.png", new BoundingBox(20.5, 4, 0, 25, 7.5, 0), 1800, 1400);
         OnPaper("stairs-plan-drawing-on-paper-1-50.png", new BoundingBox(20, 0, 0, 26, 5, 0));
-        Make("_-FloorSlab _Elevation 3 -1,3 5,8", ObjectKind.Slab);
+        Make("_-FloorSlab _Elevation 3 -1,3 5,8 _Enter", ObjectKind.Slab);
         Select();
-        Type($"_-SlabSubtractStair _SelID {Ids(ObjectKind.Slab).Single()} _SelID {Ids(ObjectKind.Stair).Single(s => Points(s)[0].Y == 4)} _Enter");
+        Type($"_-SlabSubtractStair _SelID {Ids(ObjectKind.Slab).Single()} _SelID {Ids(ObjectKind.Stair).Single(s => Points(s)[0].Y == 4)} 2");
         AssertRight();
         Show("Perspective", places[1]);
         Save("stair-hole-in-slab-3d", "Perspective", "Shaded");

@@ -102,11 +102,11 @@ fn a_wall_of_one_layer_is_as_it_was() {
 }
 
 #[test]
-fn the_style_gives_the_thickness_and_the_first_layer_is_on_the_left() {
+fn the_style_gives_the_thickness_and_the_first_layer_is_on_the_right() {
     let mut s = drawn(&[styled(1, OUTSIDE, [0.0, 0.0], [4.0, 0.0])]);
     assert!((area(&shape(&s, 1)) - 4.0 * 0.35).abs() < 1e-6);
     let line = |y: f64| [[0.0, y], [4.0, y]];
-    assert_lines(&s, 1, &[line(0.155), line(0.035), line(-0.165)]);
+    assert_lines(&s, 1, &[line(-0.165), line(0.035), line(0.155)]);
     for l in &shape(&s, 1).layer_lines {
         assert!(l.iter().all(|p| (p[2] - 2.7).abs() < 1e-9), "on top");
     }
@@ -158,9 +158,9 @@ fn gap_a_corner_of_walls_with_opposite_layers_is_a_mitre() {
         styled(2, "A", [4.0, 3.0], [4.0, 0.0]),
     ]);
     // Every line stops at the mitre, from (3.935, 0.065) to (4.065, -0.065).
-    let (a, b) = (0.055, -0.045);
+    let (a, b) = (0.045, -0.055);
     assert_lines(&s, 1, &[[[0.0, a], [4.0 - a, a]], [[0.0, b], [4.0 - b, b]]]);
-    let (c, d) = (0.045, -0.055);
+    let (c, d) = (0.055, -0.045);
     assert_lines(
         &s,
         2,
@@ -212,7 +212,12 @@ fn changing_a_style_changes_every_wall_that_has_it() {
             style: three(" Thin "),
         }])
         .unwrap();
-    assert_eq!(c.walls.len(), 2);
+    let changed: Vec<bool> = c.walls.iter().map(|w| w.shape_changed).collect();
+    assert_eq!(
+        changed,
+        [true, true, false],
+        "the last one gets another version only"
+    );
     assert_eq!(names(&s), [WALL_STYLE, OUTSIDE, "Thin"]);
     assert_eq!(c.styles.unwrap().styles[2].name, "Thin");
     for n in [1, 2] {
@@ -286,7 +291,7 @@ fn a_model_with_another_style_needs_a_newer_version() {
     ]);
     assert_eq!(wall(&s, 1).version, 1, "no wall has the new style");
     s.apply(&[styled(2, "A", [0.0, 5.0], [4.0, 5.0])]).unwrap();
-    assert_eq!((wall(&s, 1).version, wall(&s, 2).version), (3, 3));
+    assert_eq!((wall(&s, 1).version, wall(&s, 2).version), (6, 6));
     s.apply(&[Edit::Delete { ids: vec![id(2)] }]).unwrap();
     assert_eq!(wall(&s, 1).version, 1);
 }
@@ -369,14 +374,14 @@ fn a_style_comes_along_with_its_walls_and_gets_a_number_where_its_name_is_taken(
 #[test]
 fn damaged_styles_are_left_out_and_the_first_one_is_always_there() {
     let list = StyleList {
-        version: 3,
+        version: 6,
         styles: vec![style("Bad", &[]), three("A"), three("a")],
     };
     let mut s = session();
     s.load_with(Vec::new(), Vec::new(), Vec::new(), Some(list.clone()))
         .unwrap();
     assert_eq!(names(&s), [WALL_STYLE, "A"]);
-    let newer = StyleList { version: 4, ..list };
+    let newer = StyleList { version: 7, ..list };
     let error = s
         .load_with(Vec::new(), Vec::new(), Vec::new(), Some(newer))
         .unwrap_err();

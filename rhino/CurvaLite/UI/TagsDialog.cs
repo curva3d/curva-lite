@@ -9,7 +9,7 @@ internal sealed class TagsDialog : ValuesWindow<TagStyle>
     public TagsDialog(RhinoDoc doc, StyleDraft draft)
         : base(doc, draft)
     {
-        AddText("text", "Text", s => s.Text, (s, v) => s with { Text = v });
+        AddText("text", "Text", s => s.Text, (s, v) => s with { Text = v }, ValueCodes.OfObjects, (text, code) => $"{text}{ValueCodes.InText(code)}");
         AddLength("text_height", "Text height", s => s.TextHeight, (s, v) => s with { TextHeight = v });
         AddChoice("frame", "Frame",
             [new("none", "None", []), new("rounded", "Rounded", []), new("rectangle", "Rectangle", []), new("hexagon", "Hexagon", [])],

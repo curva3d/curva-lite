@@ -31,7 +31,7 @@ public sealed class OpeningElevationTests : TablesTest
         Guid wall = Wall(0, 0, 12, 0);
         Guid[] doors = [Door(1, 0), Door(3, 0), Door(5, 0)];
         PanelTests.Change(ObjectKind.Door, [doors[2]], "width", "0.9");
-        Guid window = Make("_-Window 8,0 8,1 _Enter", ObjectKind.Window);
+        Guid window = Make($"_-Window {WindowSize} 8,0 8,1 _Enter", ObjectKind.Window);
         return (wall, doors, window);
     }
 
@@ -122,7 +122,7 @@ public sealed class OpeningElevationTests : TablesTest
         Select(drawing);
         Assert.That(OnRhino.Get(() => Display.Handles.Shown(Doc).Select(h => h.Name).ToArray()), Is.EqualTo(new[] { "DrawingPlace" }));
         Point3d before = OnRhino.Get(() => Origin(drawing));
-        OneAction(() => Type($"_DragWallDoorPoint _DrawingPlace {Text(before.X + 5)},{Text(before.Y + 2)},0"));
+        OneAction(() => Type($"_MoveObjectPoint _DrawingPlace {Text(before.X + 5)},{Text(before.Y + 2)},0"));
         Assert.That(OnRhino.Get(() => Origin(drawing)).DistanceTo(before + new Vector3d(5, 2, 0)), Is.LessThan(1e-9));
         Select(door);
         Type("_Delete");

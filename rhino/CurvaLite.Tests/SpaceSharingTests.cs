@@ -27,7 +27,7 @@ public sealed class SpaceSharingTests : SpacesTest
         Assert.That(OnRhino.Get(() => Doc.Modified), Is.False, "opening must not change the file");
         Activate("Top");
         Select(space);
-        OneAction(() => Type("_DragWallDoorPoint _SpaceLabel 1,1"));
+        OneAction(() => Type("_MoveObjectPoint _SpaceLabel 1,1"));
         OneAction(() => PanelTests.Change(ObjectKind.Space, [space], "tag", "7"));
     }
 
@@ -85,8 +85,8 @@ public sealed class SpaceSharingTests : SpacesTest
     {
         Guid upper = AddLevel(3);
         Guid[] curves = [.. new[] { 0, 10 }.Select(x => OnRhino.Get(() => Doc.Objects.AddRectangle(new Rectangle3d(new Plane(new Point3d(x, 0, 3), Vector3d.ZAxis), 2, 2))))];
-        Guid high = Make($"_-Space _FromCurves _SelID {curves[0]} _Enter", ObjectKind.Space);
-        Guid free = Make($"_-Space _LinkToLevel=_No _FromCurves _SelID {curves[1]} _Enter", ObjectKind.Space);
+        Guid high = Make($"_-Space _FromCurves _SelID {curves[0]} _Enter _Enter", ObjectKind.Space);
+        Guid free = Make($"_-Space _LinkToLevel=_No _FromCurves _SelID {curves[1]} _Enter _Enter", ObjectKind.Space);
         OnRhino.Do(() => LevelStore.Edit(Doc, LevelEdits.ChangeLevel(upper, "elevation", 3.5)));
         AssertRight();
         Assert.That(new[] { high, free }.Select(s => Number(s, "elevation")), Is.EqualTo(new[] { 3.5, 3 }).Within(1e-9));

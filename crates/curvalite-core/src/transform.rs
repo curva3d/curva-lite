@@ -235,7 +235,8 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
     }
     for slab in model.slabs.values_mut() {
         if ids.contains(&slab.id) {
-            slab.area = slab.area.mapped(|p| t.point(p));
+            slab.pieces_mut()
+                .for_each(|a| *a = a.mapped(|p| t.point(p)));
             // Its thickness comes from its style, like that of a wall.
             slab.settings.elevation = t.level(slab.settings.elevation);
         }
@@ -437,7 +438,7 @@ fn rotated(angle: f64, by: f64) -> f64 {
 }
 
 /// Let the line of a mirrored wall run the other way, with everything in its place. The first
-/// layer is always on the left of a wall, and in the mirror image it has come on the right.
+/// layer is always on the right of a wall, and in the mirror image it has come on the left.
 fn turn_round(model: &mut Model, id: Id) {
     let Some(wall) = model.walls.get_mut(&id) else {
         return;

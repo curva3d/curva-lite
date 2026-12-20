@@ -48,7 +48,7 @@ impl Values {
             return of_wall(wall);
         }
         if let Some(slab) = model.slabs.get(id) {
-            let area = slab.area.size();
+            let area = slab.size();
             return Values {
                 area: Some(area),
                 volume: Some(area * slab.thickness()),

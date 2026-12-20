@@ -18,7 +18,10 @@ param(
     # The folder with that package, when it is not dist.
     [string]$PackageFolder = '',
     # Where the tests save pictures of what they see.
-    [string]$Pictures = ''
+    [string]$Pictures = '',
+    # Show the window of the test Rhino, as a user has it. Otherwise it is minimised and does not draw its views. The
+    # click and speed tests have to pass both ways. The window does not take the focus.
+    [switch]$Shown
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -155,6 +158,7 @@ $env:CURVALITE_TEST_WHERE = $Where
 $env:CURVALITE_TEST_FOLDER = $short
 $env:CURVALITE_TEST_CLIPBOARD = if ($Clipboard) { '1' } else { '' }
 $env:CURVALITE_TEST_PICTURES = $Pictures
+$env:CURVALITE_TEST_SHOWN = if ($Shown) { '1' } else { '' }
 $problem = $null
 $output = @()
 $rhino = $null

@@ -20,14 +20,14 @@ public sealed class DragControlPointCommand : Command
     private static Handle? pressed;
 
     /// <inheritdoc/>
-    public override string EnglishName => "DragWallDoorPoint";
+    public override string EnglishName => "MoveObjectPoint";
 
     /// <summary>Start a drag with the mouse button down.</summary>
     internal static void Start(RhinoDoc doc, Handle handle)
     {
         pressed = handle;
         // Rhino has to finish with the mouse button first.
-        RhinoApp.InvokeOnUiThread(() => RhinoApp.RunScript(doc.RuntimeSerialNumber, "_DragWallDoorPoint", false));
+        RhinoApp.InvokeOnUiThread(() => RhinoApp.RunScript(doc.RuntimeSerialNumber, "_MoveObjectPoint", false));
     }
 
     /// <inheritdoc/>

@@ -28,6 +28,8 @@ internal sealed class PickOnlyVisible : MouseCallback
 
     private SelectionFilterSettingsState? filter;
     private (double Near, double Far)? depth;
+    private DisplayModeDescription? mode;
+    private FaceHit[] faces = [];
     private Point? pressed;
     private HashSet<Guid> before = [];
     private readonly PlanLines lines = new();
@@ -52,7 +54,22 @@ internal sealed class PickOnlyVisible : MouseCallback
             Select(look.Doc, item, e.ShiftKeyDown, e.CtrlKeyDown);
             return;
         }
+        faces = IsShaded(look) && RayAt(look.Viewport, e.ViewportPoint.X, e.ViewportPoint.Y) is { } ray
+            ? FaceUnder.Along(look.Doc, look.Viewport, look.Pieces, ray.Line) : [];
+        if (faces is not [{ IsSeen: false }, ..] && !Find(look, e.ViewportPoint).HasHidden && !IsOnHiddenSelection(look, e.ViewportPoint))
+        {
+            // Rhino cannot find anything wrong here, so the view stays as it is.
+            return;
+        }
         depth = DepthOf(look.Viewport);
+        if (look.Viewport.DisplayMode is { DisplayAttributes.ShadingEnabled: true } shaded
+            && DisplayModeDescription.GetDisplayMode(DisplayModeDescription.WireframeId) is { } lines)
+        {
+            // On the screen, Rhino leaves out of a shaded view what is behind the picture that it drew last. That picture has
+            // other depths than the view has now.
+            mode = shaded;
+            look.Viewport.DisplayMode = lines;
+        }
         if (Reach(look, e))
         {
             return;
@@ -74,10 +91,30 @@ internal sealed class PickOnlyVisible : MouseCallback
             SelectionFilterSettings.UpdateFromState(filter);
             filter = null;
         }
+        bool isShaded = false;
+        if (e.View is { } shown)
+        {
+            PutBackMode(shown.ActiveViewport);
+            isShaded = shown.ActiveViewport.DisplayMode?.DisplayAttributes.ShadingEnabled == true;
+        }
         if (depth is { } whole && e.View is { } view)
         {
             ReachOnly(view.ActiveViewport, whole);
             depth = null;
+            if (isShaded)
+            {
+                // The depths are not exactly what they were, and the next click looks at the picture again.
+                view.Redraw();
+            }
+        }
+    }
+
+    private void PutBackMode(RhinoViewport viewport)
+    {
+        if (mode is not null)
+        {
+            viewport.DisplayMode = mode;
+            mode = null;
         }
     }
 
@@ -168,11 +205,15 @@ internal sealed class PickOnlyVisible : MouseCallback
     /// visible and hidden heights follow one another, so each is a range of depths.
     /// </summary>
     /// <returns>Whether Rhino can pick now. Otherwise it would find something hidden.</returns>
-    private static bool Reach(Sight look, MouseCallbackEventArgs e)
+    private bool Reach(Sight look, MouseCallbackEventArgs e)
     {
         bool isReady = false;
-        foreach ((double near, double far) in Ranges(look, e.ViewportPoint))
+        FaceHit? face = faces.FirstOrDefault(f => f.IsSeen);
+        double end = face is null ? double.MaxValue : DepthOf(look, e.ViewportPoint, face);
+        foreach ((double near, double most) in Ranges(look, e.ViewportPoint).Where(r => r.Near < end))
         {
+            // What is behind a face that can be seen cannot be seen.
+            double far = Math.Min(most, end);
             ReachOnly(look.Viewport, (near, far));
             Found found = Find(look, e.ViewportPoint);
             isReady = !found.HasHidden;
@@ -192,11 +233,51 @@ internal sealed class PickOnlyVisible : MouseCallback
                 return true;
             }
         }
-        return isReady;
+        if (face is null)
+        {
+            return isReady;
+        }
+        Take(look, e, face.Item);
+        return true;
+    }
+
+    /// <summary>Take the object whose face can be seen, when no edge is in front of it. Rhino would find the hidden face.</summary>
+    private static void Take(Sight look, MouseCallbackEventArgs e, RhinoObject item)
+    {
+        e.Cancel = true;
+        if (Command.InCommand())
+        {
+            // Nothing else adds to the list of a command that asks for objects.
+            RhinoApp.SendKeystrokes($"_SelID {item.Id}", true);
+        }
+        else
+        {
+            Select(look.Doc, item, e.ShiftKeyDown, e.CtrlKeyDown);
+        }
+    }
+
+    /// <summary>How deep the view has to reach for a face at a pixel, with its edges that are near enough to be picked.</summary>
+    private static double DepthOf(Sight look, Point at, FaceHit face)
+    {
+        Ray ray = RayAt(look.Viewport, at.X, at.Y)!;
+        Point3d place = ray.Line.PointAt(face.At);
+        look.Viewport.GetDepth(place, out double deep);
+        look.Viewport.GetWorldToScreenScale(place, out double pixels);
+        return deep + (2 * ModelAidSettings.MousePickboxRadius / pixels);
+    }
+
+    private static bool IsShaded(Sight look) => look.Viewport.DisplayMode?.DisplayAttributes.ShadingEnabled == true;
+
+    /// <summary>Whether something hidden is selected here. Rhino would drag it.</summary>
+    private static bool IsOnHiddenSelection(Sight look, Point at)
+    {
+        using PickContext pick = At(look, at);
+        return look.Doc.Objects.GetSelectedObjects(true, true)
+            .Any(o => pick.PickFrustumTest(o.Geometry.GetBoundingBox(true), out _) && SeenSpace.Of(o, look.Viewport, look.Pieces).Length == 0);
     }
 
     /// <summary>Stay further from the hidden heights, until only visible objects are left.</summary>
-    private static bool ReachLess(Sight look, Point at, double near, double far)
+    private bool ReachLess(Sight look, Point at, double near, double far)
     {
         look.Viewport.GetWorldToScreenScale(OnAxis(look.Viewport, (near + far) / 2), out double pixels);
         for (double less = ModelAidSettings.MousePickboxRadius / pixels; less < (far - near) / 2; less *= 3)
@@ -351,12 +432,22 @@ internal sealed class PickOnlyVisible : MouseCallback
         return pick;
     }
 
-    /// <summary>What Rhino would find at a pixel with the view as it is now. Its clicks only look at edges, also in a shaded view.</summary>
-    private static Found Find(Sight look, Point at)
+    /// <summary>
+    /// What Rhino would find at a pixel with the view as it is now. Its clicks only look at edges, also in a shaded view. Of an
+    /// object that shows in part, the edge can be a hidden one.
+    /// </summary>
+    private Found Find(Sight look, Point at)
     {
         using PickContext pick = At(look, at);
+        // In a shaded view on the screen Rhino finds faces too.
+        Guid? face = faces.FirstOrDefault(f => f.IsSeen)?.Item.Id;
         ILookup<bool, RhinoObject> found = (look.Doc.Objects.PickObjects(pick) ?? []).Select(p => p.Object()).OfType<RhinoObject>()
-            .DistinctBy(o => o.Id).ToLookup(o => SeenSpace.Of(o, look.Viewport, look.Pieces).Length > 0);
+            .DistinctBy(o => o.Id).ToLookup(IsHere);
+        bool IsHere(RhinoObject item)
+        {
+            Piece[] parts = SeenSpace.Of(item, look.Viewport, look.Pieces);
+            return parts.Any(p => p.Fits(item)) || (parts.Length > 0 && VisiblePart.Touches(item, parts, pick)) || item.Id == face;
+        }
         // That leaves out what is selected already, which can be dragged or taken away. Their boxes are near enough.
         IEnumerable<RhinoObject> selected = look.Doc.Objects.GetSelectedObjects(true, true)
             .Where(o => SeenSpace.Of(o, look.Viewport, look.Pieces).Length > 0 && pick.PickFrustumTest(o.Geometry.GetBoundingBox(true), out _));
@@ -412,11 +503,14 @@ internal sealed class PickOnlyVisible : MouseCallback
         pick.SetPickTransform(look.Viewport.GetPickTransform(Rectangle.FromLTRB(
             Math.Min(from.X, to.X), Math.Min(from.Y, to.Y), Math.Max(from.X, to.X), Math.Max(from.Y, to.Y))));
         pick.UpdateClippingPlanes();
+        // A crossing that is all inside a face touches no edge.
+        Line[] inside = !IsShaded(look) ? [] : [.. Enumerable.Range(0, 25)
+            .Select(i => RayAt(look.Viewport, from.X + ((to.X - from.X) * (i % 5) / 4), from.Y + ((to.Y - from.Y) * (i / 5) / 4))).OfType<Ray>().Select(r => r.Line)];
         bool IsRight(RhinoObject item)
         {
             Piece[] parts = SeenSpace.Of(item, look.Viewport, look.Pieces);
             return parts.Length > 0
-                && (!crosses || parts.Any(p => p.Fits(item)) || VisiblePart.Touches(item, parts, pick));
+                && (!crosses || parts.Any(p => p.Fits(item)) || VisiblePart.Touches(item, parts, pick) || inside.Any(l => FaceUnder.IsSeen(item, parts, l)));
         }
         ILookup<bool, RhinoObject> sorted = changed.ToLookup(IsRight);
         // Objects of a group go together.

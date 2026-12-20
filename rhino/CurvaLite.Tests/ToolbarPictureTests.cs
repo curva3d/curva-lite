@@ -1,7 +1,7 @@
 using System.Drawing;
-using System.Text.Json.Nodes;
 using CurvaLite.UI;
 using NUnit.Framework;
+using Rhino;
 using Rhino.UI;
 
 namespace CurvaLite.Tests;
@@ -82,11 +82,26 @@ public sealed class ToolbarPictureTests : PicturesTest
     [TestCase("Space")]
     public void TheInsertWindow(string name)
     {
-        ObjectKind kind = Enum.Parse<ObjectKind>(name);
-        JsonObject settings = SettingField.Starting(kind);
         // Before the window opens: without a folder the test ends here.
         string file = Path.Combine(Folder, $"insert-{name.ToLowerInvariant()}.png");
-        Picture(OnRhino.Get(() => SettingsForm.Open(Doc, kind, settings, true))!, Path.GetFileName(file));
+        // As the user sees it, so while the command runs.
+        string command = name == "Slab" ? "_FloorSlab" : $"_{name}";
+        RhinoApp.InvokeOnUiThread(() => RhinoApp.RunScript(Doc.RuntimeSerialNumber, command, true));
+        Thread.Sleep(3000);
+        try
+        {
+            OnRhino.Now(() =>
+            {
+                Assert.That(InsertWindow.Current!.View.Ways is null, Is.EqualTo(MakingWay.Of(Enum.Parse<ObjectKind>(name)).Length == 0));
+                SettingsForm window = Eto.Forms.Application.Instance.Windows.OfType<SettingsForm>().Single(f => f.Visible);
+                Draw(window.Content.ControlObject, file);
+                return 0;
+            });
+        }
+        finally
+        {
+            OnRhino.StopCommand();
+        }
         // The contents have no background of their own, and white text would not show.
         using MemoryStream saved = new(System.IO.File.ReadAllBytes(file));
         using Bitmap contents = new(saved);

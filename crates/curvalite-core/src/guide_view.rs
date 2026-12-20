@@ -11,6 +11,7 @@ use crate::plan::{Point, cross, distance, dot, flat, left_of, sub, unit};
 use crate::preview::Line;
 use crate::rebuild::Frame;
 use crate::session::{PreviewObject, Session, State};
+use crate::tag::TagFrame;
 use crate::tag_view::DrawnTag;
 
 /// The space between a label's text and its frame, in heights of its letters, as Rhino draws it.
@@ -98,8 +99,14 @@ impl Guide {
             frame: self.style.label,
             height,
         };
-        // As Rhino draws it: never narrower than high.
-        (drawn, (half + MARGIN * height).max(up), up)
+        // As Rhino draws it: never narrower than high, and round or pointed ends are beside the
+        // text.
+        let text = half + MARGIN * height;
+        let across = match self.style.label {
+            TagFrame::Rounded | TagFrame::Hexagon => text.max(up / 2.0) + up / 2.0,
+            TagFrame::None | TagFrame::Rectangle => text.max(up),
+        };
+        (drawn, across, up)
     }
 
     /// Which way the text of its labels runs, in the model.
@@ -306,11 +313,10 @@ pub(crate) fn changed_guides(before: &State, after: &State) -> Vec<ChangedGuide>
     out.collect()
 }
 
-/// The guides that change, with about the edges of their labels.
+/// The guides that change. Their details are about the edges of their labels.
 pub(crate) fn guides_preview(before: &State, after: &State) -> Vec<PreviewObject> {
     let object = |guide: ChangedGuide| {
-        let mut lines = guide.lines;
-        for l in &guide.labels {
+        let edge = |l: &GuideLabel| -> Line {
             let edge = label::about(&l.drawn.texts).unwrap_or_default();
             let [cos, sin] = l.frame.x_axis;
             let [x, y, _] = l.frame.origin;
@@ -321,14 +327,16 @@ pub(crate) fn guides_preview(before: &State, after: &State) -> Vec<PreviewObject
                     0.0,
                 ]
             });
-            lines.push(turned.collect());
-        }
+            turned.collect()
+        };
         PreviewObject {
             id: guide.record.id,
             frame: guide.frame,
-            lines,
-            details: Vec::new(),
+            lines: guide.lines,
+            details: guide.labels.iter().map(edge).collect(),
             length: Some(distance(guide.record.start, guide.record.end)),
+            space: None,
+            labels: guide.labels,
         }
     };
     changed_guides(before, after)

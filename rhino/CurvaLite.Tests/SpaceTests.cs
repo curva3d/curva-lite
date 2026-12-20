@@ -33,7 +33,7 @@ public sealed class SpaceTests : SpacesTest
         Guid space = Space(2, 2, "_AreaType=Built");
         Assert.That(Area(space), Is.EqualTo(6.3 * 4.3).Within(1e-6));
         string before = State();
-        OnRhino.Do(() => Assert.That(new SettingsPage(ObjectKind.Space).Settings.Control("area_type"), Is.InstanceOf<TextBox>().With.Property("ReadOnly").True));
+        OnRhino.Do(() => Assert.That(new SettingsPage(ObjectKind.Space).Settings.Control("area_type"), Is.InstanceOf<Label>(), "it cannot be typed"));
         Assert.That(PanelTests.Shown(ObjectKind.Space, [space], "area_type"), Is.EqualTo("Built"));
         Assert.That(State(), Is.EqualTo(before));
     }
@@ -115,7 +115,7 @@ public sealed class SpaceTests : SpacesTest
             Doc.Objects.AddLine(new Point3d(0, 9, 0), new Point3d(4, 9, 0)),
             Doc.Objects.AddPolyline([new(30, 0, 0), new(36, 0, 1), new(36, 4, 1), new(30, 0, 0)]),
         });
-        Type($"_-Space _FromCurves {string.Join(" ", curves.Select(c => $"_SelID {c}"))} _Enter");
+        Type($"_-Space _FromCurves {string.Join(" ", curves.Select(c => $"_SelID {c}"))} _Enter _Enter");
         AssertRight();
         Assert.That(History, Does.Contain("1 curve that is not closed").And.Contain("1 curve that is not level"));
         Guid[] spaces = Ids(ObjectKind.Space);
@@ -137,13 +137,13 @@ public sealed class SpaceTests : SpacesTest
             return Doc.Objects.AddBrep(Brep.CreatePlanarBreps([outer, hole], 1e-3)![0]);
         });
         Guid space = default;
-        OneAction(() => space = Make($"_-Space _FromSurfaces _SelID {surface} _Enter", ObjectKind.Space));
+        OneAction(() => space = Make($"_-Space _FromSurfaces _SelID {surface} _Enter _Enter", ObjectKind.Space));
         Assert.That(Area(space), Is.EqualTo(23).Within(1e-6));
         Assert.That(Hatched(space), Is.EqualTo(23).Within(1e-3));
         Assert.That(HandleNames(space), Does.Contain("Hole1Corner1"));
         Activate("Top");
         Select(space);
-        OneAction(() => Type("_DragWallDoorPoint _Corner3 8,4"));
+        OneAction(() => Type("_MoveObjectPoint _Corner3 8,4"));
         Assert.That(Area(space), Is.EqualTo(27).Within(1e-6));
     }
 
@@ -157,16 +157,16 @@ public sealed class SpaceTests : SpacesTest
         Activate("Top");
         Select(space);
         double[] label = Known(space).SpaceHandles!.Label;
-        OneAction(() => Type("_DragWallDoorPoint _SpaceLabel 2,3"));
+        OneAction(() => Type("_MoveObjectPoint _SpaceLabel 2,3"));
         Assert.That(Known(space).SpaceHandles!.Label, Is.EqualTo(new[] { 2.0, 3, 0 }).Within(1e-9));
         Assert.That(Area(space), Is.EqualTo(3.7 * 3.7).Within(1e-6));
         Select(space);
-        OneAction(() => Type("_DragWallDoorPoint _SpacePoint 5,2"));
+        OneAction(() => Type("_MoveObjectPoint _SpacePoint 5,2"));
         Assert.That(Area(space), Is.EqualTo(1.7 * 3.7).Within(1e-6));
         Assert.That(Known(space).SpaceHandles!.Label, Is.EqualTo(new[] { 6.0, 3, 0 }).Within(1e-9), "the label keeps its place beside the point");
         string before = State();
         Select(space);
-        Type("_DragWallDoorPoint _SpacePoint 4,2");
+        Type("_MoveObjectPoint _SpacePoint 4,2");
         Assert.That(History, Does.Contain("Click inside a room"));
         Assert.That(State(), Is.EqualTo(before));
         Assert.That(label[0], Is.EqualTo(1).Within(1e-9));
@@ -214,7 +214,7 @@ public sealed class SpaceTests : SpacesTest
         Guid[] walls = Walls(0, 0, 6, 4);
         Guid space = Space(2, 2);
         Guid own = OnRhino.Get(() => Doc.Objects.AddRectangle(new Rectangle3d(new Plane(new Point3d(20, 0, 0), Vector3d.ZAxis), 2, 2)));
-        Guid drawn = Make($"_-Space _FromCurves _SelID {own} _Enter", ObjectKind.Space);
+        Guid drawn = Make($"_-Space _FromCurves _SelID {own} _Enter _Enter", ObjectKind.Space);
         Activate("Top");
         Select(walls[1]);
         Type("_Move 0,0 1,0");
@@ -238,7 +238,8 @@ public sealed class SpaceTests : SpacesTest
         Guid curve = OnRhino.Get(() => Doc.Objects.AddRectangle(new Rectangle3d(new Plane(new Point3d(20, 0, 1), Vector3d.ZAxis), 2, 3)));
         Activate("Top");
         Select(space);
-        OneAction(() => Type($"_SpaceSetOutline _FromCurve _SelID {curve} _Enter"));
+        OneAction(() => Type($"_SpaceSetOutline _FromCurve _SelID {curve}"));
+        Assert.That(OnRhino.Get(() => Rhino.Commands.Command.InCommand()), Is.False, "one curve is enough, without Enter");
         Assert.That((Area(space), Number(space, "elevation"), Label(space)[0]), Is.EqualTo((6.0, 0.0, "Kitchen")).Using<double>((a, b) => Math.Abs(a - b) < 1e-6 ? 0 : 1));
         Assert.That(HandleNames(space), Has.Length.EqualTo(5));
         OneAction(() => Type("_SpaceSetOutline 3,3"));
@@ -289,6 +290,8 @@ public sealed class SpaceTests : SpacesTest
             preview.Show(SpaceEdits.Add(Guid.NewGuid(), SpaceEdits.Room([1, 1]), 0, SpatialElements.Around(Doc), SettingField.Starting(ObjectKind.Space)));
             Assert.That(preview.Last!.Objects.Single().Lines.Single(), Has.Length.EqualTo(5), "the outline of the room");
             Assert.That(preview.Last!.Objects.Single().Details, Is.Not.Empty, "its label");
+            Assert.That(preview.Shapes.Select(s => s.Part).OfType<Rhino.Geometry.Hatch>().Count(), Is.GreaterThan(4), "the floor and the letters are filled");
+            Assert.That(preview.Shapes.Select(s => s.Part.GetBoundingBox(s.Place)).Max(b => b.Max.X), Is.GreaterThan(5.5), "the whole room");
         });
         Assert.That(State(), Is.EqualTo(before));
     }

@@ -304,8 +304,8 @@ public sealed class LiveSectionTests : SectionsTest
         Assert.That(Host(Door(1, -2)), Is.EqualTo(front), "nothing is hidden yet");
         Section(line, p => p.ToggleLive());
         Select();
-        Assert.That(Host(Make("_-Door 3,-2 3,-1 1,0 _Enter", ObjectKind.Door)), Is.Null, "its wall is hidden");
-        Assert.That(Host(Make("_-Opening 2.2,-2 2.2,-1 _Enter", ObjectKind.Opening)), Is.Null, "its wall is hidden");
+        Assert.That(Host(Make($"_-Door {DoorSize} 3,-2 3,-1 1,0 _Enter", ObjectKind.Door)), Is.Null, "its wall is hidden");
+        Assert.That(Host(Make($"_-Opening {OpeningSize} 2.2,-2 2.2,-1 _Enter", ObjectKind.Opening)), Is.Null, "its wall is hidden");
         Assert.That((Host(Door(1, 2)), Host(Opening(3, 2))), Is.EqualTo(((Guid?)behind, (Guid?)behind)));
         // Also where the part under the cursor is hidden, as with levels: the view shows this wall.
         Assert.That(Host(Door(8, 1)), Is.EqualTo(across));
@@ -324,7 +324,7 @@ public sealed class LiveSectionTests : SectionsTest
         Activate("Top");
         Section(line, p => p.ToggleLive());
         Select(door);
-        OneAction(() => Type("_DragWallDoorPoint _BaseCentre 2,-2"));
+        OneAction(() => Type("_MoveObjectPoint _BaseCentre 2,-2"));
         Assert.That(Host(door), Is.Null, "that wall is hidden");
         Activate("Perspective");
         Select(door);
@@ -361,7 +361,7 @@ public sealed class LiveSectionTests : SectionsTest
         Assert.That(Press("Top"), Is.All.True, "another view");
         string before = State();
         Select(front);
-        Type("_DragWallDoorPoint");
+        Type("_MoveObjectPoint");
         Assert.That(History, Does.Contain("This view hides the selected object"));
         Assert.That(State(), Is.EqualTo(before));
         Section(line, p => p.ToggleLive());
@@ -434,8 +434,8 @@ public sealed class LiveSectionTests : SectionsTest
         }
         Type("_-Wall _Style Outside_wall_350_mm 0,0 6,0 6,4 0,4 0,0 _Enter _Enter");
         Type("_-Wall _Style Partition_100_mm 3.5,0 3.5,4 _Enter _Enter");
-        Type("_-Door 1.5,4 1.5,5 _Enter");
-        Type("_-Door 3.5,2.8 4.5,2.8 _Enter");
+        Type($"_-Door {DoorSize} 1.5,4 1.5,5 _Enter");
+        Type($"_-Door {DoorSize} 3.5,2.8 4.5,2.8 _Enter");
         Type("_-Opening _Elevation 0.8 _Height 1.2 _Width 1.5 4.8,4 _Enter");
         AddBox(-0.175, -0.175, -0.3, 6.175, 4.175, 0);
         OnRhino.Do(() => Doc.Objects.AddSphere(new Sphere(new Point3d(5, 1.4, 1), 0.5)));

@@ -45,7 +45,7 @@ public sealed class TagTests : TagsTest
     public void ANewTagKeepsClearOfTheTagsOfOtherObjects()
     {
         Guid wall = Wall(5, 0, 5, 6);
-        Guid door = Make("_-Door 5,3 4,3 _Enter", ObjectKind.Door);
+        Guid door = Make($"_-Door {DoorSize} 5,3 4,3 _Enter", ObjectKind.Door);
         Mark(door, "D2");
         Guid doorTag = Tag(door);
         Edit(Edits.AddStyle(TagStyleNamed(Starting) with { Name = "Long", Text = "%<style.name>%, %<length>% m" }, ObjectKind.Tag));
@@ -198,7 +198,7 @@ public sealed class TagTests : TagsTest
         Walls(0, 0, 6, 4);
         Door(3, 0);
         Opening(1, 0);
-        Make("_-Window 5,0 5,1 _Enter", ObjectKind.Window);
+        Make($"_-Window {WindowSize} 5,0 5,1 _Enter", ObjectKind.Window);
         Column(10, 0);
         Beam("10,5,3", "14,5,3");
         Make("_-FloorSlab 20,0 24,3 _Enter", ObjectKind.Slab);

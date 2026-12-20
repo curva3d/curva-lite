@@ -178,7 +178,6 @@ fn walls(model: &Model, moving: &Moving, skip: &dyn Fn(&Id) -> bool, out: &mut F
 fn slabs(model: &Model, moving: &Moving, skip: &dyn Fn(&Id) -> bool, out: &mut Followers) {
     for slab in model.slabs.values().filter(|s| !skip(&s.id)) {
         let corners: Vec<(usize, usize, Point)> = slab
-            .area
             .rings()
             .enumerate()
             .flat_map(|(r, ring)| ring.iter().enumerate().map(move |(c, p)| (r, c, *p)))

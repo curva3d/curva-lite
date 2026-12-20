@@ -11,6 +11,7 @@ internal sealed class SettingsForm : Form
 {
     private readonly InsertView view;
     private readonly TableLayout all;
+    private bool isPlaced;
 
     private SettingsForm(RhinoDoc doc, InsertView view)
     {
@@ -41,12 +42,11 @@ internal sealed class SettingsForm : Form
     {
         SettingsForm form = new(doc, view);
         form.UseRhinoStyle();
-        if (doc.Views.ActiveView is { } active)
-        {
-            form.Location = new Point(active.ScreenRectangle.Left + 20, active.ScreenRectangle.Top + 40);
-        }
         form.Show();
         form.Fit();
+        // Only now its size is known.
+        Places.Put(form);
+        form.isPlaced = true;
         return form;
     }
 
@@ -56,11 +56,15 @@ internal sealed class SettingsForm : Form
     /// <summary>Let go of what it shows, so that the panel can show it.</summary>
     public void Release()
     {
+        if (isPlaced)
+        {
+            Places.Keep(this);
+        }
         view.Resized -= Fit;
         all.Remove(view);
     }
 
-    private static void Dock() => Panels.OpenPanel(typeof(InsertPanel).GUID, true);
+    private static void Dock() => Places.OpenPanel(typeof(InsertPanel));
 
     /// <summary>A note or a part that folds changes the height. Windows does not count the lines that a note wraps to.</summary>
     private void Fit()

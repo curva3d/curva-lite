@@ -57,16 +57,16 @@ public sealed class SectionsPanel : Panel
     {
         MakeGrid();
         live.Click += (_, _) => ToggleLive();
-        Content = new TableLayout(
-            ButtonRow.Of(
+        Content = new FittingPage(new TableLayout(
+            ButtonRow.Flow(
                 ButtonRow.Button("New", New, "Draw a section line"),
                 ButtonRow.Button("Delete", Delete, "Delete the selected section line")),
-            ButtonRow.Of(
+            ButtonRow.Flow(
                 live, ButtonRow.Button("Align", Align, "Let the active view look straight at the section"),
                 ButtonRow.Button("Set", Set, "Align, zoom to the section and turn the floor plan cut of the view off")),
             new TableRow(grid) { ScaleHeight = true },
             message)
-        { Spacing = new Size(6, 6), Padding = new Padding(8) };
+        { Spacing = new Size(6, 6), Padding = new Padding(8) }, 240);
         Load += (_, _) =>
         {
             RhinoApp.Idle += Follow;
@@ -165,14 +165,7 @@ public sealed class SectionsPanel : Panel
         }
         else
         {
-            try
-            {
-                action(doc, row);
-            }
-            catch (CoreException e)
-            {
-                message.Text = e.Message;
-            }
+            Guard.Run(() => action(doc, row), why => message.Text = why);
             Follow(this, EventArgs.Empty);
         }
         ShowLive();

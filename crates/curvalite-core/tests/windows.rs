@@ -346,6 +346,10 @@ fn sizes_that_opo_gets_wrong_are_refused() {
         ),
         (json!({ "frame_width": 0.5 }), "Frame width"),
         (json!({ "leaf_width": 0.01 }), "Sash width"),
+        (
+            json!({ "bar_rows": 50 }),
+            "Glazing bar rows must be between 0 and 8.",
+        ),
         (json!({ "frame_material": "cheese" }), "cheese"),
     ] {
         let error = refused(&mut s, change_style(ONE, &values));
@@ -509,7 +513,7 @@ fn a_style_in_use_cannot_be_deleted_and_the_first_keeps_its_name() {
 fn older_versions_leave_a_model_with_a_window_alone() {
     let mut s = with_window(json!({}));
     assert_eq!((wall(&s, 1).version, door(&s, 2).version), (5, 5));
-    assert_eq!(VERSION, 5);
+    assert_eq!(VERSION, 6, "the last one is about the layers of walls");
     s.apply(&[Edit::Delete { ids: vec![id(2)] }]).unwrap();
     assert_eq!(wall(&s, 1).version, 1);
 }

@@ -356,8 +356,8 @@ mod tests {
     fn a_door_partly_past_the_end_stays_in_the_wall() {
         let w = walls(&[(1, [0.0, 0.0], [4.0, 0.0])]);
         assert_eq!(find(&w, [4.3, 0.0, 0.0], None).unwrap().at, 4.3);
-        assert!(find(&w, [4.36, 0.0, 0.0], Some(1)).is_none());
-        assert!(find(&w, [-0.36, 0.0, 0.0], Some(1)).is_none());
+        assert!(find(&w, [4.46, 0.0, 0.0], Some(1)).is_none());
+        assert!(find(&w, [-0.46, 0.0, 0.0], Some(1)).is_none());
     }
 
     #[test]

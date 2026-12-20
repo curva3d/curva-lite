@@ -20,7 +20,7 @@ public abstract class WindowsTest : PicturesTest
 
     /// <summary>A window at a point near a wall, opening towards a higher y unless told otherwise.</summary>
     private protected Guid Window(double x, double y, string options = "", int side = 1) => Make(
-        $"_-Window _Style=One_leaf _FirstLeaf=_Start _Elevation=0.9 _Alignment=_Centre {options} {Text(x)},{Text(y)} {Text(x)},{Text(y + side)} _Enter",
+        $"_-Window _Style=One_leaf {WindowSize} _FirstLeaf=_Start _Elevation=0.9 _Alignment=_Centre {options} {Text(x)},{Text(y)} {Text(x)},{Text(y + side)} _Enter",
         ObjectKind.Window);
 
     private protected static void ChangeWindow(Guid window, string key, JsonNode? value) =>

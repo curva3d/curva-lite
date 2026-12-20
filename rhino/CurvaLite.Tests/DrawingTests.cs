@@ -70,7 +70,7 @@ public sealed class DrawingTests : RhinoTest
         NewModel(UnitSystem.Millimeters);
         SetPlane(Raised(3000));
         Assert.That(Box(Wall(0, 0, 4000, 0)).Min.Z, Is.EqualTo(3000).Within(0.01));
-        Guid door = Make("_-Door 2000,3000 2000,5000 0,3000 _Enter", ObjectKind.Door);
+        Guid door = Make($"_-Door {DoorSize} 2000,3000 2000,5000 0,3000 _Enter", ObjectKind.Door);
         Assert.That(Box(door).Min.Z, Is.EqualTo(3000 + (FrameBottom * 1000)).Within(0.01));
     }
 
@@ -78,9 +78,9 @@ public sealed class DrawingTests : RhinoTest
     public void AFreeDoorStandsOnARaisedPlane()
     {
         SetPlane(Raised(3));
-        Guid door = Make("_-Door 2,3 2,5 0,3 _Enter", ObjectKind.Door);
+        Guid door = Make($"_-Door {DoorSize} 2,3 2,5 0,3 _Enter", ObjectKind.Door);
         Assert.That(Box(door).Min.Z, Is.EqualTo(3 + FrameBottom).Within(1e-5));
-        Guid higher = Make("_-Door _Elevation 0.5 6,3 6,5 0,3 _Enter", ObjectKind.Door);
+        Guid higher = Make($"_-Door {DoorSize} _Elevation 0.5 6,3 6,5 0,3 _Enter", ObjectKind.Door);
         Assert.That(Box(higher).Min.Z, Is.EqualTo(3.5 + FrameBottom).Within(1e-5));
     }
 
@@ -104,7 +104,7 @@ public sealed class DrawingTests : RhinoTest
         // The second point is higher than the first, but a wall is level.
         Guid wall = Wall(0, 0, 4, 2);
         Assert.That((Box(wall).Min.Z, Box(wall).Max.Z), Is.EqualTo((2d, 4.7)).Within(1e-5));
-        Guid door = Make("_-Door 2,6 2,8 0,6 _Enter", ObjectKind.Door);
+        Guid door = Make($"_-Door {DoorSize} 2,6 2,8 0,6 _Enter", ObjectKind.Door);
         Assert.That(Box(door).Min.Z, Is.EqualTo(2 + FrameBottom).Within(1e-5));
     }
 
@@ -139,7 +139,7 @@ public sealed class DrawingTests : RhinoTest
     public void ADoorNearAWallGoesIntoItAndCutsIt()
     {
         Guid wall = Wall(0, 0, 4, 0);
-        OneAction(() => Type("_-Door 2,0.25 2,-1 _Enter"));
+        OneAction(() => Type($"_-Door {DoorSize} 2,0.25 2,-1 _Enter"));
         Guid door = Ids(ObjectKind.Door).Single();
         Assert.That(Host(door), Is.EqualTo(wall));
         Assert.That(Setting(door, "opens_to")!.GetValue<string>(), Is.EqualTo("right"));
@@ -150,7 +150,7 @@ public sealed class DrawingTests : RhinoTest
     public void ADoorAwayFromWallsStandsFree()
     {
         Guid wall = Wall(0, 0, 4, 0);
-        Guid door = Make("_-Door 2,3 2,5 0,3 _Enter", ObjectKind.Door);
+        Guid door = Make($"_-Door {DoorSize} 2,3 2,5 0,3 _Enter", ObjectKind.Door);
         Assert.That(Host(door), Is.Null);
         AssertVolume(wall, FourMetreWall);
         BoundingBox box = Box(door);

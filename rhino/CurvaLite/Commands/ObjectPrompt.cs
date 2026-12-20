@@ -30,19 +30,24 @@ internal sealed class ObjectPrompt : IDisposable
     /// <param name="doc">The document.</param>
     /// <param name="kind">What is made.</param>
     /// <param name="mode">How the command runs.</param>
-    /// <param name="fields">What the window shows, when that is not every setting.</param>
+    /// <param name="fields">What the window shows, when that is not what it shows for this kind.</param>
     public ObjectPrompt(RhinoDoc doc, ObjectKind kind, RunMode mode, IReadOnlyList<SettingField>? fields = null)
     {
         this.kind = kind;
+        Before = new SelectedBefore(doc);
         Model = Models.For(doc);
         // A script gives the same result each time, whatever was drawn before it.
         isRemembered = mode == RunMode.Interactive;
         Settings = isRemembered ? Model.Last.For(kind) : SettingField.Starting(kind);
-        Form = InsertWindow.Open(doc, kind, Settings, mode == RunMode.Interactive, fields);
+        Form = InsertWindow.Open(doc, kind, Settings, mode == RunMode.Interactive, fields ?? SettingField.OfNew(kind),
+            fields is null ? MakingWay.Of(kind) : []);
         Preview = new PreviewConduit(doc);
     }
 
     public DocumentModel Model { get; }
+
+    /// <summary>What was selected when the command started.</summary>
+    public SelectedBefore Before { get; }
 
     public JsonObject Settings { get; }
 
@@ -60,6 +65,9 @@ internal sealed class ObjectPrompt : IDisposable
 
     public JsonObject OnPlane(double level) => OnPlane(Settings, level, Model.Units);
 
+    /// <summary>The settings on the command line: those of the window, and for a script all of them.</summary>
+    private IReadOnlyList<SettingField> Offered => isRemembered ? SettingField.OfNew(kind) : SettingField.Of(kind);
+
     /// <summary>Ask for a point. The settings can be changed on the command line meanwhile.</summary>
     /// <param name="prompt">What to ask.</param>
     /// <param name="from">The point before it.</param>
@@ -70,13 +78,15 @@ internal sealed class ObjectPrompt : IDisposable
         string prompt, Point3d? from, bool hasLine, Action<PreviewConduit, Point3d, double>? show, params string[] others)
     {
         RhinoDoc doc = Model.Doc;
+        (Point3d At, double Level)? cursor = null;
         while (true)
         {
             using PreviewGetPoint get = new(prompt, Preview, show);
             get.AcceptNothing(true);
+            get.AcceptCustomMessage(true);
             // First, as the ways of making an object would be lost behind all its settings.
             Dictionary<int, string> more = others.ToDictionary(o => get.AddOption(o));
-            Dictionary<int, SettingField> options = SettingPrompt.AddOptions(get, kind, Settings, doc);
+            Dictionary<int, SettingField> options = SettingPrompt.AddOptions(get, Offered, Settings, doc);
             if (from is { } start)
             {
                 get.SetBasePoint(start, true);
@@ -85,10 +95,21 @@ internal sealed class ObjectPrompt : IDisposable
                     get.DrawLineFromPoint(start, true);
                 }
             }
-            GetResult result = get.Get();
+            if (cursor is { } last)
+            {
+                show?.Invoke(Preview, last.At, last.Level);
+            }
+            // A click in the view can take over what was typed in the window. Then the button is down already.
+            GetResult result = get.Get(cursor is not null && Eto.Forms.Mouse.Buttons == Eto.Forms.MouseButtons.Primary);
+            cursor = get.Cursor ?? cursor;
             Preview.Clear();
             switch (result)
             {
+                case GetResult.CustomMessage when Form?.HasWanted == true:
+                    return new PointAnswer(null, 0, default, null, true);
+                case GetResult.CustomMessage:
+                    // A setting changed in the window, and the options show it.
+                    continue;
                 case GetResult.Point:
                     return new PointAnswer(get.Point(), get.PlaneHeight(doc), get.PlaneAxis(doc), null, false);
                 case GetResult.Option when more.TryGetValue(get.OptionIndex(), out string? chosen):
@@ -100,6 +121,19 @@ internal sealed class ObjectPrompt : IDisposable
                 default:
                     return new PointAnswer(null, 0, default, null, result != GetResult.Nothing);
             }
+        }
+    }
+
+    /// <summary>Make objects in one way, and go on in another when the user chooses that, on the command line or in the window.</summary>
+    /// <param name="make">Makes them in a way. It answers the way to go on in, or null when the user is done.</param>
+    public void InWays(Func<string, string?> make)
+    {
+        string? way = MakingWay.First;
+        while (way is not null)
+        {
+            Form?.ShowWay(way);
+            string? next = make(way);
+            way = Form?.TakeWanted() ?? next;
         }
     }
 
@@ -131,7 +165,8 @@ internal sealed class ObjectPrompt : IDisposable
     {
         Preview.Dispose();
         Form?.Dispose();
-        if (isRemembered)
+        // Values that cannot be would only be in the way of the next object.
+        if (isRemembered && Example.Of(Model.Doc, kind, Settings).Refusal is null)
         {
             Model.Last.Keep(kind, Settings);
         }

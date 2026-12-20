@@ -3,16 +3,20 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
-use crate::area::{Area, Ring, rectangle};
+use crate::apply::delete;
+use crate::area::{self, Area, Combined, Ring, rectangle};
 use crate::edit::{Edit, changed};
 use crate::model::{Id, Model, check_place_at, check_scale};
 use crate::plan::{Point, dot, left_of, scale, sub, unit};
-use crate::styles::{self, Layered, SLAB_STYLE, SlabStyle, Style, Styled};
+use crate::styles::{self, LayerKind, Layered, SLAB_STYLE, SlabStyle, Style, Styled};
 use crate::{Error, Result};
 
 /// The newest version of a saved slab that can be read. Versions of Curva Lite without slabs do not
 /// see them, and nothing else depends on them, so walls and doors need no other version.
-pub(crate) const VERSION: u32 = 1;
+pub(crate) const VERSION: u32 = 2;
+/// The version of a slab in one piece, as its style says, that carries the building. An older Curva
+/// Lite can read it. It would drop the rest without a word, so anything else is version 2.
+const PLAIN: u32 = 1;
 
 pub(crate) const NO_SLAB: &str = "The slab is not in the model.";
 
@@ -41,6 +45,8 @@ pub struct SlabSettings {
     pub tag: String,
     /// Style name.
     pub style: String,
+    /// Whether it carries the building.
+    pub load_bearing: bool,
     /// Which part of it lies on the boundary.
     pub alignment: SlabAlignment,
     /// Height of the boundary.
@@ -56,6 +62,7 @@ impl Default for SlabSettings {
             description: String::new(),
             tag: String::new(),
             style: SLAB_STYLE.into(),
+            load_bearing: true,
             alignment: SlabAlignment::Top,
             elevation: 0.0,
             link_to_level: true,
@@ -64,7 +71,7 @@ impl Default for SlabSettings {
 }
 
 fn version() -> u32 {
-    VERSION
+    PLAIN
 }
 
 fn one() -> f64 {
@@ -79,8 +86,11 @@ pub struct Slab {
     pub version: u32,
     /// Id.
     pub id: Id,
-    /// Its boundary and holes.
+    /// Its boundary and holes: those of its first piece.
     pub area: Area,
+    /// Its other pieces, when it was cut.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub more: Vec<Area>,
     /// How many times larger it is than its style says. It is not 1 after the file got another
     /// unit and kept its numbers.
     #[serde(default = "one")]
@@ -90,6 +100,10 @@ pub struct Slab {
     pub settings: SlabSettings,
     /// Its style, so that it comes along to another file.
     pub style: SlabStyle,
+    /// The thickness of each layer that is not the one of the style, from top to bottom. Empty when
+    /// all are.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub own_thickness: Vec<Option<f64>>,
 }
 
 /// How the user gives the boundary of a new slab.
@@ -145,9 +159,66 @@ impl Outline {
 }
 
 impl Slab {
+    /// Its pieces.
+    pub fn pieces(&self) -> impl Iterator<Item = &Area> {
+        std::iter::once(&self.area).chain(&self.more)
+    }
+
+    /// The same, to change them.
+    pub(crate) fn pieces_mut(&mut self) -> impl Iterator<Item = &mut Area> {
+        std::iter::once(&mut self.area).chain(&mut self.more)
+    }
+
+    /// The boundary and the holes of each piece, in their order.
+    pub fn rings(&self) -> impl Iterator<Item = &Ring> {
+        self.pieces().flat_map(Area::rings)
+    }
+
+    /// Its area, without its holes.
+    pub(crate) fn size(&self) -> f64 {
+        self.pieces().map(Area::size).sum()
+    }
+
+    /// The thickness and the kind of each layer as its style has them, from top to bottom, with
+    /// its own thickness where it has one.
+    pub(crate) fn layers(&self) -> impl Iterator<Item = (f64, LayerKind)> {
+        let own = self.own_thickness.iter().copied();
+        let own = own.chain(std::iter::repeat(None));
+        let layers = self.style.layers.iter().zip(own);
+        layers.map(|(l, own)| (own.unwrap_or(l.thickness), l.kind))
+    }
+
     /// Total thickness.
     pub fn thickness(&self) -> f64 {
-        self.style.thickness() * self.scale
+        self.layers().map(|l| l.0).sum::<f64>() * self.scale
+    }
+
+    /// Give a layer its own thickness, or that of the style again.
+    fn set_layer(&mut self, layer: usize, thickness: Option<f64>) -> Result<()> {
+        let count = self.style.layers.len();
+        if layer >= count {
+            return Err(Error::new("The slab has no such layer."));
+        }
+        self.own_thickness.resize(count, None);
+        self.own_thickness[layer] = thickness.map(|t| t / self.scale);
+        self.forget_empty();
+        Ok(())
+    }
+
+    fn forget_empty(&mut self) {
+        if self.own_thickness.iter().all(Option::is_none) {
+            self.own_thickness.clear();
+        }
+    }
+
+    /// Say which version of Curva Lite can read it.
+    pub(crate) fn set_version(&mut self) {
+        // What comes from a newer version stays as it is, so that it is refused.
+        if self.version <= VERSION {
+            let is_plain =
+                self.more.is_empty() && self.own_thickness.is_empty() && self.settings.load_bearing;
+            self.version = if is_plain { PLAIN } else { VERSION };
+        }
     }
 
     /// The direction of its first edge.
@@ -170,16 +241,35 @@ impl Slab {
             )));
         }
         self.style.check()?;
+        self.check_own_thickness()?;
         check_scale(self.scale)?;
         check_place_at(self.scale, &[self.settings.elevation])?;
-        self.area.check("boundary", self.scale)
+        for piece in self.pieces() {
+            piece.check("boundary", self.scale)?;
+        }
+        let pieces: Vec<Area> = self.pieces().cloned().collect();
+        if area::any_overlap(&pieces, self.scale) {
+            return Err(Error::new("Two pieces of the slab cross each other."));
+        }
+        Ok(())
+    }
+
+    fn check_own_thickness(&self) -> Result<()> {
+        let own = &self.own_thickness;
+        if !own.is_empty() && own.len() != self.style.layers.len() {
+            return Err(Error::new(
+                "The slab has more or fewer layers than its style.",
+            ));
+        }
+        SlabStyle::check_thickness(own.iter().copied().flatten())
     }
 
     /// Make everything about it this many times larger, as after another unit.
     pub(crate) fn enlarge(&mut self, factor: f64, scale: f64) {
         self.scale = scale;
         self.settings.elevation *= factor;
-        let points = self.area.rings_mut().flatten().flatten();
+        let points = self.pieces_mut().flat_map(Area::rings_mut);
+        let points = points.flatten().flatten();
         points.for_each(|v| *v *= factor);
     }
 }
@@ -196,9 +286,37 @@ impl Styled for Slab {
     }
 
     fn set_style(&mut self, style: &SlabStyle) {
+        self.own_thickness = kept_thickness(&self.style, &self.own_thickness, style);
+        self.forget_empty();
         self.settings.style.clone_from(&style.name);
         self.style = style.clone();
     }
+}
+
+/// The own thickness of each layer of a style, from those for the layers of another one. A layer is
+/// the same when it has the same name. One that only got another name is the same too.
+fn kept_thickness(old: &SlabStyle, own: &[Option<f64>], new: &SlabStyle) -> Vec<Option<f64>> {
+    // Two layers can have one name, so the first is the first again.
+    let names = |style: &SlabStyle| -> Vec<(String, usize)> {
+        let all: Vec<&String> = style.layers.iter().map(|l| &l.name).collect();
+        let earlier = |i: usize| all[..i].iter().filter(|n| **n == all[i]).count();
+        (0..all.len())
+            .map(|i| (all[i].clone(), earlier(i)))
+            .collect()
+    };
+    let (before, after) = (names(old), names(new));
+    let is_renamed = |i: usize| {
+        old.name == new.name
+            && before.len() == after.len()
+            && !before.contains(&after[i])
+            && !after.contains(&before[i])
+    };
+    let from = |i: usize| {
+        let same = before.iter().position(|b| *b == after[i]);
+        same.or_else(|| is_renamed(i).then_some(i))
+    };
+    let value = |i: usize| own.get(from(i)?).copied().flatten();
+    (0..after.len()).map(value).collect()
 }
 
 /// Apply an edit that is about slabs or their styles.
@@ -224,6 +342,15 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
                 change(model, *id, settings)?;
             }
         }
+        Edit::SetSlabLayer {
+            ids,
+            layer,
+            thickness,
+        } => {
+            for id in ids {
+                slab_mut(model, *id)?.set_layer(*layer, *thickness)?;
+            }
+        }
         Edit::MoveSlabCorner {
             id,
             ring,
@@ -231,13 +358,17 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             to,
         } => {
             let slab = slab_mut(model, *id)?;
-            let point = slab.area.rings_mut().nth(*ring);
+            let point = slab.pieces_mut().flat_map(Area::rings_mut).nth(*ring);
             let point = point.and_then(|r| r.get_mut(*corner));
             *point.ok_or_else(|| Error::new("The slab has no such corner."))? = *to;
-            slab.area = slab.area.tidied(slab.scale);
+            let size = slab.scale;
+            slab.pieces_mut().for_each(|p| *p = p.tidied(size));
         }
-        Edit::AddToSlab { id, areas } => combine(model, *id, areas, Area::plus)?,
-        Edit::SubtractFromSlab { id, areas } => subtract(model, *id, areas, "The curve")?,
+        Edit::AddToSlabs { .. } | Edit::SubtractFromSlabs { .. } => {
+            for (id, pieces) in with_areas(model, edit)?.slabs {
+                put(model, id, pieces)?;
+            }
+        }
         _ => {}
     }
     Ok(())
@@ -249,11 +380,13 @@ fn slab_mut(model: &mut Model, id: Id) -> Result<&mut Slab> {
 
 fn add(model: &mut Model, id: Id, outline: &Outline, settings: &SlabSettings) -> Result<()> {
     let slab = Slab {
-        version: VERSION,
+        version: PLAIN,
         id,
         area: outline.area()?.tidied(1.0),
+        more: Vec::new(),
         scale: 1.0,
         settings: settings.clone(),
+        own_thickness: Vec::new(),
         style: styles::find(&model.slab_styles, &settings.style)?.clone(),
     };
     model.slabs.insert(id, slab);
@@ -271,29 +404,127 @@ fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()>
     Ok(())
 }
 
-fn combine(
-    model: &mut Model,
-    id: Id,
-    areas: &[Area],
-    with: impl Fn(&Area, &[Area], f64) -> Result<Area>,
-) -> Result<()> {
-    let slab = slab_mut(model, id)?;
+/// Adding or taking away areas: pieces, the areas, and how many times larger than ordinary they are.
+type Operation = fn(&[Area], &[Area], f64) -> Combined;
+
+/// What an operation with areas would leave of a slab.
+fn combined(model: &Model, id: Id, areas: &[Area], with: Operation) -> Result<Combined> {
+    let slab = model.slabs.get(&id).ok_or_else(|| Error::new(NO_SLAB))?;
     let areas: Vec<Area> = areas.iter().map(|a| a.tidied(slab.scale)).collect();
     for area in &areas {
         area.check("curve", slab.scale)?;
     }
-    slab.area = with(&slab.area, &areas, slab.scale)?;
+    let pieces: Vec<Area> = slab.pieces().cloned().collect();
+    Ok(with(&pieces, &areas, slab.scale))
+}
+
+/// Give a slab these pieces. Without any it is gone.
+fn put(model: &mut Model, id: Id, pieces: Vec<Area>) -> Result<()> {
+    let mut pieces = pieces.into_iter();
+    let Some(first) = pieces.next() else {
+        delete(model, &[id]);
+        return Ok(());
+    };
+    let slab = slab_mut(model, id)?;
+    (slab.area, slab.more) = (first, pieces.collect());
     Ok(())
 }
 
-/// Take areas away from a slab. `what` they are is for the user.
-pub(crate) fn subtract(model: &mut Model, id: Id, areas: &[Area], what: &str) -> Result<()> {
-    combine(model, id, areas, |own, areas, size| {
-        own.minus(areas, size, what)
-    })
+/// Take areas away from a slab. The answer is whether one of them touched it.
+pub(crate) fn subtract(model: &mut Model, id: Id, areas: &[Area]) -> Result<bool> {
+    let left = combined(model, id, areas, area::minus)?;
+    put(model, id, left.pieces)?;
+    Ok(left.touched.contains(&true))
 }
 
-/// The corners of a ring at a height.
+/// What an edit with areas does to slabs.
+#[derive(Default)]
+pub(crate) struct WithAreas {
+    /// The pieces that slabs get.
+    slabs: Vec<(Id, Vec<Area>)>,
+    /// How many areas touch none of the slabs. That changes nothing, so the user is told.
+    pub(crate) untouched: usize,
+    /// What was left out, and why, for the user.
+    pub(crate) left_out: Vec<String>,
+}
+
+/// Add areas to slabs, or take them away. An area that cannot be used is left out, and so is a slab that
+/// could not be made any more: the rest goes on.
+pub(crate) fn with_areas(model: &Model, edit: &Edit) -> Result<WithAreas> {
+    let (ids, areas, with): (_, _, Operation) = match edit {
+        Edit::AddToSlabs { ids, areas } => (ids, areas, area::plus),
+        Edit::SubtractFromSlabs { ids, areas } => (ids, areas, area::minus),
+        _ => return Ok(WithAreas::default()),
+    };
+    let mut all = WithAreas::default();
+    let mut refused: Vec<Option<String>> = vec![None; areas.len()];
+    let mut touched = vec![false; areas.len()];
+    let mut bad_slabs = Vec::new();
+    for (n, id) in ids.iter().enumerate() {
+        if ids[..n].contains(id) {
+            continue;
+        }
+        let slab = model.slabs.get(id).ok_or_else(|| Error::new(NO_SLAB))?;
+        let mut usable = Vec::new();
+        for (i, area) in areas.iter().enumerate() {
+            match area.tidied(slab.scale).check("curve", slab.scale) {
+                Ok(()) => usable.push(i),
+                Err(why) => refused[i] = Some(why.0),
+            }
+        }
+        let chosen: Vec<Area> = usable.iter().map(|i| areas[*i].clone()).collect();
+        let made = combined(model, *id, &chosen, with)?;
+        for (i, now) in usable.iter().zip(&made.touched) {
+            touched[*i] |= *now;
+        }
+        if let Some(why) = cannot_be(slab, &made.pieces) {
+            bad_slabs.push(Some(why));
+        } else {
+            all.slabs.push((*id, made.pieces));
+        }
+    }
+    let is_unused = |i: &usize| refused[*i].is_none() && !touched[*i];
+    all.untouched = (0..areas.len()).filter(is_unused).count();
+    let nothing_left = refused.iter().all(Option::is_some) || all.slabs.is_empty();
+    all.left_out = counted(&refused, ["1 curve was skipped.", "curves were skipped."]);
+    all.left_out.extend(counted(
+        &bad_slabs,
+        ["1 slab stays as it was.", "slabs stay as they were."],
+    ));
+    if nothing_left && !all.left_out.is_empty() {
+        return Err(Error(all.left_out.join(" ")));
+    }
+    Ok(all)
+}
+
+/// Why a slab cannot have these pieces, or nothing when it can. It can have none: then it is gone.
+fn cannot_be(slab: &Slab, pieces: &[Area]) -> Option<String> {
+    let (first, more) = pieces.split_first()?;
+    let next = Slab {
+        area: first.clone(),
+        more: more.to_vec(),
+        ..slab.clone()
+    };
+    next.check().err().map(|why| why.0)
+}
+
+/// The reasons, each with how many there are of it, as text for one and for several.
+fn counted(reasons: &[Option<String>], [one, several]: [&str; 2]) -> Vec<String> {
+    let mut all: Vec<(&String, usize)> = Vec::new();
+    for reason in reasons.iter().flatten() {
+        match all.iter_mut().find(|(r, _)| *r == reason) {
+            Some((_, count)) => *count += 1,
+            None => all.push((reason, 1)),
+        }
+    }
+    let text = |(reason, count): (&String, usize)| match count {
+        1 => format!("{one} {reason}"),
+        n => format!("{n} {several} {reason}"),
+    };
+    all.into_iter().map(text).collect()
+}
+
+/// The corners of a ring at a height./// The corners of a ring at a height.
 pub(crate) fn at_height(ring: &Ring, z: f64) -> Vec<[f64; 3]> {
     ring.iter().map(|p| [p[0], p[1], z]).collect()
 }

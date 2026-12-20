@@ -19,6 +19,12 @@ internal static class DrawingLayers
         }
     }
 
+    /// <summary>The document closed.</summary>
+    public static void Forget(RhinoDoc doc) => Touched.RemoveWhere(t => t.Doc == doc.RuntimeSerialNumber);
+
+    /// <summary>How many objects wait to be looked at, for tests.</summary>
+    internal static int Waiting => Touched.Count;
+
     /// <summary>Whether a drawing moved to another layer, so that its block must be made again.</summary>
     public static bool Any(RhinoDoc doc) => Moved(doc).Length > 0;
 

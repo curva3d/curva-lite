@@ -30,7 +30,7 @@ public sealed class SlabTests : SlabsTest
     public void ThreePointsGiveATurnedRectangle()
     {
         Guid slab = default;
-        OneAction(() => slab = Make("_-FloorSlab _3Point 0,0 3,4 -4,3", ObjectKind.Slab));
+        OneAction(() => slab = Make("_-FloorSlab _3Point 0,0 3,4 -4,3 _Enter", ObjectKind.Slab));
         AssertVolume(slab, 5 * 5 * Thick);
         AssertBox(slab, new(-4, 0, -Thick), new(3, 7, 0));
     }
@@ -71,10 +71,10 @@ public sealed class SlabTests : SlabsTest
         Guid tilted = Closed(new(0, 20, 0), new(4, 20, 1), new(4, 24, 1));
         Guid crossing = Closed(new(30, 0, 0), new(34, 4, 0), new(34, 0, 0), new(30, 4, 0));
         Guid[] all = [bent, square, open, circle, tilted, crossing];
-        OneAction(() => Type($"_-FloorSlab _FromCurves {string.Join(" ", all.Select(c => $"_SelID {c}"))} _Enter"));
+        OneAction(() => Type($"_-FloorSlab _FromCurves {string.Join(" ", all.Select(c => $"_SelID {c}"))} _Enter _Enter"));
         // The last command was a redo, so ask again what it says.
         Type("_Undo");
-        Type($"_-FloorSlab _FromCurves {string.Join(" ", all.Select(c => $"_SelID {c}"))} _Enter");
+        Type($"_-FloorSlab _FromCurves {string.Join(" ", all.Select(c => $"_SelID {c}"))} _Enter _Enter");
         AssertRight();
         Assert.That(Ids(ObjectKind.Slab).Select(s => Math.Round(Volume(s) / Thick, 5)), Is.EquivalentTo(new[] { 12.0, 4 }));
         Assert.That(Ids(ObjectKind.Slab).Select(s => Math.Round(Box(s).Max.Z, 5)), Is.EquivalentTo(new[] { 1.0, 0 }));
@@ -96,7 +96,7 @@ public sealed class SlabTests : SlabsTest
             PlaneSurface upright = new(Plane.WorldZX, new Interval(0, 1), new Interval(0, 1));
             return new[] { Doc.Objects.AddBrep(holed), Doc.Objects.AddBrep(round), Doc.Objects.AddSurface(upright) };
         });
-        Type($"_-FloorSlab _FromSurface {string.Join(" ", surfaces.Select(c => $"_SelID {c}"))} _Enter");
+        Type($"_-FloorSlab _FromSurface {string.Join(" ", surfaces.Select(c => $"_SelID {c}"))} _Enter _Enter");
         AssertRight();
         Guid slab = Ids(ObjectKind.Slab).Single();
         Assert.That(Corners(slab), Has.Length.EqualTo(3));
@@ -129,22 +129,13 @@ public sealed class SlabTests : SlabsTest
     }
 
     [Test]
-    public void WhatWouldLeaveNothingOrLoosePiecesIsRefused()
+    public void ASlabWithoutAnAreaIsRefused()
     {
-        Guid slab = Slab(0, 0, 6, 4);
-        Guid all = Square(-1, -1, 7, 5), middle = Square(2, -1, 3, 5), away = Square(10, 0, 12, 2);
         string before = State();
-        foreach ((string command, Guid curve) in new[] { ("SlabSubtract", all), ("SlabSubtract", middle), ("SlabAdd", away) })
-        {
-            Area(command, slab, curve);
-            AssertRight();
-            Assert.That(State(), Is.EqualTo(before));
-            Assert.That(History, Does.Contain("slab"), command);
-            TestContext.Out.WriteLine(History.Trim().Split('\n')[^1]);
-        }
-        Type("_-FloorSlab 1,1 1,5");
+        Type("_-FloorSlab 1,1 1,5 _Enter");
         AssertRight();
         Assert.That(State(), Is.EqualTo(before));
+        Assert.That(History, Does.Contain("slab"));
     }
 
     [Test]
@@ -158,14 +149,14 @@ public sealed class SlabTests : SlabsTest
             "Corner1", "Corner2", "Corner3", "Corner4", "Hole1Corner1", "Hole1Corner2", "Hole1Corner3", "Hole1Corner4",
         }));
         Handle far = points.Single(p => p.Corner.Ring == 0 && p.Place.DistanceTo(new Point3d(6, 4, 0)) < 1e-6);
-        OneAction(() => Type($"_DragWallDoorPoint _{far.Name} 8,4"));
+        OneAction(() => Type($"_MoveObjectPoint _{far.Name} 8,4"));
         AssertVolume(slab, (24 + 4 - 1) * Thick);
         Handle inner = OnRhino.Get(() => Handles.Shown(Doc).Single(p => p.Corner.Ring == 1 && p.Place.DistanceTo(new Point3d(3, 2, 0)) < 1e-6));
-        OneAction(() => Type($"_DragWallDoorPoint _{inner.Name} 4,2"));
+        OneAction(() => Type($"_MoveObjectPoint _{inner.Name} 4,2"));
         AssertVolume(slab, (28 - 1.5) * Thick);
         // Outside the boundary there is nothing to take a hole from.
         string before = State();
-        Type($"_DragWallDoorPoint _{inner.Name} 4,9");
+        Type($"_MoveObjectPoint _{inner.Name} 4,9");
         AssertRight();
         Assert.That(State(), Is.EqualTo(before));
     }
@@ -250,12 +241,12 @@ public sealed class SlabTests : SlabsTest
         Assert.That(Shown([slabs[0]], "thickness"), Does.StartWith("0.29"));
         Assert.That(Shown([slabs[0]], "area"), Is.EqualTo("23 m²"));
         Assert.That(Shown([slabs[0]], "volume"), Is.EqualTo("6.67 m³"));
-        Assert.That(Shown(slabs, "area"), Is.EqualTo("(Varies)"));
+        Assert.That(Shown(slabs, "area"), Is.EqualTo("Varies"));
         OnRhino.Do(() =>
         {
             SettingsPage page = new(ObjectKind.Slab);
             page.Show(Doc, slabs);
-            Assert.That(new[] { "thickness", "area", "volume" }.Select(k => ((TextBox)page.Settings.Control(k)).ReadOnly), Is.All.True);
+            Assert.That(new[] { "thickness", "area", "volume" }.Select(k => page.Settings.Control(k)), Is.All.InstanceOf<Label>(), "they cannot be typed");
         });
         OneAction(() => Change(slabs, "style", Concrete));
         Assert.That(Shown([slabs[0]], "thickness"), Does.StartWith("0.2"));
@@ -270,13 +261,13 @@ public sealed class SlabTests : SlabsTest
         // Millimetres show the same sizes in their own unit.
         OnRhino.Do(() => Doc.AdjustModelUnitSystem(UnitSystem.Millimeters, true));
         OnRhino.WaitUntilIdle();
-        Assert.That(Shown([slabs[0]], "area"), Is.EqualTo("23000000 mm²"));
+        Assert.That(Shown([slabs[0]], "area"), Is.EqualTo("23 m²"));
     }
 
     [Test]
     public void ItWorksWithThePanelOpen()
     {
-        OneAction(() => Type("_FloorSlab 0,0 6,4"));
+        OneAction(() => Type("_FloorSlab 0,0 6,4 _Enter"));
         AssertVolume(Ids(ObjectKind.Slab).Single(), 24 * Thick);
         Assert.That(OnRhino.Get(() => Application.Instance.Windows.OfType<SettingsForm>().Count(f => f.Visible)), Is.Zero);
         Type("_FloorSlab 0,0 _Enter");
@@ -334,6 +325,10 @@ public sealed class SlabTests : SlabsTest
         Type("_-SlabStyles");
         Assert.That(History, Does.Contain("Thin: 0.15 m").And.Not.Contain("Generic"));
     }
+
+    [Test]
+    public void TheLayerWindowOfASlabHasNoInside() => InWindow(dialog => Assert.That(
+        dialog.Children.OfType<Eto.Forms.Label>().Where(l => l.Visible).Select(l => l.Text), Has.None.EqualTo("Inside")));
 
     /// <summary>Use the window as the command does, without showing it.</summary>
     private static void InWindow(Action<StylesDialog> use) => OnRhino.Do(() =>

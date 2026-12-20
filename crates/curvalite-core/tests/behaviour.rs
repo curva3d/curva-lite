@@ -439,7 +439,7 @@ fn mistakes_change_nothing_and_say_why() {
     let flipped = Edit::MoveWallTop { id: id(1), z: -1.0 };
     let far = moved(&[1], [f64::INFINITY, 0.0, 0.0]);
     for (edit, text) in [
-        (wide, "Nominal width must be between 400 mm and 1400 mm."),
+        (wide, "Width must be between 400 mm and 1400 mm."),
         (unknown, "There is no setting named “colour”."),
         (point, "too short"),
         (flipped, "must be more than zero"),
@@ -454,6 +454,66 @@ fn mistakes_change_nothing_and_say_why() {
 }
 
 #[test]
+fn a_wall_drawn_exactly_over_another_is_refused() {
+    let mut s = room();
+    let over = |start: [f64; 2], end: [f64; 2], elevation: f64| {
+        let edit = json!({ "do": "add_wall", "id": id(90), "start": start, "end": end,
+            "refuse_double": true, "settings": { "elevation": elevation } });
+        serde_json::from_value::<Edit>(edit).unwrap()
+    };
+    let first = s.model().walls[&id(1)].clone();
+    for (a, b) in [(first.start, first.end), (first.end, first.start)] {
+        let e = s
+            .apply(&[over(a, b, first.settings.elevation)])
+            .unwrap_err();
+        assert!(e.0.contains("already"), "{e}");
+    }
+    // On another floor it is a wall of its own.
+    s.apply(&[over(first.start, first.end, 5.0)]).unwrap();
+}
+
+/// Walls on one line lie beside each other with another alignment or offset, and can have other sizes.
+#[test]
+fn only_a_wall_that_fills_the_same_is_refused_as_a_double() {
+    let draw = |n: u128, turned: bool, settings: &serde_json::Value| {
+        let (start, end) = if turned {
+            ([5, 0], [0, 0])
+        } else {
+            ([0, 0], [5, 0])
+        };
+        let edit = json!({ "do": "add_wall", "id": id(n), "start": start, "end": end,
+            "refuse_double": true, "settings": settings });
+        serde_json::from_value::<Edit>(edit).unwrap()
+    };
+    let mut s = session();
+    s.apply(&[draw(1, false, &json!({"alignment": "left"}))])
+        .unwrap();
+    for (turned, settings) in [
+        (false, json!({"alignment": "left"})),
+        (true, json!({"alignment": "right"})),
+        (
+            false,
+            json!({"alignment": "centre", "alignment_offset": -0.15}),
+        ),
+    ] {
+        let e = s.preview(&[draw(2, turned, &settings)]).unwrap_err();
+        assert!(e.0.contains("already"), "{settings}");
+    }
+    for (turned, settings) in [
+        (false, json!({"alignment": "right"})),
+        (true, json!({"alignment": "left"})),
+        (false, json!({"alignment": "left", "alignment_offset": 0.3})),
+        (false, json!({"alignment": "left", "height": 1.0})),
+        (
+            false,
+            json!({"alignment": "left", "style": "Partition 100 mm"}),
+        ),
+    ] {
+        s.preview(&[draw(2, turned, &settings)]).unwrap();
+    }
+}
+
+#[test]
 fn a_file_with_one_bad_door_still_opens() {
     let mut s = room();
     let walls: Vec<Wall> = s.model().walls.values().cloned().collect();
@@ -464,6 +524,33 @@ fn a_file_with_one_bad_door_still_opens() {
     assert_eq!(c.walls.len(), 2);
     // Its wall can still be edited.
     s.apply(&[Edit::MoveWallTop { id: id(1), z: 3.0 }]).unwrap();
+}
+
+#[test]
+fn an_example_is_made_without_the_objects_of_the_model() {
+    let mut s = room();
+    let style = json!({"name": "Own", "height": 3.3, "layers": [
+        {"name": "Blocks", "thickness": 0.2, "kind": "core"}]});
+    s.apply(&[serde_json::from_value(json!({"do": "add_style", "style": style})).unwrap()])
+        .unwrap();
+    let before = s.model().clone();
+    // On a wall of the model, which a preview would join it to.
+    let wall: Edit =
+        serde_json::from_value(json!({"do": "add_wall", "id": id(50), "start": [0, 0],
+        "end": [0, 2], "settings": {"style": "Own"}}))
+        .unwrap();
+    let shown = s.example(std::slice::from_ref(&wall)).unwrap();
+    let ids: Vec<_> = shown.objects.iter().map(|o| o.id).collect();
+    assert_eq!(ids, [id(50)], "nothing of the model");
+    assert!(s.preview(&[wall]).unwrap().objects.len() > 1);
+    let top = shown.objects[0].lines.iter().flatten().map(|p| p[2]);
+    near(top.fold(0.0, f64::max), 3.3);
+    let wrong: Edit =
+        serde_json::from_value(json!({"do": "add_wall", "id": id(51), "start": [0, 0],
+        "end": [0, 2], "settings": {"height": -1}}))
+        .unwrap();
+    assert!(s.example(&[wrong]).is_err());
+    assert_eq!(*s.model(), before);
 }
 
 #[test]

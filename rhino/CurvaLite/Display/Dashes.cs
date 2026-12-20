@@ -18,17 +18,19 @@ internal sealed class Dashes(params double[] pattern)
 
     private readonly double length = pattern.Sum();
 
-    /// <summary>The dashes of a level line that a view from above shows.</summary>
+    /// <summary>The dashes of a line that a view from above shows. They are as long on the screen where the line slopes.</summary>
     public IEnumerable<Line> Of(Line line, RhinoViewport view)
     {
         BoundingBox seen = view.GetFrustumBoundingBox();
-        (seen.Min, seen.Max) = (new(seen.Min.X, seen.Min.Y, line.FromZ - 1), new(seen.Max.X, seen.Max.Y, line.FromZ + 1));
-        if (!view.GetWorldToScreenScale(line.From, out double pixels) || !(pixels > 0) || !(line.Length > 0)
+        (double low, double high) = (Math.Min(line.FromZ, line.ToZ) - 1, Math.Max(line.FromZ, line.ToZ) + 1);
+        (seen.Min, seen.Max) = (new(seen.Min.X, seen.Min.Y, low), new(seen.Max.X, seen.Max.Y, high));
+        double across = new Vector2d(line.ToX - line.FromX, line.ToY - line.FromY).Length;
+        if (!view.GetWorldToScreenScale(line.From, out double pixels) || !(pixels > 0) || !(across > 0)
             || !Intersection.LineBox(line, seen, 0, out Interval part))
         {
             yield break;
         }
-        double all = line.Length * pixels;
+        double all = across * pixels;
         // The pattern starts at the start of the line, so it stays in its place when the view moves.
         double first = Math.Floor(Math.Max(0, part.Min) * all / length), end = Math.Min(1, part.Max) * all;
         for (double at = first * length; at < end; at += length)

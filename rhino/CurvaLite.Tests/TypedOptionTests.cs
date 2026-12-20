@@ -73,15 +73,24 @@ public sealed class TypedOptionTests : SlabsTest
     public void AnOpeningReadsItsWidth()
     {
         Wall(0, 0, 4, 0);
-        Guid opening = Make("_-Opening _Width=1.5 2,0 _Enter", ObjectKind.Opening);
+        Guid opening = Make($"_-Opening {OpeningSize} _Width=1.5 2,0 _Enter", ObjectKind.Opening);
         Assert.That(Setting(opening, "width")!.GetValue<double>(), Is.EqualTo(1.5).Within(1e-9));
     }
 
     [Test]
     public void ASlabReadsItsAlignment()
     {
-        Guid slab = Make("_-FloorSlab _Alignment=_Bottom 0,0 4,3", ObjectKind.Slab);
+        Guid slab = Make("_-FloorSlab _Alignment=_Bottom 0,0 4,3 _Enter", ObjectKind.Slab);
         Assert.That(Setting(slab, "alignment")!.GetValue<string>(), Is.EqualTo("bottom"));
+    }
+
+    [TestCase("_Automatic", null)]
+    [TestCase("Automatic", null)]
+    [TestCase("12", 12)]
+    public void AStairReadsItsNumberOfSteps(string typed, int? steps)
+    {
+        Guid stair = Make($"_-Stair _NumberOfSteps={typed} 0,0 9,0", ObjectKind.Stair);
+        Assert.That(Setting(stair, "steps")?.GetValue<int>(), Is.EqualTo(steps));
     }
 
     [Test]

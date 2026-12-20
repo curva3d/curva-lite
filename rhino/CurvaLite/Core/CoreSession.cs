@@ -28,6 +28,9 @@ internal sealed class CoreSession : IDisposable
 
     public Preview Preview(IEnumerable<JsonObject> edits) => Read<Preview>("preview", ("edits", List(edits)));
 
+    /// <summary>What objects look like that are made in a model with only the styles of this one.</summary>
+    public Preview Example(IEnumerable<JsonObject> edits) => Read<Preview>("example", ("edits", List(edits)));
+
     /// <param name="records">All objects of the file.</param>
     /// <param name="styles">Its styles, by their name in the core.</param>
     public Changes Load(IReadOnlyCollection<ObjectRecord> records, (string Name, JsonNode? Styles)[] styles)
@@ -52,6 +55,12 @@ internal sealed class CoreSession : IDisposable
 
     /// <summary>What a floor plan shows besides the solids, cut at a height in metres.</summary>
     public CutLines[] CutLines(double z) => Read<CutLines[]>("cut_lines", ("z", z));
+
+    /// <summary>The lines between the layers of walls on an upright plane, in the model. Openings do not interrupt them.</summary>
+    /// <param name="start">A point on the plane.</param>
+    /// <param name="looks">The level direction across it.</param>
+    public ObjectLines[] WallLayers(double[] start, double[] looks) =>
+        Read<ObjectLines[]>("wall_layers", ("start", Edits.Flat(start)), ("looks", Edits.Numbers(looks)));
 
     /// <summary>The lines of the beams and stairs above a cut, in the model. Those that are wholly above <paramref name="top"/> are left out.</summary>
     public ObjectLines[] Overhead(double z, double? top) => Read<ObjectLines[]>("overhead", ("z", z), ("top", top));

@@ -17,6 +17,7 @@ internal sealed class Handles : MouseCallback
 
     private static readonly Handles Mouse = new();
     private static readonly Drawing Conduit = new();
+    private static readonly PlanLines Lines = new();
 
     public static void Start()
     {
@@ -41,9 +42,9 @@ internal sealed class Handles : MouseCallback
             : PlacedTable.Of(selected[0]) is { } table ? [new Handle(table.Block.Id, HandleKind.TableCorner, table.Corner, Vector3d.Zero)] : [];
     }
 
-    /// <summary>The same for one view. An object that is wholly hidden there has none.</summary>
+    /// <summary>The same for one view. An object that is wholly hidden there has none. A beam above the cut of a plan shows as a line.</summary>
     public static Handle[] Shown(RhinoDoc? doc, RhinoViewport viewport) => Shown(doc) is { Length: > 0 } all
-        && doc!.Objects.FindId(all[0].Id) is { } item && SeenSpace.Shows(item, viewport) ? all : [];
+        && doc!.Objects.FindId(all[0].Id) is { } item && (SeenSpace.Shows(item, viewport) || Lines.HasAbove(doc, viewport, item.Id)) ? all : [];
 
     /// <summary>The control point at a place in a view.</summary>
     public static Handle? Hit(RhinoDoc doc, RhinoViewport viewport, System.Drawing.Point pixel)

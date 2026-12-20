@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Eto.Drawing;
 using Eto.Forms;
+using Rhino;
 using Rhino.UI;
 
 namespace CurvaLite.UI;
@@ -18,7 +19,7 @@ public sealed class InsertPanel : Panel, IPanel
         Wrap = WrapMode.Word,
     };
 
-    private readonly Scrollable place = new() { Border = BorderType.None, ExpandContentHeight = false };
+    private readonly FittingPage place = new(new Panel());
 
     /// <summary>Make the panel. Rhino does this when it is shown.</summary>
     public InsertPanel()
@@ -59,10 +60,34 @@ public sealed class InsertPanel : Panel, IPanel
     /// <summary>The panel that is in sight, or null.</summary>
     internal static InsertPanel? Open { get; private set; }
 
+    /// <summary>
+    /// The panel of a document that is in sight, or null. Rhino does not say that a panel is shown when it stays open while
+    /// the user opens another file, so it is looked for.
+    /// </summary>
+    internal static InsertPanel? In(RhinoDoc doc)
+    {
+        if (Panels.IsPanelVisible(typeof(InsertPanel).GUID, true) && Panels.GetPanel<InsertPanel>(doc) is { } there)
+        {
+            Open = there;
+        }
+        return Open;
+    }
+
     /// <summary>What it shows, for tests.</summary>
     internal Control Inside => place.Content;
 
-    internal void Show(InsertView view) => place.Content = view;
+    internal void Show(InsertView view)
+    {
+        place.Show(view);
+        view.Resized += place.Fit;
+    }
 
-    internal void Clear() => place.Content = new Panel { Content = idle, Padding = new Padding(8) };
+    internal void Clear()
+    {
+        if (place.Content is InsertView view)
+        {
+            view.Resized -= place.Fit;
+        }
+        place.Show(new Panel { Content = idle, Padding = new Padding(8) });
+    }
 }

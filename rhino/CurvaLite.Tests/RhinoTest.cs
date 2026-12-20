@@ -16,12 +16,20 @@ public abstract class RhinoTest
 
     protected const double DoorOpening = 0.7 * 2 * 0.3;
 
+    /// <summary>The sizes that the tests calculate with, and a leaf that is half open, whatever new objects start with.</summary>
+    protected const string DoorSize = "_Width=\"700 mm\" _Aperture=50%", OpeningSize = "_Height=\"2100 mm\"",
+        WindowSize = "_Width=_Automatic _Height=_Automatic _Elevation=0";
+
     private string lastCommandText = "";
 
     protected static RhinoDoc Doc => RhinoDoc.ActiveDoc;
 
     [SetUp]
-    public void StartWithNewModel() => NewModel(UnitSystem.Meters);
+    public void StartWithNewModel()
+    {
+        TestWindow.Prepare();
+        NewModel(UnitSystem.Meters);
+    }
 
     protected static void NewModel(UnitSystem unit)
     {
@@ -60,10 +68,10 @@ public abstract class RhinoTest
 
     /// <summary>A door at a point near a wall, opening towards a higher y.</summary>
     protected Guid Door(double x, double y) =>
-        Make($"_-Door {Text(x)},{Text(y)} {Text(x)},{Text(y + 1)} _Enter", ObjectKind.Door);
+        Make($"_-Door {DoorSize} {Text(x)},{Text(y)} {Text(x)},{Text(y + 1)} _Enter", ObjectKind.Door);
 
     /// <summary>An opening at a point near a wall.</summary>
-    protected Guid Opening(double x, double y) => Make($"_-Opening {Text(x)},{Text(y)} _Enter", ObjectKind.Opening);
+    protected Guid Opening(double x, double y) => Make($"_-Opening {OpeningSize} {Text(x)},{Text(y)} _Enter", ObjectKind.Opening);
 
     private protected Guid Make(string macro, ObjectKind kind)
     {

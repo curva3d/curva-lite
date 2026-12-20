@@ -29,7 +29,7 @@ public sealed class CurtainWallSharingTests : CurtainWallsTest
         Assert.That(StyleNames(ObjectKind.CurtainWall), Is.EqualTo(new[] { Glass, Spandrels, "Wide" }));
         Activate("Top");
         Select(wall);
-        OneAction(() => Type("_DragWallDoorPoint _StartPoint 1,0"));
+        OneAction(() => Type("_MoveObjectPoint _StartPoint 1,0"));
         Select(wall);
         OneAction(() => Type("_Move 0,0 1,0"));
     }

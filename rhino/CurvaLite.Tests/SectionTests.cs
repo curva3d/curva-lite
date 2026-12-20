@@ -36,7 +36,9 @@ public sealed class SectionTests : SectionsTest
     public void CommandsThatStopLeaveNothing()
     {
         string before = State();
-        Type("_-SectionLine 0,0 0,0 !");
+        // This one ends by itself. Rhino takes an exclamation mark after it for a command that it does not know.
+        Type("_-SectionLine 0,0 0,0");
+        Assert.That(History, Does.Contain("too short"));
         Type("_-SectionLine 0,0 4,0 !");
         Type("_-SectionLine 0,0 4,0 2,3 !");
         Assert.That(State(), Is.EqualTo(before));
@@ -92,7 +94,7 @@ public sealed class SectionTests : SectionsTest
     {
         Guid id = Line(0, 0, 4, 0, 2, 3);
         Select(id);
-        OneAction(() => Type($"_DragWallDoorPoint _{point} {to}"));
+        OneAction(() => Type($"_MoveObjectPoint _{point} {to}"));
         Core.SectionHandles line = OnRhino.Get(() => Models.Find(Doc)!.Get(id)!.SectionHandles!);
         Assert.That((line.Start[0], line.End[1]), Is.EqualTo((point == "SectionStart" ? -1.0 : 0, point == "SectionEnd" ? 2.0 : 0)));
         bool turned = point is "SectionDepth" or "SectionTurn";

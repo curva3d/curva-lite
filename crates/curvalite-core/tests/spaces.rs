@@ -468,5 +468,8 @@ fn a_preview_shows_the_room_and_changes_nothing() {
     let preview = s.preview(&[add(9, &room([1.0, 1.0]), &json!({}))]).unwrap();
     assert_eq!(preview.objects.len(), 1);
     assert_eq!(preview.objects[0].lines[0].len(), 5);
+    let drawn = preview.objects[0].space.as_ref().unwrap();
+    assert_eq!(drawn.rings, preview.objects[0].lines);
+    assert!(!drawn.hatch.pattern.is_empty() && !drawn.texts.is_empty());
     assert!(s.model().spaces.is_empty());
 }

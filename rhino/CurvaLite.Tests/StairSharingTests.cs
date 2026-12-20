@@ -27,7 +27,7 @@ public sealed class StairSharingTests : StairsTest
         Assert.That(StyleNames(ObjectKind.Stair), Is.EqualTo(new[] { StairStyleName, "Thin" }));
         Activate("Top");
         Select(stair);
-        OneAction(() => Type("_DragWallDoorPoint _StairEnd 3.5,3"));
+        OneAction(() => Type("_MoveObjectPoint _StairEnd 3.5,3"));
         Select(stair);
         OneAction(() => Type("_Move 0,0 1,0"));
     }
@@ -111,11 +111,11 @@ public sealed class StairSharingTests : StairsTest
     public void AStairGoesAlongWithItsLevelAndStaysAsHighAsTheNext()
     {
         Guid upper = AddLevel(3);
-        Guid low = OneFlight(), free = Make("_-Stair _LinkToLevel=No 0,5 9,5", ObjectKind.Stair), high = Make("_-Stair _Elevation=3 0,9 9,9", ObjectKind.Stair);
+        Guid low = OneFlight(), free = Make($"_-Stair {Calculated} _LinkToLevel=No 0,5 9,5", ObjectKind.Stair), high = Make($"_-Stair {Calculated} _Elevation=3 0,9 9,9", ObjectKind.Stair);
         OnRhino.Do(() => LevelStore.Edit(Doc, LevelEdits.ChangeLevel(upper, "elevation", 3.4)));
         AssertRight();
         Assert.That(new[] { low, free, high }.Select(s => (Number(s, "elevation"), Number(s, "height"))), Is.EqualTo(new[] { (0, 3.4), (0, 3.0), (3.4, 3.0) }));
-        Assert.That(Facts(low).Steps, Is.EqualTo(17));
+        Assert.That(Facts(low).Steps, Is.EqualTo(15));
         Type("_Undo");
         AssertRight();
         Assert.That(Number(low, "height"), Is.EqualTo(3));

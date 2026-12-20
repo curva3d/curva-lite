@@ -401,7 +401,7 @@
   <macros>
     <macro_item guid="6d649ace-73d6-e98b-d17e-8729ce5f3d87" bitmap_id="773ef843-8db9-a21a-f518-acff83266fc5">
       <text><locale_1033>Wall</locale_1033></text>
-      <tooltip><locale_1033>Left click: Draw walls from point to point. Right click: Wall styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Draw walls from point to point. Hold: Wall from curves. Right click: Wall styles</locale_1033></tooltip>
       <help_text><locale_1033>Draw walls from point to point</locale_1033></help_text>
       <button_text><locale_1033>Wall</locale_1033></button_text>
       <menu_text><locale_1033>Wall</locale_1033></menu_text>
@@ -425,7 +425,7 @@
     </macro_item>
     <macro_item guid="7360576e-3368-3952-6784-0949fccd68af" bitmap_id="909d9681-72c5-2aa6-1e55-e38d17b8f30f">
       <text><locale_1033>Curtain wall</locale_1033></text>
-      <tooltip><locale_1033>Left click: Draw curtain walls between two points. Right click: Curtain wall styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Draw curtain walls between two points. Hold: Curtain wall from curves. Right click: Curtain wall styles</locale_1033></tooltip>
       <help_text><locale_1033>Draw curtain walls between two points</locale_1033></help_text>
       <button_text><locale_1033>Curtain wall</locale_1033></button_text>
       <menu_text><locale_1033>Curtain wall</locale_1033></menu_text>
@@ -449,7 +449,7 @@
     </macro_item>
     <macro_item guid="ff1455c0-6fc6-8255-bc55-093e085b98d1" bitmap_id="90d5cfda-390b-8e71-b0fe-ef10dc37a035">
       <text><locale_1033>Beam</locale_1033></text>
-      <tooltip><locale_1033>Left click: Draw beams between two points. Right click: Beam styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Draw beams between two points. Hold: Beam from curves. Right click: Beam styles</locale_1033></tooltip>
       <help_text><locale_1033>Draw beams between two points</locale_1033></help_text>
       <button_text><locale_1033>Beam</locale_1033></button_text>
       <menu_text><locale_1033>Beam</locale_1033></menu_text>
@@ -537,7 +537,7 @@
     </macro_item>
     <macro_item guid="bee71a05-8565-2fff-3213-f400f00e783a" bitmap_id="8f2dde63-a8c7-cf96-1f0d-b2e3ddc2be9f">
       <text><locale_1033>Railing</locale_1033></text>
-      <tooltip><locale_1033>Left click: Draw a railing from point to point. Right click: Railing styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Draw a railing from point to point. Hold: Railing from curves. Right click: Railing styles</locale_1033></tooltip>
       <help_text><locale_1033>Draw a railing from point to point</locale_1033></help_text>
       <button_text><locale_1033>Railing</locale_1033></button_text>
       <menu_text><locale_1033>Railing</locale_1033></menu_text>
@@ -561,7 +561,7 @@
     </macro_item>
     <macro_item guid="090ca4e9-b94c-b916-c0a0-690fe38599fd" bitmap_id="4cda1376-1057-9b56-4f5b-fe9ee231edff">
       <text><locale_1033>Slab from two corners</locale_1033></text>
-      <tooltip><locale_1033>Left click: Draw a slab between two corners. Right click: Slab styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Draw a slab between two corners. Hold: Slab from three points, Slab from curves, Slab from surfaces and more. Right click: Slab styles</locale_1033></tooltip>
       <help_text><locale_1033>Draw a slab between two corners</locale_1033></help_text>
       <button_text><locale_1033>Slab from two corners</locale_1033></button_text>
       <menu_text><locale_1033>Slab from two corners</locale_1033></menu_text>
@@ -625,7 +625,7 @@
     </macro_item>
     <macro_item guid="9c44f84c-03be-b65e-a00c-a2435de5c44d" bitmap_id="1dd8439e-f6c4-796a-809d-04b0b0fe528f">
       <text><locale_1033>Space</locale_1033></text>
-      <tooltip><locale_1033>Left click: Fill rooms with spaces. Right click: Space styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Fill rooms with spaces. Hold: Space from curves, Space from surfaces, Set outline of space and more. Right click: Space styles</locale_1033></tooltip>
       <help_text><locale_1033>Fill rooms with spaces</locale_1033></help_text>
       <button_text><locale_1033>Space</locale_1033></button_text>
       <menu_text><locale_1033>Space</locale_1033></menu_text>
@@ -681,7 +681,7 @@
     </macro_item>
     <macro_item guid="22355d41-2d64-9e22-e198-95028a6b9dac" bitmap_id="64c1f2b6-69a0-608d-ca97-57d49a9f948b">
       <text><locale_1033>Tag</locale_1033></text>
-      <tooltip><locale_1033>Left click: Put tags beside the selected objects. Right click: Tag styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Put tags beside the selected objects. Hold: Tag at a point. Right click: Tag styles</locale_1033></tooltip>
       <help_text><locale_1033>Put tags beside the selected objects</locale_1033></help_text>
       <button_text><locale_1033>Tag</locale_1033></button_text>
       <menu_text><locale_1033>Tag</locale_1033></menu_text>
@@ -705,7 +705,7 @@
     </macro_item>
     <macro_item guid="8586aae5-0283-4dc5-bf73-0e47021128a2" bitmap_id="db18689d-a839-ad36-e530-5d700b587cdb">
       <text><locale_1033>Section line</locale_1033></text>
-      <tooltip><locale_1033>Draw a section line</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Draw a section line. Hold: Reverse section line</locale_1033></tooltip>
       <help_text><locale_1033>Draw a section line</locale_1033></help_text>
       <button_text><locale_1033>Section line</locale_1033></button_text>
       <menu_text><locale_1033>Section line</locale_1033></menu_text>
@@ -721,7 +721,7 @@
     </macro_item>
     <macro_item guid="d0e358b5-40fc-4b02-9787-f56a1da7314d" bitmap_id="337d44a0-1bbb-5409-ffbe-f9b3c48f759a">
       <text><locale_1033>Guide</locale_1033></text>
-      <tooltip><locale_1033>Left click: Draw guides between two points. Right click: Guide styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Draw guides between two points. Hold: Guide grid, Guide from curves. Right click: Guide styles</locale_1033></tooltip>
       <help_text><locale_1033>Draw guides between two points</locale_1033></help_text>
       <button_text><locale_1033>Guide</locale_1033></button_text>
       <menu_text><locale_1033>Guide</locale_1033></menu_text>
@@ -793,7 +793,7 @@
     </macro_item>
     <macro_item guid="7c18f2ba-1b7e-c7d8-a099-e382d89508e4" bitmap_id="937891fc-b374-222c-d998-135bc484259c">
       <text><locale_1033>Tables</locale_1033></text>
-      <tooltip><locale_1033>Left click: List of tables. Right click: Table styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: List of tables. Hold: Table, Export table. Right click: Table styles</locale_1033></tooltip>
       <help_text><locale_1033>List of tables</locale_1033></help_text>
       <button_text><locale_1033>Tables</locale_1033></button_text>
       <menu_text><locale_1033>Tables</locale_1033></menu_text>
@@ -817,7 +817,7 @@
     </macro_item>
     <macro_item guid="ae5dc8b0-1812-4f29-3fe6-283fe1086b47" bitmap_id="7629cc5e-c575-8502-cc90-ea9b80662091">
       <text><locale_1033>Update drawings</locale_1033></text>
-      <tooltip><locale_1033>Make plan and section drawings again</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Make plan and section drawings again. Hold: Update spaces, Update tables</locale_1033></tooltip>
       <help_text><locale_1033>Make plan and section drawings again</locale_1033></help_text>
       <button_text><locale_1033>Update drawings</locale_1033></button_text>
       <menu_text><locale_1033>Update drawings</locale_1033></menu_text>

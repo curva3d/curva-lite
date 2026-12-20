@@ -93,13 +93,13 @@ impl DoorKind {
             DoorKind::Door => DoorSettings::default(),
             DoorKind::Opening => DoorSettings {
                 width: Some(0.9),
-                height: Some(2.1),
+                height: Some(1.0),
                 ..DoorSettings::default()
             },
             DoorKind::Window => DoorSettings {
                 style: WINDOW_STYLE.into(),
-                width: None,
-                height: None,
+                height: Some(1.0),
+                elevation: 1.0,
                 ..DoorSettings::default()
             },
         }
@@ -173,7 +173,7 @@ impl Default for DoorSettings {
             description: String::new(),
             tag: String::new(),
             style: DOOR_STYLE.into(),
-            width: Some(0.7),
+            width: Some(0.9),
             height: Some(2.0),
             cut_depth: None,
             alignment: Depth::Centre,
@@ -184,7 +184,7 @@ impl Default for DoorSettings {
             opens_to: Side::Left,
             hinge: End::Start,
             maximum_aperture: 50.0,
-            aperture: 50.0,
+            aperture: 0.0,
             link_to_level: true,
         }
     }

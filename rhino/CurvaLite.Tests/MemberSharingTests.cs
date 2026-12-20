@@ -30,7 +30,7 @@ public sealed class MemberSharingTests : MembersTest
         Select(beam);
         OneAction(() => Type("_Move 0,0 1,0"));
         Select(column);
-        OneAction(() => Type("_DragWallDoorPoint _ColumnTop 0,0,4"));
+        OneAction(() => Type("_MoveObjectPoint _ColumnTop 0,0,4"));
         Assert.That(Volume(column), Is.EqualTo(Math.PI * 0.04 * 4).Within(1e-4));
     }
 

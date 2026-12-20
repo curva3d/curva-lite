@@ -66,24 +66,29 @@ public sealed class TableCommand : Command
         RhinoDoc doc = model.Doc;
         using PreviewConduit preview = new(doc);
         string? outlined = null;
-        Line[] outline = [];
+        (Line[] Lines, IReadOnlyList<GeometryBase> Letters) table = ([], []);
         // The window can change the settings while the cursor moves.
-        Line[] Outline()
+        void Measure()
         {
             if (settings.ToJsonString() is { } now && now != outlined)
             {
                 TableContent content = existing is { } id ? model.Tables.Content(model.Core, id) : model.Core.NewTable(ForCore(settings), []);
-                outline = TableBlocks.Outline(doc, content, TableBlocks.Millimetre(doc, onLayout, settings[Scale]!.GetValue<double>()));
+                table = TableBlocks.Shown(doc, content, TableBlocks.Millimetre(doc, onLayout, settings[Scale]!.GetValue<double>()));
                 outlined = now;
             }
-            return outline;
+        }
+        void Show(PreviewConduit shown, Point3d to)
+        {
+            Measure();
+            Transform place = Transform.Translation((Vector3d)to);
+            shown.Show([.. table.Lines.Select(l => new Line(l.From + (Vector3d)to, l.To + (Vector3d)to))],
+                table.Letters.Select(l => new PreviewShape(l, null, place)));
         }
         while (true)
         {
             window?.Refresh();
-            Outline();
-            using PreviewGetPoint get = new("Top left corner of the table", preview, (p, to, _) =>
-                p.Show([.. Outline().Select(l => new Line(l.From + (Vector3d)to, l.To + (Vector3d)to))]));
+            Measure();
+            using PreviewGetPoint get = new("Top left corner of the table", preview, (shown, to, _) => Show(shown, to));
             int style = -1, objects = -1;
             double before = settings[Scale]!.GetValue<double>();
             OptionDouble larger = new(before, 1e-6, 1e6);
@@ -97,6 +102,7 @@ public sealed class TableCommand : Command
             {
                 get.AddOptionDouble("Scale", ref larger, "How many times larger than on paper");
             }
+            get.AcceptCustomMessage(true);
             GetResult result = get.Get();
             // Only what was typed here: the window may have changed it meanwhile.
             if (larger.CurrentValue != before)
@@ -114,7 +120,7 @@ public sealed class TableCommand : Command
                 case GetResult.Option when get.OptionIndex() == objects:
                     ChooseObjects(model, settings, SettingPrompt.Typed(get));
                     break;
-                case GetResult.Option:
+                case GetResult.Option or GetResult.CustomMessage:
                     break;
                 default:
                     return null;

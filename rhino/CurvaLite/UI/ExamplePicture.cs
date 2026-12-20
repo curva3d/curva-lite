@@ -14,7 +14,7 @@ internal sealed class ExamplePicture : Drawable
 
     public ExamplePicture()
     {
-        Size = new Size(280, 130);
+        Height = 130;
         Paint += (_, e) => Draw(e.Graphics, new RectangleF(0, 0, Width, Height));
     }
 

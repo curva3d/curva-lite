@@ -488,8 +488,8 @@ public sealed class LevelTests : LevelsTest
         }
         Type("_-Wall _Style Outside_wall_350_mm 0,0 6,0 6,4 0,4 0,0 _Enter _Enter");
         Type("_-Wall _Style Partition_100_mm 3.5,0 3.5,4 _Enter _Enter");
-        Type("_-Door 1.5,0 1.5,1 _Enter");
-        Type("_-Door 3.5,2 4.5,2 _Enter");
+        Type($"_-Door {DoorSize} 1.5,0 1.5,1 _Enter");
+        Type($"_-Door {DoorSize} 3.5,2 4.5,2 _Enter");
         Type("_-Opening _Elevation 0.8 _Height 1.2 _Width 1.5 4.8,0 _Enter");
         On("Floor 1", (p, _) => p.AddLevel());
         On("Floor 2", (p, _) => p.AddLevel());
@@ -591,7 +591,7 @@ public sealed class LevelTests : LevelsTest
         double[][] arc = lines.Single(l => l.Id == door).Lines.First(l => l.Length > 4);
         Point3d swing = OnRhino.Get(() => Doc.Objects.FindId(door) is InstanceObject block ? block.InstanceXform
             * new Point3d(arc[arc.Length / 2][0], arc[arc.Length / 2][1], 0) : Point3d.Origin);
-        Point3d layer = new(0.8, 0.035, 1.4);
+        Point3d layer = new(0.8, -0.035, 1.4);
         (bool, bool) Seen() => (IsDrawn("Top", swing), IsDrawn("Top", layer));
         Assert.That(Seen().Item1, Is.False, "without a cut the door shows only its solids");
         Activate("Top");

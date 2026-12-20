@@ -50,6 +50,32 @@ public sealed class SpaceViewTests : SpacesTest
         Assert.That(Parts(plan, PartKind.SpaceLabel), Is.Empty);
     }
 
+    /// <summary>In a floor plan the cut walls lie over the edge of a room, and the outline of what is selected must still show.</summary>
+    [Test]
+    public void TheOutlineOfASelectedSpaceIsOnTopOfTheCutWalls()
+    {
+        Walls(0, 0, 6, 4);
+        Guid space = Space(2, 2, "_Style=Room");
+        Show("Top", new BoundingBox(-1, -1, 0, 7, 5, 3));
+        On("Floor 1", (p, _) => p.ToggleCut());
+        int Chosen() => OnRhino.Get(() =>
+        {
+            Rhino.Display.RhinoView view = View("Top");
+            System.Drawing.Color colour = Rhino.ApplicationSettings.AppearanceSettings.SelectedObjectColor;
+            using System.Drawing.Bitmap picture = view.CaptureToBitmap(view.ActiveViewport.Size, Rhino.Display.DisplayModeDescription.FindByName("Shaded"));
+            // Halfway the length of the room, at both long edges.
+            return new[] { 0.15, 3.85 }.Count(y =>
+            {
+                Point2d at = view.ActiveViewport.WorldToClient(new Point3d(1, y, 0));
+                return Enumerable.Range(-3, 7).Select(d => picture.GetPixel((int)at.X, (int)at.Y + d))
+                    .Any(c => Math.Abs(c.R - colour.R) + Math.Abs(c.G - colour.G) + Math.Abs(c.B - colour.B) < 60);
+            });
+        });
+        Assert.That(Chosen(), Is.Zero);
+        Select(space);
+        Assert.That(Chosen(), Is.EqualTo(2));
+    }
+
     [Test]
     public void AFloorPlanShowsOnlyTheSpacesOfItsLevelAndTheOutlineWhereTheStyleSays()
     {

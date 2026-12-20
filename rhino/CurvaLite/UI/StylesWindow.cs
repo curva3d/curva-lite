@@ -33,6 +33,9 @@ internal abstract class StylesWindow : Dialog<bool>
         };
     }
 
+    /// <summary>What it tells the user, for tests.</summary>
+    internal string Message => message.Text;
+
     protected StyleDraft Draft { get; }
 
     /// <summary>Whether the window is being filled, so that a change is not one of the user.</summary>
@@ -126,6 +129,9 @@ internal abstract class StylesWindow : Dialog<bool>
         Try(Edits.AddStyle(style, Draft.Kind));
         ShowList(Draft.Styles.Count - 1);
     }
+
+    /// <summary>Tell the user something about the style that is shown.</summary>
+    protected void Say(string text) => message.Text = text;
 
     private bool Try(JsonObject edit)
     {

@@ -92,6 +92,8 @@ pub(crate) fn railings_preview(before: &State, after: &State) -> Vec<PreviewObje
             lines,
             details: Vec::new(),
             length: after.model.railings.get(id).map(Railing::length),
+            space: None,
+            labels: Vec::new(),
         };
         enlarge(Some(&mut object), r.scale);
         object

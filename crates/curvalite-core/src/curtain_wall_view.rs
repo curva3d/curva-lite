@@ -223,6 +223,8 @@ pub(crate) fn curtain_walls_preview(before: &State, after: &State) -> Vec<Previe
             lines,
             details: Vec::new(),
             length: wall.map(CurtainWall::length),
+            space: None,
+            labels: Vec::new(),
         };
         enlarge(Some(&mut object), w.scale);
         object

@@ -4,7 +4,7 @@ mod common;
 
 use common::*;
 use curvalite_core::hosting::DoorSide;
-use curvalite_core::model::{Depth, DoorKind, Horizontal, VERSION, Vertical};
+use curvalite_core::model::{Depth, DoorKind, DoorSettings, Horizontal, VERSION, Vertical};
 use curvalite_core::preview::solid_lines;
 use curvalite_core::{Door, Edit, Session, Transform, Wall};
 use opo_engine::Body;
@@ -23,7 +23,11 @@ fn add_opening(n: u128, at: [f64; 2]) -> Edit {
         snap: None,
         seen: None,
         hidden: Vec::new(),
-        settings: DoorKind::Opening.starting_settings(),
+        // The size that the tests calculate with, whatever a new one starts with.
+        settings: DoorSettings {
+            height: Some(2.1),
+            ..DoorKind::Opening.starting_settings()
+        },
     }
 }
 

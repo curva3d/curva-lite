@@ -5,6 +5,7 @@ using CurvaLite.Display;
 using CurvaLite.Drawings;
 using CurvaLite.UI;
 using NUnit.Framework;
+using Rhino;
 using Rhino.Geometry;
 
 namespace CurvaLite.Tests;
@@ -123,6 +124,59 @@ public sealed class TableTests : TablesTest
         });
         Assert.That(Setting(doors[0], "width")!.GetValue<double>(), Is.EqualTo(0.9).Within(1e-9));
         AssertRight();
+    }
+
+    [Test]
+    public void ACellThatIsOnlyLeftChangesNothing()
+    {
+        const double width = 0.71234567;
+        Wall(0, 0, 8, 0);
+        Guid door = Door(1, 0);
+        OnRhino.Do(() => Models.For(Doc).EditAsAction("Width", CurvaLite.Core.Edits.Change(ObjectKind.Door, [door], "width", width)));
+        InPanel(p =>
+        {
+            p.New();
+            string[] cells = p.Showing!.Rows[0].Cells;
+            for (int i = 0; i < cells.Length; i++)
+            {
+                p.Type(0, i, cells[i]);
+                Assert.That(p.Message, Is.Empty);
+            }
+        });
+        Assert.That(Setting(door, "width")!.GetValue<double>(), Is.EqualTo(width));
+    }
+
+    /// <summary>What a button leaves for its command must not wait for a later one, perhaps in another file.</summary>
+    [Test]
+    public void APanelDoesNotStartACommandInAnother()
+    {
+        ThreeDoors();
+        InPanel(p => p.New());
+        RhinoApp.InvokeOnUiThread(() => RhinoApp.RunScript(Doc.RuntimeSerialNumber, "_-Wall", true));
+        Thread.Sleep(500);
+        string[] said;
+        try
+        {
+            said = OnRhino.Now(() =>
+            {
+                Assert.That(Rhino.Commands.Command.InCommand(), Is.True);
+                using TablesPanel panel = new();
+                panel.Follow(null, EventArgs.Empty);
+                List<string> messages = [];
+                foreach (Action click in (Action[])[panel.Place, panel.Export])
+                {
+                    click();
+                    messages.Add(panel.Message);
+                }
+                return messages.ToArray();
+            });
+        }
+        finally
+        {
+            OnRhino.StopCommand();
+        }
+        Assert.That(said, Is.All.Contain("Finish the command"));
+        Assert.That(OnRhino.Get(() => (TableCommand.Next, TableExportCommand.Next)), Is.EqualTo(((Guid?)null, (Guid?)null)));
     }
 
     [Test]

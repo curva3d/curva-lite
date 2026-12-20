@@ -15,7 +15,7 @@ public abstract class SlabsTest : DrawingsTest
     protected const double Thick = 0.29;
 
     private protected Guid Slab(double x1, double y1, double x2, double y2, string options = "") =>
-        Make($"_-FloorSlab {options} {Text(x1)},{Text(y1)} {Text(x2)},{Text(y2)}", ObjectKind.Slab);
+        Make($"_-FloorSlab {options} {Text(x1)},{Text(y1)} {Text(x2)},{Text(y2)} _Enter", ObjectKind.Slab);
 
     /// <summary>A closed curve through these points.</summary>
     private protected static Guid Closed(params Point3d[] points) =>
@@ -29,7 +29,7 @@ public abstract class SlabsTest : DrawingsTest
     {
         // A slab that is selected already would be taken.
         Select();
-        Type($"_-{command} _SelID {slab} {string.Join(" ", curves.Select(c => $"_SelID {c}"))} _Enter");
+        Type($"_-{command} _SelID {slab} _Enter {string.Join(" ", curves.Select(c => $"_SelID {c}"))} _Enter");
     }
 
     /// <summary>A slab of 6 by 4 m with a hole of 1 by 1 m.</summary>

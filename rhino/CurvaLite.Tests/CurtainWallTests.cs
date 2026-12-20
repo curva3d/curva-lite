@@ -85,7 +85,7 @@ public sealed class CurtainWallTests : CurtainWallsTest
             Doc.Objects.AddLine(new Point3d(0, 9, 0), new Point3d(4, 9, 1)),
             Doc.Objects.AddArc(new Arc(new Point3d(30, 0, 0), new Point3d(31, 1, 0), new Point3d(32, 0, 0))),
         });
-        string macro = $"_-CurtainWall _FromCurves {string.Join(" ", curves.Select(c => $"_SelID {c}"))} _Enter";
+        string macro = $"_-CurtainWall _FromCurves {string.Join(" ", curves.Select(c => $"_SelID {c}"))} _Enter _Enter";
         OneAction(() => Type(macro));
         // The last command was a redo, so ask again what it says.
         Type("_Undo");
@@ -105,7 +105,7 @@ public sealed class CurtainWallTests : CurtainWallsTest
         {
             Activate(view);
             Select(wall);
-            OneAction(() => Type($"_DragWallDoorPoint _{point} {to}"));
+            OneAction(() => Type($"_MoveObjectPoint _{point} {to}"));
         }
         Select(wall);
         Assert.That(OnRhino.Get(() => Handles.Shown(Doc).Select(h => h.Name).ToArray()),
@@ -137,7 +137,7 @@ public sealed class CurtainWallTests : CurtainWallsTest
         {
             Activate(view);
             Select(wall);
-            Type($"_DragWallDoorPoint _{point} {to}");
+            Type($"_MoveObjectPoint _{point} {to}");
             Assert.That(History, Does.Contain(why));
             AssertRight();
             Assert.That(State(), Is.EqualTo(before));
@@ -173,7 +173,7 @@ public sealed class CurtainWallTests : CurtainWallsTest
             SettingsPage page = new(ObjectKind.CurtainWall);
             Assert.That(page.EnglishPageTitle, Is.EqualTo("Curtain wall"));
             page.Show(Doc, walls);
-            Assert.That(new[] { "length", "area", "thickness", "volume" }.Select(k => ((TextBox)page.Settings.Control(k)).ReadOnly), Is.All.True);
+            Assert.That(new[] { "length", "area", "thickness", "volume" }.Select(k => page.Settings.Control(k)), Is.All.InstanceOf<Label>(), "they cannot be typed");
         });
     }
 

@@ -7,7 +7,9 @@ use rstar::{AABB, RTree, primitives::GeomWithData, primitives::Rectangle};
 use serde::{Deserialize, Serialize};
 
 use crate::model::check_place_at;
-use crate::plan::{Point, add, distance, nearest_on_segment, scale, segment_distance, sub};
+use crate::plan::{
+    Point, add, cross, distance, left_of, nearest_on_segment, scale, segment_distance, sub, unit,
+};
 use crate::{Error, Result};
 
 /// Corners closer than this are the same, and edges closer than this touch: a tenth of a
@@ -120,93 +122,243 @@ impl Area {
         }
         Ok(())
     }
+}
 
-    /// This area with others added. They must become one whole.
-    pub(crate) fn plus(&self, others: &[Area], size: f64) -> Result<Area> {
-        let (parts, grown) = self.combined(others, size, |a, b| a.union(b));
-        match <[Area; 1]>::try_from(parts) {
-            Ok([area]) if grown => Ok(area),
-            Ok(_) => Err(Error::new("The curve lies inside the slab already.")),
-            Err(_) => Err(Error::new(
-                "The curve does not overlap the slab or share an edge with it, so it would be a \
-                 loose piece.",
-            )),
-        }
-    }
+/// What adding areas to the pieces of an object, or taking them away, leaves of it.
+pub(crate) struct Combined {
+    /// The pieces that are left. They are the ones from before when nothing changed.
+    pub(crate) pieces: Vec<Area>,
+    /// Which of the areas touched the object.
+    pub(crate) touched: Vec<bool>,
+}
 
-    /// This area with others taken away. One whole must be left. `what` the others are is for the
-    /// user.
-    pub(crate) fn minus(&self, others: &[Area], size: f64, what: &str) -> Result<Area> {
-        let (parts, shrunk) = self.combined(others, size, |a, b| a.difference(b));
-        if !shrunk {
-            return Err(Error(format!("{what} does not overlap the slab.")));
-        }
-        let loose = parts.len() > 1;
-        match <[Area; 1]>::try_from(parts) {
-            Ok([area]) => Ok(area),
-            Err(_) if loose => Err(Error::new(
-                "That would break the slab into loose pieces, so nothing was changed.",
-            )),
-            Err(_) => Err(Error::new(
-                "That would leave nothing of the slab, so nothing was changed.",
-            )),
-        }
-    }
-
-    /// The parts that an operation leaves, and whether it changed anything.
-    fn combined(
-        &self,
-        others: &[Area],
-        size: f64,
-        with: impl Fn(&MultiPolygon, &MultiPolygon) -> MultiPolygon,
-    ) -> (Vec<Area>, bool) {
-        let near = SAME * size;
-        // Near zero the library is most exact.
-        let Some(&origin) = self.boundary.first() else {
-            return (Vec::new(), false);
+/// The pieces with areas added. An area touches when it overlaps a piece or shares an edge with it,
+/// directly or through another area. One that does not touch changes nothing. `size` is how many
+/// times larger than ordinary everything is.
+pub(crate) fn plus(pieces: &[Area], others: &[Area], size: f64) -> Combined {
+    let near = SAME * size;
+    let Some(ready) = Ready::new(pieces, others, near) else {
+        return unchanged(pieces, others);
+    };
+    let all = ready
+        .others
+        .iter()
+        .fold(ready.own.clone(), |all, o| all.union(o));
+    let is_ours = |part: &Polygon| overlaps(&ready.own, &MultiPolygon(vec![part.clone()]), near);
+    let kept = MultiPolygon(all.0.into_iter().filter(is_ours).collect());
+    let touched = ready.others.iter().map(|o| overlaps(&kept, o, near));
+    let touched: Vec<bool> = touched.collect();
+    // Each by itself, so that the edges of one do not hide what another adds.
+    let adds = |(other, touches): (&MultiPolygon, &bool)| {
+        *touches && other.difference(&ready.own).unsigned_area() > near * length(other)
+    };
+    if !ready.others.iter().zip(&touched).any(adds) {
+        return Combined {
+            touched,
+            ..unchanged(pieces, others)
         };
-        let mut own = self.mapped(|p| sub(p, origin));
-        let mut others: Vec<Area> = others
+    }
+    Combined {
+        pieces: ready.read(&kept, size),
+        touched,
+    }
+}
+
+/// The pieces with areas taken away. An area touches when it overlaps a piece.
+pub(crate) fn minus(pieces: &[Area], others: &[Area], size: f64) -> Combined {
+    let near = SAME * size;
+    let Some(ready) = Ready::new(pieces, others, near) else {
+        return unchanged(pieces, others);
+    };
+    let touched = ready.others.iter().map(|o| overlaps(&ready.own, o, near));
+    let touched: Vec<bool> = touched.collect();
+    if !touched.contains(&true) {
+        return unchanged(pieces, others);
+    }
+    let taken = ready.others.iter().zip(&touched).filter(|(_, t)| **t);
+    let left = taken.fold(ready.own.clone(), |all, (o, _)| all.difference(o));
+    Combined {
+        pieces: ready.read(&left, size),
+        touched,
+    }
+}
+
+/// Whether pieces of one object lie over each other.
+pub(crate) fn any_overlap(pieces: &[Area], size: f64) -> bool {
+    let Some(&origin) = pieces.first().and_then(|p| p.boundary.first()) else {
+        return false;
+    };
+    let all: Vec<MultiPolygon> = pieces.iter().map(|p| around_zero(p, origin)).collect();
+    let mut pairs = (1..all.len()).flat_map(|b| (0..b).map(move |a| (a, b)));
+    pairs.any(|(a, b)| overlaps(&all[a], &all[b], SAME * size))
+}
+
+fn unchanged(pieces: &[Area], others: &[Area]) -> Combined {
+    Combined {
+        pieces: pieces.to_vec(),
+        touched: vec![false; others.len()],
+    }
+}
+
+/// Whether two shapes have more in common than the sliver that two touching edges can leave.
+fn overlaps(a: &MultiPolygon, b: &MultiPolygon, near: f64) -> bool {
+    a.intersection(b).unsigned_area() > near * length(a).min(length(b))
+}
+
+/// The length of all edges.
+fn length(of: &MultiPolygon) -> f64 {
+    let rings = of.0.iter();
+    let rings = rings.flat_map(|p| std::iter::once(p.exterior()).chain(p.interiors()));
+    let edges = rings.flat_map(LineString::lines);
+    edges
+        .map(|l| distance([l.start.x, l.start.y], [l.end.x, l.end.y]))
+        .sum()
+}
+
+fn around_zero(area: &Area, origin: Point) -> MultiPolygon {
+    MultiPolygon(vec![polygon(&area.mapped(|p| sub(p, origin)))])
+}
+
+/// Pieces and other areas, as the library needs them.
+struct Ready {
+    /// What is the zero of all the rest. Near zero the library is most exact.
+    origin: Point,
+    own: MultiPolygon,
+    others: Vec<MultiPolygon>,
+    /// The corners that the pieces had.
+    known: Vec<Point>,
+    /// The corners of everything.
+    corners: Vec<Point>,
+}
+
+impl Ready {
+    fn new(pieces: &[Area], others: &[Area], near: f64) -> Option<Ready> {
+        let origin = *pieces.first()?.boundary.first()?;
+        let moved = |a: &Area| a.mapped(|p| sub(p, origin));
+        let mut own: Vec<Area> = pieces.iter().map(moved).collect();
+        let mut others: Vec<Area> = others.iter().map(moved).collect();
+        let known = own
             .iter()
-            .map(|o| o.mapped(|p| sub(p, origin)))
-            .collect();
-        let known: Vec<Point> = own.rings().flatten().copied().collect();
-        for other in &mut others {
-            meet(&mut own, other, near);
-        }
-        let corners: Vec<Point> = std::iter::once(&own)
-            .chain(&others)
             .flat_map(Area::rings)
             .flatten()
             .copied()
             .collect();
-        let start = MultiPolygon(vec![polygon(&own)]);
-        let end = others.iter().fold(start.clone(), |all, o| {
-            with(&all, &MultiPolygon(vec![polygon(o)]))
-        });
-        let edge: f64 = others.iter().flat_map(Area::rings).map(perimeter).sum();
-        let is_changed = (end.unsigned_area() - start.unsigned_area()).abs() > near * edge;
-        let is_real = |r: &Ring| ring_area(r) > near * perimeter(r);
-        let parts = end.0.iter().map(|p| {
-            let ring = |l: &LineString| {
-                // The library calculates in whole steps, so corners come back a little moved.
-                let exact = |q: Point| {
-                    let mut near_q = corners.iter().filter(|c| distance(**c, q) < near / 10.0);
-                    near_q.next().copied().unwrap_or(q)
-                };
-                let mut ring: Ring = l.coords().skip(1).map(|c| exact([c.x, c.y])).collect();
-                tidy(&mut ring, size);
-                ring
-            };
-            Area {
-                boundary: started_as(ring(p.exterior()), &known),
-                holes: p.interiors().iter().map(ring).filter(is_real).collect(),
+        for other in &mut others {
+            for piece in &mut own {
+                meet(piece, other, near);
             }
-        });
-        let parts = parts.filter(|a| is_real(&a.boundary));
-        let parts = parts.map(|a| a.mapped(|p| add(p, origin))).collect();
-        (parts, is_changed)
+        }
+        let all = own.iter().chain(&others).flat_map(Area::rings);
+        let corners = all.flatten().copied().collect();
+        Some(Ready {
+            origin,
+            own: MultiPolygon(own.iter().map(polygon).collect()),
+            others: others
+                .iter()
+                .map(|o| MultiPolygon(vec![polygon(o)]))
+                .collect(),
+            known,
+            corners,
+        })
     }
+
+    /// What an operation left, with the piece that has the first known corner first, so that an
+    /// object that only changes at one side keeps its place.
+    fn read(&self, left: &MultiPolygon, size: f64) -> Vec<Area> {
+        let near = SAME * size;
+        let is_real = |r: &Ring| ring_area(r) > near * perimeter(r);
+        let ring = |l: &LineString| {
+            // The library calculates in whole steps, so corners come back a little moved.
+            let exact = |q: Point| {
+                let mut near_q = self
+                    .corners
+                    .iter()
+                    .filter(|c| distance(**c, q) < near / 10.0);
+                near_q.next().copied().unwrap_or(q)
+            };
+            let mut ring: Ring = l.coords().skip(1).map(|c| exact([c.x, c.y])).collect();
+            tidy(&mut ring, size);
+            ring
+        };
+        let parts = left.0.iter().map(|p| Area {
+            boundary: started_as(ring(p.exterior()), &self.known),
+            holes: p.interiors().iter().map(ring).filter(is_real).collect(),
+        });
+        // A crumb that is too small to be an object counts as nothing.
+        let parts = parts.filter(|a| is_real(&a.boundary) && a.size() >= SMALLEST * size * size);
+        let mut parts: Vec<Area> = parts.collect();
+        let place = |a: &Area| {
+            let first = a.boundary.first();
+            let at = self.known.iter().position(|k| Some(k) == first);
+            at.unwrap_or(usize::MAX)
+        };
+        parts.sort_by_key(place);
+        parts
+            .iter()
+            .map(|a| apart(a, size).mapped(|p| add(p, self.origin)))
+            .collect()
+    }
+}
+
+/// The area with its holes a hair's breadth away from its outer edge and from each other, where they meet in
+/// a point. No solid can be made with such a point, as nothing there holds the two sides together.
+fn apart(area: &Area, size: f64) -> Area {
+    let near = SAME * size;
+    let mut made = area.clone();
+    for i in 0..made.holes.len() {
+        let others: Vec<Ring> = std::iter::once(&made.boundary)
+            .chain(&made.holes[..i])
+            .cloned()
+            .collect();
+        // At a sharp angle the edges next to the point are near too, so it has to go further.
+        for step in [0.0, 2.0, 4.0, 8.0, 16.0, 32.0] {
+            let moved = moved_away(&area.holes[i], &others, near, step * near);
+            let touches = others.iter().any(|o| {
+                let sides = || edges(o);
+                edges(&moved).any(|e| sides().any(|s| segment_distance(e, s) < near))
+            });
+            made.holes[i] = moved;
+            if !touches {
+                break;
+            }
+        }
+    }
+    made
+}
+
+/// A hole with the points where it meets one of the rings moved into the hole, which gets that much smaller.
+fn moved_away(hole: &Ring, others: &[Ring], near: f64, by: f64) -> Ring {
+    if by == 0.0 {
+        return hole.clone();
+    }
+    let corners: Vec<Point> = others.iter().flatten().copied().collect();
+    // A corner of the other can lie on an edge of the hole.
+    let hole = with_points(hole, &corners, near);
+    let meets = |p: Point| {
+        let mut sides = others.iter().flat_map(|o| edges(o));
+        sides.any(|[a, b]| nearest_on_segment(p, a, b).1 < near)
+    };
+    let n = hole.len();
+    let place = |i: usize| {
+        let p = hole[i];
+        let way = |a: Point, b: Point| unit(sub(b, a)).map(left_of).unwrap_or_default();
+        let inwards = add(way(hole[(i + n - 1) % n], p), way(p, hole[(i + 1) % n]));
+        let Some(inwards) = unit(inwards).filter(|_| meets(p)) else {
+            return p;
+        };
+        // The left is inside when the ring runs against the clock.
+        add(p, scale(inwards, if turns_left(&hole) { by } else { -by }))
+    };
+    (0..n).map(place).collect()
+}
+
+/// Whether a ring runs against the clock.
+fn turns_left(ring: &Ring) -> bool {
+    let origin = ring[0];
+    edges(ring)
+        .map(|[a, b]| cross(sub(a, origin), sub(b, origin)))
+        .sum::<f64>()
+        > 0.0
 }
 
 /// The ring from the first of the known corners that it still has, so that a slab that only

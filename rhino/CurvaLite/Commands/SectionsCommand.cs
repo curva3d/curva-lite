@@ -1,7 +1,6 @@
 using CurvaLite.UI;
 using Rhino;
 using Rhino.Commands;
-using Rhino.UI;
 
 namespace CurvaLite.Commands;
 
@@ -17,7 +16,7 @@ public sealed class SectionsCommand : Command
     {
         if (mode == RunMode.Interactive)
         {
-            Panels.OpenPanel(typeof(SectionsPanel).GUID);
+            Places.OpenPanel(typeof(SectionsPanel));
             return Result.Success;
         }
         // A script cannot use a panel.

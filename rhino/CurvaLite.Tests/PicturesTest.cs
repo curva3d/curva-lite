@@ -47,7 +47,7 @@ public abstract class PicturesTest : MembersTest
     }
 
     /// <summary>Windows paints no window while the screen is off, so the contents draw themselves. The tests do not reference WPF.</summary>
-    private static void Draw(dynamic element, string file)
+    private protected static void Draw(dynamic element, string file)
     {
         static Type Of(string name) => AppDomain.CurrentDomain.GetAssemblies().First(a => a.GetName().Name == "PresentationCore").GetType(name, true)!;
         dynamic format = Of("System.Windows.Media.PixelFormats").GetProperty("Pbgra32")!.GetValue(null)!;

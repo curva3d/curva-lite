@@ -10,7 +10,7 @@ use crate::curtain_wall::{CurtainWall, CurtainWallStyle};
 use crate::curtain_wall_view::{ChangedCurtainWall, changed_curtain_walls, curtain_walls_preview};
 use crate::edit::Edit;
 use crate::guide::{Guide, GuideStyle};
-use crate::guide_view::{ChangedGuide, changed_guides, guides_preview};
+use crate::guide_view::{ChangedGuide, GuideLabel, changed_guides, guides_preview};
 use crate::hosting::{self, Snap};
 use crate::level_view::Band;
 use crate::member::Member;
@@ -28,10 +28,10 @@ use crate::railing_view::{ChangedRailing, changed_railings, railings_preview};
 use crate::rebuild::{Built, Frame, Joint, rebuild};
 use crate::saved::Saved;
 use crate::section::{ChangedSection, Section};
-use crate::slab::Slab;
+use crate::slab::{self, Slab};
 use crate::slab_view::{ChangedSlab, changed_slabs, slabs_preview};
 use crate::space::{Space, SpaceStyle};
-use crate::space_view::{ChangedSpace, changed_spaces, spaces_preview};
+use crate::space_view::{ChangedSpace, DrawnSpace, changed_spaces, spaces_preview};
 use crate::stair::{Stair, StairStyle};
 use crate::stair_view::{ChangedStair, changed_stairs, stairs_preview};
 use crate::styles::{SlabStyle, Style, StyleList};
@@ -105,8 +105,11 @@ pub struct Changes {
     pub guide_styles: Option<StyleList<GuideStyle>>,
     /// All tables, when one of them changed and after loading.
     pub tables: Option<TableList>,
-    /// Objects without a shape, and doors that another unit made too large or too small.
+    /// Objects without a shape, doors that another unit made too large or too small, and curves that could
+    /// not be added to slabs or taken away: those have no id.
     pub problems: Vec<Problem>,
+    /// How many of the areas to add to slabs, or to take away, touched none of them.
+    pub untouched: usize,
 }
 
 /// The light shape of an object that an edit would change.
@@ -123,6 +126,13 @@ pub struct PreviewObject {
     pub details: Vec<Line>,
     /// Length of the drawn line of a wall or a beam, for the live dimension.
     pub length: Option<f64>,
+    /// What is drawn of a space. Its lines are the outline, and its details about the edge of its
+    /// label.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub space: Option<DrawnSpace>,
+    /// The texts of a tag or a guide, in the frame. Its details are about their edges.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub labels: Vec<GuideLabel>,
 }
 
 /// What an edit would change.
@@ -315,6 +325,16 @@ impl Session {
         let next = self.after(&self.state, edits, false)?;
         let mut changes = changes(&self.state, &next)?;
         changes.problems.extend(self.sizes_after(edits, &next));
+        // Alone, as after another edit the slabs would not be these ones any more.
+        if let [edit] = edits {
+            let areas = slab::with_areas(&self.state.model, edit)?;
+            changes.untouched = areas.untouched;
+            let id = Id::nil();
+            let told = areas.left_out.into_iter();
+            changes
+                .problems
+                .extend(told.map(|message| Problem { id, message }));
+        }
         self.state = next;
         Ok(changes)
     }
@@ -344,6 +364,16 @@ impl Session {
     pub fn preview(&self, edits: &[Edit]) -> Result<Preview> {
         let next = self.after(&self.state, edits, true)?;
         Ok(preview(&self.state, &next))
+    }
+
+    /// The same as if the model had no objects, only its styles: to show one object in a window. That
+    /// does not take longer in a large model.
+    pub fn example(&self, edits: &[Edit]) -> Result<Preview> {
+        let before = State {
+            model: self.state.model.only_styles(),
+            ..self.empty()
+        };
+        Ok(preview(&before, &self.after(&before, edits, true)?))
     }
 
     /// Objects with their shapes, as if they had just changed.
@@ -565,6 +595,8 @@ fn sections_preview(before: &State, after: &State) -> Vec<PreviewObject> {
             lines: s.lines(),
             details: vec![s.area()],
             length: Some(distance(s.start, s.end)),
+            space: None,
+            labels: Vec::new(),
         };
         enlarge(Some(&mut object), s.scale);
         object

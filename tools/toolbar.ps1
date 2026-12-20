@@ -35,12 +35,19 @@ function Get-Icon([string]$icon, [bool]$isDark) {
     if ($isDark) { $inner = [regex]::Replace($inner, '#[0-9a-f]{6}', { param($m) $dark[$m.Value] }) }
     "<svg xmlns=`"http://www.w3.org/2000/svg`" viewBox=`"0 0 16 16`">$inner</svg>"
 }
-# What the right click does on the button of each macro that has one.
+# What the right click does on the button of each macro that has one, and what holding it shows.
 $rightOf = @{}
+$heldOf = @{}
 foreach ($bar in @($plan.tabs.PSObject.Properties) + @($plan.rows.PSObject.Properties)) {
     foreach ($button in $bar.Value.buttons) {
         $left, $right = $button.Split('>')[0].Split('/')
         if ($right) { $rightOf[$left] = $right }
+        $row = $button.Split('>')[1]
+        if ($row) {
+            $others = @($plan.rows.$row.buttons | ForEach-Object { $_.Split('/')[0] } | Where-Object { $_ -ne $left } | ForEach-Object { $plan.macros.$_.name })
+            $heldOf[$left] = ($others | Select-Object -First 3) -join ', '
+            if ($others.Count -gt 3) { $heldOf[$left] += ' and more' }
+        }
     }
 }
 # A button is written as left/right>row, and | is some space.
@@ -111,7 +118,10 @@ foreach ($macro in $plan.macros.PSObject.Properties) {
     Add-Line 2 "<macro_item guid=`"$(Get-Id "macro $($macro.Name)")`" bitmap_id=`"$(Get-Id "icon $($m.icon)")`">"
     Add-Text 3 'text' $m.name
     $right = $rightOf[$macro.Name]
-    $tip = if ($right) { "Left click: $($m.tip). Right click: $($plan.macros.$right.tip)" } else { $m.tip }
+    $held = $heldOf[$macro.Name]
+    $tip = if ($right -or $held) { "Left click: $($m.tip)" } else { $m.tip }
+    if ($held) { $tip += ". Hold: $held" }
+    if ($right) { $tip += ". Right click: $($plan.macros.$right.tip)" }
     Add-Text 3 'tooltip' $tip
     Add-Text 3 'help_text' $m.tip
     Add-Text 3 'button_text' $m.name

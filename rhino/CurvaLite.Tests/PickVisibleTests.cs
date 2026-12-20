@@ -228,6 +228,40 @@ public sealed class PickVisibleTests : LevelsTest
         }
     }
 
+    /// <summary>A hidden box stands exactly on a lower one, so its face is in front. What shows is the top of the lower one.</summary>
+    [Test]
+    public void AClickOnAFaceTakesTheOneThatCanBeSeen()
+    {
+        On("Floor 2", (p, _) => p.AddLevel());
+        names.Clear();
+        OnRhino.Do(() => Doc.Objects.Clear());
+        Guid low = AddBox(0, 0, 0, 2.9);
+        names[low] = 'a';
+        names[AddBox(0, 0, 3, 6)] = 'B';
+        names[AddBox(3, 0, 3, 6)] = 'H';
+        RhinoView top = Look("Top", "Shaded");
+        Show("Floor 2", false);
+        Point3d face = new(0.5, 0.5, 0);
+        Assert.That(Click(top, face), Is.EqualTo("a"));
+        Assert.That(Click(top, new Point3d(3.5, 0.5, 0)), Is.Empty);
+        Nothing();
+        void Press(string keys)
+        {
+            OnRhino.Now(() =>
+            {
+                RhinoApp.SendKeystrokes(keys, true);
+                return 0;
+            });
+            Thread.Sleep(700);
+        }
+        Press("_Hide");
+        System.Drawing.Point at = MouseMessages.Pixel(top, face);
+        MouseMessages.Drag(top, at, at);
+        Press("");
+        OnRhino.WaitUntilIdle();
+        Assert.That(OnRhino.Get(() => names.Keys.Where(n => Doc.Objects.FindId(n).IsHidden).ToArray()), Is.EqualTo(new[] { low }));
+    }
+
     [Test]
     public void ShiftCtrlAndGroupsWorkAsInRhino()
     {
@@ -331,12 +365,14 @@ public sealed class PickVisibleTests : LevelsTest
         Assert.That((near > 6, far < 1), Is.EqualTo((true, true)), $"{near} {far}");
     }
 
-    [TestCase("Top")]
-    [TestCase("Front")]
-    public void ACommandThatAsksForObjectsDoesNotGetHiddenOnes(string name)
+    [TestCase("Top", "Wireframe")]
+    [TestCase("Front", "Wireframe")]
+    [TestCase("Top", "Shaded")]
+    [TestCase("Front", "Shaded")]
+    public void ACommandThatAsksForObjectsDoesNotGetHiddenOnes(string name, string mode)
     {
         bool isPlan = name == "Top";
-        RhinoView view = Look(name, "Wireframe");
+        RhinoView view = Look(name, mode);
         Show("Floor 2", false);
         System.Drawing.Point At(double x, double z) => MouseMessages.Pixel(view, isPlan ? new Point3d(x, z / 10, 0) : new Point3d(x, 0, z));
         void Press(string keys)
@@ -381,10 +417,10 @@ public sealed class PickVisibleTests : LevelsTest
         Guid door = Door(2, 0);
         Assert.That(Host(door), Is.EqualTo(high));
         Guid alone = Make("_-Wall _Elevation 0 _Height 3 0,5 4,5 _Enter _Enter", ObjectKind.Wall);
-        Guid free = Make("_-Door 2,5 2,7 0,5 _Enter", ObjectKind.Door);
+        Guid free = Make($"_-Door {DoorSize} 2,5 2,7 0,5 _Enter", ObjectKind.Door);
         Assert.That(Host(free), Is.Null, "its wall is hidden");
         Show("Floor 1", true);
-        Assert.That(Host(Make("_-Opening 1,5 _Enter", ObjectKind.Opening)), Is.EqualTo(alone));
+        Assert.That(Host(Make($"_-Opening {OpeningSize} 1,5 _Enter", ObjectKind.Opening)), Is.EqualTo(alone));
     }
 
     [Test]

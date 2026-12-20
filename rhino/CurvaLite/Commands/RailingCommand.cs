@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using CurvaLite.Core;
+using CurvaLite.UI;
 using Rhino;
 using Rhino.Commands;
 using Rhino.Geometry;
@@ -17,13 +18,20 @@ public sealed class RailingCommand : Command
     protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         using ObjectPrompt ask = new(doc, ObjectKind.Railing, mode);
-        PointAnswer first = ask.Ask("Start of railing", null, false, null, "FromCurves");
-        if (first.Option is not null)
+        Result result = Result.Success;
+        ask.InWays(way =>
         {
-            new ObjectsFromCurves(ask.Model, ObjectKind.Railing, ask.Settings, ask.Form, ask.Preview).Run();
-            return Result.Success;
-        }
-        return first.At is { } start ? Draw(ask, start) : Result.Cancel;
+            if (way == MakingWay.FromCurves)
+            {
+                new ObjectsFromCurves(ask, ObjectKind.Railing).RunUntilDone();
+                result = Result.Success;
+                return null;
+            }
+            PointAnswer first = ask.Ask("Start of railing", null, false, null, MakingWay.FromCurves);
+            result = first.At is { } start ? Draw(ask, start) : Result.Cancel;
+            return first.Option;
+        });
+        return result;
     });
 
     private static Result Draw(ObjectPrompt ask, Point3d start)

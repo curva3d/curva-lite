@@ -20,7 +20,8 @@ internal sealed class TablesDialog : ValuesWindow<TableStyle>
     public TablesDialog(RhinoDoc doc, StyleDraft draft)
         : base(doc, draft)
     {
-        AddText("kinds", "Kinds", s => string.Join(", ", s.Kinds), (s, v) => s with { Kinds = Words(v) });
+        AddText("kinds", "Kinds", s => string.Join(", ", s.Kinds), (s, v) => s with { Kinds = [.. Words(v).Distinct()] },
+            ValueCodes.Kinds, (text, code) => text.Trim().Length > 0 ? $"{text}, {code}" : code);
         AddText("sort", "Sort by", s => string.Join(", ", s.Sort.Select(k => Header(s, k.Column) + (k.Descending ? " down" : ""))), Sort);
         AddText("group", "Share rows by", s => string.Join(", ", s.Group.Select(c => Header(s, c))),
             (s, v) => s with { Group = [.. Words(v).Select(t => Column(s, t))] });
@@ -31,6 +32,7 @@ internal sealed class TablesDialog : ValuesWindow<TableStyle>
             Table(),
             new Label { Text = "Columns. A value such as “width; space: area” shows the area of spaces and the width of all else." },
             new TableRow(grid) { ScaleHeight = true },
+            CodeList("Value of the selected column...", ValueCodes.OfColumns, code => WithRow(i => ChooseValue(i, code))),
             ButtonRow.Of(
                 ButtonRow.Button("Add", AddColumn), ButtonRow.Button("Remove", () => WithRow(RemoveColumn)),
                 ButtonRow.Button("Up", () => WithRow(i => MoveColumn(i, -1))), ButtonRow.Button("Down", () => WithRow(i => MoveColumn(i, 1)))));
@@ -40,6 +42,9 @@ internal sealed class TablesDialog : ValuesWindow<TableStyle>
     internal IReadOnlyList<TableColumnRow> Columns => rows;
 
     internal void AddColumn() => Arrange(all => all.Add(new TableColumn("Name", "name", [], false, false, "none", "")), rows.Count);
+
+    /// <summary>Let a column show another value of every kind of object.</summary>
+    internal void ChooseValue(int index, string code) => Arrange(all => all[index] = all[index] with { Value = code }, index);
 
     internal void RemoveColumn(int index) => Arrange(all => all.RemoveAt(index), Math.Min(index, rows.Count - 2));
 
@@ -60,6 +65,7 @@ internal sealed class TablesDialog : ValuesWindow<TableStyle>
         {
             rows.Add(new TableColumnRow(column, ColumnsChanged));
         }
+        SayWhatIsUnknown();
     }
 
     private static string[] Words(string text) => [.. text.Split(',').Select(w => w.Trim()).Where(w => w.Length > 0)];
@@ -112,6 +118,18 @@ internal sealed class TablesDialog : ValuesWindow<TableStyle>
         {
             // The grid is still busy with the cell.
             Application.Instance.AsyncInvoke(ShowStyle);
+            return;
+        }
+        SayWhatIsUnknown();
+    }
+
+    /// <summary>A code that no object knows gives an empty column, which is hard to understand.</summary>
+    private void SayWhatIsUnknown()
+    {
+        string[] unknown = [.. rows.SelectMany(r => r.Column.ByKind.Values.Append(r.Column.Value)).Where(c => !ValueCodes.IsKnown(c)).Distinct()];
+        if (unknown.Length > 0)
+        {
+            Say($"No object has {string.Join(" or ", unknown.Select(c => $"“{c}”"))}, so that stays empty. Choose a value from the list.");
         }
     }
 

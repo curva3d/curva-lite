@@ -27,8 +27,14 @@ internal sealed record Tracked(
 
     public SectionHandles? SectionHandles { get; init; }
 
-    /// <summary>The corners of a slab: those of its boundary and then those of each hole, in metres.</summary>
+    /// <summary>The corners of a slab: those of its boundary and then those of each hole, for each piece, in metres.</summary>
     public double[][][]? SlabCorners { get; init; }
+
+    /// <summary>How many holes each piece of a slab has.</summary>
+    public int[] SlabHoles { get; init; } = [];
+
+    /// <summary>The layers of a slab, as thick as they are in it.</summary>
+    public SlabLayer[] SlabLayers { get; init; } = [];
 
     public ShownSizes? Sizes { get; init; }
 
@@ -73,6 +79,8 @@ internal sealed record Tracked(
     public static Tracked From(ChangedSlab s) => new(ObjectRecord.From(ObjectKind.Slab, s.Record), s.Frame, 0, null, null)
     {
         SlabCorners = s.Corners,
+        SlabHoles = s.Holes,
+        SlabLayers = s.Layers,
         Sizes = new ShownSizes(s.Volume, s.Thickness, s.Area),
     };
 

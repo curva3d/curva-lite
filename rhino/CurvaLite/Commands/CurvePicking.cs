@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using CurvaLite.Display;
 using CurvaLite.UI;
 using Rhino;
@@ -14,31 +13,48 @@ internal static class CurvePicking
     /// <param name="doc">The document.</param>
     /// <param name="prompt">What to ask.</param>
     /// <param name="filter">What can be picked.</param>
+    /// <param name="before">What was selected before the command. When it has something that can be picked, that is the answer.</param>
     /// <param name="form">The panel with the settings, when there is one.</param>
     /// <param name="preview">Where the objects are drawn.</param>
     /// <param name="show">Shows the objects for what is selected now.</param>
+    /// <param name="isOne">Whether one is enough, so that the question ends without Enter.</param>
     /// <returns>What the user picked. Empty when the user stops.</returns>
     public static GeometryBase[] Pick(
-        RhinoDoc doc, string prompt, ObjectType filter, InsertWindow? form, PreviewConduit preview, Action show)
+        RhinoDoc doc, string prompt, ObjectType filter, SelectedBefore before, InsertWindow? form, PreviewConduit preview, Action show,
+        bool isOne = false)
     {
-        // What was selected before does not count, and has to be free to be picked.
+        GeometryBase[] already = before.Take(filter);
+        // The rest of what was selected does not count, and has to be free to be picked.
         doc.Objects.UnselectAll();
+        if (already.Length > 0)
+        {
+            return already;
+        }
         using GetObject get = new();
         get.SetCommandPrompt(prompt);
         get.GeometryFilter = filter;
         get.SubObjectSelect = false;
         get.EnablePreSelect(false, true);
         void Selected(object? sender, RhinoObjectSelectionEventArgs e) => show();
-        void SettingChanged(SettingField field, JsonNode? value) => show();
         RhinoDoc.SelectObjects += Selected;
         RhinoDoc.DeselectObjects += Selected;
         if (form is not null)
         {
-            form.Settings.Changed += SettingChanged;
+            form.Changed += show;
         }
         try
         {
-            get.GetMultiple(1, 0);
+            get.AcceptCustomMessage(true);
+            // A changed setting changes nothing in this question, so what is selected stays.
+            get.DeselectAllBeforePostSelect = false;
+            get.EnableClearObjectsOnEntry(false);
+            while (get.GetMultiple(1, isOne ? 1 : 0) == Rhino.Input.GetResult.CustomMessage)
+            {
+                if (form?.HasWanted == true)
+                {
+                    return [];
+                }
+            }
             return get.CommandResult() == Rhino.Commands.Result.Success
                 ? [.. get.Objects().Select(o => o.Object()?.Geometry).OfType<GeometryBase>()] : [];
         }
@@ -48,7 +64,7 @@ internal static class CurvePicking
             RhinoDoc.DeselectObjects -= Selected;
             if (form is not null)
             {
-                form.Settings.Changed -= SettingChanged;
+                form.Changed -= show;
             }
             preview.Clear();
             doc.Objects.UnselectAll();
@@ -76,6 +92,28 @@ internal static class CurvePicking
             return several.DuplicateSegments().SelectMany(piece => Pieces(piece, tolerance));
         }
         return [curve.IsLinear(tolerance) ? new Line(curve.PointAtStart, curve.PointAtEnd) : null];
+    }
+}
+
+/// <summary>
+/// What the user selected before a command started. The command uses it as soon as it wants something of that kind, and only
+/// once, so that a next question is a real one. Rhino does not tell in which order it was selected, so the oldest comes first.
+/// </summary>
+internal sealed class SelectedBefore(RhinoDoc doc)
+{
+    private Guid[] ids =
+        [.. doc.Objects.GetSelectedObjects(false, false).OrderBy(o => o.RuntimeSerialNumber).Select(o => o.Id)];
+
+    /// <summary>The curves or the surfaces among it.</summary>
+    public GeometryBase[] Take(ObjectType filter)
+    {
+        GeometryBase[] all = [.. ids.Select(id => doc.Objects.FindId(id)?.Geometry).OfType<GeometryBase>()];
+        GeometryBase[] wanted = [.. all.Where(g => filter == ObjectType.Curve ? g is Curve : Brep.TryConvertBrep(g) is { Faces.Count: 1 })];
+        if (wanted.Length > 0)
+        {
+            ids = [];
+        }
+        return wanted;
     }
 }
 

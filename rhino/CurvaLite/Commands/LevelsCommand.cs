@@ -2,7 +2,6 @@ using CurvaLite.Core;
 using CurvaLite.UI;
 using Rhino;
 using Rhino.Commands;
-using Rhino.UI;
 
 namespace CurvaLite.Commands;
 
@@ -18,7 +17,7 @@ public sealed class LevelsCommand : Command
     {
         if (mode == RunMode.Interactive)
         {
-            Panels.OpenPanel(typeof(LevelsPanel).GUID);
+            Places.OpenPanel(typeof(LevelsPanel));
             return Result.Success;
         }
         // A script cannot use a panel.

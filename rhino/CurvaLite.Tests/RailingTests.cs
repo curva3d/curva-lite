@@ -97,7 +97,7 @@ public sealed class RailingTests : RailingsTest
             Doc.Objects.AddArc(new Arc(new Point3d(30, 0, 0), new Point3d(31, 1, 0), new Point3d(32, 0, 0))),
             Doc.Objects.AddLine(new Point3d(40, 0, 0), new Point3d(40, 0, 5)),
         });
-        string macro = $"_-Railing _FromCurves {string.Join(" ", curves.Select(c => $"_SelID {c}"))} _Enter";
+        string macro = $"_-Railing _FromCurves {string.Join(" ", curves.Select(c => $"_SelID {c}"))} _Enter _Enter";
         OneAction(() => Type(macro));
         // The last command was a redo, so ask again what it says.
         Type("_Undo");
@@ -115,18 +115,18 @@ public sealed class RailingTests : RailingsTest
         Activate("Top");
         Select(railing);
         Assert.That(OnRhino.Get(() => Handles.Shown(Doc).Select(h => h.Name).ToArray()), Is.EqualTo(new[] { "Point1", "Point2", "Point3" }));
-        OneAction(() => Type("_DragWallDoorPoint _Point2 4,0"));
+        OneAction(() => Type("_MoveObjectPoint _Point2 4,0"));
         Assert.That(Path(railing), Is.EqualTo(new[] { (0.0, 0.0, 0.0), (4, 0, 0), (3, 2, 0) }));
         Select(railing);
-        OneAction(() => Type("_DragWallDoorPoint _Point1 1,-1"));
+        OneAction(() => Type("_MoveObjectPoint _Point1 1,-1"));
         Assert.That(Path(railing)[0], Is.EqualTo((1.0, -1.0, 0.0)));
         // From aside a point goes up and down.
         Activate("Front");
         Select(railing);
-        OneAction(() => Type("_DragWallDoorPoint _Point3 w3,2,1.5"));
+        OneAction(() => Type("_MoveObjectPoint _Point3 w3,2,1.5"));
         Assert.That(Path(railing), Is.EqualTo(new[] { (1.0, -1.0, 0.0), (4, 0, 0), (3, 2, 1.5) }));
         Select(railing);
-        OneAction(() => Type("_DragWallDoorPoint _Point2 w4,0,-0.5"));
+        OneAction(() => Type("_MoveObjectPoint _Point2 w4,0,-0.5"));
         Assert.That(Number(railing, "elevation"), Is.EqualTo(-0.5).Within(1e-9), "that of the lowest point");
         Assert.That(Path(railing), Is.EqualTo(new[] { (1.0, -1.0, 0.0), (4, 0, -0.5), (3, 2, 1.5) }));
         Assert.That(Box(railing).Min.Z, Is.EqualTo(-0.5).Within(1e-6));
@@ -141,7 +141,7 @@ public sealed class RailingTests : RailingsTest
         foreach ((string point, string to, string why) in new[] { ("Point1", "2.97,0", "too short"), ("Point3", "1,0", "turns back") })
         {
             Select(railing);
-            Type($"_DragWallDoorPoint _{point} {to}");
+            Type($"_MoveObjectPoint _{point} {to}");
             Assert.That(History, Does.Contain(why));
             AssertRight();
             Assert.That(State(), Is.EqualTo(before));
@@ -178,7 +178,7 @@ public sealed class RailingTests : RailingsTest
         {
             SettingsPage page = new(ObjectKind.Railing);
             page.Show(Doc, railings);
-            Assert.That(new[] { "length", "volume" }.Select(k => ((TextBox)page.Settings.Control(k)).ReadOnly), Is.All.True);
+            Assert.That(new[] { "length", "volume" }.Select(k => page.Settings.Control(k)), Is.All.InstanceOf<Label>(), "they cannot be typed");
         });
     }
 

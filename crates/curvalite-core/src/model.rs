@@ -16,7 +16,7 @@ use crate::slab::Slab;
 use crate::space::{Space, SpaceStyle, starting_space_styles};
 use crate::stair::{Stair, StairStyle, starting_stair_styles};
 use crate::styles::{
-    SlabStyle, Styled, WALL_STYLE, WallStyle, generic, starting_slab_styles, starting_styles,
+    SlabStyle, Style, Styled, WALL_STYLE, WallStyle, generic, starting_slab_styles, starting_styles,
 };
 use crate::table::{Table, TableStyle, starting_table_styles};
 use crate::tag::{Tag, TagStyle, starting_tag_styles};
@@ -28,7 +28,7 @@ pub type Id = uuid::Uuid;
 
 /// The newest version of the saved data that can be read. An older Curva Lite refuses a newer
 /// one, so raise it when an older one would get something wrong.
-pub const VERSION: u32 = 5;
+pub const VERSION: u32 = 6;
 /// The version of a model without openings: every Curva Lite can read it.
 pub(crate) const FIRST_VERSION: u32 = 1;
 /// The version of a model with openings. Version 1 does not know them, so it would close the hole
@@ -43,6 +43,9 @@ pub(crate) const WITH_STYLES: u32 = 3;
 const WITH_MIRRORED: u32 = 4;
 /// The version of a model with windows. Version 4 does not know them, so it would close their holes.
 const WITH_WINDOWS: u32 = 5;
+/// The version of a model with walls whose sides differ. Until version 5 the first layer was on the
+/// left of a wall; now it is on the right. An older one would turn such walls round.
+pub(crate) const FIRST_LAYER_RIGHT: u32 = 6;
 
 /// The shortest wall that can be drawn.
 pub const SHORTEST_WALL: f64 = 0.01;
@@ -234,6 +237,27 @@ pub struct Model {
     pub guides: BTreeMap<Id, Guide>,
 }
 
+impl Model {
+    /// The styles without any objects.
+    pub(crate) fn only_styles(&self) -> Model {
+        Model {
+            styles: self.styles.clone(),
+            slab_styles: self.slab_styles.clone(),
+            column_styles: self.column_styles.clone(),
+            beam_styles: self.beam_styles.clone(),
+            window_styles: self.window_styles.clone(),
+            stair_styles: self.stair_styles.clone(),
+            railing_styles: self.railing_styles.clone(),
+            curtain_wall_styles: self.curtain_wall_styles.clone(),
+            space_styles: self.space_styles.clone(),
+            tag_styles: self.tag_styles.clone(),
+            table_styles: self.table_styles.clone(),
+            guide_styles: self.guide_styles.clone(),
+            ..Model::default()
+        }
+    }
+}
+
 impl Default for Model {
     fn default() -> Self {
         Model {
@@ -302,7 +326,10 @@ impl Model {
     /// walls would still change the walls that join them.
     pub(crate) fn set_versions(&mut self) {
         let has_opening = self.doors.values().any(|d| d.kind == DoorKind::Opening);
-        let version = if self.doors.values().any(Door::is_window) {
+        let differs = |w: &Wall| w.style().is_ok_and(|s| !s.is_symmetrical());
+        let version = if self.walls.values().any(differs) {
+            FIRST_LAYER_RIGHT
+        } else if self.doors.values().any(Door::is_window) {
             WITH_WINDOWS
         } else if self.doors.values().any(Door::is_mirrored) {
             WITH_MIRRORED
@@ -319,6 +346,7 @@ impl Model {
         for old in walls.chain(doors).filter(|v| **v <= VERSION) {
             *old = version;
         }
+        self.slabs.values_mut().for_each(Slab::set_version);
     }
 }
 
@@ -335,6 +363,17 @@ impl Wall {
             settings: WallSettings::default(),
             style: None,
         }
+    }
+
+    /// This wall as it was saved, in the newest version. It looks the same.
+    pub(crate) fn updated(mut self) -> Wall {
+        let version = self.version;
+        if version < FIRST_LAYER_RIGHT {
+            self.style = self.style.map(|s| s.updated(version));
+            // So that its layers are not turned round again.
+            self.version = FIRST_LAYER_RIGHT;
+        }
+        self
     }
 
     /// Its style.
@@ -486,9 +525,14 @@ mod tests {
         assert_eq!(w.style().unwrap().height, 2.7);
         assert!(w.settings.load_bearing);
         assert_eq!(w.settings.maximum_extension, 1.0);
-        let d = DoorSettings::default();
-        assert_eq!((d.width, d.height), (Some(0.7), Some(2.0)));
-        assert_eq!((d.maximum_aperture, d.aperture), (50.0, 50.0));
+        let size = |d: &DoorSettings| (d.width, d.height, d.elevation);
+        let d = DoorKind::Door.starting_settings();
+        assert_eq!(size(&d), (Some(0.9), Some(2.0), 0.0));
+        assert_eq!((d.maximum_aperture, d.aperture), (50.0, 0.0));
+        let d = DoorKind::Opening.starting_settings();
+        assert_eq!(size(&d), (Some(0.9), Some(1.0), 0.0));
+        let d = DoorKind::Window.starting_settings();
+        assert_eq!(size(&d), (Some(0.9), Some(1.0), 1.0));
     }
 
     #[test]

@@ -15,7 +15,9 @@ namespace CurvaLite.Display;
 internal sealed class DoubleClicks : MouseCallback
 {
     /// <inheritdoc/>
-    protected override void OnMouseDoubleClick(MouseCallbackEventArgs e)
+    protected override void OnMouseDoubleClick(MouseCallbackEventArgs e) => Guard.Run(() => Answer(e));
+
+    private static void Answer(MouseCallbackEventArgs e)
     {
         if (e.MouseButton != MouseButton.Left || Command.InCommand() || e.View is not { Document: { } doc } view
             || Find(doc, view, e.ViewportPoint) is not { } item)
@@ -24,7 +26,7 @@ internal sealed class DoubleClicks : MouseCallback
         }
         e.Cancel = true;
         bool isStyle = e.ShiftKeyDown || e.CtrlKeyDown || Forms.Keyboard.Modifiers.HasFlag(Forms.Keys.Alt);
-        Forms.Application.Instance.AsyncInvoke(() => Show(doc, item, isStyle));
+        Forms.Application.Instance.AsyncInvoke(() => Guard.Run(() => Show(doc, item, isStyle)));
     }
 
     private static void Show(RhinoDoc doc, Guid item, bool isStyle)

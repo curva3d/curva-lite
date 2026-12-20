@@ -11,6 +11,9 @@ const CLOSES: &str = ">%";
 const OF_ELEMENT: &str = "element.";
 /// The most decimals that are written.
 const MOST_DECIMALS: usize = 12;
+const FEET_IN_METRE: f64 = 1.0 / 0.3048;
+/// How many of these are in a foot: feet, inches, yards, miles, mils and microinches.
+const IN_FOOT: [f64; 6] = [1.0, 12.0, 1.0 / 3.0, 1.0 / 5280.0, 12e3, 12e6];
 
 /// How numbers are written in a file.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -38,7 +41,7 @@ pub enum Value {
     /// A length, which is written in the file's unit.
     Length(f64),
     /// An area or a volume. Nobody measures a room in square millimetres, so these are written in
-    /// square and cubic metres in every file.
+    /// square and cubic metres. A text that names the unit gets feet in a file in feet, inches or the like.
     Metres(f64),
     /// It is known, but this object does not have it.
     Nothing,
@@ -62,6 +65,35 @@ impl Value {
 }
 
 impl Format {
+    /// Whether the file is in feet, inches or the like.
+    fn is_in_feet(&self) -> bool {
+        let in_foot = self.unit / FEET_IN_METRE;
+        IN_FOOT.iter().any(|n| (in_foot / n - 1.0).abs() < 1e-6)
+    }
+
+    /// An area or a volume with the unit that the text names after it, and what of the text is left.
+    /// The number and the unit change together, so that they never contradict each other. Without a
+    /// unit there is nothing to change, and the number stays in metres.
+    fn with_unit<'a>(&self, metres: f64, after: &'a str) -> Option<(String, &'a str)> {
+        let unit = after.trim_start_matches(' ');
+        let space = &after[..after.len() - unit.len()];
+        let (is_feet, left) = match unit.strip_prefix("ft") {
+            Some(left) => (true, left),
+            None => (self.is_in_feet(), unit.strip_prefix('m')?),
+        };
+        let power = left.chars().next().filter(|c| ['²', '³'].contains(c))?;
+        let (name, scale) = if is_feet {
+            ("ft", FEET_IN_METRE.powi(if power == '²' { 2 } else { 3 }))
+        } else {
+            ("m", 1.0)
+        };
+        let number = number(metres * scale, self.decimals.max(2));
+        Some((
+            format!("{number}{space}{name}{power}"),
+            &left[power.len_utf8()..],
+        ))
+    }
+
     /// Whether numbers can be written like this.
     pub(crate) fn check(&self) -> Result<()> {
         if self.decimals > MOST_DECIMALS {
@@ -99,11 +131,20 @@ pub(crate) fn fill(
         let name = name.strip_prefix(OF_ELEMENT).unwrap_or(name);
         // Only what was typed starts a new line, not what a user calls a room.
         all.push_str(&rest[..start].replace("\\n", "\n"));
-        match value(name) {
+        let after = &inside[end + CLOSES.len()..];
+        let value = value(name);
+        if let Some(Value::Metres(v)) = value
+            && let Some((text, left)) = format.with_unit(v, after)
+        {
+            all.push_str(&text);
+            rest = left;
+            continue;
+        }
+        match value {
             Some(value) => all.push_str(&value.write(format)),
             None => all.push_str(&rest[start..start + OPENS.len() + end + CLOSES.len()]),
         }
-        rest = &inside[end + CLOSES.len()..];
+        rest = after;
     }
     all.push_str(&rest.replace("\\n", "\n"));
     let lines = all.lines().map(str::trim);
@@ -136,6 +177,25 @@ mod tests {
         );
         assert_eq!(filled("100%", format), "100%");
         assert_eq!(filled("", format), "");
+    }
+
+    #[test]
+    fn areas_and_volumes_are_in_feet_in_a_file_in_feet() {
+        for in_foot in [1.0, 12.0, 1.0 / 3.0] {
+            let feet = Format {
+                decimals: 2,
+                unit: in_foot / 0.3048,
+            };
+            assert_eq!(filled("%<area>% m² x", feet), "132.89 ft² x");
+            assert_eq!(filled("%<area>%m³", feet), "435.98ft³");
+            assert_eq!(filled("%<area>% ft²", feet), "132.89 ft²");
+            // Without a unit nobody could tell that the number is another one.
+            assert_eq!(filled("%<area>% sq m, %<area>%", feet), "12.35 sq m, 12.35");
+            assert_eq!(filled("%<area>% m, %<name>% m²", feet), "12.35 m, Hall m²");
+        }
+        let metric = Format::default();
+        assert_eq!(filled("%<area>% ft²", metric), "132.89 ft²");
+        assert_eq!(filled("%<area>% m³", metric), "12.35 m³");
     }
 
     #[test]

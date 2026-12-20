@@ -17,8 +17,8 @@ public sealed class TagPictureTests : TagsTest
         AddLevel(3);
         Walls(0, 0, 8, 6);
         Guid inner = Wall(5, 0, 5, 6);
-        Guid[] doors = [Door(2, 0), Make("_-Door 5,3 4,3 _Enter", ObjectKind.Door)];
-        Guid window = Make("_-Window 2.5,6 2.5,5 _Enter", ObjectKind.Window);
+        Guid[] doors = [Door(2, 0), Make($"_-Door {DoorSize} 5,3 4,3 _Enter", ObjectKind.Door)];
+        Guid window = Make($"_-Window {WindowSize} 2.5,6 2.5,5 _Enter", ObjectKind.Window);
         Guid column = Column(2.5, 3);
         Mark(doors[0], "D1");
         Mark(doors[1], "D2");

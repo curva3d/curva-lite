@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::curtain_wall::{self, CurtainWall};
 use crate::guide::{self, Guide};
 use crate::member::{self, Member};
-use crate::model::{Door, Model, VERSION, WITH_STYLES, Wall};
+use crate::model::{Door, FIRST_LAYER_RIGHT, Model, VERSION, Wall};
 use crate::railing::{self, Railing};
 use crate::slab::Slab;
 use crate::space::{self, Space};
@@ -59,7 +59,8 @@ pub struct WallStyle {
     /// Height of a wall that has none of its own.
     #[serde(default = "height")]
     pub height: f64,
-    /// Layers, from the left of the wall to its right.
+    /// Layers from the inside to the outside: from the right of the wall to its left, seen from its
+    /// start to its end.
     pub layers: Vec<Layer>,
 }
 
@@ -92,6 +93,10 @@ pub trait Style: Clone + PartialEq + 'static {
     fn set_name(&mut self, name: String);
     /// Whether its values can be used.
     fn check(&self) -> Result<()>;
+    /// This style as it was saved by a version, so that it means the same now.
+    fn updated(self, _version: u32) -> Self {
+        self
+    }
 }
 
 /// Whether a style can have this name.
@@ -130,9 +135,14 @@ pub trait Layered: Style {
         if self.layers().is_empty() {
             return Err(Error::new("A style needs at least one layer."));
         }
+        Self::check_thickness(self.layers().iter().map(|l| l.thickness))
+    }
+
+    /// Whether layers can have these thicknesses.
+    fn check_thickness(all: impl IntoIterator<Item = f64>) -> Result<()> {
         let [thinnest, thickest] = Self::limits();
         let usable = thinnest..=thickest;
-        if !self.layers().iter().all(|l| usable.contains(&l.thickness)) {
+        if !all.into_iter().all(|t| usable.contains(&t)) {
             return Err(Error(format!(
                 "A layer must be between {} mm and {thickest} m thick.",
                 thinnest * 1e3,
@@ -194,10 +204,10 @@ static STARTING: LazyLock<[WallStyle; 3]> = LazyLock::new(|| {
         style(
             "Outside wall 350 mm",
             &[
-                ("Render", 0.02, Finish),
-                ("Insulation", 0.12, Finish),
-                ("Blocks", 0.2, Core),
                 ("Plaster", 0.01, Finish),
+                ("Blocks", 0.2, Core),
+                ("Insulation", 0.12, Finish),
+                ("Render", 0.02, Finish),
             ],
         ),
         style(
@@ -258,7 +268,7 @@ impl WallStyle {
 }
 
 impl Style for WallStyle {
-    const VERSION: u32 = WITH_STYLES;
+    const VERSION: u32 = FIRST_LAYER_RIGHT;
     const PART: &'static str = "layers";
 
     fn of(&self) -> &'static str {
@@ -283,6 +293,14 @@ impl Style for WallStyle {
             return Err(Error::new("The style's height must be more than zero."));
         }
         Ok(())
+    }
+
+    /// Until version 5 the first layer was on the left of a wall.
+    fn updated(mut self, version: u32) -> WallStyle {
+        if version < FIRST_LAYER_RIGHT {
+            self.layers.reverse();
+        }
+        self
     }
 }
 
@@ -423,7 +441,7 @@ pub(crate) fn restore<S: Style>(styles: &mut Vec<S>, list: &StyleList<S>) -> Res
     styles.clear();
     for style in list.styles.iter().filter(|s| s.check().is_ok()) {
         if !has(styles, style.name()) {
-            styles.push(style.clone());
+            styles.push(style.clone().updated(list.version));
         }
     }
     if let Some(first) = first

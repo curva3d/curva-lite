@@ -16,16 +16,25 @@ internal sealed class ObjectsFromAreas(ObjectPrompt ask, ObjectKind kind, bool i
     private readonly List<JsonObject> made = [];
     private readonly List<string> refused = [];
 
+    /// <summary>Make objects from curves or surfaces, again and again until the user gives none.</summary>
+    public void RunUntilDone()
+    {
+        while (Run())
+        {
+        }
+    }
+
     /// <summary>Ask for the curves or surfaces and make the objects.</summary>
-    public void Run()
+    /// <returns>Whether there were any.</returns>
+    private bool Run()
     {
         string wanted = $"{kind.ToString().ToLowerInvariant()}s";
         GeometryBase[] shapes = CurvePicking.Pick(
             doc, isSurfaces ? $"Select level surfaces for {wanted}" : $"Select closed curves for {wanted}",
-            isSurfaces ? ObjectType.Surface : ObjectType.Curve, ask.Form, ask.Preview, ShowSelected);
+            isSurfaces ? ObjectType.Surface : ObjectType.Curve, ask.Before, ask.Form, ask.Preview, ShowSelected);
         if (shapes.Length == 0)
         {
-            return;
+            return false;
         }
         Read(shapes);
         if (made.Count > 0)
@@ -40,6 +49,7 @@ internal sealed class ObjectsFromAreas(ObjectPrompt ask, ObjectKind kind, bool i
         {
             RhinoApp.WriteLine(skipped);
         }
+        return true;
     }
 
     /// <summary>Show the objects of what is selected now.</summary>

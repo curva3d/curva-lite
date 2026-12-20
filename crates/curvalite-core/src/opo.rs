@@ -9,7 +9,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use opo_engine::{Body, Evaluated, Library, NurbsCurve, Object, Part, build_scene};
-use opo_model::{Limits, Lod, Severity};
+use opo_model::{Limits, Lod, ParameterType, Severity};
 use serde::Serialize;
 use serde_json::{Map, Value as Json, json};
 
@@ -140,9 +140,9 @@ fn heights(walls: &[WallPlan], own: &WallPlan) -> Vec<f64> {
 /// What decides the shape of a slab.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SlabPlan {
-    /// Its boundary and holes.
-    pub area: Area,
-    /// The layers of its style, from top to bottom.
+    /// The boundary and holes of each piece.
+    pub pieces: Vec<Area>,
+    /// Its layers, from top to bottom.
     pub layers: Vec<(f64, LayerKind)>,
     /// Which part of it is at height 0.
     pub alignment: SlabAlignment,
@@ -416,24 +416,40 @@ impl Engine {
             ("elevation_offset", json!(up)),
         ]);
         check_limits(&self.slab, &values)?;
-        let slots = map([
-            ("boundary", json!(slab.area.boundary)),
-            ("holes", json!(slab.area.holes)),
-        ]);
-        let made = self.slab.evaluate(&self.library, &values, &slots, None)?;
-        check(&self.slab, &made)?;
-        // The low level of detail is one solid, and the high one has a solid for each layer.
-        let solid = made.model(Lod::Low)?.into_iter().next();
-        let layers = made.model(Lod::High)?;
-        let between = layers.iter().take(layers.len().saturating_sub(1));
-        let number = |name: &str| Ok::<_, Error>(made.value(name)?.as_f64().unwrap_or(0.0));
+        let number = |made: &Evaluated, name: &str| {
+            Ok::<_, Error>(made.value(name)?.as_f64().unwrap_or(0.0))
+        };
+        let (mut solids, mut layer_lines) = (Vec::new(), Vec::new());
+        let (mut area, mut thickness) = (0.0, 0.0);
+        // OPO has one boundary for a slab, so it makes each piece apart.
+        for piece in &slab.pieces {
+            let slots = map([
+                ("boundary", json!(piece.boundary)),
+                ("holes", json!(piece.holes)),
+            ]);
+            let made = self.slab.evaluate(&self.library, &values, &slots, None)?;
+            check(&self.slab, &made)?;
+            // The low level of detail is one solid, and the high one has a solid for each layer.
+            solids.extend(made.model(Lod::Low)?.into_iter().next().map(|s| s.body));
+            let layers = made.model(Lod::High)?;
+            let between = layers.iter().take(layers.len().saturating_sub(1));
+            layer_lines.extend(between.flat_map(|l| base_lines(&l.body)));
+            area += number(&made, "net_area")?;
+            thickness = number(&made, "total_thickness")?;
+        }
+        if solids.is_empty() || solids.len() != slab.pieces.len() {
+            return Err(Error::new("OPO made no solid for the slab."));
+        }
+        let solid = if solids.len() == 1 {
+            solids.remove(0)
+        } else {
+            Body::Union { of: solids }
+        };
         Ok(SlabShape {
-            solid: solid
-                .ok_or_else(|| Error::new("OPO made no solid for the slab."))?
-                .body,
-            layer_lines: between.flat_map(|l| base_lines(&l.body)).collect(),
-            area: number("net_area")?,
-            thickness: number("total_thickness")?,
+            solid,
+            layer_lines,
+            area,
+            thickness,
         })
     }
 
@@ -591,6 +607,17 @@ pub(crate) fn map<const N: usize>(entries: [(&str, Json); N]) -> Map<String, Jso
         .collect()
 }
 
+/// The name of a value as Curva Lite's boxes have it: the nominal width of a door is its width.
+fn plain_label(label: &str) -> String {
+    let Some(rest) = label.strip_prefix("Nominal ") else {
+        return label.into();
+    };
+    let mut letters = rest.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(letters).collect()
+    })
+}
+
 /// Refuse a value outside the limits its object declares.
 pub(crate) fn check_limits(object: &Object, values: &Map<String, Json>) -> Result<()> {
     for p in &object.definition().parameters {
@@ -600,12 +627,16 @@ pub(crate) fn check_limits(object: &Object, values: &Map<String, Json>) -> Resul
             continue;
         };
         if min.is_some_and(|m| v < m - 1e-9) || max.is_some_and(|m| v > m + 1e-9) {
-            let mm = |m: &Option<f64>| m.map_or("any size".into(), |m| format!("{} mm", m * 1e3));
+            let shown = |m: &Option<f64>| match (m, &p.kind) {
+                (None, _) => "any size".into(),
+                (Some(m), ParameterType::Length) => format!("{} mm", m * 1e3),
+                (Some(m), _) => m.to_string(),
+            };
             return Err(Error(format!(
                 "{} must be between {} and {}.",
-                p.label,
-                mm(min),
-                mm(max)
+                plain_label(&p.label),
+                shown(min),
+                shown(max)
             )));
         }
     }

@@ -17,7 +17,7 @@ public sealed class ToolbarTests : TagsTest
     /// <summary>The commands without a button, and why.</summary>
     private static readonly Dictionary<string, string> WithoutButton = new()
     {
-        ["DragWallDoorPoint"] = "the mouse starts it on a control point",
+        ["MoveObjectPoint"] = "the mouse starts it on a control point",
         ["OpeningElevation"] = "it is not finished",
     };
 
@@ -96,6 +96,9 @@ public sealed class ToolbarTests : TagsTest
             Assert.That(button.Right!.Command, Does.EndWith("Styles").Or.EqualTo("StyleProperties"));
             Assert.That(button.Left.Tip, Does.StartWith("Left click: ").And.EndsWith("Right click: " + button.Right.Tip));
         }
+        // Nobody finds the row behind a button without being told.
+        Assert.That(Saved.Buttons.Where(b => b.Row is not null).Select(b => b.Left.Tip), Is.Not.Empty.And.All.Contain(". Hold: "));
+        Assert.That(Saved.Named("Slab from two corners").Tip, Does.Contain("Hold: Slab from three points, Slab from curves, Slab from surfaces and more."));
         Assert.That(Saved.Macros.Values.Select(m => m.Tip), Is.All.Not.Empty);
         Assert.That(Saved.Buttons.Where(b => b.Right is null).Select(b => b.Left.Tip), Is.All.Not.Contain("Right click"));
     }
@@ -180,8 +183,8 @@ public sealed class ToolbarTests : TagsTest
     [TestCase("Opening", "0,0 1,0 _Enter", "Opening")]
     [TestCase("Stair", "0,0 10,0", "Stair")]
     [TestCase("Railing", "0,0 4,0 _Enter", "Railing")]
-    [TestCase("Slab from two corners", "0,0 4,3", "Slab")]
-    [TestCase("Slab from three points", "0,0 4,0 4,3", "Slab")]
+    [TestCase("Slab from two corners", "0,0 4,3 _Enter", "Slab")]
+    [TestCase("Slab from three points", "0,0 4,0 4,3 _Enter", "Slab")]
     [TestCase("Guide", "0,0 4,0 _Enter", "Guide")]
     [TestCase("Section line", "0,0 4,0 2,3 _Enter", "Section")]
     public void AButtonMakesItsObjectFromPoints(string button, string answers, string kind)
@@ -203,7 +206,8 @@ public sealed class ToolbarTests : TagsTest
         Guid picked = OnRhino.Get(() => isSurface
             ? Doc.Objects.AddSurface(new PlaneSurface(Plane.WorldXY, new Interval(0, 4), new Interval(0, 3)))
             : Doc.Objects.AddRectangle(new Rectangle3d(Plane.WorldXY, 4, 3)));
-        OneAction(() => Press(button, $"_SelID {picked} _Enter"));
+        // The slabs go on with a next one.
+        OneAction(() => Press(button, $"_SelID {picked} _Enter _Enter"));
         Assert.That(Ids(Enum.Parse<ObjectKind>(kind)), Has.Length.EqualTo(count));
     }
 
@@ -211,20 +215,20 @@ public sealed class ToolbarTests : TagsTest
     public void TheRailingButtonForCurvesMakesOneAlongTheCurve()
     {
         Guid picked = OnRhino.Get(() => Doc.Objects.AddPolyline([new Point3d(0, 0, 0), new Point3d(4, 0, 0), new Point3d(4, 3, 0)]));
-        OneAction(() => Press("Railing from curves", $"_SelID {picked} _Enter"));
+        OneAction(() => Press("Railing from curves", $"_SelID {picked} _Enter _Enter"));
         Assert.That(Ids(ObjectKind.Railing), Has.Length.EqualTo(1));
     }
 
     [Test]
     public void TheSlabButtonsChangeASlab()
     {
-        Press("Slab from two corners", "0,0 4,4");
+        Press("Slab from two corners", "0,0 4,4 _Enter");
         Guid slab = Ids(ObjectKind.Slab).Single();
         double whole = Volume(slab);
         Guid hole = OnRhino.Get(() => Doc.Objects.AddRectangle(new Rectangle3d(Plane.WorldXY, new Interval(1, 2), new Interval(1, 2))));
-        OneAction(() => Press("Subtract boundary from slab", $"_SelID {slab} _SelID {hole} _Enter"));
+        OneAction(() => Press("Subtract boundary from slab", $"_SelID {slab} _Enter _SelID {hole} _Enter"));
         Assert.That(Volume(slab), Is.EqualTo(whole * 15 / 16).Within(1e-6));
-        OneAction(() => Press("Add boundary to slab", $"_SelID {slab} _SelID {hole} _Enter"));
+        OneAction(() => Press("Add boundary to slab", $"_SelID {slab} _Enter _SelID {hole} _Enter"));
         Assert.That(Volume(slab), Is.EqualTo(whole).Within(1e-6));
     }
 

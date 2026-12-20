@@ -95,6 +95,9 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
     /// <summary>How many times larger it is than its shape.</summary>
     public double Scale() => Node()["scale"]?.GetValue<double>() ?? 1;
 
+    /// <summary>The version of Curva Lite's data that it needs. Records from before there were versions have none.</summary>
+    public int Version() => Node()["version"]?.GetValue<int>() ?? 1;
+
     /// <summary>The settings, to change or show.</summary>
     public JsonObject Settings() => Node()["settings"]?.AsObject().DeepClone().AsObject() ?? [];
 

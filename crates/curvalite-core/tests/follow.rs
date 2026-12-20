@@ -43,6 +43,7 @@ fn raise(list: &LevelList, building: u128, to: f64) -> LevelList {
 
 fn at(n: u128, y: f64, elevation: f64, height: Option<f64>) -> Edit {
     Edit::AddWall {
+        refuse_double: false,
         id: id(n),
         start: [0.0, y],
         end: [4.0, y],

@@ -32,17 +32,17 @@ public sealed class LevelsPanel : Panel
     {
         MakeGrid();
         cut.Click += (_, _) => ToggleCut();
-        Content = new TableLayout(
-            ButtonRow.Of(
+        Content = new FittingPage(new TableLayout(
+            ButtonRow.Flow(
                 ButtonRow.Button("New building", AddBuilding), ButtonRow.Button("New level", AddLevel),
                 ButtonRow.Button("Delete", Delete, "Take the selected row out of the list. Objects in the model stay.")),
-            ButtonRow.Of(
+            ButtonRow.Flow(
                 cut, ButtonRow.Button("Floor plan", ShowPlan, "Make the active view a top view, cut at the selected level"),
                 ButtonRow.Button("Isolate", Isolate, "Show only the selected level in the active view, and make it current"),
                 ButtonRow.Button("Show all", ShowAll, "Show every level in the active view, without a cut")),
             new TableRow(grid) { ScaleHeight = true },
             message)
-        { Spacing = new Size(6, 6), Padding = new Padding(8) };
+        { Spacing = new Size(6, 6), Padding = new Padding(8) }, 260);
         Load += (_, _) =>
         {
             RhinoApp.Idle += Follow;
@@ -205,16 +205,7 @@ public sealed class LevelsPanel : Panel
     private bool Try(Action action)
     {
         message.Text = "";
-        try
-        {
-            action();
-            return true;
-        }
-        catch (CoreException e)
-        {
-            message.Text = e.Message;
-            return false;
-        }
+        return Guard.Run(action, why => message.Text = why);
     }
 
     private void Show(RhinoDoc doc, Guid? selected)

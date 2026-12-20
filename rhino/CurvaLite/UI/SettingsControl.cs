@@ -8,18 +8,23 @@ namespace CurvaLite.UI;
 /// <summary>Settings to read and change, in groups that fold: used before drawing and in the Properties panel.</summary>
 internal sealed class SettingsControl : Panel
 {
-    private const string Varies = "Varies";
-    private const int LabelWidth = 120;
+    /// <summary>What a box says when the selected objects differ.</summary>
+    internal const string Varies = "Varies";
 
     private readonly Dictionary<SettingField, Control> controls = [];
     private readonly Dictionary<SettingField, Label> labels = [];
+
+    /// <summary>What was put in each box. Until the user types, it has that text, whatever the document shows meanwhile.</summary>
+    private readonly Dictionary<TextBox, string> given = [];
     private readonly List<Fold> groups = [];
     private RhinoDoc? doc;
     private IReadOnlyList<JsonObject> shown = [];
     private double? shownScale;
     private bool isLoading;
 
-    public SettingsControl(IReadOnlyList<SettingField> fields)
+    /// <param name="fields">The settings.</param>
+    /// <param name="afterFirst">A part of its own below the first group, or null.</param>
+    public SettingsControl(IReadOnlyList<SettingField> fields, Control? afterFirst = null)
     {
         TableLayout all = new() { Padding = new Padding(8), Spacing = new Size(0, 6) };
         foreach (IGrouping<SettingGroup, SettingField> group in fields.GroupBy(f => SettingGroups.Of(f.Key)).OrderBy(g => g.Key))
@@ -28,6 +33,10 @@ internal sealed class SettingsControl : Panel
             fold.Folded += () => Folded?.Invoke();
             groups.Add(fold);
             all.Rows.Add(fold);
+            if (afterFirst is not null && groups.Count == 1)
+            {
+                all.Rows.Add(afterFirst);
+            }
         }
         all.Rows.Add(null);
         Content = all;
@@ -59,6 +68,7 @@ internal sealed class SettingsControl : Panel
                     box.PlaceholderText = value is null ? Varies
                         : field.Kind is FieldKind.AutomaticLength or FieldKind.AutomaticCount ? field.Automatic(document, settings, scale) : "";
                     box.Text = value ?? "";
+                    given[box] = box.Text;
                     break;
                 case Label note:
                     note.Text = value ?? Varies;
@@ -95,9 +105,8 @@ internal sealed class SettingsControl : Panel
         {
             return;
         }
-        string[] before = [.. shown.Select(s => field.Show(s[field.Key], doc)).Distinct()];
-        bool untouched = before.Length == 1 ? box.Text == before[0] : box.Text.Length == 0;
-        if (untouched)
+        // The box can show fewer digits than the value has, so the value must not be read from it when nobody typed.
+        if (box.Text == given.GetValueOrDefault(box, ""))
         {
             return;
         }
@@ -112,19 +121,16 @@ internal sealed class SettingsControl : Panel
         }
     }
 
-    private TableLayout Rows(IEnumerable<SettingField> fields)
+    private SettingRows Rows(IEnumerable<SettingField> fields)
     {
-        TableLayout table = new() { Padding = new Padding(8, 4, 0, 4), Spacing = new Size(8, 4) };
+        SettingRows rows = new();
         foreach (SettingField field in fields)
         {
             Control control = Make(field);
             controls[field] = control;
-            // As wide in every group, so that the boxes stand below each other.
-            Label label = new() { Text = field.Label, VerticalAlignment = VerticalAlignment.Center, Width = LabelWidth };
-            labels[field] = label;
-            table.Rows.Add(new TableRow(new TableCell(label), new TableCell(control, true)));
+            labels[field] = rows.Add(field.Label, control);
         }
-        return table;
+        return rows;
     }
 
     /// <summary>Put these choices in a list, unless it has them.</summary>
@@ -152,9 +158,10 @@ internal sealed class SettingsControl : Panel
                 };
                 return check;
             case FieldKind.ShownChoice or FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume:
-                return new TextBox { ReadOnly = true };
+                // No box, as nothing can be typed here.
+                return new Label { VerticalAlignment = VerticalAlignment.Center };
             case FieldKind.Note:
-                return new Label { Wrap = WrapMode.Word, Width = 200 };
+                return new Label { Wrap = WrapMode.Word };
             case var _ when field.IsChoice:
                 DropDown list = new();
                 // The styles or levels can have changed since this was shown.

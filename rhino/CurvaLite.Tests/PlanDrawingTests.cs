@@ -64,6 +64,8 @@ public sealed class PlanDrawingTests : DrawingsTest
             HasLine(plan, PartKind.Cut, 4.5, 4) ? "cut " : "", HasLine(plan, PartKind.Beyond, 4.5, 2) ? "upper " : "",
             HasLine(plan, PartKind.Beyond, 2.5, 2) ? "ground " : "", HasLine(plan, PartKind.Beyond, 3, 0.85) ? "wall " : "",
             HasLine(plan, PartKind.Beyond, 6.5, 2) ? "cellar " : "", HasLine(plan, PartKind.Beyond, 7.5, 4) ? "above" : "");
+        Assert.That(Seen(), Is.EqualTo("cut upper ground wall cellar "), "it starts as the live plan");
+        Set(plan, "view_depth", "Level");
         Assert.That(Seen(), Is.EqualTo("cut upper "), "Level");
         Set(plan, "view_depth", "Level below");
         Assert.That(Seen(), Is.EqualTo("cut upper ground wall "), "Level below");

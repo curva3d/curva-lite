@@ -63,7 +63,7 @@ fn near(a: f64, b: f64) -> bool {
 }
 
 fn change(what: &str, areas: &[Json]) -> Edit {
-    edit(json!({ "do": what, "id": id(1), "areas": areas }))
+    edit(json!({ "do": what, "ids": [id(1)], "areas": areas }))
 }
 
 fn refused(s: &mut Session, e: &Edit) -> String {
@@ -270,7 +270,7 @@ fn boundaries_that_cannot_be_a_slab_say_why() {
 fn adding_grows_a_slab() {
     let add = |areas: &[Json]| {
         let mut s = one();
-        s.apply(&[change("add_to_slab", areas)]).unwrap();
+        s.apply(&[change("add_to_slabs", areas)]).unwrap();
         (size(&s, 1), slab(&s, 1).area.clone())
     };
     // Over the edge, along an edge, and over the hole.
@@ -303,14 +303,14 @@ fn a_drawn_edge_that_is_a_hair_off_leaves_no_sliver() {
         let next: Points = square(6.0 + off, 1.0, 3.0).into_iter().map(turn).collect();
         s.apply(&[
             add(1, &area(&start, &[]), &json!({})),
-            change("add_to_slab", &[area(&next, &[])]),
+            change("add_to_slabs", &[area(&next, &[])]),
         ])
         .unwrap();
         let a = &slab(&s, 1).area;
         assert_eq!((a.boundary.len(), a.holes.len()), (8, 0), "{off}: {a:?}");
         assert!((size(&s, 1) - 45.0).abs() < 1e-3);
         // And taken away again, what was there is there again.
-        s.apply(&[change("subtract_from_slab", &[area(&next, &[])])])
+        s.apply(&[change("subtract_from_slabs", &[area(&next, &[])])])
             .unwrap();
         let a = &slab(&s, 1).area;
         assert_eq!((a.boundary.len(), a.holes.len()), (4, 0), "{off}: {a:?}");
@@ -324,7 +324,7 @@ fn a_drawn_edge_that_is_a_hair_off_leaves_no_sliver() {
 fn subtracting_makes_a_hole_or_changes_the_edge() {
     let take = |areas: &[Json]| {
         let mut s = one();
-        s.apply(&[change("subtract_from_slab", areas)]).unwrap();
+        s.apply(&[change("subtract_from_slabs", areas)]).unwrap();
         let a = &slab(&s, 1).area;
         (size(&s, 1), a.boundary.len(), a.holes.len())
     };
@@ -336,60 +336,183 @@ fn subtracting_makes_a_hole_or_changes_the_edge() {
     assert!(near(left, 23.0 - 2.5 * 1.5 + 0.5) && (corners, holes) == (10, 0));
 }
 
+/// A strip from below the slab of 6 by 4 m to above it, from `x` on and half a metre wide.
+fn strip(x: f64) -> Json {
+    let corners = vec![[x, -1.0], [x + 0.5, -1.0], [x + 0.5, 9.0], [x, 9.0]];
+    area(&corners, &[])
+}
+
 #[test]
-fn changes_that_leave_no_whole_slab_are_refused() {
-    let strip = |x: f64| {
-        area(
-            &vec![[x, -1.0], [x + 0.5, -1.0], [x + 0.5, 9.0], [x, 9.0]],
-            &[],
+fn a_curve_that_does_not_touch_a_slab_changes_nothing() {
+    let square = |x: f64, y: f64, size: f64| area(&square(x, y, size), &[]);
+    let cases = [
+        ("subtract_from_slabs", square(9.0, 9.0, 1.0), 1),
+        // It only shares an edge, or lies in the hole.
+        ("subtract_from_slabs", square(6.0, 0.0, 1.0), 1),
+        ("subtract_from_slabs", square(1.2, 1.2, 0.5), 1),
+        ("add_to_slabs", square(7.0, 0.0, 1.0), 1),
+        // It only touches a corner.
+        ("add_to_slabs", square(6.0, 4.0, 1.0), 1),
+        // It is slab already, so it touches and still changes nothing.
+        ("add_to_slabs", square(3.0, 1.0, 1.0), 0),
+    ];
+    for (what, curve, untouched) in cases {
+        let mut s = one();
+        let before = s.model().clone();
+        let c = s.apply(&[change(what, std::slice::from_ref(&curve))]);
+        let c = c.unwrap();
+        assert_eq!(c.untouched, untouched, "{what} {curve}");
+        assert!(c.slabs.is_empty() && c.removed.is_empty());
+        assert_eq!(*s.model(), before, "{what} {curve}");
+    }
+    let bow = area(&vec![[0.0, 0.0], [4.0, 4.0], [4.0, 0.0], [0.0, 4.0]], &[]);
+    for what in ["subtract_from_slabs", "add_to_slabs"] {
+        let message = refused(&mut one(), &change(what, std::slice::from_ref(&bow)));
+        assert!(message.contains("curve crosses or touches itself"));
+    }
+}
+
+#[test]
+fn a_slab_that_is_cut_in_two_stays_one_slab() {
+    let mut s = one();
+    let c = s.apply(&[change("subtract_from_slabs", &[strip(3.0)])]);
+    let c = c.unwrap();
+    assert_eq!((c.slabs.len(), c.removed.len(), c.untouched), (1, 0, 0));
+    let c = &c.slabs[0];
+    // One area, one volume and one solid of two pieces. The hole is in the first.
+    assert!(near(c.area, 21.0) && near(c.volume, 21.0 * 0.29));
+    assert!(matches!(&c.solid, Some(Body::Union { of }) if of.len() == 2));
+    assert_eq!(c.holes, [1, 0]);
+    assert_eq!(c.corners.iter().map(Vec::len).collect::<Vec<_>>(), [4; 3]);
+    assert_eq!(c.frame.origin, [0.0; 3], "it keeps its place");
+    // Two planes between its layers, each around two pieces and a hole.
+    assert_eq!(c.layer_lines.len(), 6);
+    // It moves, is copied, and goes through a file as one.
+    let by = || Transform::Move {
+        by: [10.0, 0.0, 1.0],
+    };
+    let ids = vec![id(1)];
+    s.apply(&[
+        Edit::Transform { ids, by: by() },
+        Edit::Copy {
+            ids: vec![(id(1), id(2))],
+            by: by(),
+        },
+    ])
+    .unwrap();
+    assert!(near(slab(&s, 1).more[0].boundary[0][0], 16.0) && near(size(&s, 2), 21.0));
+    let record = json!(slab(&s, 2));
+    assert_eq!(record["version"], 2, "an older version would lose a piece");
+    let mut other = session();
+    other
+        .apply(&[edit(json!({ "do": "restore", "slabs": [record] }))])
+        .unwrap();
+    assert_eq!(slab(&other, 2), slab(&s, 2));
+    // In another unit it is the same.
+    s.apply(&[Edit::ChangeUnit {
+        ids: vec![id(1)],
+        factor: 1000.0,
+    }])
+    .unwrap();
+    assert!(near(size(&s, 1) / 1e6, 21.0));
+}
+
+#[test]
+fn the_pieces_of_a_slab_join_again() {
+    let mut s = one();
+    let whole = slab(&s, 1).clone();
+    s.apply(&[change("subtract_from_slabs", &[strip(3.0), strip(5.0)])])
+        .unwrap();
+    assert_eq!(slab(&s, 1).more.len(), 2);
+    let between = |x: f64| {
+        let corners = vec![[x, 0.0], [x + 0.5, 0.0], [x + 0.5, 4.0], [x, 4.0]];
+        area(&corners, &[])
+    };
+    s.apply(&[change("add_to_slabs", &[between(5.0)])]).unwrap();
+    assert_eq!(slab(&s, 1).more.len(), 1);
+    s.apply(&[change("add_to_slabs", &[between(3.0)])]).unwrap();
+    let again = slab(&s, 1);
+    assert!(again.more.is_empty() && near(size(&s, 1), 23.0));
+    assert_eq!(
+        (again.version, &again.area.boundary),
+        (whole.version, &whole.area.boundary)
+    );
+}
+
+#[test]
+fn a_slab_that_loses_everything_is_removed() {
+    let mut s = one();
+    let tag = json!({ "do": "add_tag", "id": id(7), "element": id(1), "settings": {} });
+    s.apply(&[edit(tag)]).unwrap();
+    let everything = area(&square(-1.0, -1.0, 9.0), &[]);
+    let c = s.apply(&[change("subtract_from_slabs", &[everything])]);
+    let c = c.unwrap();
+    assert_eq!((c.removed, c.untouched), (vec![id(1), id(7)], 0));
+    assert!(s.model().slabs.is_empty() && s.model().tags.is_empty());
+    // A crumb of a square millimetre is nothing.
+    let mut s = one();
+    let most = vec![
+        [0.0, 0.0],
+        [6.0, 0.0],
+        [6.0, 4.0],
+        [0.001, 4.0],
+        [0.0, 3.999],
+    ];
+    s.apply(&[change("subtract_from_slabs", &[area(&most, &[])])])
+        .unwrap();
+    assert!(s.model().slabs.is_empty());
+}
+
+#[test]
+fn several_slabs_change_each_on_its_own() {
+    let start = || {
+        let mut s = session();
+        let add = |n: u128, x: f64, z: f64| {
+            let outline = area(&square(x, 0.0, 4.0), &[]);
+            add(n, &outline, &json!({ "elevation": z }))
+        };
+        s.apply(&[add(1, 0.0, 0.0), add(2, 5.0, 3.0), add(3, 20.0, 0.0)])
+            .unwrap();
+        s
+    };
+    let on_all = |what: &str, areas: &[Json]| {
+        edit(json!({ "do": what, "ids": [id(1), id(2), id(3)], "areas": areas }))
+    };
+    // One over the first two, one that is the third, and one beside them all.
+    let curves = [
+        area(&square(3.0, 1.0, 3.0), &[]),
+        area(&square(20.0, 0.0, 4.0), &[]),
+        area(&square(40.0, 0.0, 1.0), &[]),
+    ];
+    let mut s = start();
+    let c = s.apply(&[on_all("subtract_from_slabs", &curves)]).unwrap();
+    assert_eq!((c.slabs.len(), c.removed, c.untouched), (2, vec![id(3)], 1));
+    assert!(near(size(&s, 1), 13.0) && near(size(&s, 2), 13.0));
+    let mut s = start();
+    let c = s.apply(&[on_all("add_to_slabs", &curves)]).unwrap();
+    assert_eq!((c.slabs.len(), c.removed.len(), c.untouched), (2, 0, 1));
+    // They lie over each other now, and stay two.
+    assert!(near(size(&s, 1), 22.0) && near(size(&s, 2), 22.0));
+}
+
+#[test]
+fn the_corners_of_each_piece_can_be_dragged() {
+    let mut s = one();
+    s.apply(&[change("subtract_from_slabs", &[strip(3.0)])])
+        .unwrap();
+    let drag = |ring: usize, corner: usize, to: [f64; 2]| {
+        edit(
+            json!({ "do": "move_slab_corner", "id": id(1), "ring": ring, "corner": corner, "to": to }),
         )
     };
-    let bow = area(&vec![[0.0, 0.0], [4.0, 4.0], [4.0, 0.0], [0.0, 4.0]], &[]);
-    let cases = [
-        (
-            "subtract_from_slab",
-            area(&square(-1.0, -1.0, 9.0), &[]),
-            "nothing of the slab",
-        ),
-        ("subtract_from_slab", strip(3.0), "loose pieces"),
-        (
-            "subtract_from_slab",
-            area(&square(9.0, 9.0, 1.0), &[]),
-            "does not overlap",
-        ),
-        (
-            "subtract_from_slab",
-            area(&square(6.0, 0.0, 1.0), &[]),
-            "does not overlap",
-        ),
-        (
-            "subtract_from_slab",
-            area(&square(1.2, 1.2, 0.5), &[]),
-            "does not overlap",
-        ),
-        (
-            "subtract_from_slab",
-            bow.clone(),
-            "curve crosses or touches itself",
-        ),
-        (
-            "add_to_slab",
-            area(&square(7.0, 0.0, 1.0), &[]),
-            "loose piece",
-        ),
-        (
-            "add_to_slab",
-            area(&square(3.0, 1.0, 1.0), &[]),
-            "inside the slab already",
-        ),
-        ("add_to_slab", bow, "curve crosses or touches itself"),
-        // It only touches a corner.
-        ("add_to_slab", area(&square(6.0, 4.0, 1.0), &[]), ""),
-    ];
-    for (what, area, why) in cases {
-        let message = refused(&mut one(), &change(what, &[area]));
-        assert!(message.contains(why), "{message}: {why}");
-    }
+    let corners = &slab(&s, 1).more[0].boundary;
+    let corner = corners.iter().position(|p| *p == [6.0, 4.0]).unwrap();
+    s.apply(&[drag(2, corner, [6.0, 6.0])]).unwrap();
+    assert!(near(size(&s, 1), 21.0 + 2.5));
+    let corners = &slab(&s, 1).more[0].boundary;
+    let corner = corners.iter().position(|p| *p == [3.5, 4.0]).unwrap();
+    let message = refused(&mut s, &drag(2, corner, [2.5, 3.0]));
+    assert!(message.contains("pieces of the slab cross"), "{message}");
 }
 
 #[test]
@@ -637,7 +760,7 @@ fn slabs_bring_their_style_to_another_file() {
         (&a.model().slabs, &a.model().slab_styles)
     );
     let mut newer = record.clone();
-    newer["version"] = json!(2);
+    newer["version"] = json!(3);
     assert!(refused(&mut b, &restore(&newer, Json::Null)).contains("newer version"));
 }
 
@@ -680,7 +803,7 @@ fn a_section_shows_the_layers_outside_the_holes() {
 #[test]
 fn a_preview_shows_the_slab_and_changes_nothing() {
     let s = one();
-    let e = change("subtract_from_slab", &[area(&square(3.0, 1.0, 1.0), &[])]);
+    let e = change("subtract_from_slabs", &[area(&square(3.0, 1.0, 1.0), &[])]);
     let p = s.preview(&[e]).unwrap();
     assert_eq!(p.objects.len(), 1);
     // Top and bottom of three edges, and an upright in each corner.
@@ -723,9 +846,116 @@ fn a_slab_can_have_many_corners() {
     s.apply(&[add(1, &area(&star, &[]), &json!({}))]).unwrap();
     assert_eq!(slab(&s, 1).area.boundary.len(), 400);
     s.apply(&[change(
-        "subtract_from_slab",
+        "subtract_from_slabs",
         &[area(&square(0.0, 0.0, 5.0), &[])],
     )])
     .unwrap();
     assert_eq!(slab(&s, 1).area.holes.len(), 1);
+}
+
+/// The answer for areas that a slab of 6 by 4 m without a hole gets or loses.
+fn on_plain(what: &str, areas: &[Json]) -> (Session, curvalite_core::Changes) {
+    let mut s = session();
+    s.apply(&[add(
+        1,
+        &area(&square_of(0.0, 0.0, 6.0, 4.0), &[]),
+        &json!({}),
+    )])
+    .unwrap();
+    let c = s.apply(&[change(what, areas)]).unwrap();
+    (s, c)
+}
+
+fn square_of(x: f64, y: f64, width: f64, depth: f64) -> Points {
+    vec![
+        [x, y],
+        [x + width, y],
+        [x + width, y + depth],
+        [x, y + depth],
+    ]
+}
+
+#[test]
+fn a_small_area_is_added_whatever_other_curves_there_are() {
+    for far in [0, 60, 200] {
+        let mut areas = vec![area(&square(6.0, 1.0, 0.3), &[])];
+        areas.extend((0..far).map(|i| area(&square(50.0 + f64::from(i) * 6.0, 0.0, 5.0), &[])));
+        let (s, c) = on_plain("add_to_slabs", &areas);
+        assert!(near(size(&s, 1), 24.09), "{far} other curves");
+        assert_eq!(c.untouched, far as usize);
+    }
+}
+
+/// No solid can have two edges that meet in a point, so there the hole is a hair smaller.
+#[test]
+fn shapes_that_meet_in_a_point_are_a_slab() {
+    let diamond = area(&vec![[0.0, 2.0], [1.0, 1.0], [2.0, 2.0], [1.0, 3.0]], &[]);
+    // It touches the edge with a sharp corner, close to the edge on one side.
+    let sharp = area(&vec![[0.0, 1.0], [2.0, 1.0], [0.1, 3.0]], &[]);
+    // A corner of the slab's edge lies on the side of the hole that is left between these.
+    let ring = [
+        area(&square(6.0, 0.0, 1.0), &[]),
+        area(&square(7.0, 1.0, 1.0), &[]),
+        area(&square(6.0, 2.0, 1.0), &[]),
+        area(&square(7.0, 0.0, 1.0), &[]),
+    ];
+    let two = [
+        area(&square(1.0, 1.0, 1.0), &[]),
+        area(&square(2.0, 2.0, 1.0), &[]),
+    ];
+    for (what, areas, wanted) in [
+        ("subtract_from_slabs", &[diamond][..], 22.0),
+        ("subtract_from_slabs", &[sharp], 22.0),
+        ("subtract_from_slabs", &two, 22.0),
+        ("add_to_slabs", &ring, 28.0),
+    ] {
+        let (mut s, c) = on_plain(what, areas);
+        assert!(c.problems.is_empty(), "{:?}", c.problems);
+        assert!((size(&s, 1) - wanted).abs() < 0.01, "{}", size(&s, 1));
+        assert!(c.slabs[0].solid.is_some());
+        s.apply(&[Edit::Transform {
+            ids: vec![id(1)],
+            by: Transform::Rotate {
+                centre: [0.0, 0.0],
+                angle: 33.0,
+            },
+        }])
+        .unwrap();
+    }
+    // One after the other too.
+    let (mut s, _) = on_plain("subtract_from_slabs", &two[..1]);
+    s.apply(&[change("subtract_from_slabs", &two[1..])])
+        .unwrap();
+    assert_eq!(slab(&s, 1).area.holes.len(), 2);
+}
+
+#[test]
+fn a_curve_that_cannot_be_used_is_skipped_and_the_rest_goes_on() {
+    let bow = area(&vec![[0.0, 0.0], [2.0, 2.0], [2.0, 0.0], [0.0, 2.0]], &[]);
+    let tiny = area(&square(1.0, 1.0, 0.005), &[]);
+    let good = area(&square(3.0, 1.0, 1.0), &[]);
+    let (s, c) = on_plain(
+        "subtract_from_slabs",
+        &[bow.clone(), good.clone(), tiny.clone(), bow.clone()],
+    );
+    assert!(near(size(&s, 1), 23.0));
+    let told: Vec<&str> = c.problems.iter().map(|p| p.message.as_str()).collect();
+    assert_eq!(
+        told,
+        [
+            "2 curves were skipped. The curve crosses or touches itself.",
+            "1 curve was skipped. The curve is too small."
+        ]
+    );
+    assert_eq!(c.untouched, 0, "they are not counted twice");
+    let mut s = one();
+    let before = s.model().clone();
+    let message = refused(&mut s, &change("add_to_slabs", &[bow, tiny]));
+    assert!(message.contains("touches itself") && message.contains("too small"));
+    assert_eq!(*s.model(), before);
+    // A slab that is named twice is changed once.
+    let twice = json!({"do": "subtract_from_slabs", "ids": [id(1), id(1)],
+        "areas": [area(&square(-1.0, -1.0, 20.0), &[])]});
+    let c = s.apply(&[serde_json::from_value(twice).unwrap()]).unwrap();
+    assert_eq!(c.removed, [id(1)]);
 }

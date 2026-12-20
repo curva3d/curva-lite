@@ -58,6 +58,9 @@ pub enum Edit {
         start: Point,
         /// End of its line.
         end: Point,
+        /// Whether it is refused where a wall is already. A wall exactly on another cannot be seen.
+        #[serde(default)]
+        refuse_double: bool,
         /// Settings.
         #[serde(default)]
         settings: WallSettings,
@@ -243,17 +246,27 @@ pub enum Edit {
         /// Where to.
         to: Point,
     },
-    /// Make a slab larger by these areas.
-    AddToSlab {
-        /// The slab.
-        id: Id,
+    /// Give a layer of slabs its own thickness.
+    SetSlabLayer {
+        /// The slabs.
+        ids: Vec<Id>,
+        /// Which layer, from 0 at the top.
+        layer: usize,
+        /// The thickness, or nothing for that of the style.
+        thickness: Option<f64>,
+    },
+    /// Make slabs larger by these areas. One that does not touch a slab changes nothing.
+    AddToSlabs {
+        /// The slabs.
+        ids: Vec<Id>,
         /// The areas.
         areas: Vec<Area>,
     },
-    /// Take these areas away from a slab.
-    SubtractFromSlab {
-        /// The slab.
-        id: Id,
+    /// Take these areas away from slabs. One that is cut in two stays one slab, and one that loses
+    /// everything is gone.
+    SubtractFromSlabs {
+        /// The slabs.
+        ids: Vec<Id>,
         /// The areas.
         areas: Vec<Area>,
     },

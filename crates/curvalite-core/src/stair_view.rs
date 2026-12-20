@@ -91,6 +91,8 @@ pub(crate) fn stairs_preview(before: &State, after: &State) -> Vec<PreviewObject
             lines,
             details: Vec::new(),
             length: None,
+            space: None,
+            labels: Vec::new(),
         };
         enlarge(Some(&mut object), s.scale);
         object

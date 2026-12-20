@@ -13,8 +13,13 @@ namespace CurvaLite.Commands;
 /// each straight piece of the curves that the user picks, or one railing for each curve. The curves stay as they are.
 /// </summary>
 internal sealed class ObjectsFromCurves(
-    DocumentModel model, ObjectKind kind, JsonObject settings, InsertWindow? form, PreviewConduit preview)
+    DocumentModel model, ObjectKind kind, JsonObject settings, SelectedBefore before, InsertWindow? form, PreviewConduit preview)
 {
+    public ObjectsFromCurves(ObjectPrompt ask, ObjectKind kind)
+        : this(ask.Model, kind, ask.Settings, ask.Before, ask.Form, ask.Preview)
+    {
+    }
+
     private static readonly double Shortest = CoreSession.Defaults.GetProperty("shortest_wall").GetDouble();
 
     private readonly RhinoDoc doc = model.Doc;
@@ -22,14 +27,23 @@ internal sealed class ObjectsFromCurves(
     private readonly Skipped skipped = new();
     private readonly string names = HomeLayers.Name(kind).ToLowerInvariant();
 
-    /// <summary>Ask for the curves and make the objects.</summary>
+    /// <summary>Make objects from curves, again and again until the user gives none.</summary>
     /// <exception cref="CoreException">They could not be made.</exception>
-    public void Run()
+    public void RunUntilDone()
     {
-        Curve[] curves = [.. CurvePicking.Pick(doc, $"Select curves for {names}", ObjectType.Curve, form, preview, ShowSelected).OfType<Curve>()];
+        while (Run())
+        {
+        }
+    }
+
+    /// <summary>Ask for the curves and make the objects.</summary>
+    /// <returns>Whether there were any curves.</returns>
+    private bool Run()
+    {
+        Curve[] curves = [.. CurvePicking.Pick(doc, $"Select curves for {names}", ObjectType.Curve, before, form, preview, ShowSelected).OfType<Curve>()];
         if (curves.Length == 0)
         {
-            return;
+            return false;
         }
         Read(curves);
         if (made.Count > 0)
@@ -41,6 +55,7 @@ internal sealed class ObjectsFromCurves(
             RhinoApp.WriteLine(message);
         }
         doc.Views.Redraw();
+        return true;
     }
 
     /// <summary>Show the objects of the curves that are selected now.</summary>

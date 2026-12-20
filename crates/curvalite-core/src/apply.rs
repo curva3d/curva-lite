@@ -7,12 +7,15 @@ use serde_json::{Map, Value as Json};
 use crate::edit::{Edit, changed};
 use crate::guide_edit::GuideEdit;
 use crate::model::{Door, End, Id, Model, Wall, check_place};
-use crate::plan::{Point, unit};
+use crate::plan::{Point, distance, offset, unit};
 use crate::styles::{self, Styled};
 use crate::{
     Error, Result, curtain_wall, follow, guide, guide_follow, hosting, member, railing, rules,
     section, slab, space, stair, table, tag, tag_follow, transform, window,
 };
+
+/// Walls that lie closer than this are on the same line.
+const SAME_PLACE: f64 = 1e-6;
 
 const NO_WALL: &str = "The wall is not in the model.";
 const NO_DOOR: &str = "The door is not in the model.";
@@ -56,8 +59,9 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::DeleteSlabStyle { .. }
         | Edit::ChangeSlabs { .. }
         | Edit::MoveSlabCorner { .. }
-        | Edit::AddToSlab { .. }
-        | Edit::SubtractFromSlab { .. } => slab::apply(model, edit)?,
+        | Edit::SetSlabLayer { .. }
+        | Edit::AddToSlabs { .. }
+        | Edit::SubtractFromSlabs { .. } => slab::apply(model, edit)?,
         Edit::AddMember { .. }
         | Edit::AddProfileStyle { .. }
         | Edit::ChangeProfileStyle { .. }
@@ -166,11 +170,15 @@ fn apply_to_walls(model: &mut Model, edit: &Edit) -> Result<()> {
             id,
             start,
             end,
+            refuse_double,
             settings,
         } => {
             let mut wall = Wall::new(*id, *start, *end);
             wall.settings = settings.clone();
             wall.set_style(model.style(&settings.style)?);
+            if *refuse_double && model.walls.values().any(|w| fill_the_same(w, &wall)) {
+                return Err(Error::new("There is a wall on this line already."));
+            }
             model.draw(wall);
         }
         Edit::ChangeWalls { ids, settings } => change_walls(model, ids, settings)?,
@@ -184,6 +192,23 @@ fn apply_to_walls(model: &mut Model, edit: &Edit) -> Result<()> {
         _ => {}
     }
     Ok(())
+}
+
+/// Whether two walls would be the same solid, before they join others. Then one could not be seen.
+fn fill_the_same(a: &Wall, b: &Wall) -> bool {
+    let sizes = |w: &Wall| Some([w.thickness().ok()?, w.height().ok()?, w.settings.elevation]);
+    let (Some(of_a), Some(of_b)) = (sizes(a), sizes(b)) else {
+        return false;
+    };
+    // Along the middle of the wall, as another alignment can put it in the same place.
+    let middle = |w: &Wall, thickness: f64| {
+        let aside = rules::middle_of_wall(&w.settings, thickness);
+        [w.start, w.end].map(|p| offset(p, w.direction(), 0.0, aside))
+    };
+    let ([a1, a2], [b1, b2]) = (middle(a, of_a[0]), middle(b, of_b[0]));
+    let near = |a: Point, b: Point| distance(a, b) < SAME_PLACE;
+    let same = (near(a1, b1) && near(a2, b2)) || (near(a1, b2) && near(a2, b1));
+    same && (0..3).all(|i| (of_a[i] - of_b[i]).abs() < SAME_PLACE)
 }
 
 /// Apply an edit that is about objects of any kind.
@@ -354,8 +379,8 @@ fn stretch(model: &mut Model, id: Id, end: End, to: Point) -> Result<()> {
     transform::move_end(model, id, index(end), point)
 }
 
-/// Deleting a wall deletes its doors too, and deleting an object its tags.
-fn delete(model: &mut Model, ids: &[Id]) {
+/// Take objects away, with the doors in them and their tags.
+pub(crate) fn delete(model: &mut Model, ids: &[Id]) {
     let mut gone: BTreeSet<Id> = ids.iter().copied().collect();
     let in_deleted = |d: &&Door| d.host.as_ref().is_some_and(|h| gone.contains(&h.wall));
     let doors: Vec<Id> = model

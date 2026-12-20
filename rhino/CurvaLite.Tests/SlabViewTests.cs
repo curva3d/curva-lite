@@ -1,3 +1,4 @@
+using CurvaLite.Core;
 using CurvaLite.Display;
 using CurvaLite.Drawings;
 using NUnit.Framework;
@@ -48,6 +49,41 @@ public sealed class SlabViewTests : SlabsTest
         System.Drawing.Color fill = down[0];
         Assert.That(down.Select((c, i) => (c, i)).Where(p => p.c != fill).Select(p => Math.Round((p.i + 40) / 10.0)).Distinct(),
             Is.EqualTo(new[] { 6.0, 9 }));
+    }
+
+    [Test]
+    public void ALiveSectionShowsTheLayersOfAWallButNotInItsDoor()
+    {
+        Guid wall = Make("_-Wall _Style Outside_wall_350_mm 0,0 6,0 _Enter _Enter", ObjectKind.Wall);
+        Door(3, 0);
+        double[] Cut(double x)
+        {
+            Guid line = Line(x, -2, x, 2, x + 2, 0);
+            return OnRhino.Get(() =>
+            {
+                SectionViews.Set(Doc, View("Front").ActiveViewport, Models.Find(Doc)!.Get(line)!);
+                Limit limit = SeenSpace.In(Doc, View("Front").ActiveViewport)!.SelectMany(p => p.Limits).First(l => Math.Abs(l.Keeps.X) > 0.9
+                    && Math.Abs(l.Point.X - x) < 0.01);
+                CutFace face = CutFaces.Of([Doc.Objects.FindId(wall)], limit).Single().Face;
+                Assert.That(face.Layers.Select(l => Math.Abs(l.FromX - x)), Is.All.LessThan(1e-6));
+                Assert.That(face.Layers.Select(l => Math.Max(l.FromZ, l.ToZ)), Is.All.EqualTo(2.7).Within(1e-5));
+                return face.Layers.Select(l => Math.Round(Math.Min(l.FromZ, l.ToZ), 4)).ToArray();
+            });
+        }
+        int between = OnRhino.Get(() => ((LayerStyle)StyleStore.AllOf(Doc, ObjectKind.Wall).Single(s => s.Name == "Outside wall 350 mm")).Layers.Length) - 1;
+        Assert.That(between, Is.Positive);
+        Assert.That(Cut(1), Is.EqualTo(Enumerable.Repeat(0.0, between)));
+        Assert.That(Cut(3), Is.EqualTo(Enumerable.Repeat(2.0, between)), "only above the door");
+    }
+
+    [Test]
+    public void APlanDrawingShowsTheFloorSlabAsTheFloorPlanDoes()
+    {
+        Slab(0, 0, 6, 4);
+        Wall(1, 2, 3, 2);
+        BoundingBox reach = Reach(Plan(-1, -1, 7, 5, 20, 0));
+        Assert.That(reach.Max.X - reach.Min.X, Is.EqualTo(6).Within(1e-3));
+        Assert.That(reach.Max.Y - reach.Min.Y, Is.EqualTo(4).Within(1e-3));
     }
 
     [Test]

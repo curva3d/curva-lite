@@ -1,3 +1,4 @@
+using CurvaLite.Core;
 using Rhino;
 using Rhino.DocObjects;
 using Rhino.Geometry;
@@ -8,7 +9,7 @@ namespace CurvaLite.Display;
 /// <summary>The faces where a plane cuts an object.</summary>
 /// <param name="Outlines">Their edges, with the face on the left.</param>
 /// <param name="Fills">What is inside.</param>
-/// <param name="Layers">The lines between the layers of a slab that is cut from top to bottom.</param>
+/// <param name="Layers">The lines between the layers of a wall or a slab that is cut from top to bottom.</param>
 internal sealed record CutFace(Polyline[] Outlines, Mesh[] Fills, Line[] Layers)
 {
     public static readonly CutFace None = new([], [], []);
@@ -43,9 +44,15 @@ internal static class CutFaces
             }
             // One by one: side by side, Rhino's cutting is many times slower.
             double tolerance = missing[0].Document?.ModelAbsoluteTolerance ?? RhinoMath.DefaultDistanceToleranceMillimeters;
+            ObjectLines[]? walls = null;
             foreach (RhinoObject item in missing)
             {
-                Made[(item.RuntimeSerialNumber, limit)] = Cut([.. Solids(item, Transform.Identity)], Layers(item, limit), limit, tolerance);
+                if (limit.Keeps.Z == 0 && ObjectRecord.Read(item)?.Kind == ObjectKind.Wall)
+                {
+                    // All walls at once, as each question looks at the whole model.
+                    walls ??= WallLayers(item.Document, limit);
+                }
+                Made[(item.RuntimeSerialNumber, limit)] = Cut([.. Solids(item, Transform.Identity)], Layers(item, limit, walls ?? []), limit, tolerance);
             }
         }
         return [.. cut.Select(i => (i, Made[(i.RuntimeSerialNumber, limit)])).Where(f => f.Item2.Outlines.Length > 0)];
@@ -67,12 +74,19 @@ internal static class CutFaces
         _ => [],
     };
 
+    private static ObjectLines[] WallLayers(RhinoDoc doc, Limit limit) => Models.Find(doc) is { } model
+        ? model.Core.WallLayers(model.Units.Metres(limit.Point), [limit.Keeps.X, limit.Keeps.Y]) : [];
+
     /// <summary>
-    /// The lines between the layers of a slab go around its sides and its holes. Where a plane crosses them, the plane
-    /// between the layers runs from one side to the next.
+    /// The lines between the layers of an upright cut through a wall or a slab. Those of a slab go around its sides and its
+    /// holes. Where a plane crosses them, the plane between the layers runs from one side to the next.
     /// </summary>
-    private static Line[] Layers(RhinoObject item, Limit limit)
+    private static Line[] Layers(RhinoObject item, Limit limit, ObjectLines[] walls)
     {
+        if (walls.FirstOrDefault(w => w.Id == item.Id) is { } wall)
+        {
+            return [.. Units.Of(item.Document).Lines(Transform.Identity, wall.Lines).Select(l => new Line(l[0], l[^1]))];
+        }
         if (limit.Keeps.Z != 0 || ObjectRecord.Read(item)?.Kind != ObjectKind.Slab || item is not InstanceObject block)
         {
             return [];
@@ -119,7 +133,35 @@ internal static class CutFaces
             }
             outlines.AddRange(Joints.Directed([.. loops.Select(ToPolyline).OfType<Polyline>()], new Plane(limit.Point, limit.Keeps)));
         }
-        return fills.Count == 0 ? CutFace.None : new CutFace([.. outlines], [.. fills], layers);
+        return fills.Count == 0 ? CutFace.None : new CutFace([.. outlines], [.. fills], [.. layers.SelectMany(l => Inside(l, outlines))]);
+    }
+
+    /// <summary>The parts of an upright line that are on a face, so not where an opening is. A level line of a slab is already.</summary>
+    private static IEnumerable<Line> Inside(Line line, List<Polyline> outlines)
+    {
+        if (Math.Abs(line.Direction.Z) < line.Length / 2)
+        {
+            return [line];
+        }
+        List<double> crossings = [];
+        foreach (Line edge in outlines.SelectMany(o => o.GetSegments()))
+        {
+            // Both are in the same upright plane, so only how far along it an edge is counts.
+            Vector3d along = edge.Direction;
+            along.Z = 0;
+            if (!along.Unitize())
+            {
+                continue;
+            }
+            (double a, double b) = ((edge.From - line.From) * along, (edge.To - line.From) * along);
+            if (a < 0 != b < 0)
+            {
+                crossings.Add(edge.PointAt(a / (a - b)).Z);
+            }
+        }
+        crossings.Sort();
+        return crossings.Chunk(2).Where(c => c.Length == 2)
+            .Select(c => new Line(new Point3d(line.FromX, line.FromY, c[0]), new Point3d(line.FromX, line.FromY, c[1])));
     }
 
     /// <summary>

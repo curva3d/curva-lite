@@ -110,7 +110,7 @@ all meet in one point: there the lines alone decide.
 ## Wall styles and layers
 
 A style has a name, a height and layers, each with a `name`, a `thickness` and a `kind`: `core` or `finish`. The
-first layer is on the left of the wall. Every file starts with `Generic 300 mm` (one layer), `Outside wall 350 mm`
+first layer is the inside, on the right of the wall seen from its start to its end, and the last one is the outside. Every file starts with `Generic 300 mm` (one layer), `Outside wall 350 mm`
 and `Partition 100 mm`.
 
 - **Where styles are saved.** The list is a text of the document (`CurvaLite`, `WallStyles`), written when a style
@@ -129,7 +129,7 @@ and `Partition 100 mm`.
   Curva Lite. The solid of a layered wall hides Rhino's own line through the middle of each face, as it would look
   like one more layer.
 - **Mirroring** a wall whose layers are not the same from both sides turns its line round: start and end change
-  places, because the first layer is always on the left. Its doors are turned with it and stay where they are.
+  places, because the first layer is always on the right. Its doors are turned with it and stay where they are.
 - To add something to styles later, add a field with a default to `Layer` or `WallStyle`, and a new record version.
 
 `styles.rs` does all of this once for every kind of style. A kind says what it is with the trait `Style` (its starting
@@ -140,6 +140,36 @@ list and its limits), and an object that has one with the trait `Styled`.
 Versions before 0.3 know one style. They would make every wall 300 mm thick. So every record in a model with a wall
 of another style has `version` 3, which they refuse, as explained below for openings. A style that no wall has does
 not matter to them: they do not read the list.
+
+**The side of the first layer.** Until `version` 5 of walls and version 3 of the list, the first layer was on the left. What
+such a record or list has is turned round when it is read (`updated` in `model.rs` and `styles.rs`), so a wall looks as before.
+
+- Each record and each list counts by its own version, so it does not matter which of them were written since, or what undo
+  brings back. A model with a wall whose sides differ has `version` 6; the list always has.
+- When a file opens, the plug-in writes the turned records and the list, without an undo step. The file then counts as changed.
+- The starting styles run from the inside to the outside, so the outside of a new wall is on the left, as before. A wall with a
+  starting style from an older file has the same style as a new one, so nothing gets a number after its name.
+- OPO takes the layers from left to right, so `rebuild.rs` gives it the list the other way round.
+- `exterior` of a door is still the left of the wall.
+- `tests/layer_sides.rs` opens a file that the package of 15 December 2026 saved, with most kinds of objects, and compares
+  every shape with what that version made.
+
+### Files of earlier versions
+
+`crates/curvalite-ffi/tests/old_files.rs` opens files that earlier versions wrote, and compares shapes, plans, joints, tables and
+guides with what those versions showed. It opens each file as it is, saved again by this version, without lists of styles as
+when objects are pasted, and with the starting styles of now. A folder of `tests/old_files` has the name of the commit that wrote it. `4baa579`
+wrote records as the package of 15 December 2026, 08:52, does. Of the older ones, only files are there whose records or styles differ
+from those of a later folder. A file here never changes, and one is never taken out because it fails.
+
+**For each package that the owner gets:**
+
+1. Make a folder outside the repository, and run `OLD_FILES=<that folder> cargo test -p curvalite-ffi --test old_files -- --ignored` on the
+   commit of the package. It prints what it left out, which must be nothing.
+2. Copy the files whose records or styles are written in another way than before into `tests/old_files/<commit>`. All of them are about
+   1.2 MB, so leave out the rest.
+3. Run the test. A new kind of object or setting needs a case in `cases` first. The cases for guides, tables and the own
+   layers and pieces of slabs wait for the first package that has them.
 
 ## Buildings and levels
 
@@ -187,7 +217,8 @@ A drawing (`drawing.rs`) is not part of a session and nothing in a session depen
   objects it shows and cuts, and the lines that are in no solid: between the layers of walls, and the swing of doors.
 - **What is shown.** Something must be in the area and behind the cut for more than its edge, and not past the depth.
   Something flat that lies on the depth belongs to the drawing, as it does to its level. `level_below` under the lowest level
-  is the same as `level`. A section has no depth of its own: the section line has it.
+  is the same as `level`. A new plan drawing starts with `unlimited`, so it has the floor slab whose top is the level, as the live floor plan
+  does. A section has no depth of its own: the section line has it.
 - **Out of date.** `made_from` is a short text (64 bit FNV-1a) of the view, the objects that are shown and the lines, rounded
   to a thousandth of a millimetre. When it differs from that of now, the drawing is out of date. So changes outside the area
   do not count, and a level that moves does.
@@ -229,7 +260,8 @@ style it is left out in plan and section drawings, floor plan fills and live sec
 
 ## Slabs
 
-A `Slab` has an `area` (a `boundary`, and `holes`), all with straight edges, its settings and its style. OPO makes its shape from
+A `Slab` has an `area` (a `boundary`, and `holes`), all with straight edges, its settings and its style. A slab that was cut in
+pieces has the others in `more`. OPO makes its shape from
 the class template `IfcSlab`: layers from the top down, a reference face with an offset, and a boundary with holes.
 
 - **What lies on the boundary.** `top` and `bottom` are reference faces of OPO. The copy that we ship has none in the middle,
@@ -237,14 +269,24 @@ the class template `IfcSlab`: layers from the top down, a reference face with an
 - **Areas.** `area.rs` adds and subtracts with [geo](https://crates.io/crates/geo) (MIT or Apache-2.0), which OPO's engine
   already brings along. Everything within 0.1 mm is the same place, so that edges that nearly meet leave no sliver. Corners on
   a straight line disappear. The smallest area is 1 cm².
-- **Refused**, with a message: an edge that crosses itself or another one, a hole outside the boundary, a change that leaves
-  nothing or loose pieces, and one that changes nothing. OPO does not refuse an outline that crosses itself, so the core does.
+- **Refused**, with a message: an edge that crosses itself or another one, a hole outside the boundary, and pieces that cross.
+  OPO does not refuse an outline that crosses itself, so the core does.
+- **Pieces.** OPO knows slabs of one piece, so it gets each piece apart, and the results go together. A change can leave loose
+  pieces, and a slab with nothing left is deleted with its tags. An added area that touches no slab is left out. `untouched` in the answer
+  says how many areas changed nothing.
+- **An area that cannot be used** is left out too, and so is a slab that could not be made any more. `problems` says how many and
+  why, without an id. Only when nothing is left to do, the edit is refused.
+- **Shapes that meet in a point.** No solid can be made there. So a hole that meets the outer edge or another hole in a point
+  stays 0.2 mm away from it, or at a sharp angle up to 3.2 mm (`apart` in `area.rs`).
+- **Own thicknesses.** `own_thickness` has a number or nothing for each layer, in the units of the style. With another style, a
+  layer keeps its own thickness when that style has a layer of the same name.
 - **Its solid** is one solid, like that of a wall. `layer_lines` go around its sides and its holes between two layers.
 - A slab is on the level whose elevation is at or below its boundary, whatever its alignment.
 - Scaling changes its boundary and never its thickness.
 - Slabs and walls do not cut each other, and there are no joints between slabs.
 - Every record has the whole style of the slab. Its `version` is its own, so a slab changes nothing in the records of walls.
-  Versions without slabs do not read it: to them it is an ordinary block.
+  Versions without slabs do not read it: to them it is an ordinary block. A slab with pieces, own thicknesses or no load bearing has
+  version 2, and any other has version 1, so that an older Curva Lite can still change those.
 
 ## Columns and beams
 
@@ -269,8 +311,10 @@ flight and for several.
 
 - **The length follows from the steps.** A stair of 15 steps has 14 treads, as its last step is the floor it goes to. A
   landing is one of them. A click (`turns`) is rounded to whole treads, at least as many as OPO needs under a landing.
-- **Number of steps.** `null` is the fewest with two risers and one tread of at most 700 mm together, and a riser of at most
-  300 mm. It follows the height and the tread for as long as the user types no number.
+- **Number of steps.** `null`, which a new stair has, is 15. When that would make risers lower than 50 mm or higher than 300 mm, which OPO
+  refuses, it is the fewest steps with risers of at most 300 mm. It follows the height for as long as the user types no number.
+  In version 1 of a stair it was the fewest that are comfortable. Such a record gets that number when it is read, so the stair
+  stays as it was.
 - **Height.** `null` only exists while drawing: up to the next level, or 3 m without one. A stair that stands on its level and
   ends at the next one gets the new height when that level moves, as a wall does.
 - **Points.** They are where the lines of the flights meet, and lie on the left side, the middle or the right side of
@@ -359,7 +403,8 @@ to an object of OPO later, only `space_view.rs` has to ask for its shape there. 
 - **Rooms do not follow by themselves.** Only `add_space`, `move_space_point`, `set_space_outline` and `update_spaces` look for them.
   `update_spaces` leaves an outline that the user gave alone, and a space that a wall now stands on becomes one without an area.
 - **Labels.** `placeholder::fill` puts the values in. A name that it does not know stays as typed. Lengths are in the unit of the
-  file and areas and volumes always in m² and m³. The `format` request says how many decimals; a space whose text changes by that is in its answer.
+  file. Areas and volumes are in m² and m³. Where the text names that unit right after the value, as in `<area> m²`, a file in feet, inches or
+  the like gets ft² or ft³, both the number and the unit. Without a unit after it, the number stays in metres. The `format` request says how many decimals; a space whose text changes by that is in its answer.
 
 ## Tags
 
@@ -511,11 +556,13 @@ void          curvalite_free(CurvaliteText text);
 | `save` | `session` | The same lists, and all eleven lists of styles |
 | `apply` | `session`, `edits` | Changes |
 | `preview` | `session`, `edits` | Preview. The model does not change. |
+| `example` | `session`, `edits` | The same in a model with only the styles of this one, for a picture of one object. It is as fast in a large model. |
 | `shapes` | `session`, `ids` | Changes, as if these objects were new |
 | `format` | `session`, `format`: `{"decimals", "unit"}`, the units of the file in a metre | Changes: the objects whose texts look different now |
 | `find_wall` | `session`, `point` [x,y,z], optional `settings`, `snap`, `seen`, `hidden` | `{"wall", "at", "distance"}` or `null` |
 | `cut_lines` | `session`, `z` | `[{"id", "frame", "lines", "texts"}]`: what to draw in a plan cut at this height, besides the solids. A text has a `text`, a `height`, and its middle `at` in the model. |
 | `overhead` | `session`, `z`, optional `top` | `[{"id", "lines"}]`: the lines of beams and the steps of stairs above a cut at this height, up to `top`, in the model |
+| `wall_layers` | `session`, `start` [x,y], `looks` [x,y] | `[{"id", "lines"}]`: the upright lines between the layers of walls on the upright plane through `start` across `looks`, in the model. Openings do not interrupt them. |
 | `profiles` | `session`, `of` (`column` or `beam`) | `{"kinds", "materials"}`: each with a `key`, a `label` and the `sizes` that it uses |
 | `window_choices` | `session` | `{"materials"}`: what the frame of a window can be made of, as in `profiles` |
 | `stair_facts` | `session`, `settings`, `start` [x,y,z], `turns`, `levels` | `{"height", "steps", "riser", "note", "is_full"}`: what follows for a stair that is being drawn. `is_full` says that the turns use all of its steps. |
@@ -568,7 +615,7 @@ Store each object's `record` on its block, unchanged.
 
 {"version": 1, "id": "…", "start": [0, 0], "directions": [[1, 0], [0, 1]], "stops": [9], "scale": 1,
  "settings": {"name": "", "description": "", "tag": "", "style": "Concrete 150 mm", "height": 3, "width": 1,
-  "alignment": "centre", "steps": null, "tread": 0.28, "elevation": 0, "link_to_level": true},
+  "alignment": "centre", "steps": null, "tread": 0.25, "elevation": 0, "link_to_level": true},
  "style": {"name": "Concrete 150 mm", "slab_thickness": 0.15, "shows_arrow": true, "shows_numbers": true, "comfort_rule": true}}
 ```
 
@@ -581,14 +628,15 @@ Store each object's `record` on its block, unchanged.
 - `order` is the wall's place in the drawing order; see "Which wall runs through". Files from before 0.1.2
   do not have it.
 - `version` is 1, 2 for everything in a model with an opening, 3 in a model with a wall of another style, 4 in a model with
-  a door that is a mirror image of OPO's, or 5 in a model with a window. Such a door opens left with its hinges at the end, or
+  a door that is a mirror image of OPO's, 5 in a model with a window, or 6 in a model with a wall whose two
+  sides differ. A mirrored door opens left with its hinges at the end, or
   right with them at the start. Until version 3 the shape ignored that.
 - **Files with older shapes.** A block definition is named after its content. When a file opens, the plug-in compares the
   name of each block's definition with the one for the shape that the core makes now, and makes blocks that differ
   again, without an undo step. So a better joint in a new OPO also reaches older files. The file then counts as changed.
 - A wall of another style than the first one as every file starts with it also has that style:
   `"style": {"name": "A", "height": 2.7, "layers": [{"name": "Board", "thickness": 0.015, "kind": "finish"}]}`.
-- The list of styles is `{"version": 3, "styles": [...]}`.
+- The list of styles is `{"version": 6, "styles": [...]}`.
 - An opening is like a door, with `"kind": "opening"` and without the settings of a leaf.
 - A window is like a door, with `"kind": "window"`, with `width` and `height` that can be `null`, and with its style:
   `"style": {"name": "One leaf", "width": 1.2, "height": 1.35, "leaves": ["side_start"], "frame_width": 0.07, "frame_depth": 0.08,
@@ -603,7 +651,7 @@ Store each object's `record` on its block, unchanged.
 
 | `do` | Fields | Used for |
 |---|---|---|
-| `add_wall` | `id`, `start`, `end`, `settings` | `Wall` |
+| `add_wall` | `id`, `start`, `end`, `settings`, optional `refuse_double` (a wall that would be the same solid as another one is refused; `Wall` sets it for a wall that is drawn, not for walls from curves) | `Wall` |
 | `add_door` | `id`, `kind` (`door`, `opening` or `window`), `at` [x,y,z], `direction`, `opens_towards`, `snap`, `settings` (all of them, from `defaults`), optional `seen`, `hidden` | `Door`, `Opening`, `Window` |
 | `change_walls`, `change_doors` | `ids`, `settings` (only the changed ones) | Properties panel |
 | `move_wall_end` | `id`, `end` (`start` or `end`), `to` | End points |
@@ -621,7 +669,8 @@ Store each object's `record` on its block, unchanged.
 | `add_slab` | `id`, `outline`, `settings`. The outline has a `kind`: `rectangle` (`from`, `to`, `along`: the direction of a side), `edge` (`start`, `end`, `width`: a point on the opposite side) or `area` (`area`) | `FloorSlab` |
 | `change_slabs` | `ids`, `settings` (only the changed ones) | Properties panel |
 | `move_slab_corner` | `id`, `ring` (0 for the boundary, from 1 for the holes), `corner`, `to` | Corners |
-| `add_to_slab`, `subtract_from_slab` | `id`, `areas` | `SlabAdd`, `SlabSubtract` |
+| `add_to_slabs`, `subtract_from_slabs` | `ids`, `areas` | `SlabAdd`, `SlabSubtract` |
+| `set_slab_layer` | `ids`, `layer` (from 0 at the top), `thickness`, or `null` for that of the style | Properties panel |
 | `add_member` | `id`, `kind` (`column` or `beam`), `start` [x,y,z], `end` for a beam, `settings` | `Column`, `Beam` |
 | `change_members` | `ids`, `settings` (only the changed ones) | Properties panel |
 | `move_member_end` | `id`, `end`, `to` [x,y,z] | The ends of a beam, the point of a column (its `start`) |
@@ -708,7 +757,8 @@ That of `level_view` is `hide`, `show`, `make_current` or `isolate`, each with t
    "handles": {"point": [2, 0, 0], "opening_side": [2, 0.7, 0], "base": [[1.65, 0, 0], [2, 0, 0], [2.35, 0, 0]], "sides": null},
    "not_shown": ["aperture"]}],
  "slabs": [{"record": {}, "frame": {}, "shape_changed": true, "scale": 1, "solid": {}, "layer_lines": [],
-   "material": "reinforced_concrete", "thickness": 0.2, "area": 23, "volume": 4.6, "corners": [[[0, 0, 0]]]}],
+   "material": "reinforced_concrete", "thickness": 0.2, "area": 23, "volume": 4.6, "corners": [[[0, 0, 0]]],
+   "holes": [0], "layers": [{"name": "Concrete", "thickness": 0.2, "is_own": false}]}],
  "sections": [{"record": {}, "frame": {}, "shape_changed": true, "scale": 1, "lines": [],
    "texts": [{"text": "S1", "at": [0, -0.3, 0], "height": 0.25, "turned": false}],
    "handles": {"start": [0, 0, 0], "end": [4, 0, 0], "depth": [2, 5, 0], "turn": [0, 0.6, 0]},
@@ -728,7 +778,7 @@ That of `level_view` is `hide`, `show`, `make_current` or `isolate`, each with t
     "outline_elsewhere": false, "texts": [], "border": false, "hatch_below_label": true},
    "handles": {"point": [2, 2, 0], "label": [2, 1.7, 0], "corners": []}}],
  "tags": [{"record": {}, "frame": {}, "shape_changed": true, "drawn": {"texts": [], "frame": "rounded", "height": 0.15}, "base": 0}],
- "removed": ["…"],
+ "removed": ["…"], "untouched": 0,
  "styles": null, "slab_styles": null, "column_styles": null, "beam_styles": null, "window_styles": null, "stair_styles": null,
  "railing_styles": null, "curtain_wall_styles": null, "space_styles": null, "tag_styles": null, "table_styles": null,
  "tables": null,
@@ -740,7 +790,8 @@ That of `level_view` is `hide`, `show`, `make_current` or `isolate`, each with t
   happens only after `load` and `restore`. Other edits are refused instead.
 - `styles` and the other eight are the whole list when a style changed, and after `load`. Save it.
 - `frame` has `axes` when it does not stand upright: the directions of its x and y axes. `x_axis` does not count then.
-- `corners` of a slab are those of its boundary and then those of each hole. They, `thickness`, `area` and `volume` are real sizes.
+- `corners` of a slab are those of its boundary and then those of each hole, and so on for each piece. `holes` says how many
+  holes each piece has. The corners, `thickness`, `area` and `volume` are real sizes.
 - `not_shown` names settings the solid does not show yet: `opens_to`, `aperture`, `cut_depth`.
 - An opening has an `outline` instead of `parts`, and `sides` (`start`, `end`, `top`, `bottom`) instead of
   `opening_side` and `base`. The `base` has the left, the centre and the right of a door or a window, along the wall.
@@ -775,6 +826,8 @@ A solid (`solid`, `body`) is one of:
 
 - `lines` are the edges, as points to connect. `details` are a wall's openings (10 mm deeper than the wall
   on each side) and the lines between its layers, or a door's open leaf and swing in plan, or the edge of what a section line sees. `length` is for the live dimension.
+- A space also has `space` and a tag or a guide `labels`, as in the changes. Then `details` are only the rough edges of the texts:
+  the plug-in draws the real ones and the fill (`PreviewShapes`), except for more than 200 objects at a time.
 - Draw these instead of the listed and removed objects, and draw nothing else differently.
 - The `add_wall` and `add_door` edits work in a preview too, for the drawing commands.
 - `seen` is a list of `{"low", "high"}`, as the `bands` of `level_view` but in metres. Only walls with a part at one of these
@@ -787,10 +840,17 @@ A solid (`solid`, `body`) is one of:
 |---|---|
 | `Core/` | Calls `curvalite.dll`: requests, answers and edits |
 | `Model/` | Blocks, records, and finding out what Rhino's own commands did |
-| `Commands/` | `Wall`, `Door`, `Opening`, `FloorSlab`, `SlabAdd`, `SlabSubtract`, `Column`, `Beam`, `Window`, `Stair`, `SlabSubtractStair`, `Railing`, `CurtainWall`, `Space`, `SpaceSetOutline`, `UpdateSpaces`, `SpatialElementSet`, `SpatialElementUnset`, `Tag`, `Tables`, `Table`, `UpdateTables`, `TableExport`, `WallStyles`, `SlabStyles`, `ColumnStyles`, `BeamStyles`, `WindowStyles`, `StairStyles`, `RailingStyles`, `CurtainWallStyles`, `SpaceStyles`, `TagStyles`, `TableStyles`, `Levels`, `SectionLine`, `ReverseSection`, `Sections`, `PlanDrawing`, `SectionDrawing`, `UpdateDrawings`, `ObjectProperties`, `StyleProperties`, the hidden `DragWallDoorPoint` that moves a control point, and the hidden, unfinished `OpeningElevation`. `ObjectPrompt` asks for points with the settings, the panel and the preview, for every command that draws an object. `DrawingPrompts.FromStarts` is what `Wall`, `Beam` and `CurtainWall` share. A value typed with an option, as in `_Height=3`, is read at once; an option without one asks for it. |
+| `Commands/` | `Wall`, `Door`, `Opening`, `FloorSlab`, `SlabAdd`, `SlabSubtract`, `Column`, `Beam`, `Window`, `Stair`, `SlabSubtractStair`, `Railing`, `CurtainWall`, `Space`, `SpaceSetOutline`, `UpdateSpaces`, `SpatialElementSet`, `SpatialElementUnset`, `Tag`, `Tables`, `Table`, `UpdateTables`, `TableExport`, `WallStyles`, `SlabStyles`, `ColumnStyles`, `BeamStyles`, `WindowStyles`, `StairStyles`, `RailingStyles`, `CurtainWallStyles`, `SpaceStyles`, `TagStyles`, `TableStyles`, `Levels`, `SectionLine`, `ReverseSection`, `Sections`, `PlanDrawing`, `SectionDrawing`, `UpdateDrawings`, `ObjectProperties`, `StyleProperties`, the hidden `MoveObjectPoint` that moves a control point, and the hidden, unfinished `OpeningElevation`. `ObjectPrompt` asks for points with the settings, the panel and the preview, for every command that draws an object. `DrawingPrompts.FromStarts` is what `Wall`, `Beam` and `CurtainWall` share. A value typed with an option, as in `_Height=3`, is read at once; an option without one asks for it. |
 | `Display/` | The live preview, the control points, the cut of a view and what the mouse can pick in it |
 | `Drawings/` | Plan and section drawings: what can be drawn, the linework, and the blocks they are saved as |
 | `UI/` | The list of settings, used before drawing, on the command line and in the Properties panel, and the windows with styles. `StylesWindow` is what they share: it only collects changes and previews them, and OK makes them as one undo step. `StylesDialog` shows layers. `ProfilesDialog`, `WindowsDialog`, `StairsDialog`, `RailingsDialog`, `CurtainWallsDialog`, `SpacesDialog` and `TagsDialog` show a list of values, which `ValuesWindow` makes; `TablesDialog` has a list of columns too. The panels with the levels, the sections and the tables change things at once. |
+
+### The active view
+
+When Curva Lite loads together with Rhino, Rhino has no active view after a layout closes. A test copy that did nothing on loading
+gave the same, so it does not come from what the plug-in does then. The reason is not known. Questions for a point then stop at once,
+and Rhino's own `Line`, run by a script, waits for ever. `ActiveViews` makes a view of the model active again, when Rhino is idle
+and before each question of ours. A Rhino without the plug-in, or where it loads later, does this itself.
 
 ### Toolbars and the menu
 
@@ -801,18 +861,41 @@ every build runs it. Rhino loads that file by itself, because it stands beside t
 - A button for one way of making an object runs the command with that option, such as `_FloorSlab _FromCurves`.
 - Rhino keeps what a user changed in a toolbar by the IDs in the file. They follow from the names in `toolbar.json`, so a
   macro, a row or a tab there never gets another name.
+- A long right click does nothing of ours. Only Rhino's C++ SDK can add to that menu (`CRhinoContextMenuExtension`), and this
+  plug-in is in C#.
 - A command needs a button and a menu entry. `ToolbarTests.WithoutButton` lists the ones without, with the reason.
 
 ### The insert window
 
 `InsertWindow` shows the settings of the next object while a command runs: in the panel `InsertPanel` when that is in sight, else
 in the window `SettingsForm`. Both show an `InsertView`, with the settings in groups (`SettingGroups`) and a picture of an
-example object from above and in 3D. The core makes the example with its `preview` request, far away from the model, and not while
-the picture is folded. `LastSettings` keeps the values for the next object of that kind until the document closes. A script
-always starts from the same values.
+example object from above and in 3D. The core makes the example with its `example` request, without the objects of the model. The
+same answer is the check of a new value and the picture. `LastSettings` keeps the values for the next object of that kind until the document closes,
+except the elevation: the next command starts at the construction plane or the level again. A script
+always starts from the same values. A value that the core refuses for the example goes back to what it was, and one that cannot be
+used is not kept for the next object.
+
+- **Ways of making.** `MakingWay.Of` lists them for each kind with more than one. `WayRow` shows them as buttons at the top. A
+  command runs them with `ObjectPrompt.InWays`: a click ends the question on the command line and starts the other way. Points
+  given for an object that is not finished are dropped. The options on the command line do the same.
+- **Messages.** The question on the command line shows the settings too, and Rhino cannot change a question that is open. So the window
+  posts a custom message (`GetBaseClass.PostCustomMessage`), and the command asks again with the new values.
+- **Place.** `Places` remembers where the user left the window. The first time it is at the right edge of the Rhino window. A panel opens beside
+  the Properties panel the first time, as Rhino would make it 200 points wide and floating.
+- **Narrow panels.** `FittingPage` makes every page exactly as wide as its panel, and scrolls. Below 280 points `SettingRows` puts the
+  names above the boxes, and `ButtonFlow` puts buttons in more rows. Every part that has to know the width is an `IFitting`.
 
 A double-click on an object opens its properties, and with Alt, Shift or Ctrl its style (`DoubleClicks`). Without that, Rhino
 would open its block editor, which breaks the object.
+
+### Errors, and what is kept of a file
+
+- `Guard.Run` is around everything that Rhino or a window calls outside of a command: events, pages, panels, double-clicks. It says what went
+  wrong, and Rhino goes on. Commands have `DrawingPrompts.Guarded`, and Rhino catches the rest there.
+- When a file closes, everything goes that was kept of it. Rhino can report its objects as deleted afterwards, so `Models.IsClosed` knows
+  the closed files, and they get no new model.
+- A box remembers the text that was put in it. While it has that text nobody typed, and the value stays, as the box can show fewer digits.
+- A panel that starts a command for a table tells it which one (`TablesPanel.RunFor`), only while no command runs, and takes that back afterwards.
 
 ### How an object is stored
 
@@ -848,6 +931,24 @@ would open its block editor, which breaks the object.
   freed on its own thread while Rhino works. That crashed Rhino after about ten changes to one railing or curtain wall with hundreds
   of parts. `ManyChangesInARowDoNotCrashRhino` is the test for it.
 
+### Drawing the views
+
+One change draws each view once. Rhino draws by itself after a command, so `Watcher` asks for nothing then. `EditAsAction` switches redraw off
+while it writes, because Rhino draws again for definitions that come and go, and draws once at the end. `EnableRedraw` with the list of
+layers draws everything twice, so that list is only included when the edit made a layer.
+
+`RedrawTests` counts the draws and compares with plain blocks of the same geometry, which the plug-in knows nothing of. Medians on the
+development PC on 20 December 2026, with the window shown, four views, 100 walls and 50 doors:
+
+| One wall of one layer | Curva Lite | Plain block | Our share | Draws of each view, ours and plain |
+|---|---|---|---|---|
+| Dragging an end point | 31 ms | 16 ms | 15 ms | 1 and 1 |
+| `Move` | 50 ms | 33 ms | 17 ms | 2 and 2 |
+| `Undo` | 40 ms | 32 ms | 7 ms | 2 and 2 |
+
+With a minimised window the limit of 50 ms is for the whole change. With the window shown Rhino's drawing alone can come near that, so there
+`SpeedTests` takes off what the same change of plain blocks, or drawing the views, takes in the same run.
+
 ### The file's unit
 
 - Each block also says which unit the file had when its record was written (`CurvaLiteUnit`, as units in a
@@ -877,7 +978,10 @@ is, and a piece that the core refuses is skipped in the same way.
 `CurvePicking` and `Skipped` are what `Wall` and the slab commands share: picking with a preview, the straight pieces of a curve,
 and one message for what was skipped. `FlatAreas` reads closed curves and level surfaces as areas. `ObjectsFromAreas`, which spaces use too, asks the core
 about each slab by itself, so that one outline that cannot be a slab does not keep the others from becoming one. For `SlabAdd`
-and `SlabSubtract` the height of a curve does not matter.
+and `SlabSubtract` a curve counts as it is seen from above, so it can be at any height and can slope.
+
+`SelectedBefore` holds what was selected when a command started. The first question for curves or surfaces uses it and does not
+ask, and the next question is a real one.
 
 ### Spaces in Rhino
 
@@ -885,7 +989,7 @@ and `SlabSubtract` the height of a curve does not matter.
   at that height does not flicker through. The label is filled letters, as it must keep its size on layouts. A solid fill is a hatch of
   Rhino. Another pattern is made of its lines, up to 3,000 for each part of a floor: with hatch scaling on, Rhino shows the pattern of a hatch far too small on layouts. Without a pattern that the file or Rhino has, there is none.
 - **An outline that only plans show, or only other views,** is drawn by `SpaceOutlines`, as a block looks the same in every view. Without the
-  plug-in it is not there. One that all views show is a curve in the block.
+  plug-in it is not there. One that all views show is a curve in the block. The outline of a selected space is drawn last, on top of cut walls.
 - **Spatial elements** (`SpatialElements`) are objects with the text `CurvaLiteSpatialElement`. A solid or a mesh counts with its outline from
   above, an open surface where it is cut halfway up, and a curve as a line. These are kept until the object changes.
 - **Moved or copied spaces** find their room again in the same undo step.
@@ -937,7 +1041,8 @@ with its own height in neither.
   of the document, which is made when it is missing. On paper its dashes are 8 mm long. In a model view they are as small as
   that in the model, unless the user sets a linetype scale, as for every linetype. In a view they are 16 pixels
   at every scale. Rhino cannot pick such a beam, as its solid is above the cut, so `PickOnlyVisible` selects the beam whose line
-  is clicked. A command that asks for objects does not find it, and a window or a crossing leaves it out.
+  is clicked. A command that asks for objects does not find it, and a window or a crossing leaves it out. Its control points show
+  as those of everything else in the view.
 
 ### Stairs in plans
 
@@ -979,6 +1084,12 @@ with its own height in neither.
   visible heights. When nothing can be picked there, the selection filter lets nothing through for that moment, so a
   window can start there. Both are put back when Rhino has handled the press.
 - Where something visible and something hidden have an edge in the same place, the plug-in selects the visible one itself.
+- **Shaded views on the screen.** There Rhino also selects an object by its face, and compares the place with the picture that it drew last. A
+  picture of other depths hides what should be found. A minimised Rhino has no such picture, so this only shows with `-Shown`. Three
+  things follow. While Rhino handles a press, the view is in Wireframe, where it only looks at edges. `FaceUnder` finds the first face
+  that can be seen, and the plug-in selects its object. And the view is drawn again after the press, with its own depths.
+- When something hidden is in front of the face and a command asks for objects, the plug-in types `SelID` for it, as nothing else adds to the
+  list of a command. A selected object cannot be dragged by such a face, only by its edges. Where nothing hidden is under the cursor, Rhino picks as usual.
 - What a window or a crossing changed is put right afterwards: an object stays selected only if its visible part
   (`VisiblePart`) is in the rectangle. A window needs the whole object, as with a clipping plane of Rhino.
 - While a command asks for objects, clicks work in the same way, except on such a shared edge, where nothing is picked.
@@ -986,7 +1097,7 @@ with its own height in neither.
   it only reaches from the highest to the lowest visible height. Otherwise it can take hidden objects too, and a message says how many.
 - A door only goes into a wall that the active view shows. The core knows the heights of walls (`seen`). What a live section
   hides is worked out in `SeenSpace.Walls` and goes to the core as `hidden`. A wall that shows in part can take a door anywhere.
-- An object that a view hides wholly has no control points there, and `DragWallDoorPoint` says so. One that shows in part keeps all.
+- An object that a view hides wholly has no control points there, and `MoveObjectPoint` says so. One that shows in part keeps all.
 - Selecting in another way (`SelAll`, a script, another view) stays as it is in Rhino.
 - `LevelStore` puts back the list when an import took over that of the other file.
 
@@ -1041,7 +1152,7 @@ it is not part of undo. When the line is deleted the text stays, so undo turns t
   are made one by one: side by side, Rhino's cutting is about 40 times slower.
   A floor plan cut and the borders of hidden levels are filled in the same way, one piece of space after the other.
 - The lines between the layers of a slab are drawn in its fill. They are found where the plane crosses the lines around its
-  sides. Those of a wall only show in a floor plan.
+  sides. Those of a wall come from `wall_layers`, and only their parts inside the cut are drawn, so not in an opening.
 - A solid with only flat sides is cut by its mesh, which is exact there and takes half the time. Where a side lies in the plane,
   such as the edge of an opening, Rhino leaves gaps. Then the cut is made three tolerances inside what stays visible.
 - The first picture after a new cut height makes every face again: about a third of a second for 100 walls and 50 doors.
@@ -1133,7 +1244,6 @@ This is work of our own. "Newer" means a newer engine than the pin (`bee4e4b`), 
 | Leaves of a window that slide sideways, or hang from the top | `panel_1_operation` to `panel_3_operation`: `sliding_left`, `sliding_right`, `top_hung` | Nothing | No settings for them. How far they are open waits: library issue 133. |
 | Handles, and their height | `handle_height` of the door and the window | Nothing | Not drawn: the core leaves the handles out |
 | A slab whose middle lies on its boundary | `reference`: `centre` | Newer object | `centre` is the top with an offset of half the thickness |
-| Another thickness for a layer of one slab | Its own `layers` | Nothing | Every slab has the layers of its style |
 | Material, colour and hatch of each layer | The layer names a material. That has a colour and a hatch where it is cut. | Nothing | Layers show as lines. Two layers that should look different need two materials. |
 | Joints that look at the core, and corners of two thicknesses | `opo_recipe::joins` since opo-rs 89. The hole where three walls meet was filled in 117. | Newer engine | See Layers below |
 | Railings with glass or mesh | `infill`, exact since opo-rs 103 | Newer engine | Curva Lite does not offer them |
@@ -1176,7 +1286,9 @@ their layers were not the same from both sides. So the pin is the commit before 
 - `tools/test-rhino.ps1`: the tests inside a real Rhino 8. Each step waits until Rhino is idle, because undo
   and object updates only happen between commands. That is why they do not use Rhino.Testing, which runs
   Rhino without its window. `-Packaged` tests the files of the package, `-Pictures <folder>` saves what the
-  views show, and `-Clipboard` also tests copy and paste, which replaces what you have copied.
+  views show, `-Shown` keeps the window of the test Rhino on the screen, without taking the focus, and `-Clipboard` also tests copy and paste, which replaces what you have copied.
+  A minimised Rhino does not draw its views, and clicks and times are different there. So the click tests (`PickVisibleTests`,
+  `LiveSectionTests`) and the speed tests (`SpeedTests`, `RedrawTests`) have to pass with `-Shown` too, before each package.
   A test that fails can leave a command waiting for a point, so every new model first cancels it. A program that
   replaces the model under a waiting command can crash Rhino: that happened with our commands, and also with a command
   of a few lines that only asks for a point and has one option. A user cannot get there with `New`: while a command

@@ -23,7 +23,7 @@ public sealed class CurveTests : RhinoTest
     }
 
     private void Run(string options, params Guid[] curves) =>
-        Type($"_-Wall {options} _FromCurves {string.Join(" ", curves.Select(c => $"_SelID {c}"))} _Enter");
+        Type($"_-Wall {options} _FromCurves {string.Join(" ", curves.Select(c => $"_SelID {c}"))} _Enter{(curves.Length > 0 ? " _Enter" : "")}");
 
     /// <summary>Start and end of each wall in metres, in the order they were drawn.</summary>
     private static double[][] Lines() => OnRhino.Get(() => Models.Find(Doc)!.Objects.Values
@@ -123,26 +123,25 @@ public sealed class CurveTests : RhinoTest
     }
 
     [Test]
-    public void CurvesSelectedBeforeTheCommandAreNotUsed()
+    public void CurvesSelectedBeforeTheCommandAreUsedAtOnce()
     {
-        Guid before = Add(new LineCurve(new Point3d(0, 0, 0), new Point3d(4, 0, 0)));
-        Guid other = Add(new LineCurve(new Point3d(0, 5, 0), new Point3d(4, 5, 0)));
-        Select(before);
+        Guid first = Add(new LineCurve(new Point3d(0, 0, 0), new Point3d(4, 0, 0)));
+        Guid second = Add(new LineCurve(new Point3d(0, 5, 0), new Point3d(4, 5, 0)));
+        Guid other = Add(new LineCurve(new Point3d(0, 9, 0), new Point3d(4, 9, 0)));
+        Select(first, second);
+        OneAction(() => Type("_-Wall _FromCurves _Enter"));
+        AssertLines([0, 0, 4, 0, 0], [0, 5, 4, 5, 0]);
+        // They do not stay selected, so the next command asks again.
         Run("", other);
         AssertRight();
-        AssertLines([0, 5, 4, 5, 0]);
-        // It can still be picked in the command.
-        Select(before);
-        Run("", before);
-        AssertRight();
-        Assert.That(Lines(), Has.Length.EqualTo(2));
+        Assert.That(Lines(), Has.Length.EqualTo(3));
     }
 
     [Test]
     public void ItWorksWithThePanelOpen()
     {
         Guid curve = Add(new LineCurve(new Point3d(0, 0, 0), new Point3d(4, 0, 0)));
-        OneAction(() => Type($"_Wall _FromCurves _SelID {curve} _Enter"));
+        OneAction(() => Type($"_Wall _FromCurves _SelID {curve} _Enter _Enter"));
         AssertLines([0, 0, 4, 0, 0]);
         Assert.That(OnRhino.Get(() => Eto.Forms.Application.Instance.Windows.OfType<SettingsForm>().Count(f => f.Visible)), Is.Zero);
     }
@@ -150,7 +149,8 @@ public sealed class CurveTests : RhinoTest
     [Test]
     public void EnterWithoutCurvesMakesNothing()
     {
-        Select(Add(new LineCurve(new Point3d(0, 0, 0), new Point3d(4, 0, 0))));
+        Add(new LineCurve(new Point3d(0, 0, 0), new Point3d(4, 0, 0)));
+        Select();
         Run("");
         AssertRight();
         Assert.That(Ids(ObjectKind.Wall), Is.Empty);
@@ -173,7 +173,7 @@ public sealed class CurveTests : RhinoTest
         OnRhino.Do(() =>
         {
             using PreviewConduit preview = new(Doc);
-            ObjectsFromCurves picking = new(Models.For(Doc), ObjectKind.Wall, SettingField.Starting(ObjectKind.Wall), null, preview);
+            ObjectsFromCurves picking = new(Models.For(Doc), ObjectKind.Wall, SettingField.Starting(ObjectKind.Wall), new(Doc), null, preview);
             picking.ShowSelected();
             Assert.That(preview.Last!.Objects, Has.Length.EqualTo(2));
             Doc.Objects.UnselectAll();

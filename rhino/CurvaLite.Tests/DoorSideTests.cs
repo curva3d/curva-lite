@@ -123,7 +123,7 @@ public sealed class DoorSideTests : SlabsTest
     public void PlacingADoorReachesEveryWay(int way, string hinge, string side)
     {
         Wall(0, 0, 4, 0);
-        Guid door = Make($"_-Door _Hinge {hinge} 2,0 2,{side} _Enter", ObjectKind.Door);
+        Guid door = Make($"_-Door {DoorSize} _Hinge {hinge} 2,0 2,{side} _Enter", ObjectKind.Door);
         AssertRight();
         Assert.That(Setting(door, "hinge")!.GetValue<string>(), Is.EqualTo(Ways[way].Hinge));
         Assert.That(Setting(door, "opens_to")!.GetValue<string>(), Is.EqualTo(Ways[way].OpensTo));
@@ -137,7 +137,7 @@ public sealed class DoorSideTests : SlabsTest
         Guid door = Door(2, 0);
         Assert.That(Leaf(door).Center.Y, Is.Positive);
         Select(door);
-        OneAction(() => Type("_DragWallDoorPoint _OpeningSide 2,-1"));
+        OneAction(() => Type("_MoveObjectPoint _OpeningSide 2,-1"));
         Assert.That(Leaf(door).Center.Y, Is.Negative);
     }
 
@@ -159,11 +159,11 @@ public sealed class DoorSideTests : SlabsTest
         Assert.That(Math.Sign(Points()[3].Y), Is.EqualTo(Ways[way].Out));
         foreach ((string point, int i) in new[] { ("BaseLeft", 0), ("BaseCentre", 1), ("BaseRight", 2) })
         {
-            OneAction(() => Type($"_DragWallDoorPoint _{point} 5,0.1"));
+            OneAction(() => Type($"_MoveObjectPoint _{point} 5,0.1"));
             Select(door);
             Assert.That(Points()[i].DistanceTo(new Point3d(5, 0, 0)), Is.LessThan(1e-9), point);
             AssertVolume(wall, (8 * 0.3 * 2.7) - DoorOpening);
-            OneAction(() => Type($"_DragWallDoorPoint _{point} 3,5.1"));
+            OneAction(() => Type($"_MoveObjectPoint _{point} 3,5.1"));
             Select(door);
             Assert.That(Points()[i].DistanceTo(new Point3d(3, 5, 0)), Is.LessThan(1e-9), point);
             Assert.That(Host(door), Is.EqualTo(other));

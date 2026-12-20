@@ -152,7 +152,7 @@ public sealed class FilledCutTests : SectionsTest
         });
         Show("Top", new BoundingBox(0, -0.6, 0, 4, 1, 1));
         On("Floor 1", (p, _) => p.ToggleCut());
-        Point3d layer = new(0.8, 0.035, 1.4), core = new(0.8, -0.08, 1.4);
+        Point3d layer = new(0.8, -0.035, 1.4), core = new(0.8, 0.08, 1.4);
         if (isSelected)
         {
             System.Drawing.Color[] Colours() => [Colour("Top", core), Colour("Top", layer), Colour("Top", swing)];
@@ -216,8 +216,8 @@ public sealed class FilledCutTests : SectionsTest
         }
         Type("_-Wall _Style Outside_wall_350_mm 0,0 6,0 6,4 0,4 0,0 _Enter _Enter");
         Type("_-Wall _Style Partition_100_mm 3.5,0 3.5,4 _Enter _Enter");
-        Type("_-Door 1.5,0 1.5,1 _Enter");
-        Type("_-Door 3.5,2 4.5,2 _Enter");
+        Type($"_-Door {DoorSize} 1.5,0 1.5,1 _Enter");
+        Type($"_-Door {DoorSize} 3.5,2 4.5,2 _Enter");
         Type("_-Opening _Elevation 0.8 _Height 1.2 _Width 1.5 4.8,0 _Enter");
         void Save(string name, string view, string mode) => OnRhino.Do(() =>
         {

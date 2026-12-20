@@ -83,7 +83,7 @@ public sealed class StairStyleTests : StairsTest
     }
 
     /// <summary>The steps without the free height under a slab whose bottom is at 3 m - 0.29 m, as an area of the hole.</summary>
-    [TestCase("_Enter", 3, TestName = "ASlabGetsAHoleWithTwoMetresFree")]
+    [TestCase("2", 3, TestName = "ASlabGetsAHoleWithTwoMetresFree")]
     [TestCase("1.5", 6, TestName = "ASlabGetsAHoleWithTheFreeHeightThatIsTyped")]
     [TestCase("\"2100 mm\"", 3, TestName = "TheFreeHeightCanHaveAUnit")]
     public void Hole(string typed, int free)
@@ -96,7 +96,7 @@ public sealed class StairStyleTests : StairsTest
         double hole = ((9 - free) * Tread) + 1 + (4 * Tread);
         Assert.That(before - Volume(slab), Is.EqualTo(hole * Thick).Within(1e-5));
         Assert.That(Corners(slab)[1].Min(p => p[0]), Is.EqualTo(free * Tread).Within(1e-6));
-        double height = typed == "_Enter" ? 2 : typed == "1.5" ? 1.5 : 2.1;
+        double height = typed == "2" ? 2 : typed == "1.5" ? 1.5 : 2.1;
         for (int step = 1; step <= 9; step++)
         {
             bool isFree = (3 - Thick) - (step * Riser) >= height;
@@ -105,15 +105,36 @@ public sealed class StairStyleTests : StairsTest
     }
 
     [Test]
+    public void ASlabThatTheHoleTakesAwayIsNamed()
+    {
+        Guid stair = TwoFlights(), slab = Slab(5 * Tread, -0.4, 6 * Tread, 0.4, "_Elevation=3");
+        Select();
+        Type($"_-SlabSubtractStair _SelID {slab} _SelID {stair} 2");
+        Assert.That(Ids(ObjectKind.Slab), Is.Empty);
+        Assert.That(History, Does.Contain("1 slab was removed, as nothing was left of it."));
+    }
+
+    [Test]
     public void TheHoleDoesNotFollowTheStair()
     {
         Guid stair = TwoFlights(), slab = Slab(-2, -2, 6, 4, "_Elevation=3");
         Select();
-        Type($"_-SlabSubtractStair _SelID {slab} _SelID {stair} _Enter");
+        Type($"_-SlabSubtractStair _SelID {slab} _SelID {stair} 2");
         double volume = Volume(slab);
         Select(stair);
         OneAction(() => Type("_Move 0,0 1,0"));
         AssertVolume(slab, volume);
+    }
+
+    [Test]
+    public void TheFreeHeightHasToBeTyped()
+    {
+        Guid stair = TwoFlights(), slab = Slab(-2, -2, 6, 4, "_Elevation=3");
+        string before = State();
+        Select();
+        Type($"_-SlabSubtractStair _SelID {slab} _SelID {stair} _Enter");
+        AssertRight();
+        Assert.That(State(), Is.EqualTo(before));
     }
 
     [Test]
@@ -123,7 +144,7 @@ public sealed class StairStyleTests : StairsTest
         string before = State();
         foreach ((Guid slab, string typed, string said) in new[]
         {
-            (low, "_Enter", "The slab is not above the stair."), (aside, "_Enter", "The stair does not overlap the slab."),
+            (low, "2", "The slab is not above the stair."), (aside, "2", "The stair does not overlap the slab."),
             (aside, "high _Enter", "is not a height"),
         })
         {

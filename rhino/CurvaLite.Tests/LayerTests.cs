@@ -23,7 +23,7 @@ public sealed class LayerTests : RhinoTest
         // One undo takes the layer back too: the layers are part of what is compared.
         OneAction(() => Type("_-Wall 0,0 4,0 _Enter _Enter"));
         Assert.That(Layers(), Has.One.EqualTo("Walls").And.None.EqualTo("Doors"));
-        OneAction(() => Type("_-Door 2,0 2,1 _Enter"));
+        OneAction(() => Type($"_-Door {DoorSize} 2,0 2,1 _Enter"));
         Assert.That(Layers(), Has.One.EqualTo("Walls").And.One.EqualTo("Doors"));
         Assert.That(LayerOf(Ids(ObjectKind.Wall).Single()), Is.EqualTo("Walls"));
         Assert.That(LayerOf(Ids(ObjectKind.Door).Single()), Is.EqualTo("Doors"));

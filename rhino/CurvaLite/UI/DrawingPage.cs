@@ -15,7 +15,7 @@ internal sealed class DrawingPage : ObjectPropertiesPage
     private readonly string kind;
     private readonly SettingsControl control;
     private readonly Label note = new() { Wrap = WrapMode.Word };
-    private readonly DynamicLayout layout = new() { Padding = new Padding(0) };
+    private readonly FittingPage page;
     private RhinoDoc? doc;
     private Guid[] ids = [];
 
@@ -30,8 +30,8 @@ internal sealed class DrawingPage : ObjectPropertiesPage
             _ => SettingField.ElevationFields,
         });
         control.Changed += Change;
-        layout.Add(new Panel { Content = note, Padding = new Padding(8, 8, 8, 0) });
-        layout.Add(control, true, true);
+        page = new FittingPage(new TableLayout(new Panel { Content = note, Padding = new Padding(8, 8, 8, 0) }, control));
+        control.Folded += page.Fit;
     }
 
     /// <inheritdoc/>
@@ -43,7 +43,7 @@ internal sealed class DrawingPage : ObjectPropertiesPage
     };
 
     /// <inheritdoc/>
-    public override object PageControl => layout;
+    public override object PageControl => page;
 
     /// <inheritdoc/>
     public override ObjectType SupportedTypes => ObjectType.InstanceReference;
@@ -83,15 +83,8 @@ internal sealed class DrawingPage : ObjectPropertiesPage
         {
             return;
         }
-        try
-        {
-            DrawingMaker.Change(doc, drawings, field.Key, value);
-        }
-        catch (CoreException e)
-        {
-            RhinoApp.WriteLine(e.Message);
-        }
-        Refresh();
+        Guard.Run(() => DrawingMaker.Change(doc, drawings, field.Key, value));
+        Guard.Run(Refresh);
     }
 
     private void Refresh()
@@ -113,5 +106,6 @@ internal sealed class DrawingPage : ObjectPropertiesPage
             text = e.Message;
         }
         note.Text = text.Length > 0 ? text : "Up to date.";
+        page.Fit();
     }
 }

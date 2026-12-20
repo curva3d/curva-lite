@@ -93,8 +93,12 @@ internal static class TableBlocks
         new Definitions(doc).DeleteUnused([before]);
     }
 
-    /// <summary>The lines around the cells of a table with its corner at the origin, to show where it would go.</summary>
-    public static Line[] Outline(RhinoDoc doc, TableContent content, double millimetre) => Measure(doc, content, millimetre).Lines;
+    /// <summary>The lines and the letters of a table with its corner at the origin, to show where it would go.</summary>
+    public static (Line[] Lines, IReadOnlyList<GeometryBase> Letters) Shown(RhinoDoc doc, TableContent content, double millimetre)
+    {
+        Layout layout = Measure(doc, content, millimetre);
+        return (layout.Lines, layout.Letters);
+    }
 
     /// <summary>The cells, their sizes and their letters, with the top left corner at the origin.</summary>
     private sealed record Layout(Line[] Lines, List<GeometryBase> Letters);

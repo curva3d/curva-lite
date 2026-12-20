@@ -73,7 +73,7 @@ public sealed class DrawingTextTests : StairsTest
         Guid id = Line(0, 0, 4, 0, 2, 3);
         MakeOld(id);
         Select(id);
-        Type("_DragWallDoorPoint _SectionEnd 5,0");
+        Type("_MoveObjectPoint _SectionEnd 5,0");
         AssertRight();
         Assert.That(ShowsAtBothEnds(PartsOf(id), "S1", 0.25));
         Type("_Undo");

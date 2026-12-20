@@ -9,7 +9,7 @@ use crate::preview::{Line, solid_lines};
 use crate::rebuild::{BuiltSlab, Frame};
 use crate::session::{Changes, PreviewObject, State, enlarge, problem};
 use crate::slab::{self, Slab};
-use crate::styles::Layered;
+use crate::styles::{Layer, Layered};
 
 /// A slab that changed: what to save and what to draw.
 #[derive(Debug, Clone, Serialize)]
@@ -34,8 +34,35 @@ pub struct ChangedSlab {
     pub area: f64,
     /// Its volume, without its holes.
     pub volume: f64,
-    /// The points a user drags: the corners of its boundary and then those of each hole.
+    /// The points a user drags: the corners of its boundary and then those of each hole, and so on
+    /// for each of its other pieces.
     pub corners: Vec<Vec<[f64; 3]>>,
+    /// How many holes each of its pieces has.
+    pub holes: Vec<usize>,
+    /// Its layers, from top to bottom.
+    pub layers: Vec<SlabLayer>,
+}
+
+/// A layer of one slab.
+#[derive(Debug, Clone, Serialize)]
+pub struct SlabLayer {
+    /// Name.
+    pub name: String,
+    /// How thick it is in this slab.
+    pub thickness: f64,
+    /// Whether that is its own thickness, and not the one of the style.
+    pub is_own: bool,
+}
+
+fn layers(slab: &Slab) -> Vec<SlabLayer> {
+    let is_own = |i: usize| slab.own_thickness.get(i).is_some_and(Option::is_some);
+    let layers = slab.style.layers.iter().zip(slab.layers()).enumerate();
+    let layer = |(i, (layer, (thickness, _))): (usize, (&Layer, _))| SlabLayer {
+        name: layer.name.clone(),
+        thickness: thickness * slab.scale,
+        is_own: is_own(i),
+    };
+    layers.map(layer).collect()
 }
 
 fn same_slab(old: &BuiltSlab, new: &BuiltSlab) -> bool {
@@ -68,7 +95,9 @@ pub(crate) fn changed_slabs(before: &State, after: &State, out: &mut Changes) {
             thickness,
             area,
             volume: area * thickness,
-            corners: record.area.rings().map(|r| slab::at_height(r, z)).collect(),
+            corners: record.rings().map(|r| slab::at_height(r, z)).collect(),
+            holes: record.pieces().map(|p| p.holes.len()).collect(),
+            layers: layers(record),
         });
     }
 }
@@ -90,6 +119,8 @@ pub(crate) fn slabs_preview(before: &State, after: &State) -> Vec<PreviewObject>
             lines,
             details,
             length: None,
+            space: None,
+            labels: Vec::new(),
         };
         enlarge(Some(&mut object), s.scale);
         object
