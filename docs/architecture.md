@@ -205,6 +205,12 @@ when objects are pasted, and with the starting styles of now. A folder of `tests
 wrote records as the package of 15 December 2026, 08:52, does. Of the older ones, only files are there whose records or styles differ
 from those of a later folder. A file here never changes, and one is never taken out because it fails.
 
+**One exception: the swing of doors.** Up to 0.1.0 a plan showed how far a door stood open. Now it shows the swing up to the maximum
+aperture, as VisualARQ does (`docs/behaviour/29-door-and-opening-styles.md`), because a new door is closed and then had no swing at all. So
+the floor plans of older files change in this one point, for doors that are not open as far as they can be. The test works out that
+swing from the old one: the same hinge, the same leaf, turned to the maximum. Anything else that differs still fails. A plan drawing that
+is already placed stays as it is until the user updates it, and says that it is out of date.
+
 **For each package that the owner gets:**
 
 1. Make a folder outside the repository, and run `OLD_FILES=<that folder> cargo test -p curvalite-ffi --test old_files -- --ignored` on the
@@ -1190,7 +1196,7 @@ and saving are enough.
   file, Rhino shows a real text in a layout at its height on paper, so 0.25 m became 0.25 mm. RhinoCommon has no switch for
   one text. Each letter is a part of its own, and the title cannot be edited as a text: it is a setting of the drawing. A
   drawing with real texts gets letters when it is updated or changed, and a section line when its file is opened.
-- **The parts** are named `Cut`, `Fill`, `Beyond`, `Layer`, `Symbol`, `Above`, `StepsAbove`, `Number`, `TagFrame`, `TagLabel`, `Dimension`, `DimensionText`, `Boundary` and `Title`, and have their own print width:
+- **The parts** are named `Cut`, `Fill`, `Hatch`, `Beyond`, `Layer`, `Symbol`, `Above`, `StepsAbove`, `Number`, `TagFrame`, `TagLabel`, `Dimension`, `DimensionText`, `Boundary` and `Title`, and have their own print width:
   0.5 mm for the cut, 0.13 mm for what is behind it, the layers and the lines of sizes, 0.18 mm for the rest. Their colour is that of the block; the
   fill is grey. They are on the layer of the block, so another layer for the drawing makes its block again
   (`DrawingLayers`), in the same undo step.
@@ -1210,6 +1216,23 @@ and saving are enough.
 - **Limits.** The edges where walls join are still there in the solids, so they can be snapped to and picked. A door shows its
   closed leaf where it is cut, and its open leaf and swing from OPO. Changes of colour or material do not make a drawing out of date.
   A drawing that the user scales stays scaled when it is updated.
+
+### Section styles where things are cut
+
+Rhino's section styles say how a cut looks: hatch, background and outline. `CutLook` reads that of each part of an object, from the part, its layer
+or its object, as the part says. Without one the cut stays as it was: a light fill in a view and a grey one in a drawing.
+
+- A cut face knows its solids (`CutPart`). Each has its own hatch, so a wall shows one for each layer. The look is read when the cut is drawn,
+  as the style of a layer can change while the object stays the same.
+- The hatch is made flat, as who looks at the cut sees it, and starts at the origin of the model (`CutPart.FrameOf`). So it runs on from one object
+  to the next, and lies the same in a drawing (`CutStyles`, parts named `Hatch`).
+- **No line between equal hatches** (`SameHatch`). Where a wall, slab, column or beam meets one of another kind with the same pattern, scale and
+  turn, the line between them goes, and also between the cores of two walls. The colour does not count. The lines between the layers of one wall
+  stay. Two parts without a hatch keep their line, which differs from description 27: otherwise plans of files without section styles would change.
+- The outline goes around all layers together, so it only takes a colour and a width that they have in common. Its line type is not used yet.
+- No background is the colour of the view's background, as Rhino's solids are hollow and one would look into them.
+- A hatch with more than 3000 lines in one face stays a hatch of Rhino.
+- Another hatch makes a drawing out of date. Another colour does not.
 
 ### Live sections
 
@@ -1314,7 +1337,7 @@ This is work of our own. "Newer" means a newer engine than the pin (`4025b64`), 
 
 | What | In OPO | Needs | Today in Curva Lite |
 |---|---|---|---|
-| A door's leaf open in 3D | `leaf_angle` of `door-single-swing` 0.3.0 | Newer object | `aperture` is saved and shows only in the swing, in the preview and in a floor plan. The plan has the closed leaf as well. |
+| A door's leaf open in 3D | `leaf_angle` of `door-single-swing` 0.3.0 | Newer object | `aperture` is saved and shows nowhere yet. A plan shows the closed leaf, and the swing up to `maximum_aperture`. |
 | Cut depth of a door | `cut_depth` of the same object | Newer object | `cut_depth` is saved and not used |
 | Leaves of a window that slide sideways, or hang from the top | `panel_1_operation` to `panel_3_operation`: `sliding_left`, `sliding_right`, `top_hung` | Nothing | No settings for them. How far they are open waits: library issue 133. |
 | Handles, and their height | `handle_height` of the door and the window | Nothing | Not drawn: the core leaves the handles out |

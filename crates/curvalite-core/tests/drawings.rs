@@ -264,9 +264,10 @@ fn a_drawing_is_out_of_date_when_what_it_shows_changes() {
     let lower = json!({ "do": "change_level", "id": ground, "cut_plane_height": 1.2 });
     let lower = list.apply(&serde_json::from_value(lower).unwrap()).unwrap();
     assert!(!is_current(&s, &lower, &d, &all), "another cut");
-    let wider = json!({ "do": "change_doors", "ids": [id(2)], "settings": { "aperture": 90.0 } });
+    let wider =
+        json!({ "do": "change_doors", "ids": [id(2)], "settings": { "maximum_aperture": 90.0 } });
     s.apply(&[serde_json::from_value(wider).unwrap()]).unwrap();
-    assert!(!is_current(&s, &list, &d, &all), "the door is further open");
+    assert!(!is_current(&s, &list, &d, &all), "the door opens further");
 }
 
 #[test]

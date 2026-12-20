@@ -254,7 +254,7 @@ fn not_shown(door: &Door, wall: Option<f64>) -> Vec<&'static str> {
         return hidden.then_some("cut_depth").into_iter().collect();
     }
     [
-        (rules::opening_angle(s) > 0.0, "aperture"),
+        (rules::is_open(s), "aperture"),
         (s.cut_depth.is_some(), "cut_depth"),
     ]
     .into_iter()

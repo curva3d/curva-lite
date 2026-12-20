@@ -63,7 +63,8 @@ internal static class DrawingBlocks
                     text.TextHeight = old.TextHeight * drawing.Size;
                     now = FilledText.Of(doc, text);
                 }
-                found.AddRange(now.Select(g => new DrawnPart(kind, g, ColourOf(part.Attributes))));
+                double width = part.Attributes.PlotWeight;
+                found.AddRange(now.Select(g => new DrawnPart(kind, g, ColourOf(part.Attributes), width == Weight(kind) ? null : width)));
             }
         }
         return [.. found];

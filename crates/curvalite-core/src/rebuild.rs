@@ -591,7 +591,7 @@ fn host<'a>(model: &'a Model, door: &Door) -> Option<(&'a Wall, f64)> {
 /// What OPO makes the door from.
 pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
     let (angle, recess) = match door.kind {
-        DoorKind::Door => (rules::opening_angle(&door.settings), None),
+        DoorKind::Door => (rules::swing_angle(&door.settings), None),
         DoorKind::Opening => (0.0, wall.and_then(|t| rules::recess(&door.settings, t))),
         DoorKind::Window => (0.0, None),
     };

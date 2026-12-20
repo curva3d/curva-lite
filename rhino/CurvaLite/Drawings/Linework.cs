@@ -23,6 +23,9 @@ internal enum PartKind
     /// <summary>What is cut, behind the lines.</summary>
     Fill,
 
+    /// <summary>A line of the hatch of what is cut.</summary>
+    Hatch,
+
     /// <summary>The outline of what is cut.</summary>
     Cut,
 
@@ -73,6 +76,7 @@ internal enum PartKind
 /// <param name="Kind">What it is.</param>
 /// <param name="Geometry">Its shape.</param>
 /// <param name="Colour">A colour of its own, or null for the one that its kind has.</param>
+/// <param name="Width">A print width of its own in millimetres, or null for the one that its kind has.</param>
 internal sealed record DrawnPart(PartKind Kind, GeometryBase Geometry, Color? Colour = null, double? Width = null);
 
 /// <summary>
@@ -81,7 +85,8 @@ internal sealed record DrawnPart(PartKind Kind, GeometryBase Geometry, Color? Co
 /// </summary>
 internal sealed class Linework
 {
-    private sealed record Solid(Guid Item, GeometryBase Geometry);
+    /// <summary>A solid, with how it looks where it is cut and the colour of it. No look is the usual grey.</summary>
+    private sealed record Solid(Guid Item, GeometryBase Geometry, CutLook? Look = null, Color Colour = default, HatchedPart? Hatched = null);
 
     private readonly List<Solid> solids = [];
     private readonly List<(Guid Item, PartKind Kind, Curve Line)> lines = [];
@@ -103,6 +108,9 @@ internal sealed class Linework
     private readonly double? depth;
     private readonly double unit;
 
+    /// <summary>Where the hatches start: the origin of the model, as in the views.</summary>
+    private readonly Point3d origin;
+
     /// <summary>Copy what is needed from the document.</summary>
     public Linework(RhinoDoc doc, DrawingView view, DrawingContent content)
     {
@@ -118,6 +126,7 @@ internal sealed class Linework
         Transform seen = Transform.PlaneToPlane(
             new Plane(units.Point(view.Origin), Direction(view.XAxis), Direction(view.YAxis)), Plane.WorldXY);
         cut = (seen * units.Point(view.Cut.Point)).Z;
+        origin = flatten * (seen * Point3d.Origin);
         depth = view.Depth is { } limit ? (seen * units.Point(limit.Point)).Z : null;
         kinds = content.Shown.ToDictionary(id => id, id => ObjectRecord.Read(doc.Objects.FindId(id))?.Kind);
         isSplit = [.. content.Cut.Where(id => Definitions.IsSplit(doc.Objects.FindId(id)))];
@@ -132,7 +141,9 @@ internal sealed class Linework
                 GeometryBase copy = leaf.Geometry.Duplicate();
                 if (copy.Transform(place * leaf.Place))
                 {
-                    solids.Add(new Solid(item.Id, copy));
+                    CutLook? look = isCut.Contains(item.Id) ? CutLook.Of(leaf.Part, item) : null;
+                    Color own = leaf.Part.Attributes.ColorSource == ObjectColorSource.ColorFromParent ? item.Attributes.DrawColor(doc) : leaf.Part.Attributes.DrawColor(doc);
+                    solids.Add(new Solid(item.Id, copy, look, own, SameHatch.Part(leaf.Part, item, look, () => [])));
                 }
             }
         }
@@ -162,7 +173,8 @@ internal sealed class Linework
     public DrawnPart[]? Make(CancellationToken stop)
     {
         Dictionary<Guid, List<Curve>> outlines = [];
-        List<CutShape> shapes = [];
+        List<CutShape> shapes = [], plain = [];
+        List<(Solid Solid, Curve[] Loops)> styled = [];
         List<Curve> open = [];
         foreach (Solid solid in solids.Where(s => isCut.Contains(s.Item)))
         {
@@ -179,7 +191,16 @@ internal sealed class Linework
                 continue;
             }
             ILookup<bool, Curve> isFilled = loops.ToLookup(l => IsSolid(solid.Geometry) && l.IsClosed);
-            shapes.Add(new CutShape(solid.Item, [.. isFilled[true]]));
+            CutShape shape = new(solid.Item, [.. isFilled[true]]);
+            shapes.Add(shape);
+            if (solid.Look is null)
+            {
+                plain.Add(shape);
+            }
+            else
+            {
+                styled.Add((solid, shape.Loops));
+            }
             open.AddRange(isFilled[false]);
         }
         // What is behind a joint would be drawn where its line is left out, so that is looked for with all outlines.
@@ -188,23 +209,33 @@ internal sealed class Linework
         {
             return null;
         }
+        // The line between two layers lies on the edge of both, so it is looked for in all layers together.
+        ILookup<Guid, Curve> walls = Whole(shapes).SelectMany(s => s.Loops.Select(l => (s.Item, Loop: l))).ToLookup(s => s.Item, s => s.Loop);
+        plain = styled.Count == 0 ? [] : joints.Unite(Whole(plain));
         shapes = joints.Unite(Whole(shapes));
         CutCover faces = new(shapes.Select(s => s.Loops), tolerance);
         beyond = [.. beyond.SelectMany(faces.Outside)];
         ColumnCover columns = new(IsPlan ? shapes.Where(s => IsOf(ObjectKind.Column, s.Item)).SelectMany(s => s.Loops) : [], tolerance);
-        Curve[] heavy = [.. shapes.SelectMany(s => IsOf(ObjectKind.Wall, s.Item) ? s.Loops.SelectMany(columns.Outside) : s.Loops), .. open];
-        AreaTrim area = new(Area([.. heavy, .. beyond, .. lines.Select(l => l.Line)]), tolerance);
+        CutStyles styles = new(
+            [.. styled.Select(s => new StyledCut(s.Solid.Item, s.Solid.Look!, s.Solid.Colour, s.Loops, s.Solid.Hatched))], origin, unit, tolerance);
+        DrawnPart[] heavy =
+        [
+            .. shapes.SelectMany(s => (IsOf(ObjectKind.Wall, s.Item) ? s.Loops.SelectMany(columns.Outside) : s.Loops).SelectMany(l => styles.Outline(s.Item, l))),
+            .. open.Select(c => new DrawnPart(PartKind.Cut, c)),
+        ];
+        AreaTrim area = new(Area([.. heavy.Select(h => h.Geometry).OfType<Curve>(), .. beyond, .. lines.Select(l => l.Line)]), tolerance);
         return
         [
             .. spaces.Inside(area),
-            .. shapes.SelectMany(s => Brep.CreatePlanarBreps(s.Loops, tolerance) ?? []).SelectMany(area.Inside).Select(Fill).OfType<Hatch>()
-                .Select(h => new DrawnPart(PartKind.Fill, h)),
+            .. (styled.Count == 0 ? shapes : plain).SelectMany(s => Brep.CreatePlanarBreps(s.Loops, tolerance) ?? []).SelectMany(area.Inside)
+                .Select(Fill).OfType<Hatch>().Select(h => new DrawnPart(PartKind.Fill, h)),
+            .. styles.Inside(area, Fill, item => IsOf(ObjectKind.Wall, item) ? columns : ColumnCover.None),
             .. beyond.SelectMany(area.Inside).Select(c => new DrawnPart(PartKind.Beyond, c)),
-            .. lines.SelectMany(l => InWall(l.Kind, Flat(l.Line), outlines.GetValueOrDefault(l.Item))
+            .. lines.SelectMany(l => InWall(l.Kind, Flat(l.Line), [.. walls[l.Item]])
                 .SelectMany(c => l.Kind == PartKind.Layer ? columns.Outside(c) : [c]).SelectMany(area.Inside)
                 .Select(c => new DrawnPart(l.Kind, c))),
             .. texts.Where(t => area.Has(t.At)).SelectMany(t => t.Letters).Select(l => new DrawnPart(PartKind.Number, l)),
-            .. heavy.SelectMany(area.Inside).Select(c => new DrawnPart(PartKind.Cut, c)),
+            .. heavy.SelectMany(h => area.Inside((Curve)h.Geometry).Select(c => h with { Geometry = c })),
             .. tags.Inside(area),
             .. guides.Inside(area),
         ];
@@ -254,9 +285,9 @@ internal sealed class Linework
     /// The lines between the layers go through the openings in a section, as the core knows no solids there. What is
     /// outside the cut face of their wall is taken away.
     /// </summary>
-    private IEnumerable<Curve> InWall(PartKind kind, Curve line, List<Curve>? outline)
+    private IEnumerable<Curve> InWall(PartKind kind, Curve line, Curve[] outline)
     {
-        if (kind != PartKind.Layer || IsPlan || outline is null)
+        if (kind != PartKind.Layer || IsPlan || outline.Length == 0)
         {
             return [line];
         }

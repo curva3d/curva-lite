@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using CurvaLite.Core;
+using CurvaLite.Display;
 using Rhino;
 using Rhino.DocObjects;
 using Rhino.Geometry;
@@ -9,7 +10,7 @@ using Rhino.Geometry;
 namespace CurvaLite.Drawings;
 
 /// <summary>A piece of geometry of an object, and where it is placed in the model.</summary>
-internal readonly record struct Leaf(GeometryBase Geometry, Transform Place);
+internal readonly record struct Leaf(GeometryBase Geometry, Transform Place, RhinoObject Part);
 
 /// <summary>
 /// The objects that drawings can show: solids, surfaces, meshes and curves, also in blocks. What is hidden or does not
@@ -45,7 +46,7 @@ internal static class DrawingSources
 
     /// <summary>The geometry of an object that is drawn.</summary>
     public static IEnumerable<Leaf> Leaves(RhinoObject item) =>
-        Pieces(item, item.Attributes, Transform.Identity).Where(p => p.IsDrawn).Select(p => new Leaf(p.Part.Geometry, p.Place));
+        Pieces(item, item.Attributes, Transform.Identity).Where(p => p.IsDrawn).Select(p => new Leaf(p.Part.Geometry, p.Place, p.Part));
 
     private static double[] Numbers(Point3d p) => [p.X, p.Y, p.Z];
 
@@ -130,6 +131,11 @@ internal static class DrawingSources
                 Shapes[key] = shape = Hash(Points(part.Geometry).Select(p => place * p / unit));
             }
             all.Append(shape);
+            if (CutLook.Of(part, item) is { } look)
+            {
+                // Another hatch makes a drawing out of date. One without any stays as it was.
+                all.Append('[').Append(look.Key(doc)).Append(']');
+            }
         }
         return all.ToString();
     }

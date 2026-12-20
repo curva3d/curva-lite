@@ -26,6 +26,7 @@ internal static class Updating
             : [.. selected.Select(PlacedDrawing.Of).OfType<PlacedDrawing>()];
         if (wanted.Length == 0)
         {
+            RhinoApp.WriteLine("There is no plan or section drawing in this model.");
             return Result.Nothing;
         }
         // One that lost its level or section line must not keep the others from being updated.
