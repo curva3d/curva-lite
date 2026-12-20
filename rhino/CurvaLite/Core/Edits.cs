@@ -286,6 +286,8 @@ internal static class Edits
         ObjectKind.Slab => "slab_style",
         ObjectKind.Column or ObjectKind.Beam => "profile_style",
         ObjectKind.Window => "window_style",
+        ObjectKind.Door => "door_style",
+        ObjectKind.Opening => "opening_style",
         ObjectKind.Stair => "stair_style",
         ObjectKind.Railing => "railing_style",
         ObjectKind.CurtainWall => "curtain_wall_style",

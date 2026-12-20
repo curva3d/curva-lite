@@ -1,6 +1,10 @@
-//! What doors, windows and openings share about the hole they make: a shape with straight sides, and
-//! the way a closed curve in the model becomes one. A shape is a closed run of points across and up, in
-//! metres: the middle of its lowest edge is at zero and the points go anticlockwise, seen from the front.
+//! What doors, windows and openings share about the hole they make: the named sizes of a style, what a
+//! style goes into, a shape with straight sides, and the way a closed curve in the model becomes one. Only
+//! this file knows how a curve becomes a shape, so that the three kinds cannot differ. A shape is a closed
+//! run of points across and up, in metres: the middle of its lowest edge is at zero and the points go
+//! anticlockwise, seen from the front.
+
+use serde::{Deserialize, Serialize};
 
 use crate::model::check_size;
 use crate::plan::{Point, cross, dot, flat, segment_distance, sub, unit};
@@ -15,6 +19,57 @@ const SAME: f64 = 1e-6;
 /// The smallest area of a shape, in square metres.
 const SMALLEST: f64 = 1e-6;
 
+/// The name of the size that a new style starts with, as in VisualARQ 3.2.
+pub const DEFAULT_SIZE: &str = "Default";
+
+/// A size of a style, with a name such as `70 x 200`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct NamedSize {
+    /// The name. No other size of the style has it.
+    pub name: String,
+    /// Width of the hole.
+    pub width: f64,
+    /// Height of the hole.
+    pub height: f64,
+}
+
+impl NamedSize {
+    /// A size.
+    pub fn new(name: &str, width: f64, height: f64) -> NamedSize {
+        NamedSize {
+            name: name.into(),
+            width,
+            height,
+        }
+    }
+}
+
+/// What a style goes into: the others are not noticed while placing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GoesInto {
+    /// Walls.
+    pub walls: bool,
+    /// Curtain walls.
+    pub curtain_walls: bool,
+    /// Slabs.
+    pub slabs: bool,
+    /// Roofs.
+    pub roofs: bool,
+}
+
+impl Default for GoesInto {
+    /// As VisualARQ's styles start.
+    fn default() -> Self {
+        GoesInto {
+            walls: true,
+            curtain_walls: true,
+            slabs: false,
+            roofs: false,
+        }
+    }
+}
+
 /// What a closed curve gives: a shape, and where it stands.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FromCurve {
@@ -26,6 +81,16 @@ pub struct FromCurve {
     pub shape: Shape,
     /// Whether the curve stood upright. A level one gives a shape that is stood up.
     pub upright: bool,
+}
+
+/// Whether a shape is a rectangle with its sides across and up.
+pub fn is_rectangle(shape: &[Point]) -> bool {
+    let (width, height) = size_of(shape);
+    shape.len() == 4
+        && shape.iter().all(|p| {
+            ((p[0].abs() - width / 2.0).abs() < SAME)
+                && (p[1].abs() < SAME || (p[1] - height).abs() < SAME)
+        })
 }
 
 /// How wide and how high a shape is.
@@ -176,6 +241,34 @@ fn level(points: &[[f64; 3]], z: f64) -> Result<FromCurve> {
         shape: normalised(&plan)?,
         upright: false,
     })
+}
+
+/// Whether a list of sizes can be used: at least one, each with a name that the others do not
+/// have, and each with a width and height that can be used.
+pub fn check_sizes(sizes: &[NamedSize]) -> Result<()> {
+    if sizes.is_empty() {
+        return Err(Error::new("A style needs at least one size."));
+    }
+    for (i, size) in sizes.iter().enumerate() {
+        if size.name.trim().is_empty() {
+            return Err(Error::new("A size needs a name."));
+        }
+        let name = size.name.to_lowercase();
+        if sizes[..i].iter().any(|s| s.name.to_lowercase() == name) {
+            return Err(Error(format!("There are two sizes named “{}”.", size.name)));
+        }
+        check_size("A width", Some(size.width))?;
+        check_size("A height", Some(size.height))?;
+    }
+    Ok(())
+}
+
+/// The size with this name.
+pub fn find_size<'a>(sizes: &'a [NamedSize], name: &str) -> Result<&'a NamedSize> {
+    sizes
+        .iter()
+        .find(|s| s.name == name)
+        .ok_or_else(|| Error(format!("There is no size named “{name}”.")))
 }
 
 #[cfg(test)]

@@ -30,8 +30,13 @@ internal sealed record IfcChoices(string Project, Guid? Level, bool Always)
         Text(doc).Write(new JsonObject { ["project"] = Project, ["level"] = Level?.ToString(), ["always"] = Always }.ToJsonString());
 
     /// <summary>Ask for the choices on the command line. Enter keeps them. Null when the user cancelled.</summary>
-    public static IfcChoices? Ask(RhinoDoc doc, IfcChoices now)
+    public static IfcChoices? Ask(RhinoDoc doc, IfcChoices now, RunMode mode = RunMode.Scripted)
     {
+        if (mode == RunMode.Interactive)
+        {
+            using UI.IfcExportWindow window = new(doc, now);
+            return window.ShowModal(Rhino.UI.RhinoEtoApp.MainWindow);
+        }
         Level[] levels = [.. LevelStore.Of(doc).List.Buildings.SelectMany(b => b.Levels)];
         int level = Math.Max(0, Array.FindIndex(levels, l => l.Id == now.Level));
         string project = now.Project;
@@ -92,7 +97,7 @@ public sealed class ExportToIfcCommand : Command
         IfcChoices choices = IfcChoices.Of(doc);
         if (!choices.Always)
         {
-            if (IfcChoices.Ask(doc, choices) is not { } asked)
+            if (IfcChoices.Ask(doc, choices, mode) is not { } asked)
             {
                 return Result.Cancel;
             }
@@ -153,7 +158,7 @@ public sealed class IfcExportOptionsCommand : Command
     /// <inheritdoc/>
     protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
-        if (IfcChoices.Ask(doc, IfcChoices.Of(doc)) is not { } asked)
+        if (IfcChoices.Ask(doc, IfcChoices.Of(doc), mode) is not { } asked)
         {
             return Result.Cancel;
         }

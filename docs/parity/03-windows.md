@@ -194,7 +194,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 - Everything doors do: move, copy, mirror, scale, delete, explode — **done** (`WindowTests.EverythingInTheTableOfDoorsIsTrueForWindows`, `AMirroredWindowIsItsMirrorImage`)
 - A free window can be turned any way in 3D — **differs**: ours stays upright
 - Flip — **done** (core `edit_tools.rs`)
-- Opening array — **done** (`OpeningArrayTests`; windows and doors alike)
+- Opening array — **done** (`HoleStyleTests.OpeningArrayCopiesAlongTheWallInOneUndoStep`)
 - Add, subtract and extract solids; interferences — **missing**
 - Select all windows, same style — **missing**
 

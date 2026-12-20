@@ -4,11 +4,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::Result;
 use crate::curtain_wall::{CurtainWall, CurtainWallStyle};
+use crate::door_style::DoorStyle;
 use crate::elevation_style::ElevationStyle;
 use crate::furniture::{Furniture, FurnitureStyle};
 use crate::guide::{Guide, GuideStyle};
 use crate::member::Member;
 use crate::model::{Door, Id, Model, Wall};
+use crate::opening_style::OpeningStyle;
 use crate::plan::unit;
 use crate::profile::ProfileStyle;
 use crate::railing::{Railing, RailingStyle};
@@ -59,6 +61,10 @@ pub struct Saved {
     pub beam_styles: Option<StyleList<ProfileStyle>>,
     /// The same for the window styles.
     pub window_styles: Option<StyleList<WindowStyle>>,
+    /// The same for the door styles.
+    pub door_styles: Option<StyleList<DoorStyle>>,
+    /// The same for the opening styles.
+    pub opening_styles: Option<StyleList<OpeningStyle>>,
     /// The same for the stair styles.
     pub stair_styles: Option<StyleList<StairStyle>>,
     /// The same for the railing styles.
@@ -165,6 +171,8 @@ impl Saved {
         put_back(&mut model.column_styles, self.column_styles.as_ref())?;
         put_back(&mut model.beam_styles, self.beam_styles.as_ref())?;
         put_back(&mut model.window_styles, self.window_styles.as_ref())?;
+        put_back(&mut model.door_styles, self.door_styles.as_ref())?;
+        put_back(&mut model.opening_styles, self.opening_styles.as_ref())?;
         put_back(&mut model.stair_styles, self.stair_styles.as_ref())?;
         put_back(&mut model.railing_styles, self.railing_styles.as_ref())?;
         let curtain_wall_styles = self.curtain_wall_styles.as_ref();

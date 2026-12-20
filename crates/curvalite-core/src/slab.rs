@@ -9,6 +9,7 @@ use crate::area::{self, Area, Combined, Ring, rectangle};
 use crate::edit::{Edit, changed};
 use crate::model::{Id, Model, check_place_at, check_scale};
 use crate::plan::{Point, dot, left_of, scale, sub, unit};
+use crate::plan_visibility::{PlanVisibility, keep_old};
 use crate::styles::{self, LayerKind, Layered, SLAB_STYLE, SlabStyle, Style, Styled};
 use crate::{Error, Result, attributes};
 
@@ -57,6 +58,8 @@ pub struct SlabSettings {
     pub elevation: f64,
     /// Whether it moves along with its level.
     pub link_to_level: bool,
+    /// How it shows in a floor plan with its cut on.
+    pub plan_visibility: PlanVisibility,
 }
 
 impl Default for SlabSettings {
@@ -70,6 +73,7 @@ impl Default for SlabSettings {
             alignment: SlabAlignment::Top,
             elevation: 0.0,
             link_to_level: true,
+            plan_visibility: PlanVisibility::Overhead,
         }
     }
 }
@@ -84,6 +88,7 @@ fn one() -> f64 {
 
 /// A slab as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self")]
 pub struct Slab {
     /// Own fields and their values. Empty unless the user gave some.
     #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
@@ -114,6 +119,21 @@ pub struct Slab {
     /// Solids that belong to it besides its own shape.
     #[serde(default, skip_serializing_if = "Attachments::is_empty")]
     pub solids: Attachments,
+}
+
+impl Serialize for Slab {
+    fn serialize<S: serde::Serializer>(&self, to: S) -> std::result::Result<S::Ok, S::Error> {
+        Slab::serialize(self, to)
+    }
+}
+
+impl<'de> Deserialize<'de> for Slab {
+    /// One from before the setting keeps its plans: it did not show above the cut.
+    fn deserialize<D: serde::Deserializer<'de>>(from: D) -> std::result::Result<Self, D::Error> {
+        let mut saved = Json::deserialize(from)?;
+        keep_old(&mut saved, PlanVisibility::Projection);
+        Slab::deserialize(saved).map_err(serde::de::Error::custom)
+    }
 }
 
 /// How the user gives the boundary of a new slab.

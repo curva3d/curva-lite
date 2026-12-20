@@ -91,7 +91,7 @@ fn at_height(mut lines: Vec<Line>, height: f64) -> Vec<Line> {
     lines
 }
 
-fn enlarged(mut lines: Vec<Line>, by: f64) -> Vec<Line> {
+pub(crate) fn enlarged(mut lines: Vec<Line>, by: f64) -> Vec<Line> {
     for value in lines.iter_mut().flatten().flatten() {
         *value *= by;
     }

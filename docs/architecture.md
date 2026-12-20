@@ -28,6 +28,7 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | `slab.rs` | The same for a slab, and the changes that only slabs have |
 | `member.rs` | The same for a column and a beam. Both are a `Member`: a straight piece with a profile |
 | `profile.rs` | The styles of columns and beams: a profile with its sizes, a material, and for columns a height |
+| `member_size.rs` | Which size of its style a column or beam has, or `Other` with its own |
 | `opo_profile.rs` | Columns and beams in OPO: which profiles there are, the sizes each uses, and their shapes |
 | `member_view.rs` | What a user sees of them: what changed, the preview, and the beams above a cut |
 | `stair.rs` | The same for a stair: its settings and styles, how many steps it gets, the comfort rule, and the hole it needs in a slab |
@@ -70,6 +71,7 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | `levels.rs` | The list of buildings and levels, and every change to it. It is not part of a session. |
 | `follow.rs` | What goes along when levels move |
 | `level_view.rs` | What one view does with the levels: which are hidden and current, and which heights are left to see |
+| `plan_visibility.rs` | How an object shows in a floor plan: hidden, as far as it is cut or lower, or also above the cut |
 | `cut.rs` | What a floor plan shows besides the cut solids: lines between layers, the swing of doors, and the cut line, the arrow and the numbers of stairs |
 | `section.rs` | Section lines: what limits the view (cut, depth and ends), which way it looks, references, and how the line is drawn |
 | `drawing.rs` | Plan and section drawings: what they show by depth and area, when they are out of date, and what happens without their level or section line |
@@ -363,6 +365,12 @@ its shape from the class templates `IfcColumn` and `IfcBeam`. Both have the same
 
 - **Which sizes a kind of profile uses**, and which kinds and materials there are, the core reads from the templates
   (`profiles`). The window with the styles shows only those.
+- **Named sizes.** Each size keeps the name of the steel section that it was taken from, and the style has that of the first one. A style has a list of `sizes`, and its `profile` always has the numbers of the first one. A style without a list has one
+  size, `Default`, as every style of an older file. The setting `profile` of a column or beam is the name of its size. Without a name it is
+  `Other`, and then `width`, `depth` and the three thicknesses are its own; one that is empty is that of the first size.
+  A changed size changes all that have it, also when only its name changes. One that is deleted leaves them as `Other` with the same numbers.
+  A typed size makes an object `Other`. `MemberSizes` does the same in the insert window, before the object is there.
+- A style with a list of sizes, and what has it, is saved with the newest version, as an older Curva Lite would use the first size for all.
 - **The place of the profile.** OPO has an insertion point and no nine places, so the core moves the solid by the size of the
   profile. The frame of a beam that slopes does not stand upright, so a frame can have `axes`: the directions of x and y.
 - **Moves.** Columns and beams are moved, turned, mirrored and scaled as walls are. Scaling makes a beam longer and keeps its profile.
@@ -629,7 +637,7 @@ void          curvalite_free(CurvaliteText text);
 | `format` | `session`, `format`: `{"decimals", "unit"}`, the units of the file in a metre | Changes: the objects whose texts look different now |
 | `find_wall` | `session`, `point` [x,y,z], optional `settings`, `snap`, `seen`, `hidden` | `{"wall", "at", "distance"}` or `null` |
 | `cut_lines` | `session`, `z` | `[{"id", "frame", "lines", "texts"}]`: what to draw in a plan cut at this height, besides the solids. A text has a `text`, a `height`, and its middle `at` in the model. |
-| `overhead` | `session`, `z`, optional `top` | `[{"id", "lines"}]`: the lines of beams and the steps of stairs above a cut at this height, up to `top`, in the model |
+| `overhead` | `session`, `z`, optional `top` | `[{"id", "lines"}]`: the lines of beams, the steps of stairs and the outlines of other objects that show above a cut at this height, up to `top`, in the model |
 | `wall_layers` | `session`, `start` [x,y], `looks` [x,y] | `[{"id", "lines"}]`: the upright lines between the layers of walls on the upright plane through `start` across `looks`, in the model. Openings do not interrupt them. |
 | `profiles` | `session`, `of` (`column` or `beam`) | `{"kinds", "materials"}`: each with a `key`, a `label` and the `sizes` that it uses |
 | `window_choices` | `session` | `{"materials"}`: what the frame of a window can be made of, as in `profiles` |
@@ -675,7 +683,8 @@ Store each object's `record` on its block, unchanged.
 
 {"version": 1, "id": "…", "kind": "beam", "start": [0, 0], "end": [4, 0], "rise": 0, "scale": 1,
  "settings": {"name": "", "description": "", "tag": "", "style": "Concrete 250 x 500 mm", "load_bearing": true,
-  "width": null, "depth": null, "height": null, "alignment": "top_centre", "horizontal_offset": 0, "vertical_offset": 0,
+  "profile": "Default", "width": null, "depth": null, "web_thickness": null, "flange_thickness": null, "wall_thickness": null,
+  "height": null, "plan_visibility": "overhead", "alignment": "top_centre", "horizontal_offset": 0, "vertical_offset": 0,
   "rotation": 0, "mirrored": false, "elevation": 3, "link_to_level": true},
  "style": {"of": "beam", "name": "Concrete 250 x 500 mm", "material": "reinforced_concrete",
   "profile": {"kind": "rect", "width": 0.25, "depth": 0.5, "web_thickness": 0.008, "flange_thickness": 0.012,
@@ -1128,6 +1137,24 @@ with its own height in neither.
   is clicked. A command that asks for objects does not find it, and a window or a crossing leaves it out. Its control points show
   as those of everything else in the view.
 
+### Plan visibility
+
+Each object of the building has `plan_visibility`: `hidden`, `projection` or `overhead` (`docs/behaviour/31-style-attributes.md`). It counts in a
+floor plan with its cut on, and in plan drawings.
+
+- **Hidden.** `PlanHidden` knows the hidden objects, and reads them again only after a change of the model. `SeenSpace` and `CutConduit` ask it, so
+  such an object is also not picked there. A plan drawing leaves it out in the core. A wall keeps the hole of a hidden door.
+- **Overhead.** `overhead` in the core also gives the outline of whatever is wholly above the cut and starts below the next level, as seen from above, each line once
+  (`plan_visibility.rs`). Beams keep their one line and stairs their upper steps. In a drawing these outlines are parts named `OutlineAbove`.
+- **Starting values.** Beams, slabs and stairs start with `overhead`, the others with `projection`. Records of older files do not have the setting. While they are
+  read, a slab gets `projection` and a beam `overhead`, so their plans stay as they were. Only new slabs show above the cut by themselves.
+- **One look for the file.** `OverheadLook` is a text of the document: colour, line type, print colour and print width, on the page Curva Lite of the Document
+  Properties. Without it, lines have the colour of their object and the dashes of Curva Lite. A placed drawing gets another look when it is updated.
+- **Plan cut elevation.** Doors, windows and openings have `plan_cut`: `level`, `middle` or `height` with `plan_cut_height`, a height in the model. A height that
+  does not go through the object counts as that of the level, and so does any for a hidden one. It shows on the level that its cut is on. `plan_cut.rs` gives how far such an
+  object has to be moved to be cut with the others, its swing and the rectangle of its hole. Rhino moves its solids by that (`Linework`) or its cut faces (`CutConduit`), and
+  takes the hole out of the cut face of the wall (`PlanHoles`). The solids of the model stay as they are.
+
 ### Stairs in plans
 
 - A plan does not fill the cut of a stair, as the line across it shows where it is cut. Sections fill it as everything else.
@@ -1201,7 +1228,7 @@ and saving are enough.
   file, Rhino shows a real text in a layout at its height on paper, so 0.25 m became 0.25 mm. RhinoCommon has no switch for
   one text. Each letter is a part of its own, and the title cannot be edited as a text: it is a setting of the drawing. A
   drawing with real texts gets letters when it is updated or changed, and a section line when its file is opened.
-- **The parts** are named `Cut`, `Fill`, `Hatch`, `Beyond`, `Layer`, `Symbol`, `Above`, `StepsAbove`, `Number`, `TagFrame`, `TagLabel`, `Dimension`, `DimensionText`, `Boundary` and `Title`, and have their own print width:
+- **The parts** are named `Cut`, `Fill`, `Hatch`, `Beyond`, `Layer`, `Symbol`, `Above`, `StepsAbove`, `OutlineAbove`, `Number`, `TagFrame`, `TagLabel`, `Dimension`, `DimensionText`, `Boundary` and `Title`, and have their own print width:
   0.5 mm for the cut, 0.13 mm for what is behind it, the layers and the lines of sizes, 0.18 mm for the rest. Their colour is that of the block; the
   fill is grey. They are on the layer of the block, so another layer for the drawing makes its block again
   (`DrawingLayers`), in the same undo step.
@@ -1296,9 +1323,9 @@ One record kind (`CurvaLiteFurniture`, `CurvaLiteElement`, `CurvaLiteAnnotation`
 - Link to levels: `link_to_level` of the settings; `follow.rs` moves the position in Z with the level, as for railings. The control point (`HandleKind.FurniturePoint`) sits at the position and sets `position`.
 - Tests: `FurnitureTests` in Rhino hold the plan block in a floor plan (`PlanBlocks.For`), a live section, a plan drawing, the missing block, and the control point. `tests/follow.rs` holds the link to levels.
 
-### Own profiles and opening array
+### Own profiles
 
-`own_profile.rs` holds `OwnProfile` (outline and holes, in metres) as a list of styles of its own (`own_profile_styles`, key `own_profile`, so export, import, scale and the templates take it from `style_kinds.rs`). A column or beam style and a member carry a copy in `ProfileStyle.own`; a change of the list follows into styles and members. A style with `own` needs the newest version, so older files stay as they were. `opo_profile.rs` makes the solid of an own profile by extruding the outline with the engine's `Body::Extrusion`, not by an OPO object: OPO's columns, beams, door and window frames and railing parts take only their fixed kinds and sizes, so the core refuses an own profile for doors, windows and railing parts. `ProfileFromCurve` and `Profiles` are in `Commands`; `OpeningArray` copies the blocks with Rhino's own transform, so each copy goes into its wall the way a Copy does.
+`own_profile.rs` holds `OwnProfile` (outline and holes, in metres) as a list of styles of its own (`own_profile_styles`, key `own_profile`, so export, import, scale and the templates take it from `style_kinds.rs`). A column or beam style and a member carry a copy in `ProfileStyle.own`; a change of the list follows into styles and members. A style with `own` needs the newest version, so older files stay as they were. `opo_profile.rs` makes the solid of an own profile by extruding the outline with the engine's `Body::Extrusion`, not by an OPO object: OPO's columns, beams, door and window frames and railing parts take only their fixed kinds and sizes, so the core refuses an own profile for doors, windows and railing parts. `ProfileFromCurve` and `Profiles` are in `Commands`; 
 
 ### Building and packaging
 
@@ -1362,7 +1389,7 @@ This is work of our own. "Newer" means a newer engine than the pin (`4025b64`), 
 | Cut depth of a door | `cut_depth` of the same object | Newer object | `cut_depth` is saved and not used |
 | Leaves of a window that slide sideways, or hang from the top | `panel_1_operation` to `panel_3_operation`: `sliding_left`, `sliding_right`, `top_hung` | Nothing | No settings for them. How far they are open waits: library issue 133. |
 | Handles, and their height | `handle_height` of the door and the window | Nothing | Not drawn: the core leaves the handles out |
-| A slab whose middle lies on its boundary | `reference`: `centre` | Newer object | `centre` is the top with an offset of half the thickness |
+| A slab whose middle lies on its boundary | `reference`: `centre` | Used since the slab object of library `03b50de` | Before it, `centre` was the top with an offset of half the thickness. The shape is the same |
 | Material, colour and hatch of each layer | The layer names a material. That has a colour and a hatch where it is cut. | Nothing | Layers show as lines. Two layers that should look different need two materials. |
 | Joints that look at the core, and corners of two thicknesses | `opo_recipe::joins` since opo-rs 89, filled where three walls meet since 117 | Used since the pin `4025b64` | See Layers below |
 | Railings with glass or mesh | `infill`, exact since opo-rs 103 | Nothing, since the pin `4025b64` | Curva Lite does not offer them |
@@ -1405,8 +1432,15 @@ angles (#100, #107). The objects of `opo/` stay, except the slab (library `03b50
 accepts that change; their build is described in `opo/README.md`. The spec that it uses (`opo-spec`) is the same as before (`f585c3e`), so the copies in `opo/` that
 come from it did not change.
 
-`properties.rs walls_of_any_height_never_overlap` is random. In one run of three, walls 1 and 4 of a plan shared 0.0145 m²
-at some height. It could not be repeated in two more runs. See the report of 20 December 2026 for the text for OPO.
+`properties.rs walls_of_any_height_never_overlap` is random and fails once in about 5000 plans. With `PROPTEST_CASES=20000` it was found and shrunk (case `52aefe49`): six walls of different heights, and walls 4 and 6 share 0.0008 m² between 2.15 m and 3.58 m. That piece of wall 4 is made by OPO, where walls 4 and 5 end in one point and the cleanup brings both to wall 6: it reaches 0.07 m past the face of wall 6. The fixed case is `tests/wall_overlap.rs`. The file of proptest is not in the repository, as it would fail every run until OPO has fixed this. An empty outline from OPO is dropped by `tidy`.
+
+### Two versions of one object, side by side
+
+The old window and railing for records of earlier versions, the new ones for new objects: it is not small. (1) A record names no version of the OPO object, only of its own data, so every old file would need a new field, or every record before the change would count as old. (2) `Engine` holds one object for each kind, so it would hold two, with a folder for each in `opo/` and two loads. (3) Every place that makes a window or a railing would take the version from the record, also the cache of shapes and the tests of `old_files`. (4) A style that is copied to another file must take its version along. (5) Two copies of an object that OPO changes in every release grow with each one. So it waits until the owner accepts the new look of old windows and railings.
+
+### Save As with the type IFC
+
+Rhino adds a file type with a `FileExportPlugIn`. A plug-in has one base class, and Curva Lite is a `PlugIn`. A second plug-in (another `.rhp` in the package, with its own ID) is needed. Not done; `ExportToIFC` is the way until then.
 
 ## Tests
 

@@ -9,116 +9,107 @@ using Rhino.Input.Custom;
 namespace CurvaLite.Commands;
 
 /// <summary>
-/// Copies doors, windows or openings of one wall in rows and columns: some along the wall, some above each other. The first
-/// number counts the ones that are there, so three along and two above makes five copies. The copies are made as Rhino's Copy
-/// makes them, so each goes into the wall on its own and the whole array is one undo step.
+/// Copies doors, windows or openings of one wall along that wall and upwards. The numbers count the ones that are there
+/// already. Enter at the first number ends it. All copies are one undo step.
 /// </summary>
-[System.Runtime.InteropServices.Guid("c7a35b41-0d6f-4e2b-9b88-3a1f6e0d5c23")]
+[System.Runtime.InteropServices.Guid("4d2a9e61-3b7c-4f85-8c14-9a6e0b1d5c03")]
 public sealed class OpeningArrayCommand : Command
 {
     /// <inheritdoc/>
     public override string EnglishName => "OpeningArray";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() => Run(doc));
-
-    private static Result Run(RhinoDoc doc)
+    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
-        using GetObject pick = new();
-        pick.SetCommandPrompt("Select the doors, windows or openings to copy");
-        pick.GeometryFilter = ObjectType.InstanceReference;
-        pick.SubObjectSelect = false;
+        using GetObject pick = new() { GeometryFilter = ObjectType.InstanceReference, SubObjectSelect = false };
+        pick.SetCommandPrompt("Select doors, windows or openings in one wall");
+        pick.SetCustomGeometryFilter((item, _, _) => ObjectRecord.Read(item) is { Kind: ObjectKind.Door or ObjectKind.Window or ObjectKind.Opening });
         pick.EnablePreSelect(true, true);
         if (pick.GetMultiple(1, 0) != GetResult.Object)
         {
             return Result.Cancel;
         }
-        InstanceObject[] openings = [.. pick.Objects().Select(o => o.Object()).OfType<InstanceObject>().Where(IsOpening)];
-        if (openings.Length == 0)
-        {
-            RhinoApp.WriteLine("Only doors, windows and openings can be copied in an array.");
-            return Result.Failure;
-        }
-        if (openings.Select(o => ObjectRecord.Read(o)?.Host()).Distinct().Count() > 1 || ObjectRecord.Read(openings[0])?.Host() is null)
-        {
-            RhinoApp.WriteLine("The openings of an array must all be in the same wall.");
-            return Result.Failure;
-        }
-        if (Count(doc, "Number of openings along the wall, with the first") is not { } along
-            || Count(doc, "Number of openings above each other, with the first") is not { } above)
+        Guid[] ids = [.. pick.Objects().Select(o => o.ObjectId)];
+        if (Count(doc, "Number along the wall") is not { } along)
         {
             return Result.Cancel;
         }
-        Vector3d alongStep = Vector3d.Zero, aboveStep = Vector3d.Zero;
+        if (Count(doc, "Number upwards") is not { } up)
+        {
+            return Result.Cancel;
+        }
+        DocumentModel model = Models.For(doc);
+        double scale = model.Units.Scale;
+        Vector3d wall = Along(doc, model, ids);
+        double alongBy = 0, upBy = 0;
         if (along > 1)
         {
-            if (Step("along the wall", false) is not { } horizontal)
+            if (Distance(doc, "along the wall", wall, scale) is not { } by)
             {
                 return Result.Cancel;
             }
-            alongStep = horizontal;
+            alongBy = by;
         }
-        if (above > 1)
+        if (up > 1)
         {
-            if (Step("above each other", true) is not { } vertical)
+            if (Distance(doc, "upwards", Vector3d.ZAxis, scale) is not { } by)
             {
                 return Result.Cancel;
             }
-            aboveStep = vertical;
+            upBy = by;
         }
-        return Copy(doc, openings, along, above, alongStep, aboveStep);
-    }
-
-    private static bool IsOpening(InstanceObject item) => ObjectRecord.Read(item)?.Kind is ObjectKind.Door or ObjectKind.Opening or ObjectKind.Window;
+        Guid[] copies = [.. Enumerable.Range(0, (((along * up) - 1) * ids.Length)).Select(_ => Guid.NewGuid())];
+        model.Edit([HoleEdits.Array(ids, copies, along, alongBy, up, upBy)]);
+        doc.Views.Redraw();
+        RhinoApp.WriteLine($"{copies.Length} copies.");
+        return Result.Success;
+    });
 
     private static int? Count(RhinoDoc doc, string prompt)
     {
         using GetInteger get = new();
         get.SetCommandPrompt(prompt);
         get.SetLowerLimit(1, false);
-        get.SetDefaultInteger(1);
+        // Enter ends the command: there is no starting value.
+        get.AcceptNothing(false);
         return get.Get() == GetResult.Number ? get.Number() : null;
     }
 
-    /// <summary>The distance between two copies: a base point and a point or a typed distance from it.</summary>
-    private static Vector3d? Step(string where, bool isUp)
+    /// <summary>The direction of the wall of the first object, so that a distance along it has a sign.</summary>
+    private static Vector3d Along(RhinoDoc doc, DocumentModel model, Guid[] ids)
+    {
+        Guid? wall = ids.Select(id => model.Get(id)?.Record.Host()).FirstOrDefault(h => h is not null);
+        if (wall is { } host && doc.Objects.FindId(host) is InstanceObject item)
+        {
+            Vector3d x = item.InstanceXform * Vector3d.XAxis;
+            x.Z = 0;
+            if (x.Unitize())
+            {
+                return x;
+            }
+        }
+        return Vector3d.XAxis;
+    }
+
+    /// <summary>Click a base point and then another one, or type the distance. In metres, with a sign along the direction.</summary>
+    private static double? Distance(RhinoDoc doc, string where, Vector3d direction, double scale)
     {
         using GetPoint start = new();
-        start.SetCommandPrompt($"Base point of the copies {where}");
+        start.SetCommandPrompt($"Base point for the distance {where}");
         if (start.Get() != GetResult.Point)
         {
             return null;
         }
         using GetPoint end = new();
-        end.SetCommandPrompt($"Distance between the copies {where}");
+        end.SetCommandPrompt("Click or type the distance");
         end.SetBasePoint(start.Point(), true);
         end.DrawLineFromPoint(start.Point(), true);
-        if (end.Get() != GetResult.Point)
+        end.AcceptNumber(true, true);
+        return end.Get() switch
         {
-            return null;
-        }
-        Vector3d step = end.Point() - start.Point();
-        return isUp ? new Vector3d(0, 0, step.Z) : new Vector3d(step.X, step.Y, 0);
-    }
-
-    private static Result Copy(RhinoDoc doc, InstanceObject[] openings, int along, int above, Vector3d alongStep, Vector3d aboveStep)
-    {
-        for (int row = 0; row < above; row++)
-        {
-            for (int column = 0; column < along; column++)
-            {
-                if (row == 0 && column == 0)
-                {
-                    continue;
-                }
-                Transform move = Transform.Translation((alongStep * column) + (aboveStep * row));
-                foreach (InstanceObject opening in openings)
-                {
-                    doc.Objects.Transform(opening, move, false);
-                }
-            }
-        }
-        doc.Views.Redraw();
-        return Result.Success;
+            GetResult.Number => end.Number() / scale,
+            GetResult.Point => (end.Point() - start.Point()) * direction / scale,
+            _ => null,
+        };
     }
 }

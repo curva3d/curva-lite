@@ -60,7 +60,13 @@ internal sealed partial class CoreSession : IDisposable
         ("point", Edits.Numbers(point)), ("settings", settings.DeepClone()), Edits.Heights(seen), Edits.Hidden(seen));
 
     /// <summary>What a floor plan shows besides the solids, cut at a height in metres.</summary>
-    public CutLines[] CutLines(double z) => Read<CutLines[]>("cut_lines", ("z", z));
+    /// <param name="z">The height.</param>
+    /// <param name="low">Where the level starts.</param>
+    /// <param name="top">Where the next level starts.</param>
+    public CutLines[] CutLines(double z, double? low = null, double? top = null) => Read<CutLines[]>("cut_lines", ("z", z), ("low", low), ("top", top));
+
+    /// <summary>What a floor plan cuts at a height of its own, of the level between two heights.</summary>
+    public OwnCut[] OwnCuts(double z, double low, double? top) => Read<OwnCut[]>("own_cuts", ("z", z), ("low", low), ("top", top));
 
     /// <summary>The lines between the layers of walls on an upright plane, in the model. Openings do not interrupt them.</summary>
     /// <param name="start">A point on the plane.</param>

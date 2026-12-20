@@ -259,6 +259,7 @@ pub fn move_side(door: &mut Door, side: DoorSide, to: [f64; 3]) -> Result<()> {
         DoorSide::Top | DoorSide::Bottom => (width, top - bottom),
     };
     door.set_size(size);
+    door.settings.profile = None;
     door.settings.elevation = elevation;
     if let DoorSide::Start | DoorSide::End = side {
         let place = offset(door.place(), door.direction, moved, 0.0);

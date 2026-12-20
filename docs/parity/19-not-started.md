@@ -194,7 +194,7 @@ is used by `ExportToIFC` for one level; see below.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Export to IFC, from Save As with the type IFC | **differs** | Command `ExportToIFC` and `ExportSelectedToIFC`, with a file dialog, on the toolbar tab Tools and in the menu. Save As with the type IFC is not hooked. `ifc.rs walls_doors_and_windows_are_in_the_file`, `IfcExportTests.AFileHasTheWallsAndDoorsOfTheModelAndTheModelIsNotChanged` |
-| Options window, from the menu, the command `IfcExportOptionsDialog`, or Options in Save As | **differs** | Command `IfcExportOptions` asks on the command line, no window: level, name of the project, and the tick `AlwaysUseTheseSettings`, kept with the file |
+| Options window, from the menu, the command `IfcExportOptionsDialog`, or Options in Save As | **differs** | Command `IfcExportOptions` opens a window with the version (IFC 4.3 only), the level, the name of the project and the tick `Always use these settings`; on the command line the same as options. Kept with the file. Not in Save As (see `docs/architecture.md`). `IfcExportTests.TheOptionsAreKeptWithTheFileAndStopTheAskingWhenTicked`, `TheWindowOffersTheLevelsAndOnlyTheVersionOfOpo` |
 | Version of the IFC format | **differs** | Only IFC 4.3, the one OPO writes. The choice is not shown |
 | Curves written as polylines | **waits on OPO** (opo-rs 118) | Starting value: to try in VisualARQ |
 | Surfaces written as meshes | **waits on OPO** (opo-rs 118) | Starting value: to try in VisualARQ |

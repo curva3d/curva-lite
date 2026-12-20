@@ -478,7 +478,7 @@ fn layer_attributes(layers: &[Layer]) -> Vec<&Attributes> {
 }
 
 /// What has the styles of a list. A list always has its first style.
-fn of<S: Style>(styles: &[S]) -> &'static str {
+pub(crate) fn of<S: Style>(styles: &[S]) -> &'static str {
     styles.first().map_or("", Style::of)
 }
 
@@ -494,7 +494,7 @@ pub(crate) fn has<S: Style>(styles: &[S], name: &str) -> bool {
     styles.iter().any(same)
 }
 
-fn check_new_name<S: Style>(styles: &[S], name: &str) -> Result<()> {
+pub(crate) fn check_new_name<S: Style>(styles: &[S], name: &str) -> Result<()> {
     if has(styles, name) {
         return Err(Error(format!(
             "There is already a {} style named “{name}”.",
@@ -628,6 +628,7 @@ impl Model {
             .partition(|f| f.kind == crate::furniture::FurnitureKind::Element);
         adopt_all(&mut self.element_styles, elements);
         adopt_all(&mut self.annotation_styles, notes);
+        crate::hole_edit::adopt_styles(self);
     }
 }
 
@@ -665,7 +666,7 @@ pub(crate) fn tidied<S: Style>(style: &S) -> Result<S> {
 }
 
 /// New objects start with this style, and records of walls that have it do not describe it.
-fn check_not_first<S: Style>(styles: &[S], name: &str) -> Result<()> {
+pub(crate) fn check_not_first<S: Style>(styles: &[S], name: &str) -> Result<()> {
     let first = styles.first().and_then(|s| s.starting_like().first());
     if first.is_some_and(|s| s.name() == name) {
         return Err(Error(format!(

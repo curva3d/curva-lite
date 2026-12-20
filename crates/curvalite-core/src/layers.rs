@@ -27,7 +27,10 @@ pub fn layer_lines(layers: &[(Profile, Option<String>)], wall: &Body, height: f6
     let mut lines: Vec<Segment> = Vec::new();
     for edge in edges {
         if !outline.iter().chain(&lines).any(|l| covers(l, &edge)) {
-            lines.push(edge);
+            // A shorter one can have come first, where a layer ends at a joint.
+            let place = lines.iter().position(|l| covers(&edge, l));
+            lines.retain(|l| !covers(&edge, l));
+            lines.insert(place.unwrap_or(lines.len()), edge);
         }
     }
     let at = |p: Point| [p[0], p[1], height];

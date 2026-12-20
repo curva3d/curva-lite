@@ -32,6 +32,19 @@ public sealed class SteelSectionTests : MembersTest
     }
 
     [Test]
+    public void EachNamedSizeHasASectionOfItsOwn() => InWindow(ObjectKind.Beam, (w, _) =>
+    {
+        w.New();
+        w.ChooseSection("IPE 300");
+        w.AddSize();
+        w.ChooseSection("IPE 200");
+        Assert.That(w.Chosen!.AllSizes.Select(s => s.Section), Is.EqualTo(new[] { "IPE 300", "IPE 200" }));
+        Assert.That((w.Chosen.Section, w.Chosen.Profile.Depth), Is.EqualTo(("IPE 300", 0.3)), "the first size is that of the style");
+        w.ChooseSection("RHS 100 x 50 x 4");
+        Assert.That(w.Chosen!.AllSizes.Select(s => s.Section), Is.EqualTo(new[] { null, "RHS 100 x 50 x 4" }), "all sizes have the same kind of profile");
+    });
+
+    [Test]
     public void AColumnIsOfferedNoAngle()
     {
         InWindow(ObjectKind.Column, (_, draft) =>

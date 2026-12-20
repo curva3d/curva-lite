@@ -18,6 +18,7 @@ use serde::Serialize;
 use crate::attributes::StyleAttributes;
 use crate::cleanup::{CleanLine, WallLine, are_joined, clean, neighbours};
 use crate::curtain_wall_view::{self, BuiltCurtainWall};
+use crate::door_style::DoorStyle;
 use crate::hosting::middle_of_opening;
 use crate::joints::beam_joints;
 use crate::layers::without_openings;
@@ -332,9 +333,7 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
 
 fn build_member(engine: &Engine, member: &Member, old: Option<&BuiltMember>) -> BuiltMember {
     let (s, size) = (&member.settings, |v: f64| round(v / member.scale));
-    let mut profile = member.style.profile;
-    profile.width = s.width.map_or(profile.width, size);
-    profile.depth = s.depth.map_or(profile.depth, size);
+    let profile = member.profile(size);
     let plan = MemberPlan {
         kind: member.kind,
         profile,
@@ -612,6 +611,17 @@ pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
         recess: recess.map(|(depth, side)| (round(depth / door.scale), side)),
         mirrored: rules::mirrored(door),
         window: window_plan(door, wall),
+        plan: (door.kind == DoorKind::Door)
+            .then(|| door.door_style().ok().map(DoorStyle::plan))
+            .flatten(),
+        outline: (door.kind == DoorKind::Opening)
+            .then(|| door.outline())
+            .flatten()
+            .map(|o| {
+                o.iter()
+                    .map(|p| [round(p[0] / door.scale), round(p[1] / door.scale)])
+                    .collect()
+            }),
     }
 }
 

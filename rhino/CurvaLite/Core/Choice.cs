@@ -98,7 +98,7 @@ internal sealed record StylePart(string Name, string Label);
 internal static class StyleLooks
 {
     private static readonly StylePart[] Window = Same("Frame", "Sash", "Glazing", "Glazing bars", "Sill", "Hardware"),
-        Railing = Same("Posts", "Top rail", "Infill"), CurtainWall = Same("Frame members", "Panels");
+        Door = Same("Frame", "Leaf", "Hardware"), Railing = Same("Posts", "Top rail", "Infill"), CurtainWall = Same("Frame members", "Panels");
 
     /// <summary>The name of a layer of a wall or a slab as a part.</summary>
     public static string LayerPart(int index) => $"Layer {index + 1}";
@@ -111,6 +111,7 @@ internal static class StyleLooks
     {
         LayerStyle layers => [.. layers.Layers.Select((l, i) => new StylePart(LayerPart(i), $"{LayerPart(i)}: {l.Name}"))],
         WindowStyle => Window,
+        DoorStyle => Door,
         RailingStyle => Railing,
         CurtainWallStyle => CurtainWall,
         _ => [],

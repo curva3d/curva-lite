@@ -45,6 +45,8 @@ public abstract class StylesCommand : Command
     {
         LayerStyle layers => SettingField.ShowExactly(layers.Thickness, doc),
         ProfileStyle p => $"{SettingField.ShowExactly(p.Profile.Width, doc)} x {SettingField.ShowExactly(p.Profile.Depth, doc)}",
+        DoorStyle d => string.Join(", ", d.Sizes.Select(s => s.Name)),
+        OpeningStyle o => string.Join(", ", o.Sizes.Select(s => s.Name)),
         WindowStyle w => $"{SettingField.ShowExactly(w.Width, doc)} x {SettingField.ShowExactly(w.Height, doc)}",
         StairStyle s => SettingField.ShowExactly(s.SlabThickness, doc),
         RailingStyle r => SettingField.ShowExactly(r.Height, doc),
@@ -69,6 +71,8 @@ public abstract class StylesCommand : Command
             {
                 ObjectKind.Column or ObjectKind.Beam => new ProfilesDialog(model.Doc, draft),
                 ObjectKind.Window => new WindowsDialog(model.Doc, draft),
+                ObjectKind.Door => new DoorsDialog(model.Doc, draft),
+                ObjectKind.Opening => new OpeningsDialog(model.Doc, draft),
                 ObjectKind.Stair => new StairsDialog(model.Doc, draft),
                 ObjectKind.Railing => new RailingsDialog(model.Doc, draft),
                 ObjectKind.CurtainWall => new CurtainWallsDialog(model.Doc, draft),
