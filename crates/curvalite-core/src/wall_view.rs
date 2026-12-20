@@ -186,13 +186,12 @@ pub(crate) fn changed_doors(before: &State, after: &State, out: &mut Changes) {
         if old.is_some_and(|o| same_door(o, new)) && before.model.doors.get(id) == Some(record) {
             continue;
         }
-        let was = before.model.doors.get(id).and_then(|d| d.style.as_ref());
-        let looks_same = record.style.as_ref().is_none_or(|s| same_looks(was, s))
-            && before
-                .model
-                .doors
-                .get(id)
-                .is_none_or(|b| blocks_of(b) == blocks_of(record));
+        let looks = record.looks();
+        let looks_same = before
+            .model
+            .doors
+            .get(id)
+            .is_none_or(|d| d.looks() == looks && blocks_of(d) == blocks_of(record));
         out.problems.extend(problem(*id, new.shape.as_ref().err()));
         out.doors.push(ChangedDoor {
             record: record.clone(),
@@ -209,7 +208,7 @@ pub(crate) fn changed_doors(before: &State, after: &State, out: &mut Changes) {
             handles: door_handles(record, &new.frame),
             not_shown: not_shown(record, host_thickness(&after.model, record)),
             blocks: blocks_of(record),
-            looks: record.style.as_ref().map(Style::looks).unwrap_or_default(),
+            looks,
         });
     }
 }

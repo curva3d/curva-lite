@@ -255,6 +255,10 @@ impl Door {
         if let Some(own) = &self.shape {
             return Some(hole::scaled(own, hole::size_of(own), size));
         }
+        if self.kind == DoorKind::Opening {
+            let shape = self.opening_style().ok()?.shape.as_ref()?;
+            return Some(hole::scaled(shape, hole::size_of(shape), size));
+        }
         let style = self.style.as_ref()?;
         let shape = style.shape.as_ref()?;
         Some(hole::scaled(shape, (style.width, style.height), size))
@@ -346,7 +350,8 @@ pub(crate) fn stand_by_curve(model: &Model, door: &mut Door, curve: &hole::FromC
             door.settings.elevation = 0.0;
         }
     }
-    door.shape = Some(shape);
+    // A door is only a rectangle yet, so it needs no shape of its own.
+    door.shape = (door.kind != DoorKind::Door).then_some(shape);
 }
 
 /// A style with a shape is as large as its shape.

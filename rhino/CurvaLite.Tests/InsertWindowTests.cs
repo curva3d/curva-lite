@@ -32,7 +32,7 @@ public sealed class InsertWindowTests : SlabsTest
     public void TheSettingsAreInFourGroupsInTheSameOrder()
     {
         string[] slab = OnRhino.Get(() => new SettingsControl(SettingField.Of(ObjectKind.Slab)).Groups.Select(g => g.Name).ToArray());
-        Assert.That(slab, Is.EqualTo(new[] { "General", "Geometry", "Location" }));
+        Assert.That(slab, Is.EqualTo(new[] { "General", "Display", "Geometry", "Location" }));
         string[] door = OnRhino.Get(() => new SettingsControl(SettingField.Of(ObjectKind.Door)).Groups.Select(g => g.Name).ToArray());
         Assert.That(door, Is.EqualTo(new[] { "General", "Display", "Geometry", "Location" }));
         // Nothing is lost between the groups.
@@ -71,7 +71,8 @@ public sealed class InsertWindowTests : SlabsTest
         string before = State();
         OnRhino.Do(() =>
         {
-            foreach (ObjectKind kind in Kinds)
+            // An opening elevation is made of a door that is there, without this window.
+            foreach (ObjectKind kind in Kinds.Where(k => k != ObjectKind.OpeningElevation))
             {
                 InsertView view = new(Doc, kind, Starting(kind));
                 Assert.That(view.Picture.Message, Is.Empty, kind.Words());

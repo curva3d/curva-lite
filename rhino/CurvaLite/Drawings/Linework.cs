@@ -44,6 +44,9 @@ internal enum PartKind
     /// <summary>The steps of a stair above the cut of a plan.</summary>
     StepsAbove,
 
+    /// <summary>The outline of something else above the cut, such as a slab.</summary>
+    OutlineAbove,
+
     /// <summary>A letter of the number of a step of a stair.</summary>
     Number,
     /// <summary>What is around the text of a tag.</summary>
@@ -98,6 +101,9 @@ internal sealed class Linework
     private readonly DrawingView view;
     private readonly HashSet<Guid> isCut;
 
+    /// <summary>The holes in walls of what is cut at a height of its own, flat.</summary>
+    private readonly Dictionary<Guid, PlanHoles> holes;
+
     /// <summary>The walls and slabs of which each layer is a solid.</summary>
     private readonly HashSet<Guid> isSplit;
     private readonly Dictionary<Guid, ObjectKind?> kinds;
@@ -129,6 +135,12 @@ internal sealed class Linework
         origin = flatten * (seen * Point3d.Origin);
         depth = view.Depth is { } limit ? (seen * units.Point(limit.Point)).Z : null;
         kinds = content.Shown.ToDictionary(id => id, id => ObjectRecord.Read(doc.Objects.FindId(id))?.Kind);
+        Dictionary<Guid, PlacedCut> shifted = content.OwnCuts.ToDictionary(c => c.Id, c => PlacedCut.Of(c, units));
+        holes = PlanHoles.Of(shifted.Values, hole =>
+        {
+            hole.Transform(flatten * seen);
+            return hole;
+        });
         isSplit = [.. content.Cut.Where(id => Definitions.IsSplit(doc.Objects.FindId(id)))];
         foreach (RhinoObject item in content.Shown.Select(doc.Objects.FindId).Where(o => o is not null))
         {
@@ -136,6 +148,10 @@ internal sealed class Linework
             bool isPlanOfSlab = IsPlan && kinds[item.Id] == ObjectKind.Slab;
             // A step whose top is in the cut belongs to the lower part of a stair, so it has to be clear of the cut.
             Transform place = IsPlan && kinds[item.Id] == ObjectKind.Stair ? Transform.Translation(0, 0, -5 * tolerance) * seen : seen;
+            if (shifted.TryGetValue(item.Id, out PlacedCut? moved))
+            {
+                place = Transform.Translation(0, 0, moved.Shift) * seen;
+            }
             foreach (Leaf leaf in DrawingSources.Leaves(item, IsPlan).Where(l => !isPlanOfSlab || l.Geometry is not Curve))
             {
                 GeometryBase copy = leaf.Geometry.Duplicate();
@@ -153,7 +169,12 @@ internal sealed class Linework
         }
         foreach (ObjectLines of in content.Overhead)
         {
-            Add(of, ObjectRecord.Read(doc.Objects.FindId(of.Id))?.Kind == ObjectKind.Stair ? PartKind.StepsAbove : PartKind.Above);
+            Add(of, ObjectRecord.Read(doc.Objects.FindId(of.Id))?.Kind switch
+            {
+                ObjectKind.Beam => PartKind.Above,
+                ObjectKind.Stair => PartKind.StepsAbove,
+                _ => PartKind.OutlineAbove,
+            });
         }
         foreach (PlanText text in content.Texts)
         {
@@ -183,6 +204,10 @@ internal sealed class Linework
                 return null;
             }
             Curve[] loops = [.. CutFaces.Outlines(solid.Geometry, new Plane(new Point3d(0, 0, cut), -Vector3d.ZAxis), tolerance).Select(Flat)];
+            if (holes.TryGetValue(solid.Item, out PlanHoles? inWall))
+            {
+                loops = [.. inWall.Outside([.. loops.Where(l => l.IsClosed)], Plane.WorldXY, tolerance), .. loops.Where(l => !l.IsClosed)];
+            }
             outlines.TryAdd(solid.Item, []);
             outlines[solid.Item].AddRange(loops);
             if (IsPlan && IsOf(ObjectKind.Stair, solid.Item))

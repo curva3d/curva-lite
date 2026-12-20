@@ -137,7 +137,7 @@ internal sealed record Changes(
     ChangedWall[] Walls, ChangedDoor[] Doors, ChangedSlab[] Slabs, ChangedMember[] Members, ChangedStair[] Stairs,
     ChangedRailing[] Railings, ChangedCurtainWall[] CurtainWalls, ChangedSpace[] Spaces, ChangedTag[] Tags, ChangedSection[] Sections, ChangedGuide[] Guides, ChangedFurniture[] Furniture,
     Guid[] Removed, StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
-    WindowStyleList? WindowStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles,
+    WindowStyleList? WindowStyles, DoorStyleList? DoorStyles, OpeningStyleList? OpeningStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles,
     CurtainWallStyleList? CurtainWallStyles, SpaceStyleList? SpaceStyles, TagStyleList? TagStyles, TableStyleList? TableStyles,
     GuideStyleList? GuideStyles, FurnitureStyleList? FurnitureStyles, FurnitureStyleList? ElementStyles,
     FurnitureStyleList? AnnotationStyles, ElevationStyleList? OpeningElevationStyles, TableList? Tables, Problem[] Problems, int Untouched,
@@ -151,6 +151,8 @@ internal sealed record Changes(
         ObjectKind.Column => ColumnStyles,
         ObjectKind.Beam => BeamStyles,
         ObjectKind.Window => WindowStyles,
+        ObjectKind.Door => DoorStyles,
+        ObjectKind.Opening => OpeningStyles,
         ObjectKind.Stair => StairStyles,
         ObjectKind.Railing => RailingStyles,
         ObjectKind.CurtainWall => CurtainWallStyles,
@@ -178,7 +180,7 @@ internal sealed record PreviewObject(
 /// <summary>What an edit would change. The styles are null when none would.</summary>
 internal sealed record Preview(
     PreviewObject[] Objects, StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
-    WindowStyleList? WindowStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles,
+    WindowStyleList? WindowStyles, DoorStyleList? DoorStyles, OpeningStyleList? OpeningStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles,
     CurtainWallStyleList? CurtainWallStyles, SpaceStyleList? SpaceStyles, TagStyleList? TagStyles, TableStyleList? TableStyles,
     GuideStyleList? GuideStyles, FurnitureStyleList? FurnitureStyles, FurnitureStyleList? ElementStyles,
     FurnitureStyleList? AnnotationStyles, ElevationStyleList? OpeningElevationStyles, Guid[] Removed)
@@ -191,6 +193,8 @@ internal sealed record Preview(
         ObjectKind.Column => ColumnStyles,
         ObjectKind.Beam => BeamStyles,
         ObjectKind.Window => WindowStyles,
+        ObjectKind.Door => DoorStyles,
+        ObjectKind.Opening => OpeningStyles,
         ObjectKind.Stair => StairStyles,
         ObjectKind.Railing => RailingStyles,
         ObjectKind.CurtainWall => CurtainWallStyles,
@@ -240,6 +244,10 @@ internal sealed record FileLevels(LevelList List, LevelPlace[] Places, string? N
 
 /// <summary>What a floor plan shows of an object besides its solid: lines in its frame, and texts in the model.</summary>
 internal sealed record CutLines(Guid Id, Frame Frame, double[][][] Lines, PlanText[] Texts);
+
+/// <summary>A door, window or opening that a floor plan cuts at a height of its own: how far it has to be moved up to be cut with everything
+/// else, its lower edge, the corners of its hole and its swing, in the model.</summary>
+internal sealed record OwnCut(Guid Id, Guid? Wall, double Shift, double Low, double[][] Hole, double[][][] Lines);
 
 /// <summary>A wall a door would snap into.</summary>
 internal sealed record Snap(Guid Wall, double At, double Distance);

@@ -13,6 +13,7 @@ use crate::edit::{Edit, changed};
 use crate::levels::LevelList;
 use crate::model::{Alignment, Id, Model, check_place, check_place_at, check_scale, check_size};
 use crate::plan::{Point, flat};
+use crate::plan_visibility::PlanVisibility;
 use crate::slab::{self, SlabAlignment};
 use crate::stair_layout::{Drawn, Layout, draw};
 use crate::styles::{self, Style, Styled, check_name};
@@ -180,6 +181,8 @@ pub struct StairSettings {
     pub first_step: i32,
     /// Whether it moves along with its level.
     pub link_to_level: bool,
+    /// How it shows in a floor plan with its cut on.
+    pub plan_visibility: PlanVisibility,
 }
 
 impl Default for StairSettings {
@@ -196,6 +199,7 @@ impl Default for StairSettings {
             tread: 0.25,
             elevation: 0.0,
             link_to_level: true,
+            plan_visibility: PlanVisibility::Overhead,
             first_step: 1,
         }
     }

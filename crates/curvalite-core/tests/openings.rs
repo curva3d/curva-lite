@@ -322,7 +322,7 @@ fn another_unit_makes_an_opening_larger() {
 #[test]
 fn the_record_has_only_what_an_opening_has() {
     let mut s = drawn();
-    for name in ["opens_to", "aperture", "maximum_aperture", "hinge", "style"] {
+    for name in ["opens_to", "aperture", "maximum_aperture", "hinge"] {
         let error = s.apply(&[change(json!({name: "right"}))]).unwrap_err();
         assert!(error.0.contains("no setting named"), "{error}");
     }
@@ -333,6 +333,7 @@ fn the_record_has_only_what_an_opening_has() {
         "name",
         "description",
         "tag",
+        "profile",
         "width",
         "height",
         "cut_depth",
@@ -342,6 +343,9 @@ fn the_record_has_only_what_an_opening_has() {
         "vertical_alignment",
         "elevation",
         "link_to_level",
+        "plan_visibility",
+        "plan_cut",
+        "plan_cut_height",
     ];
     assert_eq!(names, expected);
     let read: Door = serde_json::from_value(record).unwrap();

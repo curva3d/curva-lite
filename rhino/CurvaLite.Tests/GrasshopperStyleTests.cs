@@ -325,6 +325,7 @@ public sealed class GrasshopperStyleTests : MembersTest
             Assert.That(window.ListNew!.Items.Select(i => i.Text), Is.EqualTo(new[] { "Object style", "Grasshopper style" }));
             window.Select(Style);
             Assert.That(window.StyleInputs.Keys, Is.EqualTo(new[] { "Width" }), "only the inputs that the style sets");
+            Assert.That(window.Values.Select(v => v.Label), Has.None.Matches<string>(l => l.Contains("Size") || l == "Steel section"), "the definition makes the shape, so there are no sizes");
             ((Eto.Forms.NumericStepper)window.StyleInputs["Width"]).Value = 0.6;
         });
         Volumes(column, BoxVolume(0.6, 3));

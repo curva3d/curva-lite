@@ -9,26 +9,22 @@ using Rhino.Input.Custom;
 namespace CurvaLite.Commands;
 
 /// <summary>
-/// Gives a window style a shape from a closed upright curve with straight sides, or the rectangle again. Windows of the style
-/// take the shape at their own size.
+/// Gives a style of windows or of openings a shape from a closed upright curve with straight sides, or the rectangle again. What
+/// has the style takes the shape at its own size.
 /// </summary>
-[System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a7b")]
-public sealed class WindowShapeCommand : Command
+public abstract class StyleShapeCommand : Command
 {
-    private const string Rectangle = "Rectangle";
-
-    /// <inheritdoc/>
-    public override string EnglishName => "WindowShape";
+    private protected abstract ObjectKind Kind { get; }
 
     /// <inheritdoc/>
     protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         DocumentModel model = Models.For(doc);
-        WindowStyle[] styles = [.. model.StylesOf(ObjectKind.Window).Styles.OfType<WindowStyle>()];
+        IStyle[] styles = [.. model.StylesOf(Kind).Styles];
         using GetOption options = new();
         options.SetCommandPrompt("Style to give a shape");
-        Dictionary<int, WindowStyle> byIndex = styles.ToDictionary(s => options.AddOption(s.Name.Replace(' ', '_')));
-        if (options.Get() != GetResult.Option || !byIndex.TryGetValue(options.OptionIndex(), out WindowStyle? style))
+        Dictionary<int, IStyle> byIndex = styles.ToDictionary(s => options.AddOption(s.Name.Replace(' ', '_')));
+        if (options.Get() != GetResult.Option || !byIndex.TryGetValue(options.OptionIndex(), out IStyle? style))
         {
             return Result.Cancel;
         }
@@ -46,15 +42,21 @@ public sealed class WindowShapeCommand : Command
         {
             if (get.Object(0).Curve() is not { IsClosed: true } curve || !curve.TryGetPolyline(out Polyline line))
             {
-                RhinoApp.WriteLine("Only a closed curve with straight sides can be the shape of a window.");
+                RhinoApp.WriteLine("Only a closed curve with straight sides can be a shape.");
                 return Result.Failure;
             }
-            // The curve is upright: its width runs along the way it goes, so the shape is read across and up.
             shape = ShapeOf(model, line);
         }
-        model.Edit([Edits.ChangeStyle(style.Name, style with { Shape = shape }, ObjectKind.Window)]);
+        model.Edit([Edits.ChangeStyle(style.Name, WithShape(style, shape), Kind)]);
         return Result.Success;
     });
+
+    private static IStyle WithShape(IStyle style, double[][]? shape) => style switch
+    {
+        WindowStyle window => window with { Shape = shape },
+        OpeningStyle opening => opening with { Shape = shape },
+        _ => style,
+    };
 
     /// <summary>The corners of an upright curve across and up, in metres. The core puts them in place.</summary>
     private static double[][] ShapeOf(DocumentModel model, Polyline line)
@@ -74,6 +76,26 @@ public sealed class WindowShapeCommand : Command
         {
             way = Vector3d.XAxis;
         }
-        return [.. line.Select(p => new[] { ((p.X - first.X) * way.X + (p.Y - first.Y) * way.Y) / model.Units.Scale, p.Z / model.Units.Scale })];
+        return [.. line.Select(p => new[] { (((p.X - first.X) * way.X) + ((p.Y - first.Y) * way.Y)) / model.Units.Scale, p.Z / model.Units.Scale })];
     }
+}
+
+/// <summary>Gives a window style the shape of a closed curve.</summary>
+[System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a7b")]
+public sealed class WindowShapeCommand : StyleShapeCommand
+{
+    private protected override ObjectKind Kind => ObjectKind.Window;
+
+    /// <inheritdoc/>
+    public override string EnglishName => "WindowShape";
+}
+
+/// <summary>Gives an opening style the shape of a closed curve.</summary>
+[System.Runtime.InteropServices.Guid("9b3f6a28-5c1e-4d7a-b2f4-7e8d1c0a6b04")]
+public sealed class OpeningShapeCommand : StyleShapeCommand
+{
+    private protected override ObjectKind Kind => ObjectKind.Opening;
+
+    /// <inheritdoc/>
+    public override string EnglishName => "OpeningShape";
 }

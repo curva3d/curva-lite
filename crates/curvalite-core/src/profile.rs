@@ -89,6 +89,29 @@ pub struct Profile {
     pub wall_thickness: f64,
 }
 
+/// The name of the only size of a style that has no list of them.
+pub const ONLY_SIZE: &str = "Default";
+
+/// A size of a style, which its columns or beams can have.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProfileSize {
+    /// Name. No other size of the style has it.
+    pub name: String,
+    /// Width, or the diameter of a round one.
+    pub width: f64,
+    /// Depth.
+    pub depth: f64,
+    /// Thickness of the web.
+    pub web_thickness: f64,
+    /// Thickness of the flanges.
+    pub flange_thickness: f64,
+    /// Thickness of the wall of a hollow section, and of an angle.
+    pub wall_thickness: f64,
+    /// The name of the steel section that it was taken from. Kept only so the window can show it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub section: Option<String>,
+}
+
 /// A column style or a beam style.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProfileStyle {
@@ -96,8 +119,12 @@ pub struct ProfileStyle {
     pub of: MemberKind,
     /// Name. No other style of the same kind of object in the file has it.
     pub name: String,
-    /// The profile.
+    /// The profile, with its first size.
     pub profile: Profile,
+    /// All its sizes. Without any it has one, that of the profile. The first one is that of the
+    /// profile too, so an older Curva Lite and everything that asks for one size find it there.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sizes: Vec<ProfileSize>,
     /// The material, by the key that OPO gives it.
     pub material: String,
     /// Height of a column that has none of its own. A beam has no height.
@@ -106,7 +133,7 @@ pub struct ProfileStyle {
     /// Blocks that draw the column instead of its profile. Only a column can have them.
     #[serde(default, skip_serializing_if = "BlockSource::is_empty")]
     pub blocks: BlockSource,
-    /// The name of the steel section that the sizes were taken from, such as `IPE 270`. Kept only so the window can show it.
+    /// The name of the steel section that the first size was taken from, such as `IPE 270`. Kept only so the window can show it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub section: Option<String>,
     /// How its objects look, where that is not as the object itself says.
@@ -115,6 +142,81 @@ pub struct ProfileStyle {
     /// The definition that makes the shape, for a style made from a Grasshopper file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grasshopper: Option<GrasshopperStyle>,
+}
+
+impl ProfileStyle {
+    /// Keep the profile and the list of sizes alike: the first size is that of the profile.
+    pub(crate) fn settled(&self) -> ProfileStyle {
+        let mut style = self.clone();
+        if let Some(first) = self.sizes.first() {
+            style.profile = self.with_size(first);
+            style.section.clone_from(&first.section);
+            if self.sizes.len() == 1 && first.name == ONLY_SIZE {
+                style.sizes.clear();
+            }
+        }
+        style
+    }
+
+    /// The names of its sizes, in their order.
+    pub fn size_names(&self) -> Vec<&str> {
+        match self.sizes.is_empty() {
+            true => vec![ONLY_SIZE],
+            false => self.sizes.iter().map(|s| s.name.as_str()).collect(),
+        }
+    }
+
+    /// Its profile in the size with this name.
+    pub fn sized(&self, name: &str) -> Option<Profile> {
+        if self.sizes.is_empty() {
+            return (name == ONLY_SIZE).then_some(self.profile);
+        }
+        let size = self.sizes.iter().find(|s| s.name == name)?;
+        Some(self.with_size(size))
+    }
+
+    /// Its profile in every size.
+    pub(crate) fn profiles(&self) -> Vec<Profile> {
+        match self.sizes.is_empty() {
+            true => vec![self.profile],
+            false => self.sizes.iter().map(|s| self.with_size(s)).collect(),
+        }
+    }
+
+    fn with_size(&self, size: &ProfileSize) -> Profile {
+        Profile {
+            kind: self.profile.kind,
+            width: size.width,
+            depth: size.depth,
+            web_thickness: size.web_thickness,
+            flange_thickness: size.flange_thickness,
+            wall_thickness: size.wall_thickness,
+        }
+    }
+
+    /// The name that the size `old` of the style `before` has in this one, when it only got another name.
+    pub(crate) fn renamed(&self, before: &ProfileStyle, old: &str) -> Option<String> {
+        let (was, now) = (before.size_names(), self.size_names());
+        let at = was.iter().position(|n| *n == old)?;
+        let is_new = was.len() == now.len() && !was.contains(&now[at]);
+        is_new.then(|| now[at].to_string())
+    }
+
+    fn check_sizes(&self) -> Result<()> {
+        for (i, size) in self.sizes.iter().enumerate() {
+            let name = size.name.trim().to_lowercase();
+            if name.is_empty() {
+                return Err(Error::new("A size needs a name."));
+            }
+            if self.sizes[..i]
+                .iter()
+                .any(|s| s.name.trim().to_lowercase() == name)
+            {
+                return Err(Error(format!("There are two sizes named “{}”.", size.name)));
+            }
+        }
+        Ok(())
+    }
 }
 
 /// A concrete rectangle with the thicknesses that OPO starts with.
@@ -130,6 +232,7 @@ fn concrete(of: MemberKind, name: &str, size: [f64; 2], wall: f64) -> ProfileSty
             flange_thickness: 0.012,
             wall_thickness: wall,
         },
+        sizes: Vec::new(),
         material: "reinforced_concrete".into(),
         height: None,
         blocks: BlockSource::default(),
@@ -192,8 +295,9 @@ impl Style for ProfileStyle {
         self.name = name;
     }
 
+    /// An older Curva Lite would drop the definition, and all sizes but the first.
     fn needs_newest(&self) -> bool {
-        self.grasshopper.is_some()
+        self.grasshopper.is_some() || !self.sizes.is_empty()
     }
 
     fn has_blocks(&self) -> bool {
@@ -224,12 +328,14 @@ impl Style for ProfileStyle {
                 ));
             }
         }
-        let p = &self.profile;
-        check_size("The profile's width", Some(p.width))?;
-        check_size("The profile's depth", Some(p.depth))?;
-        check_size("The thickness of the web", Some(p.web_thickness))?;
-        check_size("The thickness of the flanges", Some(p.flange_thickness))?;
-        check_size("The thickness of the wall", Some(p.wall_thickness))?;
+        self.check_sizes()?;
+        for p in self.profiles().iter().chain([&self.profile]) {
+            check_size("The profile's width", Some(p.width))?;
+            check_size("The profile's depth", Some(p.depth))?;
+            check_size("The thickness of the web", Some(p.web_thickness))?;
+            check_size("The thickness of the flanges", Some(p.flange_thickness))?;
+            check_size("The thickness of the wall", Some(p.wall_thickness))?;
+        }
         check_size("The style's height", self.height)?;
         if self.height.is_some() != (self.of == MemberKind::Column) {
             return Err(Error::new(

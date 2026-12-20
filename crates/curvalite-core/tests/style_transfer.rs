@@ -50,7 +50,7 @@ fn names(s: &Session) -> Vec<String> {
 fn every_kind_of_style_is_written_and_read_again() {
     let s = session();
     let file = file_of(&s);
-    assert_eq!(file.kinds.len(), 13, "{:?}", file.kinds.keys());
+    assert_eq!(file.kinds.len(), 15, "{:?}", file.kinds.keys());
     let again = StylesFile::parse(&file.text()).unwrap();
     assert_eq!(again, file);
     // A new file takes in nothing that it has already.
@@ -186,7 +186,7 @@ fn kinds_that_this_version_does_not_know_are_left_out_with_a_note() {
 #[test]
 fn the_template_has_every_kind() {
     let file = style_transfer::starting();
-    assert_eq!(file.kinds.len(), 13);
+    assert_eq!(file.kinds.len(), 15);
     StylesFile::parse(&file.text()).unwrap();
 }
 
@@ -194,21 +194,22 @@ fn the_template_has_every_kind() {
 fn scaling_makes_every_length_of_every_kind_larger_and_leaves_looks_alone() {
     let mut s = session();
     let before = s.model().clone();
-    s.apply(&[edit(json!({ "do": "scale_styles", "factor": 2.0 }))])
+    s.apply(&[edit(json!({ "do": "scale_styles", "factor": 1.2 }))])
         .unwrap();
     let after = s.model();
-    assert!((after.styles[0].layers[0].thickness - 0.6).abs() < 1e-12);
-    assert!((after.styles[0].height - 5.4).abs() < 1e-12);
-    assert!((after.window_styles[0].width - 2.0 * before.window_styles[0].width).abs() < 1e-12);
-    assert!((after.railing_styles[0].height - 2.0 * before.railing_styles[0].height).abs() < 1e-12);
+    assert!((after.styles[0].layers[0].thickness - 0.36).abs() < 1e-12);
+    assert!((after.styles[0].height - 3.24).abs() < 1e-12);
+    assert!((after.window_styles[0].width - 1.2 * before.window_styles[0].width).abs() < 1e-12);
+    assert!((after.railing_styles[0].height - 1.2 * before.railing_styles[0].height).abs() < 1e-12);
     // The widths of printed lines are sizes on paper.
     let (drawn, was) = (
         &after.opening_elevation_styles[0],
         &before.opening_elevation_styles[0],
     );
     assert_eq!(drawn.cut_width, was.cut_width);
+    // Doors and openings have limits (a handle is at most 1250 mm), so this scale is small.
     // Walls that were drawn keep their own style.
-    s.apply(&[edit(json!({ "do": "scale_styles", "factor": 0.5 }))])
+    s.apply(&[edit(json!({ "do": "scale_styles", "factor": 1.0 / 1.2 }))])
         .unwrap();
     assert_eq!(s.model().styles, before.styles);
     // A style that would be too large is refused, and nothing changes.
