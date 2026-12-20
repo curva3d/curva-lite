@@ -82,6 +82,9 @@ pub struct TableColumn {
     /// A text around the total, such as `Total: %<sum>%`. Empty for the number alone.
     #[serde(default)]
     pub total_text: String,
+    /// Whether the cell with the total has a heavier border around it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub total_border: bool,
 }
 
 /// A column to sort by.
@@ -127,6 +130,7 @@ fn column(title: &str, value: &str, unit: bool) -> TableColumn {
         comma: false,
         total: Total::None,
         total_text: String::new(),
+        total_border: false,
     }
 }
 
@@ -198,6 +202,10 @@ impl Style for TableStyle {
     const VERSION: u32 = 2;
     const PLAIN: u32 = 1;
     const HAS_BODY: bool = false;
+
+    fn needs_newest(&self) -> bool {
+        self.columns.iter().any(|c| c.total_border)
+    }
     const PART: &'static str = "columns";
 
     fn of(&self) -> &'static str {

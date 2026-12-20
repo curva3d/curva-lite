@@ -43,6 +43,7 @@ public sealed class CurvaLitePlugIn : PlugIn
         Watcher.Start();
         ClashService.Start();
         Handles.Start();
+        Drawings.AutoUpdate.Start();
         new CutConduit().Enabled = true;
         new LevelMarks().Enabled = true;
         new ScaleSymbol().Enabled = true;
@@ -73,7 +74,7 @@ public sealed class CurvaLitePlugIn : PlugIn
     /// <inheritdoc/>
     protected override void ObjectPropertiesPages(ObjectPropertiesPageCollection collection)
     {
-        foreach (ObjectKind kind in Enum.GetValues<ObjectKind>().Where(k => k is not (ObjectKind.Table or ObjectKind.OpeningElevation)))
+        foreach (ObjectKind kind in Enum.GetValues<ObjectKind>().Where(k => k is not (ObjectKind.Table or ObjectKind.OpeningElevation or ObjectKind.OwnProfile)))
         {
             collection.Add(new SettingsPage(kind));
         }

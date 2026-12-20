@@ -98,6 +98,13 @@ internal enum FieldKind
     /// <summary>A choice from the section lines of the document.</summary>
     Section,
 
+    /// <summary>A choice from the styles of section lines of the document.</summary>
+    SectionLineStyle,
+
+    /// <summary>A choice from the styles of plan drawings, or of section drawings.</summary>
+    PlanViewStyle,
+    SectionViewStyle,
+
     /// <summary>A choice that was made when the object was drawn, so it is only shown.</summary>
     ShownChoice,
 
@@ -298,6 +305,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("name", "Name", FieldKind.Text),
         new("description", "Description", FieldKind.Text),
         new("elevation", "Elevation", FieldKind.Length),
+        new("style", "Style", FieldKind.SectionLineStyle),
         new("depth", "Depth", FieldKind.Length),
     ];
 
@@ -333,14 +341,20 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("cut_plane_height", "Cut plane height", FieldKind.AutomaticLength),
         new("view_depth", "View depth", FieldKind.Choice, ("level", "Level"), ("level_below", "Level below"),
             ("unlimited", "Unlimited"), ("no_projection", "No projection")),
+        new("drawing_style", "Style", FieldKind.PlanViewStyle),
+        new("plan_type", "Plan type", FieldKind.Choice, ("floor", "Floor plan"), ("ceiling", "Ceiling plan")),
+        new("scale", "Scale", FieldKind.Number),
         new("show_boundary", "Show boundary", FieldKind.Toggle),
+        new("auto_update", "Update by itself", FieldKind.Toggle),
     ];
 
     /// <summary>The settings of an opening elevation.</summary>
     public static readonly IReadOnlyList<SettingField> ElevationFields = [.. DrawingFields, new("style", "Style", FieldKind.OpeningElevationStyle)];
 
     /// <summary>The settings of a section drawing.</summary>
-    public static readonly IReadOnlyList<SettingField> SectionDrawingFields = [.. DrawingFields, new("section", "Section", FieldKind.Section)];
+    public static readonly IReadOnlyList<SettingField> SectionDrawingFields = [.. DrawingFields, new("section", "Section", FieldKind.Section),
+        new("drawing_style", "Style", FieldKind.SectionViewStyle), new("show_projection", "Show projection", FieldKind.Toggle),
+        new("scale", "Scale", FieldKind.Number), new("auto_update", "Update by itself", FieldKind.Toggle)];
 
     private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key)).Select(OfOpening)];
 
@@ -351,7 +365,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     public bool IsOnlyShown => Kind is FieldKind.ShownChoice or FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume or FieldKind.Note;
 
     /// <summary>Whether it is a choice from a list.</summary>
-    public bool IsChoice => IsStyle || Kind is FieldKind.Choice or FieldKind.Level or FieldKind.Section or FieldKind.Profile;
+    public bool IsChoice => IsStyle || Kind is FieldKind.Choice or FieldKind.Level or FieldKind.Section or FieldKind.SectionLineStyle or FieldKind.PlanViewStyle or FieldKind.SectionViewStyle or FieldKind.Profile;
 
     /// <summary>Whether it is a choice from styles.</summary>
     public bool IsStyle => StyleOf is not null;
@@ -411,7 +425,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         ObjectKind.Slab => [.. SlabFields.Where(f => f.Key != "elevation")],
         ObjectKind.Door or ObjectKind.Window or ObjectKind.Opening => [.. Of(kind).Where(f => f != PlanVisibility && !PlanCut.Contains(f))],
         // The height and the depth of a section line come from its points.
-        ObjectKind.Section => [.. SectionFields.Where(f => f.Key is not ("elevation" or "depth"))],
+        ObjectKind.Section => [.. SectionFields.Where(f => f.Key is not ("elevation" or "depth" or "style"))],
         _ => Of(kind),
     };
 
@@ -543,6 +557,9 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     {
         _ when StyleOf is { } kind => [.. StyleStore.AllOf(doc, kind).Select(s => (s.Name, s.Name))],
         FieldKind.Level => Levels(doc),
+        FieldKind.SectionLineStyle => [.. StyleLists.Names(doc, StylesOf.Section).Select(n => (n, n))],
+        FieldKind.PlanViewStyle => [.. StyleLists.Names(doc, StylesOf.Plan).Select(n => (n, n))],
+        FieldKind.SectionViewStyle => [.. StyleLists.Names(doc, StylesOf.SectionView).Select(n => (n, n))],
         FieldKind.Profile when From is { } kind => MemberSizes.Names(doc, kind),
         FieldKind.Profile => ProfileNames(doc),
         FieldKind.Section => Models.Find(doc) is { } model ? Sections(model) : [],
@@ -675,7 +692,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.Scale => string.Join(", ", value.AsArray().Select(v => v!.GetValue<double>().ToString("0.######", CultureInfo.CurrentCulture))),
         FieldKind.Percent => value.GetValue<double>().ToString("0.###", CultureInfo.CurrentCulture) + "%",
         FieldKind.Angle => value.GetValue<double>().ToString("0.######", CultureInfo.CurrentCulture) + "°",
-        FieldKind.Level or FieldKind.Section =>
+        FieldKind.Level or FieldKind.Section or FieldKind.SectionLineStyle or FieldKind.PlanViewStyle or FieldKind.SectionViewStyle =>
             ChoicesIn(doc).FirstOrDefault(c => c.Value == value.GetValue<string>()).Label ?? "",
         FieldKind.Choice or FieldKind.ShownChoice => Choices.FirstOrDefault(c => c.Value == value.GetValue<string>()).Label ?? value.GetValue<string>(),
         FieldKind.Toggle => value.GetValue<bool>() ? "Yes" : "No",

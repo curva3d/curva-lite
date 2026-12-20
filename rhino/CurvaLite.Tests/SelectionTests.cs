@@ -234,7 +234,7 @@ public sealed class SelectionTests : SlabsTest
     [Test]
     public void SelSectionLinesSelectsOnlySectionLines()
     {
-        Guid line = Make("_-SectionLine 0,0 4,0 2,3 _Enter", ObjectKind.Section);
+        Guid line = Make("_-SectionLine 0,0 4,0 _Enter 2,3 _Enter", ObjectKind.Section);
         Guid other = Wall(0, 8, 4, 8);
         AssertOnlyThisIsSelected("_-SelSectionLines", "1 section line selected.", line, other);
     }
@@ -252,7 +252,7 @@ public sealed class SelectionTests : SlabsTest
     public void SelSectionDrawingsSelectsOnlySectionDrawings()
     {
         Wall(0, 0, 4, 0);
-        Guid line = Make("_-SectionLine 0,0 4,0 2,3 _Enter", ObjectKind.Section);
+        Guid line = Make("_-SectionLine 0,0 4,0 _Enter 2,3 _Enter", ObjectKind.Section);
         Select(line);
         Guid section = Draw("_-SectionDrawing 12,0");
         Guid other = Wall(0, 8, 4, 8);

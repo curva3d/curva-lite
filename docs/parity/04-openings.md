@@ -102,7 +102,7 @@ Nothing here exists. Description 02 names only a frame that comes later, so the 
 - Several sizes — **missing**
 - Frame: add or delete, width and depth — **missing**
 - Frame depth that follows the wall — **missing**
-- Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **missing**
+- Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **done** (Rust `an_opening_style_with_a_block_gives_it_to_its_openings`, `DoorBlockTests.TheDialogsOfDoorsAndOpeningsOfferTheBlocksOfTheFile`); the shape in Rhino: **not tested**
 
 ## Control points and arrows
 
@@ -150,4 +150,3 @@ Nothing here exists. Description 02 names only a frame that comes later, so the 
 4. Plan visibility and plan cut elevation, for niches and high openings.
 5. Openings in curtain walls.
 6. Named sizes.
-7. Styles from blocks.

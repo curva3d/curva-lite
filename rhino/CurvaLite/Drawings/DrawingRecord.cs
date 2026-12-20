@@ -30,6 +30,9 @@ internal sealed record DrawingRecord(string Text, double? Unit)
 
     public string Title => Settings()["title"]?.GetValue<string>() ?? "";
 
+    /// <summary>How many times larger than the model it is shown: 1 is true size.</summary>
+    public double Scale => Settings()["scale"]?.GetValue<double>() ?? 1;
+
     /// <summary>The record on a block in the model, or null when it is no drawing.</summary>
     public static DrawingRecord? Read(RhinoObject? item)
     {
@@ -60,7 +63,7 @@ internal sealed record DrawingRecord(string Text, double? Unit)
     {
         using JsonDocument record = JsonDocument.Parse(Text);
         return record.RootElement.TryGetProperty("area", out JsonElement area) && area.ValueKind == JsonValueKind.Array
-            ? Size(area, Unit ?? unit) : null;
+            ? Size(area, (Unit ?? unit) * Scale) : null;
     }
 
     /// <summary>The width and height of an area: its lowest corner comes first.</summary>
@@ -89,7 +92,7 @@ internal sealed record PlacedDrawing(InstanceObject Block, DrawingRecord Record)
     public double Size => Units.FromUnit(Block.InstanceXform, Record.Unit).Size;
 
     /// <summary>How many metres a length in its block is.</summary>
-    public double Metre => Size / Units.Scale;
+    public double Metre => Size / Units.Scale / Record.Scale;
 
     public static PlacedDrawing? Find(Rhino.RhinoDoc doc, Guid id) => Of(doc.Objects.FindId(id));
 

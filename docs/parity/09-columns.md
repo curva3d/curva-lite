@@ -23,8 +23,8 @@ Curva Lite has toolbars and a menu since commit f07e087. Buttons and entries exi
 | Command and button Extend | **done** (`ColumnExtend`, `ReachTests.AColumnReachesASlabAndLetsGo`) | In the description under Later |
 | Command option and button Unextend | **done** (`ColumnUnextend`, `ReachTests`) | Not in description |
 | Command for column styles | **done** | `ColumnStyles`. `StylesOfColumnsAreMadeAndChangedInTheirWindow` |
-| Profile from Curve: button on the Tools toolbar, left click, and menu Profile > From Curve | **missing** | `docs/behaviour/24` describes `ProfileFromCurve` |
-| Profile Manager: the same button, right click, and menu Profile > Profile Manager | **missing** | `docs/behaviour/24` describes `Profiles` |
+| Profile from Curve: button on the Tools toolbar, left click, and menu Profile > From Curve | **done** | `ProfileFromCurve`, `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| Profile Manager: the same button, right click, and menu Profile > Profile Manager | **differs** | `Profiles`: a button and a menu entry of its own, not a right click |
 
 ## Ways of making it
 
@@ -150,7 +150,7 @@ The help names no options for this command. It says that all settings are in the
 | Delete a style, only when nothing uses it | **done** | Button Delete, which says why not. `AnImpossibleSizeOfABeamStyleIsRefusedWithAMessage` |
 | Rename a style | **done** | Type in Name. `TheWindowMakesRenamesChangesAndDeletesStyles` |
 | A change to a style changes every object that has it | **done** | OK makes one undo step. `ChangingAStyleChangesItsWallsInOneStep` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Three buttons under the list only. Not in description |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **missing** | The model shows the changes while the window is open. Not in description |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
 | Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **done** | `GrasshopperStyle`. `docs/parity/20-grasshopper-styles.md` |
@@ -208,18 +208,18 @@ the old profile.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Make a profile from a curve | **missing** | `docs/behaviour/24` |
-| A taken name asks: change it or replace | **missing** | `docs/behaviour/24` |
-| Works for columns, beams, doors, windows, openings, railing parts and curtain wall parts | **missing** | `docs/behaviour/24` leaves out openings and curtain walls |
+| Make a profile from a curve | **done** | `OwnProfileTests.TheCommandMakesAProfileFromAFlatClosedCurveInOneUndoStep`; the volume: Rust `a_column_from_an_own_profile_has_the_volume_of_the_outline_times_its_height` |
+| A taken name asks: change it or replace | **partly** | It asks whether to replace; a script answer: **not tested** |
+| Works for columns, beams, doors, windows, openings, railing parts and curtain wall parts | **differs**: columns and beams only | OPO's objects for doors, windows, railing parts and mullions take only their fixed kinds of profile, so they cannot take an outline. The command says so |
 
 ### Profile Manager
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A window with your own profiles, with a picture | **missing** | `docs/behaviour/24` describes a list, without a picture |
+| A window with your own profiles, with a picture | **differs** | A list, as `docs/behaviour/24` says, with the number of corners and the size; no picture. `OwnProfileTests` |
 | New profile in the window; it starts as a rectangle | **missing** | Not in description |
 | Duplicate a profile | **missing** | Not in description |
-| Rename a profile | **missing** | `docs/behaviour/24` |
+| Rename a profile | **done** | Rust `changing_a_profile_changes_the_styles_and_columns_that_use_it` |
 | Change geometry: pick another closed curve | **missing** | `docs/behaviour/24` |
 | Extract curve: put the curve back in the model at a point you pick, to edit it | **missing** | Not in description |
 | Types: tick for which kinds and parts the profile is offered (beam; column; railing rail, post, baluster; door; window; curtain wall frame, mullion, support) | **missing** | Not in description |
@@ -264,7 +264,7 @@ the old profile.
 
 1. Extend to a slab, stair or roof, up and down, and Unextend.
 2. Buttons and menu for Extend and Unextend, with the commands.
-3. Profiles of your own from a curve, with the Profile Manager (waits on OPO, library issue 149).
+3. Profiles of your own for doors, windows and railing parts (OPO takes no free outline).
 4. The library of standard steel sections.
 5. Coating.
 6. Several sizes in one style, picked when placing.

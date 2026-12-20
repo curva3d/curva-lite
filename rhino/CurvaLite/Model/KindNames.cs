@@ -8,6 +8,7 @@ internal static class KindNames
     {
         ObjectKind.CurtainWall => "Curtain wall",
         ObjectKind.OpeningElevation => "Opening elevation",
+        ObjectKind.OwnProfile => "Own profile",
         _ => kind.ToString(),
     };
 

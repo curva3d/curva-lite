@@ -97,11 +97,11 @@ internal static class TableBlocks
     public static (Line[] Lines, IReadOnlyList<GeometryBase> Letters) Shown(RhinoDoc doc, TableContent content, double millimetre)
     {
         Layout layout = Measure(doc, content, millimetre);
-        return (layout.Lines, layout.Letters);
+        return ([.. layout.Lines, .. layout.Heavy], layout.Letters);
     }
 
     /// <summary>The cells, their sizes and their letters, with the top left corner at the origin.</summary>
-    private sealed record Layout(Line[] Lines, List<GeometryBase> Letters);
+    private sealed record Layout(Line[] Lines, List<GeometryBase> Letters, Line[] Heavy);
 
     private static Layout Measure(RhinoDoc doc, TableContent content, double millimetre)
     {
@@ -135,7 +135,27 @@ internal static class TableBlocks
                 }
             }
         }
-        return new Layout([.. rules], placed);
+        return new Layout([.. rules], placed, Borders(content, lefts, rowHeight, lines.Length));
+    }
+
+    /// <summary>The heavier border around the cell with the total of the columns that ask for it.</summary>
+    private static Line[] Borders(TableContent content, double[] lefts, double rowHeight, int rowCount)
+    {
+        if (content.Total is null || content.TotalBorders is not { Length: > 0 } wanted)
+        {
+            return [];
+        }
+        double top = -(rowCount - 1) * rowHeight, bottom = -rowCount * rowHeight;
+        List<Line> edges = [];
+        for (int c = 0; c < Math.Min(wanted.Length, lefts.Length - 1); c++)
+        {
+            if (wanted[c])
+            {
+                Point3d a = new(lefts[c], top, 0), b = new(lefts[c + 1], top, 0), d = new(lefts[c + 1], bottom, 0), e = new(lefts[c], bottom, 0);
+                edges.AddRange([new Line(a, b), new Line(b, d), new Line(d, e), new Line(e, a)]);
+            }
+        }
+        return [.. edges];
     }
 
     /// <summary>The letters of a text that starts at the origin, with its middle on the x axis.</summary>
@@ -168,6 +188,10 @@ internal static class TableBlocks
         foreach (Line line in layout.Lines)
         {
             parts.Add((new LineCurve(line), Styled(Look(layer, colour, 0.18))));
+        }
+        foreach (Line line in layout.Heavy)
+        {
+            parts.Add((new LineCurve(line), Styled(Look(layer, colour, 0.5))));
         }
         foreach (GeometryBase letter in layout.Letters)
         {

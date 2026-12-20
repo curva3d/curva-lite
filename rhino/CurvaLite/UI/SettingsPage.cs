@@ -95,6 +95,11 @@ internal sealed class SettingsPage : ObjectPropertiesPage
 
     private void Change(SettingField field, JsonNode? value) => Change(field.Label, model =>
     {
+        if (kind == ObjectKind.Section && field.Key == "style")
+        {
+            // A section line keeps its style whole, so that it comes along to another file.
+            return SectionEdits.SetStyle(ids, StyleLists.Find(model.Doc, StylesOf.Section, value?.GetValue<string>()));
+        }
         bool isBackToLevel = kind == ObjectKind.Space && field.Key == "height" && value is null;
         return isBackToLevel ? SpaceEdits.AutomaticHeight(ids, LevelStore.Of(model.Doc).List) : Edits.Change(kind, ids, field.Key, value);
     });
@@ -110,13 +115,23 @@ internal sealed class SettingsPage : ObjectPropertiesPage
         Guard.Run(Refresh);
     }
 
+    /// <summary>A section line has its style in its record and not in its settings.</summary>
+    private JsonObject WithStyle(JsonObject settings, Tracked item)
+    {
+        if (kind == ObjectKind.Section && JsonNode.Parse(item.Record.Text)?["style"]?["name"] is { } name)
+        {
+            settings["style"] = name.DeepClone();
+        }
+        return settings;
+    }
+
     private void Refresh()
     {
         if (doc is not null && Models.Find(doc) is { } model)
         {
             Tracked[] shown = [.. ids.Select(model.Get).OfType<Tracked>()];
             double[] scales = [.. shown.Select(t => t.Record.Scale()).Distinct()];
-            control.Show(doc, [.. shown.Select(t => SettingField.WithSizes(kind, t.Record.Settings(), t.Sizes, doc))], scales.Length == 1 ? scales[0] : null);
+            control.Show(doc, [.. shown.Select(t => WithStyle(SettingField.WithSizes(kind, t.Record.Settings(), t.Sizes, doc), t))], scales.Length == 1 ? scales[0] : null);
             if (layersPart is not null)
             {
                 layersPart.Visible = ghValues is not null ? ghValues.Show(shown) : layers!.Show(doc, [.. shown.Select(t => t.SlabLayers)]);

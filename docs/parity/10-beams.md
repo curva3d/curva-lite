@@ -21,7 +21,7 @@ Curva Lite has toolbars and a menu since commit f07e087. Buttons and entries exi
 | Toolbar Beams of its own: Beam, Beam Styles, Beam from Curves | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Menu Beam: Beam, from curves, Beam Styles | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Command for beam styles | **done** | `BeamStyles`. `AnImpossibleSizeOfABeamStyleIsRefusedWithAMessage` |
-| Profile from Curve and Profile Manager, also for beams | **missing** | See `09-columns.md` |
+| Profile from Curve and Profile Manager, also for beams | **done** | See `09-columns.md`; Rust `a_beam_from_an_own_profile_has_the_volume_of_the_outline_times_its_length` |
 
 ## Ways of making it
 
@@ -147,7 +147,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Delete a style, only when nothing uses it | **done** | Button Delete, which says why not. `AnImpossibleSizeOfABeamStyleIsRefusedWithAMessage` |
 | Rename a style | **done** | Type in Name. `TheWindowMakesRenamesChangesAndDeletesStyles` |
 | A change to a style changes every object that has it | **done** | OK makes one undo step. `ChangingAStyleChangesItsWallsInOneStep` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Three buttons under the list only. Not in description |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **missing** | The model shows the changes while the window is open. Not in description |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
 | Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Not in description |
@@ -219,7 +219,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 2. Curved beams, from arcs and free curves (waits on OPO, issue 65).
 3. The library of standard steel sections.
 4. Several sizes in one style, picked when drawing.
-5. Profiles of your own from a curve (waits on OPO, library issue 149).
+5. Profiles of your own for door and window frames and railing parts (OPO takes no free outline).
 6. Split, fillet and flip.
 7. A new path or new end points from the panel.
 8. No line where a beam touches a wall or slab of the same fill.

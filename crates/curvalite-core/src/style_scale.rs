@@ -50,10 +50,26 @@ pub(crate) fn scale_value(value: &mut Value, factor: f64) -> usize {
                         1
                     })
                 }
+                // The corners of an own profile have no name that says they are lengths.
+                other if key == "outer" || key == "holes" => scale_all(other, factor),
                 other => scale_value(other, factor),
             })
             .sum(),
         Value::Array(all) => all.iter_mut().map(|v| scale_value(v, factor)).sum(),
+        _ => 0,
+    }
+}
+
+fn scale_all(value: &mut Value, factor: f64) -> usize {
+    match value {
+        Value::Number(n) => n
+            .as_f64()
+            .and_then(|v| serde_json::Number::from_f64(v * factor))
+            .map_or(0, |s| {
+                *value = Value::Number(s);
+                1
+            }),
+        Value::Array(all) => all.iter_mut().map(|v| scale_all(v, factor)).sum(),
         _ => 0,
     }
 }

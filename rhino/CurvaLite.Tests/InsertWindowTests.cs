@@ -13,7 +13,7 @@ namespace CurvaLite.Tests;
 public sealed class InsertWindowTests : SlabsTest
 {
     // An opening elevation is made with its own window and has no starting settings.
-    private static readonly ObjectKind[] Kinds = [.. Enum.GetValues<ObjectKind>().Where(k => k != ObjectKind.OpeningElevation)];
+    private static readonly ObjectKind[] Kinds = [.. Enum.GetValues<ObjectKind>().Where(k => k is not (ObjectKind.OpeningElevation or ObjectKind.OwnProfile))];
 
     private static JsonObject Starting(ObjectKind kind) => kind == ObjectKind.Table
         ? new JsonObject { ["style"] = StyleStore.AllOf(Doc, kind)[0].Name, ["dynamic"] = true, ["name"] = "", ["description"] = "", ["scale"] = 100.0 } : SettingField.Starting(kind);
@@ -286,7 +286,7 @@ public sealed class InsertWindowTests : SlabsTest
     [Test]
     public void WhatIsTypedInTheWindowAtTheLastQuestionCounts()
     {
-        Wait("_SectionLine 0,0 4,0 2,3");
+        Wait("_SectionLine 0,0 4,0 _Enter 2,3");
         OnRhino.Now(() =>
         {
             SettingField field = SettingField.Of(ObjectKind.Section).Single(f => f.Key == "reference");

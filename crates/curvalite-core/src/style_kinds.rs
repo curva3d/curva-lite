@@ -81,6 +81,7 @@ pub(crate) fn kinds() -> Vec<Box<dyn Kind>> {
         ("opening", opening_styles),
         ("guide", guide_styles),
         ("opening_elevation", opening_elevation_styles),
+        ("own_profile", own_profile_styles),
         ("furniture", furniture_styles),
         ("element", element_styles),
         ("annotation", annotation_styles),

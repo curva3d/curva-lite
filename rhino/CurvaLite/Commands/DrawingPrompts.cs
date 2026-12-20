@@ -51,6 +51,12 @@ internal static class DrawingPrompts
             RhinoApp.WriteLine(e.Message);
             return Result.Failure;
         }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // Rhino would hide this from the user and stop the command without a word.
+            RhinoApp.WriteLine($"Curva Lite could not finish: {e.GetType().Name}: {e.Message}\n{e.StackTrace}");
+            return Result.Failure;
+        }
     }
 
     /// <summary>Draw objects on lines: ask where one starts until the user presses Enter, or make them from curves.</summary>

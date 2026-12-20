@@ -145,7 +145,7 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - Place of the leaves in the frame: interior, center, exterior — **missing**. Tried: starts at interior
 - List of named sizes: add, delete, rename, edit — **missing**. Tried: changing a size changes the doors that use it, and deleting one leaves them with `Other` and the same numbers. Description 29
 - Which objects it goes into: walls, curtain walls, slabs, roofs — **missing**. Walls and curtain walls start on, the others off (tried). Description 29
-- Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **missing**
+- Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **done** (`DoorBlockTests`, Rust `door_blocks.rs`); the block does not stretch, as the description says; the plan block in a drawing: **not tested** for doors
 
 ### Frame
 
@@ -221,5 +221,5 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 7. An open leaf in 3D.
 8. Doors in curtain walls.
 9. Plan cut elevation and plan visibility.
-10. Doors from curves and in other shapes, and from blocks.
+10. Doors from curves and in other shapes. Doors from blocks are done.
 11. Cut depth that works.

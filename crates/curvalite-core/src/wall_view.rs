@@ -110,19 +110,22 @@ pub struct ChangedDoor {
     pub handles: DoorHandles,
     /// Settings the solids do not show yet.
     pub not_shown: Vec<&'static str>,
-    /// The blocks of the file that a window is drawn from. Empty for a door, and for a window of its own parts.
+    /// The blocks of the file that a window is drawn from. Empty for what is drawn from its parts.
     pub blocks: crate::block_source::BlockSource,
     /// How its parts look, where that is not as the object itself says.
     #[serde(skip_serializing_if = "Looks::is_empty")]
     pub looks: Looks,
 }
 
-/// The blocks that a window is drawn from.
+/// The blocks that a door, an opening or a window is drawn from.
 fn blocks_of(door: &Door) -> crate::block_source::BlockSource {
-    door.style
-        .as_ref()
-        .map(|s| s.blocks.clone())
-        .unwrap_or_default()
+    use crate::model::DoorKind;
+    match door.kind {
+        DoorKind::Window => door.style.as_ref().map(|s| s.blocks.clone()),
+        DoorKind::Door => door.door_style().ok().map(|s| s.blocks.clone()),
+        DoorKind::Opening => door.opening_style().ok().map(|s| s.blocks.clone()),
+    }
+    .unwrap_or_default()
 }
 
 fn same_wall(old: &BuiltWall, new: &BuiltWall) -> bool {

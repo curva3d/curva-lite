@@ -33,6 +33,18 @@ internal static class SectionViews
             new Point3d(l.Point[0], l.Point[1], frame.Origin[2]) * unit, new Vector3d(l.Keeps[0], l.Keeps[1], 0), i == 0))];
     }
 
+    /// <summary>The limits of each piece of a live section with jogs, or of the one piece. Null without a live section.</summary>
+    public static Limit[][]? PieceLimits(RhinoDoc doc, RhinoViewport view)
+    {
+        if (Live(doc, view) is not { SectionView: { Pieces.Length: > 1 } seen, Frame: { } frame })
+        {
+            return Limits(doc, view) is { } one ? [one] : null;
+        }
+        double unit = Units.Of(doc).Scale;
+        return [.. seen.Pieces.Select(piece => piece.Select((l, i) => new Limit(
+            new Point3d(l.Point[0], l.Point[1], frame.Origin[2]) * unit, new Vector3d(l.Keeps[0], l.Keeps[1], 0), i == 0)).ToArray())];
+    }
+
     /// <summary>
     /// Whether a view never shows an object of this kind: a section line, a space or a tag in a live section, a space or a tag
     /// in the floor plan of another level than its own, and a tag in a view from aside. A guide is drawn upright there

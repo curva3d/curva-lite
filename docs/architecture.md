@@ -284,6 +284,20 @@ A drawing (`drawing.rs`) is not part of a session and nothing in a session depen
 - Dragging the first corner, or one beside it, moves the zero of the drawing. The answer says how far (`shift`), so that
   everything else stays in its place on the sheet.
 
+### The Rhino side of styles, jogs and updating
+
+- **Styles of section lines, plans and section drawings** are lists kept by the core and stored by Rhino as document text, one
+  entry for each kind (`StyleLists`). One window (`DrawingStylesWindow`) and one command (`DrawingStylesCommand`) serve all three
+  kinds; the small window to choose a style before drawing (`StyleChoiceWindow`) is left out in a script and when there is one style.
+- **A section line draws its style** through `SectionLooks` (colour, line type, print colour and width, layer, visible), and its
+  jogs and texts have handles (`HandleKind.SectionJog`, `SectionStartText`, `SectionEndText`).
+- **A drawing's style** is applied by `DrawingLook` when the parts are given their attributes: what is seen, what is cut, title and
+  boundary. A plan drawing that was made from a curve is trimmed by that curve (`AreaTrim` with a region). The scale is applied by
+  `DrawingMaker` about the zero of the drawing; the ceiling plan is the same view mirrored in z.
+- **Update by itself** (`AutoUpdate`) marks a document as changed on any object event and, when Rhino is idle outside a command,
+  makes the drawings that ask for it again, in one undo step.
+- **A section line takes its drawings along** when it is deleted (`SectionDeleting`), in the same undo step.
+
 ## Opening elevations
 
 An opening elevation is a drawing of the kind `opening_elevation`, with the doors and windows it is of in `settings.openings`.
@@ -1322,6 +1336,10 @@ One record kind (`CurvaLiteFurniture`, `CurvaLiteElement`, `CurvaLiteAnnotation`
 - Record versions: a style with a block counts as having attributes (`attributes::is_plain`), so such a list of columns or windows and the objects with it are not of the plain version, and the model of a file with a window from a block is version 7. Without a block everything keeps its version, so older Curva Lite opens those files (`tests/old_files.rs`). Furniture has no older record: its styles hold attributes from the first version, and nothing is converted.
 - Link to levels: `link_to_level` of the settings; `follow.rs` moves the position in Z with the level, as for railings. The control point (`HandleKind.FurniturePoint`) sits at the position and sets `position`.
 - Tests: `FurnitureTests` in Rhino hold the plan block in a floor plan (`PlanBlocks.For`), a live section, a plan drawing, the missing block, and the control point. `tests/follow.rs` holds the link to levels.
+
+### Own profiles
+
+`own_profile.rs` holds `OwnProfile` (outline and holes, in metres) as a list of styles of its own (`own_profile_styles`, key `own_profile`, so export, import, scale and the templates take it from `style_kinds.rs`). A column or beam style and a member carry a copy in `ProfileStyle.own`; a change of the list follows into styles and members. A style with `own` needs the newest version, so older files stay as they were. `opo_profile.rs` makes the solid of an own profile by extruding the outline with the engine's `Body::Extrusion`, not by an OPO object: OPO's columns, beams, door and window frames and railing parts take only their fixed kinds and sizes, so the core refuses an own profile for doors, windows and railing parts. `ProfileFromCurve` and `Profiles` are in `Commands`; 
 
 ### Building and packaging
 
