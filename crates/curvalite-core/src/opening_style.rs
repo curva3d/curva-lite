@@ -6,6 +6,7 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 
 use crate::attributes::{self, StyleAttributes};
+use crate::block_source::BlockSource;
 use crate::hole::{self, DEFAULT_SIZE, GoesInto, NamedSize, Shape, check_sizes};
 use crate::model::Door;
 use crate::styles::{Style, check_name};
@@ -27,6 +28,9 @@ pub struct OpeningStyle {
     pub shape: Option<Shape>,
     /// What it goes into.
     pub goes_into: GoesInto,
+    /// Blocks that draw it instead of its parts.
+    #[serde(default, skip_serializing_if = "BlockSource::is_empty")]
+    pub blocks: BlockSource,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
@@ -38,6 +42,7 @@ static STARTING: LazyLock<[OpeningStyle; 1]> = LazyLock::new(|| {
         sizes: vec![NamedSize::new(DEFAULT_SIZE, 0.9, 1.0)],
         shape: None,
         goes_into: GoesInto::default(),
+        blocks: BlockSource::default(),
         attributes: StyleAttributes::default(),
     }]
 });
@@ -68,6 +73,10 @@ impl Style for OpeningStyle {
         self.name = name;
     }
 
+    fn has_blocks(&self) -> bool {
+        !self.blocks.is_empty()
+    }
+
     fn attributes(&self) -> &StyleAttributes {
         &self.attributes
     }
@@ -80,6 +89,7 @@ impl Style for OpeningStyle {
         check_name(&self.name)?;
         attributes::check(self)?;
         check_sizes(&self.sizes)?;
+        self.blocks.check()?;
         self.shape.as_deref().map_or(Ok(()), hole::check)
     }
 }

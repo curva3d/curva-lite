@@ -524,8 +524,9 @@ Draw an L-shaped closed curve in the Top view, 0.3 m wide, 0.4 m deep and 0.1 m 
 | 20.5 | `Profiles`: rename `L` to `Ell` | The styles and columns that used it follow | yes | |
 | 20.6 | `Profiles`: delete `Ell` while a style uses it | Refused with a message. Free ones can be deleted | yes | |
 | 20.7 | Export column styles, import them in a new file | The profile comes along and the columns look the same | yes | |
-| 20.8 | Select the window, `OpeningArray`, and follow its prompts | Copies in the wall, one undo step | yes | |
-| 20.9 | Right click the list of any styles window (walls, doors, windows, slabs, columns, tags, tables and so on) | A menu with New, Duplicate, Rename and Delete that do what the buttons do | yes | |
+| 20.8 | `DoorStyles` and `OpeningStyles`: choose a block for the model and one for plans; place a door | The door shows as the block, the hole stays in the wall; plans show the plan block; delete the block: the plain door comes back | yes | |
+| 20.9 | Select the window, `OpeningArray`, and follow its prompts | Copies in the wall, one undo step | yes | |
+| 20.10 | Right click the list of any styles window (walls, doors, windows, slabs, columns, tags, tables and so on) | A menu with New, Duplicate, Rename and Delete that do what the buttons do | yes | |
 
 ## All together
 

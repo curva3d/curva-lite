@@ -15,6 +15,10 @@ internal sealed record DoorStyle(
 {
     public IStyle Named(string name) => this with { Name = name };
 
+    /// <summary>Blocks that draw it instead of its parts.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BlockSource? Blocks { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StyleAttributes? Attributes { get; init; }
 
@@ -31,6 +35,10 @@ internal sealed record DoorStyleList(int Version, DoorStyle[] Styles) : IStyleLi
 internal sealed record OpeningStyle(string Name, NamedSize[] Sizes, GoesInto GoesInto) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
+
+    /// <summary>Blocks that draw it instead of its parts.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BlockSource? Blocks { get; init; }
 
     /// <summary>The corners of the hole across and up, in metres, when it is not a rectangle.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
