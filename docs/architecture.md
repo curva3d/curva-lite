@@ -1358,7 +1358,7 @@ This is work of our own. "Newer" means a newer engine than the pin (`4025b64`), 
 | Cut depth of a door | `cut_depth` of the same object | Newer object | `cut_depth` is saved and not used |
 | Leaves of a window that slide sideways, or hang from the top | `panel_1_operation` to `panel_3_operation`: `sliding_left`, `sliding_right`, `top_hung` | Nothing | No settings for them. How far they are open waits: library issue 133. |
 | Handles, and their height | `handle_height` of the door and the window | Nothing | Not drawn: the core leaves the handles out |
-| A slab whose middle lies on its boundary | `reference`: `centre` | Newer object | `centre` is the top with an offset of half the thickness |
+| A slab whose middle lies on its boundary | `reference`: `centre` | Used since the slab object of library `03b50de` | Before it, `centre` was the top with an offset of half the thickness. The shape is the same |
 | Material, colour and hatch of each layer | The layer names a material. That has a colour and a hatch where it is cut. | Nothing | Layers show as lines. Two layers that should look different need two materials. |
 | Joints that look at the core, and corners of two thicknesses | `opo_recipe::joins` since opo-rs 89, filled where three walls meet since 117 | Used since the pin `4025b64` | See Layers below |
 | Railings with glass or mesh | `infill`, exact since opo-rs 103 | Nothing, since the pin `4025b64` | Curva Lite does not offer them |
@@ -1401,8 +1401,15 @@ angles (#100, #107). The objects of `opo/` stay, except the slab (library `03b50
 accepts that change; their build is described in `opo/README.md`. The spec that it uses (`opo-spec`) is the same as before (`f585c3e`), so the copies in `opo/` that
 come from it did not change.
 
-`properties.rs walls_of_any_height_never_overlap` is random. In one run of three, walls 1 and 4 of a plan shared 0.0145 m²
-at some height. It could not be repeated in two more runs. See the report of 20 December 2026 for the text for OPO.
+`properties.rs walls_of_any_height_never_overlap` is random and fails once in about 5000 plans. With `PROPTEST_CASES=20000` it was found and shrunk (case `52aefe49`): six walls of different heights, and walls 4 and 6 share 0.0008 m² between 2.15 m and 3.58 m. That piece of wall 4 is made by OPO, where walls 4 and 5 end in one point and the cleanup brings both to wall 6: it reaches 0.07 m past the face of wall 6. The fixed case is `tests/wall_overlap.rs`. The file of proptest is not in the repository, as it would fail every run until OPO has fixed this. An empty outline from OPO is dropped by `tidy`.
+
+### Two versions of one object, side by side
+
+The old window and railing for records of earlier versions, the new ones for new objects: it is not small. (1) A record names no version of the OPO object, only of its own data, so every old file would need a new field, or every record before the change would count as old. (2) `Engine` holds one object for each kind, so it would hold two, with a folder for each in `opo/` and two loads. (3) Every place that makes a window or a railing would take the version from the record, also the cache of shapes and the tests of `old_files`. (4) A style that is copied to another file must take its version along. (5) Two copies of an object that OPO changes in every release grow with each one. So it waits until the owner accepts the new look of old windows and railings.
+
+### Save As with the type IFC
+
+Rhino adds a file type with a `FileExportPlugIn`. A plug-in has one base class, and Curva Lite is a `PlugIn`. A second plug-in (another `.rhp` in the package, with its own ID) is needed. Not done; `ExportToIFC` is the way until then.
 
 ## Tests
 

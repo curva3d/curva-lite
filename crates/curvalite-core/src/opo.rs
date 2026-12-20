@@ -434,17 +434,16 @@ impl Engine {
 
     /// The shape of a slab.
     pub fn slab_shape(&self, slab: &SlabPlan) -> Result<SlabShape> {
-        let half = slab.layers.iter().map(|l| l.0).sum::<f64>() / 2.0;
-        // OPO has no reference face in the middle, so that one is its top, half the thickness up.
-        let (reference, up) = match slab.alignment {
-            SlabAlignment::Top => ("top", 0.0),
-            SlabAlignment::Centre => ("top", half),
-            SlabAlignment::Bottom => ("bottom", 0.0),
+        // Since the library object of 20 December 2026 OPO has a reference face in the middle.
+        let reference = match slab.alignment {
+            SlabAlignment::Top => "top",
+            SlabAlignment::Centre => "centre",
+            SlabAlignment::Bottom => "bottom",
         };
         let values = map([
             ("layers", layer_values(&slab.layers, 1.0, slab_material)),
             ("reference", json!(reference)),
-            ("elevation_offset", json!(up)),
+            ("elevation_offset", json!(0.0)),
         ]);
         check_limits(&self.slab, &values)?;
         let number = |made: &Evaluated, name: &str| {

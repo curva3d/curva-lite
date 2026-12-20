@@ -9,7 +9,7 @@ use curvalite_core::session::ChangedWall;
 use curvalite_core::{Edit, Id, Session, Transform, Wall};
 use geo::{Area, BooleanOps};
 use proptest::prelude::*;
-use proptest::test_runner::RngSeed;
+use proptest::test_runner::{FileFailurePersistence, RngSeed};
 
 /// Points on a coarse grid, moved a little, so that walls often nearly meet.
 fn point() -> impl Strategy<Value = Point> + Clone {
@@ -144,8 +144,11 @@ proptest! {
 
 proptest! {
     #![proptest_config(ProptestConfig {
-        cases: 200,
-        failure_persistence: None,
+        cases: cases_from_env(200),
+        failure_persistence: Some(Box::new(FileFailurePersistence::Direct(
+            "proptest-regressions/properties.txt",
+        ))),
+        max_global_rejects: 1_000_000,
         ..ProptestConfig::default()
     })]
 
@@ -244,4 +247,12 @@ proptest! {
             prop_assert_eq!(d, &serde_json::from_str(&text).unwrap());
         }
     }
+}
+
+/// How many random plans a property tries: `PROPTEST_CASES` of the environment, else this.
+fn cases_from_env(otherwise: u32) -> u32 {
+    std::env::var("PROPTEST_CASES")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(otherwise)
 }

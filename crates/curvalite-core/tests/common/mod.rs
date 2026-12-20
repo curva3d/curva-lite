@@ -172,7 +172,10 @@ pub fn plan_at(w: &ChangedWall, height: f64) -> MultiPolygon<f64> {
             Body::Extrusion {
                 outer, direction, ..
             } => {
-                let low = outer.0[0].points[0][2];
+                // An outline with nothing in it holds nothing.
+                let Some(low) = outer.0.first().map(|c| c.points[0][2]) else {
+                    return Body::Union { of: Vec::new() };
+                };
                 if low <= z && z <= low + direction[2] {
                     b.clone()
                 } else {
