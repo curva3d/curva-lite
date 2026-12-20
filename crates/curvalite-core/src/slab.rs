@@ -446,6 +446,23 @@ pub(crate) fn subtract(model: &mut Model, id: Id, areas: &[Area]) -> Result<bool
     Ok(left.touched.contains(&true))
 }
 
+/// Whether areas touch nothing of a slab because it has holes there.
+pub(crate) fn has_hole(model: &Model, id: Id, areas: &[Area]) -> Result<bool> {
+    let touches = |model: &Model| -> Result<bool> {
+        Ok(combined(model, id, areas, area::minus)?
+            .touched
+            .contains(&true))
+    };
+    if touches(model)? {
+        return Ok(false);
+    }
+    let mut whole = model.clone();
+    let slab = slab_mut(&mut whole, id)?;
+    slab.area.holes.clear();
+    slab.more.iter_mut().for_each(|piece| piece.holes.clear());
+    touches(&whole)
+}
+
 /// What an edit with areas does to slabs.
 #[derive(Default)]
 pub(crate) struct WithAreas {

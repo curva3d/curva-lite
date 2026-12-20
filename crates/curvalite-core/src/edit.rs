@@ -7,6 +7,7 @@ use serde_json::{Map, Value as Json};
 
 use crate::area::Area;
 use crate::curtain_wall::CurtainWallStyle;
+use crate::elevation_style::ElevationStyle;
 use crate::guide_edit::GuideEdit;
 use crate::hosting::DoorSide;
 use crate::level_view::Band;
@@ -86,6 +87,32 @@ pub enum Edit {
         snap: Option<f64>,
         /// The heights that the view shows, or nothing for all. A wall that it hides is not
         /// taken.
+        #[serde(default)]
+        seen: Option<Vec<Band>>,
+        /// Walls that the view hides in another way than by their height.
+        #[serde(default)]
+        hidden: Vec<Id>,
+        /// Settings.
+        #[serde(default)]
+        settings: DoorSettings,
+    },
+    /// Place a window by a closed curve with straight sides: the curve gives its shape, its size, its direction
+    /// and its height. In a wall near it, it goes into that wall. A level curve gives one that stands free.
+    AddDoorFromCurve {
+        /// Id of the new window.
+        id: Id,
+        /// What it is. Only windows for now.
+        #[serde(default)]
+        kind: DoorKind,
+        /// The corners of the curve, in the model.
+        corners: Vec<[f64; 3]>,
+        /// A point on the side it opens to.
+        #[serde(default)]
+        opens_towards: Option<Point>,
+        /// How near a wall's line the curve must be, or nothing for automatic.
+        #[serde(default)]
+        snap: Option<f64>,
+        /// The heights that the view shows, or nothing for all.
         #[serde(default)]
         seen: Option<Vec<Band>>,
         /// Walls that the view hides in another way than by their height.
@@ -624,6 +651,23 @@ pub enum Edit {
     },
     /// Delete a table style that no table has.
     DeleteTableStyle {
+        /// Its name.
+        name: String,
+    },
+    /// Add a style of opening elevations.
+    AddOpeningElevationStyle {
+        /// The style.
+        style: ElevationStyle,
+    },
+    /// Give a style of opening elevations another name or other values.
+    ChangeOpeningElevationStyle {
+        /// The name it has.
+        name: String,
+        /// What it becomes.
+        style: ElevationStyle,
+    },
+    /// Delete a style of opening elevations. The first one stays.
+    DeleteOpeningElevationStyle {
         /// Its name.
         name: String,
     },

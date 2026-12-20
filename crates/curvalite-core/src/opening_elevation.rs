@@ -8,11 +8,13 @@ use serde::Serialize;
 
 use crate::Session;
 use crate::drawing::{Drawing, DrawingPlan};
+use crate::elevation_style::ElevationStyle;
 use crate::model::{Door, DoorKind, Id};
 pub use crate::opening_drawing::{Elevation, ElevationLine, LineKind};
 use crate::opening_drawing::{Look, drawn};
 use crate::plan::Point;
 use crate::stamp::Stamp;
+use crate::styles;
 use crate::table_rows::natural;
 
 /// Between two drawings that are placed side by side.
@@ -84,6 +86,12 @@ fn order(kind: DoorKind) -> u8 {
 }
 
 impl Session {
+    /// The style of an opening elevation: its own, or the first one when it has none or the file lost it.
+    fn elevation_style<'a>(model: &'a crate::Model, name: &str) -> &'a ElevationStyle {
+        let known = &model.opening_elevation_styles;
+        styles::find(known, name).unwrap_or(&known[0])
+    }
+
     /// How doors and windows share opening elevations, and where those go side by side. Other objects are left out.
     pub fn opening_groups(&self, ids: &[Id]) -> OpeningGroups {
         let state = self.state();
@@ -123,8 +131,14 @@ impl Session {
         let mut end = 0.0;
         for group in &mut groups {
             let first = &model.doors[&group.openings[0]];
-            let [left, right] =
-                drawn(first, &group.reference, &model.tag_styles, &state.format).reach();
+            let [left, right] = drawn(
+                first,
+                &group.reference,
+                &model.tag_styles,
+                &state.format,
+                &model.opening_elevation_styles[0],
+            )
+            .reach();
             group.at = end - left;
             end = group.at + right + GAP;
         }
@@ -165,7 +179,8 @@ impl Session {
                 elevation: None,
             };
         };
-        let mut elevation = drawn(door, tag_of(door), &model.tag_styles, &state.format);
+        let style = Self::elevation_style(model, &drawing.settings.style);
+        let mut elevation = drawn(door, tag_of(door), &model.tag_styles, &state.format, style);
         let mut stamp = Stamp::new();
         // Which of them is drawn does not matter when they look the same.
         let e = &elevation;

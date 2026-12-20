@@ -38,6 +38,8 @@ internal sealed class DocumentModel : IDisposable
 
     public RhinoDoc Doc { get; }
 
+    private readonly HashSet<Guid> changedLayers = [];
+
     /// <summary>The settings that objects were made with last.</summary>
     public LastSettings Last { get; }
 
@@ -76,6 +78,9 @@ internal sealed class DocumentModel : IDisposable
 
     /// <summary>Whether a version that made other shapes, or wrote them down in another way, saved some of the objects or the wall styles.</summary>
     public bool HasOutdated => outdated.Length > 0 || updatedStyles is not null;
+
+    /// <summary>Whether layers look different than when the blocks were made.</summary>
+    public bool LayersChanged => changedLayers.Count > 0;
 
     public Units Units => Units.Of(Doc);
 
@@ -221,6 +226,25 @@ internal sealed class DocumentModel : IDisposable
     /// <summary>The blocks of the user changed, so the tags that they frame are made again when Rhino is idle. Nothing is written when they look the same.</summary>
     public void TagsFollowBlocks() =>
         outdated = [.. outdated.Union(objects.Where(o => o.Value.Kind == ObjectKind.Tag).Select(o => o.Key))];
+
+    /// <summary>Note that a layer looks different now.</summary>
+    public void LayerChanged(Guid layer) => changedLayers.Add(layer);
+
+    /// <summary>
+    /// Make the parts again that look like the layer of their object while they are on another one. Undo of the layer comes
+    /// here too, so this is no step of its own.
+    /// </summary>
+    public void FollowLayers()
+    {
+        Guid[] near = [.. objects.Keys.Where(id => Block(id) is { } block
+            && changedLayers.Any(layer => PartLooks.HasPartsAwayFrom(block.InstanceDefinition, layer)))];
+        changedLayers.Clear();
+        if (near.Length > 0)
+        {
+            Guid[] old = [.. new BlockWriter(this).FindOutdated(Core.Shapes(near))];
+            Unrecorded(() => Write(Core.Shapes(old)));
+        }
+    }
 
     /// <summary>Write the numbers in labels as the document shows numbers now. Rhino cannot undo that setting either.</summary>
     public void FollowFormat()

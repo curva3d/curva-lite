@@ -52,6 +52,9 @@ internal sealed class Definitions(RhinoDoc doc)
 
     internal const string Prefix = "Curva Lite ";
 
+    /// <summary>What says in the name of a block that it is ours. What it is comes first, as Rhino's lists show only the start.</summary>
+    private const string Mark = " - Curva Lite ";
+
     /// <summary>
     /// How far the hatch, the lines and the letters of a space lie above its floor, in metres. In the floor itself they
     /// would flicker with the top of a slab.
@@ -65,7 +68,8 @@ internal sealed class Definitions(RhinoDoc doc)
     private readonly PartLooks looks = new(doc);
 
     public static bool IsOurs(InstanceDefinition? definition) =>
-        definition is { IsDeleted: false } && definition.Name.StartsWith(Prefix, StringComparison.Ordinal);
+        definition is { IsDeleted: false } && (definition.Name.Contains(Mark, StringComparison.Ordinal)
+            || definition.Name.StartsWith(Prefix, StringComparison.Ordinal));
 
     /// <summary>Whether each layer of a wall or a slab is a solid of its own, because they look different.</summary>
     public static bool IsSplit(RhinoObject? item) => item is InstanceObject block
@@ -132,7 +136,7 @@ internal sealed class Definitions(RhinoDoc doc)
         }
         content.Append(looks.Key(shape, layer));
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(content.ToString()));
-        return $"{Prefix}{shape.Kind.Words()} {Convert.ToHexString(hash, 0, 8)}";
+        return $"{shape.Kind.Words()}{Mark}{Convert.ToHexString(hash, 0, 8)}";
     }
 
     /// <summary>

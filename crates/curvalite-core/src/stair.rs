@@ -518,6 +518,11 @@ fn subtract(model: &mut Model, id: Id, stair: Id, free_height: f64) -> Result<()
             "The stair has that free height under the slab already, so nothing was changed.",
         ));
     }
+    if slab::has_hole(model, id, &areas)? {
+        return Err(Error::new(
+            "The slab has this hole already, so nothing was changed.",
+        ));
+    }
     if !slab::subtract(model, id, &areas)? {
         return Err(Error::new("The stair does not overlap the slab."));
     }

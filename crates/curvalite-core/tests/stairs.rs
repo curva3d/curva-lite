@@ -751,6 +751,11 @@ fn the_slab_gets_the_hole_that_the_stair_needs() {
     // The hole stays where it is when the stair goes.
     s.apply(&[change(1, &json!({ "width": 0.8 }))]).unwrap();
     assert!(near(s.shapes(&[id(9)]).unwrap().slabs[0].area, cut.area));
+    let message = refused(&mut s, &subtract(2.0));
+    assert_eq!(
+        message,
+        "The slab has this hole already, so nothing was changed."
+    );
     // Less free height is a smaller hole, and none at all is no hole.
     let mut other = session();
     let stairs: Vec<&Stair> = before.stairs.values().collect();

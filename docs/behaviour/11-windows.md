@@ -31,7 +31,7 @@ Command `WindowStyles` opens the same window as `WallStyles`.
 | Part | Settings |
 |---|---|
 | Size | Width and height. One window can have its own. |
-| Leaves | One to three, side by side. Each one is fixed, opens at the side, or tilts. |
+| Leaves | One to three, side by side. Each one is fixed, opens at the side, hangs at the top (awning) or the bottom (hopper, called "Hopper" and once "Tilts"), or slides to the start or the end of the wall. |
 | Frame | Width, depth, material |
 | Leaf | Width and depth of its edge |
 | Glass | Thickness, and the number and width of glazing bars |
@@ -57,9 +57,9 @@ First styles: one leaf, two leaves, and one fixed pane.
 ## Limits for now
 
 What OPO's window cannot do stays out of the window, and the user does not see a setting that does nothing.
-Two examples are showing a leaf open in 3D, and sliding windows.
+Two examples are showing a leaf open in 3D, and leaves that slide up and down.
 
 ## Later
 
-Windows from curves and in other shapes, sliding, hung and awning windows, handles, windows in slabs, roofs and
-curtain walls, and styles made of blocks.
+Round and arched shapes, windows from curves with arcs, hung windows (up and down), plates that are round, windows in slabs, roofs and
+curtain walls, and styles made of blocks. Done: windows from closed curves with straight sides, other shapes with straight sides, sliding, awning and hopper leaves, handles (lever, knob, set into the leaf, with a square or rectangular plate), and a cut depth, also "None".

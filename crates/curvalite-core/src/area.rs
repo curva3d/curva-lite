@@ -65,7 +65,9 @@ impl Area {
         let all: Vec<f64> = self.rings().flatten().flatten().copied().collect();
         check_place_at(size, &all)?;
         if self.rings().any(|r| r.len() < 3) {
-            return Err(Error(format!("The {what} needs at least three corners.")));
+            return Err(Error(format!(
+                "The {what} needs at least three corners that are not in one line, seen from above."
+            )));
         }
         self.check_edges(what, size)?;
         for (i, hole) in self.holes.iter().enumerate() {

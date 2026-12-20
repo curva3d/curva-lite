@@ -75,6 +75,10 @@ public abstract class SlabAreaCommand : Command
                 int n => [$"{n} curves do not touch a slab, so they changed nothing."],
             },
         ];
+        if (all.Length == 0 && changes.Slabs.Length == 0)
+        {
+            return "The slab covers all of this already, so nothing changed.";
+        }
         return all.Length > 0 ? string.Join(" ", all) : null;
     }
 }

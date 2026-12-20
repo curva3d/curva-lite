@@ -24,7 +24,7 @@ more, and stays; `New` gives all leaves the kind that is chosen first.
 
 Awning and hopper both open to the opening side of the window, as tried in VisualARQ 3.2, so `Opening side` turns them round.
 
-`Tilts` in description 11 stays
+`Tilts` of the first versions is the hopper now: the same leaf, with a better name. Files that say `tilt` still open as hoppers. Sliding to the start or the end of the wall, and the awning, are leaves of their own.
 
 ## New style
 
@@ -97,7 +97,7 @@ VisualARQ 3.2 keeps its sill there, as tried. Leaving it out is our choice.
   straight sides, awning, hopper and sliding windows can be tried now, without waiting. A window with such an outline has one
   fixed pane there; leaves that open need a rectangle. The outline takes no arcs, so round and arched windows wait on
   library issue 153.
-- It has handles with a height, and bars both ways.
+- It has handles with a height, and bars both ways. Curva Lite makes the knob, the grip set into the leaf and the square or rectangular plates itself, as straight blocks at the place of OPO's handle. Round plates need curves, so they wait.
 - Waits there: how far a leaf is open, in 3D and in plan (library issue 133). Sills that overlap the wall, and bars that run
   through the sash (library issue 137).
 - Not there: up-and-down sliding, which library issue 148 asks for. More than three leaves, widths of one's own, a stop, and

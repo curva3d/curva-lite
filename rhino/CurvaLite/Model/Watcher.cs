@@ -4,6 +4,7 @@ using CurvaLite.Drawings;
 using Rhino;
 using Rhino.Commands;
 using Rhino.DocObjects;
+using Rhino.DocObjects.Tables;
 
 namespace CurvaLite;
 
@@ -22,6 +23,7 @@ internal static class Watcher
         RhinoDoc.DeleteRhinoObject += (_, e) => Touch(e.TheObject);
         RhinoDoc.ReplaceRhinoObject += (_, e) => Touch(e.NewRhinoObject ?? e.OldRhinoObject);
         RhinoDoc.ModifyObjectAttributes += (_, e) => Touch(e.RhinoObject);
+        RhinoDoc.LayerTableEvent += (_, e) => Guard.Run(() => LayerChanged(e));
         RhinoDoc.BeforeTransformObjects += (_, e) => Guard.Run(() => Moving(e));
         RhinoDoc.BeginOpenDocument += (_, e) => Guard.Run(() => Opening(e));
         RhinoDoc.EndOpenDocument += (_, e) => Guard.Run(() => Opened(e));
@@ -115,6 +117,15 @@ internal static class Watcher
         });
     }
 
+    private static void LayerChanged(LayerTableEventArgs e)
+    {
+        if (e.EventType == LayerTableEventType.Modified && Models.Find(e.Document) is { } model && e.NewState is { } now
+            && PartLooks.IsOther(e.OldState, now))
+        {
+            model.LayerChanged(now.Id);
+        }
+    }
+
     private static void Moving(RhinoTransformObjectsEventArgs e)
     {
         RhinoDoc? doc = e.Objects.FirstOrDefault()?.Document;
@@ -184,8 +195,12 @@ internal static class Watcher
                     continue;
                 }
             }
-            if (model.HasOutdated || model.FormatChanged)
+            if (model.HasOutdated || model.FormatChanged || model.LayersChanged)
             {
+                if (model.LayersChanged)
+                {
+                    model.FollowLayers();
+                }
                 if (model.FormatChanged)
                 {
                     model.FollowFormat();
@@ -220,7 +235,7 @@ internal static class Watcher
     }
 
     private static bool HasWork(DocumentModel model) =>
-        model.Changes.Any || model.UnitChanged || model.HasOutdated || model.FormatChanged || DrawingLayers.Any(model.Doc);
+        model.Changes.Any || model.UnitChanged || model.HasOutdated || model.FormatChanged || model.LayersChanged || DrawingLayers.Any(model.Doc);
 
     private static void Update(DocumentModel model, string? command)
     {

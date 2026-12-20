@@ -18,7 +18,6 @@ public sealed class ToolbarTests : TagsTest
     private static readonly Dictionary<string, string> WithoutButton = new()
     {
         ["MoveObjectPoint"] = "the mouse starts it on a control point",
-        ["OpeningElevation"] = "it is not finished",
     };
 
     private static readonly string[] Objects =

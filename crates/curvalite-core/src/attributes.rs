@@ -278,7 +278,7 @@ pub(crate) fn tidy<S: Style>(style: &mut S) {
 
 /// Whether a style gives nothing another look than its object has.
 pub(crate) fn is_plain<S: Style>(style: &S) -> bool {
-    style.has_only_old_fields() && style.all_attributes().iter().all(|(_, a)| a.is_empty())
+    style.all_attributes().iter().all(|(_, a)| a.is_empty())
 }
 
 /// What a style says by itself.

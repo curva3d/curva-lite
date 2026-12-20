@@ -94,9 +94,9 @@ pub trait Style: Clone + PartialEq + 'static {
     /// The version of a list in which no style has attributes of its own. An older Curva Lite can
     /// read it. It would drop the attributes without a word.
     const PLAIN: u32;
-    /// Whether the style has only what the first version saved, so that an older Curva Lite reads it whole.
-    fn has_only_old_fields(&self) -> bool {
-        true
+    /// Whether this style needs the newest version for other reasons than attributes.
+    fn needs_newest(&self) -> bool {
+        false
     }
     /// Whether its objects are solids, which have a material and can be cut.
     const HAS_BODY: bool = true;
@@ -226,7 +226,10 @@ impl<S: Style> StyleList<S> {
     /// These styles, to save.
     pub fn new(styles: &[S]) -> StyleList<S> {
         StyleList {
-            version: if styles.iter().all(attributes::is_plain) {
+            version: if styles
+                .iter()
+                .all(|s| attributes::is_plain(s) && !s.needs_newest())
+            {
                 S::PLAIN
             } else {
                 S::VERSION

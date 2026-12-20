@@ -9,6 +9,7 @@ use crate::apply::apply;
 use crate::curtain_wall::{CurtainWall, CurtainWallStyle};
 use crate::curtain_wall_view::{ChangedCurtainWall, changed_curtain_walls, curtain_walls_preview};
 use crate::edit::Edit;
+use crate::elevation_style::ElevationStyle;
 use crate::guide::{Guide, GuideStyle};
 use crate::guide_view::{ChangedGuide, GuideLabel, changed_guides, guides_preview};
 use crate::hosting::{self, Snap};
@@ -103,6 +104,8 @@ pub struct Changes {
     pub table_styles: Option<StyleList<TableStyle>>,
     /// The same for the guide styles.
     pub guide_styles: Option<StyleList<GuideStyle>>,
+    /// The same for the styles of opening elevations.
+    pub opening_elevation_styles: Option<StyleList<ElevationStyle>>,
     /// All tables, when one of them changed and after loading.
     pub tables: Option<TableList>,
     /// Objects without a shape, doors that another unit made too large or too small, and curves that could
@@ -164,6 +167,8 @@ pub struct Preview {
     pub table_styles: Option<StyleList<TableStyle>>,
     /// The same for the guide styles.
     pub guide_styles: Option<StyleList<GuideStyle>>,
+    /// The same for the styles of opening elevations.
+    pub opening_elevation_styles: Option<StyleList<ElevationStyle>>,
     /// Objects that would be gone.
     pub removed: Vec<Id>,
 }
@@ -295,6 +300,8 @@ impl Session {
         changes.tag_styles = Some(StyleList::new(&next.model.tag_styles));
         changes.table_styles = Some(StyleList::new(&next.model.table_styles));
         changes.guide_styles = Some(StyleList::new(&next.model.guide_styles));
+        changes.opening_elevation_styles =
+            Some(StyleList::new(&next.model.opening_elevation_styles));
         changes.tables = Some(TableList::new(&next.model.tables));
         self.state = next;
         Ok(changes)
@@ -551,6 +558,10 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         tag_styles: new_styles(&before.model.tag_styles, &after.model.tag_styles),
         table_styles: new_styles(&before.model.table_styles, &after.model.table_styles),
         guide_styles: new_styles(&before.model.guide_styles, &after.model.guide_styles),
+        opening_elevation_styles: new_styles(
+            &before.model.opening_elevation_styles,
+            &after.model.opening_elevation_styles,
+        ),
         tables: (before.model.tables != after.model.tables)
             .then(|| TableList::new(&after.model.tables)),
         ..Changes::default()
@@ -637,6 +648,10 @@ fn preview(before: &State, after: &State) -> Preview {
         tag_styles: new_styles(&before.model.tag_styles, &after.model.tag_styles),
         table_styles: new_styles(&before.model.table_styles, &after.model.table_styles),
         guide_styles: new_styles(&before.model.guide_styles, &after.model.guide_styles),
+        opening_elevation_styles: new_styles(
+            &before.model.opening_elevation_styles,
+            &after.model.opening_elevation_styles,
+        ),
         removed: removed(before, after),
     }
 }

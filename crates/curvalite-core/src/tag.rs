@@ -125,11 +125,11 @@ impl Style for TagStyle {
         &self.attributes
     }
 
-    fn has_only_old_fields(&self) -> bool {
-        self.block.is_none()
-            && self.font.is_none()
-            && is_centre(&self.alignment)
-            && self.frame != TagFrame::Block
+    fn needs_newest(&self) -> bool {
+        self.block.is_some()
+            || self.font.is_some()
+            || !is_centre(&self.alignment)
+            || self.frame == TagFrame::Block
     }
 
     fn attributes_mut(&mut self) -> &mut StyleAttributes {

@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::curtain_wall::{CurtainWall, CurtainWallStyle, starting_curtain_wall_styles};
 pub use crate::door::{Depth, Door, DoorKind, DoorSettings, Horizontal, Host, Vertical};
+use crate::elevation_style::{ElevationStyle, starting_elevation_styles};
 use crate::guide::{Guide, GuideStyle, starting_guide_styles};
 use crate::member::Member;
 use crate::plan::{Point, distance, unit};
@@ -46,9 +47,9 @@ const WITH_WINDOWS: u32 = 5;
 /// The version of a model with walls whose sides differ. Until version 5 the first layer was on the
 /// left of a wall; now it is on the right. An older one would turn such walls round.
 pub(crate) const FIRST_LAYER_RIGHT: u32 = 6;
-
 /// The version of a model with walls or windows whose style has attributes of its own. Version 6 does
-/// not know them, so it would drop them with the next change.
+/// not know them, so it would drop them with the next change. A window with a shape of its own, a handle, a cut
+/// depth, or a leaf that slides or hangs at the top needs it too: an older one would draw a plain window.
 const WITH_LOOKS: u32 = 7;
 
 /// The shortest wall that can be drawn.
@@ -217,6 +218,8 @@ pub struct Model {
     pub tables: Vec<Table>,
     /// The guide styles.
     pub guide_styles: Vec<GuideStyle>,
+    /// The styles of opening elevations.
+    pub opening_elevation_styles: Vec<ElevationStyle>,
     /// The walls.
     pub walls: BTreeMap<Id, Wall>,
     /// The doors, openings and windows.
@@ -257,6 +260,7 @@ impl Model {
             tag_styles: self.tag_styles.clone(),
             table_styles: self.table_styles.clone(),
             guide_styles: self.guide_styles.clone(),
+            opening_elevation_styles: self.opening_elevation_styles.clone(),
             ..Model::default()
         }
     }
@@ -278,6 +282,7 @@ impl Default for Model {
             table_styles: starting_table_styles().to_vec(),
             tables: Vec::new(),
             guide_styles: starting_guide_styles().to_vec(),
+            opening_elevation_styles: starting_elevation_styles().to_vec(),
             walls: BTreeMap::new(),
             doors: BTreeMap::new(),
             slabs: BTreeMap::new(),
@@ -333,7 +338,10 @@ impl Model {
         let differs = |w: &Wall| w.style().is_ok_and(|s| !s.is_symmetrical());
         let has_looks = |w: &Wall| w.style().is_ok_and(|s| !attributes::is_plain(s));
         let window_has = |d: &Door| d.style.as_ref().is_some_and(|s| !attributes::is_plain(s));
-        let version = if self.walls.values().any(has_looks) || self.doors.values().any(window_has) {
+        let version = if self.walls.values().any(has_looks)
+            || self.doors.values().any(window_has)
+            || self.doors.values().any(Door::has_new_window_features)
+        {
             WITH_LOOKS
         } else if self.walls.values().any(differs) {
             FIRST_LAYER_RIGHT
@@ -522,7 +530,7 @@ pub(crate) fn check_size(what: &str, v: Option<f64>) -> Result<()> {
     }
 }
 
-fn check_not_negative(what: &str, v: Option<f64>) -> Result<()> {
+pub(crate) fn check_not_negative(what: &str, v: Option<f64>) -> Result<()> {
     match v {
         Some(v) if !(v.is_finite() && v >= 0.0) => {
             Err(Error(format!("{what} cannot be less than zero.")))

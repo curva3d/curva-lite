@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Result;
 use crate::curtain_wall::{CurtainWall, CurtainWallStyle};
+use crate::elevation_style::ElevationStyle;
 use crate::guide::{Guide, GuideStyle};
 use crate::member::Member;
 use crate::model::{Door, Id, Model, Wall};
@@ -71,6 +72,8 @@ pub struct Saved {
     pub table_styles: Option<StyleList<TableStyle>>,
     /// The same for the guide styles.
     pub guide_styles: Option<StyleList<GuideStyle>>,
+    /// The same for the styles of opening elevations.
+    pub opening_elevation_styles: Option<StyleList<ElevationStyle>>,
     /// The tables of the file, or nothing to keep those of the model.
     pub tables: Option<TableList>,
 }
@@ -123,6 +126,8 @@ impl Saved {
         put_back(&mut model.tag_styles, self.tag_styles.as_ref())?;
         put_back(&mut model.table_styles, self.table_styles.as_ref())?;
         put_back(&mut model.guide_styles, self.guide_styles.as_ref())?;
+        let elevations = self.opening_elevation_styles.as_ref();
+        put_back(&mut model.opening_elevation_styles, elevations)?;
         if let Some(tables) = &self.tables {
             tables.restore(model)?;
         }

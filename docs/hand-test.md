@@ -149,10 +149,14 @@ First draw a wall of 6000. Tab Objects, button Window.
 | 4.8 | Styles: two leaves, then three; each leaf fixed, hinged at the side, tilting | The windows of that style change at once | yes | |
 | 4.9 | Styles: inner and outer sill off and on; glazing bars | Sills and bars come and go | yes | |
 | 4.10 | Copy, delete, undo; move the wall | The holes follow each time | no | |
-| 4.11 | Shared round. Plan at 1400 with the window at 900: frame, glass, sills, swing. Section: frame, glass and sills | As said | part | |
+| 4.11 | Styles: a leaf that is awning, hopper, sliding to the start, sliding to the end. Turn Handle on, set its height, then Handle type: lever, knob, set into the leaf; Plate: rectangle (upright, level) and square | The leaf shows how it opens in plan and at the front; the handle is where its height says; the handle and its plate follow each choice | yes | |
+| 4.12 | Window, option Cut depth: `None`, then `100`, then Auto | `None` leaves the wall whole behind the window; `100` cuts only that deep from the side of the alignment (Alignment not Centre); Auto goes right through | no | |
+| 4.13 | Draw an upright closed polyline of a triangle across a wall. Window, FromCurves, pick it. Then a level one; then Window Shape on a style | A window of that shape in the wall; the level curve stands up as a free window; Window Shape gives a style that shape. A curve with arcs is left out with a message | yes | |
+| 4.14 | Windows from the three kinds of curve; then Properties: Handle part under Style attributes, Attributes tab, part Hardware | The handle takes the colour and layer you give that part | no | |
+| 4.15 | Shared round. Plan at 1400 with the window at 900: frame, glass, sills, swing. Section: frame, glass and sills | As said | part | |
 
-Known, do not report: leaves are closed in 3D. Not built yet: sliding and top-hung windows, more than three leaves,
-leaves of their own widths, other shapes, windows from curves.
+Known, do not report: leaves are closed in 3D. Not built yet: up-and-down sliding, more than three leaves,
+leaves of their own widths, round and arched shapes, round plates.
 
 ## 5. Opening
 
@@ -353,6 +357,42 @@ Tab Documentation, button Guide.
 | 14.13 | In Guide styles set the snap radius to 5 mm. Put a column 4 mm from a guide, then move the guide | The column goes along | yes | |
 
 Not built yet: nothing that the description names for guides, but their own fonts and colours.
+
+## 15. Clashes
+
+First have two walls that cross each other in plan, and a third wall 300 mm from the first. Tab Tools, button Clashes
+(left click) and Clash tests (right click on the same button, or the menu Curva Lite > Clashes).
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 15.1 | Click Clashes. Click `New clash test` | A test named "Clash test 1", paused, with hard clash on at tolerance 0 and soft clash off | yes | |
+| 15.2 | Click Play | The test runs; the list shows the crossing walls as a hard clash with a volume; the wall at 300 mm as no clash until soft clash is on | yes | |
+| 15.3 | In the Clash tests window turn on soft clash, clearance 500 mm, then Play again | The wall at 300 mm now appears as a soft clash with its distance | yes | |
+| 15.4 | Click a clash in the list | Its two objects turn blue and the overlap red, and nothing else is drawn | yes | |
+| 15.5 | Click beside the model | The colours go away | yes | |
+| 15.6 | Show the clash, then close the Clashes panel | The colours are gone when the panel closes | yes | |
+| 15.7 | Right-click a clash row | A menu: select objects, zoom to the clashing objects, show the issue, show and zoom, zoom to set A, zoom to set B. Each works on the row under the cursor | yes | |
+| 15.8 | Click the head of a column twice | Sorted up, then down | yes | |
+| 15.9 | Move one wall; then delete it | The list follows the move. After the delete the clash is gone and any colours are cleared | yes | |
+| 15.10 | In the filter of set A choose the level of the walls, then Play | Only the objects of that level are checked. The filter shows the level's name, not an id | yes | |
+| 15.11 | Type `_-ClashTests`, then `New`, a name, `Yes`, `0.01`, `No`, Enter for the rest, then `List` | The new test is listed as paused with its clash count | no | |
+| 15.12 | Export a test as CSV, then as XML | Each file has one line per clash, with its kind, volume or distance, and the two objects | yes | |
+| 15.13 | Save, close, open the file | The tests are there, paused as they were saved | yes | |
+| 15.14 | Undo the new test; redo it | The test goes away, then comes back | no | |
+
+Once with a plain Rhino solid beside a Curva Lite wall (15.2 with a solid from Rhino's own Box): it is checked like a wall.
+## 16. Opening elevation
+
+First a wall with two equal doors and a window. Tab Documentation, button Opening Elevation (right click: its styles).
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 16.1 | Select the three, click Opening Elevation, click two points | A drawing for each kind of opening, side by side along the line, with sizes, how each leaf opens, and a tag that also shows in plan | yes | |
+| 16.2 | Right click the button | The window Opening elevation styles: Standard and Large text | yes | |
+| 16.3 | Make a style: text height, colour and print width for the outside, inside, sign and size lines. OK | The drawings of that style, after Update drawings, have those letters, colours and widths | yes | |
+| 16.4 | Double-click a drawing; then Shift or Ctrl with a double-click | Its properties, where Style can be chosen; with Shift or Ctrl its style window | yes | |
+| 16.5 | Delete the style a drawing has | The drawing is drawn with the first style | no | |
+| 16.6 | Menu Curva Lite > Opening elevation | Opening Elevation and Opening Elevation Styles | yes | |
 
 ## All together
 

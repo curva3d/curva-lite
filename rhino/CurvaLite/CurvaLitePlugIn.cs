@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using CurvaLite.Clashes;
 using CurvaLite.Core;
 using CurvaLite.Display;
 using CurvaLite.UI;
@@ -35,6 +36,7 @@ public sealed class CurvaLitePlugIn : PlugIn
             return LoadReturnCode.ErrorShowDialog;
         }
         Watcher.Start();
+        ClashService.Start();
         Handles.Start();
         new CutConduit().Enabled = true;
         new LevelMarks().Enabled = true;
@@ -47,6 +49,7 @@ public sealed class CurvaLitePlugIn : PlugIn
         Panels.RegisterPanel(this, typeof(LevelsPanel), "Levels", Icons.Levels(new System.Drawing.Size(32, 32)), PanelType.System);
         Panels.RegisterPanel(this, typeof(SectionsPanel), "Sections", Icons.Sections(new System.Drawing.Size(32, 32)), PanelType.System);
         Panels.RegisterPanel(this, typeof(TablesPanel), "Tables", Icons.Tables(new System.Drawing.Size(32, 32)), PanelType.System);
+        Panels.RegisterPanel(this, typeof(ClashesPanel), "Clashes", Icons.Clashes(new System.Drawing.Size(32, 32)), PanelType.System);
         Panels.RegisterPanel(this, typeof(InsertPanel), "Insert object", Icons.Make(ObjectKind.Wall, new System.Drawing.Size(32, 32)), PanelType.System);
         return LoadReturnCode.Success;
     }
@@ -60,7 +63,7 @@ public sealed class CurvaLitePlugIn : PlugIn
     /// <inheritdoc/>
     protected override void ObjectPropertiesPages(ObjectPropertiesPageCollection collection)
     {
-        foreach (ObjectKind kind in Enum.GetValues<ObjectKind>().Where(k => k != ObjectKind.Table))
+        foreach (ObjectKind kind in Enum.GetValues<ObjectKind>().Where(k => k is not (ObjectKind.Table or ObjectKind.OpeningElevation)))
         {
             collection.Add(new SettingsPage(kind));
         }

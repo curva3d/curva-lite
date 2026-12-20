@@ -141,6 +141,16 @@ internal static class Icons
     /// <summary>The icon of the panel with the sections.</summary>
     public static Icon Sections(Size size) => Draw(size, DrawSection);
 
+    /// <summary>The icon of the panel with the clash tests: two boxes that overlap, and the overlap in red.</summary>
+    public static Icon Clashes(Size size) => Draw(size, (g, pen, fill) =>
+    {
+        g.FillRectangle(fill, 1, 5, 9, 9);
+        g.DrawRectangle(pen, 1, 5, 9, 9);
+        g.FillRectangle(Brushes.White, 6, 2, 9, 9);
+        g.DrawRectangle(pen, 6, 2, 9, 9);
+        g.FillRectangle(Brushes.Red, 6, 5, 4, 6);
+    });
+
     /// <summary>The icon of the panel with the tables: a header and rows.</summary>
     public static Icon Tables(Size size) => Draw(size, (g, pen, fill) =>
     {

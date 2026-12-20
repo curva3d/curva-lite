@@ -193,8 +193,8 @@ impl Style for GuideStyle {
         &self.attributes
     }
 
-    fn has_only_old_fields(&self) -> bool {
-        is_snap(&self.snap_radius)
+    fn needs_newest(&self) -> bool {
+        !is_snap(&self.snap_radius)
     }
 
     fn attributes_mut(&mut self) -> &mut StyleAttributes {

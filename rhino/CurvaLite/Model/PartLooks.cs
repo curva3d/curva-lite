@@ -40,6 +40,16 @@ internal sealed class PartLooks(RhinoDoc doc)
         return parts.Length > 0 && Guid.TryParse(parts[0].Attributes.GetUserString(HomeKey), out Guid home) ? doc.Layers.FindId(home)?.Index ?? -1 : -1;
     }
 
+    /// <summary>
+    /// Whether a block has parts on another layer than this one, where the object is. They can take their looks from it, and
+    /// Rhino does not know that.
+    /// </summary>
+    public static bool HasPartsAwayFrom(InstanceDefinition definition, Guid layer) =>
+        Array.Exists(definition.GetObjects(), p => Guid.TryParse(p.Attributes.GetUserString(HomeKey), out Guid home) && home == layer);
+
+    /// <summary>Whether two states of a layer give the parts of an object other looks.</summary>
+    public static bool IsOther(Layer? old, Layer now) => old is null || KeyOf(old) != KeyOf(now);
+
     /// <summary>The colour in which a view draws a part of an object.</summary>
     public static Color Colour(ObjectAttributes part, RhinoObject of, RhinoViewport view) => part.ColorSource switch
     {
@@ -199,7 +209,10 @@ internal sealed class PartLooks(RhinoDoc doc)
         : name == doc.Linetypes.ContinuousLinetypeName ? doc.Linetypes.Find(name) : null;
 
     private static string KeyOf(Layer layer) => string.Create(CultureInfo.InvariantCulture,
-        $"{layer.Color.ToArgb()} {layer.PlotColor.ToArgb()} {layer.PlotWeight} {layer.LinetypeIndex} {layer.RenderMaterialIndex}");
+        $"{layer.Color.ToArgb()} {layer.PlotColor.ToArgb()} {layer.PlotWeight} {layer.LinetypeIndex} {layer.RenderMaterialIndex} {KeyOf(layer.GetCustomSectionStyle())}");
+
+    private static string KeyOf(Rhino.DocObjects.SectionStyle? style) => style is null ? "" : string.Create(CultureInfo.InvariantCulture,
+        $"{style.HatchIndex} {style.HatchScale} {style.HatchRotationRadians} {style.HatchPatternColor.ToArgb()} {style.BackgroundFillMode} {style.BackgroundFillColor.ToArgb()} {style.BoundaryVisible} {style.BoundaryColor.ToArgb()} {style.BoundaryWidthScale}");
 
     private RenderMaterial? Material(ObjectAttributes part, Choice choice, Layer of)
     {

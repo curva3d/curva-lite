@@ -925,7 +925,8 @@ would open its block editor, which breaks the object.
 
 - A wall, door, window, slab, column, beam, stair, railing, curtain wall, space or tag is a block instance. Its Rhino id is the core's id. Its record is a user string on the
   block: `CurvaLiteWall`, `CurvaLiteDoor`, `CurvaLiteOpening`, `CurvaLiteWindow`, `CurvaLiteSlab`, `CurvaLiteSection`, `CurvaLiteColumn`, `CurvaLiteBeam`, `CurvaLiteStair`, `CurvaLiteRailing`, `CurvaLiteCurtainWall`, `CurvaLiteSpace` or `CurvaLiteTag`. The records are the truth; the core is loaded from them.
-- A block definition is named after its content (`Curva Lite Wall 16245CBA…`) and never changes. Objects of
+- A block definition is named after its kind and its content (`Wall - Curva Lite 16245CBA…`) and never changes. The kind comes first, as
+  Rhino's menu of objects under the cursor shows only the start. Names of earlier versions (`Curva Lite Wall …`) still count as ours. Objects of
   the same shape share one. A new shape uses another definition, and one that nothing uses is deleted in
   the same undo step.
 - A new wall goes on the layer Walls, a door on Doors, an opening on Openings, a window on Windows, a slab on Slabs, a column on Columns, a beam on Beams, a stair on Stairs, a railing on Railings, a curtain wall on Curtain walls, a space on Spaces, a tag on Tags, a guide on Guides and a section line on Sections (`HomeLayers`), made in the same undo step when
@@ -936,6 +937,9 @@ would open its block editor, which breaks the object.
 - `PartLooks` gives the parts their attributes. Without any, they are Rhino's "by parent", so they look as the block does. Layers that
   a style names are made when an object needs them. Other names that the document does not have count as not given.
   What the document has of them is in the name of the definition, so the block is made again when that changes.
+- A part on another layer that looks like the layer of its object has a copy of that look, as Rhino has no such source. `Watcher` notes
+  when the look of a layer changes, and `DocumentModel.FollowLayers` makes those blocks again when Rhino is idle. That is no undo
+  step: undo of the layer is a change of the layer too.
 - Rhino shows every part of a block whose layer is on, whatever the part itself says. So hidden parts are left out of the block. A block cannot be?
   empty: when all are hidden, they go on the layer `Curva Lite hidden`, which is off. Plans, sections and cut faces skip parts whose layer is off.
 
@@ -1117,7 +1121,7 @@ with its own height in neither.
 - **Shaded views on the screen.** There Rhino also selects an object by its face, and compares the place with the picture that it drew last. A
   picture of other depths hides what should be found. A minimised Rhino has no such picture, so this only shows with `-Shown`. Three
   things follow. While Rhino handles a press, the view is in Wireframe, where it only looks at edges. `FaceUnder` finds the first face
-  that can be seen, and the plug-in selects its object. And the view is drawn again after the press, with its own depths.
+  that can be seen, also the filled face of a cut, and the plug-in selects its object. And the view is drawn again after the press, with its own depths.
 - When something hidden is in front of the face and a command asks for objects, the plug-in types `SelID` for it, as nothing else adds to the
   list of a command. A selected object cannot be dragged by such a face, only by its edges. Where nothing hidden is under the cursor, Rhino picks as usual.
 - What a window or a crossing changed is put right afterwards: an object stays selected only if its visible part
@@ -1139,7 +1143,7 @@ and saving are enough.
 
 - **Where the lines come from.** `Linework` places copies of the objects as the drawing sees them, so that a section also
   looks straight down. What is cut comes from `CutFaces`, as in the views. What lies behind comes from Rhino's own
-  `HiddenLineDrawing`, which leaves out what is hidden. Lines under the outline of the cut are taken away, and `AreaTrim`
+  `HiddenLineDrawing`, which leaves out what is hidden. It sees through solids that are cut open, so `CutCover` takes away what lies behind a cut face. Lines under the outline of the cut are taken away, and `AreaTrim`
   cuts everything off at the edge of the area. Rhino cannot do that last part itself without drawing the edge as a cut.
 - **What can be drawn** (`DrawingSources`): solids, surfaces, meshes and curves, also in blocks and linked models. Not what is
   hidden, on a layer that is off or does not print, and not drawings, section lines, openings, texts, hatches and points.
@@ -1187,7 +1191,9 @@ it is not part of undo. When the line is deleted the text stays, so undo turns t
   such as the edge of an opening, Rhino leaves gaps. Then the cut is made three tolerances inside what stays visible.
 - The first picture after a new cut height makes every face again: about a third of a second for 100 walls and 50 doors.
 - The fill is halfway between the colour of the object and white, without light, and has an edge in the colour of the
-  object. Solids are also filled where the depth and the ends cut them.
+  object. Solids are also filled where the depth and the ends cut them, but only on faces that look towards the viewer (`Limit.IsFacing`).
+- A line between layers ends where it crosses the edges of the cut. How far along an edge is, is measured in the level direction of the
+  cut and not in that of the edge: an upright edge only has a rounding error there, and lines came and went by chance.
 - Rhino draws what is selected after `DrawForeground`, so its faces are drawn together with that object.
 - Section lines are not drawn and not picked in a live section, and their control points are not there.
 - `Align` and `Set` put the camera in front of the whole model and tell the view how deep it is. Otherwise Rhino picks

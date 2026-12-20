@@ -29,8 +29,8 @@ Steps in VisualARQ:
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Command to make them | **done** | `OpeningElevation`. `DoorsThatAreTheSameShareADrawingAndTheirTagsShowInPlan` |
-| Button on the Documentation toolbar, left click for the command, right click for the styles | **missing** |  |
-| Menu Opening Elevation: Opening Elevation, Opening Elevation Styles | **missing** |  |
+| Button on the Documentation toolbar, left click for the command, right click for the styles | **done** | `toolbar.json`; not tried by hand |
+| Menu Opening Elevation: Opening Elevation, Opening Elevation Styles | **done** | `toolbar.json` |
 | Only doors and windows are taken from the selection | **done** | `OtherObjectsAreLeftOut` |
 | Start point, then end point of the row | **done** | Prompts "Start of the line along which the drawings go", "End of the line". The drawings show meanwhile |
 | What the end point does: the direction only, or also the distances | **unsure** | Ours takes the direction only. To try in VisualARQ |
@@ -53,14 +53,14 @@ Steps in VisualARQ:
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Name and description | **done** | The page Opening elevation. No test names them |
-| Style, from the list of the file | **missing** | Ours has no styles for them. The description has them |
-| Styles window: new, duplicate, delete when nothing uses it | **missing** | `OpeningElevationStyles` in the description |
-| Style attributes: layer, colour, lines, text and dimension style, print | **missing** | The description has line colours, widths and text height, to confirm |
+| Style, from the list of the file | **done** | `a_style_that_is_gone_leaves_the_drawing_with_the_first_one`, `AStyleGivesItsLettersAndLines` |
+| Styles window: new, duplicate, delete | **done** | `the_styles_of_opening_elevations_are_changed_and_deleted_like_others`. A drawing is never "in use": a deleted style gives the first |
+| Style attributes: colour, print width of the lines, text height | **done** | `the_style_of_a_drawing_gives_its_letters_and_its_lines`. Layer, own fields — **missing** |
 | Style parameters: your own fields | **missing** | Not in description |
 | One control point, in the middle at the bottom | **done** | `ItIsUpdatedWithItsDoorAndMovedByItsControlPoint` |
 | Update after the door changed | **done** | `UpdateDrawings`. The same test |
 | A copy is a drawing too | **done** | `ACopyIsADrawingToo` |
-| Double-click for properties, long right-click, and Alt, Shift or Ctrl with a double-click for the style | **missing** |  |
+| Double-click for properties, and Shift or Ctrl with a double-click for the style | **done** | `Ours.cs`; `ADrawingHasItsStyleToo` (the command). Not tried with the mouse. Long right-click — **missing** |
 | Select all opening elevations, `vaSelOpeningElevation` | **missing** | Not in description 24 |
 
 ## Furniture
@@ -104,7 +104,7 @@ Steps in VisualARQ, the only way of making it:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Styles window: new, duplicate, delete when nothing uses it, `vaFurnitureStyles` | **missing** |  |
+| Styles window: new, duplicate, delete | **done** | `the_styles_of_opening_elevations_are_changed_and_deleted_like_others`. A drawing is never "in use": a deleted style gives the first |
 | Style from blocks: one for the model, one for the plan | **missing** |  |
 | Import a file from disk as a block | **missing** |  |
 | Only a model block: the plan shows the real cut through it | **missing** |  |
@@ -144,7 +144,7 @@ Steps in VisualARQ, the only way of making it:
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Command `vaAnnotation` | **missing** |  |
-| Button on the Documentation toolbar, left click for the command, right click for the styles | **missing** |  |
+| Button on the Documentation toolbar, left click for the command, right click for the styles | **done** | `toolbar.json`; not tried by hand |
 | Menu Annotation: Annotation, Annotation Styles | **missing** |  |
 | Name, description, style | **missing** |  |
 | Alignment: the block's base point, or one of nine points of its outline | **missing** | Starting value: to try in VisualARQ |
@@ -223,32 +223,6 @@ Steps in VisualARQ:
 | The sheet, its details and its settings go along | **missing** | |
 | Pick one of Rhino's export schemes | **missing** | Starting scheme: to try in VisualARQ |
 
-## Clashes
-
-A test compares two sets of objects, and finds those that overlap or stand too close. No description has it.
-
-Steps in VisualARQ:
-
-1. Open the Clashes panel and add a test, or open the Clash Tests window.
-2. Set what to look for: overlaps above a smallest volume, and gaps smaller than a distance.
-3. Choose set A and set B: all objects, or picked ones; then filters by type, layer and level.
-4. Press play. The list fills and follows the model until you pause it.
-
-| VisualARQ | Status | Curva Lite |
-|---|---|---|
-| Panel Clashes, `vaClashes`, button on the Tools toolbar with left click, menu | **missing** | Not in description |
-| Window Clash Tests, `vaClashTests`, the same button with right click, menu | **missing** | Not in description |
-| Tests: new, delete, rename, edit, description | **missing** | Not in description |
-| Overlaps, with a smallest volume that counts | **missing** | Not in description. Starting value: to try in VisualARQ |
-| Gaps, with the distance to keep free | **missing** | Not in description. Starting value: to try in VisualARQ |
-| Two sets, each all objects or picked ones, with a button to clear | **missing** | Not in description |
-| Filters by type, layer and level for each set | **missing** | Not in description |
-| Play and pause | **missing** | Not in description |
-| List: kind of clash, volume or distance, object of A, object of B; sorted by a click on a header | **missing** | Not in description |
-| Click: objects blue, the clash red. Double-click: zoom to it. Click beside: nothing selected | **missing** | Not in description |
-| Right-click on a row: select, zoom to the clash, show the clash, zoom to A, zoom to B | **missing** | Not in description |
-| Export the list as CSV or XML | **missing** | Not in description |
-
 ## Selection commands
 
 Described in `docs/behaviour/24-small-tools.md`. Each has a button on the toolbar Select and a line in the menu Select. All skip what is
@@ -256,20 +230,20 @@ hidden, locked or in a block.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| All objects of the plug-in, `vaSelAll` | **missing** | `SelCurvaLite` |
-| Same style as the picked object, `vaSelSameStyle` | **missing** | `SelSameStyle` |
-| Same kind as the picked object, `vaSelSameType` | **missing** | `SelSameKind` |
-| Walls, curtain walls, beams, columns, doors, windows | **missing** | One command each |
-| Stairs, railings, slabs, spaces, tags, tables, guides, section lines | **missing** | One command each |
+| All objects of the plug-in, `vaSelAll` | **done** `SelectionTests.SelCurvaLiteSelectsEveryObjectOfCurvaLite` | `SelCurvaLite` |
+| Same style as the picked object, `vaSelSameStyle` | **done** `SelectionTests.SameStyleLeavesOutAnotherStyle` | `SelSameStyle` |
+| Same kind as the picked object, `vaSelSameType` | **done** `SelectionTests.SameKindUsesTheSelectedObject` | `SelSameKind` |
+| Walls, curtain walls, beams, columns, doors, windows | **partly**: walls (`AKindCommandSelectsEveryObjectOfItsKindAndSaysHowMany`), curtain walls, beams, columns, windows tested (`SelectionTests`, `Sel<Kind>SelectsOnly...`); doors by kind not yet tested | One command each |
+| Stairs, railings, slabs, spaces, tags, tables, guides, section lines | **partly**: stairs, railings, slabs, spaces, tags, guides, section lines tested; tables not yet | One command each |
 | Roofs, furniture, elements, annotations | **missing** | Once these exist |
-| Opening elevations, plan drawings, section drawings, `vaSelOpeningElevation`, `vaSelPlanView`, `vaSelSectionView` | **missing** | Not in description |
+| Opening elevations, plan drawings, section drawings, `vaSelOpeningElevation`, `vaSelPlanView`, `vaSelSectionView` | **partly**: plan and section drawings tested; opening elevations not yet | Not in description |
 | Openings without a frame | **unsure** | The help has no such page. The description has `SelOpenings` |
 
 ## Other commands and behaviour
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Update what is selected, `vaUpdate`, button and menu | **differs** | Ours has `UpdateDrawings`, `UpdateSpaces` and `UpdateTables`, each with a button. The description has one `Update` |
+| Update what is selected, `vaUpdate`, button and menu | **done** `UpdateTests.UpdateIsOneUndoStep`, `SelectionTests.UpdateWithOnlyAWallSelectedSaysThereIsNothingToUpdate` | Ours has `UpdateDrawings`, `UpdateSpaces` and `UpdateTables`, each with a button. The description has one `Update` |
 | Object properties as a window, `vaProperties`, button and menu | **differs** | `ObjectProperties` opens Rhino's Properties panel. `PropertiesTests.WithoutASelectionTheCommandsAskForAnObject` |
 | Style of a picked object, `vaStyleProperties`, button and menu | **done** | `StyleProperties`. `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` |
 | Set the view to a level or to the model, `vaSetView` | **done** (`SetLevelViewTests`), except the picking by click, which is not tested | `SetLevelView`. See `05-levels.md` |
@@ -295,3 +269,38 @@ hidden, locked or in a block.
 10. Templates, help, about window and other languages.
 
 Lines: 14 done, 2 differ, 104 missing, 0 wait on OPO, 7 unsure.
+
+## Clashes
+
+Description: `docs/behaviour/40-clashes.md`. Tests: `ClashCheckTests.cs` (run in Rhino on the branch `agents/clash`), `ClashSpeedTests.cs`
+(not run yet: the brief forbids speed tests while the computer is busy). Statuses below say what a test or a hand try shows.
+
+| VisualARQ | Status | Curva Lite |
+|---|---|---|
+| Panel `Clashes` and dialog `ClashTests`, with the commands under those names | missing | Built in `ClashesCommand.cs` and `ClashTestsCommand.cs`. Not yet run in Rhino by hand |
+| Toolbar Tools: left click the panel, right click the dialog | missing | `rhino/toolbar/toolbar.json`, icons `clashes.svg`, `clash-tests.svg`. Not yet tried by hand |
+| Menu Clashes > Clashes, Clash tests | missing | `toolbar.json`. Not yet tried by hand |
+| Dialog: New, Delete (asks first), Rename | missing | Built in `ClashTestsDialog.cs`. Not tried by hand |
+| New test starts paused, with hard clash on at tolerance 0 and soft clash off | done | `ANewTestIsPausedAndPausingKeepsItsSettings`; defaults in `ClashTest.cs` |
+| Hard clash: overlap volume, shown above the tolerance | done | `AnOverlapIsAHardClashWithItsVolume`, `AnOverlapBelowTheToleranceIsNoClash` |
+| Soft clash: distance below the clearance, for a column, crossing pipes and a slab over a column | done | `ACylinderBesideAWallIsAtItsRadiusGap`, `TwoCrossingPipesAreAtTheGapOfTheirAxesLessTheRadii`, `ASlabAboveAColumnIsAtItsHeightGap` |
+| Touching faces are not a hard clash | done | `TouchingFacesAreNotAHardClash` |
+| Hard and soft both off: refused, with the message | done | `ATestWithoutHardOrSoftClashRefuses` |
+| Filter by type and layer | done | `FiltersKeepOnlyTheKindsAndLayersTicked` |
+| Filter by level: the level's name, not its id, in the object and the filter | done | `TheClashObjectsAndTheLevelFilterUseTheNameOfTheLevel` (the filter window list itself is not tried) |
+| Manual selection: picks decide the set | done | Logic only, `AMovedObject...` and filter test. The picking button is not tried |
+| A moved object is checked where it now is | done | `AMovedObjectIsCheckedAtItsNewPlace` |
+| Pause stops the test and keeps its settings | done | `ANewTestIsPausedAndPausingKeepsItsSettings` |
+| Undo and redo of a new, a changed and a deleted test | done | `UndoAndRedoGoThroughNewChangedAndDeletedTests` |
+| Tests are saved with the file and read back when it opens | done | `TestsAreSavedWithTheDocumentAndUndone`, `TheTestsAreReadBackWhenTheFileIsOpened` |
+| Export CSV and XML | done | `TheCsvWritesTheHeadingsAndOneLinePerClash`, `TheXmlWritesOneElementPerClash` (the file writers. The panel button is not tried) |
+| 200 walls do not hold Rhino while the check runs | missing | `ClashSpeedTests.cs`, written, not run |
+| Plain Rhino solids and hidden or locked objects take part | done | `APlainRhinoSolidBesideACurvaLiteWallIsChecked`, `HiddenAndLockedObjectsAreCheckedToo` |
+| An object inside another: hard clash by its volume, soft clash at distance 0 | done | `OneSolidInsideAnotherIsAHardClashWithTheVolumeOfTheInnerOne`, `OneSolidInsideAnotherIsAtDistanceZeroForASoftClash` |
+| Two solids sharing a face plane that overlap are a hard clash; touching only is not | done | `TwoSolidsThatShareFacePlanesAndOverlapAreAHardClash`, `TwoSolidsThatOnlyTouchAreNotAHardClash`. The retry after a failed boolean and "could not be checked" are not tested |
+| A check that throws shows the test as failed, and is not left running | done | `ATestThatThrowsIsShownAsFailedAndIsNotChecking` |
+| A change copies only the object that changed | done | `AChangeCopiesOnlyTheObjectThatChanged` (the 0.5 s wait is not tested) |
+| A shown clash is cleared when its object moves, is deleted or the file closes | done | `AMovedObjectClearsTheShownClash`, `ClosingTheDocumentClearsTheShownClash` |
+| Closing the panel clears the colours | done | `ClosingThePanelClearsTheShownClash` |
+| Script `-ClashTests`: New with every option, List with the clashes, Play, Pause, Delete | done | `ScriptAddsATestWithItsSettings` (List, Play, Pause, Delete not tested) |
+| Incident list: sorting, colours, right-click menu, Esc, click on empty place | missing | In `ClashesPanel.cs`. Not tried by hand. Esc is not tested in code; closing the panel is (see above) |

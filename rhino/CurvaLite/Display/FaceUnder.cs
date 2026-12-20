@@ -1,3 +1,4 @@
+using CurvaLite.Core;
 using Rhino;
 using Rhino.Display;
 using Rhino.DocObjects;
@@ -28,7 +29,17 @@ internal static class FaceUnder
         double[] hits = [.. Hits(item, line)];
         // Only the pieces that show this object: a hidden one can stand exactly on the border of what can be seen.
         Piece[] parts = hits.Length == 0 ? [] : SeenSpace.Of(item, viewport, pieces);
-        return [.. hits.Select(at => new FaceHit(item, at, IsSeen(parts, line.PointAt(at))))];
+        return [.. hits.Select(at => new FaceHit(item, at, IsSeen(parts, line.PointAt(at)))), .. parts.SelectMany(p => OnCuts(item, viewport, p, line))];
+    }
+
+    /// <summary>Where a line meets the filled faces where a piece cuts an object. A plan shows the cut of a stair as a line.</summary>
+    private static IEnumerable<FaceHit> OnCuts(RhinoObject item, RhinoViewport viewport, Piece piece, Line line)
+    {
+        bool isLine = LevelViews.IsPlan(viewport) && ObjectRecord.Read(item)?.Kind == ObjectKind.Stair;
+        return piece.Limits.Where(l => l.IsFacing(viewport) && !(isLine && l.Keeps.Z < 0))
+            .SelectMany(l => CutFaces.Of([item], l)).SelectMany(f => f.Face.Fills)
+            .SelectMany(m => Intersection.MeshLine(m, line, out _) ?? []).Where(at => IsSeen([piece], at))
+            .Select(at => new FaceHit(item, line.ClosestParameter(at), true));
     }
 
     /// <summary>Whether a line meets a face of an object where the view shows it.</summary>
