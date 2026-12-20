@@ -156,7 +156,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("style", "Style", FieldKind.SlabStyle),
         LoadBearing,
         new("thickness", "Thickness", FieldKind.ShownLength),
-        new("alignment", "Alignment", FieldKind.Choice, ("top", "Top"), ("centre", "Center"), ("bottom", "Bottom")),
+        new("alignment", "Alignment", FieldKind.Choice, ("top", "Top"), ("centre", "Centre"), ("bottom", "Bottom")),
         new("elevation", "Elevation", FieldKind.Length),
         LinkToLevel,
         new("area", "Area", FieldKind.ShownArea),

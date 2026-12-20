@@ -189,6 +189,8 @@ internal sealed class Linework
             return null;
         }
         shapes = joints.Unite(Whole(shapes));
+        CutCover faces = new(shapes.Select(s => s.Loops), tolerance);
+        beyond = [.. beyond.SelectMany(faces.Outside)];
         ColumnCover columns = new(IsPlan ? shapes.Where(s => IsOf(ObjectKind.Column, s.Item)).SelectMany(s => s.Loops) : [], tolerance);
         Curve[] heavy = [.. shapes.SelectMany(s => IsOf(ObjectKind.Wall, s.Item) ? s.Loops.SelectMany(columns.Outside) : s.Loops), .. open];
         AreaTrim area = new(Area([.. heavy, .. beyond, .. lines.Select(l => l.Line)]), tolerance);

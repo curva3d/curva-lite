@@ -134,8 +134,37 @@ public sealed class AttributeTests : GuidesTest
             Assert.That(OnRhino.Get(() => Doc.Layers[Doc.Objects.FindId(wall).Attributes.LayerIndex].FullPath), Is.EqualTo("Walls"), "the wall stays");
         }
         // The render is on the left of the wall.
-        Show("Top", new BoundingBox(-1, -1, 0, 5, 1, 3));
-        Assert.That(Hex(Colour("Top", new Point3d(2, 0.165, 2.7), "Wireframe")), Is.Not.EqualTo(Hex(Colour("Top", new Point3d(2, 0.6, 2.7), "Wireframe"))).Or.Not.Null);
+        Show("Top", new BoundingBox(1.9, 0.1, 0, 2.1, 0.2, 3));
+        (System.Drawing.Color seen, System.Drawing.Color beside) = (Colour("Top", new Point3d(2, 0.165, 2.7), "Shaded"), Colour("Top", new Point3d(2, 0.12, 2.7), "Shaded"));
+        Assert.That(seen.R - seen.B, Is.GreaterThan(60), $"the render is red: {Hex(seen)}");
+        Assert.That(Math.Abs(beside.R - beside.B), Is.LessThan(30), $"the insulation is not: {Hex(beside)}");
+    }
+
+    /// <summary>
+    /// Layer 1 says "by layer" itself. Layer 4 takes it from its style, so it means the layer of the wall, though it is on another.
+    /// </summary>
+    [Test]
+    public void APartThatLooksLikeALayerFollowsThatLayer()
+    {
+        Guid wall = OutsideWall();
+        (string, string)[] byLayer = [("colour", "by_layer"), ("print_colour", "by_layer"), ("print_width", "by_layer")];
+        Look("", byLayer);
+        Look("Layer 1", [("layer", "own"), ("layer_own", Render), .. byLayer]);
+        Look("Layer 4", ("layer", "own"), ("layer_own", Render));
+        string[] Looks() => OnRhino.Get(() => Parts(wall).Where(p => p.Shape is Brep).Select(p =>
+            $"{p.Name} {Hex(p.Look.DrawColor(Doc))} {Hex(p.Look.ComputedPlotColor(Doc))} {p.Look.ComputedPlotWeight(Doc)}").ToArray());
+        void Change(string layer, System.Drawing.Color colour, double width)
+        {
+            SetLayer(layer, l => (l.Color, l.PlotColor, l.PlotWeight) = (colour, colour, width));
+            OnRhino.WaitUntilIdle();
+        }
+        Change(Render, System.Drawing.Color.Red, 0.5);
+        Change("Walls", System.Drawing.Color.Blue, 0.7);
+        string[] expected = ["Layer 1 #ff0000 #ff0000 0.5", "Layer 2 #0000ff #0000ff 0.7", "Layer 3 #0000ff #0000ff 0.7", "Layer 4 #0000ff #0000ff 0.7"];
+        Assert.That(Looks(), Is.EqualTo(expected));
+        AssertRight();
+        Change("Walls", System.Drawing.Color.Lime, 0.7);
+        Assert.That(Looks()[3], Is.EqualTo("Layer 4 #00ff00 #00ff00 0.7"), "a second time");
     }
 
     [Test]
@@ -441,7 +470,7 @@ public sealed class AttributeTests : GuidesTest
     /// <summary>Rhino's page for one object names the block, and that says what the object is.</summary>
     [Test]
     public void TheBlockOfAnObjectSaysWhatItIs() => Assert.That(OnRhino.Get(() =>
-        ((InstanceObject)Doc.Objects.FindId(One(ObjectKind.CurtainWall).Id)).InstanceDefinition.Name), Does.StartWith("Curva Lite Curtain wall "));
+        ((InstanceObject)Doc.Objects.FindId(One(ObjectKind.CurtainWall).Id)).InstanceDefinition.Name), Does.StartWith("Curtain wall - Curva Lite "));
 
     [Test]
     public void PicturesOfAttributes()

@@ -433,6 +433,30 @@ public sealed class InsertWindowTests : SlabsTest
         }
     }
 
+    /// <summary>Windows does not make a window as low as one with all its groups folded.</summary>
+    [Test]
+    public void TheDockButtonStaysLowWhenEverythingIsFolded()
+    {
+        static int Height() => OnRhino.Now(() =>
+            Application.Instance.Windows.OfType<SettingsForm>().Single(f => f.Visible).Children.OfType<Button>().Single(b => b.Text == "Dock").Height);
+        Wait("_FloorSlab");
+        int open = Height();
+        OnRhino.Now(() =>
+        {
+            InsertView view = InsertWindow.Current!.View;
+            foreach (var group in view.Settings.Groups)
+            {
+                group.Expanded = false;
+            }
+            view.Preview.Expanded = false;
+            return 0;
+        });
+        Thread.Sleep(500);
+        int folded = Height();
+        OnRhino.StopCommand();
+        Assert.That(folded, Is.EqualTo(open).Within(4));
+    }
+
     [Test]
     public void TheWindowComesBackWhereItWasLeft()
     {

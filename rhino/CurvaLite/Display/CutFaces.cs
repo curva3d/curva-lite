@@ -139,7 +139,7 @@ internal static class CutFaces
             }
             outlines.AddRange(Joints.Directed([.. loops.Select(ToPolyline).OfType<Polyline>()], plane));
         }
-        return fills.Count == 0 ? CutFace.None : new CutFace([.. outlines], [.. fills], [.. layers.SelectMany(l => Inside(l, outlines))]);
+        return fills.Count == 0 ? CutFace.None : new CutFace([.. outlines], [.. fills], [.. layers.SelectMany(l => Inside(l, outlines, Vector3d.CrossProduct(limit.Keeps, Vector3d.ZAxis)))]);
     }
 
     /// <summary>The outlines of faces that lie against each other, such as those of the layers of a wall, as those of one face.</summary>
@@ -155,7 +155,10 @@ internal static class CutFaces
     }
 
     /// <summary>The parts of an upright line that are on a face, so not where an opening is. A level line of a slab is already.</summary>
-    private static IEnumerable<Line> Inside(Line line, List<Polyline> outlines)
+    /// <param name="line">The line.</param>
+    /// <param name="outlines">The edges of the faces.</param>
+    /// <param name="along">The level direction in the plane of the cut. An upright edge has none of its own, only a rounding error.</param>
+    private static IEnumerable<Line> Inside(Line line, List<Polyline> outlines, Vector3d along)
     {
         if (Math.Abs(line.Direction.Z) < line.Length / 2)
         {
@@ -165,12 +168,6 @@ internal static class CutFaces
         foreach (Line edge in outlines.SelectMany(o => o.GetSegments()))
         {
             // Both are in the same upright plane, so only how far along it an edge is counts.
-            Vector3d along = edge.Direction;
-            along.Z = 0;
-            if (!along.Unitize())
-            {
-                continue;
-            }
             (double a, double b) = ((edge.From - line.From) * along, (edge.To - line.From) * along);
             if (a < 0 != b < 0)
             {

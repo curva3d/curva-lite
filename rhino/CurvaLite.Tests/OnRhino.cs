@@ -56,6 +56,19 @@ internal static class OnRhino
         return result;
     }
 
+    /// <summary>Start a command as a button does, and wait until it asks for something.</summary>
+    public static void StartCommand(string command)
+    {
+        RhinoApp.InvokeOnUiThread(() => RhinoApp.RunScript(RhinoDoc.ActiveDoc.RuntimeSerialNumber, command, true));
+        // What is asked in the same moment waits until the command is done.
+        Thread.Sleep(500);
+        for (int i = 0; !Now(() => Rhino.Commands.Command.InCommand() && UI.InsertWindow.Current is not null); i++)
+        {
+            NUnit.Framework.Assert.That(i, NUnit.Framework.Is.LessThan(100), "it takes too long");
+            Thread.Sleep(50);
+        }
+    }
+
     /// <summary>
     /// Stop a command that still waits for an answer, as Esc does. A test that failed can leave one, and Rhino can crash
     /// when a program replaces the document under it.

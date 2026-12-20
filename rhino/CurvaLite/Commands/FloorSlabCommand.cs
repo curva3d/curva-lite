@@ -84,7 +84,7 @@ public sealed class FloorSlabCommand : Command
             Guid id = Guid.NewGuid();
             JsonObject To(Point3d to) =>
                 Edits.AddSlab(id, Edits.Rectangle(units.Metres(from), units.Metres(to), along), ask.OnPlane(first.Level));
-            return Finish("Opposite corner", from, To);
+            return Finish("Opposite corner", from, first.Level, To);
         }
 
         /// <returns>Whether the user may want another one.</returns>
@@ -99,18 +99,21 @@ public sealed class FloorSlabCommand : Command
             Guid id = Guid.NewGuid();
             JsonObject To(Point3d width) => Edits.AddSlab(
                 id, Edits.RectangleOnEdge(units.Metres(start), units.Metres(end), units.Metres(width)), ask.OnPlane(first.Level));
-            return Finish("Width", end, To);
+            return Finish("Width", end, first.Level, To);
         }
 
         /// <summary>Ask for the last point and make the slab. One that cannot be made does not end the command.</summary>
-        private bool Finish(string prompt, Point3d from, Func<Point3d, JsonObject> to)
+        private bool Finish(string prompt, Point3d from, double level, Func<Point3d, JsonObject> to)
         {
             if (ask.Ask(prompt, from, false, (preview, at, _) => preview.Show(to(at))).At is not { } last)
             {
                 return false;
             }
             given = null;
-            ask.Make(to(last));
+            if (ask.Make(to(last)))
+            {
+                ask.TellHeight(from, level);
+            }
             return true;
         }
     }
