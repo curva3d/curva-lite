@@ -61,7 +61,7 @@ public sealed class FollowLevelTests : LevelsTest
         Guid[] walls = [WallAt(0, 0, 3), WallAt(5, 3, 3), WallAt(10, 6, 3)];
         OneAction(() => Type("Building", r => r.Elevation = "1.5"));
         Assert.That(walls.Select(Heights), Is.EqualTo(new[] { (1.5, 4.5), (4.5, 7.5), (7.5, 10.5) }));
-        OneAction(() => Type("Floor 2", r => r.Elevation = "2"));
+        OneAction(() => Type("Floor 2", r => r.Elevation = "3.5"));
         Assert.That(walls.Select(Heights), Is.EqualTo(new[] { (1.5, 3.5), (3.5, 7.5), (7.5, 10.5) }));
         string before = Shapes();
         OneAction(() => On("Floor 2", (p, _) => p.Delete()));

@@ -94,15 +94,13 @@ public sealed class SeveralLevelsTests : LevelsTest
             return direct + string.Join("; ", seen![0].Limits.Select(l => $"{l.Keeps} at {l.Point} place {l.Place:0.##} reach {SeenSpace.Reach(item, l.Keeps)} has {seen![0].Has(item)}"))+ " | pieces " + seen.Length;
         });
         state += ", limits " + limits;
-        System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "boundary-state.txt"), state);
         bool Shows(Guid id) => OnRhino.Get(() => SeenSpace.Shows(Doc.Objects.FindId(id), Doc.Views.ActiveView!.ActiveViewport));
         Assert.That((Shows(inside), Shows(outside)), Is.EqualTo((true, false)), state);
-        // Only the area outside can be hidden by itself too.
-        On("Building", (p, _) => p.ShowBuilding());
-        On("Building", (p, _) => p.ToggleOutside());
-        Assert.That((Shows(inside), Shows(outside)), Is.EqualTo((true, false)));
+        // The surroundings are a switch of their own: isolating has turned it on, and pressing again shows them.
         On("Building", (p, _) => p.ToggleOutside());
         Assert.That((Shows(inside), Shows(outside)), Is.EqualTo((true, true)));
+        On("Building", (p, _) => p.ToggleOutside());
+        Assert.That((Shows(inside), Shows(outside)), Is.EqualTo((true, false)));
     }
 
     [Test]
