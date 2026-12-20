@@ -304,9 +304,9 @@ internal sealed class DocumentModel : IDisposable
         Array.ForEach(AllStyles, s => s.Write(changes.StylesOf(s.Kind)));
         Tables.Write(changes.Tables);
         Fields.Write(changes.DocumentFields);
+        BlockWriter writer = new(this);
         Writing(() =>
         {
-            BlockWriter writer = new(this);
             writer.Write(changes);
             foreach (Guid id in changes.Removed)
             {
@@ -320,6 +320,11 @@ internal sealed class DocumentModel : IDisposable
             }
             writer.DeleteUnused();
         });
+        if (writer.Measured.Count > 0)
+        {
+            // What the solids leave of the volume is only known once Rhino has made the shape.
+            Write(Core.Apply([SolidEdits.Measure(writer.Measured)]));
+        }
         Report(changes.Problems);
         if (hidesCutDepth)
         {

@@ -78,6 +78,7 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | `opening_drawing.rs` | What an opening elevation draws: the frame, the leaves and how they open, the sizes and the reference |
 | `rules.rs` | Choices that may change: joining distance, snapping, alignment, aperture |
 | `cleanup.rs` | Which wall ends meet, and where |
+| `attached.rs` | Solids that an object carries: added, subtracted, cutting from outside, or the whole shape of a wall. The core keeps them as text and the rules; Rhino builds and cuts them (`SolidsOnShape.cs`). They are in the record, so version 100 refuses it in older Curva Lite |
 | `hosting.rs` | Which wall a door is in, and where |
 | `edit.rs`, `apply.rs`, `transform.rs` | Every change a user can make, and how it is applied |
 | `opo.rs` | The only file that talks to OPO |

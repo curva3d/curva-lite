@@ -48,6 +48,10 @@ internal static class SolidBuilder
         throw new InvalidOperationException("Rhino could not build a part of this shape.");
     }
 
+    /// <summary>The solids that a shape cuts from its main solid: the openings of a wall.</summary>
+    internal static List<Brep> Cutters(JsonElement body, double scale) =>
+        [.. body.GetProperty("minus").EnumerateArray().SelectMany(b => Build(b, scale))];
+
     private static Curve Loop(JsonElement curves, double scale)
     {
         Curve[] pieces = [.. curves.EnumerateArray().Select(c => Nurbs(c, scale))];
@@ -97,7 +101,7 @@ internal static class SolidBuilder
         return Checked(joined) ?? throw new InvalidOperationException("Rhino could not join the parts of this shape.");
     }
 
-    private static List<Brep> Cut(List<Brep> from, List<Brep> minus, double scale)
+    internal static List<Brep> Cut(List<Brep> from, List<Brep> minus, double scale)
     {
         if (from.Count == 0 || minus.Count == 0)
         {

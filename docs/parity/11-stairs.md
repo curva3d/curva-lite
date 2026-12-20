@@ -235,8 +235,8 @@ curve appears at the top of the stair, to cut a slab with by hand.
 | Open its style: long right-click, Stair > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelStairs` |
-| Add, subtract and extract solids | **missing** | `docs/behaviour/22` |
-| Add and remove interferences | **missing** | `docs/behaviour/22` |
+| Add, subtract and extract solids | **done** | `SolidKindsTests.AStairTakesAndGivesBackSolids` |
+| Add and remove interferences | **done** | same code as walls: `SolidsTests`; not tried on this kind in Rhino |
 | Move, rotate, copy, mirror, undo as any Rhino object | **done** | `MovingStairs`, `RotatingStairs`, `MirroringStairs`, `CopiesAreTheSameStairAndCanBeEditedApart` |
 
 ## With other objects

@@ -1,5 +1,6 @@
 //! What is put in a wall: doors, openings and windows, with the starting values of every setting.
 
+use crate::attached::Attachments;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value as Json;
 
@@ -238,6 +239,9 @@ pub struct Door {
     /// The shape of a window that was made from a curve, as large as the window is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shape: Option<Shape>,
+    /// Solids that belong to it besides its own shape.
+    #[serde(default, skip_serializing_if = "Attachments::is_empty")]
+    pub solids: Attachments,
 }
 
 impl Serialize for Door {
@@ -276,6 +280,7 @@ impl Door {
             settings: kind.starting_settings(),
             style: (kind == DoorKind::Window).then(|| starting_window_styles()[0].clone()),
             shape: None,
+            solids: Attachments::default(),
         }
     }
 

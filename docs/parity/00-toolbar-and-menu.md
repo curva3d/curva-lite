@@ -119,11 +119,11 @@ The column "What it can run today" says what is behind it:
 
 | Button | What it can run today | Status |
 |---|---|---|
-| Add solids | nothing yet | **missing** |
-| Subtract solids | nothing yet | **missing** |
-| Extract solids | nothing yet | **missing** |
-| Add interferences | nothing yet | **missing** |
-| Remove interferences | nothing yet | **missing** |
+| Add solids | `AddSolids` | **done** (`ToolbarTests`) |
+| Subtract solids | `SubtractSolids` | **done** (`ToolbarTests`) |
+| Extract solids | `ExtractSolids` | **done** (`ToolbarTests`) |
+| Add interferences | `AddInterferences` | **done** (`ToolbarTests`) |
+| Remove interferences | `RemoveInterferences` | **done** (`ToolbarTests`) |
 | Flip direction | `FlipDirection` | **done** |
 | Split objects | `SplitObjects` | **done** |
 | Fillet objects | `FilletObjects` | **differs** |
@@ -224,7 +224,7 @@ One menu with a group for each kind. What the help names in each group, in its o
 | Slab | Slab; From curve; From surface; Add boundary; Subtract boundary; Subtract stair clearance; Styles | all seven | **done** |
 | Roof | From boundary; From curve; From surface; Add boundary; Subtract boundary; Explode to roof slabs; Change slope angle; Styles | nothing | **missing** |
 | Element | Element; Element styles; Furniture; Furniture styles. Furniture has no group of its own | nothing | **missing** |
-| Edit tools | Add, subtract and extract solids; Add and remove interferences; Flip direction; Split; Fillet | nothing | **missing** |
+| Edit tools | Add, subtract and extract solids; Add and remove interferences; Flip direction; Split; Fillet | the solids and interferences, in the Tools tab and the Solids menu | **differs** |
 | Annotation | Annotation; Styles | nothing | **missing** |
 | Space | Space; From curve; From planar surface; Element set; Element unset; Styles | all six | **done** |
 | Tag | Tag; Styles | both | **done** |

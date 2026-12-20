@@ -210,9 +210,9 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 
 - Move, rotate, copy, scale — **done** (`SlabTests.Moved`, `SlabTests.ACopyHasItsOwnHole`, `SlabTests.ScalingChangesTheBoundaryAndNotTheThickness`)
 - Tilt a slab — **waits on OPO** (library 145): it is put back (`SlabTests.TiltingIsPutBackAndExplodingLeavesASolid`). Tried: `Rotate3D` works in VisualARQ, and so does `3Point` with points at different heights
-- Add, subtract and extract solids — **missing**
+- Add, subtract and extract solids — **done** (`SolidKindsTests.ASlabTakesAndGivesBackSolids`)
 - Split — **done** for a polyline (core `edit_tools.rs`, `ReachTests`). A true curve is refused with a message. Tried: a curve across its outline divides it. Description 22
-- Interferences — **missing**
+- Interferences — **done** in the core and the same code as walls (`SolidsTests`); not tried on a slab in Rhino
 - Select all slabs, same style — **missing**
 
 ## With other objects

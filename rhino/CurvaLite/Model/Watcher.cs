@@ -96,6 +96,12 @@ internal static class Watcher
     internal static void Touch(RhinoObject? item)
     {
         // Rhino can still say that the objects of a file are deleted after it closed the file.
+        if (item is not InstanceObject && item?.Document is { } plain && !Models.IsClosed(plain)
+            && Models.Find(plain) is { IsWriting: false } owner && CutterIndex.IsCutter(owner, item.Id))
+        {
+            // A solid that cuts an object: the cut follows it.
+            owner.Changes.TouchCutter(item.Id);
+        }
         if (item is not InstanceObject || item.Document is not { } doc || Models.IsClosed(doc))
         {
             return;

@@ -1,6 +1,7 @@
 //! Stairs: straight flights joined by landings, and their styles. Where the flights lie is in
 //! [`crate::stair_layout`].
 
+use crate::attached::Attachments;
 use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
@@ -243,6 +244,9 @@ pub struct Stair {
     pub settings: StairSettings,
     /// Its style, so that it comes along to another file.
     pub style: StairStyle,
+    /// Solids that belong to it besides its own shape.
+    #[serde(default, skip_serializing_if = "Attachments::is_empty")]
+    pub solids: Attachments,
 }
 
 impl Stair {
@@ -298,7 +302,7 @@ impl Stair {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > VERSION {
+        if crate::attached::too_new(self.version, VERSION) {
             return Err(Error::new(crate::model::NEWER));
         }
         let s = &self.settings;
@@ -480,6 +484,7 @@ fn add(model: &mut Model, edit: &Edit) -> Result<()> {
         scale: 1.0,
         settings,
         style,
+        solids: Attachments::default(),
     };
     model.stairs.insert(*id, stair);
     Ok(())

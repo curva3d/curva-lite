@@ -189,13 +189,19 @@ pub(crate) fn changed_curtain_walls(before: &State, after: &State, out: &mut Cha
         out.curtain_walls.push(ChangedCurtainWall {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new))),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+                || crate::attached::changed(
+                    before.model.curtain_walls.get(id).map(|r| &r.solids),
+                    &record.solids,
+                ),
             scale: record.scale,
             parts: shape.map_or(Vec::new(), |s| s.parts.clone()),
             length: record.length(),
             area: record.length() * record.height(),
             thickness: new.thickness(),
-            volume: shape.map_or(0.0, |s| s.volume * new.scale.powi(3)),
+            volume: record
+                .solids
+                .volume(shape.map_or(0.0, |s| s.volume * new.scale.powi(3)), None),
             handles: handles(record, new),
             looks: record.style.looks(),
         });

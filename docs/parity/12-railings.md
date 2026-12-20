@@ -236,8 +236,8 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 | Split at points, or with curves that cross it | **missing** | `docs/behaviour/22`, `SplitObjects`. Tried: a curve divides it |
 | Fillet two railings; with radius, join, trim | **missing** | `docs/behaviour/22`, `FilletObjects` |
 | Flip the direction | **missing** | `docs/behaviour/22`, `FlipDirection` |
-| Add, subtract and extract solids | **missing** | `docs/behaviour/22` |
-| Add and remove interferences | **missing** | `docs/behaviour/22` |
+| Add, subtract and extract solids | **done** | `SolidKindsTests.ARailingTakesAndGivesBackSolids` |
+| Add and remove interferences | **done** | same code as walls: `SolidsTests`; not tried on this kind in Rhino |
 | Move, rotate, copy, mirror, undo as any Rhino object | **done** | `MovingRailings`, `RotatingRailings`, `MirroringRailings` |
 
 ## With other objects

@@ -135,6 +135,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         Edit::Guide(edit) => guide::apply(model, edit)?,
         Edit::Field(edit) => crate::field_edit::apply(model, edit)?,
         Edit::Tool(edit) => edit_tools::apply(model, edit)?,
+        Edit::Solids(edit) => crate::attached::apply(model, edit)?,
         Edit::Restore(_)
         | Edit::Transform { .. }
         | Edit::ChangeUnit { .. }
@@ -147,6 +148,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
     hosting::follow_walls(model);
     tag_follow::follow(model, &places, edit)?;
     model.set_versions();
+    crate::attached::set_versions(model);
     Ok(())
 }
 

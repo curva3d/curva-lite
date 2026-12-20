@@ -1,6 +1,7 @@
 //! Curtain walls: grids of panels along a straight line, and their styles. Which of them share a
 //! corner is in [`crate::curtain_wall_corner`].
 
+use crate::attached::Attachments;
 use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
@@ -261,6 +262,9 @@ pub struct CurtainWall {
     /// What it was extended to, when it was: see [`crate::extend`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extended: Option<crate::extend::Extension>,
+    /// Solids that belong to it besides its own shape.
+    #[serde(default, skip_serializing_if = "Attachments::is_empty")]
+    pub solids: Attachments,
 }
 
 impl CurtainWall {
@@ -282,7 +286,7 @@ impl CurtainWall {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > VERSION {
+        if crate::attached::too_new(self.version, VERSION) {
             return Err(Error::new(crate::model::NEWER));
         }
         let s = &self.settings;
@@ -358,6 +362,7 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
                 scale: 1.0,
                 style: styles::find(known, &settings.style)?.clone(),
                 extended: None,
+                solids: Attachments::default(),
                 settings,
             };
             walls.insert(*id, wall);

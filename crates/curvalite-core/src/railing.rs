@@ -1,6 +1,7 @@
 //! Railings: guards along a path, and their styles. Where the middle of one runs is in
 //! [`crate::railing_path`].
 
+use crate::attached::Attachments;
 use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
@@ -224,6 +225,9 @@ pub struct Railing {
     pub settings: RailingSettings,
     /// Its style, so that it comes along to another file.
     pub style: RailingStyle,
+    /// Solids that belong to it besides its own shape.
+    #[serde(default, skip_serializing_if = "Attachments::is_empty")]
+    pub solids: Attachments,
 }
 
 impl Railing {
@@ -264,7 +268,7 @@ impl Railing {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > VERSION {
+        if crate::attached::too_new(self.version, VERSION) {
             return Err(Error::new(crate::model::NEWER));
         }
         let s = &self.settings;
@@ -375,6 +379,7 @@ fn add(model: &mut Model, id: Id, points: &[Space], settings: &Map<String, Json>
         path: Vec::new(),
         scale: 1.0,
         settings,
+        solids: Attachments::default(),
         style,
     };
     railing.set_points(&points);

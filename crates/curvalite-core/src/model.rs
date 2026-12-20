@@ -1,5 +1,6 @@
 //! The model: all saved objects and styles, and the settings of a wall with their starting values.
 
+use crate::attached::Attachments;
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
@@ -198,6 +199,9 @@ pub struct Wall {
     /// What it was extended to, when it was: see [`crate::extend`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extended: Option<crate::extend::Extension>,
+    /// Solids that belong to it besides its own shape.
+    #[serde(default, skip_serializing_if = "Attachments::is_empty")]
+    pub solids: Attachments,
 }
 
 /// Every object and section line, by id, and the styles.
@@ -359,7 +363,10 @@ impl Model {
         let window_has = |d: &Door| {
             !d.fields.is_empty() || d.style.as_ref().is_some_and(|s| !attributes::is_plain(s))
         };
-        let version = if self.walls.values().any(has_looks)
+        let has_solids = self.walls.values().any(|w| !w.solids.is_empty())
+            || self.doors.values().any(|d| !d.solids.is_empty());
+        let version = if has_solids
+            || self.walls.values().any(has_looks)
             || self.doors.values().any(window_has)
             || self.doors.values().any(Door::has_new_window_features)
             || self.walls.values().any(reaches)
@@ -406,6 +413,20 @@ impl Model {
         set!(stairs, stair);
         set!(railings, railing);
         set!(curtain_walls, curtain_wall);
+        // Solids come with the newest version of the kind.
+        macro_rules! with_solids {
+            ($objects:ident, $module:ident) => {
+                for object in self.$objects.values_mut().filter(|o| !o.solids.is_empty()) {
+                    if object.version <= $module::VERSION {
+                        object.version = $module::VERSION;
+                    }
+                }
+            };
+        }
+        with_solids!(members, member);
+        with_solids!(stairs, stair);
+        with_solids!(railings, railing);
+        with_solids!(curtain_walls, curtain_wall);
         set!(spaces, space);
         set!(tags, tag);
         set!(guides, guide);
@@ -442,6 +463,7 @@ impl Wall {
             style: None,
             extended: None,
             own_thickness: Vec::new(),
+            solids: Attachments::default(),
         }
     }
 
@@ -543,7 +565,7 @@ pub(crate) const NEWER: &str =
     "This object was made by a newer version of Curva Lite. Update Curva Lite to edit it.";
 
 pub(crate) fn check_version(v: u32) -> Result<()> {
-    if v > VERSION {
+    if crate::attached::too_new(v, VERSION) {
         return Err(Error::new(NEWER));
     }
     Ok(())

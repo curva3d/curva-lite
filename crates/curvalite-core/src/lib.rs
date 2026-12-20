@@ -7,6 +7,7 @@
 
 mod apply;
 pub mod area;
+pub mod attached;
 pub mod attributes;
 pub mod cleanup;
 pub mod curtain_wall;

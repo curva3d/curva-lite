@@ -16,8 +16,8 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | Flip direction | `FlipDirection`, `EditToolTests` | **done** |
 | Split | `SplitObjects`, `EditToolTests` | **done** |
 | Fillet | `FilletObjects`, `EditToolTests`, radius 0 only | **differs** |
-| Add, subtract and extract solids | none (description 22) | **missing** |
-| Add and remove interferences | none (description 22) | **missing** |
+| Add, subtract and extract solids | `AddSolids`, `SubtractSolids`, `ExtractSolids` | **done** |
+| Add and remove interferences | `AddInterferences`, `RemoveInterferences` | **done** |
 | Update | `UpdateDrawings`, `UpdateSpaces`, `UpdateTables` kept; one `Update` added | **done** `UpdateTests.UpdateIsOneUndoStep` |
 | Profile from curve, profile manager | none (description 24) | **missing** |
 | Document parameters | none | **missing** |
@@ -227,11 +227,11 @@ Extract:
 1. Select the object.
 2. Select the solids in it, or choose `All`. Enter.
 
-- Add — **missing**
-- Subtract — **missing**. Tried: the solid that is subtracted goes away
-- Extract, with `All` — **missing**
-- A control point in the middle of each solid, to move it — **missing**
-- The object can still be changed by its settings — **missing**
+- Add — **done** (`SolidsTests.AddedSolidsAreJoinedToTheWallInPlanAndInVolume`, `solids.rs`). Other kinds of object use the same code; only walls are tried in Rhino
+- Subtract — **done**, the solid goes away (`SolidsTests.SubtractedSolidsAreTakenOutOfTheWall`)
+- Extract, with `All`, or a click near the solid, which lights up while the cursor is over it — **done** (`SolidKindsTests`, `SolidsTests.ASolidIsChosenOnTheDrawingByClickingNearIt`). `Number` is for scripts
+- A control point in the middle of each solid, to move it — **done** (`SolidsTests.ControlPointInTheMiddleOfASolidMovesIt`)
+- The object can still be changed by its settings — **done**, the solid moves with it (`SolidsTests.ASolidThatIsAddedMovesWithTheWall`). It stays where it is in the frame of the object when the object is stretched
 
 ## Interferences
 
@@ -245,9 +245,9 @@ Remove:
 1. Select the objects.
 2. Select what cuts them.
 
-- Add — **missing**
-- Remove — **missing**
-- The cutting objects stay as they are — **missing**. Tried twice: the cut follows when they move, and the hole stays when they are deleted
+- Add — **done** (`SolidsTests.ACutterThatMovesCutsElsewhereAndWhenItIsDeletedTheHoleStays`, `AnObjectOfCurvaLiteCanCutAnother`)
+- Remove — **done**, also `All` for cutters that were deleted (same test)
+- The cutting objects stay as they are — **done**: the cut follows when they move, and the hole stays when they are deleted (same test)
 
 # Other commands
 
@@ -325,3 +325,9 @@ Checked in the code and tests of Curva Lite on 20 December 2026. VisualARQ was n
 10. Rhino's control points on, for several objects.
 11. IFC tag, clashes, Grasshopper styles.
 12. Options: layer for each kind, and other languages.
+
+Solids on objects of every kind, also with layers, mirroring and copying:
+
+- A hole goes through every layer of a wall, and an added solid has the look of the object — **done** (`SolidsTests.AHoleGoesThroughEveryLayerOfAWallAndWhatIsAddedLooksLikeTheWall`)
+- Mirror, rotate and copy take the solids along — see `SolidsTests.AMirroredWallHasItsSolidsMirroredToo` and `ARotatedAndACopiedWallKeepTheirSolids` for what is tried
+- Doors, windows, openings, beams and roofs: the core takes solids on doors (`solids.rs`); beams, windows and openings are not tried in Rhino — **missing**

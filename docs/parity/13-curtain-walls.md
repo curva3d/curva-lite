@@ -278,8 +278,8 @@ object also ends the link.
 | Split at points, or with curves that cross it | **missing** | `docs/behaviour/22`, `SplitObjects` |
 | Fillet two curtain walls; with radius, join, trim | **missing** | `docs/behaviour/22`, `FilletObjects` |
 | Flip the direction | **missing** | `docs/behaviour/22`, `FlipDirection` |
-| Add, subtract and extract solids | **missing** | `docs/behaviour/22` |
-| Add and remove interferences | **missing** | `docs/behaviour/22` |
+| Add, subtract and extract solids | **done** | `SolidKindsTests.ACurtainWallTakesAndGivesBackSolids` |
+| Add and remove interferences | **done** | same code as walls: `SolidsTests`; not tried on this kind in Rhino |
 | Move, rotate, copy, mirror, undo as any Rhino object | **done** | `MovingCurtainWalls`, `RotatingCurtainWalls`, `MirroringCurtainWalls` |
 
 ## With other objects

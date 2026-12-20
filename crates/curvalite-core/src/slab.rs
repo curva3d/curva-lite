@@ -1,5 +1,6 @@
 //! Slabs: flat plates with a boundary, a style with layers, and holes.
 
+use crate::attached::Attachments;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
@@ -110,6 +111,9 @@ pub struct Slab {
     /// all are.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub own_thickness: Vec<Option<f64>>,
+    /// Solids that belong to it besides its own shape.
+    #[serde(default, skip_serializing_if = "Attachments::is_empty")]
+    pub solids: Attachments,
 }
 
 /// How the user gives the boundary of a new slab.
@@ -223,7 +227,8 @@ impl Slab {
         if self.version <= VERSION {
             let is_plain =
                 self.more.is_empty() && self.own_thickness.is_empty() && self.settings.load_bearing;
-            self.version = if !attributes::is_plain(&self.style) || !self.fields.is_empty() {
+            let has_more = !self.fields.is_empty() || !self.solids.is_empty();
+            self.version = if has_more || !attributes::is_plain(&self.style) {
                 WITH_LOOKS
             } else if is_plain {
                 PLAIN
@@ -243,7 +248,7 @@ impl Slab {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > VERSION {
+        if crate::attached::too_new(self.version, VERSION) {
             return Err(Error::new(crate::model::NEWER));
         }
         if self.style.name != self.settings.style {
@@ -399,6 +404,7 @@ fn add(model: &mut Model, id: Id, outline: &Outline, settings: &SlabSettings) ->
         more: Vec::new(),
         scale: 1.0,
         settings: settings.clone(),
+        solids: Attachments::default(),
         own_thickness: Vec::new(),
         style: styles::find(&model.slab_styles, &settings.style)?.clone(),
     };

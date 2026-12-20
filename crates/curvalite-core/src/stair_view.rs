@@ -71,12 +71,18 @@ pub(crate) fn changed_stairs(before: &State, after: &State, out: &mut Changes) {
         out.stairs.push(ChangedStair {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new))),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+                || crate::attached::changed(
+                    before.model.stairs.get(id).map(|r| &r.solids),
+                    &record.solids,
+                ),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
             steps: record.steps(),
             riser: record.riser(),
-            volume: shape.map_or(0.0, |s| s.volume * new.scale.powi(3)),
+            volume: record
+                .solids
+                .volume(shape.map_or(0.0, |s| s.volume * new.scale.powi(3)), None),
             note: record.note(),
             points: record.points().unwrap_or_default(),
             looks: record.style.looks(),

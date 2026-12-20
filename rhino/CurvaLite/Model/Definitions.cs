@@ -34,6 +34,9 @@ internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, do
     /// <summary>What is drawn of a tag.</summary>
     public DrawnTag? Tag { get; init; }
 
+    /// <summary>The solids that the object carries besides its own shape.</summary>
+    public CarriedSolids? Carried { get; init; }
+
     /// <summary>The labels of a guide.</summary>
     public GuideLabel[] Labels { get; init; } = [];
 
@@ -66,6 +69,9 @@ internal sealed class Definitions(RhinoDoc doc)
 
     private readonly double unit = Units.Of(doc).Scale;
     private readonly PartLooks looks = new(doc);
+
+    /// <summary>The volume in cubic metres of what was made with solids attached, by the name of its definition.</summary>
+    public Dictionary<string, double> Measured { get; } = [];
 
     public static bool IsOurs(InstanceDefinition? definition) =>
         definition is { IsDeleted: false } && (definition.Name.Contains(Mark, StringComparison.Ordinal)
@@ -125,6 +131,10 @@ internal sealed class Definitions(RhinoDoc doc)
         {
             content.Append(JsonSerializer.Serialize(tag));
         }
+        if (shape.Carried is { } carried)
+        {
+            content.Append("carried").Append(carried.Key());
+        }
         if (shape.Labels.Length > 0)
         {
             content.Append("labels").Append(JsonSerializer.Serialize(shape.Labels));
@@ -141,7 +151,7 @@ internal sealed class Definitions(RhinoDoc doc)
     public Dictionary<string, string> Add(IEnumerable<(string Name, Shape Shape, int Layer)> wanted)
     {
         var missing = wanted.DistinctBy(w => w.Name).Where(w => doc.InstanceDefinitions.Find(w.Name) is null).ToArray();
-        var made = new (List<GeometryBase> Solids, List<string> Names, string? Error)[missing.Length];
+        var made = new (List<GeometryBase> Solids, List<string> Names, string? Error, double? Volume)[missing.Length];
         MeshingParameters meshes = MeshingParameters.DocumentCurrentSetting(doc);
         Parallel.For(0, missing.Length, i => made[i] = Make(missing[i].Shape, meshes));
         Dictionary<string, string> failed = [];
@@ -154,6 +164,10 @@ internal sealed class Definitions(RhinoDoc doc)
             }
             ObjectAttributes[] attributes = Finish(missing[i], made[i].Solids, made[i].Names);
             looks.Hide(made[i].Solids, ref attributes, missing[i].Layer);
+            if (made[i].Volume is { } volume)
+            {
+                Measured[missing[i].Name] = volume;
+            }
             Add(doc, missing[i].Name, made[i].Solids, attributes);
         }
         return failed;
@@ -162,7 +176,7 @@ internal sealed class Definitions(RhinoDoc doc)
     /// <summary>The parts of a shape with their looks, without adding them to the document. None when Rhino could not build it.</summary>
     public (GeometryBase Part, ObjectAttributes Look)[] Parts(Shape shape, int layer)
     {
-        (List<GeometryBase> solids, List<string> names, _) = Make(shape, MeshingParameters.DocumentCurrentSetting(doc));
+        (List<GeometryBase> solids, List<string> names, _, _) = Make(shape, MeshingParameters.DocumentCurrentSetting(doc));
         ObjectAttributes[] attributes = solids.Count == 0 && shape is { Space: null, Tag: null } ? [] : Finish(("", shape, layer), solids, names);
         return [.. solids.Zip(attributes)];
     }
@@ -310,14 +324,16 @@ internal sealed class Definitions(RhinoDoc doc)
         }
     }
 
-    private (List<GeometryBase> Solids, List<string> Names, string? Error) Make(Shape shape, MeshingParameters meshes)
+    private (List<GeometryBase> Solids, List<string> Names, string? Error, double? Volume) Make(Shape shape, MeshingParameters meshes)
     {
         List<GeometryBase> solids = [];
         List<string> names = [];
         double scale = Scale(shape);
         List<Brep> Build(ShapePart part)
         {
-            List<Brep> built = SolidBuilder.Build(part.Body, scale);
+            List<Brep> built = shape.Carried?.OwnShape is { } own && part.Name == "Wall"
+                ? SolidsOnShape.OwnWall(own, shape.Carried, part.Body, scale, unit)
+                : SolidBuilder.Build(part.Body, scale);
             built.ForEach(b => AddMeshes(b, meshes));
             return built;
         }
@@ -332,7 +348,25 @@ internal sealed class Definitions(RhinoDoc doc)
         }
         catch (AggregateException all) when (all.InnerExceptions[0] is InvalidOperationException or JsonException or KeyNotFoundException)
         {
-            return ([], [], all.InnerExceptions[0].Message);
+            return ([], [], all.InnerExceptions[0].Message, null);
+        }
+        double? volume = null;
+        if (shape.Carried is { } carried)
+        {
+            try
+            {
+                double tolerance = doc.ModelAbsoluteTolerance;
+                List<(string Name, Brep Solid)> parts = [.. solids.OfType<Brep>().Zip(names, (s, n) => (n, s))];
+                parts = SolidsOnShape.Apply(carried, parts, unit, tolerance);
+                parts.ForEach(p => AddMeshes(p.Solid, meshes));
+                solids = [.. parts.Select(p => (GeometryBase)p.Solid)];
+                names = [.. parts.Select(p => p.Name)];
+                volume = SolidsOnShape.Volume(parts.Select(p => p.Solid), unit);
+            }
+            catch (InvalidOperationException e)
+            {
+                return ([], [], e.Message, null);
+            }
         }
         foreach (double[][] line in shape.Lines)
         {
@@ -346,7 +380,7 @@ internal sealed class Definitions(RhinoDoc doc)
             solids.Add(new LineCurve(Point3d.Origin, Point3d.Origin + (way * Math.Max(shape.Length, 0.01) * scale)));
             names.Add("Line");
         }
-        return (solids, names, null);
+        return (solids, names, null, volume);
     }
 
     private static TextEntity Text(SectionText text, double scale)

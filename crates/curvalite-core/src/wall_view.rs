@@ -71,6 +71,9 @@ pub struct ChangedWall {
     /// The lines between its layers, on top of the solid, in the frame. A wall of one layer has
     /// none.
     pub layer_lines: Vec<Line>,
+    /// For a wall that has a solid of its own: how many times longer and higher it is than when it took it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stretch: Option<[f64; 2]>,
     /// The material of the solid: that of its core.
     pub material: &'static str,
     /// Length of the drawn line.
@@ -136,15 +139,28 @@ pub(crate) fn changed_walls(before: &State, after: &State, out: &mut Changes) ->
         out.walls.push(ChangedWall {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new))),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+                || crate::attached::changed(
+                    before.model.walls.get(id).map(|r| &r.solids),
+                    &record.solids,
+                ),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
-            layer_lines: shape.map_or(Vec::new(), |s| s.layer_lines.clone()),
+            // The lines between layers of the style do not belong to a solid that was given.
+            layer_lines: shape
+                .ok()
+                .filter(|_| record.solids.base().is_none())
+                .map_or(Vec::new(), |s| s.layer_lines.clone()),
+            stretch: base_stretch(record),
             material: opo::wall_material(record.style()?.main_kind()),
             length: record.length(),
             layers: wall_layers(record)?,
             handles: wall_handles(record)?,
-            parts: shape.map_or(Vec::new(), |s| s.parts.clone()),
+            // A solid that was given is one piece, whatever the layers of the style are.
+            parts: shape
+                .ok()
+                .filter(|_| record.solids.base().is_none())
+                .map_or(Vec::new(), |s| s.parts.clone()),
             looks: record.style()?.looks(),
         });
     }
@@ -166,7 +182,11 @@ pub(crate) fn changed_doors(before: &State, after: &State, out: &mut Changes) {
         out.doors.push(ChangedDoor {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new))),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+                || crate::attached::changed(
+                    before.model.doors.get(id).map(|r| &r.solids),
+                    &record.solids,
+                ),
             scale: record.scale,
             parts: new.shape.as_ref().map_or(Vec::new(), |s| s.parts.clone()),
             outline: new.shape.as_ref().map_or(Vec::new(), |s| s.outline.clone()),
@@ -316,4 +336,10 @@ fn wall_layers(wall: &Wall) -> Result<Vec<crate::slab_view::SlabLayer>> {
             is_own: is_own(i),
         })
         .collect())
+}
+
+/// How much a wall with a solid of its own is stretched, along its line and upwards.
+fn base_stretch(wall: &Wall) -> Option<[f64; 2]> {
+    let [length, height] = wall.solids.base()?.size?;
+    Some([wall.length() / length, wall.height().ok()? / height])
 }

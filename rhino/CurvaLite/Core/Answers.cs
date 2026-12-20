@@ -60,6 +60,9 @@ internal sealed record ChangedWall(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, double[][][] LayerLines,
     string Material, double Length, WallHandles Handles)
 {
+    /// <summary>How much a wall with a solid of its own is stretched, along its line and upwards.</summary>
+    public double[]? Stretch { get; init; }
+
     /// <summary>A solid for each layer, when they look different.</summary>
     public SolidPart[] Parts { get; init; } = [];
 

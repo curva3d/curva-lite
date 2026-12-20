@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use crate::area::Area;
+use crate::attached::SolidsEdit;
 use crate::curtain_wall::CurtainWallStyle;
 use crate::elevation_style::ElevationStyle;
 use crate::guide_edit::GuideEdit;
@@ -827,6 +828,9 @@ pub enum Edit {
     /// An edit tool: flip, split, set path, fillet, extend. Its own `do` says which.
     #[serde(untagged)]
     Tool(crate::edit_tools::ToolEdit),
+    /// An edit of the solids that objects carry. Its own `do` says which.
+    #[serde(untagged)]
+    Solids(SolidsEdit),
 }
 
 /// Settings with some values replaced.
