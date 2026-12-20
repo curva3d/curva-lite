@@ -50,6 +50,18 @@ public sealed class TablePageTests : TablesTest
     }
 
     [Test]
+    public void ThePageHasADescriptionThatIsSavedAndLeftOutWhenItIsEmpty()
+    {
+        ThreeDoors();
+        Guid block = PlaceOne();
+        OneAction(() => OnPage(block, p => p.Describe("The doors of level 1")));
+        Assert.That(Tables().Single().Settings.Description, Is.EqualTo("The doors of level 1"));
+        OnPage(block, p => Assert.That(p.Controls.Name.Text, Is.EqualTo("Table 1")));
+        OneAction(() => OnPage(block, p => p.Describe("")));
+        Assert.That(Tables().Single().Settings.Description, Is.Empty);
+    }
+
+    [Test]
     public void ATableThatIsNotDynamicKeepsTheObjectsItHas()
     {
         (_, Guid[] doors) = ThreeDoors();

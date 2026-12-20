@@ -17,6 +17,7 @@ namespace CurvaLite.UI;
 internal sealed class TablePage : ObjectPropertiesPage
 {
     private readonly TextBox name = new();
+    private readonly TextBox description = new() { PlaceholderText = "Description" };
     private readonly DropDown style = new();
     private readonly CheckBox isDynamic = new() { Text = "Dynamic" };
     private readonly FittingPage page;
@@ -27,6 +28,7 @@ internal sealed class TablePage : ObjectPropertiesPage
     public TablePage()
     {
         name.LostFocus += (_, _) => Commit();
+        description.LostFocus += (_, _) => Change("description", description.Text.Trim(), () => true);
         name.KeyDown += (_, e) =>
         {
             if (e.Key == Keys.Enter)
@@ -43,6 +45,8 @@ internal sealed class TablePage : ObjectPropertiesPage
             Content = new TableLayout(
                 new TableRow(new Label { Text = "Name" }),
                 new TableRow(name),
+                new TableRow(new Label { Text = "Description" }),
+                new TableRow(description),
                 new TableRow(new Label { Text = "Style" }),
                 new TableRow(style),
                 new TableRow(isDynamic)) { Spacing = new Size(0, 4) },
@@ -65,6 +69,13 @@ internal sealed class TablePage : ObjectPropertiesPage
 
     /// <summary>The controls, for tests.</summary>
     internal (TextBox Name, DropDown Style, CheckBox Dynamic) Controls => (name, style, isDynamic);
+
+    /// <summary>Type a description and leave the box, for tests.</summary>
+    internal void Describe(string text)
+    {
+        description.Text = text;
+        Change("description", description.Text.Trim(), () => true);
+    }
 
     /// <inheritdoc/>
     public override System.Drawing.Icon PageIcon(System.Drawing.Size sizeInPixels) => Icons.Make(ObjectKind.Table, sizeInPixels);
@@ -92,6 +103,7 @@ internal sealed class TablePage : ObjectPropertiesPage
         if (Models.Find(document) is { } model && PlacedTable.Find(document, placed) is { } found && model.Tables.Find(found.Table) is { } table)
         {
             name.Text = table.Settings.Name;
+            description.Text = table.Settings.Description;
             string[] styles = [.. model.StylesOf(ObjectKind.Table).Styles.Select(s => s.Name)];
             style.Items.Clear();
             style.Items.AddRange(styles.Select(s => new ListItem { Text = s, Key = s }));
@@ -140,6 +152,7 @@ internal sealed class TablePage : ObjectPropertiesPage
     {
         "name" => table.Settings.Name == value.GetValue<string>(),
         "style" => table.Settings.Style == value.GetValue<string>(),
+        "description" => table.Settings.Description == value.GetValue<string>(),
         _ => table.Settings.Dynamic == value.GetValue<bool>(),
     };
 }

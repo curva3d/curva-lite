@@ -14,7 +14,9 @@ use crate::styles::{self, Style, Styled, check_name};
 use crate::{Error, Result};
 
 /// The newest version of saved tables and table styles that can be read.
-pub(crate) const VERSION: u32 = 1;
+pub(crate) const VERSION: u32 = 2;
+/// The version of a table that has nothing that version 1 did not have, so that an older Curva Lite reads it whole.
+pub(crate) const PLAIN: u32 = 1;
 
 /// The starting table styles. The first is in every file.
 pub const DOOR_TABLE: &str = "Doors";
@@ -284,6 +286,9 @@ pub struct TableSettings {
     pub layers: Vec<String>,
     /// The objects that the user picked, for a table that is not dynamic.
     pub objects: Vec<Id>,
+    /// What the user says about it.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub description: String,
 }
 
 impl Default for TableSettings {
@@ -296,6 +301,18 @@ impl Default for TableSettings {
             styles: Vec::new(),
             layers: Vec::new(),
             objects: Vec::new(),
+            description: String::new(),
+        }
+    }
+}
+
+impl TableSettings {
+    /// The version of a table with these settings: the older one when they have nothing new.
+    fn version(&self) -> u32 {
+        if self.description.is_empty() {
+            PLAIN
+        } else {
+            VERSION
         }
     }
 }
@@ -324,7 +341,7 @@ impl TableList {
     /// These tables, to save.
     pub fn new(tables: &[Table]) -> TableList {
         TableList {
-            version: VERSION,
+            version: tables.iter().map(|t| t.version).max().unwrap_or(PLAIN),
             tables: tables.to_vec(),
         }
     }
@@ -396,7 +413,7 @@ fn add(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()> {
 
 /// A table with these settings, which is not in the model. Without a name it gets the first free one.
 pub(crate) fn draft(model: &Model, id: Id, settings: &Map<String, Json>) -> Result<Table> {
-    let mut settings: TableSettings = changed(&TableSettings::default(), settings)?;
+    let mut settings = changed_table(&TableSettings::default(), settings)?;
     styles::find(&model.table_styles, &settings.style)?;
     if settings.name.trim().is_empty() {
         let taken = |n: usize| {
@@ -409,21 +426,35 @@ pub(crate) fn draft(model: &Model, id: Id, settings: &Map<String, Json>) -> Resu
         settings.name = format!("Table {free}");
     }
     Ok(Table {
-        version: VERSION,
+        version: settings.version(),
         id,
         settings,
     })
+}
+
+/// Settings with some values replaced. The description is left out of what is saved when it is empty, so it is set apart.
+fn changed_table(old: &TableSettings, new: &Map<String, Json>) -> Result<TableSettings> {
+    let mut rest = new.clone();
+    let description = rest.remove("description");
+    let mut out: TableSettings = changed(old, &rest)?;
+    match description {
+        Some(Json::String(text)) => out.description = text,
+        Some(_) => return Err(Error::new("The description must be text.")),
+        None => {}
+    }
+    Ok(out)
 }
 
 fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()> {
     let known = &model.table_styles;
     let table = model.tables.iter_mut().find(|t| t.id == id);
     let table = table.ok_or_else(|| Error::new(NO_TABLE))?;
-    let next: TableSettings = changed(&table.settings, settings)?;
+    let next = changed_table(&table.settings, settings)?;
     styles::find(known, &next.style)?;
     if next.name.trim().is_empty() {
         return Err(Error::new("A table needs a name."));
     }
+    table.version = next.version();
     table.settings = next;
     Ok(())
 }

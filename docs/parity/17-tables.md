@@ -87,9 +87,9 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A page for a placed table in Rhino's Properties panel | **done** | Name, style and dynamic; the drawing follows at once, in one undo step. `TablePageTests.ThePageChangesTheTableInOneStepAndTheDrawingFollowsAtOnce`. The description is missing |
+| A page for a placed table in Rhino's Properties panel | **done** | Name, style and dynamic; the drawing follows at once, in one undo step. `TablePageTests.ThePageChangesTheTableInOneStepAndTheDrawingFollowsAtOnce`. The description is on it too, `TablePageTests` |
 | Name | **differs** | Only in the panel. `TableItem` in `TablesPanel.cs` |
-| Description | **missing** | Our tables have none. Not in description |
+| Description | **done** | A table with a description has record version 2; one without keeps version 1. `TablePageTests`, `tables.rs` |
 | Style | **differs** | Only in the panel |
 | Dynamic, on or off | **done** | Also on the page. Off keeps the objects it lists now. `TablePageTests.ATableThatIsNotDynamicKeepsTheObjectsItHas` |
 | Tag, plan visibility, isocurves | **unsure** | The help lists none for tables |

@@ -374,3 +374,43 @@ fn a_table_of_500_doors_is_worked_out_quickly() {
     println!("A table of 500 doors: {first:?}, and after one door changed: {again:?}.");
     assert!(first.as_millis() < 2000 && again.as_millis() < 2000);
 }
+
+#[test]
+fn a_table_with_a_description_has_the_newer_version_and_one_without_keeps_the_older() {
+    let mut s = three_doors();
+    s.apply(&[add_table(TABLE, &json!({}))]).unwrap();
+    let list = |s: &Session| TableList::new(&s.model().tables);
+    assert_eq!(list(&s).version, 1);
+    assert_eq!(s.model().tables[0].version, 1);
+    let saved = serde_json::to_value(&s.model().tables[0]).unwrap();
+    assert!(
+        saved["settings"].get("description").is_none(),
+        "an older Curva Lite reads it whole"
+    );
+    let describe = json!({ "do": "change_tables", "ids": [id(TABLE)], "settings": { "description": "The doors of level 1" } });
+    s.apply(&[edit(describe)]).unwrap();
+    assert_eq!(
+        s.model().tables[0].settings.description,
+        "The doors of level 1"
+    );
+    assert_eq!(s.model().tables[0].version, 2);
+    assert_eq!(list(&s).version, 2);
+    let clear =
+        json!({ "do": "change_tables", "ids": [id(TABLE)], "settings": { "description": "" } });
+    s.apply(&[edit(clear)]).unwrap();
+    assert_eq!(
+        s.model().tables[0].version,
+        1,
+        "without anything new it is the older version again"
+    );
+    let described = json!({ "description": "Windows" });
+    s.apply(&[add_table(TABLE + 1, &described)]).unwrap();
+    let mut other = session();
+    let file = Saved {
+        tables: Some(list(&s)),
+        ..Saved::default()
+    };
+    other.load_all(&Edit::Restore(Box::new(file))).unwrap();
+    assert_eq!(other.model().tables.len(), 2);
+    assert_eq!(other.model().tables[1].settings.description, "Windows");
+}

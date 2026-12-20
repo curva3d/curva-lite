@@ -45,6 +45,8 @@ public sealed class TableCommand : Command
         {
             ["style"] = styles.Contains(lastStyle) ? lastStyle : styles[0],
             ["dynamic"] = last["dynamic"]?.GetValue<bool>() ?? true,
+            ["name"] = "",
+            ["description"] = "",
             [Scale] = layout is null ? last[Scale]?.GetValue<double>() ?? 100.0 : 1.0,
         };
         IReadOnlyList<SettingField> fields = [.. SettingField.Of(ObjectKind.Table).Where(f => layout is null || f.Key != Scale)];
@@ -62,6 +64,11 @@ public sealed class TableCommand : Command
                 keep[Scale] = settings[Scale]!.DeepClone();
             }
             model.Last.Keep(ObjectKind.Table, keep);
+        }
+        if (existing is null && !settings["dynamic"]!.GetValue<bool>() && settings["objects"] is null)
+        {
+            // Chosen in the window: the objects are picked before the table is made.
+            PickObjects(model, settings);
         }
         Guid table = existing ?? Guid.NewGuid();
         if (existing is null)
@@ -188,6 +195,12 @@ public sealed class TableCommand : Command
             settings.Remove("objects");
             return;
         }
+        PickObjects(model, settings);
+    }
+
+    /// <summary>The objects that are selected, or that the user selects now, for a table that is not dynamic.</summary>
+    private static void PickObjects(DocumentModel model, JsonObject settings)
+    {
         Guid[] selected = [.. model.Doc.Objects.GetSelectedObjects(false, false).Select(o => o.Id).Where(id => model.Get(id) is not null)];
         if (selected.Length == 0)
         {

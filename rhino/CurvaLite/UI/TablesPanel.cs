@@ -46,7 +46,7 @@ internal sealed record TableLine(ShownRow Row);
 /// row selects its objects, a double-click zooms to them, and objects that are selected in the model select their rows.
 /// </summary>
 [Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a56")]
-public sealed class TablesPanel : Panel
+public sealed partial class TablesPanel : Panel
 {
     /// <summary>What the rows were made from. When it is another one, they are made again.</summary>
     private sealed record Source(uint Doc, int Revision, object Tables, object Styles, Guid? Chosen, SortKey? Sort);
@@ -72,6 +72,7 @@ public sealed class TablesPanel : Panel
         MakeTables();
         lines.SelectionChanged += (_, _) => Highlight();
         lines.CellDoubleClick += (_, _) => Zoom();
+        MakeMenu();
         lines.ColumnHeaderClick += (_, e) => SortBy(lines.Columns.IndexOf(e.Column));
         Content = new FittingPage(new TableLayout(
             ButtonRow.Flow(
@@ -79,7 +80,7 @@ public sealed class TablesPanel : Panel
                 ButtonRow.Button("Remove", Remove, "Remove the chosen table, and not what it lists"),
                 ButtonRow.Button("Put in model", Place, "Put the chosen table in the model or on the active layout"),
                 ButtonRow.Button("Export", Export, "Write the chosen table to an Excel or CSV file"),
-                ButtonRow.Button("Styles", () => RhinoApp.RunScript("_TableStyles", false), "Change the table styles")),
+                ButtonRow.Button("Styles", EditStyle, "Change the table styles, at the style of the chosen table")),
             new TableRow(tables),
             ButtonRow.Flow(
                 filters,
