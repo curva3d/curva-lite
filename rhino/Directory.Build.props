@@ -12,6 +12,8 @@
     <!-- Rhino loads .rhp files, which are ordinary assemblies. -->
     <TargetExt>.rhp</TargetExt>
     <EnableDynamicLoading>true</EnableDynamicLoading>
+    <!-- The plug-in must not name the folder of whoever builds it. -->
+    <PathMap Condition="'$(MSBuildProjectName)' == 'CurvaLite'">$(MSBuildThisFileDirectory)=curva-lite/rhino/</PathMap>
     <RhinoVersion>8.25.25328.11001</RhinoVersion>
   </PropertyGroup>
 </Project>

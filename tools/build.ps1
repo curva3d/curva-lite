@@ -8,6 +8,10 @@ $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 
 & "$PSScriptRoot\toolbar.ps1" | Out-Null
 
+# The files that go out must not name the folders of whoever builds them.
+$cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$env:USERPROFILE\.cargo" }
+$env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$root=curva-lite", "--remap-path-prefix=$cargoHome=cargo" -join [char]0x1f
+
 # Cargo writes its progress to stderr, which Windows PowerShell would treat as a failure.
 $ErrorActionPreference = 'Continue'
 cargo build --release --locked --quiet --manifest-path "$root\Cargo.toml" -p curvalite-ffi
