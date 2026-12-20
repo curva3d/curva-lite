@@ -261,7 +261,7 @@ public sealed class HiddenLevelTests : LevelsTest
             Type(floor, r => { r.TopOffset = "0"; r.BottomOffset = "0"; });
         }
         double without = Measure();
-        TestContext.Out.WriteLine($"PERF hidden again {again:0.0} ms; per frame in Begin, Each, Finish: {spent}; without offsets {without:0.0} ms");
+        TestContext.Out.WriteLine($"PERF hidden again {again:0.0} ms; per frame in Begin, Each, Finish, DrawLater, FillCuts: {spent}; without offsets {without:0.0} ms");
         TestContext.Out.WriteLine($"A shaded 1600 x 900 picture of 1050 boxes: {all:0.0} ms, with a hidden level {hidden:0.0} ms");
         Assert.That(hidden, Is.LessThan(all + 50));
     }

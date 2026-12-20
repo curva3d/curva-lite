@@ -19,6 +19,9 @@ internal sealed class CutConduit : DisplayConduit
     private const double PixelsPerMillimetre = 96 / 25.4;
 
     private readonly List<PlanLine> drawn = [];
+
+    /// <summary>Objects that more than one piece shows or that a limit cuts, to draw once for each piece after all others.</summary>
+    private readonly List<(RhinoObject Item, Piece[] Parts)> later = [];
     private readonly PlanLines lines = new();
 
     /// <summary>The cut plane of the floor plan that is drawn now, or null in another view.</summary>
@@ -68,6 +71,7 @@ internal sealed class CutConduit : DisplayConduit
         Unclip(e.Display, planes);
         planes = [];
         hasPlanes = isOnTop = false;
+        later.Clear();
         drawn.Clear();
         planCut = null;
         columns = ColumnCover.None;
@@ -142,7 +146,7 @@ internal sealed class CutConduit : DisplayConduit
     }
 
     /// <summary>Milliseconds spent in each part of drawing, for the test of speed.</summary>
-    internal static readonly long[] Spent = new long[3];
+    internal static readonly long[] Spent = new long[6];
 
     /// <inheritdoc/>
     protected override void PostDrawObjects(DrawEventArgs e)
@@ -164,6 +168,9 @@ internal sealed class CutConduit : DisplayConduit
         {
             return;
         }
+        long mark = System.Diagnostics.Stopwatch.GetTimestamp();
+        DrawLater(e.Display);
+        Spent[3] += System.Diagnostics.Stopwatch.GetTimestamp() - mark;
         // Previews, control points and the gumball can be where something is hidden, and must stay visible.
         Unclip(e.Display, planes);
         planes = [];
@@ -279,6 +286,19 @@ internal sealed class CutConduit : DisplayConduit
     /// as a line, so there it is not filled.
     /// </summary>
     private void FillCuts(DisplayPipeline display, IReadOnlyCollection<RhinoObject> items)
+    {
+        long mark = System.Diagnostics.Stopwatch.GetTimestamp();
+        try
+        {
+            FillCutsInner(display, items);
+        }
+        finally
+        {
+            Spent[4] += System.Diagnostics.Stopwatch.GetTimestamp() - mark;
+        }
+    }
+
+    private void FillCutsInner(DisplayPipeline display, IReadOnlyCollection<RhinoObject> items)
     {
         foreach (Piece piece in pieces!)
         {
@@ -439,6 +459,13 @@ internal sealed class CutConduit : DisplayConduit
         {
             return true;
         }
+        if (hasPlanes && IsPlain(item, e.Viewport))
+        {
+            // The planes change once for each piece, after the other objects, and not once for each object.
+            later.Add((item, [.. parts]));
+            e.DrawObject = false;
+            return true;
+        }
         isDrawingPart = true;
         try
         {
@@ -460,6 +487,47 @@ internal sealed class CutConduit : DisplayConduit
         // Rhino takes this back when it draws a part, so it comes last.
         e.DrawObject = false;
         return true;
+    }
+
+    /// <summary>
+    /// Whether an object can be drawn later than the others without a change: not selected, not see-through, not a block
+    /// (which can have looks of its own), and in a mode that has no transparency of its own.
+    /// </summary>
+    private static bool IsPlain(RhinoObject item, RhinoViewport view) =>
+        item is not InstanceObject && item.IsSelected(false) == 0 && !item.IsLocked
+        && view.DisplayMode.EnglishName is not ("Ghosted" or "X-Ray")
+        && !(item.GetMaterial(true)?.Transparency > 0);
+
+    private void DrawLater(DisplayPipeline display)
+    {
+        if (later.Count == 0)
+        {
+            return;
+        }
+        Limit[] done = hasPlanes ? around : [];
+        isDrawingPart = true;
+        try
+        {
+            foreach (Piece piece in pieces!)
+            {
+                (RhinoObject Item, Piece[] Parts)[] mine = [.. later.Where(l => Array.IndexOf(l.Parts, piece) >= 0)];
+                if (mine.Length == 0)
+                {
+                    continue;
+                }
+                List<int> own = Clip(display, [.. piece.Limits.Where(l => Array.IndexOf(done, l) < 0)]);
+                foreach ((RhinoObject item, _) in mine)
+                {
+                    display.DrawObject(item);
+                }
+                Unclip(display, own);
+            }
+        }
+        finally
+        {
+            isDrawingPart = false;
+            later.Clear();
+        }
     }
 
     /// <summary>Draw the edges of a selected object in their colour. Rhino does not when an object is drawn from here.</summary>
