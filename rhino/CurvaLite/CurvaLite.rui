@@ -160,7 +160,12 @@
         <menu_item guid="dbdf25ab-a3d9-409a-1621-0a4daf5ee6ef"><macro_id>f32e4371-3b5e-9460-e1a0-cd67e7597e8b</macro_id></menu_item>
         <menu_item guid="e7f9c6ce-ec88-11ed-a323-1afdfd32d74a"><macro_id>ff47ade8-ec55-7872-c5f7-a2194f5ea6d9</macro_id></menu_item>
       </menu>
-      <menu_item guid="7afdecda-55eb-500e-682a-3c3a3e9fe9f3" item_type="separator" />
+      <menu guid="854fd08f-ccee-4016-73e3-05eabad9e1ad">
+        <text><locale_1033>Clashes</locale_1033></text>
+        <menu_item guid="74287706-a40e-f1cd-585d-5020a27d5e04"><macro_id>f7559215-52b1-7e26-dde7-1fd837f3bf72</macro_id></menu_item>
+        <menu_item guid="8d3612ff-5e37-fb13-409b-588ae9356e8b"><macro_id>9e85cc2d-0d6c-7a4d-ad35-2553b412e97e</macro_id></menu_item>
+      </menu>
+      <menu_item guid="fc454922-5edd-a1bc-04de-535666a44d29" item_type="separator" />
       <menu_item guid="87574946-be49-97ce-8727-289e661e4520"><macro_id>3c5b2016-0bf1-d0a3-1683-591589e42f08</macro_id></menu_item>
       <menu_item guid="0c4c6ef8-bf29-4ac2-3bcb-48e9bb2d0ddd"><macro_id>9c5487e1-8a3c-2505-005e-4552d2b8e6c8</macro_id></menu_item>
     </menu>
@@ -371,6 +376,13 @@
       </tool_bar_item>
       <tool_bar_item guid="91fc083d-216b-4186-c60f-b6241782ddfd">
         <left_macro_id>9c5487e1-8a3c-2505-005e-4552d2b8e6c8</left_macro_id>
+      </tool_bar_item>
+      <tool_bar_item guid="1d901087-77ba-2685-8d09-5a5743ba25ec" button_style="spacer" />
+      <tool_bar_item guid="6c7bd9dd-a0b7-531d-51ac-5d4196c17b23">
+        <left_macro_id>f7559215-52b1-7e26-dde7-1fd837f3bf72</left_macro_id>
+      </tool_bar_item>
+      <tool_bar_item guid="f3697e99-bc45-3f90-390c-a11b758588ff">
+        <left_macro_id>9e85cc2d-0d6c-7a4d-ad35-2553b412e97e</left_macro_id>
       </tool_bar_item>
     </tool_bar>
     <tool_bar guid="cc676cd0-567a-331c-00e4-477342d901c9">
@@ -919,6 +931,22 @@
       <menu_text><locale_1033>Curva Lite help</locale_1033></menu_text>
       <script>! _CurvaLiteHelp</script>
     </macro_item>
+    <macro_item guid="f7559215-52b1-7e26-dde7-1fd837f3bf72" bitmap_id="f1307d1a-102d-14ac-3496-a7a6ee9be2f7">
+      <text><locale_1033>Clashes</locale_1033></text>
+      <tooltip><locale_1033>Clash tests and the clashes they find</locale_1033></tooltip>
+      <help_text><locale_1033>Clash tests and the clashes they find</locale_1033></help_text>
+      <button_text><locale_1033>Clashes</locale_1033></button_text>
+      <menu_text><locale_1033>Clashes</locale_1033></menu_text>
+      <script>! _Clashes</script>
+    </macro_item>
+    <macro_item guid="9e85cc2d-0d6c-7a4d-ad35-2553b412e97e" bitmap_id="f9d9027f-a4b4-ea62-ecbf-70487ae37045">
+      <text><locale_1033>Clash tests</locale_1033></text>
+      <tooltip><locale_1033>Make and change clash tests</locale_1033></tooltip>
+      <help_text><locale_1033>Make and change clash tests</locale_1033></help_text>
+      <button_text><locale_1033>Clash tests</locale_1033></button_text>
+      <menu_text><locale_1033>Clash tests</locale_1033></menu_text>
+      <script>! _ClashTests</script>
+    </macro_item>
     <macro_item guid="2a9983be-3dbc-2725-becc-d8beea1cd387" bitmap_id="2b8b0c82-e3c1-89c5-9b6c-2d4ca4c54630">
       <text><locale_1033>Sections</locale_1033></text>
       <tooltip><locale_1033>List of section lines</locale_1033></tooltip>
@@ -1376,6 +1404,14 @@
     <icon guid="6b92de51-a82d-1ada-4b36-7994312e6ffa" name="help.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M6 6.2a2 2 0 1 1 2.8 1.8c-.5.3-.8.6-.8 1.2v.5" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="8" cy="11.8" r="0.9" fill="#d9581b" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M6 6.2a2 2 0 1 1 2.8 1.8c-.5.3-.8.6-.8 1.2v.5" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="8" cy="11.8" r="0.9" fill="#ff9a5c" /></svg></dark>
+    </icon>
+    <icon guid="f1307d1a-102d-14ac-3496-a7a6ee9be2f7" name="clashes.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 6.5h8v8h-8z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M6.5 1.5h8v8h-8z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" /><path d="M6.5 6.5h3v3h-3z" fill="#d9581b" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 6.5h8v8h-8z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M6.5 1.5h8v8h-8z" fill="#2a3138" stroke="#d3dde6" stroke-linejoin="round" /><path d="M6.5 6.5h3v3h-3z" fill="#ff9a5c" /></svg></dark>
+    </icon>
+    <icon guid="f9d9027f-a4b4-ea62-ecbf-70487ae37045" name="clash-tests.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h9v11h-9z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" /><path d="M1.5 2.5h9v3h-9z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M3.5 8.5h5M3.5 11.5h5" fill="none" stroke="#465a6e" /><path d="M12.5 9.5l2.5 2.5-2.5 2.5" fill="none" stroke="#d9581b" stroke-width="1.5" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h9v11h-9z" fill="#2a3138" stroke="#d3dde6" stroke-linejoin="round" /><path d="M1.5 2.5h9v3h-9z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M3.5 8.5h5M3.5 11.5h5" fill="none" stroke="#d3dde6" /><path d="M12.5 9.5l2.5 2.5-2.5 2.5" fill="none" stroke="#ff9a5c" stroke-width="1.5" /></svg></dark>
     </icon>
     <icon guid="2b8b0c82-e3c1-89c5-9b6c-2d4ca4c54630" name="sections.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 1.5h13v13h-13z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" /><path d="M4 6l1.5-3 1.5 3zM4 12.5l1.5-3 1.5 3z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M9 5h4M9 11.5h4" fill="none" stroke="#465a6e" stroke-linejoin="round" /></svg></light>

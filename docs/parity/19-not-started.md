@@ -295,3 +295,30 @@ hidden, locked or in a block.
 10. Templates, help, about window and other languages.
 
 Lines: 14 done, 2 differ, 104 missing, 0 wait on OPO, 7 unsure.
+
+## Clashes
+
+Description: `docs/behaviour/40-clashes.md`. Tests: `ClashCheckTests.cs` (run in Rhino on the branch `agents/clash`), `ClashSpeedTests.cs`
+(not run yet: the brief forbids speed tests while the computer is busy). Statuses below say what a test or a hand try shows.
+
+| VisualARQ | Status | Curva Lite |
+|---|---|---|
+| Panel `Clashes` and dialog `ClashTests`, with the commands under those names | missing | Built in `ClashesCommand.cs` and `ClashTestsCommand.cs`. Not yet run in Rhino by hand |
+| Toolbar Tools: left click the panel, right click the dialog | missing | `rhino/toolbar/toolbar.json`, icons `clashes.svg`, `clash-tests.svg`. Not yet tried by hand |
+| Menu Clashes > Clashes, Clash tests | missing | `toolbar.json`. Not yet tried by hand |
+| Dialog: New, Delete (asks first), Rename | missing | Built in `ClashTestsDialog.cs`. Not tried by hand |
+| New test starts paused, with hard clash on at tolerance 0 and soft clash off | done | `ANewTestIsPausedAndPausingKeepsItsSettings`; defaults in `ClashTest.cs` |
+| Hard clash: overlap volume, shown above the tolerance | done | `AnOverlapIsAHardClashWithItsVolume`, `AnOverlapBelowTheToleranceIsNoClash` |
+| Soft clash: distance below the clearance, for a column, crossing pipes and a slab over a column | done | `ACylinderBesideAWallIsAtItsRadiusGap`, `TwoCrossingPipesAreAtTheGapOfTheirAxesLessTheRadii`, `ASlabAboveAColumnIsAtItsHeightGap` |
+| Touching faces are not a hard clash | done | `TouchingFacesAreNotAHardClash` |
+| Hard and soft both off: refused, with the message | done | `ATestWithoutHardOrSoftClashRefuses` |
+| Filter by type and layer; a level filter is kept | done | `FiltersKeepOnlyTheKindsAndLayersTicked` |
+| Manual selection: picks decide the set | done | Logic only, `AMovedObject...` and filter test. The picking button is not tried |
+| A moved object is checked where it now is | done | `AMovedObjectIsCheckedAtItsNewPlace` |
+| Pause stops the test and keeps its settings | done | `ANewTestIsPausedAndPausingKeepsItsSettings` |
+| Undo and redo of a new, a changed and a deleted test | done | `UndoAndRedoGoThroughNewChangedAndDeletedTests` |
+| Tests are saved with the file | done | `TestsAreSavedWithTheDocumentAndUndone` (the text. Opening a saved file is not tested) |
+| Export CSV and XML | done | `TheCsvWritesTheHeadingsAndOneLinePerClash`, `TheXmlWritesOneElementPerClash` (the file writers. The panel button is not tried) |
+| 200 walls do not hold Rhino while the check runs | missing | `ClashSpeedTests.cs`, written, not run |
+| Plain Rhino solids and hidden or locked objects take part | missing | In `ClashObjects.cs`. No test yet |
+| Incident list: sorting, colours, right-click menu, Esc, click on empty place | missing | In `ClashesPanel.cs`. Not tried by hand |
