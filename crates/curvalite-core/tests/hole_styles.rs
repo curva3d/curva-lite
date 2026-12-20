@@ -177,10 +177,10 @@ fn the_frame_and_handle_of_a_style_change_the_shape_of_the_door() {
     )]);
     let parts = |s: &Session| everything(s).doors.remove(0).parts.len();
     let before = parts(&s);
-    let style = door_style(&s, json!({ "frame_width": 0.08, "handle": true }));
+    let style = door_style(&s, json!({ "frame_width": 0.08, "handle": false }));
     let style = json!({ "do": "change_door_style", "name": "Hinged", "style": style });
     s.apply(&[edit(style)]).unwrap();
-    assert!(parts(&s) > before, "the handle shows");
+    assert!(parts(&s) < before, "the handle is gone");
     assert_eq!(
         door(&s, DOOR).door_style.as_ref().unwrap().frame_width,
         0.08

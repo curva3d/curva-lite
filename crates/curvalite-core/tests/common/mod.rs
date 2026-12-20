@@ -235,3 +235,28 @@ fn close(a: &serde_json::Value, b: &serde_json::Value, at: &str) {
         _ => assert_eq!(a, b, "{at}"),
     }
 }
+
+/// Give the first door style the values that every file had before the starting values were those of the tries, so that
+/// a test about something else gets the door that it was written for.
+pub fn older_door_style(s: &mut Session) {
+    let mut style = serde_json::json!(s.model().door_styles[0]);
+    style.as_object_mut().unwrap().extend(
+        serde_json::json!({ "frame_width": 0.017, "frame_depth": null, "stop_width": 0.015,
+            "leaf_thickness": 0.04, "handle": false, "handle_height": 1.0 })
+        .as_object()
+        .unwrap()
+        .clone(),
+    );
+    let name = s.model().door_styles[0].name.clone();
+    let edit = serde_json::json!({ "do": "change_door_style", "name": name, "style": style });
+    s.apply(&[serde_json::from_value(edit).unwrap()]).unwrap();
+}
+
+/// Give the window styles the values that every file had before the starting values were those of the tries.
+pub fn older_window_styles(s: &mut Session) {
+    for name in ["One leaf", "Two leaves", "Fixed pane"] {
+        let old = curvalite_core::window::legacy_window_style(name).unwrap();
+        let edit = serde_json::json!({ "do": "change_window_style", "name": name, "style": old });
+        s.apply(&[serde_json::from_value(edit).unwrap()]).unwrap();
+    }
+}

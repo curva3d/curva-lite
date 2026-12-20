@@ -58,7 +58,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | Horizontal alignment | Center | Centre | **done** |
 | Vertical alignment | Bottom | Bottom | **done** |
 | Elevation | 0, from the base of the wall | same | **done** |
-| Plan cut elevation | By level; also at the middle (tried) | none | **missing** |
+| Plan cut elevation | By level; also at the middle (tried) | none | **done** (`plan_cuts.rs a_typed_height_counts_where_it_goes_through`) |
 | Isocurves, plan visibility | not in the insert panel (tried) | none | **missing** |
 | Last used values come back | yes | yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |
 
@@ -77,8 +77,8 @@ Tests: `PanelTests.EveryOpeningSettingCanBeChanged`, `PanelTests.AnOpeningHasNoS
 - Name, description, tag — **done**
 - Style — **missing**
 - Isocurves — **missing**. Not in description
-- Plan visibility — **missing**. Starts as projection (tried). Description 31
-- Plan cut elevation: at the cut of the level, at the middle, or a height — **missing**. Not in description
+- Plan visibility — **done** (`plan_visibility.rs`). Starts as projection (tried). Description 31
+- Plan cut elevation: at the cut of the level, at the middle, or a height — **done** (`plan_visibility.rs`). Not in description
 - Volume and area, shown — **missing**. Not in description
 - Profile: sizes of the style, or "Other" — **missing**. Ours has width and height
 - Cut depth — **done** (`OpeningTests.ACutDepthLeavesTheRestOfTheWall`)
@@ -147,6 +147,6 @@ Nothing here exists. Description 02 names only a frame that comes later, so the 
 1. Opening array, also for doors and windows.
 2. Opening styles with a frame that follows the wall.
 3. Other shapes, and openings from curves.
-4. Plan visibility and plan cut elevation, for niches and high openings.
+4. Plan visibility and plan cut elevation, for niches and high openings. Done.
 5. Openings in curtain walls.
 6. Named sizes.

@@ -117,19 +117,19 @@ fn is_zero(v: &f64) -> bool {
     *v == 0.0
 }
 
-/// The sizes that OPO's window starts with.
+/// What a new file starts with: frame 50 x 100 mm, leaf 50 mm, glass 4 mm, a lever in the middle.
 fn starting(name: &str, leaves: &[Leaf]) -> WindowStyle {
     WindowStyle {
         name: name.into(),
         width: 1.2,
         height: 1.35,
         leaves: leaves.to_vec(),
-        frame_width: 0.07,
-        frame_depth: 0.08,
+        frame_width: 0.05,
+        frame_depth: 0.1,
         frame_material: "painted_timber".into(),
-        leaf_width: 0.06,
-        leaf_depth: 0.07,
-        glass_thickness: 0.024,
+        leaf_width: 0.05,
+        leaf_depth: 0.05,
+        glass_thickness: 0.004,
         bar_rows: 0,
         bar_columns: 0,
         bar_width: 0.025,
@@ -137,12 +137,34 @@ fn starting(name: &str, leaves: &[Leaf]) -> WindowStyle {
         exterior_sill: true,
         sill_projection: 0.04,
         blocks: BlockSource::default(),
-        handle: false,
+        // A lever in the middle of the leaf, on a narrow upright plate. A fixed pane has none.
+        handle: leaves.iter().any(|l| !matches!(l, Leaf::Fixed)),
         handle_height: 0.0,
         shape: None,
-        look: HandleLook::default(),
+        look: HandleLook {
+            plate: if leaves.iter().any(|l| !matches!(l, Leaf::Fixed)) {
+                crate::window_handle::Plate::Rectangle
+            } else {
+                crate::window_handle::Plate::None
+            },
+            ..HandleLook::default()
+        },
         attributes: StyleAttributes::default(),
     }
+}
+
+/// What every file started with before: a window in an old file that names one of these without keeping its own
+/// values looks as it did.
+pub fn legacy_window_style(name: &str) -> Option<WindowStyle> {
+    let mut style = starting_window_styles()
+        .iter()
+        .find(|s| s.name == name)?
+        .clone();
+    (style.frame_width, style.frame_depth) = (0.07, 0.08);
+    (style.leaf_width, style.leaf_depth, style.glass_thickness) = (0.06, 0.07, 0.024);
+    style.handle = false;
+    style.look = HandleLook::default();
+    Some(style)
 }
 
 static STARTING: LazyLock<[WindowStyle; 3]> = LazyLock::new(|| {

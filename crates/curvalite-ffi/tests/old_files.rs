@@ -157,7 +157,29 @@ fn with_starting_styles(saved: &Value) -> Value {
             file[name] = list.clone();
         }
     }
+    older_windows(&mut file);
     file
+}
+
+/// These files were made when windows started with a frame of 70 mm, glass of 24 mm and no handle. A window of such a file keeps
+/// them, so the starting list that goes with it is that of then.
+fn older_windows(file: &mut Value) {
+    let styles = file["window_styles"]["styles"].as_array_mut().unwrap();
+    for style in styles {
+        let style = style.as_object_mut().unwrap();
+        for (key, value) in [
+            ("frame_width", 0.07),
+            ("frame_depth", 0.08),
+            ("leaf_width", 0.06),
+            ("leaf_depth", 0.07),
+            ("glass_thickness", 0.024),
+        ] {
+            style.insert(key.into(), json!(value));
+        }
+        for key in ["handle", "handle_plate"] {
+            style.remove(key);
+        }
+    }
 }
 
 /// The file as this version writes it after it was opened.

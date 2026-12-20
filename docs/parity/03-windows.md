@@ -60,7 +60,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | Elevation | 1000 mm, from the base of the wall (tried) | 1000 mm | **done** (`WindowTests.TheFirstOneStartsAtOneMetreAndTheNextKeepsTheTypedElevation`, `GoingOnTests.NewObjectsStartWithTheseSizes`) |
 | Maximum aperture | 50% (tried) | no setting | **missing** |
 | Aperture | 0% (tried) | no setting | **missing** |
-| Plan cut elevation | By level; also at the middle (tried) | none | **missing** |
+| Plan cut elevation | By level; also at the middle (tried) | none | **done** (`plan_cuts.rs`) |
 | Isocurves, plan visibility | not in the insert panel (tried) | none | **missing** |
 | Last used values come back for the next command | yes | yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |
 
@@ -84,8 +84,8 @@ Tests: `WindowTests.ThePanelChangesWindows`.
 ### Display
 
 - Isocurves — **missing**. Not in description
-- Plan visibility: hidden, projection, projection with what is overhead — **missing**. Starts as projection (tried). Description 31
-- Plan cut elevation: at the cut of the level, at the middle of the window, or a height. With it a high window shows in plan — **missing**. Not in description
+- Plan visibility: hidden, projection, projection with what is overhead — **done** (`plan_visibility.rs a_high_window_shows_above_the_cut_when_it_should`). Starts as projection (tried). Description 31
+- Plan cut elevation: at the cut of the level, at the middle of the window, or a height. With it a high window shows in plan — **done** (`plan_cuts.rs a_high_window_is_cut_in_its_middle`). Not in description
 
 ### Geometry
 
@@ -196,7 +196,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 - Flip — **done** (core `edit_tools.rs`)
 - Opening array — **done** (`HoleStyleTests.OpeningArrayCopiesAlongTheWallInOneUndoStep`)
 - Add, subtract and extract solids; interferences — **missing**
-- Select all windows, same style — **missing**
+- Select all windows, same style — **done** (`SelectionTests.SelWindowsSelectsOnlyWindows`)
 
 ## With other objects
 
@@ -216,7 +216,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 ## Missing, in order of importance for an architect
 
 1. Sliding and awning windows, then hung ones (library 148).
-2. Plan cut elevation and plan visibility, so that high windows show in plan.
+2. Plan cut elevation and plan visibility, so that high windows show in plan. Done.
 3. Named sizes in one style, and the list in the panel.
 4. Leaves of unequal width, and more than three (library 151).
 5. Windows in curtain walls and roofs.
