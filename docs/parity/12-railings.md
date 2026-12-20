@@ -117,8 +117,8 @@ the baluster; draw the railing as in way 1 or 2.
 | Length, shown | **done** | `ThePanelChangesThemAndShowsTheLengthAndTheVolume` |
 | Height: of the style, or its own | **done** | `it_keeps_its_own_height_until_that_is_taken_away` |
 | Elevation, at the lowest point of the path | **done** | `Elevation`. `ThePanelChangesThemAndShowsTheLengthAndTheVolume` |
-| Path curve: pick another curve with the Curve icon | **missing** | `docs/behaviour/34` |
-| Start and end point: pick a new one with the Point icon | **missing** | Only by dragging. `docs/behaviour/34` |
+| Path curve: pick another curve with the Curve icon | **done** | Button Location… in the panel runs `SetPath`. `EditToolTests.AWallTakesThePathOfACurve` is the same command for walls; a closed curve is refused. `SetPointTests.TheLocationButtonOffersWhatTheKindCanDo` |
+| Start and end point: pick a new one with the Point icon | **done** | Button Location… and the command `SetPoint` of the kind, with option Start or End. `SetPointTests` |
 | Alignment: left, centre, right of the path | **done** | `TheAlignmentSaysWhichSideLiesOnThePath` |
 | Alignment offset | **done** | `alignment_and_offset_move_it_beside_its_path` |
 | Isocurve density | **missing** | Not in description |
@@ -219,7 +219,7 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 | One point at each end, and one at each point of the path | **done** | `EachPointMovesInPlanAndUpAndDown` |
 | They move to any side and up or down | **done** | `a_point_moves_to_every_side_and_up_and_down` |
 | A railing from a curve has all control points of that curve | **waits on OPO** | Needs curved paths: OPO issue 65. `docs/behaviour/34` |
-| They show as Rhino's control points do, with F10 | **differs** | Ours show when one railing alone is selected; F10 does nothing. Not in description |
+| They show as Rhino's control points do, with F10 | **differs** | Ours show for one selected object, and for several with `PointsOn`; F10 does nothing. Not in description |
 
 ## Edits and other commands
 
@@ -232,10 +232,10 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Railing > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
-| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelRailings` |
-| Split at points, or with curves that cross it | **missing** | `docs/behaviour/22`, `SplitObjects`. Tried: a curve divides it |
-| Fillet two railings; with radius, join, trim | **missing** | `docs/behaviour/22`, `FilletObjects` |
-| Flip the direction | **missing** | `docs/behaviour/22`, `FlipDirection` |
+| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `docs/behaviour/24` describes `SelRailings`. `SelectionTests`; skipping hidden and locked ones is not tested |
+| Split at points, or with curves that cross it | **unsure** | The command takes this kind, but no test splits one: `docs/behaviour/22`, `SplitObjects`. Tried: a curve divides it |
+| Fillet two railings; with radius, join, trim | **unsure** | The command takes this kind, but no test fillets one: `docs/behaviour/22`, `FilletObjects` |
+| Flip the direction | **done** | `FlipDirection`. `EditToolKindsTests` |
 | Add, subtract and extract solids | **done** | `SolidKindsTests.ARailingTakesAndGivesBackSolids` |
 | Add and remove interferences | **done** | same code as walls: `SolidsTests`; not tried on this kind in Rhino |
 | Move, rotate, copy, mirror, undo as any Rhino object | **done** | `MovingRailings`, `RotatingRailings`, `MirroringRailings` |

@@ -120,8 +120,8 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Start cut plane: vertical, horizontal, perpendicular or Auto | **waits on OPO** | OPO issue 55. The description only says that joints come later |
 | End cut plane: the same four | **waits on OPO** | The same |
 | Auto: the end is worked out from the beam it meets | **waits on OPO** | The same for the cut. Finding the beam it meets is our work |
-| Path curve: pick another curve with the Curve icon | **missing** | `docs/behaviour/34` |
-| Start and end point: pick a new one with the Point icon | **missing** | Only by dragging. `docs/behaviour/34` |
+| Path curve: pick another curve with the Curve icon | **done** | Button Location… in the panel runs `SetPath`. `EditToolTests.AWallTakesThePathOfACurve` is the same command for walls; a closed curve is refused. `SetPointTests.TheLocationButtonOffersWhatTheKindCanDo` |
+| Start and end point: pick a new one with the Point icon | **done** | Button Location… and the command `SetPoint` of the kind, with option Start or End. `SetPointTests` |
 | Alignment: nine places of the profile | **done** | `TheAlignmentSaysWhichPlaceOfTheProfileIsOnThePointOrLine` |
 | Offset, two distances | **done** | `Horizontal offset`, `Vertical offset`. `ThePanelChangesThemAndShowsTheirSizes` |
 | Roll around its line | **done** | Named `Rotation` in ours. `a_beam_can_slope_and_roll` |
@@ -171,8 +171,8 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | A point at each end moves that end to any place | **done** | `ABeamHasAPointAndAnArrowAtEachEnd`, `AnEndOfABeamGetsAnotherHeightInAViewFromAside` |
 | An arrow at each end makes it longer or shorter along its own direction | **done** | `control_points_move_ends_and_arrows_only_stretch` |
 | A beam from a curve has all control points of that curve | **waits on OPO** | Needs curved beams: OPO issue 65. `docs/behaviour/34` |
-| They show as Rhino's control points do, with F10 | **differs** | Ours show when one beam alone is selected; F10 does nothing. Not in description |
-| Points of several beams at once | **missing** | Only with one object selected |
+| They show as Rhino's control points do, with F10 | **differs** | Ours show for one selected object, and for several with `PointsOn`; F10 does nothing. Not in description |
+| Points of several beams at once | **done** | `PointsOn`, as for columns. `SetPointTests.PointsOnShowsThePointsOfSeveralObjectsOfEveryKind` |
 
 ## Edits and other commands
 
@@ -185,10 +185,10 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Beam > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
-| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelBeams` |
-| Split at points, or with curves that cross it | **missing** | `docs/behaviour/22`, `SplitObjects`. Tried: a curve divides it, points did not |
-| Fillet two beams; with radius, join, trim | **missing** | `docs/behaviour/22`, `FilletObjects` |
-| Flip the direction | **missing** | `docs/behaviour/22`, `FlipDirection` |
+| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `docs/behaviour/24` describes `SelBeams`. `SelectionTests`; skipping hidden and locked ones is not tested |
+| Split at points, or with curves that cross it | **done** | `SplitObjects` at a point. `EditToolKindsTests.ABeamIsSplitAtAPointAndTwoBeamsMeetInAFillet`; a curve that crosses it is not tested for beams |
+| Fillet two beams; with radius, join, trim | **differs** | `FilletObjects` with radius 0 is tested: the ends meet. Other radii are not tested for beams. `EditToolKindsTests.ABeamIsSplitAtAPointAndTwoBeamsMeetInAFillet` |
+| Flip the direction | **done** | `FlipDirection`. `EditToolKindsTests` |
 | Add, subtract and extract solids | **missing** | `docs/behaviour/22` |
 | Add and remove interferences | **missing** | `docs/behaviour/22` |
 | Move, rotate, copy, mirror, undo as any Rhino object | **done** | `MovingColumnsAndBeams`, `RotatingColumnsAndBeams`, `MirroringColumnsAndBeams`, `moving_turning_and_mirroring_keep_the_shape` |

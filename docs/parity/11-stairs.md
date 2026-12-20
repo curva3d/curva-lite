@@ -197,7 +197,7 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 | The help says the points move the stair | **unsure** | In ours point 0 turns the first flight around the next point. What VisualARQ's first point does: to try in VisualARQ |
 | Type an angle while dragging | **unsure** | Ours is a normal Rhino point prompt, which takes angles. No test |
 | Points of a spiral stair | **waits on OPO** | Library issue 146. To try in VisualARQ |
-| They show as Rhino's control points do, with F10 | **differs** | Ours show when one stair alone is selected; F10 does nothing. Not in description |
+| They show as Rhino's control points do, with F10 | **differs** | Ours show for one selected object, and for several with `PointsOn`; F10 does nothing. Not in description |
 
 ## Edits and other commands
 
@@ -234,7 +234,7 @@ curve appears at the top of the stair, to cut a slab with by hand.
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Stair > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
-| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelStairs` |
+| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `SelStairs`. `SelectionTests.SelStairsSelectsOnlyStairs`; skipping hidden and locked ones is not tested |
 | Add, subtract and extract solids | **done** | `SolidKindsTests.AStairTakesAndGivesBackSolids` |
 | Add and remove interferences | **done** | same code as walls: `SolidsTests`; not tried on this kind in Rhino |
 | Move, rotate, copy, mirror, undo as any Rhino object | **done** | `MovingStairs`, `RotatingStairs`, `MirroringStairs`, `CopiesAreTheSameStairAndCanBeEditedApart` |

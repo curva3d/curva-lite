@@ -125,8 +125,8 @@ The curtain wall takes the outline and the lean of the surface.
 | Area is that of the middle face, whatever the alignment | **done** | Length times height. `ThePanelChangesThemAndShowsTheirSizes` |
 | Height: of the style, or its own | **done** | `Height`. `ThePanelChangesThemAndShowsTheirSizes` |
 | Elevation, at the lowest point of the path | **done** | `Elevation` |
-| Path curve: pick another curve with the Curve icon | **missing** | `docs/behaviour/34` |
-| Start and end point: pick a new one with the Point icon | **missing** | Only by dragging. `docs/behaviour/34` |
+| Path curve: pick another curve with the Curve icon | **done** | Button Location… in the panel runs `SetPath`. `EditToolTests.AWallTakesThePathOfACurve` is the same command for walls; a closed curve is refused. `SetPointTests.TheLocationButtonOffersWhatTheKindCanDo` |
+| Start and end point: pick a new one with the Point icon | **done** | Button Location… and the command `SetPoint` of the kind, with option Start or End. `SetPointTests` |
 | Alignment: left, centre, right | **done** | `TheAlignmentSaysWhichSideLiesOnTheLine` |
 | Alignment offset | **done** | `its_front_is_to_the_right_and_alignment_moves_it_sideways` |
 | Isocurve density | **missing** | Not in description |
@@ -240,7 +240,7 @@ supports can be added and deleted.
 | Up and down arrows cannot be used in the Top view | **done** | An arrow seen end on is not drawn. No test for curtain walls |
 | Top point: lean the curtain wall to one side | **missing** | In the description under Later |
 | A curtain wall from a curve has the points of that curve | **waits on OPO** | Needs curved ones: OPO issue 65 |
-| They show as Rhino's control points do, with F10 | **differs** | Ours show when one curtain wall alone is selected; F10 does nothing. Not in description |
+| They show as Rhino's control points do, with F10 | **differs** | Ours show for one selected object, and for several with `PointsOn`; F10 does nothing. Not in description |
 
 ## Edits and other commands
 
@@ -274,10 +274,10 @@ object also ends the link.
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Curtain Wall > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
-| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelCurtainWalls` |
-| Split at points, or with curves that cross it | **missing** | `docs/behaviour/22`, `SplitObjects` |
-| Fillet two curtain walls; with radius, join, trim | **missing** | `docs/behaviour/22`, `FilletObjects` |
-| Flip the direction | **missing** | `docs/behaviour/22`, `FlipDirection` |
+| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `SelCurtainWalls`. `SelectionTests.SelCurtainWallsSelectsOnlyCurtainWalls`; skipping hidden and locked ones is not tested |
+| Split at points, or with curves that cross it | **unsure** | The command takes this kind, but no test splits one: `docs/behaviour/22`, `SplitObjects` |
+| Fillet two curtain walls; with radius, join, trim | **unsure** | The command takes this kind, but no test fillets one: `docs/behaviour/22`, `FilletObjects` |
+| Flip the direction | **done** | `FlipDirection`. `EditToolKindsTests` |
 | Add, subtract and extract solids | **done** | `SolidKindsTests.ACurtainWallTakesAndGivesBackSolids` |
 | Add and remove interferences | **done** | same code as walls: `SolidsTests`; not tried on this kind in Rhino |
 | Move, rotate, copy, mirror, undo as any Rhino object | **done** | `MovingCurtainWalls`, `RotatingCurtainWalls`, `MirroringCurtainWalls` |

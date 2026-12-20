@@ -143,8 +143,15 @@ internal sealed class BlockWriter(DocumentModel model)
         return ToWrite(Tracked.From(m), made ? ShapeOf(m) : null);
     }
 
+    /// <summary>The solid of a column or a beam, and the coating of a column as a part of its own, so that it has its own layer, material and section style.</summary>
+    private static ShapePart[] PartsOf(ChangedMember m)
+    {
+        ShapePart plain = new(ObjectRecord.FromMember(m.Record).Kind.ToString(), m.Solid);
+        return m.Coating is { ValueKind: JsonValueKind.Object } coating ? [plain, new ShapePart("Coating", coating)] : [plain];
+    }
+
     private static Shape PlainOf(ChangedMember m) =>
-        new(ObjectRecord.FromMember(m.Record).Kind, [new ShapePart(ObjectRecord.FromMember(m.Record).Kind.ToString(), m.Solid)], m.Length / m.Scale, m.Scale) { Looks = m.Looks, Carried = CarriedSolids.Of(m.Record, m.Frame) };
+        new(ObjectRecord.FromMember(m.Record).Kind, PartsOf(m), m.Length / m.Scale, m.Scale) { Looks = m.Looks, Carried = CarriedSolids.Of(m.Record, m.Frame) };
 
     /// <summary>The shape of a column or a beam that could be made.</summary>
     internal static Shape ShapeOf(ChangedMember m)
