@@ -23,6 +23,7 @@ pub fn tidy(body: Body) -> Body {
             for part in of.into_iter().map(tidy) {
                 match part {
                     Body::Union { of } => parts.extend(of),
+                    empty if is_empty(&empty) => {}
                     one => parts.push(one),
                 }
             }
@@ -32,6 +33,16 @@ pub fn tidy(body: Body) -> Body {
             from: Box::new(tidy(*from)),
             minus,
         },
+    }
+}
+
+/// Whether a solid has nothing in it: no outline, or nothing but empty solids. The engine can give such a piece
+/// where two walls meet, and nothing that is empty may go on to Rhino.
+pub fn is_empty(body: &Body) -> bool {
+    match body {
+        Body::Extrusion { outer, .. } => outer.0.is_empty(),
+        Body::Union { of } => of.iter().all(is_empty),
+        Body::Difference { from, .. } => is_empty(from),
     }
 }
 
