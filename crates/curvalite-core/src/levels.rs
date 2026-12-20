@@ -358,7 +358,13 @@ impl LevelList {
             }
             LevelEdit::AddLevel { id, building } => {
                 self.check_new(&[*id])?;
-                self.building(*building)?.add_level(*id);
+                let building = self.building(*building)?;
+                let was_empty = building.levels.is_empty();
+                building.add_level(*id);
+                if was_empty {
+                    // A building with no level left gets `Level 00`, as tried in VisualARQ 3.2.
+                    building.levels[0].name = "Level 00".to_owned();
+                }
             }
             LevelEdit::ChangeBuilding {
                 id,

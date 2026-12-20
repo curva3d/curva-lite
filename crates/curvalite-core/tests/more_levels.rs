@@ -150,7 +150,7 @@ fn a_building_is_copied_with_its_levels() {
         ))
         .unwrap();
     assert_eq!(copy.buildings.len(), 2);
-    assert_eq!(copy.buildings[1].name, "Building 2");
+    assert_eq!(copy.buildings[1].name, "Building - Copy 01");
     assert_eq!(copy.buildings[1].levels.len(), 2);
     assert!(
         list.apply(&edit(
@@ -364,4 +364,41 @@ fn a_list_without_a_boundary_has_the_bands_as_pieces() {
         ..LevelView::default()
     };
     assert_eq!(view.pieces(&list).len(), view.bands(&list).len());
+}
+
+#[test]
+fn the_window_starts_as_visualarq_does_and_pads_the_number() {
+    let starting = curvalite_core::level_add::AddLevels::starting(id(TOWER), vec![id(60)]);
+    assert_eq!(
+        (starting.name_format.as_str(), starting.first_number),
+        ("Level %<number>%", 0)
+    );
+    let plan = starting.plan(&[], 3);
+    assert_eq!(
+        plan.iter().map(|p| p.0.as_str()).collect::<Vec<_>>(),
+        ["Level 00", "Level 01", "Level 02"]
+    );
+    let down = curvalite_core::level_add::AddLevels {
+        direction: curvalite_core::level_add::Direction::Down,
+        ..starting
+    };
+    assert_eq!(
+        down.plan(&[], 3)
+            .iter()
+            .map(|p| p.0.clone())
+            .collect::<Vec<_>>(),
+        ["Level 00", "Level -01", "Level -02"]
+    );
+}
+
+#[test]
+fn a_building_is_copied_with_copy_01() {
+    let ids: Vec<_> = (40..42).map(id).collect();
+    let copy = LevelList::starting()
+        .apply(&edit(
+            json!({"do": "duplicate_building", "id": id(TOWER), "ids": ids}),
+        ))
+        .unwrap();
+    let name = &copy.buildings[1].name;
+    assert!(name.ends_with(" - Copy 01"), "{name}");
 }

@@ -129,6 +129,14 @@ internal static class LevelViews
     {
         double z = view.ConstructionPlane().OriginZ;
         view.SetProjection(DefinedViewportProjection.Top, "Top", true);
+        // As tried in VisualARQ 3.2: the view is called after its level and shows hidden lines.
+        string? name = LevelStore.Of(doc).List.Buildings.SelectMany(b => b.Levels).FirstOrDefault(l => l.Id == level.Id)?.Name;
+        view.Name = name is null ? "Top" : $"Top - {name}";
+        if ((Rhino.Display.DisplayModeDescription.FindByName("Hidden")
+            ?? Rhino.Display.DisplayModeDescription.GetDisplayModes().FirstOrDefault(m => m.EnglishName.Contains("Hidden", StringComparison.OrdinalIgnoreCase))) is { } hidden)
+        {
+            view.DisplayMode = hidden;
+        }
         MoveTo(view, z);
         SetCut(view, level.Id);
         view.ZoomExtents();

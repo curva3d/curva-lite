@@ -52,7 +52,7 @@ public sealed partial class LevelsPanel
             return;
         }
         AddLevelsWindow window = new(doc, source!.Levels!.List,
-            new AddLevelsWindowValues(row.Building.Id, row.Level?.Id, 1, row.Level is null ? "Floor %<startNumber>%" : "Sub-level %<startNumber>%"));
+            new AddLevelsWindowValues(row.Building.Id, row.Level?.Id));
         if (window.ShowModal(this) && window.Values is { } values)
         {
             AddLevelsWith(values);
@@ -111,6 +111,24 @@ public sealed partial class LevelsPanel
         ShowCut();
     }
 
+    /// <summary>Draw the outline of the selected building in the model.</summary>
+    internal void ExtractBoundary()
+    {
+        if (Chosen is { } row)
+        {
+            Run(doc => LevelActions.ExtractBoundary(doc, row.Building.Id), row.Id);
+        }
+    }
+
+    /// <summary>Take the outline of the selected building away.</summary>
+    internal void RemoveBoundary()
+    {
+        if (Chosen is { } row)
+        {
+            Run(doc => LevelActions.SetBoundary(doc, row.Building.Id, null), row.Id);
+        }
+    }
+
     /// <summary>Ask for the outline of the selected building on the command line.</summary>
     internal void SetBoundary()
     {
@@ -140,22 +158,29 @@ public sealed partial class LevelsPanel
         menu.Opening += (_, _) =>
         {
             menu.Items.Clear();
-            void Entry(string text, Action action) => menu.Items.Add(new ButtonMenuItem((_, _) => action()) { Text = text });
+            // An entry that cannot be used now is grey, not left out, as in VisualARQ 3.2.
+            void Entry(string text, Action action, bool isOn = true) =>
+                menu.Items.Add(new ButtonMenuItem((_, _) => action()) { Text = text, Enabled = isOn });
             Entry("Show all", ShowAll);
             switch (Chosen)
             {
-                case { Level: null }:
+                case { Level: null } row:
+                    bool hasBoundary = row.Building.Boundary is { Length: > 0 };
                     Entry("Show building", ShowBuilding);
+                    Entry("Isolate building", IsolateBuilding, hasBoundary);
+                    Entry("Set boundary", SetBoundary);
+                    Entry("Extract boundary", ExtractBoundary, hasBoundary);
+                    Entry("Remove boundary", RemoveBoundary, hasBoundary);
+                    Entry("Duplicate", Duplicate);
                     Entry("Add level", AddLevel);
                     Entry("Add levels", AddLevels);
-                    Entry("Duplicate", Duplicate);
-                    Entry("Isolate building", IsolateBuilding);
                     Entry("Delete", Delete);
                     break;
                 case { Level: not null }:
                     Entry("Isolate", Isolate);
-                    Entry("Add sub-level", AddSubLevel);
                     Entry("Duplicate", Duplicate);
+                    Entry("Add sub-level", AddSubLevel);
+                    Entry("Add sub-levels", AddLevels);
                     Entry("Delete", Delete);
                     break;
             }

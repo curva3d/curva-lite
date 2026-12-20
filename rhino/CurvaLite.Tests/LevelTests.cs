@@ -407,6 +407,13 @@ public sealed class LevelTests : LevelsTest
             RhinoViewport view = Doc.Views.ActiveView.ActiveViewport;
             Assert.That(LevelViews.IsPlan(view), Is.True);
             Assert.That(LevelViews.Cut(Doc, view)?.CutZ, Is.EqualTo(1.4));
+            // As tried in VisualARQ 3.2: named after its level, and in the Hidden mode.
+            Assert.That(view.Name, Is.EqualTo("Top - Floor 1"));
+            // Only where Rhino has a mode of that name. Rhino 8 here has none, so the mode is left as it was.
+            if (Rhino.Display.DisplayModeDescription.GetDisplayModes().Any(m => m.EnglishName.Contains("Hidden")))
+            {
+                Assert.That(view.DisplayMode.EnglishName, Does.Contain("Hidden"));
+            }
             Assert.That(view.ConstructionPlane().ZAxis.IsParallelTo(Vector3d.ZAxis), Is.EqualTo(1));
             view.GetFrustumNearPlane(out _);
             Assert.That(view.IsVisible(new BoundingBox(0, -0.1, 0, 4, 0.1, 1)), Is.True);

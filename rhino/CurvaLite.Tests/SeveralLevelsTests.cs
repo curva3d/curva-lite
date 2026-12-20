@@ -38,9 +38,9 @@ public sealed class SeveralLevelsTests : LevelsTest
             Assert.That(window.Message, Is.Not.Empty);
             window.Count.Text = "3";
             window.Direction.SelectedIndex = 1;
-            Assert.That(window.Lines.Select(l => l.Name), Is.EqualTo(new[] { "Floor 0", "Floor -1", "Floor -2" }));
+            Assert.That(window.Lines.Select(l => l.Name), Is.EqualTo(new[] { "Level 00", "Level -01", "Level -02" }));
         });
-        Assert.That(lines.Select(l => (l.Name, l.Clashes)), Is.EqualTo(new[] { ("Floor 2", true), ("Floor 3", false) }));
+        Assert.That(lines.Select(l => (l.Name, l.Clashes)), Is.EqualTo(new[] { ("Level 00", true), ("Level 01", false) }));
     }
 
     [Test]
@@ -135,5 +135,13 @@ public sealed class SeveralLevelsTests : LevelsTest
         Assert.That(zero, Is.Not.EqualTo(building));
         Assert.That(OnRhino.Get(() => LevelStore.Of(Doc).List.Buildings[0].Levels[0].Elevation), Is.EqualTo(0.0));
         Assert.That(OnRhino.Get(() => Doc.Strings.GetValue("CurvaLite.ElevationsFromBuilding")), Is.EqualTo("yes"));
+    }
+
+    [Test]
+    public void TheWindowStartsAsVisualArqDoes()
+    {
+        AddLevelsWindowValues values = new(Guid.NewGuid());
+        Assert.That((values.Count, values.NameFormat, values.FirstNumber, values.Height, values.CutPlaneHeight, values.TopOffset, values.BottomOffset, values.IsDown),
+            Is.EqualTo((1, "Level %<number>%", 0L, 3.0, 1.4, -0.35, -0.05, false)));
     }
 }

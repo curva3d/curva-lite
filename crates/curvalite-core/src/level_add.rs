@@ -10,6 +10,8 @@ use crate::{Error, Result};
 const MOST_CORNERS: usize = 8;
 /// The place for the number in a name.
 const NUMBER: &str = "%<startNumber>%";
+/// The place of the number as VisualARQ 3.2 writes it. The number has at least two digits there: `Level 00`.
+const NUMBER_PADDED: &str = "%<number>%";
 /// The most levels that one window adds.
 const MOST_LEVELS: usize = 1000;
 
@@ -59,8 +61,8 @@ impl AddLevels {
             building,
             parent: None,
             ids,
-            name_format: format!("Floor {NUMBER}"),
-            first_number: 1,
+            name_format: format!("Level {NUMBER_PADDED}"),
+            first_number: 0,
             height: 3.0,
             cut_plane_height: CUT,
             top_offset: TOP_OFFSET,
@@ -74,7 +76,10 @@ impl AddLevels {
     /// shows them before OK.
     pub fn plan(&self, taken: &[String], count: usize) -> Vec<(String, f64)> {
         let name = |n: i64| {
-            if self.name_format.contains(NUMBER) {
+            if self.name_format.contains(NUMBER_PADDED) {
+                let padded = format!("{}{:02}", if n < 0 { "-" } else { "" }, n.abs());
+                self.name_format.replace(NUMBER_PADDED, &padded)
+            } else if self.name_format.contains(NUMBER) {
                 self.name_format.replace(NUMBER, &n.to_string())
             } else {
                 format!("{} {n}", self.name_format.trim_end())
@@ -157,19 +162,19 @@ fn take_ids(ids: &[Id], count: usize) -> Result<&[Id]> {
         .ok_or_else(|| Error::new("There are not enough ids for the copy."))
 }
 
-/// A copy of a building with the same levels, at the same elevation. Its name gets a number.
+/// A copy of a building with the same levels and sub-levels, at the same elevation, named "… - Copy 01".
 pub(crate) fn duplicate_building(list: &mut LevelList, id: Id, ids: &[Id]) -> Result<()> {
     let from = list.building(id)?.clone();
     let ids = take_ids(ids, 1 + from.levels.len())?;
     list.check_new(ids)?;
+    let taken: Vec<String> = list.buildings.iter().map(|b| b.name.clone()).collect();
+    // As tried in VisualARQ 3.2: `Building 01` gives `Building 01 - Copy 01`, then 02.
     let base = from
         .name
-        .trim_end_matches(|c: char| c.is_ascii_digit())
-        .trim_end();
-    let base = if base.is_empty() { &from.name } else { base };
-    let taken: Vec<String> = list.buildings.iter().map(|b| b.name.clone()).collect();
-    let name = (2..)
-        .map(|i| format!("{base} {i}"))
+        .rsplit_once(" - Copy ")
+        .map_or(from.name.as_str(), |(b, _)| b);
+    let name = (1..)
+        .map(|i| format!("{base} - Copy {i:02}"))
         .find(|n| !taken.iter().any(|t| t.to_lowercase() == n.to_lowercase()))
         .unwrap_or_default();
     let renamed = |old: Id| {
