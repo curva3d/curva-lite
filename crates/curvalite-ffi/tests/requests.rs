@@ -605,7 +605,9 @@ fn objects_follow_levels_and_a_view_hides_them() {
         ok(&json!({"do": "levels", "unit": 1, "written": 1, "saved": saved, "edit": edit}))["list"]
             .clone()
     };
-    let before = levels(&Value::Null, Value::Null);
+    let first = levels(&Value::Null, Value::Null);
+    let link = json!({"do": "change_level", "id": first["buildings"][0]["levels"][0]["id"], "linked": true});
+    let before = levels(&first, link);
     let building = &before["buildings"][0];
     let raise = json!({"do": "change_building", "id": building["id"], "elevation": 2});
     let after = levels(&before, raise);

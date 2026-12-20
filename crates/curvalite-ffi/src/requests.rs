@@ -17,6 +17,9 @@ use curvalite_core::railing::starting_railing_styles;
 use curvalite_core::saved::Saved;
 use curvalite_core::space::starting_space_styles;
 use curvalite_core::stair::starting_stair_styles;
+use curvalite_core::style_list::{
+    Named, PlanStyle, SectionViewStyle, StyleEdit, StyleList as NamedList,
+};
 use curvalite_core::styles::{StyleList, starting_slab_styles, starting_styles};
 use curvalite_core::table::{TableList, TableSettings, starting_table_styles};
 use curvalite_core::table_export::Written;
@@ -98,6 +101,28 @@ enum Request {
         unit: f64,
         /// The same for when a list was written that does not say it.
         written: f64,
+    },
+    /// The names and elevations that the window for several levels would make.
+    AddLevelsPlan {
+        /// As for `levels`.
+        #[serde(default)]
+        saved: Json,
+        unit: f64,
+        written: f64,
+        /// What the window says. One id for each level.
+        window: Box<curvalite_core::level_add::AddLevels>,
+    },
+    /// A list of section styles, of plan styles or of section drawing styles, after a change when
+    /// there is one.
+    DrawingStyles {
+        /// Which list.
+        of: StylesOf,
+        /// The saved list, or `null` for a file without.
+        #[serde(default)]
+        saved: Json,
+        /// The change: `add`, `duplicate`, `change` or `delete`, as in `style_list`.
+        #[serde(default)]
+        edit: Option<Json>,
     },
     /// What a view shows of the levels, after a change when there is one.
     LevelView {
@@ -296,6 +321,16 @@ fn handle(request: Request) -> Result<String> {
             unit,
             written,
         } => levels(&saved, edit.as_ref(), written, unit),
+        Request::AddLevelsPlan {
+            saved,
+            unit,
+            written,
+            window,
+        } => {
+            let list = LevelList::read(&saved)?.in_unit(written, unit);
+            text(&window.planned(&list)?)
+        }
+        Request::DrawingStyles { of, saved, edit } => drawing_styles(of, &saved, edit),
         Request::LevelView {
             saved,
             unit,
@@ -454,7 +489,12 @@ fn level_view(
 ) -> Result<String> {
     let list = LevelList::read(saved)?.in_unit(written, unit);
     let view = edit.map_or(Ok(view.clone()), |e| view.apply(&list, e))?;
-    text(&json!({ "bands": view.bands(&list), "view": view }))
+    let pieces = list
+        .buildings
+        .iter()
+        .any(|b| b.boundary.is_some())
+        .then(|| view.pieces(&list));
+    text(&json!({ "bands": view.bands(&list), "pieces": pieces, "view": view }))
 }
 
 /// The list to save, and where its levels are.
@@ -509,4 +549,34 @@ fn defaults() -> Result<String> {
         "guide_styles": StyleList::new(starting_guide_styles()),
         "shortest_wall": SHORTEST_WALL,
     }))
+}
+
+/// Which list of styles.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum StylesOf {
+    /// The styles of section lines.
+    Section,
+    /// The styles of plan drawings.
+    Plan,
+    /// The styles of section drawings.
+    SectionView,
+}
+
+/// A list of styles after a change.
+fn drawing_styles(of: StylesOf, saved: &Json, edit: Option<Json>) -> Result<String> {
+    fn go<T: Named>(saved: &Json, edit: Option<Json>) -> Result<String> {
+        let mut list = NamedList::<T>::read(saved)?;
+        if let Some(edit) = edit {
+            let edit: StyleEdit<T> = serde_json::from_value(edit)
+                .map_err(|e| Error(format!("This change of styles cannot be read: {e}")))?;
+            list = list.apply(&edit)?;
+        }
+        text(&list)
+    }
+    match of {
+        StylesOf::Section => go::<curvalite_core::section_style::SectionStyle>(saved, edit),
+        StylesOf::Plan => go::<PlanStyle>(saved, edit),
+        StylesOf::SectionView => go::<SectionViewStyle>(saved, edit),
+    }
 }

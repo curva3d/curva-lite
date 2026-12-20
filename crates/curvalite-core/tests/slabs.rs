@@ -776,7 +776,10 @@ fn a_section_shows_the_layers_outside_the_holes() {
         high: [6.0, 4.0, 0.0],
         shape: "a".into(),
     };
-    let new = DrawingEdit::NewSection { section: id(5) };
+    let new = DrawingEdit::NewSection {
+        section: id(5),
+        settings: Default::default(),
+    };
     let plan = s
         .drawing(&levels, None, Some(&new), Some(&[source]), true)
         .unwrap();

@@ -557,7 +557,7 @@ fn it_goes_along_with_its_level() {
     let levels = |z: f64| {
         level(
             &two,
-            json!({ "do": "change_level", "id": id(50), "elevation": z }),
+            json!({ "do": "change_level", "id": id(50), "elevation": z, "linked": true }),
         )
     };
     let on_level = [[0.0, 0.0, 3.0], [2.0, 0.0, 3.5]];

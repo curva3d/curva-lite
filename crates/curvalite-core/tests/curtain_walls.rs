@@ -524,8 +524,12 @@ fn it_goes_along_with_its_level() {
     };
     let add = json!({ "do": "add_level", "id": id(50), "building": building });
     let two = with(&first, add);
+    let two = with(
+        &two,
+        json!({ "do": "change_level", "id": id(2), "linked": true }),
+    );
     let levels = |z: f64| {
-        let change = json!({ "do": "change_level", "id": id(50), "elevation": z });
+        let change = json!({ "do": "change_level", "id": id(50), "elevation": z, "linked": true });
         with(&two, change)
     };
     let upstairs = json!({ "elevation": 3.0 });

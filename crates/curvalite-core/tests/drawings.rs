@@ -41,7 +41,12 @@ fn object(n: u128, low: [f64; 3], high: [f64; 3]) -> Source {
 }
 
 fn plan(s: &Session, list: &LevelList, level: Id, corners: [Point; 2]) -> DrawingPlan {
-    let edit = DrawingEdit::NewPlan { level, corners };
+    let edit = DrawingEdit::NewPlan {
+        level,
+        corners,
+        outline: None,
+        settings: Default::default(),
+    };
     s.drawing(list, None, Some(&edit), None, false).unwrap()
 }
 
@@ -77,6 +82,8 @@ fn add_section(n: u128, start: Point, end: Point, towards: Point) -> Edit {
         end,
         towards: Some(towards),
         settings: SectionSettings::default(),
+        jogs: Vec::new(),
+        style: None,
     }
 }
 
@@ -88,7 +95,10 @@ fn a_new_plan_has_the_name_and_the_cut_of_its_level() {
     assert_eq!(d.kind, DrawingKind::Plan);
     assert_eq!(d.settings.title, list.buildings[0].levels[0].name);
     assert_eq!(d.settings.view_depth, ViewDepth::Unlimited);
-    assert!(!d.settings.show_boundary);
+    assert!(
+        d.settings.show_boundary,
+        "the border starts on, as in VisualARQ 3.2"
+    );
     assert_eq!(d.area, Some([[1.0, 2.0], [5.0, 4.0]]));
     let view = made.view.unwrap();
     assert_eq!(view.origin, [1.0, 2.0, 0.0]);
@@ -111,6 +121,8 @@ fn an_area_without_size_is_refused() {
     let edit = DrawingEdit::NewPlan {
         level,
         corners: [[0.0, 0.0], [4.0, 0.0]],
+        outline: None,
+        settings: Default::default(),
     };
     let refused = session().drawing(&list, None, Some(&edit), None, false);
     assert!(refused.unwrap_err().0.contains("too small"));
@@ -335,9 +347,12 @@ fn a_section_looks_from_its_line() {
         ),
     ] {
         s.apply(&[add_section(n, start, end, towards)]).unwrap();
-        let edit = DrawingEdit::NewSection { section: id(n) };
+        let edit = DrawingEdit::NewSection {
+            section: id(n),
+            settings: Default::default(),
+        };
         let made = s.drawing(&list, None, Some(&edit), None, false).unwrap();
-        assert_eq!(made.drawing.settings.title, format!("S{n}"));
+        assert_eq!(made.drawing.settings.title, format!("S{n} - S{n}'"));
         let view = made.view.unwrap();
         assert_eq!([view.origin[0], view.origin[1]], origin, "{n}");
         assert_eq!([view.x_axis[0], view.x_axis[1]], right, "{n}");
@@ -350,7 +365,10 @@ fn a_section_shows_what_is_between_its_limits() {
     let (mut s, (list, _)) = (session(), levels());
     s.apply(&[add_section(1, [0.0, 0.0], [4.0, 0.0], [1.0, 3.0])])
         .unwrap();
-    let edit = DrawingEdit::NewSection { section: id(1) };
+    let edit = DrawingEdit::NewSection {
+        section: id(1),
+        settings: Default::default(),
+    };
     let d = s.drawing(&list, None, Some(&edit), None, false).unwrap();
     let at = |n, x: f64, y: f64| object(n, [x, y, -5.0], [x + 1.0, y + 1.0, 50.0]);
     let all = [
@@ -397,7 +415,10 @@ fn the_layers_of_a_wall_show_in_a_plan_and_in_a_section() {
     let in_plan = lines(d);
     assert_eq!(in_plan.len(), 1, "a wall of one layer has none");
     assert_eq!((in_plan[0].id, in_plan[0].lines.len()), (id(1), borders));
-    let edit = DrawingEdit::NewSection { section: id(3) };
+    let edit = DrawingEdit::NewSection {
+        section: id(3),
+        settings: Default::default(),
+    };
     let d = s.drawing(&list, None, Some(&edit), None, false).unwrap();
     let upright = lines(d.drawing);
     assert_eq!((upright.len(), upright[0].lines.len()), (1, borders));
@@ -445,7 +466,7 @@ fn another_unit_makes_the_area_larger() {
 fn a_drawing_of_a_newer_version_is_left_alone() {
     let (s, (list, ground)) = (session(), levels());
     let mut d = plan(&s, &list, ground, [[1.0, 1.0], [2.0, 3.0]]).drawing;
-    d.version += 1;
+    d.version = 99;
     let refused = s.drawing(&list, Some(d), None, None, false);
     assert!(refused.unwrap_err().0.contains("newer version"));
 }
@@ -478,7 +499,10 @@ fn a_plan_shows_the_spaces_on_its_level_and_a_section_none() {
     let second = plan(&s, &list, id(FIRST), [[-1.0, -1.0], [10.0, 10.0]]).drawing;
     assert_eq!(drawn(&second, &all), [2]);
 
-    let new = DrawingEdit::NewSection { section: id(9) };
+    let new = DrawingEdit::NewSection {
+        section: id(9),
+        settings: Default::default(),
+    };
     let section = s.drawing(&list, None, Some(&new), None, false).unwrap();
     assert!(drawn(&section.drawing, &all).is_empty());
 
@@ -529,7 +553,10 @@ fn a_plan_shows_the_tags_of_objects_on_its_level_and_a_section_none() {
     let beside = plan(&s, &list, ground, [[2.0, -3.0], [10.0, 10.0]]).drawing;
     assert!(drawn(&beside, &all).is_empty());
 
-    let new = DrawingEdit::NewSection { section: id(9) };
+    let new = DrawingEdit::NewSection {
+        section: id(9),
+        settings: Default::default(),
+    };
     let section = s.drawing(&list, None, Some(&new), None, false).unwrap();
     assert!(drawn(&section.drawing, &all).is_empty());
 
