@@ -46,6 +46,7 @@ pub mod hole;
 pub mod hole_edit;
 pub mod hosting;
 pub mod ifc_export;
+pub mod joint_choice;
 mod joints;
 pub mod label;
 mod layer_solids;

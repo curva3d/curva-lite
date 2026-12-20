@@ -187,6 +187,7 @@
         <menu_item guid="37eb70dd-7a2a-a404-d0a1-b06acba9a6f5"><macro_id>ebd88f88-1370-d26b-3353-9bde98848d62</macro_id></menu_item>
         <menu_item guid="3d21216b-9c93-a07a-0f69-dba9d689b115"><macro_id>638950cc-61a4-06e7-f2d2-20040f19e3a6</macro_id></menu_item>
         <menu_item guid="35497017-ba81-6d88-50bc-20fe63ee543a"><macro_id>ce433b50-4d13-7f94-68d8-528e2642b939</macro_id></menu_item>
+        <menu_item guid="53331cc2-9dc0-ea69-9d79-d9bc578340d4"><macro_id>24a5214a-1c5a-56c1-b5dd-0f08c6e48add</macro_id></menu_item>
       </menu>
       <menu guid="3164587b-eae4-7b60-c564-30f0b486f670">
         <text><locale_1033>Solids</locale_1033></text>
@@ -498,6 +499,9 @@
       </tool_bar_item>
       <tool_bar_item guid="ad7e5df5-f69a-a8c4-2b52-5946c3561660">
         <left_macro_id>ce433b50-4d13-7f94-68d8-528e2642b939</left_macro_id>
+      </tool_bar_item>
+      <tool_bar_item guid="46040f83-2bee-40a2-730b-09c56333e2f0">
+        <left_macro_id>24a5214a-1c5a-56c1-b5dd-0f08c6e48add</left_macro_id>
       </tool_bar_item>
       <tool_bar_item guid="670ba1fc-3912-d22b-f236-ef7170128e45" button_style="spacer" />
       <tool_bar_item guid="3101444f-958d-2a1b-59ca-1f6d09986736">
@@ -1535,6 +1539,14 @@
       <menu_text><locale_1033>Split objects</locale_1033></menu_text>
       <script>! _SplitObjects</script>
     </macro_item>
+    <macro_item guid="24a5214a-1c5a-56c1-b5dd-0f08c6e48add" bitmap_id="8579547e-2db5-d05d-2560-b2594529e626">
+      <text><locale_1033>Wall joint</locale_1033></text>
+      <tooltip><locale_1033>Choose how the walls at a corner meet: automatic, none, mitre or butt, and the sort order</locale_1033></tooltip>
+      <help_text><locale_1033>Choose how the walls at a corner meet: automatic, none, mitre or butt, and the sort order</locale_1033></help_text>
+      <button_text><locale_1033>Wall joint</locale_1033></button_text>
+      <menu_text><locale_1033>Wall joint</locale_1033></menu_text>
+      <script>! _WallJoint</script>
+    </macro_item>
     <macro_item guid="ce433b50-4d13-7f94-68d8-528e2642b939" bitmap_id="857d87bf-0b2a-a76c-8263-bda133cd3906">
       <text><locale_1033>Fillet objects</locale_1033></text>
       <tooltip><locale_1033>Join two walls, curtain walls, beams or railings at a corner</locale_1033></tooltip>
@@ -2280,6 +2292,10 @@
     <icon guid="cb5f9529-f86d-61ab-ab53-0de559bb392f" name="wall-subtract.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 1.5h13v4h-9v9h-4z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><path d="M9 11.5h5" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 1.5h13v4h-9v9h-4z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><path d="M9 11.5h5" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" /></svg></dark>
+    </icon>
+    <icon guid="8579547e-2db5-d05d-2560-b2594529e626" name="wall-interfere.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 1.5h13v4h-9v9h-4z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><path d="M9.5 9.5l4 4M13.5 9.5l-4 4" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 1.5h13v4h-9v9h-4z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><path d="M9.5 9.5l4 4M13.5 9.5l-4 4" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" /></svg></dark>
     </icon>
     <icon guid="857d87bf-0b2a-a76c-8263-bda133cd3906" name="wall-three-points.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 1.5h13v4h-9v9h-4z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="9.5" cy="13" r="1.1" fill="#ffffff" /><circle cx="13.5" cy="13" r="1.1" fill="#ffffff" /><circle cx="13.5" cy="9.5" r="1.1" fill="#ffffff" /></svg></light>

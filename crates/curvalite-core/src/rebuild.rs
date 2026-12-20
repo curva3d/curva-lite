@@ -24,7 +24,7 @@ use crate::joints::beam_joints;
 use crate::layers::without_openings;
 use crate::member::Member;
 use crate::model::{Door, DoorKind, End, Id, Model, Side, Wall};
-use crate::opo::{DoorShape, DoorValues, Engine, SlabPlan, SlabShape, WallPlan, WallShape};
+use crate::opo::{DoorShape, DoorValues, Engine, Meet, SlabPlan, SlabShape, WallPlan, WallShape};
 use crate::opo_profile::{MemberPlan, MemberShape};
 use crate::opo_railing::{RailingPlan, RailingShape};
 use crate::opo_stair::{StairPlan, StairShape};
@@ -545,6 +545,17 @@ pub(crate) fn wall_plan(
             .collect(),
         height: round(wall.height()? / size),
         scale: ratio(wall.scale, size),
+        id: Some(wall.id),
+        meets: wall
+            .settings
+            .joints
+            .iter()
+            .map(|c| Meet {
+                with: c.walls.clone(),
+                kind: c.kind,
+                order: c.order,
+            })
+            .collect(),
     })
 }
 

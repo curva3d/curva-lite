@@ -85,6 +85,21 @@ pub struct WallPlan {
     pub height: f64,
     /// How many times thicker it is than its style.
     pub scale: f64,
+    /// Which wall it is, for the choices that name walls. `None` for a wall that is only a shape.
+    pub id: Option<crate::model::Id>,
+    /// The choices of how it meets other walls.
+    pub meets: Vec<Meet>,
+}
+
+/// The choice of how some walls meet (docs/behaviour/26), as a wall holds it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Meet {
+    /// The walls that meet, itself included.
+    pub with: Vec<crate::model::Id>,
+    /// The kind.
+    pub kind: crate::joint_choice::JoinSetting,
+    /// The sort order, from 1.
+    pub order: u32,
 }
 
 /// The shape of a wall, with its bottom at height 0.

@@ -942,6 +942,9 @@ pub enum Edit {
     Solids(SolidsEdit),
 }
 
+/// The settings that a record does not show while they are empty.
+const OPTIONAL_SETTINGS: [&str; 1] = ["joints"];
+
 /// Settings with some values replaced.
 pub(crate) fn changed<T: Serialize + DeserializeOwned>(
     old: &T,
@@ -952,6 +955,10 @@ pub(crate) fn changed<T: Serialize + DeserializeOwned>(
     for (name, value) in new {
         match all.get_mut(name) {
             Some(slot) => *slot = value.clone(),
+            // A setting that is left out of the saved record while it is empty.
+            None if OPTIONAL_SETTINGS.contains(&name.as_str()) => {
+                all[name] = value.clone();
+            }
             None => return Err(Error(format!("There is no setting named “{name}”."))),
         }
     }

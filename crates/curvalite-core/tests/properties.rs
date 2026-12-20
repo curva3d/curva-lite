@@ -178,6 +178,8 @@ proptest! {
     #![proptest_config(ProptestConfig {
         cases: 200,
         failure_persistence: None,
+        // Plans with walls on top of each other are put aside, and with many cases more than 1024 are.
+        max_global_rejects: 1_000_000,
         ..ProptestConfig::default()
     })]
 
