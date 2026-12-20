@@ -9,6 +9,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="RhinoCommon" Version="$(RhinoVersion)" ExcludeAssets="runtime" />
+    <!-- Grasshopper's public library, of the same version. Rhino has it: it is not copied, and it loads only when a style needs it. -->
+    <PackageReference Include="Grasshopper" Version="$(RhinoVersion)" ExcludeAssets="runtime" />
     <!-- NUnit (MIT) is the test library. NUnitLite (MIT) runs its tests from inside Rhino. -->
     <PackageReference Include="NUnitLite" Version="4.6.1" />
   </ItemGroup>

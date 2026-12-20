@@ -1,11 +1,14 @@
 //! Columns and beams: straight pieces with a profile. A column stands at a point, and a beam runs
 //! between two.
 
+use std::collections::BTreeMap;
+
 use crate::attached::Attachments;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use crate::edit::{Edit, changed};
+use crate::grasshopper::{self, Value};
 use crate::model::{
     End, Horizontal, Id, Model, SHORTEST_WALL, check_place, check_place_at, check_scale, check_size,
 };
@@ -201,6 +204,9 @@ pub struct Member {
     pub settings: MemberSettings,
     /// Its style, so that it comes along to another file.
     pub style: ProfileStyle,
+    /// The values of its own for a style from Grasshopper.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub values: BTreeMap<String, Value>,
     /// What a column was extended to, when it was: see [`crate::extend`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extended: Option<crate::extend::Extension>,
@@ -297,6 +303,7 @@ impl Member {
             )));
         }
         self.style.check()?;
+        self.check_values()?;
         check_scale(self.scale)?;
         let end = self.end.unwrap_or_default();
         let offsets = [s.horizontal_offset, s.vertical_offset];
@@ -352,6 +359,7 @@ impl Styled for Member {
     fn set_style(&mut self, style: &ProfileStyle) {
         self.settings.style.clone_from(&style.name);
         self.style = style.clone();
+        self.keep_values();
     }
 }
 
@@ -404,6 +412,11 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
                 change(model, *id, settings)?;
             }
         }
+        Edit::SetMemberValues { ids, values } => {
+            for id in ids {
+                grasshopper::set_values(member_mut(model, *id)?, values)?;
+            }
+        }
         Edit::MoveMemberEnd { id, end, to } => move_end(member_mut(model, *id)?, *end, *to)?,
         Edit::StretchMember { id, end, to } => stretch(member_mut(model, *id)?, *end, *to)?,
         _ => {}
@@ -436,6 +449,7 @@ fn add(
         scale: 1.0,
         settings,
         style,
+        values: BTreeMap::new(),
         extended: None,
         solids: Attachments::default(),
     };

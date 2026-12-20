@@ -112,6 +112,11 @@ pub trait Style: Clone + PartialEq + 'static {
     fn set_name(&mut self, name: String);
     /// Whether its values can be used.
     fn check(&self) -> Result<()>;
+    /// Whether it draws its objects from blocks of the file. An older Curva Lite would draw something else.
+    fn has_blocks(&self) -> bool {
+        false
+    }
+
     /// How its objects look.
     fn attributes(&self) -> &StyleAttributes;
     /// The same, to change it.
@@ -613,6 +618,16 @@ impl Model {
         let mut windows: Vec<&mut Door> = self.doors.values_mut().collect();
         windows.retain(|d| d.is_window() && d.version <= VERSION);
         adopt_all(&mut self.window_styles, windows);
+        let all = self.furniture.values_mut();
+        let (mut things, mut others): (Vec<&mut crate::furniture::Furniture>, Vec<_>) =
+            all.partition(|f| f.kind == crate::furniture::FurnitureKind::Furniture);
+        things.retain(|f| f.version <= crate::furniture::VERSION);
+        adopt_all(&mut self.furniture_styles, things);
+        let (elements, notes): (Vec<_>, Vec<_>) = others
+            .drain(..)
+            .partition(|f| f.kind == crate::furniture::FurnitureKind::Element);
+        adopt_all(&mut self.element_styles, elements);
+        adopt_all(&mut self.annotation_styles, notes);
     }
 }
 

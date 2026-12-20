@@ -221,6 +221,26 @@ fn transform_guide(guide: &mut Guide, t: &Ready) {
     }
 }
 
+/// Furniture keeps its size. Turning and mirroring turn and flip its block; stretching changes its scale.
+fn transform_furniture(item: &mut crate::furniture::Furniture, t: &Ready) {
+    let [x, y] = item.directions();
+    let at = t.point(flat(item.point));
+    item.point = [at[0], at[1], t.level(item.point[2])];
+    match t {
+        Ready::Rotate { .. } | Ready::Mirror { .. } => {
+            let (x, y) = (t.vector(x), t.vector(y));
+            item.settings.rotation = rotated(0.0, x[1].atan2(x[0]).to_degrees());
+            item.mirrored = cross(x, y) < 0.0;
+        }
+        Ready::Stretch { .. } => {
+            item.settings.scale[0] *= t.stretch(x);
+            item.settings.scale[1] *= t.stretch(y);
+        }
+        Ready::Raise { factor, .. } if item.kind.has_height() => item.settings.scale[2] *= factor,
+        _ => {}
+    }
+}
+
 /// Transform the objects in `ids`.
 pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Result<()> {
     let t = by.ready()?;
@@ -240,6 +260,11 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
                 .for_each(|a| *a = a.mapped(|p| t.point(p)));
             // Its thickness comes from its style, like that of a wall.
             slab.settings.elevation = t.level(slab.settings.elevation);
+        }
+    }
+    for item in model.furniture.values_mut() {
+        if ids.contains(&item.id) {
+            transform_furniture(item, &t);
         }
     }
     for member in model.members.values_mut() {
@@ -576,6 +601,10 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
         if let Some(guide) = model.guides.get_mut(id) {
             guide.enlarge(factor, rescaled(guide.scale));
         }
+        if let Some(item) = model.furniture.get_mut(id) {
+            item.point.iter_mut().for_each(larger);
+            item.unit_scale = rescaled(item.unit_scale);
+        }
         if let Some(wall) = model.walls.get_mut(id) {
             wall.scale = rescaled(wall.scale);
             let s = &mut wall.settings;
@@ -651,6 +680,9 @@ pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()
         } else if let Some(mut guide) = model.guides.get(old).cloned() {
             guide.id = *new;
             model.guides.insert(*new, guide);
+        } else if let Some(mut item) = model.furniture.get(old).cloned() {
+            item.id = *new;
+            model.furniture.insert(*new, item);
         } else {
             return Err(Error::new("An object to copy is not in the model."));
         }

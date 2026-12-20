@@ -8,6 +8,8 @@
     <!-- Rhino's own library, from McNeel. It brings Eto, which Rhino's panels are made with.
          Rhino has both at run time, so they are not copied. -->
     <PackageReference Include="RhinoCommon" Version="$(RhinoVersion)" ExcludeAssets="runtime" />
+    <!-- Grasshopper's public library, of the same version. Rhino has it: it is not copied, and it loads only when a style needs it. -->
+    <PackageReference Include="Grasshopper" Version="$(RhinoVersion)" ExcludeAssets="runtime" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="CurvaLite.Tests" />

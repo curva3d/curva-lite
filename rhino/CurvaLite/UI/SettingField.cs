@@ -69,6 +69,17 @@ internal enum FieldKind
     /// <summary>A choice from the table styles of the document.</summary>
     TableStyle,
 
+    /// <summary>A choice from the furniture styles of the document.</summary>
+    FurnitureStyle,
+
+    /// <summary>A choice from the element styles of the document.</summary>
+    ElementStyle,
+
+    /// <summary>A choice from the annotation styles of the document.</summary>
+    AnnotationStyle,
+
+    /// <summary>Three numbers above 0 without a unit: a scale in X, Y and Z.</summary>
+    Scale,
     /// <summary>A choice from the styles of opening elevations of the document.</summary>
     OpeningElevationStyle,
 
@@ -331,6 +342,9 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.TagStyle => ObjectKind.Tag,
         FieldKind.GuideStyle => ObjectKind.Guide,
         FieldKind.TableStyle => ObjectKind.Table,
+        FieldKind.FurnitureStyle => ObjectKind.Furniture,
+        FieldKind.ElementStyle => ObjectKind.Element,
+        FieldKind.AnnotationStyle => ObjectKind.Annotation,
         FieldKind.OpeningElevationStyle => ObjectKind.OpeningElevation,
         _ => null,
     };
@@ -354,6 +368,9 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         ObjectKind.Section => SectionFields,
         ObjectKind.Guide => GuideFields,
         ObjectKind.Table => TableFields,
+        ObjectKind.Furniture => FurnitureFields(ObjectKind.Furniture),
+        ObjectKind.Element => FurnitureFields(ObjectKind.Element),
+        ObjectKind.Annotation => FurnitureFields(ObjectKind.Annotation),
         _ => OpeningFields,
     };
 
@@ -371,6 +388,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     public static IReadOnlyList<SettingField> OfDrawn(ObjectKind kind) => kind switch
     {
         ObjectKind.Tag => [.. TagFields.Take(3), new("position", "Position", FieldKind.Position), .. TagFields.Skip(3)],
+        ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation =>
+            [.. FurnitureFields(kind).Take(4), new("position", "Position", FieldKind.Position), .. FurnitureFields(kind).Skip(4)],
         ObjectKind.Guide =>
         [
             new("name", "Name", FieldKind.Text), .. GuideFields.Skip(1),
@@ -407,6 +426,10 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         if (kind == ObjectKind.Space)
         {
             (all["area"], all["perimeter"]) = (sizes?.Area, sizes?.Perimeter);
+        }
+        if (kind is ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation)
+        {
+            all["position"] = sizes?.Position is { } where ? Edits.Numbers(where) : null;
         }
         if (kind == ObjectKind.Tag)
         {
@@ -448,6 +471,29 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.Section => Models.Find(doc) is { } model ? Sections(model) : [],
         _ => Choices,
     };
+
+    /// <summary>The nine places of an outline, and the base point of the block.</summary>
+    private static readonly (string, string)[] OutlinePlaces =
+    [
+        ("base", "Base point of the block"), ("lower_left", "Lower left"), ("lower_middle", "Lower middle"), ("lower_right", "Lower right"),
+        ("middle_left", "Middle left"), ("centre", "Centre"), ("middle_right", "Middle right"),
+        ("upper_left", "Upper left"), ("upper_middle", "Upper middle"), ("upper_right", "Upper right"),
+    ];
+
+    /// <summary>What furniture, an element and an annotation have. An annotation has no height to align or scale, and no volume.</summary>
+    private static SettingField[] FurnitureFields(ObjectKind kind) =>
+    [
+        new("name", "Name", FieldKind.Text),
+        new("description", "Description", FieldKind.Text),
+        new("tag", "Tag", FieldKind.Text),
+        new("style", "Style", kind switch { ObjectKind.Element => FieldKind.ElementStyle, ObjectKind.Annotation => FieldKind.AnnotationStyle, _ => FieldKind.FurnitureStyle }),
+        new("rotation", "Rotation", FieldKind.Angle),
+        new("scale", "Scale", FieldKind.Scale),
+        new("alignment", "Alignment", FieldKind.Choice, OutlinePlaces),
+        .. kind == ObjectKind.Annotation ? [] : (SettingField[])[new("vertical", "Vertical alignment", FieldKind.Choice, ("bottom", "Bottom"), ("middle", "Middle"), ("top", "Top"))],
+        LinkToLevel,
+        .. kind == ObjectKind.Annotation ? [] : (SettingField[])[new("volume", "Volume", FieldKind.ShownVolume)],
+    ];
 
     /// <summary>What a column and a beam have both.</summary>
     private static SettingField[] MemberFields(ObjectKind kind) =>
@@ -524,6 +570,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.ShownArea => ShowPower(value.GetValue<double>(), 2, "²", doc),
         FieldKind.ShownVolume => ShowPower(value.GetValue<double>(), 3, "³", doc),
         FieldKind.Number => value.GetValue<double>().ToString("0.######", CultureInfo.CurrentCulture),
+        FieldKind.Scale => string.Join(", ", value.AsArray().Select(v => v!.GetValue<double>().ToString("0.######", CultureInfo.CurrentCulture))),
         FieldKind.Percent => value.GetValue<double>().ToString("0.###", CultureInfo.CurrentCulture) + "%",
         FieldKind.Angle => value.GetValue<double>().ToString("0.######", CultureInfo.CurrentCulture) + "°",
         FieldKind.Level or FieldKind.Section =>
@@ -606,6 +653,13 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
                 bool isPlain = double.TryParse(typed, NumberStyles.Float, CultureInfo.CurrentCulture, out double plain);
                 value = plain;
                 return isPlain && double.IsFinite(plain) && plain > 0;
+            case FieldKind.Scale:
+                string[] parts = typed.Split(',', ';');
+                double[] scales = new double[3];
+                bool isScale = parts.Length is 2 or 3 && parts.Select((p, i) => double.TryParse(p, NumberStyles.Float, CultureInfo.CurrentCulture, out scales[i])).All(ok => ok);
+                scales[2] = parts.Length == 2 ? 1 : scales[2];
+                value = Edits.Numbers(scales);
+                return isScale && scales.All(s => double.IsFinite(s) && s > 0);
             case FieldKind.Toggle:
                 bool isYes = typed.StartsWith("Y", StringComparison.OrdinalIgnoreCase);
                 value = isYes;

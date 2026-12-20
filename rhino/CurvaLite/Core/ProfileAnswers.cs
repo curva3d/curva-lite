@@ -31,12 +31,17 @@ internal sealed record Profile(string Kind, double Width, double Depth, double W
 internal sealed record ProfileStyle(
     string Of, string Name, Profile Profile, string Material,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Height,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Section = null) : IStyle
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Section = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BlockSource? Blocks = null) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StyleAttributes? Attributes { get; init; }
+
+    /// <summary>The definition that makes the shape, for a style made from a Grasshopper file.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Gh.GhStyle? Grasshopper { get; init; }
 
     public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }
@@ -62,8 +67,11 @@ internal sealed record ProfileChoices(ProfileChoice[] Kinds, ProfileChoice[] Mat
 /// </summary>
 internal sealed record ChangedMember(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, string Material, double Length,
-    double Volume, double[][] Ends)
+    double Volume, double[][] Ends, BlockSource? Blocks = null)
 {
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+
+    /// <summary>How to run its Grasshopper definition, when Rhino makes its shape. The solid is empty then.</summary>
+    public Gh.GhRun? Grasshopper { get; init; }
 }

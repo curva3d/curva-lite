@@ -19,6 +19,9 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
     private readonly ProfileChoices choices;
     private readonly Dictionary<string, SteelSection> steel;
 
+    /// <summary>The inputs of a Grasshopper style that the style sets for all its objects.</summary>
+    private readonly TableLayout styleInputs = new() { Spacing = new Eto.Drawing.Size(6, 4) };
+
     public ProfilesDialog(RhinoDoc doc, StyleDraft draft)
         : base(doc, draft)
     {
@@ -32,8 +35,14 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
             AddLength(key, label, s => read(s.Profile), (s, v) => s with { Profile = write(s.Profile, v), Section = null });
         }
         AddLength("height", "Height", s => s.Height ?? 0, (s, v) => s with { Height = v });
+        if (draft.Kind == ObjectKind.Column)
+        {
+            // Only a column can be drawn from blocks. The base point of the block stands on the point of the column.
+            AddChoice("model_block", "Block for the model", BlockLibrary.Choices(doc), s => s.Blocks?.Model ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, true, key) });
+            AddChoice("plan_block", "Block for plans", BlockLibrary.Choices(doc), s => s.Blocks?.Plan ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, false, key) });
+        }
         AddChoice("material", "Material", choices.Materials, s => s.Material, (s, key) => s with { Material = key });
-        Fill(Table(), new TableRow { ScaleHeight = true });
+        Fill(Table(), new TableRow(styleInputs), new TableRow { ScaleHeight = true });
     }
 
     /// <summary>The style with the kind and the sizes of a steel section. The name of the style stays.</summary>
@@ -41,6 +50,32 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
 
     /// <summary>The sizes that are shown, with their names, for tests.</summary>
     internal IEnumerable<(string Label, string Value)> ShownSizes => Values.Where(s => s.Label is not ("Profile" or "Material" or "Steel section"));
+
+    /// <summary>The inputs that the style sets, with what their controls show, for tests.</summary>
+    internal Dictionary<string, Control> StyleInputs { get; } = [];
+
+    /// <summary>Show the inputs that the chosen Grasshopper style sets for all its objects, and change the style when one is changed.</summary>
+    private void ShowStyleInputs()
+    {
+        styleInputs.Rows.Clear();
+        StyleInputs.Clear();
+        if (Chosen is not { Grasshopper: { } gh } style)
+        {
+            return;
+        }
+        foreach (Gh.GhInput input in gh.Inputs.Where(i => i.Editable == "style"))
+        {
+            Control editor = Gh.GhEditors.Make(input, input.OfStyle, value =>
+            {
+                if (!IsLoading && Chosen is { Grasshopper: { } now } current)
+                {
+                    TryChange(current, current with { Grasshopper = now with { Inputs = [.. now.Inputs.Select(i => i.Name == input.Name ? i with { Value = value } : i)] } });
+                }
+            });
+            styleInputs.Rows.Add(new TableRow(new Label { Text = input.Name }, new TableCell(editor, true)));
+            StyleInputs[input.Name] = editor;
+        }
+    }
 
     /// <summary>Choose another kind of profile.</summary>
     internal void ChooseKind(string key) => Type("profile", key);
@@ -62,5 +97,22 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
             Show(key, isRound && key == "width" ? "Diameter" : label, used.Contains(key));
         }
         Show("height", "Height", Chosen?.Height is not null);
+        if (Chosen?.Grasshopper is { } gh)
+        {
+            // The shape comes from the definition: its parameters are in the wizard.
+            foreach ((string key, string label, _, _) in Sizes)
+            {
+                Show(key, label, false);
+            }
+            Show("height", "Height", false);
+            Show("profile", "Profile", false);
+            Say($"Made from the Grasshopper file {gh.FileName}. Press Edit to change its other parameters.");
+        }
+        ShowStyleInputs();
+        if (Draft.Kind == ObjectKind.Column)
+        {
+            Show("model_block", "Block for the model", true);
+            Show("plan_block", "Block for plans", true);
+        }
     }
 }

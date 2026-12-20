@@ -26,6 +26,9 @@ internal sealed class StyleDraft(DocumentModel model, PreviewConduit preview, Ob
     /// <summary>Whether one of the changes is about how objects look.</summary>
     private bool hasLooks;
 
+    /// <summary>The document.</summary>
+    public Rhino.RhinoDoc Doc => model.Doc;
+
     /// <summary>What the styles are for.</summary>
     public ObjectKind Kind => kind;
 

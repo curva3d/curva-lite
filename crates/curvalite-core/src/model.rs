@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::curtain_wall::{CurtainWall, CurtainWallStyle, starting_curtain_wall_styles};
 pub use crate::door::{Depth, Door, DoorKind, DoorSettings, Horizontal, Host, Vertical};
 use crate::elevation_style::{ElevationStyle, starting_elevation_styles};
+use crate::furniture::{Furniture, FurnitureStyle};
 use crate::guide::{Guide, GuideStyle, starting_guide_styles};
 use crate::member::Member;
 use crate::plan::{Point, distance, unit};
@@ -257,6 +258,14 @@ pub struct Model {
     pub sections: BTreeMap<Id, Section>,
     /// The guides.
     pub guides: BTreeMap<Id, Guide>,
+    /// The furniture styles.
+    pub furniture_styles: Vec<FurnitureStyle>,
+    /// The element styles.
+    pub element_styles: Vec<FurnitureStyle>,
+    /// The annotation styles.
+    pub annotation_styles: Vec<FurnitureStyle>,
+    /// The furniture, elements and annotations.
+    pub furniture: BTreeMap<Id, Furniture>,
     /// The fields of the file: they are on every object, if the object is meant for them.
     pub document_fields: crate::fields::FieldList,
     /// What the user must hear about own fields after pasting; taken by the session that did it.
@@ -282,6 +291,9 @@ impl Model {
             tag_styles: self.tag_styles.clone(),
             table_styles: self.table_styles.clone(),
             guide_styles: self.guide_styles.clone(),
+            furniture_styles: self.furniture_styles.clone(),
+            element_styles: self.element_styles.clone(),
+            annotation_styles: self.annotation_styles.clone(),
             opening_elevation_styles: self.opening_elevation_styles.clone(),
             ..Model::default()
         }
@@ -316,6 +328,10 @@ impl Default for Model {
             tags: BTreeMap::new(),
             sections: BTreeMap::new(),
             guides: BTreeMap::new(),
+            furniture_styles: Vec::new(),
+            element_styles: Vec::new(),
+            annotation_styles: Vec::new(),
+            furniture: BTreeMap::new(),
             document_fields: Default::default(),
             field_notes: Vec::new(),
             object_layers: BTreeMap::new(),
@@ -337,7 +353,8 @@ impl Model {
         let all = all.chain(self.railings.keys());
         let all = all.chain(self.curtain_walls.keys());
         let all = all.chain(self.spaces.keys()).chain(self.tags.keys());
-        all.chain(self.sections.keys()).chain(self.guides.keys())
+        let all = all.chain(self.sections.keys()).chain(self.guides.keys());
+        all.chain(self.furniture.keys())
     }
 
     /// Take one object away.
@@ -353,6 +370,7 @@ impl Model {
         self.tags.remove(id);
         self.sections.remove(id);
         self.guides.remove(id);
+        self.furniture.remove(id);
     }
 
     /// Let the records say which version of Curva Lite can read them. One opening, one other style,

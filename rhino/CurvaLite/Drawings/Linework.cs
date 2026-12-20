@@ -136,7 +136,7 @@ internal sealed class Linework
             bool isPlanOfSlab = IsPlan && kinds[item.Id] == ObjectKind.Slab;
             // A step whose top is in the cut belongs to the lower part of a stair, so it has to be clear of the cut.
             Transform place = IsPlan && kinds[item.Id] == ObjectKind.Stair ? Transform.Translation(0, 0, -5 * tolerance) * seen : seen;
-            foreach (Leaf leaf in DrawingSources.Leaves(item).Where(l => !isPlanOfSlab || l.Geometry is not Curve))
+            foreach (Leaf leaf in DrawingSources.Leaves(item, IsPlan).Where(l => !isPlanOfSlab || l.Geometry is not Curve))
             {
                 GeometryBase copy = leaf.Geometry.Duplicate();
                 if (copy.Transform(place * leaf.Place))

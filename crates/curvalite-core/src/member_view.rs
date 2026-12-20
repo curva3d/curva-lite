@@ -7,6 +7,7 @@ use serde::Serialize;
 use crate::Session;
 use crate::attributes::{Looks, same_looks};
 use crate::drawing::ObjectLines;
+use crate::grasshopper::Run;
 use crate::member::Member;
 use crate::model::Id;
 use crate::preview::{Line, bounds, solid_lines};
@@ -41,9 +42,14 @@ pub struct ChangedMember {
     /// The points a user drags, in the model: the bottom and top of a column, or the ends of the
     /// line of a beam.
     pub ends: [[f64; 3]; 2],
+    /// The blocks of the file that its style draws it from. Empty when it is drawn from its profile.
+    pub blocks: crate::block_source::BlockSource,
     /// How its parts look, where that is not as the object itself says.
     #[serde(skip_serializing_if = "Looks::is_empty")]
     pub looks: Looks,
+    /// How to run its Grasshopper definition. Rhino makes the shape then, and solid is None.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grasshopper: Option<Run>,
 }
 
 fn is_same(old: &BuiltMember, new: &BuiltMember) -> bool {
@@ -60,14 +66,24 @@ pub(crate) fn changed_members(before: &State, after: &State, out: &mut Changes) 
             continue;
         }
         let was = before.model.members.get(id).map(|o| &o.style);
-        let looks_same = same_looks(was, &record.style);
+        let looks_same = same_looks(was, &record.style)
+            && before
+                .model
+                .members
+                .get(id)
+                .is_none_or(|b| b.style.blocks == record.style.blocks);
+        let run = record.run();
         let shape = new.shape.as_ref().as_ref();
-        out.problems.extend(problem(*id, shape.err()));
+        if run.is_none() {
+            out.problems.extend(problem(*id, shape.err()));
+        }
+        let run_changed = before.model.members.get(id).map(Member::run) != Some(run.clone());
         let area = shape.map_or(0.0, |s| s.area * new.scale * new.scale);
         out.members.push(ChangedMember {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+            shape_changed: run_changed
+                || !(looks_same && old.is_some_and(|o| o.same_shape(new)))
                 || crate::attached::changed(
                     before.model.members.get(id).map(|r| &r.solids),
                     &record.solids,
@@ -78,7 +94,9 @@ pub(crate) fn changed_members(before: &State, after: &State, out: &mut Changes) 
             length: record.length(),
             volume: record.solids.volume(area * record.length(), None),
             ends: record.ends(),
+            blocks: record.style.blocks.clone(),
             looks: record.style.looks(),
+            grasshopper: run,
         });
     }
 }

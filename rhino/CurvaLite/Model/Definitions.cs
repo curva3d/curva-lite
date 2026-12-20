@@ -9,6 +9,9 @@ using Rhino.Geometry;
 
 namespace CurvaLite;
 
+/// <summary>A block of the file inside an object, and how much larger than drawn it stands there.</summary>
+internal sealed record NestedBlock(string Name, double[] Scale);
+
 /// <summary>One solid of an object, as the core describes it.</summary>
 internal sealed record ShapePart(string Name, JsonElement Body, string? Material = null);
 
@@ -40,8 +43,29 @@ internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, do
     /// <summary>The labels of a guide.</summary>
     public GuideLabel[] Labels { get; init; } = [];
 
+    /// <summary>Blocks of the file that make up an object: furniture, an element or an annotation.</summary>
+    public NestedBlock[] Nested { get; init; } = [];
+
+    /// <summary>The box around an object that is drawn from blocks, in metres, for when its block is gone from the file.</summary>
+    public double[][][] Box { get; init; } = [];
+
+    /// <summary>What a column or a window is drawn as when its block is gone from the file: its ordinary solids.</summary>
+    public Shape? Plain { get; init; }
+
+    /// <summary>Whether it is drawn from blocks of the file.</summary>
+    public bool IsFromBlocks => Nested.Length > 0 || Kind is ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation;
+
     /// <summary>How its parts look, by name, and without a name the rest. Null when all look as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+
+    /// <summary>Geometry that Rhino made already, in the document's unit: from a Grasshopper definition, for the block.</summary>
+    public IReadOnlyList<(string Name, GeometryBase Geometry)> Ready { get; init; } = [];
+
+    /// <summary>The same for the preview. Without Ready, it is the same geometry.</summary>
+    public IReadOnlyList<(string Name, GeometryBase Geometry)> ReadyPreview { get; init; } = [];
+
+    /// <summary>What Ready was made from, so that equal ones share a definition.</summary>
+    public string? ReadyKey { get; init; }
 }
 
 /// <summary>
@@ -100,9 +124,29 @@ internal sealed class Definitions(RhinoDoc doc)
         }
     }
 
+    /// <summary>The shape that is really drawn: a column or window whose block is gone is drawn plain, with a message once.</summary>
+    private Shape Resolve(Shape shape)
+    {
+        if (shape.Plain is not { } plain || !shape.Nested.Any(n => doc.InstanceDefinitions.Find(n.Name) is null))
+        {
+            return shape;
+        }
+        foreach (NestedBlock gone in shape.Nested.Where(n => doc.InstanceDefinitions.Find(n.Name) is null))
+        {
+            if (Told.Add((doc.RuntimeSerialNumber, gone.Name)))
+            {
+                RhinoApp.WriteLine($"Curva Lite: the block '{gone.Name}' is not in this file, so its objects are drawn plain.");
+            }
+        }
+        return plain;
+    }
+
+    private static readonly HashSet<(uint, string)> Told = [];
+
     /// <summary>The name for a shape on a layer in this document's unit.</summary>
     public string Name(Shape shape, int layer)
     {
+        shape = Resolve(shape);
         StringBuilder content = new();
         content.Append(Scale(shape).ToString("R", CultureInfo.InvariantCulture)).Append(doc.Layers[layer].Id);
         foreach (ShapePart part in shape.Parts)
@@ -144,6 +188,23 @@ internal sealed class Definitions(RhinoDoc doc)
         {
             content.Append("labels").Append(JsonSerializer.Serialize(shape.Labels));
         }
+        if (shape.ReadyKey is { } ready)
+        {
+            content.Append("grasshopper").Append(ready);
+        }
+        if (shape.IsFromBlocks)
+        {
+            // The block itself can change without a new definition, but not whether the file has it.
+            content.Append("blocks").Append(JsonSerializer.Serialize(shape.Nested));
+            foreach (NestedBlock nested in shape.Nested)
+            {
+                content.Append(doc.InstanceDefinitions.Find(nested.Name) is not null);
+            }
+            if (shape.Nested.Any(n => doc.InstanceDefinitions.Find(n.Name) is null))
+            {
+                content.Append(JsonSerializer.Serialize(shape.Box));
+            }
+        }
         content.Append(looks.Key(shape, layer));
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(content.ToString()));
         return $"{shape.Kind.Words()}{Mark}{Convert.ToHexString(hash, 0, 8)}";
@@ -155,7 +216,7 @@ internal sealed class Definitions(RhinoDoc doc)
     /// </summary>
     public Dictionary<string, string> Add(IEnumerable<(string Name, Shape Shape, int Layer)> wanted)
     {
-        var missing = wanted.DistinctBy(w => w.Name).Where(w => doc.InstanceDefinitions.Find(w.Name) is null).ToArray();
+        var missing = wanted.Select(w => (w.Name, Shape: Resolve(w.Shape), w.Layer)).DistinctBy(w => w.Name).Where(w => doc.InstanceDefinitions.Find(w.Name) is null).ToArray();
         var made = new (List<GeometryBase> Solids, List<string> Names, string? Error, double? Volume)[missing.Length];
         MeshingParameters meshes = MeshingParameters.DocumentCurrentSetting(doc);
         Parallel.For(0, missing.Length, i => made[i] = Make(missing[i].Shape, meshes));
@@ -181,8 +242,9 @@ internal sealed class Definitions(RhinoDoc doc)
     /// <summary>The parts of a shape with their looks, without adding them to the document. None when Rhino could not build it.</summary>
     public (GeometryBase Part, ObjectAttributes Look)[] Parts(Shape shape, int layer)
     {
-        (List<GeometryBase> solids, List<string> names, _, _) = Make(shape, MeshingParameters.DocumentCurrentSetting(doc));
-        ObjectAttributes[] attributes = solids.Count == 0 && shape is { Space: null, Tag: null } ? [] : Finish(("", shape, layer), solids, names);
+        shape = Resolve(shape);
+        (List<GeometryBase> solids, List<string> names, _, _) = Make(shape, MeshingParameters.DocumentCurrentSetting(doc), true);
+        ObjectAttributes[] attributes = solids.Count == 0 && shape is { Space: null, Tag: null, IsFromBlocks: false } ? [] : Finish(("", shape, layer), solids, names);
         return [.. solids.Zip(attributes)];
     }
 
@@ -207,6 +269,10 @@ internal sealed class Definitions(RhinoDoc doc)
         foreach (GuideLabel label in of.Shape.Labels)
         {
             attributes = [.. attributes, .. AddLabel(label, of, parts)];
+        }
+        if (of.Shape.IsFromBlocks)
+        {
+            attributes = [.. attributes, .. AddBlocks(of, parts)];
         }
         return attributes;
     }
@@ -278,6 +344,40 @@ internal sealed class Definitions(RhinoDoc doc)
         return [.. all];
     }
 
+    /// <summary>
+    /// Adds the blocks of the file that an object is drawn from, as blocks inside its own. When the file lost one, the box around
+    /// it stands in its place; an object without any block of the model is a point that does not print, so that it can be selected.
+    /// </summary>
+    /// <returns>The attributes of these parts.</returns>
+    private ObjectAttributes[] AddBlocks((string Name, Shape Shape, int Layer) of, List<GeometryBase> parts)
+    {
+        List<ObjectAttributes> all = [];
+        double scale = Scale(of.Shape);
+        foreach (NestedBlock nested in of.Shape.Nested)
+        {
+            if (doc.InstanceDefinitions.Find(nested.Name) is { } definition)
+            {
+                Transform size = Transform.Scale(Plane.WorldXY, nested.Scale[0], nested.Scale[1], nested.Scale[2]);
+                parts.Add(new InstanceReferenceGeometry(definition.Id, size));
+                all.Add(Attributes("Block", of));
+                continue;
+            }
+            foreach (double[][] line in of.Shape.Box)
+            {
+                parts.Add(new PolylineCurve(line.Select(p => new Point3d(p[0], p[1], p[2]) * scale)));
+                all.Add(Attributes("Outline", of));
+            }
+        }
+        if (of.Shape.Nested.Length == 0)
+        {
+            parts.Add(new Rhino.Geometry.Point(Point3d.Origin));
+            ObjectAttributes unseen = Attributes("Place", of);
+            (unseen.PlotWeightSource, unseen.PlotWeight) = (ObjectPlotWeightSource.PlotWeightFromObject, -1);
+            all.Add(unseen);
+        }
+        return [.. all];
+    }
+
     /// <summary>Adds the letters and the frame of a label of a guide, which lies in a frame of its own.</summary>
     /// <returns>The attributes of these parts.</returns>
     private ObjectAttributes[] AddLabel(GuideLabel label, (string Name, Shape Shape, int Layer) of, List<GeometryBase> parts)
@@ -329,7 +429,7 @@ internal sealed class Definitions(RhinoDoc doc)
         }
     }
 
-    private (List<GeometryBase> Solids, List<string> Names, string? Error, double? Volume) Make(Shape shape, MeshingParameters meshes)
+    private (List<GeometryBase> Solids, List<string> Names, string? Error, double? Volume) Make(Shape shape, MeshingParameters meshes, bool forPreview = false)
     {
         List<GeometryBase> solids = [];
         List<string> names = [];
@@ -373,12 +473,17 @@ internal sealed class Definitions(RhinoDoc doc)
                 return ([], [], e.Message, null);
             }
         }
+        foreach ((string name, GeometryBase geometry) in forPreview && shape.ReadyPreview.Count > 0 ? shape.ReadyPreview : shape.Ready)
+        {
+            solids.Add(geometry);
+            names.Add(name);
+        }
         foreach (double[][] line in shape.Lines)
         {
             solids.Add(new PolylineCurve(line.Select(p => new Point3d(p[0], p[1], p[2]) * scale)));
             names.Add(shape.Kind switch { ObjectKind.Wall or ObjectKind.Slab => LayerName, ObjectKind.Section or ObjectKind.Guide => "Line", _ => "Outline" });
         }
-        if (solids.Count == 0 && shape is { Space: null, Tag: null })
+        if (solids.Count == 0 && shape is { Space: null, Tag: null, IsFromBlocks: false })
         {
             // A wall inside another has no solid of its own. Its line keeps it visible and selectable.
             Vector3d way = shape.Kind == ObjectKind.Column ? Vector3d.ZAxis : Vector3d.XAxis;

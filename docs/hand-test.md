@@ -358,6 +358,27 @@ Tab Documentation, button Guide.
 
 Not built yet: nothing that the description names for guides, but their own fonts and colours.
 
+## 15. Furniture, element and annotation
+
+Tab Objects, buttons Furniture and Element; tab Documentation, button Annotation. Make a block first in a new file: a box 500 x 500 x 900 mm with its base point at one corner, named `Chair`, and a rectangle of 500 x 500 mm named `Chair plan`.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 15.1 | Click Furniture in a file without styles | A list of the blocks of the file. After you choose `Chair`, a style `Chair` with the size of the block, and then the chair follows the cursor | yes | |
+| 15.2 | Click a point, then a direction | The chair stands there, turned to the direction. One undo takes it away, and the style stays | yes | |
+| 15.3 | Change Alignment to Centre, then Upper right; Vertical alignment to Middle | The chair moves so that this place of its outline lies on the point | no | |
+| 15.4 | Change Scale, Rotation, Name, Description, Tag | As named; the tag shows the name | no | |
+| 15.5 | Select it. Look for a control point; drag it | One point at its place. The chair follows and stays upright. One undo | yes | |
+| 15.6 | Draw a level above, change Elevation of Floor 1 in Levels with `Link to level` on, then off, in the chair's properties | The chair goes along when it is on, and stays when it is off | yes | |
+| 15.7 | Styles window: set the block for plans to `Chair plan`. Look at the Top view, then the Front view and the perspective | Top: the rectangle, not the box. Every other view: the box | yes | |
+| 15.8 | Make a live section through the chair, and a plan drawing and a section drawing of the room | Section: the box. Plan drawing: the rectangle. Section drawing: the box | yes | |
+| 15.9 | Rename the block `Chair` in Rhino's block manager, or delete it, then look at the chair | A box of lines in its place, never nothing | no | |
+| 15.10 | Import a file as a block in the styles window | A style with the size of what was imported | yes | |
+| 15.11 | Click Element and do 15.1 to 15.4 | Same, on the layer `Elements`, with its own styles | yes | |
+| 15.12 | Click Annotation, choose a 2D block | It shows in every view, also in the live section, and is in no section drawing | yes | |
+| 15.13 | Column styles window: set a block for the model, place a column | The block stands at the point of the column, unstretched. Delete the block from the file: the ordinary column shows, and Rhino's command line says so once | yes | |
+| 15.14 | The same for a window in a wall | The wall keeps its hole. After the block is gone the ordinary window shows | yes | |
+| 15.15 | Select kind: Furniture, Elements, Annotations | Only those objects are selected | no | |
 ## Export to DWG
 
 Make a model with a wall, a door and a slab, and two layouts: one with a plan detail at 1:50 and a title, one with a section detail. Open the files in AutoCAD, or in a viewer, or in Rhino with Import.
@@ -404,91 +425,91 @@ First draw two walls of the same style, and a door in one of them. Tab Tools, bu
 
 Not built yet: fields in IFC, fields of Grasshopper styles, fields of plain Rhino objects in tags and tables, fields of styles carried in a paste.
 
-## 15. Clashes
+## 16. Clashes
 
 First have two walls that cross each other in plan, and a third wall 300 mm from the first. Tab Tools, button Clashes
 (left click) and Clash tests (right click on the same button, or the menu Curva Lite > Clashes).
 
 | # | Do this | You should see | Mouse | Result |
 |---|---|---|---|---|
-| 15.1 | Click Clashes. Click `New clash test` | A test named "Clash test 1", paused, with hard clash on at tolerance 0 and soft clash off | yes | |
-| 15.2 | Click Play | The test runs; the list shows the crossing walls as a hard clash with a volume; the wall at 300 mm as no clash until soft clash is on | yes | |
-| 15.3 | In the Clash tests window turn on soft clash, clearance 500 mm, then Play again | The wall at 300 mm now appears as a soft clash with its distance | yes | |
-| 15.4 | Click a clash in the list | Its two objects turn blue and the overlap red, and nothing else is drawn | yes | |
-| 15.5 | Click beside the model | The colours go away | yes | |
-| 15.6 | Show the clash, then close the Clashes panel | The colours are gone when the panel closes | yes | |
-| 15.7 | Right-click a clash row | A menu: select objects, zoom to the clashing objects, show the issue, show and zoom, zoom to set A, zoom to set B. Each works on the row under the cursor | yes | |
-| 15.8 | Click the head of a column twice | Sorted up, then down | yes | |
-| 15.9 | Move one wall; then delete it | The list follows the move. After the delete the clash is gone and any colours are cleared | yes | |
-| 15.10 | In the filter of set A choose the level of the walls, then Play | Only the objects of that level are checked. The filter shows the level's name, not an id | yes | |
-| 15.11 | Type `_-ClashTests`, then `New`, a name, `Yes`, `0.01`, `No`, Enter for the rest, then `List` | The new test is listed as paused with its clash count | no | |
-| 15.12 | Export a test as CSV, then as XML | Each file has one line per clash, with its kind, volume or distance, and the two objects | yes | |
-| 15.13 | Save, close, open the file | The tests are there, paused as they were saved | yes | |
-| 15.14 | Undo the new test; redo it | The test goes away, then comes back | no | |
+| 16.1 | Click Clashes. Click `New clash test` | A test named "Clash test 1", paused, with hard clash on at tolerance 0 and soft clash off | yes | |
+| 16.2 | Click Play | The test runs; the list shows the crossing walls as a hard clash with a volume; the wall at 300 mm as no clash until soft clash is on | yes | |
+| 16.3 | In the Clash tests window turn on soft clash, clearance 500 mm, then Play again | The wall at 300 mm now appears as a soft clash with its distance | yes | |
+| 16.4 | Click a clash in the list | Its two objects turn blue and the overlap red, and nothing else is drawn | yes | |
+| 16.5 | Click beside the model | The colours go away | yes | |
+| 16.6 | Show the clash, then close the Clashes panel | The colours are gone when the panel closes | yes | |
+| 16.7 | Right-click a clash row | A menu: select objects, zoom to the clashing objects, show the issue, show and zoom, zoom to set A, zoom to set B. Each works on the row under the cursor | yes | |
+| 16.8 | Click the head of a column twice | Sorted up, then down | yes | |
+| 16.9 | Move one wall; then delete it | The list follows the move. After the delete the clash is gone and any colours are cleared | yes | |
+| 16.10 | In the filter of set A choose the level of the walls, then Play | Only the objects of that level are checked. The filter shows the level's name, not an id | yes | |
+| 16.11 | Type `_-ClashTests`, then `New`, a name, `Yes`, `0.01`, `No`, Enter for the rest, then `List` | The new test is listed as paused with its clash count | no | |
+| 16.12 | Export a test as CSV, then as XML | Each file has one line per clash, with its kind, volume or distance, and the two objects | yes | |
+| 16.13 | Save, close, open the file | The tests are there, paused as they were saved | yes | |
+| 16.14 | Undo the new test; redo it | The test goes away, then comes back | no | |
 
 Once with a plain Rhino solid beside a Curva Lite wall (15.2 with a solid from Rhino's own Box): it is checked like a wall.
-## 16. Opening elevation
+## 17. Opening elevation
 
 First a wall with two equal doors and a window. Tab Documentation, button Opening Elevation (right click: its styles).
 
 | # | Do this | You should see | Mouse | Result |
 |---|---|---|---|---|
-| 16.1 | Select the three, click Opening Elevation, click two points | A drawing for each kind of opening, side by side along the line, with sizes, how each leaf opens, and a tag that also shows in plan | yes | |
-| 16.2 | Right click the button | The window Opening elevation styles: Standard and Large text | yes | |
-| 16.3 | Make a style: text height, colour and print width for the outside, inside, sign and size lines. OK | The drawings of that style, after Update drawings, have those letters, colours and widths | yes | |
-| 16.4 | Double-click a drawing; then Shift or Ctrl with a double-click | Its properties, where Style can be chosen; with Shift or Ctrl its style window | yes | |
-| 16.5 | Delete the style a drawing has | The drawing is drawn with the first style | no | |
-| 16.6 | Menu Curva Lite > Opening elevation | Opening Elevation and Opening Elevation Styles | yes | |
-## 17. Edit tools
+| 17.1 | Select the three, click Opening Elevation, click two points | A drawing for each kind of opening, side by side along the line, with sizes, how each leaf opens, and a tag that also shows in plan | yes | |
+| 17.2 | Right click the button | The window Opening elevation styles: Standard and Large text | yes | |
+| 17.3 | Make a style: text height, colour and print width for the outside, inside, sign and size lines. OK | The drawings of that style, after Update drawings, have those letters, colours and widths | yes | |
+| 17.4 | Double-click a drawing; then Shift or Ctrl with a double-click | Its properties, where Style can be chosen; with Shift or Ctrl its style window | yes | |
+| 17.5 | Delete the style a drawing has | The drawing is drawn with the first style | no | |
+| 17.6 | Menu Curva Lite > Opening elevation | Opening Elevation and Opening Elevation Styles | yes | |
+## 18. Edit tools
 
 | # | Do this | You should see | Mouse | Result |
 |---|---|---|---|---|
-| 17.1 | Select a wall with a door, run `FlipDirection` | The wall stays, its layers change sides, the door keeps its place and way of opening | no | |
-| 17.2 | Run `SplitObjects` on a wall with a door, option `Point`, click 2 points | Parts keep name and style; the door goes with the part that has its middle | yes | |
-| 17.3 | `SplitObjects` on a wall and a slab with a curve across both, in plan | Both divide where the curve seems to cross | yes | |
-| 17.4 | `WallSetPath`, pick a wall, then a straight curve | The wall takes the place of the curve; the curve stays; doors stay beside it | no | |
-| 17.5 | `FilletObjects` radius 0 on two walls, clicking near the ends | They meet in a corner. A radius above 0 says it waits on OPO | yes | |
-| 17.6 | Draw a slab above a wall, `WallExtend`, Enter (Top), pick the slab. Then raise the slab | The wall reaches its underside and follows it | no | |
-| 17.7 | Select the extended wall | A small arrow points down at the middle of its top. Drag it: the wall lets go | yes | |
-| 17.8 | `WallUnextend`, pick the wall, `All` | The wall gets its own height back | no | |
-| 17.9 | Same with `ColumnExtend` and `CurtainWallExtend` | As for walls. A beam is refused | no | |
+| 18.1 | Select a wall with a door, run `FlipDirection` | The wall stays, its layers change sides, the door keeps its place and way of opening | no | |
+| 18.2 | Run `SplitObjects` on a wall with a door, option `Point`, click 2 points | Parts keep name and style; the door goes with the part that has its middle | yes | |
+| 18.3 | `SplitObjects` on a wall and a slab with a curve across both, in plan | Both divide where the curve seems to cross | yes | |
+| 18.4 | `WallSetPath`, pick a wall, then a straight curve | The wall takes the place of the curve; the curve stays; doors stay beside it | no | |
+| 18.5 | `FilletObjects` radius 0 on two walls, clicking near the ends | They meet in a corner. A radius above 0 says it waits on OPO | yes | |
+| 18.6 | Draw a slab above a wall, `WallExtend`, Enter (Top), pick the slab. Then raise the slab | The wall reaches its underside and follows it | no | |
+| 18.7 | Select the extended wall | A small arrow points down at the middle of its top. Drag it: the wall lets go | yes | |
+| 18.8 | `WallUnextend`, pick the wall, `All` | The wall gets its own height back | no | |
+| 18.9 | Same with `ColumnExtend` and `CurtainWallExtend` | As for walls. A beam is refused | no | |
 
-| 17.10 | `WallExtend` to a plain flat Rhino surface, then move the surface | The wall follows it. Delete it: the wall has its own height | no | |
-| 17.11 | Same with the underside of a Rhino box, and a sloping surface | The box works. The sloping surface says that it waits | no | |
-| 17.12 | Select two walls, F10, Shift-click an end point of each, drag one | Both move by the same distance, in one undo step | yes | |
-| 17.13 | Select a wall, `More…` in Properties | A menu with Delete, Duplicate, Isolate, Hide, Lock, Control points, Flip direction, Select similar, Style properties, Properties. Each does what it says | yes | |
-| 17.14 | Type 0.3 in the box of one layer in Properties of a layered wall | Only that wall gets thicker. Empty the box: the style's thickness is back | no | |
-| 17.15 | `FilletObjects`, Join Yes, on two walls on one line that touch | One wall, doors go along. At a corner they meet but stay two, with a message | no | |
-| 17.16 | `SplitObjects` a slab with a bent polyline, then with an arc | The polyline cuts along its whole length, the arc is refused with the reason | no | |
+| 18.10 | `WallExtend` to a plain flat Rhino surface, then move the surface | The wall follows it. Delete it: the wall has its own height | no | |
+| 18.11 | Same with the underside of a Rhino box, and a sloping surface | The box works. The sloping surface says that it waits | no | |
+| 18.12 | Select two walls, F10, Shift-click an end point of each, drag one | Both move by the same distance, in one undo step | yes | |
+| 18.13 | Select a wall, `More…` in Properties | A menu with Delete, Duplicate, Isolate, Hide, Lock, Control points, Flip direction, Select similar, Style properties, Properties. Each does what it says | yes | |
+| 18.14 | Type 0.3 in the box of one layer in Properties of a layered wall | Only that wall gets thicker. Empty the box: the style's thickness is back | no | |
+| 18.15 | `FilletObjects`, Join Yes, on two walls on one line that touch | One wall, doors go along. At a corner they meet but stay two, with a message | no | |
+| 18.16 | `SplitObjects` a slab with a bent polyline, then with an arc | The polyline cuts along its whole length, the arc is refused with the reason | no | |
 
 Not built yet: a step at the edge of a slab, curved paths, fillet with a radius, one object around a corner, sloping reaches.
 
-## 18. Styles between files, templates and units
+## 19. Styles between files, templates and units
 
 Two new Rhino files, A and B, in metres. In A make a wall style `Brick 200` with one layer of 200 mm and, on its Attributes tab, the layer
 `Imported::Brick` and a render material `Imported brick` for the layer.
 
 | # | Do this | You should see | Mouse | Result |
 |---|---|---|---|---|
-| 18.1 | In A open `WallStyles`, press Export…, choose a name | A file `.json` is written and the window says nothing is wrong. The command line shows nothing else | yes | |
-| 18.2 | In B open `WallStyles`, press Import…, pick the file, leave every box ticked, OK | The window shows `Brick 200` in its list. After OK the layer `Imported::Brick` and the material are in B, with A's colours | yes | |
-| 18.3 | Undo once | `Brick 200` is gone, and so are the layer and the material | yes | |
-| 18.4 | Redo; then import the same file again | Nothing is added again. The message says they were in the model already | yes | |
-| 18.5 | In B change `Brick 200` to 250 mm; import the file again | A style `Brick 200 2` with 200 mm comes. `Brick 200` keeps 250 mm | yes | |
-| 18.6 | Type `_StylesExport` | A window with a box for each kind and each style. Untick all but one style, OK, choose a name: the file has only that style | yes | |
-| 18.7 | Type `_StylesImport`, pick the file of 16.6 | The window lists only what the file has | yes | |
-| 18.8 | Type `_-StylesExport`, Enter for all kinds, then a file name | No window. The file is written and the line says which kinds | no | |
-| 18.9 | Type `_-StylesImport`, the file, `Wall`, `Brick 200` | No window. The style is taken, or the line says it is there already | no | |
-| 18.10 | Import a Rhino file (`.3dm`) of the owner that has styles | Its styles are taken, as from a file of ours. A Rhino file without Curva Lite styles says so | yes | |
-| 18.11 | Open the exported file in a text editor, change `version` to 99, import it | "This file of styles was made by a newer version of Curva Lite…", and nothing changes | no | |
-| 18.12 | Cut the file in half and import it | "This is not a file of Curva Lite styles…", and nothing changes | no | |
-| 18.13 | Type `_StylesTemplate` | A window to save: the name shown is the template folder of Rhino with `Curva Lite.3dm`. Cancel: no file is written | yes | |
-| 18.14 | Type `_-StylesTemplate`, a name in your documents folder | The file is written. Rhino's template folder has nothing new | no | |
-| 18.15 | Start Rhino with Curva Lite for the first time on a PC (or restart it) | Nothing is written into Rhino's template folder by Curva Lite | no | |
-| 18.16 | New file from that template (File > New) | Millimetres, tolerance 1 mm, the same styles of every kind. Changing a style does not change the template file | yes | |
-| 18.17 | In a file in metres choose Document Properties > Units > Millimetres (scale the model) | Curva Lite asks once whether to scale the styles. Yes: the wall style is still 300 mm thick | yes | |
-| 18.18 | The same with a file in metres, Centimetres, without scaling, and answer No | The styles keep their numbers: the wall style is 0.3 mm… of the new unit, as the numbers say. A style that cannot have that size is refused with a message and keeps its real size | yes | |
-| 18.19 | Change the unit with a script (`-DocumentProperties`) | The command line says the styles keep their real sizes. `_-StylesScale 1000` then gives the other choice, in one undo step | no | |
+| 19.1 | In A open `WallStyles`, press Export…, choose a name | A file `.json` is written and the window says nothing is wrong. The command line shows nothing else | yes | |
+| 19.2 | In B open `WallStyles`, press Import…, pick the file, leave every box ticked, OK | The window shows `Brick 200` in its list. After OK the layer `Imported::Brick` and the material are in B, with A's colours | yes | |
+| 19.3 | Undo once | `Brick 200` is gone, and so are the layer and the material | yes | |
+| 19.4 | Redo; then import the same file again | Nothing is added again. The message says they were in the model already | yes | |
+| 19.5 | In B change `Brick 200` to 250 mm; import the file again | A style `Brick 200 2` with 200 mm comes. `Brick 200` keeps 250 mm | yes | |
+| 19.6 | Type `_StylesExport` | A window with a box for each kind and each style. Untick all but one style, OK, choose a name: the file has only that style | yes | |
+| 19.7 | Type `_StylesImport`, pick the file of 16.6 | The window lists only what the file has | yes | |
+| 19.8 | Type `_-StylesExport`, Enter for all kinds, then a file name | No window. The file is written and the line says which kinds | no | |
+| 19.9 | Type `_-StylesImport`, the file, `Wall`, `Brick 200` | No window. The style is taken, or the line says it is there already | no | |
+| 19.10 | Import a Rhino file (`.3dm`) of the owner that has styles | Its styles are taken, as from a file of ours. A Rhino file without Curva Lite styles says so | yes | |
+| 19.11 | Open the exported file in a text editor, change `version` to 99, import it | "This file of styles was made by a newer version of Curva Lite…", and nothing changes | no | |
+| 19.12 | Cut the file in half and import it | "This is not a file of Curva Lite styles…", and nothing changes | no | |
+| 19.13 | Type `_StylesTemplate` | A window to save: the name shown is the template folder of Rhino with `Curva Lite.3dm`. Cancel: no file is written | yes | |
+| 19.14 | Type `_-StylesTemplate`, a name in your documents folder | The file is written. Rhino's template folder has nothing new | no | |
+| 19.15 | Start Rhino with Curva Lite for the first time on a PC (or restart it) | Nothing is written into Rhino's template folder by Curva Lite | no | |
+| 19.16 | New file from that template (File > New) | Millimetres, tolerance 1 mm, the same styles of every kind. Changing a style does not change the template file | yes | |
+| 19.17 | In a file in metres choose Document Properties > Units > Millimetres (scale the model) | Curva Lite asks once whether to scale the styles. Yes: the wall style is still 300 mm thick | yes | |
+| 19.18 | The same with a file in metres, Centimetres, without scaling, and answer No | The styles keep their numbers: the wall style is 0.3 mm… of the new unit, as the numbers say. A style that cannot have that size is refused with a message and keeps its real size | yes | |
+| 19.19 | Change the unit with a script (`-DocumentProperties`) | The command line says the styles keep their real sizes. `_-StylesScale 1000` then gives the other choice, in one undo step | no | |
 
 ## All together
 
@@ -500,6 +521,29 @@ With one small house from the objects above, ten minutes.
 | Z2 | Select everything, copy it 20 m to the side | The copy is whole: holes, corners, tags. Changing it leaves the first alone | no | |
 | Z3 | Undo until the model is empty, then redo to the end | The house comes back as it was, without an error | no | |
 | Z4 | Run every entry of the menu `Curva Lite` once, and Esc | Each starts the command of its name | yes | |
+
+## Grasshopper styles (columns)
+
+Needs Grasshopper and a small `.gh` file: a number slider `Width`, a number slider `Height`, a Center Box from them, a Brep output `Box` and a number output `Volume` (Volume of the box).
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| G1 | `ColumnStyles`, press New, choose Grasshopper style, Browse to the file | A picture of the box appears as soon as the file is read. Next works | yes | |
+| G2 | Step 2: no name, press Next; then a name that exists | A message each time. A name that is free goes on | yes | |
+| G3 | Step 3: untick Preview, press Next | "Tick at least one piece for Preview." | yes | |
+| G4 | Step 4: set Height to Object and Volume to Object, Finish, OK | The style is at the end of the list. The list says it is made from the file | yes | |
+| G5 | Place columns of the style | Boxes of the file's size, with no question (you made the style) | yes | |
+| G6 | Select one: page Column, part Grasshopper | Height is an editable value, Volume is read only. Change Height: only that column changes, one undo step | yes | |
+| G7 | Edit the style (Edit button), change Width to Style and its value | All columns change. Cancel changes nothing | yes | |
+| G8 | Save, open the file on a PC without Grasshopper, or without Curva Lite | The columns are there with their shapes | no | |
+| G9 | Open the file from somebody else (new Rhino), change a value of a column | One question that says scripts run on this PC. No keeps the shape. Nothing was asked or run when the file opened | yes | |
+| G10 | Break the file (rename its slider so a component fails) or press Esc during a long run | A message; the column keeps its last shape | yes | |
+| G11 | `-GrasshopperStyle` | Asks for file, name, then options for each parameter. Enter makes the style | no | |
+
+**G12 Beams.** Make a beam style from a .gh file that has an input called Length (button Beam Grasshopper style). Draw two beams of the same length and one longer one. They take the length from the line; the first two share one run.
+**G13 Value list.** Use a file with a value list. The properties of a column show a drop-down; choosing an item redraws only that column.
+**G14 Style window.** Make an input Editable by Style, then open the column styles: the input shows below the style. Changing it redraws all columns of the style. Right click the list: New has Object style and Grasshopper style.
+**G15 Trust.** Change one component of the file and open a model with it: the question comes again. Press Esc while a slow definition runs, with another program in front: it keeps running.
 
 ## What was found
 

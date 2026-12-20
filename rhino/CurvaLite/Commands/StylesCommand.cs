@@ -53,6 +53,7 @@ public abstract class StylesCommand : Command
         TagStyle t => t.Text,
         TableStyle t => string.Join(", ", t.Columns.Select(c => c.Title)),
         GuideStyle g => SettingField.ShowExactly(g.TextHeight, doc),
+        FurnitureStyle f => string.Join(", ", new[] { f.Blocks.Model, f.Blocks.Plan }.OfType<string>()),
         ElevationStyle e => SettingField.ShowExactly(e.TextHeight, doc),
         _ => "",
     };
@@ -74,6 +75,7 @@ public abstract class StylesCommand : Command
                 ObjectKind.Tag => new TagsDialog(model.Doc, draft),
                 ObjectKind.Table => new TablesDialog(model.Doc, draft),
                 ObjectKind.Guide => new GuidesDialog(model.Doc, draft),
+                ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation => new FurnitureDialog(model.Doc, draft),
                 ObjectKind.OpeningElevation => new ElevationsDialog(model.Doc, draft),
                 _ => new StylesDialog(model.Doc, draft),
             };

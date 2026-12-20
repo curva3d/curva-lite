@@ -257,7 +257,8 @@ impl Model {
         let all = all.chain(self.railings.keys().map(with("railing")));
         let all = all.chain(self.curtain_walls.keys().map(with("curtain_wall")));
         let all = all.chain(self.spaces.keys().map(with("space")));
-        all.chain(self.sections.keys().map(with("section")))
+        let all = all.chain(self.sections.keys().map(with("section")));
+        all.chain(self.furniture.values().map(|f| (f.id, f.kind.name())))
     }
 
     /// An object with the values of the columns.
@@ -333,6 +334,9 @@ impl Model {
                 .get(id)
                 .map(|o| json(serde_json::to_value(&o.settings))),
             self.sections
+                .get(id)
+                .map(|o| json(serde_json::to_value(&o.settings))),
+            self.furniture
                 .get(id)
                 .map(|o| json(serde_json::to_value(&o.settings))),
         ];

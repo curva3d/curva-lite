@@ -10,6 +10,8 @@ use crate::curtain_wall::{CurtainWall, CurtainWallStyle};
 use crate::curtain_wall_view::{ChangedCurtainWall, changed_curtain_walls, curtain_walls_preview};
 use crate::edit::Edit;
 use crate::elevation_style::ElevationStyle;
+use crate::furniture::{Furniture, FurnitureStyle};
+use crate::furniture_view::{ChangedFurniture, changed_furniture, furniture_preview};
 use crate::guide::{Guide, GuideStyle};
 use crate::guide_view::{ChangedGuide, GuideLabel, changed_guides, guides_preview};
 use crate::hosting::{self, Snap};
@@ -78,6 +80,8 @@ pub struct Changes {
     pub sections: Vec<ChangedSection>,
     /// Guides that are new or changed.
     pub guides: Vec<ChangedGuide>,
+    /// Furniture, elements and annotations that are new or changed.
+    pub furniture: Vec<ChangedFurniture>,
     /// Objects that are gone.
     pub removed: Vec<Id>,
     /// All wall styles, when one of them changed and after loading.
@@ -104,6 +108,12 @@ pub struct Changes {
     pub table_styles: Option<StyleList<TableStyle>>,
     /// The same for the guide styles.
     pub guide_styles: Option<StyleList<GuideStyle>>,
+    /// The same for the furniture styles.
+    pub furniture_styles: Option<StyleList<FurnitureStyle>>,
+    /// The same for the element styles.
+    pub element_styles: Option<StyleList<FurnitureStyle>>,
+    /// The same for the annotation styles.
+    pub annotation_styles: Option<StyleList<FurnitureStyle>>,
     /// The same for the styles of opening elevations.
     pub opening_elevation_styles: Option<StyleList<ElevationStyle>>,
     /// The own fields of the file, when they changed and after loading.
@@ -169,6 +179,12 @@ pub struct Preview {
     pub table_styles: Option<StyleList<TableStyle>>,
     /// The same for the guide styles.
     pub guide_styles: Option<StyleList<GuideStyle>>,
+    /// The same for the furniture styles.
+    pub furniture_styles: Option<StyleList<FurnitureStyle>>,
+    /// The same for the element styles.
+    pub element_styles: Option<StyleList<FurnitureStyle>>,
+    /// The same for the annotation styles.
+    pub annotation_styles: Option<StyleList<FurnitureStyle>>,
     /// The same for the styles of opening elevations.
     pub opening_elevation_styles: Option<StyleList<ElevationStyle>>,
     /// Objects that would be gone.
@@ -302,6 +318,9 @@ impl Session {
         changes.tag_styles = Some(StyleList::new(&next.model.tag_styles));
         changes.table_styles = Some(StyleList::new(&next.model.table_styles));
         changes.guide_styles = Some(StyleList::new(&next.model.guide_styles));
+        changes.furniture_styles = Some(StyleList::new(&next.model.furniture_styles));
+        changes.element_styles = Some(StyleList::new(&next.model.element_styles));
+        changes.annotation_styles = Some(StyleList::new(&next.model.annotation_styles));
         changes.opening_elevation_styles =
             Some(StyleList::new(&next.model.opening_elevation_styles));
         changes.tables = Some(TableList::new(&next.model.tables));
@@ -435,6 +454,7 @@ impl Session {
         all.tags.retain(|t| ids.contains(&t.record.id));
         all.sections.retain(|s| ids.contains(&s.record.id));
         all.guides.retain(|g| ids.contains(&g.record.id));
+        all.furniture.retain(|f| ids.contains(&f.record.id));
         all.problems.retain(|p| ids.contains(&p.id));
         Ok(all)
     }
@@ -458,6 +478,7 @@ impl Session {
         check_changed(&before.model.spaces, &model.spaces, Space::check)?;
         check_changed(&before.model.tags, &model.tags, Tag::check)?;
         check_changed(&before.model.guides, &model.guides, Guide::check)?;
+        check_changed(&before.model.furniture, &model.furniture, Furniture::check)?;
         let built = rebuild(&self.engine, &model, &before.built, fast)?;
         let mut next = State {
             model,
@@ -537,7 +558,12 @@ fn refuse_unmade(before: &State, after: &State) -> Result<()> {
         refuse(slab.shape.as_ref(), old.slabs.get(id) != new.slabs.get(id))?;
     }
     for (id, member) in &after.built.members {
-        let is_changed = old.members.get(id) != new.members.get(id);
+        // Rhino makes the shape of a Grasshopper style, and keeps the last one when that fails.
+        let made_by_rhino = new
+            .members
+            .get(id)
+            .is_some_and(|m| m.style.grasshopper.is_some());
+        let is_changed = old.members.get(id) != new.members.get(id) && !made_by_rhino;
         refuse(member.shape.as_ref(), is_changed)?;
     }
     for (id, stair) in &after.built.stairs {
@@ -591,6 +617,15 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         tag_styles: new_styles(&before.model.tag_styles, &after.model.tag_styles),
         table_styles: new_styles(&before.model.table_styles, &after.model.table_styles),
         guide_styles: new_styles(&before.model.guide_styles, &after.model.guide_styles),
+        furniture_styles: new_styles(
+            &before.model.furniture_styles,
+            &after.model.furniture_styles,
+        ),
+        element_styles: new_styles(&before.model.element_styles, &after.model.element_styles),
+        annotation_styles: new_styles(
+            &before.model.annotation_styles,
+            &after.model.annotation_styles,
+        ),
         opening_elevation_styles: new_styles(
             &before.model.opening_elevation_styles,
             &after.model.opening_elevation_styles,
@@ -611,6 +646,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
     changed_spaces(before, after, &mut out);
     changed_tags(before, after, &mut out);
     out.guides = changed_guides(before, after);
+    out.furniture = changed_furniture(before, after);
     for (id, record) in &after.model.sections {
         let old = before.model.sections.get(id);
         if old != Some(record) {
@@ -666,6 +702,7 @@ fn preview(before: &State, after: &State) -> Preview {
     objects.extend(tags_preview(before, after));
     objects.extend(sections_preview(before, after));
     objects.extend(guides_preview(before, after));
+    objects.extend(furniture_preview(before, after));
     Preview {
         objects,
         styles: new_styles(&before.model.styles, &after.model.styles),
@@ -683,6 +720,15 @@ fn preview(before: &State, after: &State) -> Preview {
         tag_styles: new_styles(&before.model.tag_styles, &after.model.tag_styles),
         table_styles: new_styles(&before.model.table_styles, &after.model.table_styles),
         guide_styles: new_styles(&before.model.guide_styles, &after.model.guide_styles),
+        furniture_styles: new_styles(
+            &before.model.furniture_styles,
+            &after.model.furniture_styles,
+        ),
+        element_styles: new_styles(&before.model.element_styles, &after.model.element_styles),
+        annotation_styles: new_styles(
+            &before.model.annotation_styles,
+            &after.model.annotation_styles,
+        ),
         opening_elevation_styles: new_styles(
             &before.model.opening_elevation_styles,
             &after.model.opening_elevation_styles,

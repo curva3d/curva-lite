@@ -18,6 +18,9 @@ internal sealed class SettingsPage : ObjectPropertiesPage
     private readonly SlabLayers? layers;
     private readonly Fold? layersPart;
 
+    /// <summary>The parameters of a Grasshopper style, for columns. They share the part of the page that slabs use for layers.</summary>
+    private readonly Gh.GhValuesPanel? ghValues;
+
     private RhinoDoc? doc;
     private Guid[] ids = [];
 
@@ -31,6 +34,12 @@ internal sealed class SettingsPage : ObjectPropertiesPage
                 ? ToolEdits.SetWallLayer(ids, layer, thickness)
                 : Edits.SetSlabLayer(ids, layer, thickness));
             layersPart = new Fold("Layers", layers);
+        }
+        else if (kind is ObjectKind.Column or ObjectKind.Beam)
+        {
+            ghValues = new Gh.GhValuesPanel();
+            ghValues.Changed += (name, value) => Change("Grasshopper value", _ => Edits.SetMemberValues(ids, new JsonObject { [name] = value }));
+            layersPart = new Fold("Grasshopper", ghValues);
         }
         control = new SettingsControl(SettingField.OfDrawn(kind), layersPart);
         control.Changed += Change;
@@ -74,6 +83,9 @@ internal sealed class SettingsPage : ObjectPropertiesPage
     /// <summary>The layers of slabs, for tests.</summary>
     internal SlabLayers? Layers => layers;
 
+    /// <summary>The parameters of a Grasshopper style, for tests.</summary>
+    internal Gh.GhValuesPanel? GhValues => ghValues;
+
     /// <summary>Whether the layers are shown, for tests.</summary>
     internal bool HasLayers => layersPart is { Visible: true };
 
@@ -107,7 +119,7 @@ internal sealed class SettingsPage : ObjectPropertiesPage
             control.Show(doc, [.. shown.Select(t => SettingField.WithSizes(kind, t.Record.Settings(), t.Sizes, doc))], scales.Length == 1 ? scales[0] : null);
             if (layersPart is not null)
             {
-                layersPart.Visible = layers!.Show(doc, [.. shown.Select(t => t.SlabLayers)]);
+                layersPart.Visible = ghValues is not null ? ghValues.Show(shown) : layers!.Show(doc, [.. shown.Select(t => t.SlabLayers)]);
             }
             page.Fit();
         }

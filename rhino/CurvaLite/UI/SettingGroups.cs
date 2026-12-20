@@ -21,7 +21,7 @@ internal static class SettingGroups
     private static readonly HashSet<string> Location =
     [
         "alignment", "alignment_offset", "horizontal_alignment", "vertical_alignment", "horizontal_offset", "vertical_offset",
-        "rotation", "mirrored", "elevation", "link_to_level", "position", "top", "bottom",
+        "rotation", "vertical", "mirrored", "elevation", "link_to_level", "position", "top", "bottom",
     ];
 
     /// <summary>The names of the groups that are folded. They stay so in every window and panel until Rhino closes.</summary>

@@ -21,7 +21,7 @@ public sealed class ToolbarTests : TagsTest
     };
 
     private static readonly string[] Objects =
-        ["Wall", "CurtainWall", "Beam", "Column", "Door", "Window", "Opening", "Stair", "Railing", "FloorSlab", "Space", "Tag", "Guide"];
+        ["Wall", "CurtainWall", "Beam", "Column", "Door", "Window", "Opening", "Stair", "Railing", "FloorSlab", "Space", "Tag", "Guide", "Furniture", "Element"];
 
     private static ToolbarPlan Saved => ToolbarPlan.Saved;
 

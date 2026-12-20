@@ -12,7 +12,7 @@ namespace CurvaLite.Selection;
 internal sealed record SelectionKind(string Singular, Func<DocumentModel, RhinoObject, bool> Is)
 {
     /// <summary>The name of more than one, for the command line.</summary>
-    public string Plural => Singular + "s";
+    public string Plural => Singular == "furniture" ? Singular : Singular + "s";
 
     public static readonly SelectionKind Wall = OfModel("wall", ObjectKind.Wall);
     public static readonly SelectionKind CurtainWall = OfModel("curtain wall", ObjectKind.CurtainWall);
@@ -28,6 +28,9 @@ internal sealed record SelectionKind(string Singular, Func<DocumentModel, RhinoO
     public static readonly SelectionKind Tag = OfModel("tag", ObjectKind.Tag);
     public static readonly SelectionKind Guide = OfModel("guide", ObjectKind.Guide);
     public static readonly SelectionKind SectionLine = OfModel("section line", ObjectKind.Section);
+    public static readonly SelectionKind Furniture = OfModel("furniture", ObjectKind.Furniture);
+    public static readonly SelectionKind Element = OfModel("element", ObjectKind.Element);
+    public static readonly SelectionKind Annotation = OfModel("annotation", ObjectKind.Annotation);
 
     public static readonly SelectionKind Table = new("table", (_, item) => PlacedTable.Of(item) is not null);
     public static readonly SelectionKind PlanDrawing = new("plan drawing", (_, item) => PlacedDrawing.Of(item) is { } d && d.Record.IsPlan);
@@ -38,6 +41,7 @@ internal sealed record SelectionKind(string Singular, Func<DocumentModel, RhinoO
     public static readonly SelectionKind[] All =
     [
         Wall, CurtainWall, Beam, Column, Door, Window, Opening, Stair, Railing, Slab, Space, Tag, Guide, SectionLine,
+        Furniture, Element, Annotation,
         Table, PlanDrawing, SectionDrawing, OpeningElevation,
     ];
 

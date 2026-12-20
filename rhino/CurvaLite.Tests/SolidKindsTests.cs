@@ -50,7 +50,7 @@ public sealed class SolidKindsTests : GuidesTest
     public void AStairTakesAndGivesBackSolids() => AddSubtractExtract(Make("_-Stair 0,0 9,0", ObjectKind.Stair));
 
     [Test]
-    public void ARailingTakesAndGivesBackSolids() => AddSubtractExtract(Make("_-Railing 0,0 3,0 _Enter", ObjectKind.Railing));
+    public void ARailingTakesAndGivesBackSolids() => AddSubtractExtract(Make("_-Railing 0,0 3,0 _Enter _Enter", ObjectKind.Railing));
 
     [Test]
     public void ACurtainWallTakesAndGivesBackSolids() => AddSubtractExtract(Make("_-CurtainWall 0,0 4,0 _Enter", ObjectKind.CurtainWall));

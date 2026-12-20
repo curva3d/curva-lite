@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::Result;
 use crate::curtain_wall::{CurtainWall, CurtainWallStyle};
 use crate::elevation_style::ElevationStyle;
+use crate::furniture::{Furniture, FurnitureStyle};
 use crate::guide::{Guide, GuideStyle};
 use crate::member::Member;
 use crate::model::{Door, Id, Model, Wall};
@@ -72,6 +73,14 @@ pub struct Saved {
     pub table_styles: Option<StyleList<TableStyle>>,
     /// The same for the guide styles.
     pub guide_styles: Option<StyleList<GuideStyle>>,
+    /// The furniture, elements and annotations of the file.
+    pub furniture: Vec<Furniture>,
+    /// The same for the furniture styles.
+    pub furniture_styles: Option<StyleList<FurnitureStyle>>,
+    /// The same for the element styles.
+    pub element_styles: Option<StyleList<FurnitureStyle>>,
+    /// The same for the annotation styles.
+    pub annotation_styles: Option<StyleList<FurnitureStyle>>,
     /// The same for the styles of opening elevations.
     pub opening_elevation_styles: Option<StyleList<ElevationStyle>>,
     /// The tables of the file, or nothing to keep those of the model.
@@ -98,6 +107,7 @@ impl Saved {
         all.extend(self.tags.iter_mut().map(|o| &mut o.fields));
         all.extend(self.sections.iter_mut().map(|o| &mut o.fields));
         all.extend(self.guides.iter_mut().map(|o| &mut o.fields));
+        all.extend(self.furniture.iter_mut().map(|o| &mut o.fields));
         all
     }
 }
@@ -129,6 +139,7 @@ impl Saved {
             tags,
             sections,
             guides,
+            furniture,
             ..
         } = model;
         walls.extend(self.walls.iter().map(|w| (w.id, w.clone().updated())));
@@ -146,6 +157,7 @@ impl Saved {
         tags.extend(self.tags.iter().map(|t| (t.id, t.clone())));
         sections.extend(self.sections.iter().map(|s| (s.id, s.clone())));
         guides.extend(self.guides.iter().map(|g| (g.id, g.clone())));
+        furniture.extend(self.furniture.iter().map(|f| (f.id, f.clone())));
         put_back(&mut model.styles, self.styles.as_ref())?;
         put_back(&mut model.slab_styles, self.slab_styles.as_ref())?;
         put_back(&mut model.column_styles, self.column_styles.as_ref())?;
@@ -159,6 +171,12 @@ impl Saved {
         put_back(&mut model.tag_styles, self.tag_styles.as_ref())?;
         put_back(&mut model.table_styles, self.table_styles.as_ref())?;
         put_back(&mut model.guide_styles, self.guide_styles.as_ref())?;
+        put_back(&mut model.furniture_styles, self.furniture_styles.as_ref())?;
+        put_back(&mut model.element_styles, self.element_styles.as_ref())?;
+        put_back(
+            &mut model.annotation_styles,
+            self.annotation_styles.as_ref(),
+        )?;
         let elevations = self.opening_elevation_styles.as_ref();
         put_back(&mut model.opening_elevation_styles, elevations)?;
         if let Some(tables) = &self.tables {

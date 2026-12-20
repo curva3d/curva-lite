@@ -64,7 +64,20 @@ internal sealed class BlockWriter(DocumentModel model)
     /// Objects of a file that was opened whose block shows another shape than the core makes: an older version, or the one
     /// of OPO in it, made it in another way.
     /// </summary>
-    public IEnumerable<Guid> FindOutdated(Changes all) => ToWrite(all)
+    public IEnumerable<Guid> FindOutdated(Changes all)
+    {
+        dryRun = true;
+        try
+        {
+            return [.. Outdated(all)];
+        }
+        finally
+        {
+            dryRun = false;
+        }
+    }
+
+    private IEnumerable<Guid> Outdated(Changes all) => ToWrite(all)
         .Where(i => i.Shape is { } shape && Definitions.IsOurs(i.Block?.InstanceDefinition)
             && i.Block!.InstanceDefinition.Name != definitions.Name(shape, i.Layer))
         .Select(i => i.Id);
@@ -85,7 +98,7 @@ internal sealed class BlockWriter(DocumentModel model)
         .Concat(changes.Slabs.Select(ToWrite)).Concat(changes.Members.Select(ToWrite)).Concat(changes.Stairs.Select(ToWrite))
         .Concat(changes.Railings.Select(ToWrite)).Concat(changes.CurtainWalls.Select(ToWrite)).Concat(changes.Spaces.Select(ToWrite))
         .Concat(changes.Tags.Select(ToWrite)).Concat(changes.Sections.Select(ToWrite))
-        .Concat(changes.Guides.Select(ToWrite));
+        .Concat(changes.Guides.Select(ToWrite)).Concat(changes.Furniture.Select(ToWrite));
 
     private Target ToWrite(ChangedWall w)
     {
@@ -117,18 +130,32 @@ internal sealed class BlockWriter(DocumentModel model)
         return new(ObjectKind.Slab, parts, 0, s.Scale) { Lines = s.LayerLines, Looks = s.Looks, Carried = CarriedSolids.Of(s.Record, s.Frame) };
     }
 
+    /// <summary>Whether definitions may not run now: the file is only being looked at, and a file from somebody else runs nothing.</summary>
+    private bool dryRun;
+
     private Target ToWrite(ChangedMember m)
     {
+        if (m.Grasshopper is not null)
+        {
+            return ToWrite(Tracked.From(m), m.ShapeChanged && !dryRun ? Gh.GhShapes.Make(model, m, Gh.GhShapes.StyleOf(m)) : null);
+        }
         bool made = (m.ShapeChanged || CarriedSolids.HasCutters(m.Record)) && m.Solid.ValueKind == JsonValueKind.Object;
         return ToWrite(Tracked.From(m), made ? ShapeOf(m) : null);
     }
+
+    private static Shape PlainOf(ChangedMember m) =>
+        new(ObjectRecord.FromMember(m.Record).Kind, [new ShapePart(ObjectRecord.FromMember(m.Record).Kind.ToString(), m.Solid)], m.Length / m.Scale, m.Scale) { Looks = m.Looks, Carried = CarriedSolids.Of(m.Record, m.Frame) };
 
     /// <summary>The shape of a column or a beam that could be made.</summary>
     internal static Shape ShapeOf(ChangedMember m)
     {
         ObjectKind kind = ObjectRecord.FromMember(m.Record).Kind;
-        return new(kind, [new ShapePart(kind.ToString(), m.Solid)], m.Length / m.Scale, m.Scale)
-        { Looks = m.Looks, Carried = CarriedSolids.Of(m.Record, m.Frame) };
+        if (m.Blocks?.Model is { } block)
+        {
+            // The height and the profile do not stretch the block: it is drawn as it is, at the point of the column.
+            return new(kind, [], m.Length / m.Scale, m.Scale) { Nested = [new NestedBlock(block, [1, 1, 1])], Box = [], Looks = m.Looks, Plain = PlainOf(m) };
+        }
+        return PlainOf(m);
     }
 
     private Target ToWrite(ChangedStair s)
@@ -184,12 +211,28 @@ internal sealed class BlockWriter(DocumentModel model)
     }
 
     /// <summary>The shape of a door or an opening that could be made.</summary>
-    internal static Shape ShapeOf(ChangedDoor d) => new(
+    internal static Shape ShapeOf(ChangedDoor d) => d.Blocks?.Model is { } block
+        ? new(ObjectRecord.FromDoor(d.Record).Kind, [], 0, d.Scale) { Lines = d.Outline, Nested = [new NestedBlock(block, [1, 1, 1])], Looks = d.Looks, Plain = ShapeOfParts(d) }
+        : ShapeOfParts(d);
+
+    private static Shape ShapeOfParts(ChangedDoor d) => new(
         ObjectRecord.FromDoor(d.Record).Kind, [.. d.Parts.Select(p => new ShapePart(p.Part, p.Body))], 0, d.Scale)
     { Lines = d.Outline, Looks = d.Looks, Carried = CarriedSolids.Of(d.Record, d.Frame) };
 
     private Target ToWrite(ChangedSection s) => ToWrite(Tracked.From(s), s.ShapeChanged
         ? new Shape(ObjectKind.Section, [], s.Handles.Length / s.Scale, s.Scale) { Lines = s.Lines, Texts = s.Texts } : null);
+
+    private Target ToWrite(ChangedFurniture f) => ToWrite(Tracked.From(f), f.ShapeChanged ? ShapeOf(f) : null);
+
+    /// <summary>The shape of furniture, an element or an annotation: the block of the file that it is drawn from, in its place.</summary>
+    internal static Shape ShapeOf(ChangedFurniture f)
+    {
+        ObjectKind kind = Tracked.ObjectRecordKind(f.Record);
+        // An annotation is a symbol of plans that shows everywhere; furniture shows its plan block in plans only.
+        string? name = kind == ObjectKind.Annotation ? f.Blocks.Plan : f.Blocks.Model;
+        NestedBlock[] nested = name is null ? [] : [new NestedBlock(name, f.Scale)];
+        return new Shape(kind, [], 0, 1) { Nested = nested, Box = f.Lines, Looks = f.Looks };
+    }
 
     private Target ToWrite(ChangedGuide g) => ToWrite(Tracked.From(g), g.ShapeChanged ? ShapeOf(g) : null);
 
