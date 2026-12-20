@@ -507,3 +507,33 @@ fn moving_a_guide_with_many_objects_on_it_is_quick() {
     assert_eq!(ends(&s, 1000), [[7.5, 0.0], [7.5, 1.0]]);
     assert_eq!(ends(&s, 2000), [[0.0, 2.0], [7.5, 2.0]]);
 }
+
+/// How near an object has to be to lie on a guide is in the style. It starts as a millimetre, as before.
+#[test]
+fn the_snap_radius_of_a_style_says_how_near_an_object_must_be() {
+    let near_by = [X + 0.005, 6.0, 0.0];
+    let mut s = with_guide(&[member(2, "column", near_by, None)]);
+    assert!((s.model().guides[&id(GUIDE)].style.snap_radius - 0.001).abs() < 1e-12);
+    shift(&mut s);
+    assert!(
+        near(&s.model().members[&id(2)].start, &[X + 0.005, 6.0]),
+        "5 mm is too far for 1 mm"
+    );
+    let mut s = with_guide(&[member(2, "column", near_by, None)]);
+    s.apply(&[change_style(&json!({ "snap_radius": 0.01 }))])
+        .unwrap();
+    shift(&mut s);
+    assert!(
+        near(&s.model().members[&id(2)].start, &[X + 0.005 + 2.0, 6.0]),
+        "but 10 mm is enough"
+    );
+    let refused = s.apply(&[change_style(&json!({ "snap_radius": 0.0 }))]);
+    assert!(refused.unwrap_err().to_string().contains("snap radius"));
+    // A style that has the starting radius is saved as it was, so that older versions read it.
+    let saved = json!(s.model().guides[&id(GUIDE)].style);
+    assert_eq!(saved["snap_radius"], 0.01);
+    let plain: curvalite_core::guide::GuideStyle = serde_json::from_value(json!({
+        "name": "G", "text_direction": "horizontal", "text_place": "both", "label": "rounded", "text_height": 0.25
+    })).unwrap();
+    assert!(json!(plain).get("snap_radius").is_none());
+}

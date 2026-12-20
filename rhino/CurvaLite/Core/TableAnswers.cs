@@ -40,7 +40,7 @@ internal sealed record TableStyleList(int Version, TableStyle[] Styles) : IStyle
 /// <summary>The settings of a table. Objects on the levels or layers or with the styles named here are left out.</summary>
 /// <param name="Dynamic">Whether it lists every object of the kinds of its style, also those made later. Otherwise only <paramref name="Objects"/>.</param>
 internal sealed record TableSettings(
-    string Name, string Style, bool Dynamic, Guid[] Levels, string[] Styles, string[] Layers, Guid[] Objects)
+    string Name, string Style, bool Dynamic, Guid[] Levels, string[] Styles, string[] Layers, Guid[] Objects, string Description = "")
 {
     /// <summary>Whether a filter leaves out objects.</summary>
     public bool IsFiltered => Levels.Length + Styles.Length + Layers.Length > 0;

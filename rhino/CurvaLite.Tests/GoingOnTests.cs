@@ -37,7 +37,11 @@ public sealed class GoingOnTests : GuidesTest
     public void ObjectsFromCurvesGoOnAsSlabsDo(string command, object kind)
     {
         (Guid first, Guid second) = (Line(0, 0, 4, 0), Line(0, 5, 4, 5));
-        OneAction(() => Type($"{command} _FromCurves _SelID {first} _Enter _SelID {second} _Enter _Enter"));
+        // Guides ask for the first label after the curves are in, so the Enters come in another order.
+        string keys = (ObjectKind)kind == ObjectKind.Guide
+            ? $"_SelID {first} _SelID {second} _Enter _Enter _Enter"
+            : $"_SelID {first} _Enter _SelID {second} _Enter _Enter";
+        OneAction(() => Type($"{command} _FromCurves {keys}"));
         Assert.That(Ids((ObjectKind)kind), Has.Length.EqualTo(2));
     }
 
@@ -101,15 +105,15 @@ public sealed class GoingOnTests : GuidesTest
     public void SelectedCurvesAreUsedAtOnce(string command, object kind)
     {
         Select(Line(0, 0, 4, 0), Line(0, 5, 4, 5));
-        OneAction(() => Type($"{command} _FromCurves _Enter"));
+        OneAction(() => Type($"{command} _FromCurves _Enter{((ObjectKind)kind == ObjectKind.Guide ? " _Enter" : "")}"));
         Assert.That(Ids((ObjectKind)kind), Has.Length.EqualTo(2));
         Assert.That(OnRhino.Get(() => Command.InCommand()), Is.False);
     }
 
     [TestCase("_-FloorSlab _FromCurves _Enter", ObjectKind.Slab, false)]
     [TestCase("_-FloorSlab _FromSurface _Enter", ObjectKind.Slab, true)]
-    [TestCase("_-Space _FromCurves _Enter", ObjectKind.Space, false)]
-    [TestCase("_-Space _FromSurfaces _Enter", ObjectKind.Space, true)]
+    [TestCase("_-Space _FromCurves _Enter _Enter", ObjectKind.Space, false)]
+    [TestCase("_-Space _FromSurfaces _Enter _Enter", ObjectKind.Space, true)]
     public void SelectedAreasAreUsedAtOnce(string command, object kind, bool isSurface)
     {
         Guid[] areas = [Square(0, 0, 4, 4), Square(6, 0, 9, 4)];

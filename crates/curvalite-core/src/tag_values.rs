@@ -200,3 +200,61 @@ fn of_wall(wall: &Wall) -> Values {
 fn measured(solids: &crate::attached::Attachments, own: Option<f64>) -> Option<f64> {
     solids.measured.or(own)
 }
+
+/// The names that a text of a tag or a table column can show. Layer names are also written with a number,
+/// as in `layerThicknesses[0]`.
+const VALUE_NAMES: [&str; 14] = [
+    "name",
+    "description",
+    "tag",
+    "style.name",
+    "elevation",
+    "height",
+    "width",
+    "length",
+    "area",
+    "perimeter",
+    "volume",
+    "profile.width",
+    "profile.height",
+    "quantity",
+];
+
+/// The layer values, which take the number of the layer.
+const LAYER_NAMES: [&str; 3] = ["layerThicknesses", "layerTopOffsets", "layerBottomOffsets"];
+
+/// Whether a name is one that a text can show. Names that no object can have are still allowed, as
+/// they only show nothing.
+pub(crate) fn is_value_name(name: &str) -> bool {
+    if VALUE_NAMES.contains(&name) || crate::placeholder::parameter_name(name).is_some() {
+        return true;
+    }
+    name.strip_suffix(']')
+        .and_then(|rest| rest.split_once('['))
+        .is_some_and(|(what, number)| {
+            LAYER_NAMES.contains(&what) && number.trim().parse::<usize>().is_ok()
+        })
+}
+
+/// A message for the names that are not values, or nothing when all of them are.
+pub(crate) fn check_names<'a>(
+    names: impl IntoIterator<Item = &'a str>,
+    what: &str,
+) -> crate::Result<()> {
+    let unknown: Vec<&str> = names.into_iter().filter(|n| !is_value_name(n)).collect();
+    let Some(first) = unknown.first() else {
+        return Ok(());
+    };
+    let known = VALUE_NAMES.join(", ");
+    Err(crate::Error::new(format!(
+        "{what} uses %<{first}>%, which is not a value. The values are: {known}, and layerThicknesses[0] and the like for walls."
+    )))
+}
+
+/// Whether a text uses only values that exist.
+pub(crate) fn check_text(text: &str) -> crate::Result<()> {
+    check_names(
+        crate::placeholder::names(text).iter().map(String::as_str),
+        "This text",
+    )
+}

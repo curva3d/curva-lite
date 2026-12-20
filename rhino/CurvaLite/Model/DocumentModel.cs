@@ -238,6 +238,20 @@ internal sealed class DocumentModel : IDisposable
         updatedStyles = null;
     }
 
+    /// <summary>A block of the user changed: only the tags that it frames are made again, when Rhino is idle. Nothing is written when they look the same.</summary>
+    public void TagsFollowBlock(string? name)
+    {
+        Guid[] tags = [.. objects.Where(o => o.Value.Kind == ObjectKind.Tag).Select(o => o.Key)];
+        if (tags.Length == 0)
+        {
+            return;
+        }
+        Guid[] framed = [.. Core.Shapes(tags).Tags
+            .Where(t => t.Drawn.Block is { Length: > 0 } used && (string.IsNullOrEmpty(name) || string.Equals(used, name, StringComparison.OrdinalIgnoreCase)))
+            .Select(t => ObjectRecord.From(ObjectKind.Tag, t.Record).Id)];
+        outdated = [.. outdated.Union(framed)];
+    }
+
     /// <summary>Note that a layer looks different now.</summary>
     public void LayerChanged(Guid layer) => changedLayers.Add(layer);
 

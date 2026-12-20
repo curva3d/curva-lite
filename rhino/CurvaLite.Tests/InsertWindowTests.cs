@@ -12,10 +12,11 @@ namespace CurvaLite.Tests;
 /// <summary>The insert window, as docs/behaviour/25-toolbar-and-menu.md says.</summary>
 public sealed class InsertWindowTests : SlabsTest
 {
-    private static readonly ObjectKind[] Kinds = Enum.GetValues<ObjectKind>();
+    // An opening elevation is made with its own window and has no starting settings.
+    private static readonly ObjectKind[] Kinds = [.. Enum.GetValues<ObjectKind>().Where(k => k != ObjectKind.OpeningElevation)];
 
     private static JsonObject Starting(ObjectKind kind) => kind == ObjectKind.Table
-        ? new JsonObject { ["style"] = StyleStore.AllOf(Doc, kind)[0].Name, ["dynamic"] = true, ["scale"] = 100.0 } : SettingField.Starting(kind);
+        ? new JsonObject { ["style"] = StyleStore.AllOf(Doc, kind)[0].Name, ["dynamic"] = true, ["name"] = "", ["description"] = "", ["scale"] = 100.0 } : SettingField.Starting(kind);
 
     [TearDown]
     public void OpenEveryGroup() => OnRhino.Now(() =>
@@ -212,6 +213,26 @@ public sealed class InsertWindowTests : SlabsTest
     }
 
     [Test]
+    public void TheWindowToPlaceATableHasItsStyleItsObjectsItsNameAndItsDescription()
+    {
+        Wall(0, 0, 4, 0);
+        Wait("_Table");
+        try
+        {
+            (Type box, Type name, Type description) = OnRhino.Now(() => (
+                InsertWindow.Current!.Settings.Control("dynamic")!.GetType(), InsertWindow.Current.Settings.Control("name")!.GetType(),
+                InsertWindow.Current.Settings.Control("description")!.GetType()));
+            Assert.That((box, name, description), Is.EqualTo((typeof(CheckBox), typeof(TextBox), typeof(TextBox))));
+            Enter(ObjectKind.Table, "description", "Doors of level 1");
+            Assert.That(OnRhino.Now(() => ((TextBox)InsertWindow.Current!.Settings.Control("description")!).Text), Is.EqualTo("Doors of level 1"));
+        }
+        finally
+        {
+            OnRhino.StopCommand();
+        }
+    }
+
+    [Test]
     public void ThePanelTakesTheSettingsWhenItIsOpen()
     {
         OnRhino.Do(() => Panels.OpenPanel(typeof(InsertPanel).GUID));
@@ -343,7 +364,7 @@ public sealed class InsertWindowTests : SlabsTest
     [TestCase("_Beam", "Curves", "Select curves for beams")]
     [TestCase("_Railing", "Curves", "Select curves for railings")]
     [TestCase("_Guide", "Curves", "Select curves for guides")]
-    [TestCase("_Space", "Surfaces", "Select level surfaces for spaces")]
+    [TestCase("_Space", "Surfaces", "Select a level surface for a space")]
     [TestCase("_Tag", "One by one", "Select an object to tag")]
     public void EveryObjectWithMoreWaysOffersThem(string command, string way, string prompt)
     {

@@ -33,6 +33,7 @@ mod fillet;
 mod flip;
 mod follow;
 pub mod guide;
+pub mod guide_curve;
 pub mod guide_edit;
 pub mod guide_follow;
 pub mod guide_view;

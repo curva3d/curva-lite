@@ -162,6 +162,22 @@ pub(crate) fn fill(
     lines.filter(|l| !l.is_empty()).map(str::to_owned).collect()
 }
 
+/// The names of the values in a text, without `element.`, in the order in which they come.
+pub(crate) fn names(text: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut rest = text;
+    while let Some(start) = rest.find(OPENS) {
+        let inside = &rest[start + OPENS.len()..];
+        let Some(end) = inside.find(CLOSES) else {
+            break;
+        };
+        let name = inside[..end].trim();
+        found.push(name.strip_prefix(OF_ELEMENT).unwrap_or(name).to_owned());
+        rest = &inside[end + CLOSES.len()..];
+    }
+    found
+}
+
 /// How a text names an own field: `parameters["Name"]` for the object's, `style.parameters["Name"]` for its style's.
 /// Gives whether it is the style's, and the name.
 pub(crate) fn parameter_name(name: &str) -> Option<(bool, &str)> {

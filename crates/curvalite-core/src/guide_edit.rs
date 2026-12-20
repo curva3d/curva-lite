@@ -39,6 +39,9 @@ pub enum GuideEdit {
         start: Point,
         /// End of its line.
         end: Point,
+        /// The points of its line when it is curved, from start to end, which then are the ends of this list. Empty for a straight guide.
+        #[serde(default)]
+        path: Vec<Point>,
         /// The levels, to know how far up and down it reaches.
         #[serde(default)]
         levels: Option<LevelList>,

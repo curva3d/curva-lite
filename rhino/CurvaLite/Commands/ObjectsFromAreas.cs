@@ -8,6 +8,7 @@ namespace CurvaLite.Commands;
 
 /// <summary>
 /// Makes one slab or space for each closed curve or level surface that the user picks. What was picked stays as it is.
+/// A space is picked one at a time, and each one gets its own name before it is made, as in VisualARQ.
 /// </summary>
 internal sealed class ObjectsFromAreas(ObjectPrompt ask, ObjectKind kind, bool isSurfaces)
 {
@@ -19,6 +20,18 @@ internal sealed class ObjectsFromAreas(ObjectPrompt ask, ObjectKind kind, bool i
     /// <summary>Make objects from curves or surfaces, again and again until the user gives none.</summary>
     public void RunUntilDone()
     {
+        if (kind == ObjectKind.Space)
+        {
+            // What was selected before the command is used at once, with one name for all of it.
+            if (ask.Before.Has(isSurfaces ? ObjectType.Surface : ObjectType.Curve))
+            {
+                Run();
+            }
+            while (RunOneSpace())
+            {
+            }
+            return;
+        }
         while (Run())
         {
         }
@@ -37,6 +50,43 @@ internal sealed class ObjectsFromAreas(ObjectPrompt ask, ObjectKind kind, bool i
             return false;
         }
         Read(shapes);
+        Make();
+        return true;
+    }
+
+    /// <summary>Pick one curve or surface, name the space it makes, and make it.</summary>
+    /// <returns>Whether the user picked one; false when the user stops.</returns>
+    private bool RunOneSpace()
+    {
+        string prompt = isSurfaces ? "Select a level surface for a space" : "Select a closed curve for a space";
+        Guid? picked = ObjectPicking.One(doc, prompt, item => Accepts(item.Geometry), isSurfaces ? ObjectType.Surface : ObjectType.Curve);
+        if (picked is not { } id || doc.Objects.FindId(id)?.Geometry is not { } shape)
+        {
+            return false;
+        }
+        Read([shape]);
+        Make();
+        return true;
+    }
+
+    /// <summary>Whether a picked object can make a space or a slab.</summary>
+    private bool Accepts(GeometryBase shape) => isSurfaces
+        ? Brep.TryConvertBrep(shape) is { Faces.Count: 1 }
+        : shape is Curve;
+
+    /// <summary>Name each space that was read, then make them and say what was refused.</summary>
+    private void Make()
+    {
+        // A space picked on its own gets its name, as in VisualARQ. Several selected before the command share one. Enter keeps
+        // the name that is offered.
+        if (kind == ObjectKind.Space && made.Count > 0)
+        {
+            string name = SpaceCommand.AskName(ask);
+            foreach (JsonObject space in made)
+            {
+                space["settings"]!["name"] = name;
+            }
+        }
         if (made.Count > 0)
         {
             ask.Make([.. made]);
@@ -49,7 +99,7 @@ internal sealed class ObjectsFromAreas(ObjectPrompt ask, ObjectKind kind, bool i
         {
             RhinoApp.WriteLine(skipped);
         }
-        return true;
+        doc.Views.Redraw();
     }
 
     /// <summary>Show the objects of what is selected now.</summary>

@@ -214,6 +214,7 @@ fn transform_section(section: &mut Section, t: &Ready) {
 fn transform_guide(guide: &mut Guide, t: &Ready) {
     guide.start = t.point(guide.start);
     guide.end = t.point(guide.end);
+    guide.path = guide.path.iter().map(|p| t.point(*p)).collect();
     let s = &mut guide.settings;
     for z in [&mut s.elevation, &mut s.top, &mut s.bottom] {
         *z = t.level(*z);

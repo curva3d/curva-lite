@@ -53,7 +53,7 @@ internal sealed class Definitions(RhinoDoc doc)
     /// <summary>The name of the lines between layers.</summary>
     public const string LayerName = "Layer";
 
-    private const string Prefix = "Curva Lite ";
+    internal const string Prefix = "Curva Lite ";
 
     /// <summary>What says in the name of a block that it is ours. What it is comes first, as Rhino's lists show only the start.</summary>
     private const string Mark = " - Curva Lite ";
@@ -130,6 +130,11 @@ internal sealed class Definitions(RhinoDoc doc)
         if (shape.Tag is { } tag)
         {
             content.Append(JsonSerializer.Serialize(tag));
+            if (tag.Block is { } block)
+            {
+                // The block is the user's, so what it holds is part of what the tag looks like.
+                content.Append(TagShape.BlockKey(doc, block));
+            }
         }
         if (shape.Carried is { } carried)
         {
@@ -256,9 +261,9 @@ internal sealed class Definitions(RhinoDoc doc)
         TagShape made = TagShape.Make(doc, tag, scale);
         parts.AddRange(made.Letters);
         List<ObjectAttributes> all = [.. made.Letters.Select(_ => Attributes("Text", of))];
-        if (made.Border is { } border)
+        foreach (GeometryBase frame in made.Frame)
         {
-            parts.Add(border);
+            parts.Add(frame);
             all.Add(Attributes("Frame", of));
         }
         if (parts.Count == 0)
@@ -280,10 +285,10 @@ internal sealed class Definitions(RhinoDoc doc)
         double scale = Scale(of.Shape);
         TagShape made = TagShape.Make(doc, label.Drawn, scale);
         Transform place = new Units(scale).Place(label.Frame);
-        GeometryBase[] all = [.. made.Letters, .. made.Border is { } border ? (GeometryBase[])[border] : []];
+        GeometryBase[] all = [.. made.Letters, .. made.Frame];
         Array.ForEach(all, p => p.Transform(place));
         parts.AddRange(all);
-        return [.. made.Letters.Select(_ => Attributes("Text", of)), .. made.Border is null ? [] : (ObjectAttributes[])[Attributes("Frame", of)]];
+        return [.. made.Letters.Select(_ => Attributes("Text", of)), .. made.Frame.Select(_ => Attributes("Frame", of))];
     }
 
     /// <summary>Adds a definition, and frees the attributes that were made for its parts.</summary>

@@ -146,7 +146,7 @@ Tried. On a building: show all, show building boundaries, show building, isolate
 - The same for spaces — **unsure**, not tried
 - Switch for each object: link to levels — **done** (same tests). How it starts in VisualARQ needs the mouse
 - Switch for each object: link to guides — **differs**: ours is the other way round (`GuideTests.WhatWasLetGoStays`)
-- Both switches on one page, for Rhino objects too — **differs**: link to level is among the settings of each kind, and the guide switch has a page of its own
+- Both switches on one page, for Rhino objects too — **done**: link to level is on the page Constraints with the guide switch (`ConstraintsPageTests`); it stays among the settings of new objects
 - Plain Rhino objects follow a level — **differs**: ours do not. In VisualARQ solids and curves do (tried in 2 files)
 
 ## With other objects

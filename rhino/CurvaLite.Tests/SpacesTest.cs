@@ -23,7 +23,7 @@ public abstract class SpacesTest : PicturesTest
 
     /// <summary>A space in the room around a point.</summary>
     private protected Guid Space(double x, double y, string options = "") =>
-        Make($"_-Space {options} {Text(x)},{Text(y)} _Enter", ObjectKind.Space);
+        Make($"_-Space {options} {Text(x)},{Text(y)} _Enter _Enter", ObjectKind.Space);
 
     private protected static double Area(Guid space) => Known(space).Sizes!.Area!.Value;
 

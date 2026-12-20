@@ -55,8 +55,8 @@ Steps in VisualARQ:
 |---|---|---|
 | The button From Curves | **done** | `ToolbarTests.AButtonMakesItsObjectFromWhatIsPicked` |
 | The option `FromCurves` | **done** | With its own button. `ObjectsFromCurves.cs`; no test for guides |
-| One guide for each curve, along a curved path too | **differs** | Ours makes one for each straight piece and skips curved ones with a message. `docs/behaviour/34` |
-| Type the first label after picking | **differs** | Ours always gives the next free label, and ignores a typed one |
+| One guide for each curve, along a curved path too | **done** | A curve is one guide that keeps its shape (a path of points); objects on it follow when it moves. A curve that is not flat is skipped with a message. Dragging one end of a curved guide is refused with a message. Objects that cannot be curved are not in Curva Lite yet, so nothing waits on OPO for this. `CurvedGuideTests`, `curved_guides.rs` |
+| Type the first label after picking | **done** | The next free label is offered; Enter keeps it, and the others count on from the one that is typed. `ConstraintsPageTests.GuidesFromCurvesAskForTheFirstLabelAndCountOnFromIt` |
 | The curves stay in the model | **unsure** | Ours stay. The help does not say: to try in VisualARQ |
 
 ### 3. A grid
@@ -73,10 +73,10 @@ Afterwards every guide stands on its own.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Click the first corner, then the other | **done** | Prompts "First corner", "Other corner". `AGridHasItsRowsAndColumns` |
-| Option `Rows` | **differs** | Ours: starts at 3, and can only be set before the first corner. VisualARQ sets it after it and starts at 4, as tried |
-| Option `Columns` | **differs** | Ours: starts at 4; the same difference. VisualARQ starts at 6, as tried |
-| First label of the columns, `LabelU` | **differs** | Ours is `FirstColumn`, starts at 1; the same difference. VisualARQ starts at A, as tried |
-| First label of the rows, `LabelV` | **differs** | Ours is `FirstRow`, starts at A; the same difference. VisualARQ starts at 1, as tried |
+| Option `Rows` | **done** | Starts at 4 and can be set at both corners. `SpaceNameTests.AGridStartsWithFourRowsAndSixColumnsLettersAcrossAndNumbersDown`, `TheOptionsOfAGridCanBeSetAtEitherCorner` |
+| Option `Columns` | **done** | Starts at 6, also at both corners. The same tests |
+| First label of the columns, `LabelU` | **done** | Ours is `FirstColumn`, starts at A, at both corners. The same tests |
+| First label of the rows, `LabelV` | **done** | Ours is `FirstRow`, starts at 1, at both corners. The same tests |
 | The order of labels follows the direction of the corners | **done** | `a_grid_has_columns_and_rows_with_labels_in_the_direction_of_the_corners` |
 | Each guide is on its own afterwards | **done** | `AGridHasItsRowsAndColumns` |
 | Live preview of the grid | **done** | Between the two corners. `ThePanelTheWindowOfStylesAndThePreviewLookRight` |
@@ -129,7 +129,7 @@ Afterwards every guide stands on its own.
 | Attributes: layer and visibility | **missing** | Guides go on the layer Guides. Not in description |
 | Attributes: font, text height, alignment, and the Rhino annotation style | **differs** | Ours has `Text height` only. Not in description |
 | Attributes: display colour, line type and scale, print colour, print width | **missing** | Those of the layer. Not in description |
-| Snap radius: how near an object has to be to be held | **missing** | Ours is fixed at 1 mm. Not in description |
+| Snap radius: how near an object has to be to be held | **done** | In the guide style, starting at 1 mm as before. `ConstraintsPageTests.TheSnapRadiusOfAStyleSaysHowNearAnObjectMustBe`, `the_snap_radius_of_a_style_says_how_near_an_object_must_be` |
 | View: hidden | **done** | `Shows`, `Nowhere`. `AStyleCanHideItsGuidesOrHoldOnlySomeKinds` |
 | View: on every visible level | **done** | `On every level`, the starting one. `GuidesLookRight` |
 | View: only on the current construction plane | **done** | `On the current construction plane`. No test names it |
@@ -192,8 +192,8 @@ Afterwards every guide stands on its own.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A page Constraints for every object, with two boxes | **differs** | Ours has `Link to level` on the object's own page, and a page Guides |
-| Link to guides, on or off; starts on | **differs** | Ours is the other way round: `Let go from guides`. `WhatWasLetGoStays`, `an_object_that_was_let_go_stays` |
+| A page Constraints for every object, with two boxes | **done** | The page `Constraints` has `Link to levels` and `Link to guides`. `ConstraintsPageTests.BothLinksAreOnTheOnePageAndOnAtTheStart` |
+| Link to guides, on or off; starts on | **done** | `LinkToGuidesOffLetsGoAndOnFollowsAgain`, `an_object_that_was_let_go_stays` |
 | The same for plain Rhino objects | **done** | The page Guides is there for them too. `WhatWasLetGoStays` |
 | Link to levels, on or off; starts on | **done** | `Link to level`. `BothSwitchesMustBeOn` |
 | Link to levels for plain Rhino objects | **unsure** | Ours has it for our own objects only. The help says "objects": to try in VisualARQ |

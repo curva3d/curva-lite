@@ -29,6 +29,7 @@ internal sealed class GuidesDialog : ValuesWindow<GuideStyle>
             [new("nowhere", "Nowhere", []), new("every_level", "On every level", []), new("current_plane", "On the current construction plane", [])],
             s => s.Shows, (s, key) => s with { Shows = key });
         AddToggle("in_front", "Drawn over objects in front", s => s.InFront, (s, v) => s with { InFront = v });
+        AddLength("snap_radius", "Snap radius", s => s.SnapRadius, (s, v) => s with { SnapRadius = v });
         Fill(Table(), new Eto.Forms.TableRow { ScaleHeight = true });
     }
 }
