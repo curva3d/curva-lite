@@ -81,6 +81,9 @@ internal sealed partial class TablesDialog
     internal IReadOnlyList<ValueLine> ValueLines => valueRows;
 
     /// <summary>Select a column of the grid, for tests.</summary>
+    /// <summary>The lines of the selected column as the style has them, for tests.</summary>
+    internal Dictionary<string, string> SelectedByKind => SelectedColumn?.ByKind ?? [];
+
     internal void SelectColumn(int index) => grid.SelectedRow = index;
 
     private Control MakeValueTab()
@@ -168,12 +171,12 @@ internal sealed partial class TablesDialog
     {
         if (!IsLoading)
         {
-            SetLines(valueRows.Select(l => (l.Kind, l.Style, l.Value)));
+            SetLines(valueRows.Select(l => (l.Kind, l.Style, l.Value)), rebuild: false);
         }
     }
 
     /// <summary>Make the lines those of the column. The lines of types that are not ticked stay as they are.</summary>
-    private void SetLines(IEnumerable<(string Kind, string Style, string Value)> lines)
+    private void SetLines(IEnumerable<(string Kind, string Style, string Value)> lines, bool rebuild = true)
     {
         if (Chosen is not { } style || SelectedColumn is not { } column)
         {
@@ -185,7 +188,18 @@ internal sealed partial class TablesDialog
         {
             byKind[styleName is AllStyles or "" ? kind : $"{kind}/{styleName}"] = ValueCodes.CodeOf(value);
         }
-        Arrange(all => all[selected] = all[selected] with { ByKind = byKind }, selected);
-        ShowValueLines();
+        if (rebuild)
+        {
+            Arrange(all => all[selected] = all[selected] with { ByKind = byKind }, selected);
+            ShowValueLines();
+            return;
+        }
+        // A cell is being edited: the grid keeps its lines, and only a refusal shows the style again.
+        TableColumn[] columns = [.. style.Columns];
+        columns[selected] = column with { ByKind = byKind };
+        if (!TryChange(style, style with { Columns = columns }))
+        {
+            Application.Instance.AsyncInvoke(ShowStyle);
+        }
     }
 }

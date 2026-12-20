@@ -22,11 +22,12 @@ public sealed class TableListTests : TablesTest
             TablesDialog.ValueLine line = w.ValueLines[^1];
             Assert.That((line.Kind, line.Style), Is.EqualTo(("space", TablesDialog.AllStyles)));
             line.Value = "Perimeter";
-            Assert.That(w.Columns[1].Column.ByKind["space"], Is.EqualTo("perimeter"));
+            Assert.That(w.SelectedByKind["space"], Is.EqualTo("perimeter"));
             w.ValueLines[^1].Style = "Office";
-            Assert.That(w.Columns[1].Column.ByKind, Does.ContainKey("space/Office").And.Not.ContainKey("space"));
+            Assert.That(w.ValueLines, Has.Count.EqualTo(before + 1), "the grid keeps its lines while a cell is edited");
+            Assert.That(w.SelectedByKind, Does.ContainKey("space/Office").And.Not.ContainKey("space"));
             w.RemoveValueLine(w.ValueLines.Count - 1);
-            Assert.That(w.Columns[1].Column.ByKind, Does.Not.ContainKey("space/Office"));
+            Assert.That(w.SelectedByKind, Does.Not.ContainKey("space/Office"));
             Assert.That(draft.Error, Is.Null);
         }));
     }
