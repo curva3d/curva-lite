@@ -153,12 +153,20 @@ fn two_levels_can_share_an_elevation_but_not_nearly() {
 }
 
 #[test]
-fn the_last_level_and_the_last_building_stay() {
+fn the_last_building_stays_and_the_last_level_can_go() {
     let delete = |n: u128| LevelEdit::DeleteLevel { id: id(n) };
     let building = |n: u128| LevelEdit::DeleteBuilding { id: id(n) };
     let list = floors(1).apply(&delete(GROUND)).unwrap();
     assert_eq!(elevations(&list), [3.0], "the others stay where they are");
-    assert!(refused(&list, &delete(10)).contains("last level"));
+    // The last level goes too, without asking. The building stays, and a new level is Level 00 at its elevation.
+    let empty = list.apply(&delete(10)).unwrap();
+    assert!(empty.buildings[0].levels.is_empty());
+    let add = LevelEdit::AddLevel { id: id(70), building: id(TOWER) };
+    let again = empty.apply(&add).unwrap();
+    let level = &again.buildings[0].levels[0];
+    assert_eq!((level.name.as_str(), level.elevation), ("Level 00", 0.0));
+    assert_eq!(level.cut_plane_height, 1.4);
+    assert!(again.places().iter().any(|p| p.id == id(70)));
     assert!(refused(&list, &building(TOWER)).contains("last building"));
     let add = LevelEdit::AddBuilding {
         id: id(30),

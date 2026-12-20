@@ -409,23 +409,8 @@ impl LevelList {
                 self.buildings.retain(|b| b.id != *id);
             }
             LevelEdit::DeleteLevel { id } => {
+                // The last level can go too, as in VisualARQ 3.2: a building may have no level.
                 let building = self.building_of(*id)?;
-                if building
-                    .levels
-                    .iter()
-                    .filter(|l| l.parent.is_none())
-                    .count()
-                    == 1
-                    && building
-                        .levels
-                        .iter()
-                        .any(|l| l.id == *id && l.parent.is_none())
-                {
-                    return Err(Error::new(
-                        "The last level of a building cannot be deleted. Delete the building \
-                         instead.",
-                    ));
-                }
                 let doomed = building.inside(*id);
                 building
                     .levels
@@ -656,9 +641,6 @@ impl Building {
                 self.name,
                 limits.lowest * 1e3
             )));
-        }
-        if self.levels.is_empty() {
-            return Err(Error::new("A building needs at least one level."));
         }
         Ok(())
     }

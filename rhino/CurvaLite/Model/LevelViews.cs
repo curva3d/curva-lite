@@ -132,8 +132,8 @@ internal static class LevelViews
         // As tried in VisualARQ 3.2: the view is called after its level and shows hidden lines.
         string? name = LevelStore.Of(doc).List.Buildings.SelectMany(b => b.Levels).FirstOrDefault(l => l.Id == level.Id)?.Name;
         view.Name = name is null ? "Top" : $"Top - {name}";
-        if ((Rhino.Display.DisplayModeDescription.FindByName("Hidden")
-            ?? Rhino.Display.DisplayModeDescription.GetDisplayModes().FirstOrDefault(m => m.EnglishName.Contains("Hidden", StringComparison.OrdinalIgnoreCase))) is { } hidden)
+        // By the English name, as the local name depends on the language of Rhino.
+        if (Rhino.Display.DisplayModeDescription.GetDisplayModes().FirstOrDefault(m => m.EnglishName == "Hidden") is { } hidden)
         {
             view.DisplayMode = hidden;
         }

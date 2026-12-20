@@ -14,7 +14,7 @@ namespace CurvaLite.Display;
 internal static class CutBatch
 {
     /// <summary>Fewer objects of one look than this are drawn one by one, as Rhino does it, to keep their pictures.</summary>
-    internal const int Least = 40;
+    internal static int Least = 40;
 
     private const int Most = 64;
 

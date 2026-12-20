@@ -219,6 +219,46 @@ public sealed class HiddenLevelTests : LevelsTest
     }
 
     [Test]
+    public void ManyCutBoxesDrawnTogetherLookLikeTheSameBoxesDrawnOneByOne()
+    {
+        OnRhino.Do(() =>
+        {
+            for (int i = 0; i < 48; i++)
+            {
+                Doc.Objects.AddBox(new Box(new BoundingBox(i * 1.2, 0, 0, (i * 1.2) + 0.8, 1, 3)));
+            }
+        });
+        Show("Floor 2", false);
+        System.Drawing.Bitmap Picture(string mode) => OnRhino.Get(() =>
+        {
+            RhinoView view = View("Front");
+            view.ActiveViewport.ZoomBoundingBox(new BoundingBox(-1, -1, -1, 58, 2, 4));
+            return view.CaptureToBitmap(new System.Drawing.Size(1600, 500), DisplayModeDescription.FindByName(mode))!;
+        });
+        foreach (string mode in new[] { "Shaded", "Technical" })
+        {
+            int least = CurvaLite.Display.CutBatch.Least;
+            using System.Drawing.Bitmap together = Picture(mode);
+            CurvaLite.Display.CutBatch.Least = int.MaxValue;
+            using System.Drawing.Bitmap oneByOne = Picture(mode);
+            CurvaLite.Display.CutBatch.Least = least;
+            int differ = 0;
+            for (int x = 0; x < together.Width; x++)
+            {
+                for (int y = 0; y < together.Height; y++)
+                {
+                    System.Drawing.Color a = together.GetPixel(x, y), b = oneByOne.GetPixel(x, y);
+                    differ += Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) > 60 ? 1 : 0;
+                }
+            }
+            string folder = Environment.GetEnvironmentVariable("CURVALITE_TEST_FOLDER") ?? Path.GetTempPath();
+            together.Save(Path.Combine(folder, $"batch-together-{mode}.png"));
+            oneByOne.Save(Path.Combine(folder, $"batch-one-by-one-{mode}.png"));
+            Assert.That(differ, Is.LessThan(together.Width * together.Height / 500), $"{mode}: pixels that differ");
+        }
+    }
+
+    [Test]
     public void DrawingALargeModelWithAHiddenLevelIsFast()
     {
         OnRhino.Do(() =>
