@@ -61,7 +61,7 @@ The window of the properties command and of a double click. In Curva Lite both o
 - Path, with a button to pick another curve — **missing**. Not in description
 - Groups as in the insert dialog — **done** (`SettingsControl` shows both with `SettingGroups`). No test for the panel
 - Page with parameters — **missing**. Not in description
-- Page with constraints: link to levels and link to guides — **differs**: link to level is among the settings, and the guide switch is on a page of its own and the other way round (`GuideTests.WhatWasLetGoStays`)
+- Page with constraints: link to levels and link to guides — **done**: both are on the page Constraints (`ConstraintsPageTests`) (`GuideTests.WhatWasLetGoStays`)
 - Page with the IFC tag: type and values — **missing**. Not in description
 - Page with section attributes — **missing**. Not in description
 - Render material and texture mapping of an object — **unsure**: Rhino's own pages are there for a block, but nobody tried whether our shapes follow them

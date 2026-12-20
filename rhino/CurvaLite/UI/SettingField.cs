@@ -272,7 +272,9 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     ];
 
     /// <summary>What a new table asks for.</summary>
-    private static readonly SettingField[] TableFields = [new("style", "Style", FieldKind.TableStyle), new("scale", "Scale", FieldKind.Number)];
+    private static readonly SettingField[] TableFields =
+    [new("style", "Style", FieldKind.TableStyle), new("dynamic", "Dynamic", FieldKind.Toggle), new("name", "Name", FieldKind.Text),
+     new("description", "Description", FieldKind.Text), new("scale", "Scale", FieldKind.Number)];
 
     private static readonly SettingField[] DrawingFields =
         [new("title", "Title", FieldKind.Text), new("name", "Name", FieldKind.Text), new("description", "Description", FieldKind.Text)];
@@ -357,7 +359,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         _ => Of(kind),
     };
 
-    /// <summary>The same for an object that is drawn already.</summary>
+    /// <summary>The same for an object that is drawn already. Its link to levels is on the page Constraints, as in VisualARQ, and not here.</summary>
     public static IReadOnlyList<SettingField> OfDrawn(ObjectKind kind) => kind switch
     {
         ObjectKind.Tag => [.. TagFields.Take(3), new("position", "Position", FieldKind.Position), .. TagFields.Skip(3)],
@@ -366,7 +368,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
             new("name", "Name", FieldKind.Text), .. GuideFields.Skip(1),
             new("top", "Top elevation", FieldKind.Length), new("bottom", "Bottom elevation", FieldKind.Length),
         ],
-        _ => [.. Of(kind).Select(f => f.Key == "area_type" ? f with { Kind = FieldKind.ShownChoice } : f)],
+        _ => [.. Of(kind).Where(f => f.Key != "link_to_level").Select(f => f.Key == "area_type" ? f with { Kind = FieldKind.ShownChoice } : f)],
     };
 
     /// <summary>The settings an object starts with.</summary>

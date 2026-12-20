@@ -294,10 +294,15 @@ First place a door and a window, and type `D1` and `W1` as their Tag. Tab Docume
 | 12.6 | Change Orientation (Horizontal, Vertical, Aligned with object), Text, Style | As named | no | |
 | 12.7 | With Fixed position No, drag the tag itself, then move the object | It has no control points. It keeps its new distance from the object | yes | |
 | 12.8 | Delete the door, undo | The tag goes and comes back with it | no | |
-| 12.9 | Styles: text, text height, each frame | None, rounded, rectangle, hexagon; at once | yes | |
+| 12.9 | Styles: text, text height, each frame | None, rounded, rectangle, hexagon, and a block; at once | yes | |
 | 12.10 | Shared round. Plan: shown. Section and section drawing: not shown | As said | part | |
+| 12.11 | Styles: pick a font from the list, then Alignment left, centre, right, with a two-line text such as `D1\nA long second line` | The letters are in that font. The lines lie at their left ends, their middles or their right ends | yes | |
+| 12.12 | Draw a rectangle with a hatch around a text in a block (base point at its middle). In Styles choose Frame `Block` and the block | The tag is framed by the block at the size it was drawn. Solids in the block are left out. A block with text shows the text | yes | |
+| 12.13 | Edit the block (make it wider), then look at the tag. Then delete the block | The tag follows the block at once. With the block gone, the tag has no frame and keeps its text | yes | |
+| 12.14 | Select a few doors, then click Tag | They are tagged at once, without Enter | yes | |
+| 12.15 | Type `%<colour>%` as the text of a tag or a column | It is refused with a reason, as every code that is not a value | no | |
 
-Not built yet: frames from your own block, parameters of your own.
+Not built yet: the Rhino annotation style of a tag, parameters of your own.
 
 ## 13. Table
 
@@ -318,8 +323,14 @@ First have three doors with tags and a space. Tab Documentation, button Tables.
 | 13.11 | `Export` to CSV and to Excel, with and without units, point and comma | Both files open in Excel with the same values | no | |
 | 13.12 | Styles: add, remove and move columns, totals, groups | The tables follow | yes | |
 | 13.13 | S1, S4, S5 and S8 of the shared round, with the placed table | As said | no | |
+| 13.14 | Select a placed table. In its properties open the page Table: change Name, Description, Style, Dynamic | The drawing and the panel follow at once. One undo takes the change back. Dynamic off keeps the doors it lists now | yes | |
+| 13.15 | Click Table: in the window choose the style, Dynamic off (then select doors), a Name and a Description, then a corner | A table as chosen. The next table starts with the same style, scale and Dynamic | yes | |
+| 13.16 | Filters: untick a level or style, press `Apply`, then `Cancel` | Apply shows the result with the window open. A tick means shown. Cancel puts back the filters from before | yes | |
+| 13.17 | Styles: choose what a column shows from the list; sort with `Add`, `Up`, `Down`; tick the columns that share a row | The table follows. Without a quantity column the window asks whether to add one | yes | |
+| 13.18 | Right-click a row | Insert table, export, add and remove objects (off for a dynamic table), zoom, select, unselect, clear the selection, edit the table style at that style | yes | |
+| 13.19 | Double-click an empty place in the rows | The selection is cleared | yes | |
 
-Not built yet: values from parameters of your own, a right-click menu on rows.
+Not built yet: values from parameters of your own, the new-style wizard, attributes of table styles.
 
 ## 14. Guide
 
@@ -330,16 +341,18 @@ Tab Documentation, button Guide.
 | 14.1 | Click Guide. Click a start and an end; a second one; Enter | Lines with labels that count on | yes | |
 | 14.2 | Type the option `Label`, then `A`; draw two | A and B | no | |
 | 14.3 | Hold Guide, click Guide grid: a corner, Rows 3, Columns 4, then the other corner | The grid follows the cursor. Seven guides: A to C and 1 to 4 | yes | |
-| 14.4 | Draw a polyline of two parts and an arc. Guide from curves | Two guides. A message that the arc is skipped | yes | |
+| 14.4 | Draw a polyline of two parts, an arc and a circle. Guide from curves, type `A` for the first label | Three guides, one for each curve, A, B and C, along the shape of each. A circle has one label. A curve that is not flat is skipped with a message | yes | |
 | 14.5 | Change Name (which is the label), Enabled, Text direction, Text place, Elevation, Top and Bottom elevation | As named | no | |
 | 14.6 | Draw a wall, a column and a slab edge on guides. Move one guide | What lies on it goes along or stretches. One undo takes all back | yes | |
 | 14.7 | Set Enabled to No and move it | It moves alone | no | |
-| 14.8 | Select the wall, page Guides in its properties, `Let go from guides`. Move the guide | The wall stays | yes | |
-| 14.9 | Drag an end of a guide; then copy a guide | It turns alone: what lies on it stays. The copy takes the next label and moves nothing | yes | |
+| 14.8 | Select the wall, page Constraints in its properties, untick `Link to guides`. Move the guide | The wall stays. Link to levels is on this page too, and not on the page of the wall | yes | |
+| 14.9 | Drag an end of a guide; then copy a guide | It turns alone: what lies on it stays. The copy takes the next label and moves nothing. A curved guide has no handles at its ends | yes | |
 | 14.10 | Styles: shown nowhere, on every level, on the current plane; label shape; kinds it holds | At once. A kind that is off is no longer moved | yes | |
-| 14.11 | Shared round. Plan: lines and labels. Front view: only guides that run away from you, as upright lines | As said | part | |
+| 14.11 | Shared round. Plan: lines and labels. Front view: only guides that run away from you, as upright lines. A curved guide does not show there | As said | part | |
+| 14.12 | Put a column on an arc guide and another beside it. Move the guide | The column on it goes along; the other stays. One undo takes all back | yes | |
+| 14.13 | In Guide styles set the snap radius to 5 mm. Put a column 4 mm from a guide, then move the guide | The column goes along | yes | |
 
-Not built yet: a snap radius, curved guides.
+Not built yet: nothing that the description names for guides, but their own fonts and colours.
 
 ## All together
 
