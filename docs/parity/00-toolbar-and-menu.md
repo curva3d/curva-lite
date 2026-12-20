@@ -50,8 +50,8 @@ The column "What it can run today" says what is behind it:
 |---|---|---|
 | Wall / wall styles | `Wall` / `WallStyles` | **done** |
 | From curves / set path | `Wall`, option `FromCurves` / nothing yet | **differs** |
-| Turn around | nothing yet (`Flip`) | **missing** |
-| Extend / unextend | nothing yet | **missing** |
+| Turn around | `FlipDirection` | **done** |
+| Extend / unextend | `WallExtend`, `WallUnextend` (and for columns and curtain walls) | **done** |
 | From solid / set custom solid | nothing yet | **missing** |
 
 ### Row of the curtain wall button
@@ -61,7 +61,7 @@ The column "What it can run today" says what is behind it:
 | Curtain wall / styles | `CurtainWall` / `CurtainWallStyles` | **done** |
 | From curves | `CurtainWall`, option `FromCurves` | **done** |
 | From surfaces | nothing yet | **missing** |
-| Extend / unextend | nothing yet | **missing** |
+| Extend / unextend | `WallExtend`, `WallUnextend` (and for columns and curtain walls) | **done** |
 
 ### Row of the beam button
 
@@ -124,9 +124,9 @@ The column "What it can run today" says what is behind it:
 | Extract solids | nothing yet | **missing** |
 | Add interferences | nothing yet | **missing** |
 | Remove interferences | nothing yet | **missing** |
-| Flip direction | nothing yet. Section lines have `ReverseSection` | **missing** |
-| Split objects | nothing yet | **missing** |
-| Fillet objects | nothing yet | **missing** |
+| Flip direction | `FlipDirection` | **done** |
+| Split objects | `SplitObjects` | **done** |
+| Fillet objects | `FilletObjects` | **differs** |
 
 ## Tab 3: documentation
 

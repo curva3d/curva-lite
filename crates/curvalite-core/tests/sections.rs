@@ -240,7 +240,7 @@ fn unusable_ones_are_refused_and_nothing_changes() {
         assert_eq!(s.model(), &before);
     }
     let mut newer = section(&s, 1);
-    newer.version += 1;
+    newer.version = 99;
     assert!(newer.check().unwrap_err().0.contains("newer version"));
 }
 

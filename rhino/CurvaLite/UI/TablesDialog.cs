@@ -32,7 +32,7 @@ internal sealed partial class TablesDialog : ValuesWindow<TableStyle>
             Table(),
             new Label { Text = "Columns. Choose what each shows from the list. Other kinds show something else, such as “space: area”." },
             new TableRow(grid) { ScaleHeight = true },
-            CodeList("Value of the selected column...", ValueCodes.OfColumns, code => WithRow(i => ChooseValue(i, code))),
+            CodeList("Value of the selected column...", ValueCodes.With(doc, ValueCodes.OfColumns), code => WithRow(i => ChooseValue(i, code))),
             ButtonRow.Of(
                 ButtonRow.Button("Add", AddColumn), ButtonRow.Button("Remove", () => WithRow(RemoveColumn)),
                 ButtonRow.Button("Up", () => WithRow(i => MoveColumn(i, -1))), ButtonRow.Button("Down", () => WithRow(i => MoveColumn(i, 1)))),

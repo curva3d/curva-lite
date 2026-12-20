@@ -239,6 +239,9 @@ fn one() -> f64 {
 /// A curtain wall as it is saved. Its front is to the right of its line.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CurtainWall {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     pub version: u32,
     /// Id.
@@ -255,6 +258,9 @@ pub struct CurtainWall {
     pub settings: CurtainWallSettings,
     /// Its style, so that it comes along to another file.
     pub style: CurtainWallStyle,
+    /// What it was extended to, when it was: see [`crate::extend`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extended: Option<crate::extend::Extension>,
 }
 
 impl CurtainWall {
@@ -344,12 +350,14 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             check_place([*start, *end].as_flattened())?;
             let settings = changed(&CurtainWallSettings::default(), settings)?;
             let wall = CurtainWall {
-                version: VERSION,
+                fields: Default::default(),
+                version: PLAIN,
                 id: *id,
                 start: *start,
                 end: *end,
                 scale: 1.0,
                 style: styles::find(known, &settings.style)?.clone(),
+                extended: None,
                 settings,
             };
             walls.insert(*id, wall);

@@ -201,6 +201,9 @@ fn one() -> f64 {
 /// A space as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Space {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     pub version: u32,
     /// Id.
@@ -295,8 +298,13 @@ impl Space {
     }
 
     /// The lines of its label.
-    pub fn label_lines(&self, format: &Format) -> Vec<String> {
-        fill(&self.style.text, format, |name| self.value(name))
+    pub fn label_lines(&self, format: &Format, document: &crate::fields::FieldList) -> Vec<String> {
+        let own = &self.fields;
+        let style = Some(&self.style.attributes.fields);
+        let parameters = crate::fields::parameters("space", "", own, style, document);
+        fill(&self.style.text, format, |name| {
+            crate::placeholder::parameter_value(name, &parameters).or_else(|| self.value(name))
+        })
     }
 
     /// Whether its saved values can be used.
@@ -481,6 +489,7 @@ fn add_space(model: &mut Model, edit: &Edit) -> Result<()> {
     settings.elevation = floor;
     let style = styles::find(&model.space_styles, &settings.style)?.clone();
     let mut space = Space {
+        fields: Default::default(),
         version: VERSION,
         id: *id,
         point: None,
@@ -492,7 +501,10 @@ fn add_space(model: &mut Model, edit: &Edit) -> Result<()> {
     };
     space.put(place)?;
     // The label is just below the point, so that both can be dragged.
-    let lines = space.label_lines(&Format::default()).len().max(1) as f64;
+    let lines = space
+        .label_lines(&Format::default(), &crate::fields::FieldList::default())
+        .len()
+        .max(1) as f64;
     let down = ((lines - 1.0) * LINE / 2.0 + 1.5) * space.style.text_height;
     space.label = add(space.anchor(), [0.0, -down]);
     if space.point.is_none() {

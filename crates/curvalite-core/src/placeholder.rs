@@ -43,6 +43,8 @@ pub enum Value {
     /// An area or a volume. Nobody measures a room in square millimetres, so these are written in
     /// square and cubic metres. A text that names the unit gets feet in a file in feet, inches or the like.
     Metres(f64),
+    /// A number without a unit, such as a price or an angle.
+    Plain(f64),
     /// It is known, but this object does not have it.
     Nothing,
 }
@@ -59,6 +61,7 @@ impl Value {
             Value::Length(v) => number(v * format.unit, format.decimals),
             // A file in millimetres often shows no decimals at all.
             Value::Metres(v) => number(*v, format.decimals.max(2)),
+            Value::Plain(v) => number(*v, format.decimals),
             Value::Nothing => String::new(),
         }
     }
@@ -173,6 +176,51 @@ pub(crate) fn names(text: &str) -> Vec<String> {
         rest = &inside[end + CLOSES.len()..];
     }
     found
+}
+
+/// How a text names an own field: `parameters["Name"]` for the object's, `style.parameters["Name"]` for its style's.
+/// Gives whether it is the style's, and the name.
+pub(crate) fn parameter_name(name: &str) -> Option<(bool, &str)> {
+    let (is_style, rest) = match name.strip_prefix("style.") {
+        Some(rest) => (true, rest),
+        None => (false, name),
+    };
+    let inside = rest.strip_prefix("parameters[")?.strip_suffix(']')?.trim();
+    let inside = inside.strip_prefix('"')?.strip_suffix('"')?;
+    Some((is_style, inside))
+}
+
+/// The value of an own field as a text writes it.
+pub(crate) fn field_value(
+    kind: crate::fields::FieldKind,
+    value: &crate::fields::FieldValue,
+) -> Value {
+    use crate::fields::{FieldKind, FieldValue};
+    match (kind, value) {
+        (_, FieldValue::Text(t)) => Value::text(t),
+        (_, FieldValue::Boolean(b)) => Value::Text(if *b { "Yes" } else { "No" }.into()),
+        (_, FieldValue::Integer(i)) => Value::Plain(*i as f64),
+        (FieldKind::Length, FieldValue::Number(n)) => Value::Length(*n),
+        (FieldKind::Area | FieldKind::Volume, FieldValue::Number(n)) => Value::Metres(*n),
+        (_, FieldValue::Number(n)) => Value::Plain(*n),
+    }
+}
+
+/// What a text shows for `parameters["Name"]` or `style.parameters["Name"]`, from the fields of an object. Nothing
+/// when the object has no such field or it is empty. `None` when the name is not of that form.
+pub(crate) fn parameter_value(
+    name: &str,
+    parameters: &[crate::fields::Parameter],
+) -> Option<Value> {
+    let (is_style, field) = parameter_name(name)?;
+    let found = parameters
+        .iter()
+        .find(|p| p.def.name.eq_ignore_ascii_case(field));
+    let value = found.and_then(|p| {
+        let v = if is_style { &p.of_style } else { &p.shown };
+        v.as_ref().map(|v| field_value(p.def.kind, v))
+    });
+    Some(value.unwrap_or(Value::Nothing))
 }
 
 #[cfg(test)]

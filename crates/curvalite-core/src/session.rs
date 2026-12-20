@@ -106,6 +106,8 @@ pub struct Changes {
     pub guide_styles: Option<StyleList<GuideStyle>>,
     /// The same for the styles of opening elevations.
     pub opening_elevation_styles: Option<StyleList<ElevationStyle>>,
+    /// The own fields of the file, when they changed and after loading.
+    pub document_fields: Option<crate::fields::FieldList>,
     /// All tables, when one of them changed and after loading.
     pub tables: Option<TableList>,
     /// Objects without a shape, doors that another unit made too large or too small, and curves that could
@@ -303,6 +305,7 @@ impl Session {
         changes.opening_elevation_styles =
             Some(StyleList::new(&next.model.opening_elevation_styles));
         changes.tables = Some(TableList::new(&next.model.tables));
+        changes.document_fields = Some(next.model.document_fields.clone());
         self.state = next;
         Ok(changes)
     }
@@ -329,9 +332,17 @@ impl Session {
 
     /// Apply edits as one action. When one of them fails, nothing changes.
     pub fn apply(&mut self, edits: &[Edit]) -> Result<Changes> {
-        let next = self.after(&self.state, edits, false)?;
+        let mut next = self.after(&self.state, edits, false)?;
         let mut changes = changes(&self.state, &next)?;
         changes.problems.extend(self.sizes_after(edits, &next));
+        let id = Id::nil();
+        let notes = std::mem::take(&mut next.model.field_notes);
+        changes
+            .problems
+            .extend(notes.into_iter().map(|message| Problem { id, message }));
+        changes
+            .problems
+            .extend(tool_notes(&self.state.model, edits));
         // Alone, as after another edit the slabs would not be these ones any more.
         if let [edit] = edits {
             let areas = slab::with_areas(&self.state.model, edit)?;
@@ -564,6 +575,8 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         ),
         tables: (before.model.tables != after.model.tables)
             .then(|| TableList::new(&after.model.tables)),
+        document_fields: (before.model.document_fields != after.model.document_fields)
+            .then(|| after.model.document_fields.clone()),
         ..Changes::default()
     };
     changed_walls(before, after, &mut out)?;
@@ -654,4 +667,18 @@ fn preview(before: &State, after: &State) -> Preview {
         ),
         removed: removed(before, after),
     }
+}
+
+/// What the edit tools say about what they did: how many parts, and what was left alone.
+fn tool_notes(model: &Model, edits: &[Edit]) -> Vec<Problem> {
+    let tools = edits.iter().filter_map(|e| match e {
+        Edit::Tool(tool) => Some(tool),
+        _ => None,
+    });
+    let said = tools.flat_map(|tool| crate::edit_tools::notes(model, tool));
+    said.map(|message| Problem {
+        id: Id::nil(),
+        message,
+    })
+    .collect()
 }

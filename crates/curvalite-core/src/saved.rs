@@ -76,11 +76,44 @@ pub struct Saved {
     pub opening_elevation_styles: Option<StyleList<ElevationStyle>>,
     /// The tables of the file, or nothing to keep those of the model.
     pub tables: Option<TableList>,
+    /// The fields of the file, or nothing to keep those of the model.
+    pub document_fields: Option<crate::fields::FieldList>,
+    /// The fields of the file the objects came from, when they are pasted into another file. Their
+    /// values are brought over, and a field the file lacks is made there.
+    pub source_fields: Option<crate::fields::FieldList>,
 }
 
 impl Saved {
-    /// Put everything in a model, and take away what is removed.
+    /// The own values of every object in this list.
+    fn value_maps_mut(&mut self) -> Vec<&mut crate::fields::ObjectValues> {
+        let mut all: Vec<&mut crate::fields::ObjectValues> = Vec::new();
+        all.extend(self.walls.iter_mut().map(|o| &mut o.fields));
+        all.extend(self.doors.iter_mut().map(|o| &mut o.fields));
+        all.extend(self.slabs.iter_mut().map(|o| &mut o.fields));
+        all.extend(self.members.iter_mut().map(|o| &mut o.fields));
+        all.extend(self.stairs.iter_mut().map(|o| &mut o.fields));
+        all.extend(self.railings.iter_mut().map(|o| &mut o.fields));
+        all.extend(self.curtain_walls.iter_mut().map(|o| &mut o.fields));
+        all.extend(self.spaces.iter_mut().map(|o| &mut o.fields));
+        all.extend(self.tags.iter_mut().map(|o| &mut o.fields));
+        all.extend(self.sections.iter_mut().map(|o| &mut o.fields));
+        all.extend(self.guides.iter_mut().map(|o| &mut o.fields));
+        all
+    }
+}
+
+impl Saved {
+    /// Put everything in a model, and take away what is removed. Values of pasted objects come along.
     pub(crate) fn restore(&self, model: &mut Model) -> Result<()> {
+        let mut brought = self.clone();
+        if let Some(source) = &self.source_fields {
+            crate::field_edit::adopt_into(model, source, &mut brought.value_maps_mut());
+        }
+        brought.restore_as_is(model)
+    }
+
+    /// Put everything in a model, exactly as it is saved.
+    fn restore_as_is(&self, model: &mut Model) -> Result<()> {
         for id in &self.removed {
             model.remove(id);
         }
@@ -130,6 +163,9 @@ impl Saved {
         put_back(&mut model.opening_elevation_styles, elevations)?;
         if let Some(tables) = &self.tables {
             tables.restore(model)?;
+        }
+        if let Some(fields) = &self.document_fields {
+            model.document_fields = fields.clone();
         }
         model.adopt_styles();
         Ok(())

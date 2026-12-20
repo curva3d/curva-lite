@@ -50,6 +50,7 @@ pub(crate) const FIRST_LAYER_RIGHT: u32 = 6;
 /// The version of a model with walls or windows whose style has attributes of its own. Version 6 does
 /// not know them, so it would drop them with the next change. A window with a shape of its own, a handle, a cut
 /// depth, or a leaf that slides or hangs at the top needs it too: an older one would draw a plain window.
+/// So does a wall that reaches a slab, or that has a thickness of its own.
 const WITH_LOOKS: u32 = 7;
 
 /// The shortest wall that can be drawn.
@@ -162,6 +163,9 @@ fn is_zero(v: &u64) -> bool {
 /// A straight wall as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Wall {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     #[serde(default = "version")]
     pub version: u32,
@@ -187,6 +191,13 @@ pub struct Wall {
     /// file starts with it: records from before there were styles say nothing about it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<WallStyle>,
+    /// The thickness that the user typed for a layer of this wall, in the units of its style, or `None` for the one of the
+    /// style. Empty when no layer has one. The style above already has them in it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub own_thickness: Vec<Option<f64>>,
+    /// What it was extended to, when it was: see [`crate::extend`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extended: Option<crate::extend::Extension>,
 }
 
 /// Every object and section line, by id, and the styles.
@@ -242,6 +253,10 @@ pub struct Model {
     pub sections: BTreeMap<Id, Section>,
     /// The guides.
     pub guides: BTreeMap<Id, Guide>,
+    /// The fields of the file: they are on every object, if the object is meant for them.
+    pub document_fields: crate::fields::FieldList,
+    /// What the user must hear about own fields after pasting; taken by the session that did it.
+    pub(crate) field_notes: Vec<String>,
 }
 
 impl Model {
@@ -294,6 +309,8 @@ impl Default for Model {
             tags: BTreeMap::new(),
             sections: BTreeMap::new(),
             guides: BTreeMap::new(),
+            document_fields: Default::default(),
+            field_notes: Vec::new(),
         }
     }
 }
@@ -336,11 +353,16 @@ impl Model {
     pub(crate) fn set_versions(&mut self) {
         let has_opening = self.doors.values().any(|d| d.kind == DoorKind::Opening);
         let differs = |w: &Wall| w.style().is_ok_and(|s| !s.is_symmetrical());
-        let has_looks = |w: &Wall| w.style().is_ok_and(|s| !attributes::is_plain(s));
-        let window_has = |d: &Door| d.style.as_ref().is_some_and(|s| !attributes::is_plain(s));
+        let reaches = |w: &Wall| w.extended.is_some() || !w.own_thickness.is_empty();
+        let has_looks =
+            |w: &Wall| !w.fields.is_empty() || w.style().is_ok_and(|s| !attributes::is_plain(s));
+        let window_has = |d: &Door| {
+            !d.fields.is_empty() || d.style.as_ref().is_some_and(|s| !attributes::is_plain(s))
+        };
         let version = if self.walls.values().any(has_looks)
             || self.doors.values().any(window_has)
             || self.doors.values().any(Door::has_new_window_features)
+            || self.walls.values().any(reaches)
         {
             WITH_LOOKS
         } else if self.walls.values().any(differs) {
@@ -363,13 +385,19 @@ impl Model {
             *old = version;
         }
         self.slabs.values_mut().for_each(Slab::set_version);
+        self.sections
+            .values_mut()
+            .for_each(crate::section::Section::set_version);
         // The others stand alone, so each says for itself whether an older one can read it.
         macro_rules! set {
             ($objects:ident, $module:ident) => {
                 for object in self.$objects.values_mut() {
                     if object.version <= $module::VERSION {
-                        object.version =
-                            attributes::version(&object.style, $module::VERSION, $module::PLAIN);
+                        object.version = if !object.fields.is_empty() {
+                            $module::VERSION
+                        } else {
+                            attributes::version(&object.style, $module::VERSION, $module::PLAIN)
+                        };
                     }
                 }
             };
@@ -381,6 +409,21 @@ impl Model {
         set!(spaces, space);
         set!(tags, tag);
         set!(guides, guide);
+        // One that reaches a slab needs the newest version, as an older one would build it at its old height.
+        for member in self
+            .members
+            .values_mut()
+            .filter(|m| m.version <= member::VERSION && m.extended.is_some())
+        {
+            member.version = member::VERSION;
+        }
+        for wall in self
+            .curtain_walls
+            .values_mut()
+            .filter(|w| w.version <= curtain_wall::VERSION && w.extended.is_some())
+        {
+            wall.version = curtain_wall::VERSION;
+        }
     }
 }
 
@@ -388,6 +431,7 @@ impl Wall {
     /// A wall with the starting settings.
     pub fn new(id: Id, start: Point, end: Point) -> Wall {
         Wall {
+            fields: Default::default(),
             version: FIRST_VERSION,
             id,
             start,
@@ -396,6 +440,8 @@ impl Wall {
             scale: 1.0,
             settings: WallSettings::default(),
             style: None,
+            extended: None,
+            own_thickness: Vec::new(),
         }
     }
 
@@ -480,8 +526,15 @@ impl Styled for Wall {
     }
 
     fn set_style(&mut self, style: &WallStyle) {
+        if let Some(old) = self.style().ok().cloned() {
+            self.own_thickness = crate::wall_layer::kept(&self.own_thickness, &old, style);
+        }
         self.settings.style.clone_from(&style.name);
         self.style = (style != generic()).then(|| style.clone());
+        if !self.own_thickness.is_empty() && self.restyle(style).is_err() {
+            // Its own thicknesses do not fit this style.
+            self.own_thickness.clear();
+        }
     }
 }
 

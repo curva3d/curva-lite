@@ -12,8 +12,9 @@ use crate::model::{
 use crate::plan::{Point, distance, offset, unit};
 use crate::styles::{self, Styled};
 use crate::{
-    Error, Result, curtain_wall, elevation_style, follow, guide, guide_follow, hole, hosting,
-    member, railing, rules, section, slab, space, stair, table, tag, tag_follow, transform, window,
+    Error, Result, curtain_wall, edit_tools, elevation_style, extend, follow, guide, guide_follow,
+    hole, hosting, member, railing, rules, section, slab, space, stair, table, tag, tag_follow,
+    transform, window,
 };
 
 /// Walls that lie closer than this are on the same line.
@@ -128,6 +129,8 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             guide_follow::move_with(model, ids, by, free)?;
         }
         Edit::Guide(edit) => guide::apply(model, edit)?,
+        Edit::Field(edit) => crate::field_edit::apply(model, edit)?,
+        Edit::Tool(edit) => edit_tools::apply(model, edit)?,
         Edit::Restore(_)
         | Edit::Transform { .. }
         | Edit::ChangeUnit { .. }
@@ -136,6 +139,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::DrawLast { .. }
         | Edit::Delete { .. } => apply_to_any(model, edit)?,
     }
+    extend::follow(model);
     hosting::follow_walls(model);
     tag_follow::follow(model, &places, edit)?;
     model.set_versions();
@@ -158,6 +162,7 @@ fn new_ids(edit: &Edit) -> Vec<Id> {
         | Edit::Guide(GuideEdit::AddGuide { id, .. })
         | Edit::AddSection { id, .. } => vec![*id],
         Edit::Guide(GuideEdit::AddGuideGrid { ids, .. }) => ids.clone(),
+        Edit::Tool(tool) => tool.new_ids(),
         _ => Vec::new(),
     }
 }

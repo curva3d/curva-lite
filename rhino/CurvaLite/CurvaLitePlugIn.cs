@@ -58,7 +58,11 @@ public sealed class CurvaLitePlugIn : PlugIn
     protected override void OptionsDialogPages(List<OptionsDialogPage> pages) => pages.Add(new CurvaLiteOptionsPage());
 
     /// <inheritdoc/>
-    protected override void DocumentPropertiesDialogPages(RhinoDoc doc, List<OptionsDialogPage> pages) => pages.Add(new DocumentLayersPage(doc));
+    protected override void DocumentPropertiesDialogPages(RhinoDoc doc, List<OptionsDialogPage> pages)
+    {
+        pages.Add(new DocumentLayersPage(doc));
+        pages.Add(new DocumentFieldsPage(doc));
+    }
 
     /// <inheritdoc/>
     protected override void ObjectPropertiesPages(ObjectPropertiesPageCollection collection)
@@ -69,6 +73,8 @@ public sealed class CurvaLitePlugIn : PlugIn
         }
         collection.Add(new ConstraintsPage());
         collection.Add(new TablePage());
+        collection.Add(new FieldsPage());
+        collection.Add(new GuideFreePage());
         collection.Add(new DrawingPage("plan"));
         collection.Add(new DrawingPage("section"));
         collection.Add(new DrawingPage("opening_elevation"));

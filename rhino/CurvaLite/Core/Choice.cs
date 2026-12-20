@@ -76,6 +76,10 @@ internal sealed record StyleAttributes
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, Dictionary<string, Choice>>? Parts { get; init; }
+
+    /// <summary>The own fields of the style and its values, as the core has them: <c>defs</c> and <c>values</c>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public System.Text.Json.Nodes.JsonObject? Fields { get; init; }
 }
 
 /// <summary>The names that the core has for attributes.</summary>

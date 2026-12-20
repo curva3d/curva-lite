@@ -13,9 +13,9 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 |---|---|---|
 | Object properties | `ObjectProperties` opens Rhino's Properties panel, `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` | **differs**: no window of its own |
 | Style properties, for what is selected | `StyleProperties`, same test | **done** |
-| Flip direction | none (description 22) | **missing** |
-| Split | none (description 22) | **missing** |
-| Fillet | none (description 22) | **missing** |
+| Flip direction | `FlipDirection`, `EditToolTests` | **done** |
+| Split | `SplitObjects`, `EditToolTests` | **done** |
+| Fillet | `FilletObjects`, `EditToolTests`, radius 0 only | **differs** |
 | Add, subtract and extract solids | none (description 22) | **missing** |
 | Add and remove interferences | none (description 22) | **missing** |
 | Update | `UpdateDrawings`, `UpdateSpaces`, `UpdateTables` kept; one `Update` added | **done** `UpdateTests.UpdateIsOneUndoStep` |
@@ -65,7 +65,7 @@ The window of the properties command and of a double click. In Curva Lite both o
 - Page with the IFC tag: type and values — **missing**. Not in description
 - Page with section attributes — **missing**. Not in description
 - Render material and texture mapping of an object — **unsure**: Rhino's own pages are there for a block, but nobody tried whether our shapes follow them
-- Button "More" with delete, duplicate, isolate, hide, lock, control points, flip, select, update, style properties and properties — **missing**. Not in description
+- Button "More" with delete, duplicate, isolate, hide, lock, control points, flip, select, update, style properties and properties — **done** (`SettingsPage` and `MoreMenu`; each entry runs the Rhino command of its name, not tried one by one)
 
 # Display settings of each object
 
@@ -178,8 +178,8 @@ None exist. Description 22 has all of them.
 
 1. Select walls, curtain walls, beams, railings, doors or windows. Also in the right-click menu.
 
-- Start and end change places, and inside and outside (tried) — **missing**
-- Doors and windows in a wall stay where they are. Tried: they also keep their side and the way they open — **missing**
+- Start and end change places, and inside and outside (tried) — **done** (core `edit_tools.rs`)
+- Doors and windows in a wall stay where they are. Tried: they also keep their side and the way they open — **done** (core `edit_tools.rs`)
 
 ## Split
 
@@ -194,8 +194,8 @@ By curves:
 1. Select walls, curtain walls, beams, railings or slabs.
 2. Select the curves. They cut where they seem to cross in the view.
 
-- By points — **missing**. In VisualARQ it failed in all five tries
-- By curves (tried for all five kinds) — **missing**
+- By points — **done** for walls (`EditToolTests.SplittingAtAPointMakesTwoWalls`); beams, curtain walls, railings in core `edit_tools.rs`
+- By curves (tried for all five kinds) — **done** (`ReachTests.AWallIsSplitWhereACurveCrossesItInTheView`); a slab is cut along the whole polyline, and a true curve is refused with the reason (`ReachTests.ASlabIsSplitAlongAWholePolylineAndACurveIsRefused`)
 
 ## Fillet
 
@@ -210,8 +210,8 @@ By curves:
 | ExtendArcsBy | Arc or Line | Arc |
 The starting values were tried.
 
-- The command — **missing**
-- Each option: radius, join, trim, extend arcs — **missing**
+- The command — **done** (`EditToolTests.TwoWallsMeetInACornerWithAFilletOfNoRadius`)
+- Each option: radius, join, trim, extend arcs — **differs**: all asked; radius above 0 and arcs wait on OPO; Join makes two walls, curtain walls or railings on one line one object, but a corner stays two objects (a wall is one straight run: OPO); trim off with radius 0 is refused
 - With an arc between the two: for walls it **waits on OPO** (opo 70), for beams and curtain walls on opo 65
 - Radius 0, for a straight corner, needs none of that — **missing**
 

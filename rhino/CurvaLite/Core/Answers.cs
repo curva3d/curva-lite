@@ -44,7 +44,7 @@ internal sealed record StyleList(int Version, LayerStyle[] Styles) : IStyleList
 internal sealed record Frame(double[] Origin, double[] XAxis, double[][]? Axes = null);
 
 /// <summary>The points a user drags on a wall or a curtain wall, in metres.</summary>
-internal sealed record WallHandles(double[] Start, double[] End, double[] Top, double[] Bottom);
+internal sealed record WallHandles(double[] Start, double[] End, double[] Top, double[] Bottom, double[]? Unextend = null);
 
 /// <summary>The middle of each side of an opening, in metres.</summary>
 internal sealed record SideHandles(double[] Start, double[] End, double[] Top, double[] Bottom);
@@ -65,6 +65,9 @@ internal sealed record ChangedWall(
 
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+
+    /// <summary>The layers with the thickness of each, to type one for this wall.</summary>
+    public SlabLayer[]? Layers { get; init; }
 }
 
 /// <summary>One solid of a door, a railing or a curtain wall.</summary>
@@ -133,7 +136,8 @@ internal sealed record Changes(
     Guid[] Removed, StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
     WindowStyleList? WindowStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles,
     CurtainWallStyleList? CurtainWallStyles, SpaceStyleList? SpaceStyles, TagStyleList? TagStyles, TableStyleList? TableStyles,
-    GuideStyleList? GuideStyles, ElevationStyleList? OpeningElevationStyles, TableList? Tables, Problem[] Problems, int Untouched)
+    GuideStyleList? GuideStyles, ElevationStyleList? OpeningElevationStyles, TableList? Tables, Problem[] Problems, int Untouched,
+    System.Text.Json.Nodes.JsonNode? DocumentFields = null)
 {
     /// <summary>The styles of a kind of object, or null when none changed.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch

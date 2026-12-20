@@ -119,14 +119,14 @@ pub trait Style: Clone + PartialEq + 'static {
 
     /// All its attributes, with whether they are those of a part.
     fn all_attributes(&self) -> Vec<(bool, &Attributes)> {
-        let StyleAttributes { own, parts } = self.attributes();
+        let StyleAttributes { own, parts, .. } = self.attributes();
         let parts = parts.values().map(|part| (true, part));
         std::iter::once((false, own)).chain(parts).collect()
     }
 
     /// The same, to change them.
     fn all_attributes_mut(&mut self) -> Vec<(bool, &mut Attributes)> {
-        let StyleAttributes { own, parts } = self.attributes_mut();
+        let StyleAttributes { own, parts, .. } = self.attributes_mut();
         let parts = parts.values_mut().map(|part| (true, part));
         std::iter::once((false, own)).chain(parts).collect()
     }
@@ -580,7 +580,8 @@ impl Model {
     pub(crate) fn adopt_styles(&mut self) {
         let mut walls: Vec<&mut Wall> = self.walls.values_mut().collect();
         walls.sort_by_key(|w| (w.order, w.id));
-        walls.retain(|w| w.version <= VERSION);
+        walls.retain(|w| w.version <= VERSION && w.own_thickness.is_empty());
+        // A wall with a thickness of its own keeps the copy that carries it, and the style under its name.
         adopt_all(&mut self.styles, walls);
         let mut slabs: Vec<&mut Slab> = self.slabs.values_mut().collect();
         slabs.retain(|s| s.version <= crate::slab::VERSION);

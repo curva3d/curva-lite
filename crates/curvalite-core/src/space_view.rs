@@ -4,6 +4,7 @@ use serde::Serialize;
 
 use crate::area::Area;
 use crate::attributes::{Looks, same_looks};
+use crate::fields::FieldList;
 use crate::label::{self, Text};
 use crate::model::Id;
 use crate::placeholder::Format;
@@ -86,7 +87,7 @@ impl Session {
         let placed = spaces.map(|s| PlacedSpace {
             id: s.id,
             frame: s.frame(),
-            drawn: s.drawn(&self.format()),
+            drawn: s.drawn(&self.format(), &self.model().document_fields),
         });
         placed.collect()
     }
@@ -100,7 +101,7 @@ impl Space {
     }
 
     /// What is drawn of it, in its frame.
-    pub(crate) fn drawn(&self, format: &Format) -> DrawnSpace {
+    pub(crate) fn drawn(&self, format: &Format, document: &FieldList) -> DrawnSpace {
         let origin = flat(self.frame().origin);
         let near = |p: Point| sub(p, origin).map(round);
         let style = &self.style;
@@ -114,7 +115,7 @@ impl Space {
             outline_in_plan: style.outline_in_plan,
             outline_elsewhere: style.outline_elsewhere,
             texts: label::lines(
-                self.label_lines(format),
+                self.label_lines(format, document),
                 near(self.label),
                 style.text_height * self.scale,
             ),
@@ -137,8 +138,13 @@ impl Space {
         }
     }
 
-    fn changed(&self, format: &Format, old: Option<DrawnSpace>) -> ChangedSpace {
-        let drawn = self.drawn(format);
+    fn changed(
+        &self,
+        format: &Format,
+        document: &FieldList,
+        old: Option<DrawnSpace>,
+    ) -> ChangedSpace {
+        let drawn = self.drawn(format, document);
         ChangedSpace {
             record: self.clone(),
             frame: self.frame(),
@@ -162,13 +168,15 @@ fn closed(ring: &[Point], to: impl Fn(Point) -> Point, z: f64) -> Line {
 pub(crate) fn changed_spaces(before: &State, after: &State, out: &mut Changes) {
     for (id, space) in &after.model.spaces {
         let old = before.model.spaces.get(id);
-        let was = || old.map(|o| o.drawn(&before.format));
+        let was = || old.map(|o| o.drawn(&before.format, &before.model.document_fields));
         if old != Some(space) {
-            let mut new = space.changed(&after.format, was());
+            let mut new = space.changed(&after.format, &after.model.document_fields, was());
             new.shape_changed |= !same_looks(old.map(|o| &o.style), &space.style);
             out.spaces.push(new);
-        } else if before.format != after.format {
-            let new = space.changed(&after.format, was());
+        } else if before.format != after.format
+            || before.model.document_fields != after.model.document_fields
+        {
+            let new = space.changed(&after.format, &after.model.document_fields, was());
             out.spaces.extend(new.shape_changed.then_some(new));
         }
     }
@@ -179,7 +187,7 @@ pub(crate) fn spaces_preview(before: &State, after: &State) -> Vec<PreviewObject
     let new = after.model.spaces.iter();
     let changed = new.filter(|(id, s)| before.model.spaces.get(id) != Some(*s));
     let object = |(id, s): (&Id, &Space)| {
-        let drawn = s.drawn(&after.format);
+        let drawn = s.drawn(&after.format, &after.model.document_fields);
         PreviewObject {
             id: *id,
             frame: s.frame(),

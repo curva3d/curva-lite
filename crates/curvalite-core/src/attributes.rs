@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::fields::FieldList;
 use crate::styles::Style;
 use crate::{Error, Result};
 
@@ -121,12 +122,16 @@ pub struct StyleAttributes {
     /// Those of its parts.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub parts: BTreeMap<String, Attributes>,
+    /// The own fields of the style, and the values that its objects have of them and of the fields of the
+    /// file. They are saved with the attributes, so that an older Curva Lite cannot drop them without a word.
+    #[serde(skip_serializing_if = "FieldList::is_empty")]
+    pub fields: FieldList,
 }
 
 impl StyleAttributes {
     /// Whether everything is as it starts.
     pub(crate) fn is_plain(&self) -> bool {
-        self.own.is_empty() && self.parts.is_empty()
+        self.own.is_empty() && self.parts.is_empty() && self.fields.is_empty()
     }
 }
 
@@ -249,6 +254,7 @@ pub(crate) fn is_colour(text: &str) -> bool {
 /// Refuse attributes of a style that cannot be used. Spaces, tags, tables and guides are not cut and
 /// have no material.
 pub(crate) fn check<S: Style>(style: &S) -> Result<()> {
+    style.attributes().fields.check()?;
     for (is_part, attributes) in style.all_attributes() {
         for (attribute, choice) in attributes {
             attribute.check(choice, is_part)?;
@@ -278,7 +284,7 @@ pub(crate) fn tidy<S: Style>(style: &mut S) {
 
 /// Whether a style gives nothing another look than its object has.
 pub(crate) fn is_plain<S: Style>(style: &S) -> bool {
-    style.all_attributes().iter().all(|(_, a)| a.is_empty())
+    style.attributes().fields.is_empty() && style.all_attributes().iter().all(|(_, a)| a.is_empty())
 }
 
 /// What a style says by itself.
@@ -312,7 +318,7 @@ pub(crate) fn look_of_part(own: &Attributes, part: &Attributes) -> Look {
 
 /// How the objects of a style look.
 pub(crate) fn looks<S: Style>(style: &S) -> Looks {
-    let StyleAttributes { own, parts } = style.attributes();
+    let StyleAttributes { own, parts, .. } = style.attributes();
     let whole = look_of_style(own);
     let named = parts
         .iter()

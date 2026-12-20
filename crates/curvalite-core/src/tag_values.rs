@@ -22,6 +22,8 @@ pub(crate) struct Values {
     profile: Option<[f64; 2]>,
     /// The thickness of each layer of a wall.
     layers: Vec<f64>,
+    /// The own fields of the object.
+    parameters: Vec<crate::fields::Parameter>,
 }
 
 /// The values that almost every kind has in its settings.
@@ -41,6 +43,12 @@ macro_rules! common {
 impl Values {
     /// Those of an object. They are all empty when it is not in the model.
     pub(crate) fn of(model: &Model, built: &Built, id: &Id) -> Values {
+        let mut values = Values::of_object(model, built, id);
+        values.parameters = crate::field_view::parameters_of(model, id);
+        values
+    }
+
+    fn of_object(model: &Model, built: &Built, id: &Id) -> Values {
         if let Some(door) = model.doors.get(id) {
             return of_door(door);
         }
@@ -119,6 +127,9 @@ impl Values {
 
     /// The value with this name, for a text. `None` when no object has one with that name.
     pub(crate) fn get(&self, name: &str) -> Option<Value> {
+        if let Some(value) = crate::placeholder::parameter_value(name, &self.parameters) {
+            return Some(value);
+        }
         let length = |v: Option<f64>| v.map_or(Value::Nothing, Value::Length);
         let metres = |v: Option<f64>| v.map_or(Value::Nothing, Value::Metres);
         Some(match name {

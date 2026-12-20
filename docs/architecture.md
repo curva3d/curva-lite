@@ -153,6 +153,30 @@ and works out what each part gets; Rhino's layers, materials, line types and hat
 - **Versions.** A model with a wall, door, opening or window in it whose style has attributes has `version` 7. Slabs and stairs then have version 3,
   and the other kinds version 2. A list of styles gets the next version too, only when one of its styles has attributes.
 
+### Own fields
+
+`fields.rs`, `field_edit.rs` and `field_view.rs` hold the user's own fields, as `docs/behaviour/32-own-fields.md` describes.
+
+- **Three places.** The file (`Model::document_fields`: the fields, and their starting values), a style (`attributes.fields` of any style: its own fields,
+  and the values it gives to its own fields and to the fields of the file that are meant for its kind) and an object (`fields` in its record: its own
+  values by name). The nearest value counts: object, then style, then file (`fields::resolve`). A field only counts where its kind of object and its
+  layer fit. Rhino's layer of an object is only known to Rhino, so texts, labels and tables are made without it: there a field limited to layers shows
+  on every layer.
+- **Values are kept in metres, square metres and cubic metres** whatever the unit of the file. `Fields` answers them in the unit of the file, and `TypeValue`
+  reads typed text in it. `field_value` (in the plug-in's requests) reads what was typed in a style window.
+- **Saving.** The file's fields are a text of the document (`CurvaLite`, `Fields`), written when they change, as for tables, and part of `Saved`
+  (`document_fields`). Records have `fields` only when the object has a value, so a record without values is written as before.
+- **Versions.** Everything new since 0.1.0 shares one version for each kind of record: walls, openings and windows 7; slabs and stairs 3; sections 2; the
+  others 2. An object with an own value, or with a style that has fields or values of them, has that version, so an older Curva Lite refuses it with a message
+  instead of dropping the values when it changes the object. A list of styles gets it when one of its styles has fields. Taking the last value away gives the
+  old version back. The fields of the file need no version: an older Curva Lite does not read that text, and keeps it.
+- **Pasting.** `Saved::source_fields` says that objects come from another place. `fields::adopt` brings each value over. A value whose field the file has with a
+  kind that does not hold it is dropped, and the session answers a problem that says so (`Model::field_notes`). The record carries no definitions, so a field of the file
+  that is missing where the object is pasted is not made again: its value stays, and shows when a field of that name is made. To be settled when records carry them.
+- **Texts.** `parameters["Name"]` is the object's value and `style.parameters["Name"]` its style's. Tags, labels of spaces and table columns read them
+  through `placeholder::parameter_value`. A field that is not there or empty shows nothing. A table column that names a field can be typed in: the row says so
+  with its key, and the plug-in changes the objects' own value.
+
 ### Older versions and files with styles
 
 Versions before 0.3 know one style. They would make every wall 300 mm thick. So every record in a model with a wall
@@ -275,6 +299,20 @@ style it is left out in plan and section drawings, floor plan fills and live sec
   When their edges do not make closed outlines, the walls stay as they are. In a view, `Joints` leaves the shared edges out of
   the outline of each fill and covers the line that Rhino draws.
 - The lines between layers run on, as OPO already gives them.
+
+## Edit tools
+
+The edit tools are one request each, in `edit_tools.rs` (`ToolEdit`, a second untagged part of `Edit`): `flip.rs`, `split.rs`, `set_path.rs`, `fillet.rs`. All move doors with `hosting` and `rules::turn_door`, so a door keeps its place.
+
+`extend.rs` keeps what a wall, column or curtain wall reaches in its `extended` field: the slabs above and below, and its own elevation and height. After every edit `extend::follow` writes the elevation and height that the slabs give; if a user typed other ones, those become its own. Only Curva Lite slabs can be reached for now. A door over a cut between two collinear walls cuts both (`door_reach.rs`).
+
+**Versions.** A wall that reaches something has `version` 7, the whole model of walls and doors with it (an older version would build it at its old height, and lose the link when it saved it). A column, beam or curtain wall that does has version 2 of its own, and any other 1. Letting go gives the old versions back. Version 0.1.0 reads 6, 1 and 1, so it leaves these alone, with a message (`extend.rs older_versions_leave_what_reaches_a_slab_alone`).
+
+**What is reached.** Slabs, by id, and level faces (`extend::Face`) of plain Rhino surfaces and solids: the underside of a solid for a top, its top for a bottom. The core cannot see Rhino, so the caller finds the faces and says again (`update_reach`) when an object moves, changes or goes; `ReachFaces.Refresh` does that at the end of every command, in the undo step of that command. A face that slopes or is curved waits on OPO, as does reaching a wall, stair or roof.
+
+**Own thickness of a layer** (`wall_layer.rs`). The wall keeps what was typed in `own_thickness` and its copy of the style has it in already, so a version that does not know the field still draws the wall as it is. Another style keeps what fits by place and name.
+
+**Splitting a slab** goes along the whole line, which goes on past both ends. A line that bends back on itself is refused. A curve is refused by the caller.
 
 ## Slabs
 

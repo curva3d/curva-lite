@@ -18,10 +18,10 @@ Curva Lite has toolbars and a menu since commit f07e087. Buttons and entries exi
 | Command to place a column | **done** | `Column`. `AColumnStandsAtAPointOnItsOwnLayer` |
 | Button Column on the Objects toolbar, left click | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | The same button, right click: Column Styles | **done** | `ToolbarTests.TheRightClickIsForStylesAndTheTooltipNamesBothClicks` |
-| Toolbar Columns of its own: Column, Column Styles, Extend, Unextend | **differs** | Without Extend and Unextend. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
-| Menu Column: Column, Extend, Unextend, Column Styles | **differs** | Without Extend and Unextend. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
-| Command and button Extend | **missing** | In the description under Later |
-| Command option and button Unextend | **missing** | Not in description |
+| Toolbar Columns of its own: Column, Column Styles, Extend, Unextend | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot`; Extend and Unextend share one button, as Wall does |
+| Menu Column: Column, Extend, Unextend, Column Styles | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| Command and button Extend | **done** (`ColumnExtend`, `ReachTests.AColumnReachesASlabAndLetsGo`) | In the description under Later |
+| Command option and button Unextend | **done** (`ColumnUnextend`, `ReachTests`) | Not in description |
 | Command for column styles | **done** | `ColumnStyles`. `StylesOfColumnsAreMadeAndChangedInTheirWindow` |
 | Profile from Curve: button on the Tools toolbar, left click, and menu Profile > From Curve | **missing** | `docs/behaviour/24` describes `ProfileFromCurve` |
 | Profile Manager: the same button, right click, and menu Profile > Profile Manager | **missing** | `docs/behaviour/24` describes `Profiles` |
@@ -94,8 +94,8 @@ The help names no options for this command. It says that all settings are in the
 | Start offset, rotation, mirrored | **done** | 0, 0, No. VisualARQ 3.2 the same, as tried |
 | Start load bearing | **done** | Yes, as tried in VisualARQ 3.2 |
 | Start insert mark | **missing** | We have no mark. VisualARQ 3.2, as tried: a triangle |
-| Extend, option Direction: Top or Bottom | **missing** | Enter gives Top (tried) |
-| Extend, option Unextend | **missing** |  |
+| Extend, option Direction: Top or Bottom | **differs** (core `extend.rs`) | Enter gives Top (tried) |
+| Extend, option Unextend | **differs** (core `extend.rs`) |  |
 | Unextend, option All, for all boundary objects | **missing** |  |
 
 ## The insert dialog
