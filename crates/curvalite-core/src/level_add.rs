@@ -134,7 +134,7 @@ pub(crate) fn add_levels(list: &mut LevelList, add: &AddLevels) -> Result<()> {
                 .ok_or_else(|| Error::new("This level is not in the list."))?
                 .linked
         }
-        None => false,
+        None => true,
     };
     let taken: Vec<String> = building.levels.iter().map(|l| l.name.clone()).collect();
     for (id, (name, elevation)) in add.ids.iter().zip(add.plan(&taken, add.ids.len())) {
