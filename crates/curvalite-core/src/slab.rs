@@ -9,14 +9,17 @@ use crate::edit::{Edit, changed};
 use crate::model::{Id, Model, check_place_at, check_scale};
 use crate::plan::{Point, dot, left_of, scale, sub, unit};
 use crate::styles::{self, LayerKind, Layered, SLAB_STYLE, SlabStyle, Style, Styled};
-use crate::{Error, Result};
+use crate::{Error, Result, attributes};
 
 /// The newest version of a saved slab that can be read. Versions of Curva Lite without slabs do not
 /// see them, and nothing else depends on them, so walls and doors need no other version.
-pub(crate) const VERSION: u32 = 2;
+pub(crate) const VERSION: u32 = 3;
 /// The version of a slab in one piece, as its style says, that carries the building. An older Curva
 /// Lite can read it. It would drop the rest without a word, so anything else is version 2.
 const PLAIN: u32 = 1;
+const WITH_PIECES: u32 = 2;
+/// The version of a slab whose style has attributes of its own. Version 2 would drop those.
+const WITH_LOOKS: u32 = 3;
 
 pub(crate) const NO_SLAB: &str = "The slab is not in the model.";
 
@@ -217,7 +220,13 @@ impl Slab {
         if self.version <= VERSION {
             let is_plain =
                 self.more.is_empty() && self.own_thickness.is_empty() && self.settings.load_bearing;
-            self.version = if is_plain { PLAIN } else { VERSION };
+            self.version = if !attributes::is_plain(&self.style) {
+                WITH_LOOKS
+            } else if is_plain {
+                PLAIN
+            } else {
+                WITH_PIECES
+            };
         }
     }
 

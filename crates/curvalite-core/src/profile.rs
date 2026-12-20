@@ -4,6 +4,7 @@ use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
 
+use crate::attributes::{self, StyleAttributes};
 use crate::model::check_size;
 use crate::styles::{Style, check_name};
 use crate::{Error, Result};
@@ -100,6 +101,9 @@ pub struct ProfileStyle {
     /// Height of a column that has none of its own. A beam has no height.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub height: Option<f64>,
+    /// How its objects look, where that is not as the object itself says.
+    #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
+    pub attributes: StyleAttributes,
 }
 
 /// A concrete rectangle with the thicknesses that OPO starts with.
@@ -117,6 +121,7 @@ fn concrete(of: MemberKind, name: &str, size: [f64; 2], wall: f64) -> ProfileSty
         },
         material: "reinforced_concrete".into(),
         height: None,
+        attributes: StyleAttributes::default(),
     }
 }
 
@@ -153,7 +158,8 @@ static STARTING_BEAMS: LazyLock<[ProfileStyle; 3]> = LazyLock::new(|| {
 });
 
 impl Style for ProfileStyle {
-    const VERSION: u32 = 1;
+    const VERSION: u32 = 2;
+    const PLAIN: u32 = 1;
     const PART: &'static str = "sizes";
 
     fn of(&self) -> &'static str {
@@ -172,9 +178,18 @@ impl Style for ProfileStyle {
         self.name = name;
     }
 
+    fn attributes(&self) -> &StyleAttributes {
+        &self.attributes
+    }
+
+    fn attributes_mut(&mut self) -> &mut StyleAttributes {
+        &mut self.attributes
+    }
+
     /// OPO says whether the sizes fit together. That needs its objects, so it is asked later.
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
+        attributes::check(self)?;
         let p = &self.profile;
         check_size("The profile's width", Some(p.width))?;
         check_size("The profile's depth", Some(p.depth))?;

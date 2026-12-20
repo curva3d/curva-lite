@@ -360,6 +360,11 @@ impl Session {
         .collect()
     }
 
+    /// What edits would change, with the full shapes, to show how it would look. The model stays as it is.
+    pub fn trial(&self, edits: &[Edit]) -> Result<Changes> {
+        changes(&self.state, &self.after(&self.state, edits, false)?)
+    }
+
     /// What edits would change, as lines to draw. The model stays as it is.
     pub fn preview(&self, edits: &[Edit]) -> Result<Preview> {
         let next = self.after(&self.state, edits, true)?;

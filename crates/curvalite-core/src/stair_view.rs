@@ -5,6 +5,7 @@ use opo_engine::Body;
 use serde::Serialize;
 
 use crate::Session;
+use crate::attributes::{Looks, same_looks};
 use crate::cut::{CutLines, PlanText};
 use crate::drawing::ObjectLines;
 use crate::model::Id;
@@ -14,6 +15,7 @@ use crate::preview::{Line, solid_lines};
 use crate::rebuild::{BuiltStair, Frame};
 use crate::session::{Changes, PreviewObject, State, enlarge, problem};
 use crate::stair::Stair;
+use crate::styles::Style;
 
 /// Heights and places closer than this are the same.
 const SAME: f64 = 1e-6;
@@ -44,6 +46,9 @@ pub struct ChangedStair {
     pub note: Option<String>,
     /// The points a user drags: where it starts, where it turns and where it ends.
     pub points: Vec<[f64; 3]>,
+    /// How its parts look, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
 }
 
 fn is_same(old: &BuiltStair, new: &BuiltStair) -> bool {
@@ -59,12 +64,14 @@ pub(crate) fn changed_stairs(before: &State, after: &State, out: &mut Changes) {
         if old.is_some_and(|o| is_same(o, new)) && before.model.stairs.get(id) == Some(record) {
             continue;
         }
+        let was = before.model.stairs.get(id).map(|o| &o.style);
+        let looks_same = same_looks(was, &record.style);
         let shape = new.shape.as_ref().as_ref();
         out.problems.extend(problem(*id, shape.err()));
         out.stairs.push(ChangedStair {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !old.is_some_and(|o| o.same_shape(new)),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new))),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
             steps: record.steps(),
@@ -72,6 +79,7 @@ pub(crate) fn changed_stairs(before: &State, after: &State, out: &mut Changes) {
             volume: shape.map_or(0.0, |s| s.volume * new.scale.powi(3)),
             note: record.note(),
             points: record.points().unwrap_or_default(),
+            looks: record.style.looks(),
         });
     }
 }

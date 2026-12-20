@@ -308,7 +308,7 @@ internal sealed class CutConduit : DisplayConduit
     {
         if (item is InstanceObject block)
         {
-            foreach (RhinoObject part in block.InstanceDefinition.GetObjects())
+            foreach (RhinoObject part in PartLooks.Shown(block))
             {
                 DrawEdges(display, part, place * block.InstanceXform);
             }

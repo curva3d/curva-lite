@@ -42,7 +42,7 @@ internal static class VisiblePart
     {
         if (item is InstanceObject block)
         {
-            return block.InstanceDefinition.GetObjects().SelectMany(part => Edges(part, place * block.InstanceXform));
+            return PartLooks.Shown(block).SelectMany(part => Edges(part, place * block.InstanceXform));
         }
         IEnumerable<Line> lines = item.Geometry switch
         {

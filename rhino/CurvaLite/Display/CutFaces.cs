@@ -52,7 +52,8 @@ internal static class CutFaces
                     // All walls at once, as each question looks at the whole model.
                     walls ??= WallLayers(item.Document, limit);
                 }
-                Made[(item.RuntimeSerialNumber, limit)] = Cut([.. Solids(item, Transform.Identity)], Layers(item, limit, walls ?? []), limit, tolerance);
+                Made[(item.RuntimeSerialNumber, limit)] = Cut(
+                    [.. Solids(item, Transform.Identity)], Layers(item, limit, walls ?? []), limit, tolerance, Definitions.IsSplit(item));
             }
         }
         return [.. cut.Select(i => (i, Made[(i.RuntimeSerialNumber, limit)])).Where(f => f.Item2.Outlines.Length > 0)];
@@ -68,7 +69,7 @@ internal static class CutFaces
 
     private static IEnumerable<(GeometryBase, Transform)> Solids(RhinoObject item, Transform place) => item switch
     {
-        InstanceObject block => block.InstanceDefinition.GetObjects().SelectMany(part => Solids(part, place * block.InstanceXform)),
+        InstanceObject block => PartLooks.Shown(block).SelectMany(part => Solids(part, place * block.InstanceXform)),
         _ when item.Geometry is Brep { IsSolid: true } or Extrusion { IsSolid: true } or Mesh { IsClosed: true } or SubD { IsSolid: true }
             => [(item.Geometry, place)],
         _ => [],
@@ -114,8 +115,10 @@ internal static class CutFaces
             .Where(ends => ends.Length == 2).Select(ends => new Line(ends[0], ends[1]))];
     }
 
-    private static CutFace Cut((GeometryBase Solid, Transform Place)[] solids, Line[] layers, Limit limit, double tolerance)
+    private static CutFace Cut((GeometryBase Solid, Transform Place)[] solids, Line[] layers, Limit limit, double tolerance, bool isOne)
     {
+        Plane plane = new(limit.Point, limit.Keeps);
+        List<Curve[]> cut = [];
         List<Polyline> outlines = [];
         List<Mesh> fills = [];
         foreach ((GeometryBase solid, Transform place) in solids)
@@ -126,14 +129,29 @@ internal static class CutFaces
                 placed = solid.Duplicate();
                 placed.Transform(place);
             }
-            Curve[] loops = [.. Outlines(placed, new Plane(limit.Point, limit.Keeps), tolerance).Where(c => c.IsClosed)];
+            cut.Add([.. Outlines(placed, plane, tolerance).Where(c => c.IsClosed)]);
+        }
+        foreach (Curve[] loops in isOne ? [AsOne(cut, plane, tolerance)] : cut)
+        {
             foreach (Brep face in loops.Length == 0 ? [] : Brep.CreatePlanarBreps(loops, tolerance) ?? [])
             {
                 fills.AddRange(Mesh.CreateFromBrep(face, MeshingParameters.FastRenderMesh) ?? []);
             }
-            outlines.AddRange(Joints.Directed([.. loops.Select(ToPolyline).OfType<Polyline>()], new Plane(limit.Point, limit.Keeps)));
+            outlines.AddRange(Joints.Directed([.. loops.Select(ToPolyline).OfType<Polyline>()], plane));
         }
         return fills.Count == 0 ? CutFace.None : new CutFace([.. outlines], [.. fills], [.. layers.SelectMany(l => Inside(l, outlines))]);
+    }
+
+    /// <summary>The outlines of faces that lie against each other, such as those of the layers of a wall, as those of one face.</summary>
+    public static Curve[] AsOne(IEnumerable<Curve[]> faces, Plane plane, double tolerance)
+    {
+        Brep[] all = [.. faces.Where(f => f.Length > 0).SelectMany(f => Brep.CreatePlanarBreps(f, tolerance) ?? [])];
+        Brep[] one = all.Length > 1 && Brep.CreatePlanarUnion(all, plane, tolerance) is { Length: > 0 } joined ? joined : all;
+        foreach (Brep face in one)
+        {
+            face.MergeCoplanarFaces(tolerance);
+        }
+        return [.. one.SelectMany(b => b.Loops).Select(l => l.To3dCurve())];
     }
 
     /// <summary>The parts of an upright line that are on a face, so not where an opening is. A level line of a slab is already.</summary>

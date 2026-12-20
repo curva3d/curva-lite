@@ -4,7 +4,11 @@ using System.Text.Json.Serialization;
 namespace CurvaLite.Core;
 
 /// <summary>One layer of a style. Its kind is <c>core</c> or <c>finish</c>.</summary>
-internal sealed record StyleLayer(string Name, double Thickness, string Kind);
+internal sealed record StyleLayer(string Name, double Thickness, string Kind)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, Choice>? Attributes { get; init; }
+}
 
 /// <summary>Two walls or beams of the same style that join, and how far apart the edges can be that they share.</summary>
 internal sealed record Joint(Guid[] Walls, double Near);
@@ -20,6 +24,11 @@ internal sealed record LayerStyle(
     public double Thickness => Layers.Sum(l => l.Thickness);
 
     public IStyle Named(string name) => this with { Name = name };
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StyleAttributes? Attributes { get; init; }
+
+    public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }
 
 /// <summary>The wall styles or the slab styles of a file, as they are saved in it.</summary>
@@ -49,7 +58,14 @@ internal sealed record DoorHandles(double[] Point, double[]? OpeningSide, double
 /// <summary>A wall that changed. It is <c>Scale</c> times larger than its solid says.</summary>
 internal sealed record ChangedWall(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, double[][][] LayerLines,
-    string Material, double Length, WallHandles Handles);
+    string Material, double Length, WallHandles Handles)
+{
+    /// <summary>A solid for each layer, when they look different.</summary>
+    public SolidPart[] Parts { get; init; } = [];
+
+    /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
+    public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+}
 
 /// <summary>One solid of a door, a railing or a curtain wall.</summary>
 internal sealed record SolidPart(JsonElement Body, string Material, string Part);
@@ -57,7 +73,11 @@ internal sealed record SolidPart(JsonElement Body, string Material, string Part)
 /// <summary>A door or an opening that changed. It is <c>Scale</c> times larger than its parts and outline say.</summary>
 internal sealed record ChangedDoor(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, SolidPart[] Parts, double[][][] Outline,
-    bool InWall, DoorHandles Handles, string[] NotShown);
+    bool InWall, DoorHandles Handles, string[] NotShown)
+{
+    /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
+    public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+}
 
 /// <summary>
 /// A slab that changed. It is <c>Scale</c> times larger than its solid says; the other sizes are real ones. The corners are
@@ -66,7 +86,14 @@ internal sealed record ChangedDoor(
 /// </summary>
 internal sealed record ChangedSlab(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, double[][][] LayerLines,
-    string Material, double Thickness, double Area, double Volume, double[][][] Corners, int[] Holes, SlabLayer[] Layers);
+    string Material, double Thickness, double Area, double Volume, double[][][] Corners, int[] Holes, SlabLayer[] Layers)
+{
+    /// <summary>A solid for each layer, when they look different.</summary>
+    public SolidPart[] Parts { get; init; } = [];
+
+    /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
+    public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+}
 
 /// <summary>A layer of one slab: how thick it is there, and whether that is not the thickness of the style.</summary>
 internal sealed record SlabLayer(string Name, double Thickness, bool IsOwn);

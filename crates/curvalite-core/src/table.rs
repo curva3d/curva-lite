@@ -7,6 +7,7 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
+use crate::attributes::{self, StyleAttributes};
 use crate::edit::{Edit, changed};
 use crate::model::{Id, Model};
 use crate::styles::{self, Style, Styled, check_name};
@@ -107,6 +108,9 @@ pub struct TableStyle {
     pub text_height: f64,
     /// The colour of its lines, as `#rrggbb`.
     pub line_colour: String,
+    /// How its objects look, where that is not as the object itself says.
+    #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
+    pub attributes: StyleAttributes,
 }
 
 fn column(title: &str, value: &str, unit: bool) -> TableColumn {
@@ -145,6 +149,7 @@ fn openings(name: &str, kind: &str) -> TableStyle {
         group: vec![0, 2, 3, 4],
         text_height: 2.5,
         line_colour: "#000000".into(),
+        attributes: StyleAttributes::default(),
     }
 }
 
@@ -170,6 +175,7 @@ static STARTING: LazyLock<[TableStyle; 3]> = LazyLock::new(|| {
         group: Vec::new(),
         text_height: 2.5,
         line_colour: "#000000".into(),
+        attributes: StyleAttributes::default(),
     };
     [
         openings(DOOR_TABLE, "door"),
@@ -184,7 +190,9 @@ pub fn starting_table_styles() -> &'static [TableStyle] {
 }
 
 impl Style for TableStyle {
-    const VERSION: u32 = VERSION;
+    const VERSION: u32 = 2;
+    const PLAIN: u32 = 1;
+    const HAS_BODY: bool = false;
     const PART: &'static str = "columns";
 
     fn of(&self) -> &'static str {
@@ -203,8 +211,17 @@ impl Style for TableStyle {
         self.name = name;
     }
 
+    fn attributes(&self) -> &StyleAttributes {
+        &self.attributes
+    }
+
+    fn attributes_mut(&mut self) -> &mut StyleAttributes {
+        &mut self.attributes
+    }
+
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
+        attributes::check(self)?;
         if self.kinds.is_empty() || !self.kinds.iter().all(|k| KINDS.contains(&k.as_str())) {
             return Err(Error::new(
                 "A table style needs at least one kind of objects that it knows.",
@@ -230,15 +247,11 @@ impl Style for TableStyle {
                 "The text height must be more than 0 and at most 100 mm.",
             ));
         }
-        if !is_colour(&self.line_colour) {
+        if !attributes::is_colour(&self.line_colour) {
             return Err(Error::new("The line colour must be written as #rrggbb."));
         }
         Ok(())
     }
-}
-
-fn is_colour(text: &str) -> bool {
-    text.len() == 7 && text.starts_with('#') && text[1..].chars().all(|c| c.is_ascii_hexdigit())
 }
 
 /// The settings of a table.

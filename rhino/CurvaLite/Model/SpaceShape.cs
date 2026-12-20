@@ -40,17 +40,17 @@ internal sealed record SpaceShape(Brep[] Floor, Curve[] Outline, Curve? Border, 
     /// The pattern of a hatch in the document. Rhino's own ones are added when they are not there. Null for no hatch, and
     /// for a pattern that neither Rhino nor the document has.
     /// </summary>
-    public static (int Index, bool IsSolid)? Pattern(RhinoDoc doc, SpaceHatch hatch)
+    public static (int Index, bool IsSolid)? Pattern(RhinoDoc doc, string name)
     {
-        if (hatch.Pattern.Length == 0)
+        if (name.Length == 0)
         {
             return null;
         }
-        if (doc.HatchPatterns.FindName(hatch.Pattern) is { } known)
+        if (doc.HatchPatterns.FindName(name) is { } known)
         {
             return (known.Index, known.FillType == HatchPatternFillType.Solid);
         }
-        return Array.Find(Defaults, p => p.Name == hatch.Pattern) is { } own && doc.HatchPatterns.Add(own) is >= 0 and int added
+        return Array.Find(Defaults, p => p.Name == name) is { } own && doc.HatchPatterns.Add(own) is >= 0 and int added
             ? (added, own.FillType == HatchPatternFillType.Solid) : null;
     }
 

@@ -6,6 +6,7 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
+use crate::attributes::{self, StyleAttributes};
 use crate::edit::changed;
 use crate::guide_edit::GuideEdit;
 use crate::levels::LevelList;
@@ -16,7 +17,9 @@ use crate::tag::TagFrame;
 use crate::{Error, Result};
 
 /// The newest version of a saved guide that can be read.
-pub(crate) const VERSION: u32 = 1;
+pub(crate) const VERSION: u32 = 2;
+/// The version of a guide whose style has no attributes of its own. An older Curva Lite can read it.
+pub(crate) const PLAIN: u32 = 1;
 
 /// The starting guide style.
 pub const GUIDE_STYLE: &str = "Guide";
@@ -135,6 +138,9 @@ pub struct GuideStyle {
     /// Whether its guides are drawn over the objects in front of them.
     #[serde(default)]
     pub in_front: bool,
+    /// How its objects look, where that is not as the object itself says.
+    #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
+    pub attributes: StyleAttributes,
 }
 
 static STARTING: LazyLock<[GuideStyle; 1]> = LazyLock::new(|| {
@@ -147,6 +153,7 @@ static STARTING: LazyLock<[GuideStyle; 1]> = LazyLock::new(|| {
         holds: Holds::default(),
         shows: Shows::EveryLevel,
         in_front: false,
+        attributes: StyleAttributes::default(),
     }]
 });
 
@@ -157,6 +164,8 @@ pub fn starting_guide_styles() -> &'static [GuideStyle] {
 
 impl Style for GuideStyle {
     const VERSION: u32 = VERSION;
+    const PLAIN: u32 = PLAIN;
+    const HAS_BODY: bool = false;
     const PART: &'static str = "values";
 
     fn of(&self) -> &'static str {
@@ -175,8 +184,17 @@ impl Style for GuideStyle {
         self.name = name;
     }
 
+    fn attributes(&self) -> &StyleAttributes {
+        &self.attributes
+    }
+
+    fn attributes_mut(&mut self) -> &mut StyleAttributes {
+        &mut self.attributes
+    }
+
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
+        attributes::check(self)?;
         check_size("The text height", Some(self.text_height))?;
         check_place(&[self.text_height * 100.0])
     }

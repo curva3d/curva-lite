@@ -188,6 +188,35 @@ fn rooms_that_share_a_row_add_up_their_areas_and_keep_only_what_they_have_alike(
     assert_eq!(t.rows[1].keys[2], None);
 }
 
+/// The labels beside it say ft² too, so both have to show the same numbers.
+#[test]
+fn areas_and_volumes_are_in_feet_in_a_file_in_inches() {
+    use curvalite_core::placeholder::Format;
+    let mut s = session();
+    s.apply(&walls(1, [0.0, 0.0], [4.0, 3.0])).unwrap();
+    s.apply(&[
+        add_space(
+            20,
+            &room([2.0, 1.5]),
+            &json!({ "name": "Hall", "height": 2.5 }),
+        ),
+        edit(json!({ "do": "add_table_style", "style": rooms_by_name() })),
+        add_table(TABLE, &json!({ "style": "Rooms by name" })),
+    ])
+    .unwrap();
+    let metres = s.model().spaces.values().next().unwrap().size();
+    s.set_format(Format {
+        decimals: 2,
+        unit: 1.0 / 0.0254,
+    })
+    .unwrap();
+    let t = shown(&s);
+    let feet = metres / (0.3048 * 0.3048);
+    let wanted = format!("{} ft²", (feet * 100.0).round() / 100.0);
+    assert_eq!(t.rows[0].cells[2], wanted);
+    assert_eq!(t.total.unwrap()[2], format!("Total: {wanted}"));
+}
+
 #[test]
 fn a_style_change_reaches_its_tables_and_a_style_in_use_stays() {
     let mut s = three_doors();

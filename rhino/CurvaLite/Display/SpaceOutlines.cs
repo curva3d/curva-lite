@@ -16,8 +16,8 @@ internal sealed class SpaceOutlines : DisplayConduit
     /// <inheritdoc/>
     protected override void PreDrawObject(DrawObjectEventArgs e)
     {
-        if (e.RhinoObject is not InstanceObject { Document: { } doc } item || item.Attributes.IsInstanceDefinitionObject || !e.DrawObject
-            || Models.Find(doc) is not { } model || model.Get(item.Id) is not { Space: { } space } known
+        if (e.RhinoObject is not InstanceObject { Document: not null } item || item.Attributes.IsInstanceDefinitionObject || !e.DrawObject
+            || Models.Find(item.Document) is not { } model || model.Get(item.Id) is not { Space: { } space } known
             || PreviewConduit.Hides(item.Id) || !SeenSpace.Shows(item, e.Viewport))
         {
             return;
@@ -28,13 +28,13 @@ internal sealed class SpaceOutlines : DisplayConduit
         {
             return;
         }
-        Color own = item.Attributes.DrawColor(doc, e.Viewport.Id);
+        Color own = PartLooks.LineColour(item, e.Viewport);
         if (isSelected)
         {
             e.DrawObject = false;
-            DrawParts(e.Display, item, own);
+            DrawParts(e.Display, item);
         }
-        if (Shows(space, e.Viewport))
+        if (Shows(space, e.Viewport) && PartLooks.Shown(item).Any())
         {
             Draw(e.Display, Of(space, model.Units.Place(known.Frame), model.Units), own, 1);
         }
@@ -66,12 +66,12 @@ internal sealed class SpaceOutlines : DisplayConduit
     }
 
     /// <summary>Draw a space as it is when it is not selected.</summary>
-    private static void DrawParts(DisplayPipeline display, InstanceObject item, Color own)
+    private static void DrawParts(DisplayPipeline display, InstanceObject item)
     {
         display.PushModelTransform(item.InstanceXform);
-        foreach (RhinoObject part in item.InstanceDefinition.GetObjects())
+        foreach (RhinoObject part in PartLooks.Shown(item))
         {
-            PreviewShapes.Draw(display, part.Geometry, part.Attributes.ColorSource == ObjectColorSource.ColorFromObject ? part.Attributes.ObjectColor : own);
+            PreviewShapes.Draw(display, part.Geometry, PartLooks.Colour(part.Attributes, item, display.Viewport));
         }
         display.PopModelTransform();
     }

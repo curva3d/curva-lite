@@ -29,8 +29,10 @@ fn style(name: &str, layers: &[(f64, LayerKind)]) -> WallStyle {
                 name: "Layer".into(),
                 thickness,
                 kind,
+                attributes: std::collections::BTreeMap::new(),
             })
             .collect(),
+        attributes: curvalite_core::attributes::StyleAttributes::default(),
     }
 }
 
@@ -381,7 +383,7 @@ fn damaged_styles_are_left_out_and_the_first_one_is_always_there() {
     s.load_with(Vec::new(), Vec::new(), Vec::new(), Some(list.clone()))
         .unwrap();
     assert_eq!(names(&s), [WALL_STYLE, "A"]);
-    let newer = StyleList { version: 7, ..list };
+    let newer = StyleList { version: 8, ..list };
     let error = s
         .load_with(Vec::new(), Vec::new(), Vec::new(), Some(newer))
         .unwrap_err();

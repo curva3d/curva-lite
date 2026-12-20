@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace CurvaLite.Core;
 
@@ -15,6 +16,11 @@ internal sealed record CurtainWallStyle(
     public const string Mullions = "mullions", Transoms = "transoms";
 
     public IStyle Named(string name) => this with { Name = name };
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StyleAttributes? Attributes { get; init; }
+
+    public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }
 
 /// <summary>The curtain wall styles of a file, as they are saved in it.</summary>
@@ -26,4 +32,8 @@ internal sealed record CurtainWallStyleList(int Version, CurtainWallStyle[] Styl
 /// <summary>A curtain wall that changed. It is <c>Scale</c> times larger than its parts say; the other sizes are real ones.</summary>
 internal sealed record ChangedCurtainWall(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, SolidPart[] Parts, double Length, double Area, double Thickness,
-    double Volume, WallHandles Handles);
+    double Volume, WallHandles Handles)
+{
+    /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
+    public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+}

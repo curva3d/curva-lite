@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace CurvaLite.Core;
 
@@ -11,6 +12,11 @@ namespace CurvaLite.Core;
 internal sealed record TagStyle(string Name, string Text, double TextHeight, string Frame) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StyleAttributes? Attributes { get; init; }
+
+    public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }
 
 /// <summary>The tag styles of a file, as they are saved in it.</summary>
@@ -31,7 +37,11 @@ internal sealed record DrawnTag(SectionText[] Texts, string Frame, double Height
 /// <param name="ShapeChanged">Whether it looks different.</param>
 /// <param name="Drawn">What to draw.</param>
 /// <param name="Base">The height of the base of its object, which says on which level that is.</param>
-internal sealed record ChangedTag(JsonElement Record, Frame Frame, bool ShapeChanged, DrawnTag Drawn, double Base);
+internal sealed record ChangedTag(JsonElement Record, Frame Frame, bool ShapeChanged, DrawnTag Drawn, double Base)
+{
+    /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
+    public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+}
 
 /// <summary>A tag in a plan drawing.</summary>
 internal sealed record PlacedTag(Guid Id, Frame Frame, DrawnTag Drawn);

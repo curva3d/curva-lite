@@ -14,7 +14,9 @@ use serde::Serialize;
 use serde_json::{Map, Value as Json, json};
 
 use crate::area::Area;
+use crate::attributes::layer_part;
 use crate::curtain_wall::CurtainWallStyle;
+use crate::layer_solids::together;
 use crate::layers::layer_lines;
 use crate::model::{Door, DoorKind, Side};
 use crate::opo_window::WindowPlan;
@@ -90,6 +92,8 @@ pub struct WallShape {
     pub layer_lines: Vec<Line>,
     /// The same lines at every height, without any opening.
     pub layers: Vec<LayersBetween>,
+    /// A solid for each layer, when they look different. Otherwise it is empty.
+    pub parts: Vec<Part>,
 }
 
 /// The lines between the layers of a wall over a range of heights where the same walls join it.
@@ -127,7 +131,7 @@ impl WallPlan {
 }
 
 /// The heights where another wall that joins this one starts or ends, with its own bottom and top.
-fn heights(walls: &[WallPlan], own: &WallPlan) -> Vec<f64> {
+pub(crate) fn heights(walls: &[WallPlan], own: &WallPlan) -> Vec<f64> {
     let between = |z: &f64| *z > SAME_HEIGHT && *z < own.height - SAME_HEIGHT;
     let ends = walls.iter().flat_map(|w| [w.bottom, w.top()]);
     let mut all: Vec<f64> = ends.filter(between).collect();
@@ -135,6 +139,31 @@ fn heights(walls: &[WallPlan], own: &WallPlan) -> Vec<f64> {
     all.sort_by(f64::total_cmp);
     all.dedup_by(|a, b| (*a - *b).abs() < SAME_HEIGHT);
     all
+}
+
+/// The walls that stand from one height to another, as high as the one that is asked for, and which
+/// of them that is.
+pub(crate) fn standing(
+    walls: &[WallPlan],
+    which: usize,
+    bottom: f64,
+    top: f64,
+) -> (Vec<WallPlan>, usize) {
+    let (mut there, mut own) = (Vec::new(), 0);
+    for (i, wall) in walls.iter().enumerate() {
+        let is_there = wall.bottom <= bottom + SAME_HEIGHT && top <= wall.top() + SAME_HEIGHT;
+        if i == which {
+            own = there.len();
+        }
+        if is_there || i == which {
+            there.push(WallPlan {
+                bottom: 0.0,
+                height: walls[which].height,
+                ..wall.clone()
+            });
+        }
+    }
+    (there, own)
 }
 
 /// What decides the shape of a slab.
@@ -146,6 +175,8 @@ pub struct SlabPlan {
     pub layers: Vec<(f64, LayerKind)>,
     /// Which part of it is at height 0.
     pub alignment: SlabAlignment,
+    /// Whether its layers look different, so that each is a solid of its own.
+    pub is_split: bool,
 }
 
 /// The shape of a slab, with its boundary at height 0.
@@ -159,6 +190,8 @@ pub struct SlabShape {
     pub area: f64,
     /// Its thickness.
     pub thickness: f64,
+    /// The solids of each layer, when they look different: one for each piece. Otherwise it is empty.
+    pub parts: Vec<Part>,
 }
 
 /// The material that OPO has for a kind of layer of a wall.
@@ -339,6 +372,7 @@ impl Engine {
             layer_lines: layers.last().map_or(Vec::new(), |l| l.lines.clone()),
             layers,
             solid,
+            parts: Vec::new(),
         })
     }
 
@@ -352,21 +386,7 @@ impl Engine {
     ) -> Result<Vec<LayersBetween>> {
         let mut ranges: Vec<LayersBetween> = Vec::new();
         for (bottom, top) in heights.iter().zip(&heights[1..]) {
-            let (mut there, mut own) = (Vec::new(), 0);
-            for (i, wall) in walls.iter().enumerate() {
-                let is_there =
-                    wall.bottom <= bottom + SAME_HEIGHT && *top <= wall.top() + SAME_HEIGHT;
-                if i == which {
-                    own = there.len();
-                }
-                if is_there || i == which {
-                    there.push(WallPlan {
-                        bottom: 0.0,
-                        height: walls[which].height,
-                        ..wall.clone()
-                    });
-                }
-            }
+            let (there, own) = standing(walls, which, *bottom, *top);
             let mut lines = self.wall_shape(&there, own)?.layer_lines;
             lines.iter_mut().flatten().for_each(|p| p[2] = *top);
             let flat = |l: &Line| l.iter().map(|p| [p[0], p[1]]).collect::<Vec<_>>();
@@ -384,7 +404,7 @@ impl Engine {
         Ok(ranges)
     }
 
-    fn evaluate_wall(&self, wall: &WallPlan) -> Result<Evaluated<'_>> {
+    pub(crate) fn evaluate_wall(&self, wall: &WallPlan) -> Result<Evaluated<'_>> {
         let mut values = map([
             (
                 "layers",
@@ -419,7 +439,7 @@ impl Engine {
         let number = |made: &Evaluated, name: &str| {
             Ok::<_, Error>(made.value(name)?.as_f64().unwrap_or(0.0))
         };
-        let (mut solids, mut layer_lines) = (Vec::new(), Vec::new());
+        let (mut solids, mut layer_lines, mut parts) = (Vec::new(), Vec::new(), Vec::new());
         let (mut area, mut thickness) = (0.0, 0.0);
         // OPO has one boundary for a slab, so it makes each piece apart.
         for piece in &slab.pieces {
@@ -434,19 +454,22 @@ impl Engine {
             let layers = made.model(Lod::High)?;
             let between = layers.iter().take(layers.len().saturating_sub(1));
             layer_lines.extend(between.flat_map(|l| base_lines(&l.body)));
+            if slab.is_split {
+                let named = layers.into_iter().enumerate().map(|(i, layer)| Part {
+                    part: Some(layer_part(i)),
+                    ..layer
+                });
+                parts.extend(named);
+            }
             area += number(&made, "net_area")?;
             thickness = number(&made, "total_thickness")?;
         }
         if solids.is_empty() || solids.len() != slab.pieces.len() {
             return Err(Error::new("OPO made no solid for the slab."));
         }
-        let solid = if solids.len() == 1 {
-            solids.remove(0)
-        } else {
-            Body::Union { of: solids }
-        };
         Ok(SlabShape {
-            solid,
+            solid: together(solids),
+            parts,
             layer_lines,
             area,
             thickness,

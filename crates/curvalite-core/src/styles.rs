@@ -5,6 +5,7 @@ use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
 
+use crate::attributes::{self, Attributes, Looks, StyleAttributes};
 use crate::curtain_wall::{self, CurtainWall};
 use crate::guide::{self, Guide};
 use crate::member::{self, Member};
@@ -49,6 +50,9 @@ pub struct Layer {
     pub thickness: f64,
     /// What it is for.
     pub kind: LayerKind,
+    /// How it looks, where that is not as its style says.
+    #[serde(default, skip_serializing_if = "Attributes::is_empty")]
+    pub attributes: Attributes,
 }
 
 /// A wall style.
@@ -62,6 +66,9 @@ pub struct WallStyle {
     /// Layers from the inside to the outside: from the right of the wall to its left, seen from its
     /// start to its end.
     pub layers: Vec<Layer>,
+    /// How its objects look, where that is not as the object itself says.
+    #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
+    pub attributes: StyleAttributes,
 }
 
 fn height() -> f64 {
@@ -75,12 +82,20 @@ pub struct SlabStyle {
     pub name: String,
     /// Layers, from the top of the slab to its bottom.
     pub layers: Vec<Layer>,
+    /// How its objects look, where that is not as the object itself says.
+    #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
+    pub attributes: StyleAttributes,
 }
 
 /// What the styles of every kind of object have in common.
 pub trait Style: Clone + PartialEq + 'static {
     /// The newest version of a saved list that can be read.
     const VERSION: u32;
+    /// The version of a list in which no style has attributes of its own. An older Curva Lite can
+    /// read it. It would drop the attributes without a word.
+    const PLAIN: u32;
+    /// Whether its objects are solids, which have a material and can be cut.
+    const HAS_BODY: bool = true;
     /// What it is made of, for the user.
     const PART: &'static str;
     /// What has such a style, for the user.
@@ -93,6 +108,30 @@ pub trait Style: Clone + PartialEq + 'static {
     fn set_name(&mut self, name: String);
     /// Whether its values can be used.
     fn check(&self) -> Result<()>;
+    /// How its objects look.
+    fn attributes(&self) -> &StyleAttributes;
+    /// The same, to change it.
+    fn attributes_mut(&mut self) -> &mut StyleAttributes;
+
+    /// All its attributes, with whether they are those of a part.
+    fn all_attributes(&self) -> Vec<(bool, &Attributes)> {
+        let StyleAttributes { own, parts } = self.attributes();
+        let parts = parts.values().map(|part| (true, part));
+        std::iter::once((false, own)).chain(parts).collect()
+    }
+
+    /// The same, to change them.
+    fn all_attributes_mut(&mut self) -> Vec<(bool, &mut Attributes)> {
+        let StyleAttributes { own, parts } = self.attributes_mut();
+        let parts = parts.values_mut().map(|part| (true, part));
+        std::iter::once((false, own)).chain(parts).collect()
+    }
+
+    /// How an object of this style looks, part by part.
+    fn looks(&self) -> Looks {
+        attributes::looks(self)
+    }
+
     /// This style as it was saved by a version, so that it means the same now.
     fn updated(self, _version: u32) -> Self {
         self
@@ -119,6 +158,11 @@ pub trait Layered: Style {
         self.layers().iter().map(|l| l.thickness).sum()
     }
 
+    /// Whether its layers look different, so that each is a solid of its own.
+    fn is_split(&self) -> bool {
+        attributes::is_split(&self.attributes().own, &layer_attributes(self.layers()))
+    }
+
     /// What most of it is: its core, when it has one.
     fn main_kind(&self) -> LayerKind {
         let has_core = self.layers().iter().any(|l| l.kind == LayerKind::Core);
@@ -132,6 +176,7 @@ pub trait Layered: Style {
     /// Whether its name and its layers can be used.
     fn check_layers(&self) -> Result<()> {
         check_name(self.name())?;
+        attributes::check(self)?;
         if self.layers().is_empty() {
             return Err(Error::new("A style needs at least one layer."));
         }
@@ -177,7 +222,11 @@ impl<S: Style> StyleList<S> {
     /// These styles, to save.
     pub fn new(styles: &[S]) -> StyleList<S> {
         StyleList {
-            version: S::VERSION,
+            version: if styles.iter().all(attributes::is_plain) {
+                S::PLAIN
+            } else {
+                S::VERSION
+            },
             styles: styles.to_vec(),
         }
     }
@@ -188,6 +237,7 @@ fn layers(all: &[(&str, f64, LayerKind)]) -> Vec<Layer> {
         name: name.into(),
         thickness,
         kind,
+        attributes: Attributes::new(),
     };
     all.iter().map(layer).collect()
 }
@@ -198,6 +248,7 @@ static STARTING: LazyLock<[WallStyle; 3]> = LazyLock::new(|| {
         name: name.into(),
         height: height(),
         layers: layers(all),
+        attributes: StyleAttributes::default(),
     };
     [
         style(WALL_STYLE, &[("Core", 0.3, Core)]),
@@ -226,6 +277,7 @@ static STARTING_SLABS: LazyLock<[SlabStyle; 2]> = LazyLock::new(|| {
     let style = |name: &str, all: &[(&str, f64, LayerKind)]| SlabStyle {
         name: name.into(),
         layers: layers(all),
+        attributes: StyleAttributes::default(),
     };
     [
         style(
@@ -268,7 +320,8 @@ impl WallStyle {
 }
 
 impl Style for WallStyle {
-    const VERSION: u32 = FIRST_LAYER_RIGHT;
+    const VERSION: u32 = VERSION;
+    const PLAIN: u32 = FIRST_LAYER_RIGHT;
     const PART: &'static str = "layers";
 
     fn of(&self) -> &'static str {
@@ -285,6 +338,32 @@ impl Style for WallStyle {
 
     fn set_name(&mut self, name: String) {
         self.name = name;
+    }
+
+    fn attributes(&self) -> &StyleAttributes {
+        &self.attributes
+    }
+
+    fn attributes_mut(&mut self) -> &mut StyleAttributes {
+        &mut self.attributes
+    }
+
+    fn all_attributes(&self) -> Vec<(bool, &Attributes)> {
+        let layers = self.layers.iter().map(|l| (true, &l.attributes));
+        std::iter::once((false, &self.attributes.own))
+            .chain(layers)
+            .collect()
+    }
+
+    fn all_attributes_mut(&mut self) -> Vec<(bool, &mut Attributes)> {
+        let layers = self.layers.iter_mut().map(|l| (true, &mut l.attributes));
+        std::iter::once((false, &mut self.attributes.own))
+            .chain(layers)
+            .collect()
+    }
+
+    fn looks(&self) -> Looks {
+        attributes::looks_of_layers(&self.attributes.own, &layer_attributes(&self.layers))
     }
 
     fn check(&self) -> Result<()> {
@@ -320,7 +399,8 @@ pub fn starting_slab_styles() -> &'static [SlabStyle] {
 }
 
 impl Style for SlabStyle {
-    const VERSION: u32 = 1;
+    const VERSION: u32 = 2;
+    const PLAIN: u32 = 1;
     const PART: &'static str = "layers";
 
     fn of(&self) -> &'static str {
@@ -339,6 +419,32 @@ impl Style for SlabStyle {
         self.name = name;
     }
 
+    fn attributes(&self) -> &StyleAttributes {
+        &self.attributes
+    }
+
+    fn attributes_mut(&mut self) -> &mut StyleAttributes {
+        &mut self.attributes
+    }
+
+    fn all_attributes(&self) -> Vec<(bool, &Attributes)> {
+        let layers = self.layers.iter().map(|l| (true, &l.attributes));
+        std::iter::once((false, &self.attributes.own))
+            .chain(layers)
+            .collect()
+    }
+
+    fn all_attributes_mut(&mut self) -> Vec<(bool, &mut Attributes)> {
+        let layers = self.layers.iter_mut().map(|l| (true, &mut l.attributes));
+        std::iter::once((false, &mut self.attributes.own))
+            .chain(layers)
+            .collect()
+    }
+
+    fn looks(&self) -> Looks {
+        attributes::looks_of_layers(&self.attributes.own, &layer_attributes(&self.layers))
+    }
+
     fn check(&self) -> Result<()> {
         self.check_layers()
     }
@@ -353,6 +459,10 @@ impl Layered for SlabStyle {
     fn limits() -> [f64; 2] {
         [0.001, 3.0]
     }
+}
+
+fn layer_attributes(layers: &[Layer]) -> Vec<&Attributes> {
+    layers.iter().map(|l| &l.attributes).collect()
 }
 
 /// What has the styles of a list. A list always has its first style.
@@ -527,6 +637,7 @@ fn tidied<S: Style>(style: &S) -> Result<S> {
     style.check()?;
     let mut style = style.clone();
     style.set_name(style.name().trim().into());
+    attributes::tidy(&mut style);
     Ok(style)
 }
 

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using CurvaLite.Core;
 using CurvaLite.Drawings;
 using NUnit.Framework;
 using Rhino;
@@ -212,7 +213,9 @@ public abstract class RhinoTest
                 {
                     Assert.That(part.Geometry, Is.InstanceOf<Brep>().With.Property("IsSolid").True);
                 }
-                Assert.That(part.Attributes.LayerIndex, Is.EqualTo(block.Attributes.LayerIndex), "layer of the parts");
+                int own = LayerInStyle(known, part.Attributes.Name);
+                Assert.That(part.Attributes.LayerIndex, Is.EqualTo(own < 0 ? block.Attributes.LayerIndex : own), "layer of the parts");
+                Assert.That(known.Layer, Is.EqualTo(block.Attributes.LayerIndex), "the layer of the block, from its parts");
             }
         }
         AssertSameAsNew(model, blocks);
@@ -220,6 +223,20 @@ public abstract class RhinoTest
         string[] kept = [.. Doc.InstanceDefinitions.Where(Definitions.IsOurs).Select(d => d.Name)];
         Assert.That(kept, Is.EquivalentTo(used), "block definitions");
     });
+
+    /// <summary>The layer that the style of an object gives to one of its parts, or -1 when it is the one of the object.</summary>
+    private static int LayerInStyle(Tracked known, string part)
+    {
+        string? name = known.Record.Settings()["style"]?.GetValue<string>();
+        // Doors have no styles yet, so there is no list of them.
+        if (name is null || known.Kind is ObjectKind.Door or ObjectKind.Opening || StyleStore.AllOf(Doc, known.Kind).SingleOrDefault(s => s.Name == name) is not { } style)
+        {
+            return -1;
+        }
+        Choice? Of(string attribute) => style.Looks(part).GetValueOrDefault(attribute) is { From: not "by_parent" } own ? own : style.Looks("").GetValueOrDefault(attribute);
+        string? path = Of("visible")?.From == "hidden" ? PartLooks.HiddenLayer : Of("layer")?.Text;
+        return path is null ? -1 : Doc.Layers.FindByFullPath(path, -2);
+    }
 
     /// <summary>The blocks are exactly those that a core with only the saved records would make.</summary>
     private static void AssertSameAsNew(DocumentModel model, InstanceObject[] blocks)

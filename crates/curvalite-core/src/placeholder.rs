@@ -82,16 +82,14 @@ impl Format {
             None => (self.is_in_feet(), unit.strip_prefix('m')?),
         };
         let power = left.chars().next().filter(|c| ['²', '³'].contains(c))?;
-        let (name, scale) = if is_feet {
-            ("ft", FEET_IN_METRE.powi(if power == '²' { 2 } else { 3 }))
-        } else {
-            ("m", 1.0)
-        };
-        let number = number(metres * scale, self.decimals.max(2));
-        Some((
-            format!("{number}{space}{name}{power}"),
-            &left[power.len_utf8()..],
-        ))
+        let (value, unit) = in_unit(metres, power == '³', is_feet);
+        let number = number(value, self.decimals.max(2));
+        Some((format!("{number}{space}{unit}"), &left[power.len_utf8()..]))
+    }
+
+    /// An area or a volume as a file in this unit shows it, with its unit.
+    pub(crate) fn measure(&self, metres: f64, is_volume: bool) -> (f64, &'static str) {
+        in_unit(metres, is_volume, self.is_in_feet())
     }
 
     /// Whether numbers can be written like this.
@@ -100,6 +98,16 @@ impl Format {
             return Err(Error::new("Numbers cannot have so many decimals."));
         }
         check_scale(self.unit)
+    }
+}
+
+/// An area or a volume in feet or in metres, with its unit.
+fn in_unit(metres: f64, is_volume: bool, is_feet: bool) -> (f64, &'static str) {
+    match (is_volume, is_feet) {
+        (false, false) => (metres, "m²"),
+        (true, false) => (metres, "m³"),
+        (false, true) => (metres * FEET_IN_METRE.powi(2), "ft²"),
+        (true, true) => (metres * FEET_IN_METRE.powi(3), "ft³"),
     }
 }
 
