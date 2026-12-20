@@ -26,8 +26,11 @@ public sealed class TableListTests : TablesTest
             w.ValueLines[^1].Style = "Office";
             Assert.That(w.ValueLines, Has.Count.EqualTo(before + 1), "the grid keeps its lines while a cell is edited");
             Assert.That(w.SelectedByKind, Does.ContainKey("space/Office").And.Not.ContainKey("space"));
-            w.RemoveValueLine(w.ValueLines.Count - 1);
-            Assert.That(w.SelectedByKind, Does.Not.ContainKey("space/Office"));
+            w.AddValueLine();
+            w.ValueLines[^1].Value = "Width";
+            Assert.That(w.SelectedByKind, Does.ContainKey("space/Office").And.ContainKey("space"));
+            w.RemoveValueLine(0);
+            Assert.That(w.SelectedByKind, Does.Not.ContainKey("space/Office").And.ContainKey("space"));
             Assert.That(draft.Error, Is.Null);
         }));
     }
