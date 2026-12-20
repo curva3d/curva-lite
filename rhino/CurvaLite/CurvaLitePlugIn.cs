@@ -3,6 +3,7 @@ using CurvaLite.Core;
 using CurvaLite.Display;
 using CurvaLite.UI;
 using Rhino.PlugIns;
+using Rhino;
 using Rhino.UI;
 
 [assembly: Guid("6e0f6c0e-6d0b-4f43-9d0f-2b6e4f6a8c11")]
@@ -36,6 +37,8 @@ public sealed class CurvaLitePlugIn : PlugIn
         Watcher.Start();
         Handles.Start();
         new CutConduit().Enabled = true;
+        new LevelMarks().Enabled = true;
+        new ScaleSymbol().Enabled = true;
         new SpaceOutlines().Enabled = true;
         new HiddenTags().Enabled = true;
         new UprightGuides().Enabled = true;
@@ -47,6 +50,12 @@ public sealed class CurvaLitePlugIn : PlugIn
         Panels.RegisterPanel(this, typeof(InsertPanel), "Insert object", Icons.Make(ObjectKind.Wall, new System.Drawing.Size(32, 32)), PanelType.System);
         return LoadReturnCode.Success;
     }
+
+    /// <inheritdoc/>
+    protected override void OptionsDialogPages(List<OptionsDialogPage> pages) => pages.Add(new CurvaLiteOptionsPage());
+
+    /// <inheritdoc/>
+    protected override void DocumentPropertiesDialogPages(RhinoDoc doc, List<OptionsDialogPage> pages) => pages.Add(new DocumentLayersPage(doc));
 
     /// <inheritdoc/>
     protected override void ObjectPropertiesPages(ObjectPropertiesPageCollection collection)

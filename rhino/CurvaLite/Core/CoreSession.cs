@@ -26,6 +26,9 @@ internal sealed class CoreSession : IDisposable
 
     public Changes Apply(IEnumerable<JsonObject> edits) => Read<Changes>("apply", ("edits", List(edits)));
 
+    /// <summary>What edits would change, with full shapes and looks, without making them.</summary>
+    public Changes Trial(IEnumerable<JsonObject> edits) => Read<Changes>("trial", ("edits", List(edits)));
+
     public Preview Preview(IEnumerable<JsonObject> edits) => Read<Preview>("preview", ("edits", List(edits)));
 
     /// <summary>What objects look like that are made in a model with only the styles of this one.</summary>

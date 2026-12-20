@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace CurvaLite.Core;
 
@@ -23,6 +24,11 @@ internal sealed record TableStyle(
     string Name, string[] Kinds, TableColumn[] Columns, SortKey[] Sort, int[] Group, double TextHeight, string LineColour) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StyleAttributes? Attributes { get; init; }
+
+    public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }
 
 /// <summary>The table styles of a file, as they are saved in it.</summary>
@@ -55,7 +61,11 @@ internal sealed record ShownRow(Guid[] Ids, string[] Cells, string?[] Keys);
 /// <summary>What a table shows.</summary>
 /// <param name="Total">The last row, when a column has a total.</param>
 /// <param name="TextHeight">The height of the letters on paper, in millimetres.</param>
-internal sealed record TableContent(string Name, string[] Titles, ShownRow[] Rows, string[]? Total, double TextHeight, string LineColour);
+internal sealed record TableContent(string Name, string[] Titles, ShownRow[] Rows, string[]? Total, double TextHeight, string LineColour)
+{
+    /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
+    public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+}
 
 /// <summary>The edits of tables.</summary>
 internal static class TableEdits

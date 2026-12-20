@@ -3,6 +3,7 @@
 use serde::Serialize;
 
 use crate::area::Area;
+use crate::attributes::{Looks, same_looks};
 use crate::label::{self, Text};
 use crate::model::Id;
 use crate::placeholder::Format;
@@ -11,6 +12,7 @@ use crate::preview::Line;
 use crate::rebuild::{Frame, round};
 use crate::session::{Changes, PreviewObject, Session, State};
 use crate::space::{Hatch, Space};
+use crate::styles::Style;
 
 /// What is drawn of a space, in its frame.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -61,6 +63,9 @@ pub struct ChangedSpace {
     pub volume: f64,
     /// Control points.
     pub handles: SpaceHandles,
+    /// How it looks, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
 }
 
 /// A space in a plan drawing.
@@ -143,6 +148,7 @@ impl Space {
             perimeter: self.perimeter(),
             volume: self.volume(),
             handles: self.handles(),
+            looks: self.style.looks(),
         }
     }
 }
@@ -158,7 +164,9 @@ pub(crate) fn changed_spaces(before: &State, after: &State, out: &mut Changes) {
         let old = before.model.spaces.get(id);
         let was = || old.map(|o| o.drawn(&before.format));
         if old != Some(space) {
-            out.spaces.push(space.changed(&after.format, was()));
+            let mut new = space.changed(&after.format, was());
+            new.shape_changed |= !same_looks(old.map(|o| &o.style), &space.style);
+            out.spaces.push(new);
         } else if before.format != after.format {
             let new = space.changed(&after.format, was());
             out.spaces.extend(new.shape_changed.then_some(new));

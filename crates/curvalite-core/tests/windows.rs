@@ -513,7 +513,7 @@ fn a_style_in_use_cannot_be_deleted_and_the_first_keeps_its_name() {
 fn older_versions_leave_a_model_with_a_window_alone() {
     let mut s = with_window(json!({}));
     assert_eq!((wall(&s, 1).version, door(&s, 2).version), (5, 5));
-    assert_eq!(VERSION, 6, "the last one is about the layers of walls");
+    assert_eq!(VERSION, 7, "the last one is about attributes");
     s.apply(&[Edit::Delete { ids: vec![id(2)] }]).unwrap();
     assert_eq!(wall(&s, 1).version, 1);
 }

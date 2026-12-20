@@ -47,6 +47,9 @@
     "plan-drawing": { "name": "Plan drawing", "tip": "Make a drawing of a floor plan", "script": "_PlanDrawing", "icon": "plan-drawing" },
     "section-drawing": { "name": "Section drawing", "tip": "Make a drawing of a section", "script": "_SectionDrawing", "icon": "section-drawing" },
     "levels": { "name": "Levels", "tip": "Buildings and levels", "script": "_Levels", "icon": "levels" },
+    "set-level-view": { "name": "Set level view", "tip": "Floor plan of a level, or back to the model", "script": "_SetLevelView", "icon": "set-level-view" },
+    "curva-lite-about": { "name": "About Curva Lite", "tip": "Version and licence of Curva Lite", "script": "_CurvaLiteAbout", "icon": "about" },
+    "curva-lite-help": { "name": "Curva Lite help", "tip": "Help of Curva Lite", "script": "_CurvaLiteHelp", "icon": "help" },
     "sections": { "name": "Sections", "tip": "List of section lines", "script": "_Sections", "icon": "sections" },
     "table": { "name": "Table", "tip": "Place a new table", "script": "_Table", "icon": "table" },
     "tables": { "name": "Tables", "tip": "List of tables", "script": "_Tables", "icon": "table+list" },
@@ -78,7 +81,7 @@
       "stair/stair-styles", "railing/railing-styles>railing-row", "slab/slab-styles>slab-row"] },
     "documentation": { "name": "Documentation", "buttons": [
       "space/space-styles>space-row", "tag/tag-styles>tag-row", "section>section-row", "guide/guide-styles>guide-row", "|",
-      "plan-drawing", "section-drawing", "|", "levels", "sections", "tables/table-styles>table-row"] },
+      "plan-drawing", "section-drawing", "|", "levels", "set-level-view", "sections", "tables/table-styles>table-row"] },
     "tools": { "name": "Tools", "buttons": ["update-drawings>update-row", "|", "properties/style-properties"] }
   },
   "menu": [
@@ -100,9 +103,11 @@
     { "name": "Plan and section drawings", "entries": ["plan-drawing", "section-drawing"] },
     { "name": "Table", "entries": ["table", "tables", "table-export", "|", "table-styles"] },
     "|",
-    "levels", "sections",
+    "levels", "set-level-view", "sections",
     "|",
     { "name": "Properties", "entries": ["properties", "style-properties"] },
-    { "name": "Update", "entries": ["update-drawings", "update-spaces", "update-tables"] }
+    { "name": "Update", "entries": ["update-drawings", "update-spaces", "update-tables"] },
+    "|",
+    "curva-lite-about", "curva-lite-help"
   ]
 }

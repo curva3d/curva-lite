@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace CurvaLite.Core;
 
@@ -20,6 +21,11 @@ internal sealed record GuideStyle(
     string Name, string TextDirection, string TextPlace, string Label, double TextHeight, GuideHolds Holds, string Shows, bool InFront, double SnapRadius = 0.001) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StyleAttributes? Attributes { get; init; }
+
+    public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }
 
 /// <summary>The guide styles of a file, as they are saved in it.</summary>
@@ -36,7 +42,11 @@ internal sealed record GuideHandles(double[] Start, double[] End, double[] Top, 
 
 /// <summary>A guide that changed. Its line and labels are in its frame.</summary>
 internal sealed record ChangedGuide(
-    JsonElement Record, Frame Frame, bool ShapeChanged, double[][][] Lines, GuideLabel[] Labels, GuideHandles Handles, string Shows, bool InFront);
+    JsonElement Record, Frame Frame, bool ShapeChanged, double[][][] Lines, GuideLabel[] Labels, GuideHandles Handles, string Shows, bool InFront)
+{
+    /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
+    public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+}
 
 /// <summary>A guide in a drawing or seen from aside: its lines, and labels whose frames are in the model.</summary>
 internal sealed record DrawnGuide(Guid Id, double[][][] Lines, GuideLabel[] Labels, bool InFront);

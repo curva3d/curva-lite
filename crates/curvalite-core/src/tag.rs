@@ -6,14 +6,16 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
+use crate::attributes::{self, StyleAttributes};
 use crate::edit::{Edit, changed};
 use crate::model::{Id, Model, check_place, check_place_at, check_scale, check_size};
 use crate::styles::{self, Style, Styled, check_name};
 use crate::{Error, Result};
 
 /// The newest version of a saved tag that can be read.
-/// Version 2 added the block frame. Older versions cannot read a frame of a block, so they leave such a tag alone.
 pub(crate) const VERSION: u32 = 2;
+/// The version of a tag whose style has no attributes of its own. An older Curva Lite can read it.
+pub(crate) const PLAIN: u32 = 1;
 
 /// The starting tag style.
 pub const TAG_STYLE: &str = "Door or window tag";
@@ -70,6 +72,9 @@ pub struct TagStyle {
     /// How the lines of the text lie against each other.
     #[serde(default, skip_serializing_if = "is_centre")]
     pub alignment: TagAlignment,
+    /// How its objects look, where that is not as the object itself says.
+    #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
+    pub attributes: StyleAttributes,
 }
 
 fn is_centre(alignment: &TagAlignment) -> bool {
@@ -85,6 +90,7 @@ static STARTING: LazyLock<[TagStyle; 1]> = LazyLock::new(|| {
         block: None,
         font: None,
         alignment: TagAlignment::Centre,
+        attributes: StyleAttributes::default(),
     }]
 });
 
@@ -95,6 +101,8 @@ pub fn starting_tag_styles() -> &'static [TagStyle] {
 
 impl Style for TagStyle {
     const VERSION: u32 = VERSION;
+    const PLAIN: u32 = PLAIN;
+    const HAS_BODY: bool = false;
     const PART: &'static str = "values";
 
     fn of(&self) -> &'static str {
@@ -113,8 +121,21 @@ impl Style for TagStyle {
         self.name = name;
     }
 
+    fn attributes(&self) -> &StyleAttributes {
+        &self.attributes
+    }
+
+    fn has_only_old_fields(&self) -> bool {
+        self.block.is_none() && self.font.is_none() && is_centre(&self.alignment) && self.frame != TagFrame::Block
+    }
+
+    fn attributes_mut(&mut self) -> &mut StyleAttributes {
+        &mut self.attributes
+    }
+
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
+        attributes::check(self)?;
         check_size("The text height", Some(self.text_height))?;
         if self.frame == TagFrame::Block
             && self.block.as_deref().is_none_or(|b| b.trim().is_empty())

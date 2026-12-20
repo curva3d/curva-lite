@@ -8,8 +8,14 @@ internal interface IStyle
 {
     string Name { get; }
 
+    /// <summary>How its objects look, or null when that is as they say themselves.</summary>
+    StyleAttributes? Attributes { get; }
+
     /// <summary>The same style with another name.</summary>
     IStyle Named(string name);
+
+    /// <summary>The same style with other attributes.</summary>
+    IStyle Looking(StyleAttributes attributes);
 }
 
 /// <summary>The styles of one kind of object, as they are saved in a file.</summary>
@@ -27,6 +33,11 @@ internal sealed record ProfileStyle(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Height) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StyleAttributes? Attributes { get; init; }
+
+    public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }
 
 /// <summary>The column styles or the beam styles of a file, as they are saved in it.</summary>
@@ -47,4 +58,8 @@ internal sealed record ProfileChoices(ProfileChoice[] Kinds, ProfileChoice[] Mat
 /// </summary>
 internal sealed record ChangedMember(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, string Material, double Length,
-    double Volume, double[][] Ends);
+    double Volume, double[][] Ends)
+{
+    /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
+    public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+}

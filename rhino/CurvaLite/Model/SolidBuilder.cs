@@ -103,11 +103,26 @@ internal static class SolidBuilder
         {
             return from;
         }
-        BoundingBox whole = from.Aggregate(BoundingBox.Empty, (all, b) => BoundingBox.Union(all, b.GetBoundingBox(true)));
+        BoundingBox all = from.Aggregate(BoundingBox.Empty, (box, b) => BoundingBox.Union(box, b.GetBoundingBox(true)));
         foreach (Brep cutter in minus)
         {
-            PushOut(cutter, whole, scale);
+            PushOut(cutter, all, scale);
         }
+        // Rhino gives nothing back for a solid that no opening reaches, such as a layer behind a niche.
+        List<Brep> whole = [.. from.Where(s => !minus.Exists(m => Overlap(s, m, scale)))];
+        List<Brep> touched = [.. from.Except(whole)];
+        return touched.Count == 0 ? whole : [.. whole, .. CutTouched(touched, [.. minus.Where(m => touched.Exists(s => Overlap(s, m, scale)))], scale)];
+    }
+
+    /// <summary>Whether the boxes around two solids have more than a face in common.</summary>
+    private static bool Overlap(Brep one, Brep other, double scale)
+    {
+        BoundingBox both = BoundingBox.Intersection(one.GetBoundingBox(true), other.GetBoundingBox(true));
+        return both.IsValid && both.Diagonal.MinimumCoordinate > Exactness * scale;
+    }
+
+    private static List<Brep> CutTouched(List<Brep> from, List<Brep> minus, double scale)
+    {
         Brep[]? cut = Brep.CreateBooleanDifference(from, minus, Exactness * scale);
         if (Checked(cut) is { } solids)
         {

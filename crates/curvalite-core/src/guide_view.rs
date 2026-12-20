@@ -3,6 +3,7 @@
 
 use serde::Serialize;
 
+use crate::attributes::{Looks, same_looks};
 use crate::drawing::DrawingView;
 use crate::guide::{Guide, Shows, TextDirection, TextPlace};
 use crate::label;
@@ -11,6 +12,7 @@ use crate::plan::{Point, cross, distance, dot, flat, left_of, sub, unit};
 use crate::preview::Line;
 use crate::rebuild::Frame;
 use crate::session::{PreviewObject, Session, State};
+use crate::styles::Style;
 use crate::tag::{TagAlignment, TagFrame};
 use crate::tag_view::DrawnTag;
 
@@ -62,6 +64,9 @@ pub struct ChangedGuide {
     pub shows: Shows,
     /// Whether it is drawn over what is in front of it.
     pub in_front: bool,
+    /// How it looks, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
 }
 
 /// A guide in a drawing, or seen from aside: its lines and labels in the model.
@@ -178,12 +183,13 @@ impl Guide {
         ChangedGuide {
             record: self.clone(),
             frame: self.frame(),
-            shape_changed: !same,
+            shape_changed: !(same && same_looks(before.map(|b| &b.style), &self.style)),
             lines,
             labels,
             handles: self.handles(),
             shows: self.style.shows,
             in_front: self.style.in_front,
+            looks: self.style.looks(),
         }
     }
 

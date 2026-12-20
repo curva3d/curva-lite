@@ -70,15 +70,26 @@ internal static class SeenSpace
     /// <summary>How far objects reach in a direction. Rhino gives an object that changed another serial number.</summary>
     private static readonly Dictionary<(uint, Vector3d), (double Low, double High)> Reaches = [];
 
-    static SeenSpace() => RhinoDoc.InstanceDefinitionTableEvent += (_, e) =>
+    static SeenSpace()
     {
-        // A definition that comes or goes changes no block that is there. Curva Lite makes new ones all the time.
-        if (e.EventType is not (InstanceDefinitionTableEventType.Added or InstanceDefinitionTableEventType.Deleted))
+        RhinoDoc.InstanceDefinitionTableEvent += (_, e) =>
         {
-            Reaches.Clear();
-            BlocksChanged?.Invoke();
-        }
-    };
+            // A definition that comes or goes changes no block that is there. Curva Lite makes new ones all the time.
+            if (e.EventType is not (InstanceDefinitionTableEventType.Added or InstanceDefinitionTableEventType.Deleted))
+            {
+                Reaches.Clear();
+                BlocksChanged?.Invoke();
+            }
+        };
+        RhinoDoc.LayerTableEvent += (_, e) =>
+        {
+            // A part of an object can be on a layer of its own, which goes off without it.
+            if (e.EventType == LayerTableEventType.Modified)
+            {
+                BlocksChanged?.Invoke();
+            }
+        };
+    }
 
     /// <summary>When blocks can look different while Rhino still gives them the same serial number.</summary>
     public static event Action? BlocksChanged;

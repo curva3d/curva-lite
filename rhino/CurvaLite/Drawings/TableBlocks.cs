@@ -156,14 +156,22 @@ internal static class TableBlocks
     {
         Layout layout = Measure(doc, content, millimetre);
         Color colour = ColorTranslator.FromHtml(content.LineColour);
+        Shape shape = new(ObjectKind.Table, [], 0, 1) { Looks = content.Looks };
+        PartLooks looks = new(doc);
+        looks.MakeLayers(shape);
+        ObjectAttributes Styled(ObjectAttributes look)
+        {
+            looks.Apply(look, shape, layer);
+            return look;
+        }
         List<(GeometryBase Part, ObjectAttributes Look)> parts = [];
         foreach (Line line in layout.Lines)
         {
-            parts.Add((new LineCurve(line), Look(layer, colour, 0.18)));
+            parts.Add((new LineCurve(line), Styled(Look(layer, colour, 0.18))));
         }
         foreach (GeometryBase letter in layout.Letters)
         {
-            parts.Add((letter, Look(layer, null, 0.13)));
+            parts.Add((letter, Styled(Look(layer, null, 0.13))));
         }
         string name = $"{Definitions.DrawingName()} table";
         int made = Definitions.Add(doc, name, parts.Select(p => p.Part), [.. parts.Select(p => p.Look)]);

@@ -143,13 +143,13 @@ Values of one's own, on any object, also plain Rhino objects. Nothing of this ex
 Nothing of this exists in Curva Lite, and no description names it.
 
 - For the document: look of what is above the cut — **missing**. Tried: a thin, black, continuous line in a new model
-- For the document: a layer for each kind of object — **differs**: ours has fixed layers such as Walls, whatever is current (`LayerTests.EveryWallOfARunIsOnTheLayerWhateverIsCurrent`)
-- For Rhino: language, 11 of them — **missing**: English only
-- For Rhino: level marks in side views on or off — **missing**, as there are none
-- For Rhino: messages in another color — **missing**
-- For Rhino: welcome window — **missing**. Nothing to copy here
-- For Rhino: scale symbol in parallel views — **missing**
-- For Rhino: look for a newer version — **differs**: Rhino's Package Manager does that
+- For the document: a layer for each kind of object — **done** (Document Properties, page Curva Lite; `DocumentLayersTests`). Without a choice the layers are today's (`LayerTests.EveryWallOfARunIsOnTheLayerWhateverIsCurrent`). Overhead display attributes: **missing**
+- For Rhino: language, 11 of them — **missing**: English only, no list, as decided
+- For Rhino: level marks in front, back, left and right views on or off — **done** (`LevelMarksTests.TheSwitchesAreRememberedAndCanBeTurnedOff`, `OnlyViewsThatLookAlongTheHorizonGetMarks`). A captured print without marks: **not tested**
+- For Rhino: messages in another color — **not possible**: Rhino gives plug-ins no colour for messages, so no switch or colour is on the options page
+- For Rhino: welcome window — **not built**, decided: Curva Lite has no such window
+- For Rhino: scale symbol in parallel views — **done** (`LevelMarksTests.TheScaleBarIsTheLongestRoundLengthThatFits`, `MarksFollowTheZoomAndPerspectiveHasNoScale`). A captured print without it: **not tested**
+- For Rhino: look for a newer version — **not built**, decided: Rhino's Package Manager does that
 
 # Profiles
 

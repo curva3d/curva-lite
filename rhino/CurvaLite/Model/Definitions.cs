@@ -36,6 +36,9 @@ internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, do
 
     /// <summary>The labels of a guide.</summary>
     public GuideLabel[] Labels { get; init; } = [];
+
+    /// <summary>How its parts look, by name, and without a name the rest. Null when all look as the object itself says.</summary>
+    public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
 }
 
 /// <summary>
@@ -59,9 +62,14 @@ internal sealed class Definitions(RhinoDoc doc)
     private const double TagAbove = 0.004;
 
     private readonly double unit = Units.Of(doc).Scale;
+    private readonly PartLooks looks = new(doc);
 
     public static bool IsOurs(InstanceDefinition? definition) =>
         definition is { IsDeleted: false } && definition.Name.StartsWith(Prefix, StringComparison.Ordinal);
+
+    /// <summary>Whether each layer of a wall or a slab is a solid of its own, because they look different.</summary>
+    public static bool IsSplit(RhinoObject? item) => item is InstanceObject block
+        && Array.Exists(block.InstanceDefinition.GetObjects(), p => StyleLooks.IsLayerPart(p.Attributes.Name));
 
     /// <summary>A new name for a drawing. It stays as it was made, so it is not named after its content.</summary>
     public static string DrawingName() => $"{Prefix}Drawing {Guid.NewGuid().ToString("N")[..16].ToUpperInvariant()}";
@@ -72,6 +80,15 @@ internal sealed class Definitions(RhinoDoc doc)
     /// </summary>
     private double Scale(Shape shape) =>
         double.Parse((unit * shape.Scale).ToString("G12", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+
+    /// <summary>Make what the looks of a shape need and the document does not have. It comes before its name.</summary>
+    public void Prepare(Shape? shape)
+    {
+        if (shape is not null)
+        {
+            looks.MakeLayers(shape);
+        }
+    }
 
     /// <summary>The name for a shape on a layer in this document's unit.</summary>
     public string Name(Shape shape, int layer)
@@ -98,7 +115,7 @@ internal sealed class Definitions(RhinoDoc doc)
         if (shape.Space is { } space)
         {
             // Without its pattern it looks different.
-            content.Append(JsonSerializer.Serialize(space)).Append(SpaceShape.Pattern(doc, space.Hatch) is not null);
+            content.Append(JsonSerializer.Serialize(space)).Append(SpaceShape.Pattern(doc, space.Hatch.Pattern) is not null);
         }
         if (shape.Tag is { } tag)
         {
@@ -108,8 +125,9 @@ internal sealed class Definitions(RhinoDoc doc)
         {
             content.Append("labels").Append(JsonSerializer.Serialize(shape.Labels));
         }
+        content.Append(looks.Key(shape, layer));
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(content.ToString()));
-        return $"{Prefix}{shape.Kind} {Convert.ToHexString(hash, 0, 8)}";
+        return $"{Prefix}{shape.Kind.Words()} {Convert.ToHexString(hash, 0, 8)}";
     }
 
     /// <summary>
@@ -130,28 +148,44 @@ internal sealed class Definitions(RhinoDoc doc)
                 failed[missing[i].Name] = error;
                 continue;
             }
-            // Letters need the document, so they are not made side by side.
-            foreach (GeometryBase letter in missing[i].Shape.Texts.SelectMany(t => FilledText.Of(doc, Text(t, Scale(missing[i].Shape)))))
-            {
-                made[i].Solids.Add(letter);
-                made[i].Names.Add("Reference");
-            }
-            ObjectAttributes[] attributes = [.. made[i].Names.Select(n => Attributes(n, missing[i]))];
-            if (missing[i].Shape.Space is { } space)
-            {
-                AddSpace(space, missing[i], made[i].Solids, ref attributes);
-            }
-            if (missing[i].Shape.Tag is { } tag)
-            {
-                attributes = AddTag(tag, missing[i], made[i].Solids);
-            }
-            foreach (GuideLabel label in missing[i].Shape.Labels)
-            {
-                attributes = [.. attributes, .. AddLabel(label, missing[i], made[i].Solids)];
-            }
+            ObjectAttributes[] attributes = Finish(missing[i], made[i].Solids, made[i].Names);
+            looks.Hide(made[i].Solids, ref attributes, missing[i].Layer);
             Add(doc, missing[i].Name, made[i].Solids, attributes);
         }
         return failed;
+    }
+
+    /// <summary>The parts of a shape with their looks, without adding them to the document. None when Rhino could not build it.</summary>
+    public (GeometryBase Part, ObjectAttributes Look)[] Parts(Shape shape, int layer)
+    {
+        (List<GeometryBase> solids, List<string> names, _) = Make(shape, MeshingParameters.DocumentCurrentSetting(doc));
+        ObjectAttributes[] attributes = solids.Count == 0 && shape is { Space: null, Tag: null } ? [] : Finish(("", shape, layer), solids, names);
+        return [.. solids.Zip(attributes)];
+    }
+
+    /// <summary>Adds what needs the document, such as letters, so that it is not made side by side.</summary>
+    /// <returns>The attributes of all parts.</returns>
+    private ObjectAttributes[] Finish((string Name, Shape Shape, int Layer) of, List<GeometryBase> parts, List<string> names)
+    {
+        foreach (GeometryBase letter in of.Shape.Texts.SelectMany(t => FilledText.Of(doc, Text(t, Scale(of.Shape)))))
+        {
+            parts.Add(letter);
+            names.Add("Reference");
+        }
+        ObjectAttributes[] attributes = [.. names.Select(n => Attributes(n, of))];
+        if (of.Shape.Space is { } space)
+        {
+            AddSpace(space, of, parts, ref attributes);
+        }
+        if (of.Shape.Tag is { } tag)
+        {
+            attributes = AddTag(tag, of, parts);
+        }
+        foreach (GuideLabel label in of.Shape.Labels)
+        {
+            attributes = [.. attributes, .. AddLabel(label, of, parts)];
+        }
+        return attributes;
     }
 
     /// <summary>Adds the hatch, the lines and the letters of a space. They need the document, like all letters.</summary>
@@ -172,7 +206,7 @@ internal sealed class Definitions(RhinoDoc doc)
             }
             all.Add(own);
         }
-        if (SpaceShape.Pattern(doc, space.Hatch) is { } pattern)
+        if (SpaceShape.Pattern(doc, space.Hatch.Pattern) is { } pattern)
         {
             foreach (GeometryBase hatch in made.Floor.SelectMany(f => SpaceShape.Fill(f, space.Hatch, pattern, scale, Point3d.Origin)))
             {
@@ -322,10 +356,17 @@ internal sealed class Definitions(RhinoDoc doc)
     }
 
     /// <summary>
-    /// Parts look like their block. They are on its layer, because Rhino hides a block when the layer of its
-    /// parts is off.
+    /// Parts look like their block, where its style does not say something else. They are on its layer, because Rhino
+    /// hides a part when its layer is off.
     /// </summary>
-    private static ObjectAttributes Attributes(string name, (string Name, Shape Shape, int Layer) of) => new()
+    private ObjectAttributes Attributes(string name, (string Name, Shape Shape, int Layer) of)
+    {
+        ObjectAttributes made = AsBlock(name, of);
+        looks.Apply(made, of.Shape, of.Layer);
+        return made;
+    }
+
+    private static ObjectAttributes AsBlock(string name, (string Name, Shape Shape, int Layer) of) => new()
     {
         Name = name,
         LayerIndex = of.Layer,

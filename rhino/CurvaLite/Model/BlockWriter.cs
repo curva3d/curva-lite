@@ -23,6 +23,7 @@ internal sealed class BlockWriter(DocumentModel model)
     {
         List<Target> items = [.. ToWrite(changes)];
         FindMissingShapes(items);
+        items.ForEach(i => definitions.Prepare(i.Shape));
         Dictionary<Target, string> names = items.Where(i => i.Shape is not null)
             .ToDictionary(i => i, i => definitions.Name(i.Shape!, i.Layer));
         Dictionary<string, string> failed = definitions.Add(names.Select(n => (n.Value, n.Key.Shape!, n.Key.Layer)));
@@ -33,6 +34,10 @@ internal sealed class BlockWriter(DocumentModel model)
             model.Track(item.Tracked);
         }
     }
+
+    /// <summary>The shapes of all objects in an answer that have one, with their places, to show them before they are made.</summary>
+    public (Guid Id, (GeometryBase Part, ObjectAttributes Look)[] Parts, Transform Place)[] Shown(Changes changes, int most) =>
+        [.. ToWrite(changes).Where(i => i.Shape is not null).Take(most).Select(i => (i.Id, definitions.Parts(i.Shape!, i.Layer), units.Place(i.Tracked.Frame)))];
 
     /// <summary>Put a block back where the core has it, with its record.</summary>
     public void PutBack(Tracked known)
@@ -72,7 +77,7 @@ internal sealed class BlockWriter(DocumentModel model)
 
     /// <summary>The shape of a wall that could be made.</summary>
     internal static Shape ShapeOf(ChangedWall w) =>
-        new(ObjectKind.Wall, Parts(w), w.Length / w.Scale, w.Scale) { Lines = w.LayerLines };
+        new(ObjectKind.Wall, w.Parts.Length > 0 ? Parts(w.Parts) : Parts(w), w.Length / w.Scale, w.Scale) { Lines = w.LayerLines, Looks = w.Looks };
 
     private Target ToWrite(ChangedSlab s)
     {
@@ -85,7 +90,8 @@ internal sealed class BlockWriter(DocumentModel model)
     {
         // Pieces that touch in one corner cannot be one solid, so each is a part of its own.
         JsonElement[] pieces = s.Solid.GetProperty("kind").GetString() == "union" ? [.. s.Solid.GetProperty("of").EnumerateArray()] : [s.Solid];
-        return new(ObjectKind.Slab, [.. pieces.Select(p => new ShapePart("Slab", p))], 0, s.Scale) { Lines = s.LayerLines };
+        ShapePart[] parts = s.Parts.Length > 0 ? Parts(s.Parts) : [.. pieces.Select(p => new ShapePart("Slab", p))];
+        return new(ObjectKind.Slab, parts, 0, s.Scale) { Lines = s.LayerLines, Looks = s.Looks };
     }
 
     private Target ToWrite(ChangedMember m)
@@ -98,7 +104,7 @@ internal sealed class BlockWriter(DocumentModel model)
     internal static Shape ShapeOf(ChangedMember m)
     {
         ObjectKind kind = ObjectRecord.FromMember(m.Record).Kind;
-        return new(kind, [new ShapePart(kind.ToString(), m.Solid)], m.Length / m.Scale, m.Scale);
+        return new(kind, [new ShapePart(kind.ToString(), m.Solid)], m.Length / m.Scale, m.Scale) { Looks = m.Looks };
     }
 
     private Target ToWrite(ChangedStair s)
@@ -108,29 +114,29 @@ internal sealed class BlockWriter(DocumentModel model)
     }
 
     /// <summary>The shape of a stair that could be made.</summary>
-    internal static Shape ShapeOf(ChangedStair s) => new(ObjectKind.Stair, [new ShapePart("Stair", s.Solid)], 0, s.Scale);
+    internal static Shape ShapeOf(ChangedStair s) => new(ObjectKind.Stair, [new ShapePart("Stair", s.Solid)], 0, s.Scale) { Looks = s.Looks };
 
     private Target ToWrite(ChangedRailing r) =>
         ToWrite(Tracked.From(r), r.ShapeChanged && r.Parts.Length > 0 ? ShapeOf(r) : null);
 
     /// <summary>The shape of a railing that could be made.</summary>
-    internal static Shape ShapeOf(ChangedRailing r) => new(ObjectKind.Railing, Parts(r.Parts), r.Length / r.Scale, r.Scale);
+    internal static Shape ShapeOf(ChangedRailing r) => new(ObjectKind.Railing, Parts(r.Parts), r.Length / r.Scale, r.Scale) { Looks = r.Looks };
 
     private Target ToWrite(ChangedCurtainWall w) =>
         ToWrite(Tracked.From(w), w.ShapeChanged && w.Parts.Length > 0 ? ShapeOf(w) : null);
 
     /// <summary>The shape of a curtain wall that could be made.</summary>
-    internal static Shape ShapeOf(ChangedCurtainWall w) => new(ObjectKind.CurtainWall, Parts(w.Parts), w.Length / w.Scale, w.Scale);
+    internal static Shape ShapeOf(ChangedCurtainWall w) => new(ObjectKind.CurtainWall, Parts(w.Parts), w.Length / w.Scale, w.Scale) { Looks = w.Looks };
 
     private Target ToWrite(ChangedSpace s) => ToWrite(Tracked.From(s), s.ShapeChanged ? ShapeOf(s) : null);
 
     /// <summary>The shape of a space. It is in real metres, so it has no scale of its own.</summary>
-    internal static Shape ShapeOf(ChangedSpace s) => new(ObjectKind.Space, [], 0, 1) { Space = s.Drawn };
+    internal static Shape ShapeOf(ChangedSpace s) => new(ObjectKind.Space, [], 0, 1) { Space = s.Drawn, Looks = s.Looks };
 
     private Target ToWrite(ChangedTag t) => ToWrite(Tracked.From(t), t.ShapeChanged ? ShapeOf(t) : null);
 
     /// <summary>The shape of a tag. Like that of a space, it is in real metres.</summary>
-    internal static Shape ShapeOf(ChangedTag t) => new(ObjectKind.Tag, [], 0, 1) { Tag = t.Drawn };
+    internal static Shape ShapeOf(ChangedTag t) => new(ObjectKind.Tag, [], 0, 1) { Tag = t.Drawn, Looks = t.Looks };
 
     private static ShapePart[] Parts(SolidPart[] parts) => [.. parts.Select(p => new ShapePart(p.Part, p.Body))];
 
@@ -143,7 +149,7 @@ internal sealed class BlockWriter(DocumentModel model)
     /// <summary>The shape of a door or an opening that could be made.</summary>
     internal static Shape ShapeOf(ChangedDoor d) => new(
         ObjectRecord.FromDoor(d.Record).Kind, [.. d.Parts.Select(p => new ShapePart(p.Part, p.Body))], 0, d.Scale)
-    { Lines = d.Outline };
+    { Lines = d.Outline, Looks = d.Looks };
 
     private Target ToWrite(ChangedSection s) => ToWrite(Tracked.From(s), s.ShapeChanged
         ? new Shape(ObjectKind.Section, [], s.Handles.Length / s.Scale, s.Scale) { Lines = s.Lines, Texts = s.Texts } : null);
@@ -151,7 +157,7 @@ internal sealed class BlockWriter(DocumentModel model)
     private Target ToWrite(ChangedGuide g) => ToWrite(Tracked.From(g), g.ShapeChanged ? ShapeOf(g) : null);
 
     /// <summary>The shape of a guide: its line, and its labels, which are in real metres like a tag.</summary>
-    internal static Shape ShapeOf(ChangedGuide g) => new(ObjectKind.Guide, [], 0, 1) { Lines = g.Lines, Labels = g.Labels };
+    internal static Shape ShapeOf(ChangedGuide g) => new(ObjectKind.Guide, [], 0, 1) { Lines = g.Lines, Labels = g.Labels, Looks = g.Looks };
 
     private Target ToWrite(Tracked tracked, Shape? shape)
     {

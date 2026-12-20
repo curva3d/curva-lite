@@ -51,6 +51,8 @@ enum Request {
     Apply { session: u64, edits: Vec<Edit> },
     /// Lines to draw for a change that is not made.
     Preview { session: u64, edits: Vec<Edit> },
+    /// The full shapes and looks after a change that is not made.
+    Trial { session: u64, edits: Vec<Edit> },
     /// Lines to draw for objects that are made in a model with only the styles of this one.
     Example { session: u64, edits: Vec<Edit> },
     /// Objects with their full shapes.
@@ -265,6 +267,7 @@ fn handle(request: Request) -> Result<String> {
         Request::Save { session } => save(lock(&*find(session)?).model()),
         Request::Apply { session, edits } => text(&lock(&*find(session)?).apply(&edits)?),
         Request::Preview { session, edits } => text(&lock(&*find(session)?).preview(&edits)?),
+        Request::Trial { session, edits } => text(&lock(&*find(session)?).trial(&edits)?),
         Request::Example { session, edits } => text(&lock(&*find(session)?).example(&edits)?),
         Request::Shapes { session, ids } => text(&lock(&*find(session)?).shapes(&ids)?),
         Request::Format { session, format } => text(&lock(&*find(session)?).set_format(format)?),

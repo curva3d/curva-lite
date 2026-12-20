@@ -310,6 +310,34 @@ public sealed class InsertWindowTests : SlabsTest
         AssertVolume(Ids(ObjectKind.Slab).Single(), 12 * Thick);
     }
 
+    /// <summary>The first corner is also the start of an edge, so nobody has to give it again.</summary>
+    [Test]
+    public void ThePointStaysWhenTheWayOfASlabChanges()
+    {
+        Wait("_FloorSlab 1,1");
+        try
+        {
+            Press("Three points");
+            Until(() => RhinoApp.CommandPrompt.StartsWith("End of edge", StringComparison.Ordinal));
+            Press("Two corners");
+            Until(() => RhinoApp.CommandPrompt.StartsWith("Opposite corner", StringComparison.Ordinal));
+            Press("Three points");
+            Until(() => RhinoApp.CommandPrompt.StartsWith("End of edge", StringComparison.Ordinal));
+            RhinoApp.SendKeystrokes("5,1", true);
+            Until(() => RhinoApp.CommandPrompt.StartsWith("Width", StringComparison.Ordinal));
+            RhinoApp.SendKeystrokes("5,4", true);
+            // The next slab starts with a point of its own.
+            Until(() => RhinoApp.CommandPrompt.StartsWith("Start of edge", StringComparison.Ordinal));
+        }
+        finally
+        {
+            OnRhino.StopCommand();
+        }
+        Guid slab = Ids(ObjectKind.Slab).Single();
+        AssertVolume(slab, 12 * Thick);
+        Assert.That(OnRhino.Now(() => Doc.Objects.FindId(slab).Geometry.GetBoundingBox(true).Min.X), Is.EqualTo(1).Within(1e-6));
+    }
+
     [TestCase("_Wall", "Curves", "Select curves for walls")]
     [TestCase("_CurtainWall", "Curves", "Select curves for curtain walls")]
     [TestCase("_Beam", "Curves", "Select curves for beams")]

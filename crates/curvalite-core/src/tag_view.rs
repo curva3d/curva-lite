@@ -2,6 +2,7 @@
 
 use serde::Serialize;
 
+use crate::attributes::Looks;
 use crate::guide_view::GuideLabel;
 use crate::label::{self, Text};
 use crate::model::Id;
@@ -9,6 +10,7 @@ use crate::placeholder::fill;
 use crate::preview::Line;
 use crate::rebuild::Frame;
 use crate::session::{Changes, PreviewObject, Session, State};
+use crate::styles::Style;
 use crate::tag::{Tag, TagAlignment, TagFrame};
 use crate::tag_follow::Place;
 use crate::tag_values::Values;
@@ -51,6 +53,9 @@ pub struct ChangedTag {
     pub drawn: DrawnTag,
     /// The height of the base of its object: a plan only shows the tags of objects on its level.
     pub base: f64,
+    /// How it looks, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
 }
 
 /// A tag in a plan drawing.
@@ -92,6 +97,7 @@ fn look(tag: &Tag, state: &State) -> ChangedTag {
             height,
         },
         base: place.map_or(tag.point[2], |p| p.base),
+        looks: tag.style.looks(),
     }
 }
 
@@ -101,7 +107,9 @@ fn changed(before: &State, after: &State) -> Vec<ChangedTag> {
     let new = tags.filter_map(|(id, tag)| {
         let old = before.model.tags.get(id).map(|t| look(t, before));
         let new = look(tag, after);
-        let shape_changed = old.as_ref().is_none_or(|o| o.drawn != new.drawn);
+        let shape_changed = old
+            .as_ref()
+            .is_none_or(|o| o.drawn != new.drawn || o.looks != new.looks);
         (old.as_ref() != Some(&new)).then_some(ChangedTag {
             shape_changed,
             ..new

@@ -7,6 +7,7 @@
 
 mod apply;
 pub mod area;
+pub mod attributes;
 pub mod cleanup;
 pub mod curtain_wall;
 mod curtain_wall_corner;
@@ -24,6 +25,7 @@ pub mod guide_view;
 pub mod hosting;
 mod joints;
 pub mod label;
+mod layer_solids;
 mod layers;
 pub mod level_view;
 pub mod levels;

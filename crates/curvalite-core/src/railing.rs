@@ -6,6 +6,7 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
+use crate::attributes::{self, StyleAttributes};
 use crate::edit::{Edit, changed};
 use crate::model::{Alignment, Id, Model, check_place, check_place_at, check_scale, check_size};
 use crate::plan::flat;
@@ -14,7 +15,9 @@ use crate::styles::{self, Style, Styled, check_name};
 use crate::{Error, Result};
 
 /// The newest version of a saved railing that can be read.
-pub(crate) const VERSION: u32 = 1;
+pub(crate) const VERSION: u32 = 2;
+/// The version of a railing whose style has no attributes of its own. An older Curva Lite can read it.
+pub(crate) const PLAIN: u32 = 1;
 
 /// The starting railing style.
 pub const RAILING_STYLE: &str = "Balusters";
@@ -55,6 +58,9 @@ pub struct RailingStyle {
     pub infill_diameter: f64,
     /// The space under the infill.
     pub bottom_gap: f64,
+    /// How its objects look, where that is not as the object itself says.
+    #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
+    pub attributes: StyleAttributes,
 }
 
 static STARTING: LazyLock<[RailingStyle; 2]> = LazyLock::new(|| {
@@ -68,6 +74,7 @@ static STARTING: LazyLock<[RailingStyle; 2]> = LazyLock::new(|| {
         clear_gap: 0.1,
         infill_diameter: 0.016,
         bottom_gap: 0.05,
+        attributes: StyleAttributes::default(),
     };
     let bars = RailingStyle {
         name: "Horizontal bars".into(),
@@ -92,6 +99,7 @@ impl RailingStyle {
 
 impl Style for RailingStyle {
     const VERSION: u32 = VERSION;
+    const PLAIN: u32 = PLAIN;
     const PART: &'static str = "values";
 
     fn of(&self) -> &'static str {
@@ -110,9 +118,18 @@ impl Style for RailingStyle {
         self.name = name;
     }
 
+    fn attributes(&self) -> &StyleAttributes {
+        &self.attributes
+    }
+
+    fn attributes_mut(&mut self) -> &mut StyleAttributes {
+        &mut self.attributes
+    }
+
     /// OPO says how large each part can be. That needs its objects, so it is asked later.
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
+        attributes::check(self)?;
         if let Infill::Other(name) = &self.infill {
             return Err(Error(format!(
                 "This version of Curva Lite cannot make the infill “{name}”. Update Curva Lite, or \

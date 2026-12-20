@@ -27,7 +27,7 @@ internal sealed class PlanSpaces
             double[][] lines = [.. space.Drawn.Texts.Select(t => t.At)];
             Point3d label = lines.Length == 0 ? Point3d.Origin : units.Point([lines.Average(l => l[0]), lines.Average(l => l[1]), 0]);
             all.Add(new Placed(
-                shape, space.Drawn.Hatch, SpaceShape.Pattern(doc, space.Drawn.Hatch), space.Drawn.OutlineInPlan, place * Point3d.Origin, place * label));
+                shape, space.Drawn.Hatch, SpaceShape.Pattern(doc, space.Drawn.Hatch.Pattern), space.Drawn.OutlineInPlan, place * Point3d.Origin, place * label));
         }
     }
 

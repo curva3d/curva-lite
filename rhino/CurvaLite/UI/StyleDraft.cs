@@ -12,6 +12,9 @@ internal sealed class StyleDraft(DocumentModel model, PreviewConduit preview, Ob
 {
     private readonly List<JsonObject> edits = [];
 
+    /// <summary>Whether one of the changes is about how objects look.</summary>
+    private bool hasLooks;
+
     /// <summary>What the styles are for.</summary>
     public ObjectKind Kind => kind;
 
@@ -31,18 +34,21 @@ internal sealed class StyleDraft(DocumentModel model, PreviewConduit preview, Ob
     public string? Error { get; private set; }
 
     /// <summary>Add a change, when it is possible.</summary>
-    public bool Try(JsonObject edit)
+    /// <param name="edit">The change.</param>
+    /// <param name="looks">Whether it is about how objects look.</param>
+    public bool Try(JsonObject edit, bool looks = false)
     {
-        preview.Show([.. edits, edit]);
+        preview.Show([.. edits, edit], looks: looks || hasLooks);
         Error = preview.Error;
         if (Error is null)
         {
             edits.Add(edit);
+            hasLooks |= looks;
             Styles = preview.Last?.StylesOf(kind)?.All ?? model.StylesOf(kind).Styles;
         }
         else
         {
-            preview.Show(edits);
+            preview.Show(edits, looks: hasLooks);
         }
         model.Doc.Views.Redraw();
         return Error is null;

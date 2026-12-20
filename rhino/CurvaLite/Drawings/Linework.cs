@@ -92,6 +92,9 @@ internal sealed class Linework
     private readonly Transform flatten = Transform.PlanarProjection(Plane.WorldXY);
     private readonly DrawingView view;
     private readonly HashSet<Guid> isCut;
+
+    /// <summary>The walls and slabs of which each layer is a solid.</summary>
+    private readonly HashSet<Guid> isSplit;
     private readonly Dictionary<Guid, ObjectKind?> kinds;
     private readonly WallJoints joints;
     private readonly int solidPattern;
@@ -117,6 +120,7 @@ internal sealed class Linework
         cut = (seen * units.Point(view.Cut.Point)).Z;
         depth = view.Depth is { } limit ? (seen * units.Point(limit.Point)).Z : null;
         kinds = content.Shown.ToDictionary(id => id, id => ObjectRecord.Read(doc.Objects.FindId(id))?.Kind);
+        isSplit = [.. content.Cut.Where(id => Definitions.IsSplit(doc.Objects.FindId(id)))];
         foreach (RhinoObject item in content.Shown.Select(doc.Objects.FindId).Where(o => o is not null))
         {
             // The lines around the sides of a slab lie under its edges in a plan.
@@ -184,7 +188,7 @@ internal sealed class Linework
         {
             return null;
         }
-        shapes = joints.Unite(shapes);
+        shapes = joints.Unite(Whole(shapes));
         ColumnCover columns = new(IsPlan ? shapes.Where(s => IsOf(ObjectKind.Column, s.Item)).SelectMany(s => s.Loops) : [], tolerance);
         Curve[] heavy = [.. shapes.SelectMany(s => IsOf(ObjectKind.Wall, s.Item) ? s.Loops.SelectMany(columns.Outside) : s.Loops), .. open];
         AreaTrim area = new(Area([.. heavy, .. beyond, .. lines.Select(l => l.Line)]), tolerance);
@@ -203,6 +207,14 @@ internal sealed class Linework
             .. guides.Inside(area),
         ];
     }
+
+    /// <summary>The layers of a wall or a slab are cut as one shape, whatever they look like.</summary>
+    private List<CutShape> Whole(List<CutShape> shapes) =>
+    [
+        .. shapes.Where(s => !isSplit.Contains(s.Item)),
+        .. shapes.Where(s => isSplit.Contains(s.Item)).GroupBy(s => s.Item)
+            .Select(g => new CutShape(g.Key, CutFaces.AsOne(g.Select(s => s.Loops), Plane.WorldXY, tolerance))),
+    ];
 
     private bool IsOf(ObjectKind kind, Guid item) => kinds.GetValueOrDefault(item) == kind;
 

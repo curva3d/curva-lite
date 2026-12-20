@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace CurvaLite.Core;
 
@@ -21,6 +22,11 @@ internal sealed record SpaceStyle(
     bool HatchBelowLabel) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StyleAttributes? Attributes { get; init; }
+
+    public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }
 
 /// <summary>The space styles of a file, as they are saved in it.</summary>
@@ -46,7 +52,11 @@ internal sealed record SpaceHandles(double[]? Point, double[] Label, double[][][
 /// <summary>A space that changed.</summary>
 internal sealed record ChangedSpace(
     JsonElement Record, Frame Frame, bool ShapeChanged, DrawnSpace Drawn, double Area, double Perimeter, double Volume,
-    SpaceHandles Handles);
+    SpaceHandles Handles)
+{
+    /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
+    public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+}
 
 /// <summary>A space in a plan drawing.</summary>
 internal sealed record PlacedSpace(Guid Id, Frame Frame, DrawnSpace Drawn);

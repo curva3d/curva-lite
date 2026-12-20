@@ -15,7 +15,7 @@ namespace CurvaLite.Display;
 internal sealed class UprightGuides : DisplayConduit
 {
     /// <summary>The last guides seen, with their curves and letters, so that a redraw does not make them again.</summary>
-    private (string Key, (Curve[] Lines, GeometryBase[] Labels, bool InFront)[] Made) last = ("", []);
+    private (string Key, (Guid Id, Curve[] Lines, GeometryBase[] Labels, bool InFront)[] Made) last = ("", []);
 
     /// <inheritdoc/>
     protected override void PreDrawObject(DrawObjectEventArgs e)
@@ -37,14 +37,18 @@ internal sealed class UprightGuides : DisplayConduit
         bool isAside = SectionViews.Live(doc, e.Viewport) is not null || SectionViews.IsElevation(e.Viewport);
         RhinoObject[] inFront = isAside ? [] : [.. model.Objects.Values.Where(t => t is { Kind: ObjectKind.Guide, InFront: true })
             .Select(t => doc.Objects.FindId(t.Record.Id)).OfType<RhinoObject>().Where(o => o.Visible && !SectionViews.Hides(o, e.Viewport))];
-        (Curve[] Lines, GeometryBase[] Labels, bool InFront)[] upright = isAside ? Upright(doc, model, e.Viewport) : [];
+        (Guid Id, Curve[] Lines, GeometryBase[] Labels, bool InFront)[] upright = isAside ? Upright(doc, model, e.Viewport) : [];
         if (inFront.Length == 0 && upright.Length == 0)
         {
             return;
         }
-        Color colour = doc.Layers.FindName(HomeLayers.Name(ObjectKind.Guide))?.Color ?? Color.Black;
-        foreach ((Curve[] lines, GeometryBase[] labels, bool front) in upright)
+        foreach ((Guid id, Curve[] lines, GeometryBase[] labels, bool front) in upright)
         {
+            if (model.Block(id) is not { } guide || !PartLooks.Shown(guide).Any())
+            {
+                continue;
+            }
+            Color colour = PartLooks.LineColour(guide, e.Viewport);
             e.Display.EnableDepthTesting(!front);
             Array.ForEach(lines, l => e.Display.DrawCurve(l, colour));
             Array.ForEach(labels, l => PreviewShapes.Draw(e.Display, l, colour));
@@ -58,7 +62,7 @@ internal sealed class UprightGuides : DisplayConduit
         && Models.Find(doc)?.Get(item.Id) is { Kind: ObjectKind.Guide, InFront: true };
 
     /// <summary>The upright guides of a view from aside: behind the cut of its live section, if it has one.</summary>
-    private (Curve[] Lines, GeometryBase[] Labels, bool InFront)[] Upright(RhinoDoc doc, DocumentModel model, RhinoViewport view)
+    private (Guid Id, Curve[] Lines, GeometryBase[] Labels, bool InFront)[] Upright(RhinoDoc doc, DocumentModel model, RhinoViewport view)
     {
         Vector3d looks = view.CameraDirection;
         double[]? cut = SectionViews.Limits(doc, view) is [{ } first, ..] ? model.Units.Metres(first.Point) : null;
@@ -72,7 +76,7 @@ internal sealed class UprightGuides : DisplayConduit
         return last.Made;
     }
 
-    private static (Curve[] Lines, GeometryBase[] Labels, bool InFront) Make(RhinoDoc doc, Units units, DrawnGuide guide)
+    private static (Guid Id, Curve[] Lines, GeometryBase[] Labels, bool InFront) Make(RhinoDoc doc, Units units, DrawnGuide guide)
     {
         Curve[] lines = [.. guide.Lines.Select(l => (Curve)new PolylineCurve(l.Select(units.Point)))];
         GeometryBase[] labels = [.. guide.Labels.SelectMany(label =>
@@ -83,6 +87,6 @@ internal sealed class UprightGuides : DisplayConduit
             Array.ForEach(parts, p => p.Transform(place));
             return parts;
         })];
-        return (lines, labels, guide.InFront);
+        return (guide.Id, lines, labels, guide.InFront);
     }
 }

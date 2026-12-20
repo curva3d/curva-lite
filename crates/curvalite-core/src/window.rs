@@ -5,6 +5,7 @@ use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
 
+use crate::attributes::{self, StyleAttributes};
 use crate::edit::Edit;
 use crate::model::{Door, DoorKind, DoorSettings, Model, check_size};
 use crate::styles::{self, Style, Styled, check_name};
@@ -76,6 +77,9 @@ pub struct WindowStyle {
     pub exterior_sill: bool,
     /// How far the sills stick out of the wall.
     pub sill_projection: f64,
+    /// How its objects look, where that is not as the object itself says.
+    #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
+    pub attributes: StyleAttributes,
 }
 
 /// The sizes that OPO's window starts with.
@@ -97,6 +101,7 @@ fn starting(name: &str, leaves: &[Leaf]) -> WindowStyle {
         interior_sill: true,
         exterior_sill: true,
         sill_projection: 0.04,
+        attributes: StyleAttributes::default(),
     }
 }
 
@@ -114,7 +119,8 @@ pub fn starting_window_styles() -> &'static [WindowStyle] {
 }
 
 impl Style for WindowStyle {
-    const VERSION: u32 = 1;
+    const VERSION: u32 = 2;
+    const PLAIN: u32 = 1;
     const PART: &'static str = "sizes and leaves";
 
     fn of(&self) -> &'static str {
@@ -133,9 +139,18 @@ impl Style for WindowStyle {
         self.name = name;
     }
 
+    fn attributes(&self) -> &StyleAttributes {
+        &self.attributes
+    }
+
+    fn attributes_mut(&mut self) -> &mut StyleAttributes {
+        &mut self.attributes
+    }
+
     /// OPO says whether the sizes fit together. That needs its objects, so it is asked later.
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
+        attributes::check(self)?;
         check_size("The window's width", Some(self.width))?;
         check_size("The window's height", Some(self.height))?;
         if !(1..=MOST_LEAVES).contains(&self.leaves.len()) {
