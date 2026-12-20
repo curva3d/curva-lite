@@ -71,12 +71,18 @@ pub(crate) fn changed_stairs(before: &State, after: &State, out: &mut Changes) {
         out.stairs.push(ChangedStair {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new))),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+                || crate::attached::changed(
+                    before.model.stairs.get(id).map(|r| &r.solids),
+                    &record.solids,
+                ),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
             steps: record.steps(),
             riser: record.riser(),
-            volume: shape.map_or(0.0, |s| s.volume * new.scale.powi(3)),
+            volume: record
+                .solids
+                .volume(shape.map_or(0.0, |s| s.volume * new.scale.powi(3)), None),
             note: record.note(),
             points: record.points().unwrap_or_default(),
             looks: record.style.looks(),
@@ -126,7 +132,7 @@ pub(crate) fn cut_stairs(session: &Session, z: f64) -> Vec<CutLines> {
         }
         let height = (stair.settings.tread * NUMBER[0]).min(NUMBER[1] * stair.scale);
         let text = |(number, at): (u32, Point)| PlanText {
-            text: number.to_string(),
+            text: (i64::from(number) + i64::from(stair.settings.first_step) - 1).to_string(),
             at: built
                 .frame
                 .in_model([at[0] * built.scale, at[1] * built.scale, up]),

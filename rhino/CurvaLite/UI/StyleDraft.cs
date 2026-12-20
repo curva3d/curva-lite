@@ -12,6 +12,17 @@ internal sealed class StyleDraft(DocumentModel model, PreviewConduit preview, Ob
 {
     private readonly List<JsonObject> edits = [];
 
+    private readonly List<(CarriedLayer[] Layers, CarriedMaterial[] Materials)> carried = [];
+
+    /// <summary>The document.</summary>
+    public DocumentModel Model => model;
+
+    /// <summary>Remember layers and materials that imported styles name, to make them when the changes are made.</summary>
+    public void Carry(CarriedLayer[] layers, CarriedMaterial[] materials) => carried.Add((layers, materials));
+
+    /// <summary>Make what imported styles need, in the undo step of the changes.</summary>
+    public void MakeCarried() => carried.ForEach(c => StyleCarry.Ensure(model.Doc, c.Layers, c.Materials));
+
     /// <summary>Whether one of the changes is about how objects look.</summary>
     private bool hasLooks;
 
@@ -26,6 +37,9 @@ internal sealed class StyleDraft(DocumentModel model, PreviewConduit preview, Ob
 
     /// <summary>The profiles and materials that a style of columns or beams can have.</summary>
     public ProfileChoices Profiles => model.Core.Profiles(kind);
+
+    /// <summary>The steel sections by name that the styles of this kind can take their sizes from.</summary>
+    public SteelSection[] Sections => model.Core.SteelSections(kind);
 
     /// <summary>What a window style can be made of.</summary>
     public WindowChoices Windows => model.Core.WindowChoices();

@@ -6,14 +6,15 @@ use serde::{Deserialize, Serialize};
 use crate::edit::{Edit, changed};
 use crate::label::Text;
 use crate::model::{End, Id, Model, Side, check_place_at, check_scale, check_size};
-use crate::plan::{Point, add, distance, dot, left_of, scale, sub, unit};
+use crate::plan::{Point, dot, left_of, scale, sub, unit};
 use crate::preview::Line;
 use crate::rebuild::Frame;
+use crate::section_style::{BlockMark, SectionStyle};
 use crate::{Error, Result};
 
 /// The newest version of a saved section line that can be read.
 const VERSION: u32 = 2;
-/// The version of one without own fields, which an older Curva Lite can read.
+/// The version of one without anything new, which an older Curva Lite can read.
 const PLAIN: u32 = 1;
 
 const NO_SECTION: &str = "The section line is not in the model.";
@@ -23,17 +24,6 @@ const SHORTEST: f64 = 0.01;
 
 /// What the references start with that Curva Lite gives.
 const PREFIX: &str = "S";
-
-/// How far the arrow at an end reaches, its head included.
-const ARROW: f64 = 0.6;
-/// The length of the head of an arrow.
-const HEAD: f64 = 0.25;
-/// Half the width of the head.
-const HALF_HEAD: f64 = 0.1;
-/// The height of the reference.
-const TEXT: f64 = 0.25;
-/// How far the middle of the reference is behind the line.
-const TEXT_AWAY: f64 = 0.3;
 
 /// The settings of a section line.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -75,6 +65,10 @@ fn is_one(v: &f64) -> bool {
     *v == 1.0
 }
 
+fn is_unmoved(v: &[Point; 2]) -> bool {
+    *v == [[0.0; 2]; 2]
+}
+
 /// A section line as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Section {
@@ -90,9 +84,18 @@ pub struct Section {
     pub start: Point,
     /// End of the line.
     pub end: Point,
+    /// The points between its start and its end, where the line steps aside.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub jogs: Vec<Point>,
     /// The side of the line that it looks to.
     #[serde(default)]
     pub looks_to: Side,
+    /// Its style, kept whole so that it travels to other files.
+    #[serde(default = "SectionStyle::original")]
+    pub style: SectionStyle,
+    /// How far the text at the start and at the end were moved from their places, in the frame.
+    #[serde(default, skip_serializing_if = "is_unmoved")]
+    pub text_shift: [Point; 2],
     /// How many times larger its arrows and text are. It is not 1 after the file got another unit
     /// and kept its numbers.
     #[serde(default = "one", skip_serializing_if = "is_one")]
@@ -113,6 +116,12 @@ pub struct SectionHandles {
     pub depth: [f64; 3],
     /// The tip of the arrow at the start, which turns it around.
     pub turn: [f64; 3],
+    /// The points where the line steps aside.
+    pub jogs: Vec<[f64; 3]>,
+    /// Where the text at the start stands, to drag it.
+    pub start_text: [f64; 3],
+    /// Where the text at the end stands.
+    pub end_text: [f64; 3],
 }
 
 /// An upright plane that limits what a section shows.
@@ -137,14 +146,23 @@ pub struct ChangedSection {
     pub scale: f64,
     /// The line and the arrows, in the frame.
     pub lines: Vec<Line>,
-    /// The reference at both ends, in the frame.
+    /// The texts at both ends, in the frame.
     pub texts: Vec<Text>,
+    /// Closed outlines in the frame that are filled.
+    pub fills: Vec<Line>,
+    /// The blocks that stand at the ends.
+    pub blocks: Vec<BlockMark>,
+    /// Its style.
+    pub style: SectionStyle,
     /// Control points.
     pub handles: SectionHandles,
     /// The direction it looks in.
     pub looks: Point,
-    /// What limits the view: the cut itself, how far it sees, and its two ends.
+    /// What limits the view of its first piece: the cut itself, how far it sees, and its two ends.
     pub limits: [Limit; 4],
+    /// The same for each piece that shows anything, the first one first. A piece that runs in the
+    /// viewing direction cuts nothing to see.
+    pub pieces: Vec<[Limit; 4]>,
 }
 
 /// The section lines of a model for a list.
@@ -159,7 +177,7 @@ pub struct SectionList {
 impl Section {
     /// Its direction, from start to end.
     pub fn direction(&self) -> Point {
-        unit(sub(self.end, self.start)).unwrap_or([1.0, 0.0])
+        unit(sub(self.path()[1], self.start)).unwrap_or([1.0, 0.0])
     }
 
     /// The direction it looks in.
@@ -206,19 +224,28 @@ impl Section {
         let s = &mut self.settings;
         let lengths = [&mut s.elevation, &mut s.depth];
         let points = self.start.iter_mut().chain(&mut self.end);
-        points.chain(lengths).for_each(|v| *v *= factor);
+        let jogs = self.jogs.iter_mut().flatten();
+        let shifts = self.text_shift.iter_mut().flatten();
+        points
+            .chain(jogs)
+            .chain(shifts)
+            .chain(lengths)
+            .for_each(|v| *v *= factor);
     }
 
-    /// Say which version of Curva Lite can read it: one with own values is newer, so that an older one
-    /// leaves it alone instead of dropping them.
+    /// Say which version of Curva Lite can read it. An older one would drop own values, jogs, moved texts and a
+    /// chosen style, so one that has them is newer, and the older one leaves it alone.
     pub(crate) fn set_version(&mut self) {
-        if self.version <= VERSION {
-            self.version = if self.fields.is_empty() {
-                PLAIN
-            } else {
-                VERSION
-            };
+        if self.version > VERSION {
+            return;
         }
+        let has_known_style =
+            self.style == SectionStyle::original() || self.style == SectionStyle::default();
+        let is_plain = self.fields.is_empty()
+            && self.jogs.is_empty()
+            && is_unmoved(&self.text_shift)
+            && has_known_style;
+        self.version = if is_plain { PLAIN } else { VERSION };
     }
 
     /// Whether its saved values can be used.
@@ -233,9 +260,9 @@ impl Section {
         let s = &self.settings;
         let places = [self.start, self.end, [s.elevation, s.depth]];
         check_place_at(self.scale, places.as_flattened())?;
-        if distance(self.start, self.end) < SHORTEST * self.scale {
-            return Err(Error::new("The section line is too short."));
-        }
+        check_place_at(self.scale, self.jogs.as_flattened())?;
+        self.check_path()?;
+        self.style.check()?;
         if s.reference.trim().is_empty() {
             return Err(Error::new("A section line needs a reference."));
         }
@@ -246,106 +273,6 @@ impl Section {
     pub(crate) fn frame(&self) -> Frame {
         let origin = [self.start[0], self.start[1], self.settings.elevation];
         Frame::upright(origin, self.direction())
-    }
-
-    /// Its length in the size of its arrows. It is rounded, so that a section that only moved keeps
-    /// its shape.
-    fn length(&self) -> f64 {
-        (distance(self.start, self.end) / self.scale * 1e9).round() / 1e9
-    }
-
-    /// 1 when it looks to the left, and -1 to the right.
-    fn side(&self) -> f64 {
-        if self.looks_to == Side::Left {
-            1.0
-        } else {
-            -1.0
-        }
-    }
-
-    /// The line and its arrows, in the frame.
-    pub(crate) fn lines(&self) -> Vec<Line> {
-        let (length, side) = (self.length(), self.side());
-        let mut lines = vec![vec![[0.0; 3], [length, 0.0, 0.0]]];
-        for x in [0.0, length] {
-            let neck = side * (ARROW - HEAD);
-            let (left, right) = ([x - HALF_HEAD, neck, 0.0], [x + HALF_HEAD, neck, 0.0]);
-            lines.push(vec![[x, 0.0, 0.0], [x, neck, 0.0]]);
-            lines.push(vec![left, [x, side * ARROW, 0.0], right, left]);
-        }
-        lines
-    }
-
-    /// The edge of what it sees, in the frame.
-    pub(crate) fn area(&self) -> Line {
-        let (length, far) = (
-            self.length(),
-            self.side() * self.settings.depth / self.scale,
-        );
-        vec![
-            [0.0; 3],
-            [0.0, far, 0.0],
-            [length, far, 0.0],
-            [length, 0.0, 0.0],
-        ]
-    }
-
-    /// The reference at both ends, behind the line.
-    pub(crate) fn texts(&self) -> Vec<Text> {
-        let way = self.direction();
-        let turned = way[0] < -1e-6 || (way[0] < 1e-6 && way[1] < 0.0);
-        let text = |x: f64| Text {
-            text: self.settings.reference.trim().to_owned(),
-            at: [x, -self.side() * TEXT_AWAY, 0.0],
-            height: TEXT,
-            turned,
-        };
-        vec![text(0.0), text(self.length())]
-    }
-
-    /// The same shape, wherever it stands.
-    fn same_shape(&self, other: &Section) -> bool {
-        self.scale == other.scale && self.lines() == other.lines() && self.texts() == other.texts()
-    }
-
-    fn handles(&self) -> SectionHandles {
-        let at = |p: Point| [p[0], p[1], self.settings.elevation];
-        let middle = scale(add(self.start, self.end), 0.5);
-        let looks = self.looks();
-        SectionHandles {
-            start: at(self.start),
-            end: at(self.end),
-            depth: at(add(middle, scale(looks, self.settings.depth))),
-            turn: at(add(self.start, scale(looks, ARROW * self.scale))),
-        }
-    }
-
-    /// What limits the view, so that only what is between them is seen.
-    pub(crate) fn limits(&self) -> [Limit; 4] {
-        let (along, looks) = (self.direction(), self.looks());
-        let limit = |point, keeps| Limit { point, keeps };
-        let far = add(self.start, scale(looks, self.settings.depth));
-        [
-            limit(self.start, looks),
-            limit(far, scale(looks, -1.0)),
-            limit(self.start, along),
-            limit(self.end, scale(along, -1.0)),
-        ]
-    }
-
-    /// What to save and draw, after it was `before`.
-    pub(crate) fn changed(&self, before: Option<&Section>) -> ChangedSection {
-        ChangedSection {
-            record: self.clone(),
-            frame: self.frame(),
-            shape_changed: !before.is_some_and(|b| b.same_shape(self)),
-            scale: self.scale,
-            lines: self.lines(),
-            texts: self.texts(),
-            handles: self.handles(),
-            looks: self.looks(),
-            limits: self.limits(),
-        }
     }
 }
 
@@ -415,6 +342,8 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             end,
             towards,
             settings,
+            jogs,
+            style,
         } => {
             let mut section = Section {
                 fields: Default::default(),
@@ -422,7 +351,10 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
                 id: *id,
                 start: *start,
                 end: *end,
+                jogs: jogs.clone(),
                 looks_to: Side::Left,
+                style: style.clone().unwrap_or_default(),
+                text_shift: [[0.0; 2]; 2],
                 scale: 1.0,
                 settings: settings.clone(),
             };
@@ -445,6 +377,19 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         Edit::ReverseSections { ids } => {
             for id in ids {
                 section_mut(model, *id)?.reverse();
+            }
+        }
+        Edit::AddSectionJog { id, near } => {
+            let section = section_mut(model, *id)?;
+            section.add_jog(*near)?;
+        }
+        Edit::RemoveSectionJog { id, near } => section_mut(model, *id)?.remove_jog(*near)?,
+        Edit::MoveSectionJog { id, index, to } => section_mut(model, *id)?.move_jog(*index, *to)?,
+        Edit::MoveSectionText { id, end, to } => section_mut(model, *id)?.move_text(*end, *to),
+        Edit::SetSectionStyle { ids, style } => {
+            style.check()?;
+            for id in ids {
+                section_mut(model, *id)?.style = style.clone();
             }
         }
         Edit::RenumberSections { ids } => model.renumber(ids),

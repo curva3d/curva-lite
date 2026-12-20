@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use crate::area::Area;
+use crate::attached::SolidsEdit;
 use crate::curtain_wall::CurtainWallStyle;
 use crate::elevation_style::ElevationStyle;
 use crate::guide_edit::GuideEdit;
@@ -18,6 +19,7 @@ use crate::profile::{MemberKind, ProfileStyle};
 use crate::railing::RailingStyle;
 use crate::saved::Saved;
 use crate::section::SectionSettings;
+use crate::section_style::SectionStyle;
 use crate::slab::{Outline, SlabSettings};
 use crate::space::{Around, SpacePlace, SpaceStyle};
 use crate::stair::StairStyle;
@@ -34,6 +36,20 @@ pub enum Edit {
     /// Put back saved objects and take others away, exactly as given: undo and redo. For a
     /// paste or an import, `DrawLast` goes after it.
     Restore(Box<Saved>),
+    /// Take styles from a file of styles, the whole of it or the chosen styles. Equal styles are not doubled and a style
+    /// with a taken name gets a number. One step.
+    ImportStyles {
+        /// The text of the file.
+        text: String,
+        /// Which styles to take.
+        #[serde(default)]
+        only: crate::style_transfer::Selection,
+    },
+    /// Make every length of every style this many times larger: the file got another unit and its styles keep their numbers.
+    ScaleStyles {
+        /// How many times larger.
+        factor: f64,
+    },
     /// Make a new wall style.
     AddStyle {
         /// The style.
@@ -530,6 +546,17 @@ pub enum Edit {
         /// The height of the cursor.
         z: f64,
     },
+    /// Give the panels of some cells of one curtain wall a material, or take it away again.
+    SetCurtainWallCells {
+        /// The curtain wall.
+        id: Id,
+        /// Column and row of each cell, from 0. Empty is all cells that have a material of their own.
+        #[serde(default)]
+        cells: Vec<[u32; 2]>,
+        /// The material by its OPO key. None gives the cells the material of the style again.
+        #[serde(default)]
+        material: Option<String>,
+    },
     /// Make a new space style.
     AddSpaceStyle {
         /// The style.
@@ -729,6 +756,51 @@ pub enum Edit {
         /// Settings. Without a reference it gets the next free one.
         #[serde(default)]
         settings: SectionSettings,
+        /// The points between start and end.
+        #[serde(default)]
+        jogs: Vec<Point>,
+        /// Its style. Without one it gets the first style that every file starts with.
+        #[serde(default)]
+        style: Option<SectionStyle>,
+    },
+    /// Add a jog to a section line, at the place of the line nearest to a point.
+    AddSectionJog {
+        /// The section line.
+        id: Id,
+        /// Where the user clicked.
+        near: Point,
+    },
+    /// Take away the jog of a section line that is nearest to a point.
+    RemoveSectionJog {
+        /// The section line.
+        id: Id,
+        /// Where the user clicked.
+        near: Point,
+    },
+    /// Drag a jog.
+    MoveSectionJog {
+        /// The section line.
+        id: Id,
+        /// Which jog, from the start.
+        index: usize,
+        /// Where to.
+        to: Point,
+    },
+    /// Drag the text at an end of a section line.
+    MoveSectionText {
+        /// The section line.
+        id: Id,
+        /// Which end.
+        end: End,
+        /// Where to.
+        to: Point,
+    },
+    /// Give section lines a style.
+    SetSectionStyle {
+        /// The section lines.
+        ids: Vec<Id>,
+        /// The whole style.
+        style: SectionStyle,
     },
     /// Change some settings of section lines; the settings that are not named stay.
     ChangeSections {
@@ -813,6 +885,9 @@ pub enum Edit {
     /// An edit tool: flip, split, set path, fillet, extend. Its own `do` says which.
     #[serde(untagged)]
     Tool(crate::edit_tools::ToolEdit),
+    /// An edit of the solids that objects carry. Its own `do` says which.
+    #[serde(untagged)]
+    Solids(SolidsEdit),
 }
 
 /// Settings with some values replaced.

@@ -267,3 +267,14 @@ None exist. Listed under "Later" in description 08, without the parts.
 9. Areas from a curve.
 10. Live sections in layouts.
 11. Section drawings without projection, and a movable title.
+
+## Steps 36 and 37 on `agents/levels`: the core is built, the Rhino side is not
+
+Built in the Rust core and tested there (`tests/section_jogs.rs`, `tests/drawing_styles.rs`, `sections.rs`, `drawings.rs`), and **not
+marked done above** because nothing has been tried in Rhino or by hand: jogs in section lines (add, remove, drag, no crossing,
+version 2 only when there are jogs), section styles with the seven arrow kinds and texts at both ends (files of older versions keep
+the style "Original"), lists of styles for sections, plans and section drawings (`drawing_styles` request), drawing settings for
+ceiling plans, auto update, scale and projection, drawing styles with overrides (hatches left as room), areas from a curve
+(`outline`), a plan border that starts on, and the section title `A - A'`. Still to do in `rhino/CurvaLite`: the commands and
+panels for all of these, the side-by-side pieces of a jogged section drawing, deleting a section line together with its drawings
+(one undo step, with a message), and the automatic update itself.

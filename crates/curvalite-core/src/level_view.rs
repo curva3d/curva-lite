@@ -23,6 +23,9 @@ pub struct LevelView {
     /// The level whose cut plane is on.
     #[serde(default)]
     pub cut: Option<Id>,
+    /// Whether the area outside every boundary is hidden.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub environment_hidden: bool,
 }
 
 /// A change to what a view shows.
@@ -48,6 +51,21 @@ pub enum ViewEdit {
     Isolate {
         /// The level.
         id: Id,
+    },
+    /// Show every level of a building again.
+    ShowBuilding {
+        /// The building.
+        id: Id,
+    },
+    /// Show one building and nothing around it: hide the others and the area outside the boundaries.
+    IsolateBuilding {
+        /// The building. It needs a boundary.
+        id: Id,
+    },
+    /// Hide or show the area outside every boundary.
+    Environment {
+        /// Whether it is shown.
+        shown: bool,
     },
     /// Show everything, without a cut.
     ShowAll,
@@ -81,14 +99,20 @@ impl LevelView {
                 if next.shows(*id) {
                     next.hidden.push(*id);
                 }
+                for inner in building.inside(*id) {
+                    if next.shows(inner) {
+                        next.hidden.push(inner);
+                    }
+                }
                 if next.current == Some(*id) {
                     let mut below = building.levels[..at].iter().rev().map(|l| l.id);
                     next.current = below.find(|l| next.shows(*l));
                 }
             }
             ViewEdit::Show { id } => {
-                find(list, *id)?;
-                next.hidden.retain(|h| h != id);
+                let (building, _) = find(list, *id)?;
+                let inner = building.inside(*id);
+                next.hidden.retain(|h| h != id && !inner.contains(h));
             }
             ViewEdit::MakeCurrent { id } => {
                 let (building, at) = find(list, *id)?;
@@ -105,7 +129,37 @@ impl LevelView {
                 // The cut of another level could leave nothing of this one.
                 next.cut = next.cut.filter(|cut| cut == id);
             }
+            ViewEdit::ShowBuilding { id } => {
+                let building = list
+                    .buildings
+                    .iter()
+                    .find(|b| b.id == *id)
+                    .ok_or_else(|| Error::new("This building is not in the list."))?;
+                next.hidden
+                    .retain(|h| building.levels.iter().all(|l| l.id != *h));
+            }
+            ViewEdit::IsolateBuilding { id } => {
+                let building = list
+                    .buildings
+                    .iter()
+                    .find(|b| b.id == *id)
+                    .ok_or_else(|| Error::new("This building is not in the list."))?;
+                if building.boundary.is_none() {
+                    return Err(Error::new(
+                        "Set a boundary for this building first: isolating a building needs one.",
+                    ));
+                }
+                let others = list
+                    .buildings
+                    .iter()
+                    .filter(|b| b.id != *id)
+                    .flat_map(|b| &b.levels);
+                next.hidden = others.map(|l| l.id).collect();
+                next.environment_hidden = true;
+            }
+            ViewEdit::Environment { shown } => next.environment_hidden = !shown,
             ViewEdit::ShowAll => {
+                next.environment_hidden = false;
                 next.hidden.clear();
                 next.cut = None;
             }
@@ -113,62 +167,20 @@ impl LevelView {
         Ok(next)
     }
 
-    /// The heights that can be seen, from low to high. Everything is hidden when there are none.
+    /// The heights that can be seen, from low to high, whatever the boundaries. Everything is hidden
+    /// when there are none.
     pub fn bands(&self, list: &LevelList) -> Vec<Band> {
-        let places = list.places();
-        let place = |id: Id| places.iter().find(|p| p.id == id);
-        let has_visible = |b: &&Building| b.levels.iter().any(|l| self.shows(l.id));
-        if list.buildings.iter().filter(has_visible).count() == 0 {
-            return Vec::new();
-        }
-        let mut gaps = Vec::new();
-        // What belongs to which building is not known. So a building that is hidden as a whole
-        // must not take away the heights of the others.
-        for building in list.buildings.iter().filter(has_visible) {
-            let bottoms: Vec<f64> = building
-                .levels
-                .iter()
-                .filter_map(|l| Some(place(l.id)?.z))
-                .collect();
-            for (i, level) in building.levels.iter().enumerate() {
-                if !self.shows(level.id) {
-                    let low = if i == 0 {
-                        f64::NEG_INFINITY
-                    } else {
-                        bottoms[i]
-                    };
-                    gaps.push((low, bottoms.get(i + 1).copied().unwrap_or(f64::INFINITY)));
-                }
-            }
-        }
-        if let Some(cut) = self.cut.and_then(place) {
-            gaps.push((cut.cut_z, f64::INFINITY));
-        }
-        between(gaps)
+        crate::level_bands::bands(self, list)
+    }
+
+    /// What can be seen place by place, with the boundaries of buildings.
+    pub fn pieces(&self, list: &LevelList) -> Vec<crate::level_bands::Piece> {
+        crate::level_bands::pieces(self, list)
     }
 
     fn shows(&self, level: Id) -> bool {
         !self.hidden.contains(&level)
     }
-}
-
-/// What is left between gaps.
-fn between(mut gaps: Vec<(f64, f64)>) -> Vec<Band> {
-    gaps.sort_by(|a, b| a.0.total_cmp(&b.0));
-    gaps.push((f64::INFINITY, f64::INFINITY));
-    let limit = |v: f64| v.is_finite().then_some(v);
-    let mut bands = Vec::new();
-    let mut from = f64::NEG_INFINITY;
-    for (low, high) in gaps {
-        if low > from {
-            bands.push(Band {
-                low: limit(from),
-                high: limit(low),
-            });
-        }
-        from = from.max(high);
-    }
-    bands
 }
 
 fn find(list: &LevelList, level: Id) -> Result<(&Building, usize)> {

@@ -134,7 +134,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_beam_moves_or_is_stretched_and_a_column_moves` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `TheyGoAlongWithTheirLevel`, `levels_take_columns_and_beams_along` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
-| Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **missing** | Not in description |
+| Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **partly** (`field_kinds.rs`; style tab tried only for wall styles) | Not in description |
 | IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. `docs/behaviour/33` |
 
 ## Style settings
@@ -158,7 +158,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Attributes: section style, the fill and outline where it is cut | **missing** | Not in description |
 | Each attribute can come from the object, its parent, the layer or the projection | **missing** | Not in description |
 | Profile: rectangle, circle, I section, rectangular and round tube, channel, angle | **done** | `every_kind_of_profile_has_its_size`, `EveryKindOfProfileGivesOneGoodSolid` |
-| Profile: library of the main European and North American steel sections | **missing** | We have one, IPE 270. `docs/behaviour/34` |
+| Profile: library of the main European and North American steel sections | **differs** | By name, from FreeCAD's table (LGPL): IPE, HEA, HEB, angles, round and rectangular tubes, in the profile window as "Steel section". Without channels, and without North American shapes (the file has none of them). `steel_sections.rs`: `the_sizes_agree_with_a_published_table`, `SteelSectionTests` |
 | Profile: one of your own, at the end of the list | **waits on OPO** | See way 3 |
 | Several sizes in one style, to choose from when drawing | **missing** | One style has one size. `docs/behaviour/34` |
 | Line type of the beam line in plan; starts as dash-dot | **differs** | Ours is always dash-dot and cannot be changed. `TheLineOfABeamAboveLooksRightAtEveryScale`. Not in description |

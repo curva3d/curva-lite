@@ -1,6 +1,7 @@
 //! Columns and beams: straight pieces with a profile. A column stands at a point, and a beam runs
 //! between two.
 
+use crate::attached::Attachments;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
@@ -203,6 +204,9 @@ pub struct Member {
     /// What a column was extended to, when it was: see [`crate::extend`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extended: Option<crate::extend::Extension>,
+    /// Solids that belong to it besides its own shape.
+    #[serde(default, skip_serializing_if = "Attachments::is_empty")]
+    pub solids: Attachments,
 }
 
 impl Member {
@@ -282,7 +286,7 @@ impl Member {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > VERSION {
+        if crate::attached::too_new(self.version, VERSION) {
             return Err(Error::new(crate::model::NEWER));
         }
         let (s, name) = (&self.settings, self.kind.name());
@@ -433,6 +437,7 @@ fn add(
         settings,
         style,
         extended: None,
+        solids: Attachments::default(),
     };
     // The elevation of the settings is measured from where it is drawn.
     let above = member.settings.elevation;

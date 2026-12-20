@@ -603,6 +603,14 @@ fn levels_take_columns_and_beams_along() {
         &first,
         json!({ "do": "add_level", "id": id(50), "building": building }),
     );
+    let two = level(
+        &two,
+        json!({ "do": "change_level", "id": id(2), "linked": true }),
+    );
+    let two = level(
+        &two,
+        json!({ "do": "change_level", "id": id(50), "linked": true }),
+    );
     let mut s = made(&[
         column(1, [0.0; 3], &json!({})),
         column(2, [1.0, 0.0, 0.0], &json!({ "height": 2.0 })),
@@ -611,7 +619,7 @@ fn levels_take_columns_and_beams_along() {
     ]);
     let higher = level(
         &two,
-        json!({ "do": "change_level", "id": id(50), "elevation": 3.4 }),
+        json!({ "do": "change_level", "id": id(50), "elevation": 3.4, "linked": true }),
     );
     s.apply(&[Edit::FollowLevels {
         before: two,

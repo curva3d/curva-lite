@@ -17,6 +17,8 @@ fn draw(n: u128, start: Point, end: Point, towards: Point) -> Edit {
         end,
         towards: Some(towards),
         settings: SectionSettings::default(),
+        jogs: Vec::new(),
+        style: None,
     }
 }
 

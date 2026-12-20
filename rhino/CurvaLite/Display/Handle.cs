@@ -72,6 +72,9 @@ internal enum HandleKind
 
     /// <summary>At the middle of the top of an extended wall or curtain wall, pointing down. Dragging it lets go of what it reaches.</summary>
     UnextendArrow,
+
+    /// <summary>In the middle of a solid that an object carries.</summary>
+    SolidPoint,
 }
 
 /// <summary>One control point of one object. Its place comes from the core.</summary>
@@ -97,17 +100,22 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
     /// <summary>What an object with the points of a wall is: a wall or a curtain wall.</summary>
     private ObjectKind Wall { get; init; }
 
+    /// <summary>The solid that a <see cref="HandleKind.SolidPoint"/> moves.</summary>
+    public Guid Solid { get; init; }
+
     /// <summary>Its name on the command line.</summary>
     public string Name => Kind switch
     {
         HandleKind.SlabCorner or HandleKind.SpaceCorner => $"{RingName}Corner{Corner.Number + 1}",
-        HandleKind.StairPoint or HandleKind.RailingPoint => OfPath.Name,
+        HandleKind.StairPoint or HandleKind.RailingPoint or HandleKind.SolidPoint => OfPath.Name,
         _ => Kind.ToString(),
     };
 
     private static string HoleName(int ring) => ring > 0 ? $"Hole{ring}" : "";
 
-    public static Handle[] Of(Tracked item, Units units)
+    public static Handle[] Of(Tracked item, Units units) => [.. OfObject(item, units), .. SolidHandles.Of(item, units)];
+
+    private static Handle[] OfObject(Tracked item, Units units)
     {
         Guid id = item.Record.Id;
         if (item.WallHandles is { } w)
@@ -244,6 +252,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         HandleKind.SpacePoint => SpaceEdits.MovePoint(Id, to, SpatialElements.Around(doc)),
         HandleKind.SpaceLabel => SpaceEdits.MoveLabel(Id, to),
         HandleKind.SpaceCorner => SpaceEdits.MoveCorner(Id, Corner.Ring, Corner.Number, to),
+        HandleKind.SolidPoint => SolidHandles.Edit(this, to, doc),
         HandleKind.DoorPoint or HandleKind.BaseLeft or HandleKind.BaseCentre or HandleKind.BaseRight => Edit(to, SeenSpace.Walls(doc)),
         _ => Edit(to, SeenWalls.All),
     };

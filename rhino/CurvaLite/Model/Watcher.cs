@@ -98,6 +98,12 @@ internal static class Watcher
     internal static void Touch(RhinoObject? item)
     {
         // Rhino can still say that the objects of a file are deleted after it closed the file.
+        if (item is not InstanceObject && item?.Document is { } plain && !Models.IsClosed(plain)
+            && Models.Find(plain) is { IsWriting: false } owner && CutterIndex.IsCutter(owner, item.Id))
+        {
+            // A solid that cuts an object: the cut follows it.
+            owner.Changes.TouchCutter(item.Id);
+        }
         if (item is not InstanceObject || item.Document is not { } doc || Models.IsClosed(doc))
         {
             return;
@@ -185,18 +191,25 @@ internal static class Watcher
             {
                 // Rhino cannot undo a change of unit. When it scales the model, it also forgets every step before
                 // that, so the blocks that were made again must not stay behind as a step of their own.
+                double was = model.WrittenScale;
                 if (model.FollowUnit())
                 {
                     model.Doc.ClearUndoRecords(false);
                 }
+                UnitStyles.Follow(model, was);
                 model.Doc.Views.Redraw();
                 if (!model.Changes.Any && !DrawingLayers.Any(model.Doc))
                 {
                     continue;
                 }
             }
-            if (model.HasOutdated || model.FormatChanged || model.LayersChanged)
+            if (model.HasOutdated || model.FormatChanged || model.LayersChanged || model.FieldLayersToCheck)
             {
+                if (model.FieldLayersToCheck)
+                {
+                    model.FieldLayersToCheck = false;
+                    model.FollowFieldLayers();
+                }
                 if (model.LayersChanged)
                 {
                     model.FollowLayers();
@@ -235,7 +248,7 @@ internal static class Watcher
     }
 
     private static bool HasWork(DocumentModel model) =>
-        model.Changes.Any || model.UnitChanged || model.HasOutdated || model.FormatChanged || model.LayersChanged || DrawingLayers.Any(model.Doc);
+        model.Changes.Any || model.UnitChanged || model.HasOutdated || model.FormatChanged || model.LayersChanged || model.FieldLayersToCheck || DrawingLayers.Any(model.Doc);
 
     private static void Update(DocumentModel model, string? command)
     {
@@ -249,6 +262,7 @@ internal static class Watcher
         if (!model.Changes.Any)
         {
             model.Changes.Clear();
+            model.FieldLayersToCheck = true;
             return;
         }
         if (restoring)
@@ -259,6 +273,7 @@ internal static class Watcher
         {
             model.Changes.Apply(command);
         }
+        model.FieldLayersToCheck = true;
         // Rhino draws the views itself after a command ended.
         if (!isCommand)
         {

@@ -22,9 +22,15 @@ internal sealed class FieldStore(RhinoDoc doc)
     public JsonNode Read()
     {
         saved = text.Value;
+        return Peek();
+    }
+
+    /// <summary>The same, without taking the text as seen: Rhino's changes of it still show.</summary>
+    public JsonNode Peek()
+    {
         try
         {
-            if (saved is not null && JsonNode.Parse(saved) is JsonObject { } list)
+            if (text.Value is { } now && JsonNode.Parse(now) is JsonObject { } list)
             {
                 return list;
             }

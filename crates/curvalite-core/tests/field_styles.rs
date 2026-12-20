@@ -320,3 +320,155 @@ fn a_table_column_can_show_a_field_and_says_that_it_can_be_typed() {
     let key = r#"parameters["Fire rating"]"#;
     assert!(t.rows.iter().all(|r| r.keys[0].as_deref() == Some(key)));
 }
+
+/// A field "Fire rating" of the file, limited to the layer "Fire", with the value EI30, and a wall with a tag.
+fn limited_to_a_layer() -> Session {
+    let mut s = session();
+    let mut def = FieldDef::new("Fire rating", FieldKind::Text);
+    def.layers = vec!["Fire".into()];
+    s.apply(&[
+        add_wall(1, [0.0, 0.0], [4.0, 0.0]),
+        Edit::Field(FieldEdit::AddDocumentField { field: def }),
+    ])
+    .unwrap();
+    s.apply(&[Edit::Field(FieldEdit::SetDocumentValue {
+        name: "Fire rating".into(),
+        value: Some(text("EI30")),
+    })])
+    .unwrap();
+    s
+}
+
+fn layers(s: &mut Session, layer: &str) {
+    let map = [(id(1), layer.to_string())].into();
+    s.set_object_layers(map).unwrap();
+}
+
+#[test]
+fn a_field_limited_to_a_layer_shows_in_tags_and_labels_only_on_that_layer() {
+    let mut s = limited_to_a_layer();
+    let show = "%<element.parameters[\"Fire rating\"]>%";
+    layers(&mut s, "Fire");
+    assert_eq!(tag_text(&mut s, 1, show), "EI30");
+    layers(&mut s, "Other");
+    assert_eq!(tag_text(&mut s, 1, show), "");
+    // A tag that is there already is made again when the layer changes.
+    let add =
+        json!({ "do": "add_tag", "id": id(77), "element": id(1), "settings": { "text": show } });
+    s.apply(&[edit(add)]).unwrap();
+    let changes = s
+        .set_object_layers([(id(1), "Fire".to_string())].into())
+        .unwrap();
+    assert_eq!(
+        changes.tags.len(),
+        1,
+        "the tag follows the layer of its object"
+    );
+    assert_eq!(
+        s.shapes(&[id(77)]).unwrap().tags[0].drawn.texts[0].text,
+        "EI30"
+    );
+}
+
+#[test]
+fn a_style_column_shows_the_value_of_the_style_in_a_table_and_a_layer_limit_applies_there() {
+    use curvalite_core::table::starting_table_styles;
+    use curvalite_core::table_rows::TableView;
+    let mut s = rated_walls();
+    let mut style = starting_table_styles()[0].clone();
+    style.name = "Ratings".into();
+    style.kinds = vec!["wall".into()];
+    style.columns.truncate(2);
+    style.columns[0].title = "Own".into();
+    style.columns[0].value = r#"parameters["Fire rating"]"#.into();
+    style.columns[1].title = "Style".into();
+    style.columns[1].value = r#"style.parameters["Fire rating"]"#.into();
+    style.sort.clear();
+    style.group.clear();
+    s.apply(&[
+        edit(json!({ "do": "add_table_style", "style": style })),
+        edit(json!({ "do": "add_table", "id": id(60), "settings": { "style": "Ratings" } })),
+    ])
+    .unwrap();
+    let t = s.table(&id(60), &TableView::default()).unwrap();
+    let mut rows: Vec<(String, String)> = t
+        .rows
+        .iter()
+        .map(|r| (r.cells[0].clone(), r.cells[1].clone()))
+        .collect();
+    rows.sort();
+    assert_eq!(
+        rows,
+        [
+            ("EI30".into(), "EI30".into()),
+            ("EI60".into(), "EI30".into())
+        ]
+    );
+}
+
+#[test]
+fn a_field_limited_to_a_layer_is_empty_in_a_table_for_objects_of_other_layers() {
+    use curvalite_core::table::starting_table_styles;
+    use curvalite_core::table_rows::TableView;
+    let mut s = limited_to_a_layer();
+    let mut style = starting_table_styles()[0].clone();
+    style.name = "Ratings".into();
+    style.kinds = vec!["wall".into()];
+    style.columns.truncate(1);
+    style.columns[0].value = r#"parameters["Fire rating"]"#.into();
+    style.sort.clear();
+    style.group.clear();
+    s.apply(&[
+        edit(json!({ "do": "add_table_style", "style": style })),
+        edit(json!({ "do": "add_table", "id": id(60), "settings": { "style": "Ratings" } })),
+    ])
+    .unwrap();
+    let cell =
+        |s: &Session| s.table(&id(60), &TableView::default()).unwrap().rows[0].cells[0].clone();
+    layers(&mut s, "Fire");
+    assert_eq!(cell(&s), "EI30");
+    layers(&mut s, "Other");
+    assert_eq!(cell(&s), "");
+}
+
+#[test]
+fn removing_a_field_of_the_file_also_takes_its_value_out_of_the_styles() {
+    let mut s = session();
+    let mut style = starting_styles()[0].clone();
+    style.name = "Rated".into();
+    style
+        .attributes
+        .fields
+        .values
+        .insert("Fire rating".into(), text("EI30"));
+    s.apply(&[
+        Edit::Field(FieldEdit::AddDocumentField {
+            field: FieldDef::new("Fire rating", FieldKind::Text),
+        }),
+        Edit::AddStyle { style },
+        styled(1, "Rated", [0.0, 0.0], [4.0, 0.0]),
+    ])
+    .unwrap();
+    let held = |s: &Session| field_view::shown_value(s.model(), &id(1), "Layer", "Fire rating");
+    assert_eq!(held(&s), Some(text("EI30")), "from the style");
+    assert_eq!(
+        curvalite_core::field_strip::style_uses(s.model(), "Fire rating"),
+        1
+    );
+    s.apply(&[Edit::Field(FieldEdit::RemoveDocumentField {
+        name: "Fire rating".into(),
+    })])
+    .unwrap();
+    assert_eq!(held(&s), None);
+    let own = s.model().walls[&id(1)].style().unwrap();
+    assert!(
+        own.attributes.fields.values.is_empty(),
+        "also the copy in the wall"
+    );
+    assert!(
+        s.model()
+            .styles
+            .iter()
+            .all(|st| st.attributes.fields.values.is_empty())
+    );
+}

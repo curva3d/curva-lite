@@ -221,7 +221,7 @@ impl Engine {
     }
 }
 
-fn window_values(style: &WindowStyle, width: f64, height: f64) -> Map<String, Json> {
+pub(crate) fn window_values(style: &WindowStyle, width: f64, height: f64) -> Map<String, Json> {
     let mut values = map([
         ("nominal_reference", json!("opening")),
         ("width", json!(width)),

@@ -17,26 +17,36 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
     ];
 
     private readonly ProfileChoices choices;
+    private readonly Dictionary<string, SteelSection> steel;
 
     public ProfilesDialog(RhinoDoc doc, StyleDraft draft)
         : base(doc, draft)
     {
         choices = draft.Profiles;
-        AddChoice("profile", "Profile", choices.Kinds, s => s.Profile.Kind, (s, key) => s with { Profile = s.Profile with { Kind = key } });
+        steel = draft.Sections.ToDictionary(x => x.Name);
+        ProfileChoice[] named = [new("", "None, sizes of my own", []), .. draft.Sections.Select(x => new ProfileChoice(x.Name, x.Name, []))];
+        AddChoice("section", "Steel section", named, s => s.Section ?? "", (s, key) => key == "" ? s with { Section = null } : Take(s, steel[key]));
+        AddChoice("profile", "Profile", choices.Kinds, s => s.Profile.Kind, (s, key) => s with { Profile = s.Profile with { Kind = key }, Section = null });
         foreach ((string key, string label, Func<Profile, double> read, Func<Profile, double, Profile> write) in Sizes)
         {
-            AddLength(key, label, s => read(s.Profile), (s, v) => s with { Profile = write(s.Profile, v) });
+            AddLength(key, label, s => read(s.Profile), (s, v) => s with { Profile = write(s.Profile, v), Section = null });
         }
         AddLength("height", "Height", s => s.Height ?? 0, (s, v) => s with { Height = v });
         AddChoice("material", "Material", choices.Materials, s => s.Material, (s, key) => s with { Material = key });
         Fill(Table(), new TableRow { ScaleHeight = true });
     }
 
+    /// <summary>The style with the kind and the sizes of a steel section. The name of the style stays.</summary>
+    private static ProfileStyle Take(ProfileStyle style, SteelSection section) => style with { Profile = section.Profile, Section = section.Name };
+
     /// <summary>The sizes that are shown, with their names, for tests.</summary>
-    internal IEnumerable<(string Label, string Value)> ShownSizes => Values.Where(s => s.Label is not ("Profile" or "Material"));
+    internal IEnumerable<(string Label, string Value)> ShownSizes => Values.Where(s => s.Label is not ("Profile" or "Material" or "Steel section"));
 
     /// <summary>Choose another kind of profile.</summary>
     internal void ChooseKind(string key) => Type("profile", key);
+
+    /// <summary>Choose a steel section by its name.</summary>
+    internal void ChooseSection(string name) => Type("section", name);
 
     internal void ChooseMaterial(string key) => Type("material", key);
 

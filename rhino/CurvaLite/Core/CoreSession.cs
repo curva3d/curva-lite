@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace CurvaLite.Core;
 
 /// <summary>One open model in the core. All values are in metres and degrees.</summary>
-internal sealed class CoreSession : IDisposable
+internal sealed partial class CoreSession : IDisposable
 {
     /// <summary>How the core names things.</summary>
     internal static readonly JsonSerializerOptions Names = new()
@@ -49,6 +49,9 @@ internal sealed class CoreSession : IDisposable
     /// <summary>Write the numbers in labels another way. It answers the objects that this changes.</summary>
     public Changes SetFormat(NumberFormat format) => Read<Changes>("format", ("format", Edits.Json(format)));
 
+    /// <summary>Tell the layers of objects. It answers the texts that this changes.</summary>
+    public Changes SetObjectLayers(JsonObject layers) => Read<Changes>("object_layers", ("layers", layers));
+
     /// <summary>Objects with their full shapes, as if they were new.</summary>
     public Changes Shapes(IEnumerable<Guid> ids) => Read<Changes>("shapes", ("ids", Edits.Ids(ids)));
 
@@ -70,6 +73,16 @@ internal sealed class CoreSession : IDisposable
 
     /// <summary>The profiles and materials for the styles of columns or beams.</summary>
     public ProfileChoices Profiles(ObjectKind kind) => Read<ProfileChoices>("profiles", ("of", kind.Key()));
+
+    /// <summary>The column and row of the cell of a curtain wall that is nearest to a place, in metres. Null when it has none.</summary>
+    public int[]? CurtainWallCell(Guid id, double[] at) => Read<int[]?>("curtain_wall_cell", ("id", id.ToString()), ("at", Edits.Numbers(at)));
+
+    /// <summary>The outline of the hole that a stair needs, in metres: its free height above the steps and the slab above it.</summary>
+    public Clearance StairClearance(Guid stair, double freeHeight, double slabThickness) =>
+        Read<Clearance>("stair_clearance", ("id", stair.ToString()), ("free_height", freeHeight), ("slab_thickness", slabThickness));
+
+    /// <summary>The steel sections by name that a column or a beam can have.</summary>
+    public SteelSection[] SteelSections(ObjectKind kind) => Read<SteelSection[]>("steel_sections", ("of", kind.Key()));
 
     /// <summary>The materials for window styles.</summary>
     public WindowChoices WindowChoices() => Read<WindowChoices>("window_choices");
@@ -96,6 +109,14 @@ internal sealed class CoreSession : IDisposable
     /// <exception cref="CoreException">The file could not be written.</exception>
     public void ExportTable(Guid id, JsonObject view, string path, bool units, bool comma) =>
         Read<JsonElement>("table_export", ("id", id.ToString()), ("view", view.DeepClone()), ("path", path), ("units", units), ("comma", comma));
+
+    /// <summary>Write the walls, doors and windows of one level to an IFC file.</summary>
+    /// <param name="levels">The levels of the file.</param>
+    /// <param name="options">The core's options: <c>project</c>, <c>level</c> and <c>only</c>.</param>
+    /// <param name="path">The file.</param>
+    /// <exception cref="CoreException">The file could not be written.</exception>
+    internal IfcWritten ExportIfc(LevelList levels, JsonObject options, string path) => Read<IfcWritten>(
+        "ifc_export", ("saved", Edits.Json(levels)), ("unit", levels.Unit), ("written", levels.Unit), ("options", options.DeepClone()), ("path", path));
 
     /// <summary>Where walls or beams of the same style join.</summary>
     public Joint[] Joints() => Read<Joint[]>("joints");
@@ -125,6 +146,10 @@ internal sealed class CoreSession : IDisposable
         ("id", id is null ? null : JsonValue.Create(id.Value.ToString())),
         ("layer", JsonValue.Create(layer)),
         ("unit", JsonValue.Create(unit)));
+
+    /// <summary>The fields that fit a plain Rhino object, with the values it shows. Its own values are in metres and so on.</summary>
+    public FieldLine[] PlainFields(JsonObject own, string layer, double unit) => Read<FieldLine[]>("plain_fields",
+        ("own", own.DeepClone()), ("layer", JsonValue.Create(layer)), ("unit", JsonValue.Create(unit)));
 
     /// <summary>What was typed for a field of a kind, as the value to save, or null when it was empty.</summary>
     public JsonNode? FieldValue(string kind, string text, double unit) => Read<JsonNode?>("field_value",

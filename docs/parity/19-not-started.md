@@ -186,23 +186,23 @@ Steps in VisualARQ, in the styles window of the kind:
 
 ## IFC
 
-Description: `docs/behaviour/33-export.md`. OPO's newer engine writes IFC for walls with their doors and windows. Nothing in Curva Lite
-uses it yet.
+Description: `docs/behaviour/33-export.md`. OPO's newer engine writes IFC for walls with their doors and windows. It
+is used by `ExportToIFC` for one level; see below.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Export to IFC, from Save As with the type IFC | **missing** | |
-| Options window, from the menu, the command `IfcExportOptionsDialog`, or Options in Save As | **missing** | |
-| Version of the IFC format | **missing** | Choices and starting value: to try in VisualARQ |
-| Curves written as polylines | **missing** | Starting value: to try in VisualARQ |
-| Surfaces written as meshes | **missing** | Starting value: to try in VisualARQ |
-| Objects with their data, or geometry only | **missing** | Starting value: to try in VisualARQ |
+| Export to IFC, from Save As with the type IFC | **differs** | Command `ExportToIFC` and `ExportSelectedToIFC`, with a file dialog, on the toolbar tab Tools and in the menu. Save As with the type IFC is not hooked. `ifc.rs walls_doors_and_windows_are_in_the_file`, `IfcExportTests.AFileHasTheWallsAndDoorsOfTheModelAndTheModelIsNotChanged` |
+| Options window, from the menu, the command `IfcExportOptionsDialog`, or Options in Save As | **differs** | Command `IfcExportOptions` asks on the command line, no window: level, name of the project, and the tick `AlwaysUseTheseSettings`, kept with the file |
+| Version of the IFC format | **differs** | Only IFC 4.3, the one OPO writes. The choice is not shown |
+| Curves written as polylines | **waits on OPO** (opo-rs 118) | Starting value: to try in VisualARQ |
+| Surfaces written as meshes | **waits on OPO** (opo-rs 118) | Starting value: to try in VisualARQ |
+| Objects with their data, or geometry only | **waits on OPO** (opo-rs 118) | Starting value: to try in VisualARQ |
 | An IFC type for each layer, and layers left out by a tick | **missing** | |
-| Each kind of object gets its IFC type by itself: wall, curtain wall, beam, column, door, window, stair, railing, slab, roof, space | **missing** | |
+| Each kind of object gets its IFC type by itself: wall, curtain wall, beam, column, door, window, stair, railing, slab, roof, space | **differs** | Wall, door and window only. The rest is left out and the message says how many (`ifc.rs what_the_file_cannot_hold_is_said`). The rest waits on OPO (opo-rs 118) |
 | The page IFC Tag for plain Rhino objects: type by layer, not exported, proxy, or one of about 40 types | **missing** | |
-| Its fields name, description and tag | **missing** | |
+| Its fields name, description and tag | **waits on OPO** (opo-rs 118) | |
 | Reading IFC files | **unsure** | The help pages we have do not describe it: to try in VisualARQ |
-| Building storeys from levels | **unsure** | The help pages we have do not describe it: to try in VisualARQ |
+| Building storeys from levels | **differs** | One level for each file: the lowest with walls, or the one chosen (`ifc.rs`). Several storeys wait on OPO (opo-rs 118). |
 
 ## Export to DWG
 
@@ -217,11 +217,15 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Command `vaExportToDWG`, button on the Tools toolbar, menu | **missing** | |
-| Pick the layouts | **missing** | |
-| What the details show becomes 2D geometry in the model space | **missing** | |
-| The sheet, its details and its settings go along | **missing** | |
-| Pick one of Rhino's export schemes | **missing** | Starting scheme: to try in VisualARQ |
+| Command `vaExportToDWG`, button on the Tools toolbar, menu | **done** | `ExportToDWG`, button and menu line from `toolbar.json`. Test `TheScriptWritesEachLayoutAndKeepsTheFilesThatAreThere`; the button and the menu line are tried by hand only (hand-test E1) |
+| Pick the layouts | **done** | Window with ticks (by hand, E2); in a script the names or All: `TheScriptWritesEachLayoutAndKeepsTheFilesThatAreThere`. `AModelWithoutLayoutsSaysSo` |
+| Files that are there: one question for all | **done** | Window: one question after OK (by hand, E3); script: `Replace`; `TheScriptWritesEachLayoutAndKeepsTheFilesThatAreThere` |
+| What the details show becomes 2D geometry in the model space | **done** | Hidden lines left out, lines stop at the edge of the detail, true size, flat, layers: `ALayoutBecomesOneFileOfFlatLinesAtTrueSize`, `HiddenLinesAreLeftOut`, `LinesStopAtTheEdgeOfTheDetail`, `LayersKeepTheirNames` |
+| Hatches of cut objects, cut plane of a view, drawings with their fills | **done** | `ACutPlaneOfTheDetailGivesTheCutAnOutlineAndAHatch`, `ADrawingInTheModelGoesWithItsHatches` |
+| A perspective detail | **done** | Lines only, no scale: `APerspectiveDetailGivesLinesToo` |
+| The sheet goes along, with a frame for each detail | **done, differs** | In the model space at the size of the page: Rhino writes no paper space and no viewports from RhinoCommon (tried in a headless and in the open document, Rhino 8). `TheSheetIsDrawnAtThePageSizeWithItsOwnLine` |
+| Esc stops, and no half file stays | **done** | Rhino's own escape handling; `EscStopsTheExportAndLeavesNoHalfFile` |
+| Pick one of Rhino's export schemes | **differs** | RhinoCommon has no list of the saved schemes. The window and the command line give the settings that a scheme holds for flat drawings: version, light polylines, layer path, colours; they stay for the next export. `TheOptionsOfTheScriptChangeTheFile`. The starting scheme: to try in VisualARQ |
 
 ## Selection commands
 

@@ -78,6 +78,7 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | `opening_drawing.rs` | What an opening elevation draws: the frame, the leaves and how they open, the sizes and the reference |
 | `rules.rs` | Choices that may change: joining distance, snapping, alignment, aperture |
 | `cleanup.rs` | Which wall ends meet, and where |
+| `attached.rs` | Solids that an object carries: added, subtracted, cutting from outside, or the whole shape of a wall. The core keeps them as text and the rules; Rhino builds and cuts them (`SolidsOnShape.cs`). They are in the record, so version 100 refuses it in older Curva Lite |
 | `hosting.rs` | Which wall a door is in, and where |
 | `edit.rs`, `apply.rs`, `transform.rs` | Every change a user can make, and how it is applied |
 | `opo.rs` | The only file that talks to OPO |
@@ -160,8 +161,10 @@ and works out what each part gets; Rhino's layers, materials, line types and hat
 - **Three places.** The file (`Model::document_fields`: the fields, and their starting values), a style (`attributes.fields` of any style: its own fields,
   and the values it gives to its own fields and to the fields of the file that are meant for its kind) and an object (`fields` in its record: its own
   values by name). The nearest value counts: object, then style, then file (`fields::resolve`). A field only counts where its kind of object and its
-  layer fit. Rhino's layer of an object is only known to Rhino, so texts, labels and tables are made without it: there a field limited to layers shows
-  on every layer.
+  layer fit. Rhino's layer of an object is only known to Rhino. The plug-in tells it (`Session::set_object_layers`, `Model::object_layers`, not saved),
+  and the core makes the tags, labels and table cells again when it changes. An object whose layer was not told shows every field, as it did before.
+  A plain Rhino object has the kind "rhino object" and keeps its values itself, as a user string `CurvaLiteFieldValues` (`PlainValues.cs`): only the page
+  Properties shows them, tags and tables do not take plain objects.
 - **Values are kept in metres, square metres and cubic metres** whatever the unit of the file. `Fields` answers them in the unit of the file, and `TypeValue`
   reads typed text in it. `field_value` (in the plug-in's requests) reads what was typed in a style window.
 - **Saving.** The file's fields are a text of the document (`CurvaLite`, `Fields`), written when they change, as for tables, and part of `Saved`
@@ -170,9 +173,12 @@ and works out what each part gets; Rhino's layers, materials, line types and hat
   others 2. An object with an own value, or with a style that has fields or values of them, has that version, so an older Curva Lite refuses it with a message
   instead of dropping the values when it changes the object. A list of styles gets it when one of its styles has fields. Taking the last value away gives the
   old version back. The fields of the file need no version: an older Curva Lite does not read that text, and keeps it.
-- **Pasting.** `Saved::source_fields` says that objects come from another place. `fields::adopt` brings each value over. A value whose field the file has with a
-  kind that does not hold it is dropped, and the session answers a problem that says so (`Model::field_notes`). The record carries no definitions, so a field of the file
-  that is missing where the object is pasted is not made again: its value stays, and shows when a field of that name is made. To be settled when records carry them.
+- **Pasting.** `Saved::source_fields` says that objects come from another place. `fields::adopt` brings each value over, and makes the fields of the file
+  that are missing there, with a message (`Model::field_notes`). A value is dropped, again with a message, when the file has a field of that name with a kind that
+  does not hold it. The plug-in writes the definitions of the fields that an object has values of next to its record, as a user string `CurvaLiteFields`
+  (`FieldCarry.cs`): Rhino keeps it through copy and paste. Fields of styles are not carried: a style is not pasted with the object.
+- **Removing a field of the file** takes its values out of the objects and out of every style that holds one, also the copy that each object keeps
+  (`field_strip.rs`), in one step. The question names how many objects and styles have a value.
 - **Texts.** `parameters["Name"]` is the object's value and `style.parameters["Name"]` its style's. Tags, labels of spaces and table columns read them
   through `placeholder::parameter_value`. A field that is not there or empty shows nothing. A table column that names a field can be typed in: the row says so
   with its key, and the plug-in changes the objects' own value.
@@ -203,6 +209,12 @@ guides with what those versions showed. It opens each file as it is, saved again
 when objects are pasted, and with the starting styles of now. A folder of `tests/old_files` has the name of the commit that wrote it. `4baa579`
 wrote records as the package of 15 December 2026, 08:52, does. Of the older ones, only files are there whose records or styles differ
 from those of a later folder. A file here never changes, and one is never taken out because it fails.
+
+**One exception: the swing of doors.** Up to 0.1.0 a plan showed how far a door stood open. Now it shows the swing up to the maximum
+aperture, as VisualARQ does (`docs/behaviour/29-door-and-opening-styles.md`), because a new door is closed and then had no swing at all. So
+the floor plans of older files change in this one point, for doors that are not open as far as they can be. The test works out that
+swing from the old one: the same hinge, the same leaf, turned to the maximum. Anything else that differs still fails. A plan drawing that
+is already placed stays as it is until the user updates it, and says that it is out of date.
 
 **For each package that the owner gets:**
 
@@ -1189,7 +1201,7 @@ and saving are enough.
   file, Rhino shows a real text in a layout at its height on paper, so 0.25 m became 0.25 mm. RhinoCommon has no switch for
   one text. Each letter is a part of its own, and the title cannot be edited as a text: it is a setting of the drawing. A
   drawing with real texts gets letters when it is updated or changed, and a section line when its file is opened.
-- **The parts** are named `Cut`, `Fill`, `Beyond`, `Layer`, `Symbol`, `Above`, `StepsAbove`, `Number`, `TagFrame`, `TagLabel`, `Dimension`, `DimensionText`, `Boundary` and `Title`, and have their own print width:
+- **The parts** are named `Cut`, `Fill`, `Hatch`, `Beyond`, `Layer`, `Symbol`, `Above`, `StepsAbove`, `Number`, `TagFrame`, `TagLabel`, `Dimension`, `DimensionText`, `Boundary` and `Title`, and have their own print width:
   0.5 mm for the cut, 0.13 mm for what is behind it, the layers and the lines of sizes, 0.18 mm for the rest. Their colour is that of the block; the
   fill is grey. They are on the layer of the block, so another layer for the drawing makes its block again
   (`DrawingLayers`), in the same undo step.
@@ -1209,6 +1221,23 @@ and saving are enough.
 - **Limits.** The edges where walls join are still there in the solids, so they can be snapped to and picked. A door shows its
   closed leaf where it is cut, and its open leaf and swing from OPO. Changes of colour or material do not make a drawing out of date.
   A drawing that the user scales stays scaled when it is updated.
+
+### Section styles where things are cut
+
+Rhino's section styles say how a cut looks: hatch, background and outline. `CutLook` reads that of each part of an object, from the part, its layer
+or its object, as the part says. Without one the cut stays as it was: a light fill in a view and a grey one in a drawing.
+
+- A cut face knows its solids (`CutPart`). Each has its own hatch, so a wall shows one for each layer. The look is read when the cut is drawn,
+  as the style of a layer can change while the object stays the same.
+- The hatch is made flat, as who looks at the cut sees it, and starts at the origin of the model (`CutPart.FrameOf`). So it runs on from one object
+  to the next, and lies the same in a drawing (`CutStyles`, parts named `Hatch`).
+- **No line between equal hatches** (`SameHatch`). Where a wall, slab, column or beam meets one of another kind with the same pattern, scale and
+  turn, the line between them goes, and also between the cores of two walls. The colour does not count. The lines between the layers of one wall
+  stay. Two parts without a hatch keep their line, which differs from description 27: otherwise plans of files without section styles would change.
+- The outline goes around all layers together, so it only takes a colour and a width that they have in common. Its line type is not used yet.
+- No background is the colour of the view's background, as Rhino's solids are hollow and one would look into them.
+- A hatch with more than 3000 lines in one face stays a hatch of Rhino.
+- Another hatch makes a drawing out of date. Another colour does not.
 
 ### Live sections
 
@@ -1284,7 +1313,7 @@ these. Gaps of railings are in library issue 139, of curtain walls in 140, of st
 | Glazing bars run on through the edge of a leaf | They are as long as the leaf, not as its glass, and at the middle of the frame. A section along the wall shows them over the edge of the leaf (library issue 137). |
 | A stair always has a slab, and no treads, nosings or risers of their own | Curva Lite has no settings for them (library issue 138) |
 | There is no spiral stair, no curved one, and no winders with steps of equal depth on the middle line | Curva Lite has no settings for them (library issue 146) |
-| The IFC writer takes only walls and the doors, windows and openings in them, for one storey | Curva Lite has no export yet (`docs/behaviour/33-export.md`). Types, plans, materials and quantities: opo-rs issue 101. The rest: opo-rs issue 118. |
+| The IFC writer takes only walls and the doors, windows and openings in them, for one storey | Curva Lite writes only these (`ExportToIFC`) and says in a message what it left out. Types, plans, materials and quantities: opo-rs issue 101. The rest: opo-rs issue 118. |
 | A stair cannot turn 120° or more at one landing, or have a landing in a straight line | The first is refused with a message. Two turns of 90° go back, with at least one step between the landings (library issues 150 and 138). |
 | A curtain wall cannot lean, and its outline is a rectangle | No curtain walls from leaning surfaces or gables (opo issue 67) |
 | The landing of a stair is thicker than its slab | By one riser and what the slope adds: 384 mm with a slab of 150 mm, a riser of 200 mm and a tread of 280 mm |
@@ -1309,46 +1338,59 @@ these. Gaps of railings are in library issue 139, of curtain walls in 140, of st
 
 ### What OPO can do, and Curva Lite does not use yet
 
-This is work of our own. "Newer" means a newer engine than the pin (`bee4e4b`), or a newer copy of the object than the one in `opo/`.
+This is work of our own. "Newer" means a newer engine than the pin (`4025b64`), or a newer copy of the object than the one in `opo/`.
 
 | What | In OPO | Needs | Today in Curva Lite |
 |---|---|---|---|
-| A door's leaf open in 3D | `leaf_angle` of `door-single-swing` 0.3.0 | Newer object | `aperture` is saved and shows only in the swing, in the preview and in a floor plan. The plan has the closed leaf as well. |
+| A door's leaf open in 3D | `leaf_angle` of `door-single-swing` 0.3.0 | Newer object | `aperture` is saved and shows nowhere yet. A plan shows the closed leaf, and the swing up to `maximum_aperture`. |
 | Cut depth of a door | `cut_depth` of the same object | Newer object | `cut_depth` is saved and not used |
 | Leaves of a window that slide sideways, or hang from the top | `panel_1_operation` to `panel_3_operation`: `sliding_left`, `sliding_right`, `top_hung` | Nothing | No settings for them. How far they are open waits: library issue 133. |
 | Handles, and their height | `handle_height` of the door and the window | Nothing | Not drawn: the core leaves the handles out |
 | A slab whose middle lies on its boundary | `reference`: `centre` | Newer object | `centre` is the top with an offset of half the thickness |
 | Material, colour and hatch of each layer | The layer names a material. That has a colour and a hatch where it is cut. | Nothing | Layers show as lines. Two layers that should look different need two materials. |
-| Joints that look at the core, and corners of two thicknesses | `opo_recipe::joins` since opo-rs 89. The hole where three walls meet was filled in 117. | Newer engine | See Layers below |
-| Railings with glass or mesh | `infill`, exact since opo-rs 103 | Newer engine | Curva Lite does not offer them |
-| Bars of a railing with no gap too large | `railing-guard` since library 144 | Newer object | With a gap of 100 mm, the one under the top rail is 188 mm for a railing of 1 m, 204 mm for 0.9 m, 172 mm for 1.1 m and 156 mm for 1.2 m |
+| Joints that look at the core, and corners of two thicknesses | `opo_recipe::joins` since opo-rs 89, filled where three walls meet since 117 | Used since the pin `4025b64` | See Layers below |
+| Railings with glass or mesh | `infill`, exact since opo-rs 103 | Nothing, since the pin `4025b64` | Curva Lite does not offer them |
+| Bars of a railing with no gap too large | `railing-guard` since library 144 | Newer object, built and tried; not taken, because it changes old files | With a gap of 100 mm, the one under the top rail is 188 mm for a railing of 1 m, 204 mm for 0.9 m, 172 mm for 1.1 m and 156 mm for 1.2 m |
 | The largest gap of a railing | `gap`, since library 142 | Newer object | Curva Lite does not show it |
 | Winders at the turns of a stair | `corners`, `corner_1` to `corner_4`, `winders` | Nothing | Landings only |
 | Another material for the panel of one cell of a curtain wall | `overrides`, with `glass_material` and `back_material` | Nothing | No setting for it |
-| IFC files of walls, doors and windows | `opo-ifc`, since opo-rs 102 | Newer engine | No export. See `docs/behaviour/33-export.md` |
+| IFC files of walls, doors and windows | `opo-ifc`, since opo-rs 102 | Used since the pin `4025b64` | `ExportToIFC`: walls, doors and windows of one level. See `docs/behaviour/33-export.md` |
 
 ### Layers
 
 The lines of the layers are as OPO gives them (`docs/behaviour/03-layered-walls.md`). By its decision 0028 a wall is
-one solid, and its layers are areas to hatch in plan. OPO makes no solids of them.
-Wrapping waits for OPO, whose decision 0028 puts it off (opo issue 66). Joining core to core waits for the next pin.
-`crates/curvalite-core/tests/layers.rs` compares the two: layers fill the wall and run round a corner, and the
-tests whose names start with `gap` show these differences.
+one solid, and its layers are areas to hatch in plan. OPO makes no solids of them. Wrapping waits for OPO (opo issue 66).
+`crates/curvalite-core/tests/layers.rs` compares the two: layers fill the wall, run round a corner and join core to
+core, and the tests whose names start with `gap` show what is still different.
 
-| Gap | What OPO does at our pin |
+| Gap | What OPO does |
 |---|---|
 | Nothing wraps round the ends of a wall | Every layer runs to the end. A layer cannot say that it wraps (opo issue 66). |
 | Nothing wraps round openings | Every layer is cut square (opo issue 66) |
-| A T joint does not look at the core | The side wall stops at the face of the other, whose finishes run on |
-| A crossing does not look at the core | The first wall runs through with all its layers |
-| A corner of walls with their layers in opposite order does not look at the core | Every layer ends at the mitre, whatever it meets there. The core drawn first does not run through, and the finishes do not run round outside the cores. |
-| Layers overlap at joints | By 0.01 mm on each side. The walls themselves do not. |
-| Walls of two thicknesses make no clean corner | The mitre goes through the corner of the middle lines, so the thicker wall sticks out |
+| At a corner of walls with their layers in opposite order, the cores meet in a mitre | The finishes run round outside the cores as described. The core drawn first does not run through. No line shows there between walls of one style. |
+| Which of two styles runs through at a butt, and the sort order | Not in OPO yet (opo issue 69) |
 | Layers are areas for the whole wall, joined with every wall that it meets at any height | Where the walls that join a wall are not all as high, the core asks once for each range of heights, with only the walls that are there |
 
-On its main branch OPO still has the two gaps of wrapping, and its layers still do not look at heights. It joins
-layers core to core since its #89. Until its #117, three or more walls that ended in one point then left a hole when
-their layers were not the same from both sides. So the pin is the commit before #89. With #117 in, it can move.
+Since the pin `4025b64` OPO joins layers core to core (its #89) and fills the hole where three or more walls with
+uneven layers meet (its #117). At a T joint the core of the side wall goes on to the core of the other wall; at a
+crossing the core of the first wall runs through; at a corner of two thicknesses the outer faces meet in one point.
+Layers share no space at a joint: the 0.01 mm that they overlapped is gone, so lines between layers at a joint are
+0.014 mm shorter than before. A wall of layers can now be given as two pieces that touch, one of them for the layers
+on one side of the core. `layers.rs` leaves the seam between them out of the lines.
+
+## Pin of OPO
+
+The engine (`opo-rs`) is at `4025b649699eb60b0d1137a3bc883b6b19315c4d`, the newest commit of its main branch on 20 December
+2026, which is #117, the fix for three or more walls with uneven layers that end in one point. The tests of the
+workspace pass on it, except the one note below. It brings joins core to core (#89), exact IFC 4.3 files (`opo-ifc`, #102),
+`Evaluated::frame` (#106), refused values that are not one of a choice (#108) and several fixes of joins at sharp
+angles (#100, #107). The objects of `opo/` stay, except the slab (library `03b50de`, reference `centre`): the newer window (library 155) and railing
+(library 144) change windows and railings of old files, so they are not taken. They are the first thing to take once the owner
+accepts that change; their build is described in `opo/README.md`. The spec that it uses (`opo-spec`) is the same as before (`f585c3e`), so the copies in `opo/` that
+come from it did not change.
+
+`properties.rs walls_of_any_height_never_overlap` is random. In one run of three, walls 1 and 4 of a plan shared 0.0145 m²
+at some height. It could not be repeated in two more runs. See the report of 20 December 2026 for the text for OPO.
 
 ## Tests
 
@@ -1372,3 +1414,23 @@ their layers were not the same from both sides. So the pin is the commit before 
   refreshes `cloudzoo.json` and `cloudzoo_avatar_version.txt` there. The plug-in it tests is a copy with
   another ID, because Rhino registers plug-ins by ID for every profile. The script takes the registrations of
   the tests away as soon as they appear.
+
+## Styles between files, templates and units
+
+- **One list of kinds.** `style_kinds.rs` is the one list of the kinds of styles in the core: for each kind its name in a file, its list in the
+  model and what to do with it. Writing and taking styles (`style_transfer.rs`), the template and scaling for a change of unit (`style_scale.rs`) all
+  go through it, so a kind of style that is added to that list is carried without any other code. Its saved list keeps its own version: the file
+  of styles has none for the kinds.
+- **The file of styles** is JSON text: `format` (`curvalite-styles`), `version` (1 until the shape of the file changes), `kinds` (the saved
+  list of each kind, as the document keeps it), and the `layers` and `materials` that the attributes of those styles name, with what Rhino
+  needs to make them (name, colour, visibility, colour and width on paper; colour and transparency). The core parses and checks all of it: a file that is
+  not ours, damaged, or of a newer version (its own or that of a list) is refused with a message and changes nothing. A kind that the core does not know
+  is left out and named in the answer.
+- **Taking styles** is the edit `import_styles` (`text`, `only`): one edit, so one undo step with the usual lists of styles in the answer. Per
+  style it uses what the styles of objects from another file use: the same style is not doubled and another one with a taken name gets a number.
+  The request `styles_plan` answers what it would do, with the layers and materials to make; the plug-in makes those after the edit, in the same step.
+  `only` is `{"kinds": [...], "styles": {"wall": ["name", ...]}}`; nothing means all.
+- **Writing** is the request `styles_export`; `styles_from_lists` makes a file from the texts of a Rhino file; `styles_starting` is the file of a new
+  file, for the template. The plug-in writes the template (`.3dm`, millimetres, tolerance 1 mm) only when the user runs `StylesTemplate`.
+- **Scaling** is the edit `scale_styles` (`factor`): a number in a style is a length when the name of its field ends with thickness, height,
+  width, depth, spacing, size, gap, diameter, projection or rail, and the attributes are left alone. A style that cannot have the new size refuses it.

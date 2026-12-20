@@ -115,7 +115,7 @@ Afterwards every guide stands on its own.
 | Top elevation | **done** | `ArrowsChangeHowFarUpAndDownItReaches` |
 | Bottom elevation | **done** | The same test |
 | Length, shown | **unsure** | The help lists none |
-| Parameters: your own fields | **missing** | Not in description |
+| Parameters: your own fields | **done** (`field_kinds.rs`) | Not in description |
 
 ## Style settings
 

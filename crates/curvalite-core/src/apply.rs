@@ -38,6 +38,10 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
     }
     let places = tag_follow::places(model, edit);
     match edit {
+        Edit::ImportStyles { text, only } => {
+            crate::style_transfer::import(model, text, only)?;
+        }
+        Edit::ScaleStyles { factor } => crate::style_scale::apply(model, *factor)?,
         Edit::AddStyle { .. }
         | Edit::ChangeStyle { .. }
         | Edit::DeleteStyle { .. }
@@ -93,6 +97,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::MoveCurtainWallEnd { .. }
         | Edit::StretchCurtainWall { .. }
         | Edit::MoveCurtainWallTop { .. }
+        | Edit::SetCurtainWallCells { .. }
         | Edit::MoveCurtainWallBottom { .. } => curtain_wall::apply(model, edit)?,
         Edit::AddSpace { .. }
         | Edit::AddSpaceStyle { .. }
@@ -122,6 +127,11 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::ChangeSections { .. }
         | Edit::MoveSectionEnd { .. }
         | Edit::MoveSectionDepth { .. }
+        | Edit::AddSectionJog { .. }
+        | Edit::RemoveSectionJog { .. }
+        | Edit::MoveSectionJog { .. }
+        | Edit::MoveSectionText { .. }
+        | Edit::SetSectionStyle { .. }
         | Edit::ReverseSections { .. }
         | Edit::RenumberSections { .. } => section::apply(model, edit)?,
         Edit::Guide(GuideEdit::MoveWithGuides { ids, by, free }) => {
@@ -131,6 +141,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         Edit::Guide(edit) => guide::apply(model, edit)?,
         Edit::Field(edit) => crate::field_edit::apply(model, edit)?,
         Edit::Tool(edit) => edit_tools::apply(model, edit)?,
+        Edit::Solids(edit) => crate::attached::apply(model, edit)?,
         Edit::Restore(_)
         | Edit::Transform { .. }
         | Edit::ChangeUnit { .. }
@@ -143,6 +154,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
     hosting::follow_walls(model);
     tag_follow::follow(model, &places, edit)?;
     model.set_versions();
+    crate::attached::set_versions(model);
     Ok(())
 }
 

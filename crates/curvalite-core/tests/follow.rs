@@ -19,14 +19,17 @@ fn change(list: &LevelList, edit: Value) -> LevelList {
     list.apply(&edit).unwrap()
 }
 
-/// Floors at 0, 3 and 6 m.
+/// Floors at 0, 3 and 6 m. Their link switch starts off, so these are turned on.
 fn levels() -> LevelList {
-    [FLOOR_2, FLOOR_3]
+    let added = [FLOOR_2, FLOOR_3]
         .iter()
         .fold(LevelList::starting(), |list, n| {
             let add = json!({"do": "add_level", "id": id(*n), "building": id(BUILDING)});
             change(&list, add)
-        })
+        });
+    [FLOOR_1, FLOOR_2, FLOOR_3]
+        .iter()
+        .fold(added, |list, n| set(&list, *n, "linked", true))
 }
 
 fn set(list: &LevelList, n: u128, what: &str, to: impl Into<Value>) -> LevelList {
@@ -242,6 +245,7 @@ fn both_switches_must_be_on() {
 fn where_buildings_overlap_the_first_one_counts() {
     let add = json!({"do": "add_building", "id": id(200), "level": id(201)});
     let list = raise(&change(&levels(), add), 200, -1.0);
+    let list = set(&list, 201, "linked", true);
     let name = json!({"do": "change_building", "id": id(200), "name": "Annex"});
     let annex_first = change(&list, name);
     for (list, is_first) in [(list, false), (annex_first, true)] {

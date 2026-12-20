@@ -85,10 +85,15 @@ pub fn recess(settings: &DoorSettings, thickness: f64) -> Option<(f64, Side)> {
     (deep < thickness - 1e-9).then_some((deep, side))
 }
 
-/// How far the leaf is turned, in degrees. The maximum aperture is a share of a half turn, and
-/// the aperture is a share of that maximum.
-pub fn opening_angle(settings: &DoorSettings) -> f64 {
-    180.0 * settings.maximum_aperture / 100.0 * settings.aperture / 100.0
+/// How far a door can open, in degrees, which is what its swing in a plan shows. The maximum aperture
+/// is a share of a half turn.
+pub fn swing_angle(settings: &DoorSettings) -> f64 {
+    180.0 * settings.maximum_aperture / 100.0
+}
+
+/// Whether the leaf stands open. The aperture is a share of the maximum.
+pub fn is_open(settings: &DoorSettings) -> bool {
+    settings.maximum_aperture > 0.0 && settings.aperture > 0.0
 }
 
 /// Which mirror image a door is. An opening is the same from all sides.

@@ -197,8 +197,9 @@ internal sealed class CutConduit : DisplayConduit
                     continue;
                 }
                 List<int> others = Clip(display, [.. piece.Limits.Where(l => l != limit)]);
+                SameHatch? same = SameHatch.In(faces);
                 ILookup<bool, (RhinoObject Item, CutFace Face)> sorted = faces.ToLookup(f => ObjectRecord.Read(f.Item)?.Kind == ObjectKind.Column);
-                Draw(display, [.. sorted[false].Select(f => (f.Item, f.Face, Open(f.Item, f.Face, limit, display.Viewport)))]);
+                Draw(display, [.. sorted[false].Select(f => (f.Item, f.Face, Open(f.Item, f.Face, limit, display.Viewport, same)))]);
                 foreach ((RhinoObject item, CutFace face) in faces.Where(f => f.Face.Layers.Length > 0))
                 {
                     display.DrawLines(face.Layers, ColorOf(item, display.Viewport), 1);
@@ -207,7 +208,7 @@ internal sealed class CutConduit : DisplayConduit
                 {
                     // A column can stand in a wall. Both are cut in the same plane, and the column covers the wall.
                     display.PushModelTransform(Joints.Forwards(limit, Units.Of(faces[0].Item.Document)));
-                    Draw(display, [.. sorted[true].Select(f => (f.Item, f.Face, Open(f.Item, f.Face, limit, display.Viewport)))]);
+                    Draw(display, [.. sorted[true].Select(f => (f.Item, f.Face, Open(f.Item, f.Face, limit, display.Viewport, same)))]);
                     display.PopModelTransform();
                 }
                 Unclip(display, others);
@@ -216,9 +217,16 @@ internal sealed class CutConduit : DisplayConduit
     }
 
     /// <summary>The outline of a face without what is left out of it, and the lines to what joins it.</summary>
-    private (Line[] Outline, Line[] Between) Open(RhinoObject item, CutFace face, Limit limit, RhinoViewport view)
+    private (Line[] Outline, Line[] Between) Open(
+        RhinoObject item, CutFace face, Limit limit, RhinoViewport view, SameHatch? same)
     {
         (Line[] outline, Line[] between) = Joints.Open(item, face, limit, view);
+        if (same is not null)
+        {
+            Transform flat = Transform.PlaneToPlane(CutPart.FrameOf(limit), Plane.WorldXY);
+            flat.TryGetInverse(out Transform back);
+            outline = [.. same.Outside(item.Id, outline.Select(l => new Line(flat * l.From, flat * l.To))).Select(l => new Line(back * l.From, back * l.To))];
+        }
         return limit == planCut && ObjectRecord.Read(item)?.Kind == ObjectKind.Wall ? (columns.Outside(outline), between) : (outline, between);
     }
 
@@ -226,12 +234,15 @@ internal sealed class CutConduit : DisplayConduit
     {
         foreach ((RhinoObject item, CutFace face, (Line[] _, Line[] between)) in faces)
         {
-            // The same colour on every side, whatever the light.
             Color fill = Lighter(ColorOf(item, display.Viewport));
-            using DisplayMaterial material = new(Color.Black) { Emission = fill, Specular = Color.Black };
-            foreach (Mesh mesh in face.Fills)
+            (CutPart Part, CutLook? Look)[] parts = [.. face.Parts.Select(p => (p, p.Look))];
+            if (Array.TrueForAll(parts, p => p.Look is null))
             {
-                display.DrawMeshShaded(mesh, material);
+                DrawFill(display, face.Fills, fill);
+            }
+            else
+            {
+                DrawHatched(display, item, parts, fill);
             }
             if (!hasPasses)
             {
@@ -239,9 +250,58 @@ internal sealed class CutConduit : DisplayConduit
                 display.DrawLines(between, fill, 2);
             }
         }
-        foreach ((RhinoObject item, CutFace _, (Line[] outline, Line[] _)) in faces)
+        foreach ((RhinoObject item, CutFace face, (Line[] outline, Line[] _)) in faces)
         {
-            display.DrawLines(outline, ColorOf(item, display.Viewport), 2);
+            (bool hasOutline, Color? own, double width) = CutLook.OutlineOf([.. face.Parts.Select(p => p.Look)]);
+            if (hasOutline)
+            {
+                Color color = ColorOf(item, display.Viewport);
+                display.DrawLines(outline, item.IsSelected(false) > 0 ? color : own ?? color, Math.Max(1, (int)Math.Round(2 * width)));
+            }
+        }
+    }
+
+    /// <summary>The same colour on every side, whatever the light.</summary>
+    private static void DrawFill(DisplayPipeline display, Mesh[] fills, Color color)
+    {
+        using DisplayMaterial material = new(Color.Black) { Emission = color, Specular = Color.Black };
+        Array.ForEach(fills, m => display.DrawMeshShaded(m, material));
+    }
+
+    /// <summary>Each solid with its own hatch. All fills come first, as one can lie under the hatch of the next.</summary>
+    private static void DrawHatched(DisplayPipeline display, RhinoObject item, (CutPart Part, CutLook? Look)[] parts, Color light)
+    {
+        bool isSelected = item.IsSelected(false) > 0;
+        Color Own(CutPart part) => isSelected ? ColorOf(item, display.Viewport) : PartLooks.Colour(part.Part.Attributes, item, display.Viewport);
+        foreach ((CutPart part, CutLook? look) in parts)
+        {
+            DrawFill(display, part.Fills, look switch
+            {
+                null or { Mode: SectionBackgroundFillMode.Viewport, IsSolid: false } => light,
+                { IsSolid: true } => isSelected ? Own(part) : look.Lines ?? Own(part),
+                { Mode: SectionBackgroundFillMode.SolidColor } => look.Back ?? Own(part),
+                // As on paper. Else one would look into the object, which is hollow for Rhino.
+                _ => Rhino.ApplicationSettings.AppearanceSettings.ViewportBackgroundColor,
+            });
+        }
+        foreach ((CutPart part, CutLook? look) in parts)
+        {
+            if (look is null or { IsSolid: true })
+            {
+                continue;
+            }
+            Color color = isSelected ? Own(part) : look.Lines ?? Own(part);
+            foreach (GeometryBase line in part.Hatch(look))
+            {
+                if (line is Curve curve)
+                {
+                    display.DrawCurve(curve, color, 1);
+                }
+                else if (line is Hatch hatch)
+                {
+                    display.DrawHatch(hatch, color, Color.Empty);
+                }
+            }
         }
     }
 

@@ -13,9 +13,9 @@ public abstract class RailingsTest : PicturesTest
     /// <summary>Three metres along x and two along y: six posts, and 26 and 18 balusters.</summary>
     protected const string Corner = "0,0 3,0 3,2";
 
-    /// <summary>A railing through these clicks, each written as x,y or x,y,z.</summary>
+    /// <summary>A railing through these clicks, each written as x,y or x,y,z. The command asks for the next start after each railing, so the second Enter ends it.</summary>
     private protected Guid Railing(string clicks, string options = "") =>
-        Make($"_-Railing {options} {clicks} _Enter", ObjectKind.Railing);
+        Make($"_-Railing {options} {clicks} _Enter _Enter", ObjectKind.Railing);
 
     private protected Guid Bars(string clicks) => Railing(clicks, "_Style=Horizontal_bars");
 

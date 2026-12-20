@@ -131,13 +131,28 @@ internal abstract class StylesWindow : Dialog<bool>
         { Spacing = new Size(6, 6) };
         TableLayout left = new(
             new TableRow(list) { ScaleHeight = true },
-            ButtonRow.Of(ButtonRow.Button("New", New), ButtonRow.Button("Duplicate", Duplicate), ButtonRow.Button("Delete", Delete)))
+            ButtonRow.Of(ButtonRow.Button("New", New), ButtonRow.Button("Duplicate", Duplicate), ButtonRow.Button("Delete", Delete)),
+            ButtonRow.Of(ButtonRow.Button("Import…", () => Carry(true)), ButtonRow.Button("Export…", () => Carry(false), "Writes the styles of this kind as they are in the file now.")))
         { Spacing = new Size(6, 6) };
         Content = new TableLayout(
             new TableRow(new TableCell(left), new TableCell(right, true)) { ScaleHeight = true },
             new TableRow(new TableCell(), new TableCell(ButtonRow.Of(null, ok, AbortButton))))
         { Spacing = new Size(12, 8) };
         ShowList(0);
+    }
+
+    /// <summary>Take styles from a file or write them to one.</summary>
+    private void Carry(bool import)
+    {
+        string? said = import ? StylesCarrying.Import(Draft.Model.Doc, Draft) : StylesCarrying.Export(Draft);
+        if (said is not null)
+        {
+            message.Text = said;
+        }
+        if (import)
+        {
+            ShowList(0);
+        }
     }
 
     /// <summary>Show what the chosen style is made of.</summary>

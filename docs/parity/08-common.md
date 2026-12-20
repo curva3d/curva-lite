@@ -16,8 +16,8 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | Flip direction | `FlipDirection`, `EditToolTests` | **done** |
 | Split | `SplitObjects`, `EditToolTests` | **done** |
 | Fillet | `FilletObjects`, `EditToolTests`, radius 0 only | **differs** |
-| Add, subtract and extract solids | none (description 22) | **missing** |
-| Add and remove interferences | none (description 22) | **missing** |
+| Add, subtract and extract solids | `AddSolids`, `SubtractSolids`, `ExtractSolids` | **done** |
+| Add and remove interferences | `AddInterferences`, `RemoveInterferences` | **done** |
 | Update | `UpdateDrawings`, `UpdateSpaces`, `UpdateTables` kept; one `Update` added | **done** `UpdateTests.UpdateIsOneUndoStep` |
 | Profile from curve, profile manager | none (description 24) | **missing** |
 | Document parameters | none | **missing** |
@@ -227,11 +227,11 @@ Extract:
 1. Select the object.
 2. Select the solids in it, or choose `All`. Enter.
 
-- Add — **missing**
-- Subtract — **missing**. Tried: the solid that is subtracted goes away
-- Extract, with `All` — **missing**
-- A control point in the middle of each solid, to move it — **missing**
-- The object can still be changed by its settings — **missing**
+- Add — **done** (`SolidsTests.AddedSolidsAreJoinedToTheWallInPlanAndInVolume`, `solids.rs`). Other kinds of object use the same code; only walls are tried in Rhino
+- Subtract — **done**, the solid goes away (`SolidsTests.SubtractedSolidsAreTakenOutOfTheWall`)
+- Extract, with `All`, or a click near the solid, which lights up while the cursor is over it — **done** (`SolidKindsTests`, `SolidsTests.ASolidIsChosenOnTheDrawingByClickingNearIt`). `Number` is for scripts
+- A control point in the middle of each solid, to move it — **done** (`SolidsTests.ControlPointInTheMiddleOfASolidMovesIt`)
+- The object can still be changed by its settings — **done**, the solid moves with it (`SolidsTests.ASolidThatIsAddedMovesWithTheWall`). It stays where it is in the frame of the object when the object is stretched
 
 ## Interferences
 
@@ -245,9 +245,9 @@ Remove:
 1. Select the objects.
 2. Select what cuts them.
 
-- Add — **missing**
-- Remove — **missing**
-- The cutting objects stay as they are — **missing**. Tried twice: the cut follows when they move, and the hole stays when they are deleted
+- Add — **done** (`SolidsTests.ACutterThatMovesCutsElsewhereAndWhenItIsDeletedTheHoleStays`, `AnObjectOfCurvaLiteCanCutAnother`)
+- Remove — **done**, also `All` for cutters that were deleted (same test)
+- The cutting objects stay as they are — **done**: the cut follows when they move, and the hole stays when they are deleted (same test)
 
 # Other commands
 
@@ -279,8 +279,25 @@ None exist. They leave out what is hidden, locked or in a block.
 - Files of older versions open — **done** (`FollowLevelTests.AFileOfAnOlderVersionFollowsToo`)
 - It offers a copy of a file from an older version — **missing**. Not in description
 - With another unit, it asks whether styles and profiles are scaled — **differs**: real sizes stay when the model is scaled, and the numbers stay when not, without a question (`UnitTests.WhenTheModelIsScaledTheRealSizesStay`)
-- Templates with a set of styles — **differs**: the first styles are in every file, and there is no template. Not in description
+- Templates with a set of styles — **done**: `StylesTemplate` writes the template; see "Styles between files, templates and units"
 - Scale symbol in parallel views — **missing**. Not in description
+
+# Styles between files, templates and units
+
+Checked in the code and tests of Curva Lite on 20 December 2026. VisualARQ was not tried: its steps are not in its help, so the reading of section 9 of description 41 is ours ('decided' there).
+
+| VisualARQ | Curva Lite | Status |
+|---|---|---|
+| Export the styles of every kind, or of one kind | `StylesExport`, `-StylesExport`, button in each styles window; `StyleFileTests.ExportWritesAFileWithAVersionAndEveryKind`, `ExportOfOneKindOrOfChosenStylesWritesOnlyThose` | **done** |
+| Import styles into a file, also from another file | `StylesImport`, `-StylesImport`, button in each window, a `.3dm` file too; `StyleFileTests.StylesAreReadStraightFromAnotherRhinoFile`, `TheWindowOfAKindTakesStylesIntoItsDraftAndOkMakesOneStepWithTheirLayer` | **done** |
+| Name taken | the same style is not doubled, another one gets a number; `ADifferentStyleWithATakenNameGetsANumberAndItsLayerAndMaterialComeAlong`, `ImportingAFileOfTheSameStylesAddsNothing`, Rust `equal_styles_are_not_doubled_and_others_get_a_number` | **done** |
+| Import is one undo step | `OneAction` in the tests above | **done** |
+| What the styles point to (layers, materials, profiles) | layers and materials are carried; profiles are in the style; Rust `a_new_style_comes_with_its_layer_and_material` | **done** |
+| Blocks that a style names | left out with a message for now | **missing**: no style names a block yet |
+| A damaged or newer file | refused with a message, nothing changes; `ADamagedOrNewerFileIsRefusedWithAMessageAndNothingChanges`, Rust `a_damaged_or_newer_file_is_refused_and_changes_nothing` | **done** |
+| Template file with the ready styles, 1 mm tolerance | `StylesTemplate`, `-StylesTemplate`; `TheTemplateIsInMillimetresWithAToleranceOfOneMillimetreAndHasEveryKind` | **done** (VisualARQ copies its templates at install; ours is written only by the command) |
+| Imperial template | none | **missing**: metric first |
+| Change of unit: scale the styles, yes or no | asked once; `-StylesScale` for scripts; `ScalingTheStylesIsOneStepAndMakesTheirSizesLarger`, `AChangeOfUnitAsksOnceAndYesLeavesTheStylesWithTheirRealSizes`, `NoKeepsTheNumbersOfTheStylesInTheNewUnit`, Rust `scaling_makes_every_length_of_every_kind_larger_and_leaves_looks_alone` | **done** |
 
 # Panels
 
@@ -308,3 +325,9 @@ None exist. They leave out what is hidden, locked or in a block.
 10. Rhino's control points on, for several objects.
 11. IFC tag, clashes, Grasshopper styles.
 12. Options: layer for each kind, and other languages.
+
+Solids on objects of every kind, also with layers, mirroring and copying:
+
+- A hole goes through every layer of a wall, and an added solid has the look of the object — **done** (`SolidsTests.AHoleGoesThroughEveryLayerOfAWallAndWhatIsAddedLooksLikeTheWall`)
+- Mirror, rotate and copy take the solids along — see `SolidsTests.AMirroredWallHasItsSolidsMirroredToo` and `ARotatedAndACopiedWallKeepTheirSolids` for what is tried
+- Doors, windows, openings, beams and roofs: the core takes solids on doors (`solids.rs`); beams, windows and openings are not tried in Rhino — **missing**

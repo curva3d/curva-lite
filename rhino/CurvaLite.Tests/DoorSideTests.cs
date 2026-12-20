@@ -66,9 +66,9 @@ public sealed class DoorSideTests : SlabsTest
         Guid plan = Plan(0, -2, 8, 2, 12, 0);
         for (int i = 0; i < 4; i++)
         {
-            // Half open, the leaf points halfway between along the wall and out of it.
+            // As far as it can open, the leaf points straight out of the wall.
             (double hinge, double up) = (Places[i] + (0.3375 * Ways[i].Along), 2 + (0.163 * Ways[i].Out));
-            (double tip, double far) = (hinge - (0.3 * Ways[i].Along), up + (0.3 * Ways[i].Out));
+            (double tip, double far) = (hinge, up + (0.3 * Ways[i].Out));
             Assert.That(HasLine(plan, PartKind.Symbol, tip, far), $"the leaf {Ways[i]}");
             Assert.That(HasLine(plan, PartKind.Symbol, tip, 4 - far), Is.False, $"not on the other side {Ways[i]}");
             Assert.That(HasLine(plan, PartKind.Symbol, (2 * Places[i]) - tip, far), Is.False, $"not from the other hinges {Ways[i]}");
@@ -99,6 +99,22 @@ public sealed class DoorSideTests : SlabsTest
             .OrderBy(c => c.Frame.Origin[0])
             .Select(c => c.Lines.SelectMany(l => l).Average(p => c.Frame.XAxis[0] * p[1])).ToArray());
         Assert.That(middles.Select(m => Math.Sign(m)), Is.EqualTo(Ways.Select(w => w.Out)));
+    }
+
+    /// <summary>How far a door can open is what a plan shows, also of a new one, which is closed.</summary>
+    [Test]
+    public void ANewDoorShowsHowFarItCanOpen()
+    {
+        Wall(0, 0, 4, 0);
+        Guid door = Make("_-Door 2,0 2,1 _Enter", ObjectKind.Door);
+        Assert.That(Setting(door, "aperture")!.GetValue<double>(), Is.Zero);
+        double Out() => OnRhino.Get(() => Models.Find(Doc)!.Core.CutLines(1.2).Single(c => c.Id == door).Lines.SelectMany(l => l).Max(p => Math.Abs(p[1])));
+        double quarter = Out();
+        Assert.That(quarter, Is.GreaterThan(0.6), "a quarter circle");
+        Edit(Edits.Change(ObjectKind.Door, [door], "aperture", 40));
+        Assert.That(Out(), Is.EqualTo(quarter).Within(1e-9));
+        Edit(Edits.Change(ObjectKind.Door, [door], "maximum_aperture", 25));
+        Assert.That(Out(), Is.LessThan(quarter - 0.1));
     }
 
     /// <summary>A section across the wall, through the doors: the closed leaf is near the face on the side it opens to.</summary>

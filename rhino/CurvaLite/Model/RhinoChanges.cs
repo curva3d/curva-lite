@@ -18,7 +18,7 @@ internal sealed class RhinoChanges(DocumentModel model)
     /// <param name="Saved">The record as it was on the block.</param>
     /// <param name="Factor">How much larger another unit made it than its record says.</param>
     /// <param name="Move">How it moved from its original.</param>
-    private sealed record Added(InstanceObject Block, ObjectRecord Record, ObjectRecord Saved, double Factor, Transform Move);
+    private sealed record Added(InstanceObject Block, ObjectRecord Record, ObjectRecord Saved, double Factor, Transform Move, Frame? From = null);
 
     /// <summary>
     /// Commands that deform objects. Rhino cannot deform a block, so it moves and turns it a little instead,
@@ -32,7 +32,12 @@ internal sealed class RhinoChanges(DocumentModel model)
     private readonly List<Transform> moves = [];
     private readonly HashSet<Guid> movedIds = [];
 
-    public bool Any => touched.Count > 0 || model.AllStyles.Any(s => s.IsTouched) || model.Tables.IsTouched || model.Fields.IsTouched;
+    private readonly HashSet<Guid> cutters = [];
+
+    /// <summary>An object that cuts others from where it stands changed or went.</summary>
+    public void TouchCutter(Guid id) => cutters.Add(id);
+
+    public bool Any => touched.Count > 0 || cutters.Count > 0 || model.AllStyles.Any(s => s.IsTouched) || model.Tables.IsTouched || model.Fields.IsTouched;
 
     private RhinoDoc Doc => model.Doc;
 
@@ -56,6 +61,7 @@ internal sealed class RhinoChanges(DocumentModel model)
 
     public void Clear()
     {
+        cutters.Clear();
         touched.Clear();
         foreign.Clear();
         moves.Clear();
@@ -90,6 +96,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         Guid[] ids = [.. touched];
         Transform[] known = [.. moves];
         HashSet<Guid> fromElsewhere = [.. foreign];
+        Guid[] cutting = [.. cutters.Concat(touched)];
         HashSet<Guid> movedByCommand = [.. movedIds, .. ids];
         Clear();
         Array.ForEach(model.AllStyles, s => s.PutBack());
@@ -116,7 +123,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         List<JsonObject> edits = [];
         if (added.Count > 0)
         {
-            edits.AddRange(Restore(added.Select(a => (a.Record, a.Factor))));
+            edits.AddRange(Restore(added.Select(a => (a.Record, a.Factor)), FieldCarry.Source(added.Select(a => a.Block))));
             edits.Add(Edits.DrawLast(added.Select(a => (a.Saved.Id, a.Block.Id))));
             edits.Add(Edits.RenumberSections(added.Where(a => a.Record.Kind is ObjectKind.Section or ObjectKind.Guide).Select(a => a.Block.Id)));
         }
@@ -141,8 +148,32 @@ internal sealed class RhinoChanges(DocumentModel model)
         }
         // The core still has the guides where they were, so it knows what lay on them.
         (Guid[] Ids, Transform Move)[] plain = [.. PlainOnGuides(groups, movedByCommand)];
+        (Guid Id, Transform Move, Frame Old)[] reflected = [.. groups.Reflected
+            .Select(r => (r.Id, r.Move, Old: added.Find(a => a.Block.Id == r.Id)?.From ?? model.Get(r.Id)?.Frame))
+            .Where(r => r.Old is not null).Select(r => (r.Id, r.Move, r.Old!))];
         Send(edits, unwanted, gone, ids.Except(gone).Except(unwanted), [.. fromElsewhere], old);
+        if (reflected.Length > 0 && MirroredSolids.Edits(model, reflected) is { Length: > 0 } turned)
+        {
+            model.Edit(turned);
+        }
         GuideMoves.Move(model, plain.Where(p => p.Move.IsValid));
+        FollowCutters(cutting);
+    }
+
+    /// <summary>Make the cuts of objects follow the objects that cut them. What they cut changes the objects that they are cut from, which may cut others.</summary>
+    private void FollowCutters(IEnumerable<Guid> changed)
+    {
+        IEnumerable<Guid> now = changed;
+        for (int round = 0; round < 3; round++)
+        {
+            System.Text.Json.Nodes.JsonObject[] edits = CutterIndex.Refresh(model, now);
+            if (edits.Length == 0)
+            {
+                return;
+            }
+            model.Edit(edits);
+            now = CutterIndex.Owners(model, edits.Select(e => Guid.Parse(e["cutter"]!.GetValue<string>())));
+        }
     }
 
     /// <summary>The plain Rhino objects that lie on the guides that moved, and how they move with them.</summary>
@@ -236,7 +267,7 @@ internal sealed class RhinoChanges(DocumentModel model)
             (InstanceObject block, ObjectRecord saved) = found[i];
             Frame? before = copied[i] ? model.Get(saved.Id)!.Frame : frames.GetValueOrDefault(block.Id);
             Transform move = before is null ? Transform.Identity : Move(block, Units.Place(before), !copied[i]);
-            added.Add(new Added(block, records[i], saved, factors[i], move));
+            added.Add(new Added(block, records[i], saved, factors[i], move, before));
         }
         return [.. added.Select(a => a with { Record = WithCopiedHost(a, added) })];
     }
@@ -274,17 +305,17 @@ internal sealed class RhinoChanges(DocumentModel model)
         ? []
         : model.Core.Preview(Restore(records)).Objects.ToDictionary(o => o.Id, o => o.Frame);
 
-    private static IEnumerable<JsonObject> Restore(IEnumerable<(ObjectRecord Record, double Factor)> saved) =>
+    private static IEnumerable<JsonObject> Restore(IEnumerable<(ObjectRecord Record, double Factor)> saved, JsonObject? source = null) =>
         Edits.ChangeUnit(saved.Select(s => (s.Record.Id, s.Factor)))
-            .Prepend(PastedFields(Edits.Restore([.. saved.Select(s => s.Record)], [], null)));
+            .Prepend(PastedFields(Edits.Restore([.. saved.Select(s => s.Record)], [], null), source));
 
     /// <summary>
     /// Say that the values of these objects come from another place: the core brings them in, and drops those whose
     /// field in this file holds another kind of value, with a message.
     /// </summary>
-    private static JsonObject PastedFields(JsonObject restore)
+    private static JsonObject PastedFields(JsonObject restore, JsonObject? source)
     {
-        restore["source_fields"] = new JsonObject();
+        restore["source_fields"] = source ?? new JsonObject();
         return restore;
     }
 

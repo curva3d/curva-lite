@@ -14,7 +14,7 @@ public sealed class CurtainWallCommand : Command
     public override string EnglishName => "CurtainWall";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.FromStarts(doc, mode, ObjectKind.CurtainWall, Draw);
+    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.FromStarts(doc, mode, ObjectKind.CurtainWall, Draw, fromSurfaces: true);
 
     /// <summary>Draw one from this point. The answer is whether the user may want another one.</summary>
     private static bool Draw(ObjectPrompt ask, Point3d start, double level)

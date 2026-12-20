@@ -358,6 +358,21 @@ Tab Documentation, button Guide.
 
 Not built yet: nothing that the description names for guides, but their own fonts and colours.
 
+## Export to DWG
+
+Make a model with a wall, a door and a slab, and two layouts: one with a plan detail at 1:50 and a title, one with a section detail. Open the files in AutoCAD, or in a viewer, or in Rhino with Import.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| E1 | Tab Tools, click Export to DWG. Then the same from the menu `Curva Lite` | The window opens both times | yes | |
+| E2 | Untick one layout, press Browse, choose a folder, choose AutoCAD 2007, press OK | One file for the ticked layout, with the name of the layout. The command line says how many files were written | yes | |
+| E3 | Do it again into the same folder | One question for all files that are there; No keeps them, Yes writes them again | yes | |
+| E4 | Open the file: the sheet, then the detail | The sheet is drawn at the size of the page with a frame for the page and for each detail. Beside it lie the flat lines of the detail at true size (measure a wall: its real length). Walls are hatched where they are cut. VisualARQ puts the sheet on paper space with a viewport: note what the file of VisualARQ looks like | no | |
+| E5 | Set a floor plan cut on the detail (a view of a level) and export | The cut walls have an outline and a hatch; doors have their swing; what lies above the cut is dashed | no | |
+| E6 | Make a perspective detail and export | Its lines are there, without a scale | no | |
+| E7 | Export a big model and press Esc while it works | It stops. Files that were done stay; there is no file with `.part` in its name | yes | |
+| E8 | Type `-ExportToDWG`: Replace, Version, LightweightPolylines, FullLayerPath, Colour; then the layouts or All; then the folder | The options of the file change as named | no | |
+| E9 | Press Esc in another program while an export runs | The export goes on | yes | |
 ## Own fields
 
 First draw two walls of the same style, and a door in one of them. Tab Tools, button Fields.
@@ -380,8 +395,14 @@ First draw two walls of the same style, and a door in one of them. Tab Tools, bu
 | F14 | Copy the wall into a file that has `Price` as a Text field, then paste | The wall is there; the command line says that the value of `Price` was left out | yes | |
 | F15 | Type `-Fields` and use List, Add, Remove, Value, ObjectValue | Each does what its name says on the command line, with no window | no | |
 | F16 | Menu Curva Lite, Properties, Fields | The same window as the button | yes | |
+| F17 | In the Fields window, make a field "Finish" for spaces only, limited to layer Fire, value Oak. Draw a room and a label text `%<parameters["Finish"]>%` in its style. Move the room to layer Fire (ChangeLayer: not tried; a test run that did it lost the space from the model, which is to be looked at) | The label shows nothing, then Oak | yes | |
+| F18 | The same with a wall and a tag text `%<element.parameters["Finish"]>%` for a field of walls | The tag follows the layer of the wall | yes | |
+| F19 | Draw a plain Rhino line. Select it. Properties, page Fields. Type a value, then Undo | The fields of the file show; the value comes and goes with undo | yes | |
+| F20 | Give a style a value of a field of the file, and a wall an own value. Remove the field in the Fields window | The question says how many objects and styles lose a value. After yes, no object or style shows it. One Undo brings all back | yes | |
+| F21 | Open a second file. Copy a wall with a value of a field "Supplier" from the first and paste it in the second (no field there) | The field "Supplier" is made in the second file, a message says so, the wall shows the value. One Undo takes both away | yes | |
+| F22 | In the second file make "Supplier" a yes or no field first, then paste the same wall | A message says the value was left out because the kinds differ | yes | |
 
-Not built yet: fields on plain Rhino objects, fields in IFC, fields of Grasshopper styles, a field of the file that is made again when an object is pasted into a file that lacks it.
+Not built yet: fields in IFC, fields of Grasshopper styles, fields of plain Rhino objects in tags and tables, fields of styles carried in a paste.
 
 ## 15. Clashes
 
@@ -441,6 +462,33 @@ First a wall with two equal doors and a window. Tab Documentation, button Openin
 | 17.16 | `SplitObjects` a slab with a bent polyline, then with an arc | The polyline cuts along its whole length, the arc is refused with the reason | no | |
 
 Not built yet: a step at the edge of a slab, curved paths, fillet with a radius, one object around a corner, sloping reaches.
+
+## 18. Styles between files, templates and units
+
+Two new Rhino files, A and B, in metres. In A make a wall style `Brick 200` with one layer of 200 mm and, on its Attributes tab, the layer
+`Imported::Brick` and a render material `Imported brick` for the layer.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 18.1 | In A open `WallStyles`, press Export…, choose a name | A file `.json` is written and the window says nothing is wrong. The command line shows nothing else | yes | |
+| 18.2 | In B open `WallStyles`, press Import…, pick the file, leave every box ticked, OK | The window shows `Brick 200` in its list. After OK the layer `Imported::Brick` and the material are in B, with A's colours | yes | |
+| 18.3 | Undo once | `Brick 200` is gone, and so are the layer and the material | yes | |
+| 18.4 | Redo; then import the same file again | Nothing is added again. The message says they were in the model already | yes | |
+| 18.5 | In B change `Brick 200` to 250 mm; import the file again | A style `Brick 200 2` with 200 mm comes. `Brick 200` keeps 250 mm | yes | |
+| 18.6 | Type `_StylesExport` | A window with a box for each kind and each style. Untick all but one style, OK, choose a name: the file has only that style | yes | |
+| 18.7 | Type `_StylesImport`, pick the file of 16.6 | The window lists only what the file has | yes | |
+| 18.8 | Type `_-StylesExport`, Enter for all kinds, then a file name | No window. The file is written and the line says which kinds | no | |
+| 18.9 | Type `_-StylesImport`, the file, `Wall`, `Brick 200` | No window. The style is taken, or the line says it is there already | no | |
+| 18.10 | Import a Rhino file (`.3dm`) of the owner that has styles | Its styles are taken, as from a file of ours. A Rhino file without Curva Lite styles says so | yes | |
+| 18.11 | Open the exported file in a text editor, change `version` to 99, import it | "This file of styles was made by a newer version of Curva Lite…", and nothing changes | no | |
+| 18.12 | Cut the file in half and import it | "This is not a file of Curva Lite styles…", and nothing changes | no | |
+| 18.13 | Type `_StylesTemplate` | A window to save: the name shown is the template folder of Rhino with `Curva Lite.3dm`. Cancel: no file is written | yes | |
+| 18.14 | Type `_-StylesTemplate`, a name in your documents folder | The file is written. Rhino's template folder has nothing new | no | |
+| 18.15 | Start Rhino with Curva Lite for the first time on a PC (or restart it) | Nothing is written into Rhino's template folder by Curva Lite | no | |
+| 18.16 | New file from that template (File > New) | Millimetres, tolerance 1 mm, the same styles of every kind. Changing a style does not change the template file | yes | |
+| 18.17 | In a file in metres choose Document Properties > Units > Millimetres (scale the model) | Curva Lite asks once whether to scale the styles. Yes: the wall style is still 300 mm thick | yes | |
+| 18.18 | The same with a file in metres, Centimetres, without scaling, and answer No | The styles keep their numbers: the wall style is 0.3 mm… of the new unit, as the numbers say. A style that cannot have that size is refused with a message and keeps its real size | yes | |
+| 18.19 | Change the unit with a script (`-DocumentProperties`) | The command line says the styles keep their real sizes. `_-StylesScale 1000` then gives the other choice, in one undo step | no | |
 
 ## All together
 

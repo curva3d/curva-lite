@@ -330,6 +330,28 @@ impl Session {
         Ok(changes)
     }
 
+    /// Tell the layers of objects, so that a field limited to layers shows only on those. Answers the texts that this
+    /// changes.
+    pub fn set_object_layers(
+        &mut self,
+        layers: std::collections::BTreeMap<Id, String>,
+    ) -> Result<Changes> {
+        let mut next = self.state.clone();
+        for (id, layer) in layers {
+            if layer.is_empty() {
+                next.model.object_layers.remove(&id);
+            } else {
+                next.model.object_layers.insert(id, layer);
+            }
+        }
+        if next.model.object_layers == self.state.model.object_layers {
+            return Ok(Changes::default());
+        }
+        let changes = changes(&self.state, &next)?;
+        self.state = next;
+        Ok(changes)
+    }
+
     /// Apply edits as one action. When one of them fails, nothing changes.
     pub fn apply(&mut self, edits: &[Edit]) -> Result<Changes> {
         let mut next = self.after(&self.state, edits, false)?;
@@ -621,7 +643,7 @@ fn sections_preview(before: &State, after: &State) -> Vec<PreviewObject> {
         let mut object = PreviewObject {
             id: *id,
             frame: s.frame(),
-            lines: s.lines(),
+            lines: s.drawing().0,
             details: vec![s.area()],
             length: Some(distance(s.start, s.end)),
             space: None,

@@ -59,7 +59,7 @@ impl Values {
             let area = slab.size();
             return Values {
                 area: Some(area),
-                volume: Some(area * slab.thickness()),
+                volume: measured(&slab.solids, Some(area * slab.thickness())),
                 ..common!(slab.settings)
             };
         }
@@ -71,7 +71,7 @@ impl Values {
                 height: member.end.is_none().then(|| member.height()),
                 width: Some(profile[0]),
                 length: Some(member.length()),
-                volume: area.map(|a| a * member.length()),
+                volume: measured(&member.solids, area.map(|a| a * member.length())),
                 profile: Some(profile),
                 ..common!(member.settings)
             };
@@ -81,7 +81,10 @@ impl Values {
             return Values {
                 height: Some(stair.settings.height),
                 width: Some(stair.settings.width),
-                volume: shape.and_then(|s| Some(s.as_ref().ok()?.volume * stair.scale.powi(3))),
+                volume: measured(
+                    &stair.solids,
+                    shape.and_then(|s| Some(s.as_ref().ok()?.volume * stair.scale.powi(3))),
+                ),
                 ..common!(stair.settings)
             };
         }
@@ -90,7 +93,10 @@ impl Values {
             return Values {
                 height: Some(railing.height()),
                 length: Some(railing.length()),
-                volume: shape.and_then(|s| Some(s.as_ref().ok()?.volume * railing.scale.powi(3))),
+                volume: measured(
+                    &railing.solids,
+                    shape.and_then(|s| Some(s.as_ref().ok()?.volume * railing.scale.powi(3))),
+                ),
                 ..common!(railing.settings)
             };
         }
@@ -100,7 +106,10 @@ impl Values {
                 height: Some(wall.height()),
                 length: Some(wall.length()),
                 area: Some(wall.length() * wall.height()),
-                volume: shape.and_then(|s| Some(s.as_ref().ok()?.volume * wall.scale.powi(3))),
+                volume: measured(
+                    &wall.solids,
+                    shape.and_then(|s| Some(s.as_ref().ok()?.volume * wall.scale.powi(3))),
+                ),
                 ..common!(wall.settings)
             };
         }
@@ -187,6 +196,11 @@ fn of_wall(wall: &Wall) -> Values {
     }
 }
 
+/// The volume of an object with solids attached is the one that was measured with them.
+fn measured(solids: &crate::attached::Attachments, own: Option<f64>) -> Option<f64> {
+    solids.measured.or(own)
+}
+
 /// The names that a text of a tag or a table column can show. Layer names are also written with a number,
 /// as in `layerThicknesses[0]`.
 const VALUE_NAMES: [&str; 14] = [
@@ -212,7 +226,7 @@ const LAYER_NAMES: [&str; 3] = ["layerThicknesses", "layerTopOffsets", "layerBot
 /// Whether a name is one that a text can show. Names that no object can have are still allowed, as
 /// they only show nothing.
 pub(crate) fn is_value_name(name: &str) -> bool {
-    if VALUE_NAMES.contains(&name) {
+    if VALUE_NAMES.contains(&name) || crate::placeholder::parameter_name(name).is_some() {
         return true;
     }
     name.strip_suffix(']')

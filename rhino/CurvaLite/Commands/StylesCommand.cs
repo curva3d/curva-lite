@@ -90,6 +90,7 @@ public abstract class StylesCommand : Command
         if (draft.Edits.Count > 0)
         {
             model.Edit([.. draft.Edits]);
+            draft.MakeCarried();
             model.Doc.Views.Redraw();
         }
         return Result.Success;

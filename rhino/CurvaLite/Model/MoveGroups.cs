@@ -23,6 +23,10 @@ internal sealed class MoveGroups(DocumentModel model, Transform[] known)
     /// <summary>The objects that the command moved, ours or not.</summary>
     public void MovedByCommand(IEnumerable<Guid> ids) => movedByCommand.UnionWith(ids);
 
+    /// <summary>The objects that Rhino mirrored, with how it moved them.</summary>
+    public IEnumerable<(Guid Id, Transform Move)> Reflected => groups
+        .Where(g => g.Move.Determinant < 0).SelectMany(g => g.Ids.Select(id => (id, g.Move)));
+
     /// <summary>The guides that moved, which were there before, and how.</summary>
     public IEnumerable<(Guid[] Guides, Transform Move)> Guides => groups
         .Select(g => (Guides: g.Ids.Where(id => model.Get(id)?.Kind == ObjectKind.Guide).ToArray(), g.Move)).Where(g => g.Guides.Length > 0);
