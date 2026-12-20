@@ -5,9 +5,12 @@ use opo_model::Lod;
 use serde::Serialize;
 use serde_json::{Map, Value as Json, json};
 
+use crate::hole::{self, Shape};
+use crate::model::Side;
 use crate::opo::{DoorShape, Engine, HIDDEN_PART, check, check_limits, map};
 use crate::opo_profile::{Choice, options};
 use crate::window::{Leaf, WindowStyle};
+use crate::window_handle;
 use crate::{Error, Result};
 
 /// The sills of OPO's window, each with the room between the frame and the face it sticks out of.
@@ -63,6 +66,14 @@ pub struct WindowPlan {
     /// How far the faces of its wall are from the middle of its frame: the one that it opens to
     /// and the other. `None` when it stands free.
     pub faces: Option<[f64; 2]>,
+    /// Its corners when it is not a rectangle, as large as the window. They are seen from the side it
+    /// opens to, which is where OPO looks.
+    pub outline: Option<Shape>,
+    /// How deep its hole is, and the face it is cut from, when that is not right through its wall.
+    pub recess: Option<(f64, Side)>,
+    /// Whether the window is OPO's turned half round, so that its parts see the outline the other way. Its hole
+    /// is in the frame of the wall, and does not turn.
+    pub turned: bool,
 }
 
 /// What a window style can be made of.
@@ -88,13 +99,22 @@ impl Engine {
             ("y_max", json!(far)),
         ]);
         let mut values = window_values(&plan.style, width, height);
+        let mut slots = Map::new();
+        if let Some(outline) = &plan.outline {
+            values.insert("outline_mode".into(), json!("custom"));
+            let seen = if plan.turned {
+                hole::mirrored(outline)
+            } else {
+                outline.clone()
+            };
+            slots.insert("outline".into(), json!(seen));
+        }
         check_limits(&self.window, &values)?;
         self.check_material(&plan.style)?;
         let evaluate = |values: &Map<String, Json>| -> Result<Evaluated<'_>> {
-            let none = Map::new();
             Ok(self
                 .window
-                .evaluate(&self.library, values, &none, Some(&host))?)
+                .evaluate(&self.library, values, &slots, Some(&host))?)
         };
         let mut made = evaluate(&values)?;
         check(&self.window, &made)?;
@@ -112,18 +132,59 @@ impl Engine {
         }
         made = evaluate(&values)?;
         let mut parts = made.model(Lod::High)?;
-        parts.retain(|p| p.part.as_deref() != Some(HIDDEN_PART));
+        parts.retain(|p| plan.style.handle || p.part.as_deref() != Some(HIDDEN_PART));
+        let parts = window_handle::made(parts, &plan.style.look);
         let symbols = made.plan_symbols(Lod::High)?;
+        let own_hole = plan.recess.is_some() || (plan.turned && plan.outline.is_some());
+        let hole = if own_hole {
+            self.shaped_hole(width, height, plan, &host)?
+        } else {
+            made.void()?
+        };
         // The wall wants the hole around its own middle.
         let middle = (far - near) / 2.0;
         let centred = |b: Body| b.mapped(&|[x, y, z]: [f64; 3]| [x, y - middle, z]);
         Ok(DoorShape {
             parts,
-            opening: made.void()?.map(centred),
+            opening: hole.map(centred),
             depth: plan.style.frame_depth,
             swing: symbols.into_iter().flat_map(|s| s.curves).collect(),
             ..DoorShape::default()
         })
+    }
+
+    /// The hole of a window that is cut to a depth: OPO's plain opening, with the shape of the window.
+    fn shaped_hole(
+        &self,
+        width: f64,
+        height: f64,
+        plan: &WindowPlan,
+        host: &Map<String, Json>,
+    ) -> Result<Option<Body>> {
+        let mut values = map([
+            ("width", json!(width)),
+            ("height", json!(height)),
+            ("sill_height", json!(0.0)),
+        ]);
+        if let Some((depth, side)) = plan.recess {
+            let from = if side == Side::Left { "front" } else { "back" };
+            values.extend(map([
+                ("predefined_type", json!("RECESS")),
+                ("recess_depth", json!(depth)),
+                ("recess_side", json!(from)),
+            ]));
+        }
+        let mut slots = Map::new();
+        if let Some(outline) = &plan.outline {
+            values.insert("outline_mode".into(), json!("custom"));
+            slots.insert("outline".into(), json!(outline));
+        }
+        check_limits(&self.opening, &values)?;
+        let made = self
+            .opening
+            .evaluate(&self.library, &values, &slots, Some(host))?;
+        check(&self.opening, &made)?;
+        Ok(made.void()?)
     }
 
     /// Whether OPO can make a window of this style in its own size.
@@ -131,6 +192,9 @@ impl Engine {
         let plan = WindowPlan {
             style: style.clone(),
             faces: None,
+            outline: style.shape.clone(),
+            recess: None,
+            turned: false,
         };
         self.make_window(style.width, style.height, &plan)
             .map(|_| ())
@@ -177,6 +241,7 @@ fn window_values(style: &WindowStyle, width: f64, height: f64) -> Map<String, Js
         ("interior_sill", json!(style.interior_sill)),
         ("exterior_sill", json!(style.exterior_sill)),
         ("sill_projection", json!(style.sill_projection)),
+        ("handle_height", json!(style.handle_height)),
     ]);
     for (number, leaf) in (1..).zip(&style.leaves) {
         let operation = match leaf {
@@ -184,6 +249,9 @@ fn window_values(style: &WindowStyle, width: f64, height: f64) -> Map<String, Js
             Leaf::SideStart => "side_left",
             Leaf::SideEnd => "side_right",
             Leaf::Tilt => "tilt",
+            Leaf::Awning => "top_hung",
+            Leaf::SlidingStart => "sliding_left",
+            Leaf::SlidingEnd => "sliding_right",
         };
         values.insert(format!("panel_{number}_operation"), json!(operation));
     }

@@ -284,3 +284,112 @@ fn many_doors_and_windows_are_grouped_quickly() {
     println!("50 doors and 50 windows of 6 kinds: {took:?}");
     assert!(took.as_millis() < 500, "{took:?}");
 }
+
+fn restyled(s: &Session, drawing: &Drawing, style: &str) -> DrawingPlan {
+    let change: DrawingEdit =
+        serde_json::from_value(json!({ "do": "change", "settings": { "style": style } })).unwrap();
+    s.drawing(
+        &LevelList::starting(),
+        Some(drawing.clone()),
+        Some(&change),
+        None,
+        false,
+    )
+    .unwrap()
+}
+
+#[test]
+fn a_new_file_has_two_styles_of_opening_elevations() {
+    let s = session();
+    let names: Vec<_> = s
+        .model()
+        .opening_elevation_styles
+        .iter()
+        .map(|s| s.name.as_str())
+        .collect();
+    assert_eq!(names, ["Standard", "Large text"]);
+}
+
+#[test]
+fn the_style_of_a_drawing_gives_its_letters_and_its_lines() {
+    let mut s = with(vec![add_door(2, [1.0, 0.0])]);
+    let plan = make(&s, &[2]);
+    let own = json!({ "name": "Red", "text_height": 0.2, "symbol_colour": "#ff0000", "symbol_width": 0.35 });
+    s.apply(&[edit(
+        json!({ "do": "add_opening_elevation_style", "style": own }),
+    )])
+    .unwrap();
+    let before = plan.elevation.clone().unwrap();
+    assert!(before.lines.iter().all(|l| l.colour.is_none()));
+    let drawing = plan.drawing.clone();
+    let now = restyled(&s, &drawing, "Red");
+    let e = now.elevation.unwrap();
+    let signs: Vec<_> = e
+        .lines
+        .iter()
+        .filter(|l| l.kind == LineKind::Symbol)
+        .collect();
+    assert!(!signs.is_empty());
+    assert!(
+        signs
+            .iter()
+            .all(|l| l.colour.as_deref() == Some("#ff0000") && l.width == Some(0.35))
+    );
+    // The letters of the sizes are larger, and the drawing is not what it was made from.
+    assert!(e.texts[0].height > before.texts[0].height * 1.9);
+    assert!(!e.is_current);
+}
+
+#[test]
+fn a_style_that_is_gone_leaves_the_drawing_with_the_first_one() {
+    let mut s = with(vec![add_door(2, [1.0, 0.0])]);
+    let drawing = make(&s, &[2]).drawing;
+    let e = restyled(&s, &drawing, "Not there").elevation.unwrap();
+    assert!(e.lines.iter().all(|l| l.colour.is_none()));
+    let bad = json!({ "name": "Bad", "cut_colour": "red" });
+    let error = s
+        .apply(&[edit(
+            json!({ "do": "add_opening_elevation_style", "style": bad }),
+        )])
+        .map(|_| ())
+        .expect_err("refused");
+    assert!(error.0.contains("#1a2b3c"), "{}", error.0);
+}
+
+#[test]
+fn the_styles_of_opening_elevations_are_changed_and_deleted_like_others() {
+    let mut s = session();
+    let large = json!({ "name": "Large text", "text_height": 0.2 });
+    s.apply(&[edit(
+        json!({ "do": "change_opening_elevation_style", "name": "Large text", "style": large }),
+    )])
+    .unwrap();
+    assert_eq!(s.model().opening_elevation_styles[1].text_height, 0.2);
+    s.apply(&[edit(
+        json!({ "do": "delete_opening_elevation_style", "name": "Large text" }),
+    )])
+    .unwrap();
+    assert_eq!(s.model().opening_elevation_styles.len(), 1);
+    let first = edit(json!({ "do": "delete_opening_elevation_style", "name": "Standard" }));
+    assert!(s.apply(&[first]).is_err());
+}
+
+#[test]
+fn a_window_with_a_shape_has_that_outline_in_its_drawing() {
+    let corners = [
+        [1.0, 0.0, 1.0],
+        [2.4, 0.0, 1.0],
+        [2.4, 0.0, 2.0],
+        [1.7, 0.0, 2.5],
+        [1.0, 0.0, 2.0],
+    ];
+    let from_curve = edit(
+        json!({ "do": "add_door_from_curve", "id": id(2), "kind": "window",
+        "corners": corners, "settings": { "style": "One leaf", "width": null, "height": null } }),
+    );
+    let s = with(vec![from_curve]);
+    let e = make(&s, &[2]).elevation.unwrap();
+    let outside = lines(&e, LineKind::Cut);
+    // Five corners, and the first again to close it.
+    assert_eq!(outside[0].len(), 6);
+}

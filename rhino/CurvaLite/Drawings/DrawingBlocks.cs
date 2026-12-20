@@ -133,7 +133,7 @@ internal static class DrawingBlocks
             PlotColor = own ?? Color.Black,
             LinetypeSource = ObjectLinetypeSource.LinetypeFromParent,
             PlotWeightSource = ObjectPlotWeightSource.PlotWeightFromObject,
-            PlotWeight = Weight(kind),
+            PlotWeight = part.Width ?? Weight(kind),
             DisplayOrder = kind switch { PartKind.SpaceHatch => -2, PartKind.Fill => -1, _ => 0 },
         };
         int? linetype = kind switch

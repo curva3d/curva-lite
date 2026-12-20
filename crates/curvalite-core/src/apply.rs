@@ -6,12 +6,14 @@ use serde_json::{Map, Value as Json};
 
 use crate::edit::{Edit, changed};
 use crate::guide_edit::GuideEdit;
-use crate::model::{Door, End, Id, Model, Wall, check_place};
+use crate::model::{
+    Door, DoorKind, DoorSettings, End, Horizontal, Id, Model, Vertical, Wall, check_place,
+};
 use crate::plan::{Point, distance, offset, unit};
 use crate::styles::{self, Styled};
 use crate::{
-    Error, Result, curtain_wall, follow, guide, guide_follow, hosting, member, railing, rules,
-    section, slab, space, stair, table, tag, tag_follow, transform, window,
+    Error, Result, curtain_wall, elevation_style, follow, guide, guide_follow, hole, hosting,
+    member, railing, rules, section, slab, space, stair, table, tag, tag_follow, transform, window,
 };
 
 /// Walls that lie closer than this are on the same line.
@@ -44,7 +46,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::StretchWall { .. }
         | Edit::MoveWallTop { .. }
         | Edit::MoveWallBottom { .. } => apply_to_walls(model, edit)?,
-        Edit::AddDoor { .. } => add_door(model, edit)?,
+        Edit::AddDoor { .. } | Edit::AddDoorFromCurve { .. } => add_door(model, edit)?,
         Edit::ChangeDoors { ids, settings } => change_doors(model, ids, settings)?,
         Edit::MoveDoor { .. }
         | Edit::MoveDoorSide { .. }
@@ -112,6 +114,9 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::AddTableStyle { .. }
         | Edit::ChangeTableStyle { .. }
         | Edit::DeleteTableStyle { .. } => table::apply(model, edit)?,
+        Edit::AddOpeningElevationStyle { .. }
+        | Edit::ChangeOpeningElevationStyle { .. }
+        | Edit::DeleteOpeningElevationStyle { .. } => elevation_style::apply(model, edit)?,
         Edit::AddSection { .. }
         | Edit::ChangeSections { .. }
         | Edit::MoveSectionEnd { .. }
@@ -142,6 +147,7 @@ fn new_ids(edit: &Edit) -> Vec<Id> {
     match edit {
         Edit::AddWall { id, .. }
         | Edit::AddDoor { id, .. }
+        | Edit::AddDoorFromCurve { id, .. }
         | Edit::AddSlab { id, .. }
         | Edit::AddMember { id, .. }
         | Edit::AddStair { id, .. }
@@ -333,37 +339,103 @@ fn check_known(model: &Model, ids: &[Id]) -> Result<()> {
     }
 }
 
-fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
-    let Edit::AddDoor {
-        id,
-        kind,
-        at,
-        direction,
-        opens_towards,
-        snap,
-        seen,
-        hidden,
-        settings,
-    } = edit
-    else {
-        return Ok(());
+/// What a window made from a closed curve is placed by: the curve gives its place, its direction and its size.
+struct Curved {
+    shape: hole::FromCurve,
+    settings: DoorSettings,
+}
+
+fn curved(kind: DoorKind, corners: &[[f64; 3]], settings: &DoorSettings) -> Result<Curved> {
+    if kind != DoorKind::Window {
+        return Err(Error::new("Only windows can be made from curves yet."));
+    }
+    let shape = hole::from_curve(corners)?;
+    let (width, height) = hole::size_of(&shape.shape);
+    let settings = DoorSettings {
+        width: Some(width),
+        height: Some(height),
+        horizontal_alignment: Horizontal::Centre,
+        vertical_alignment: Vertical::Bottom,
+        ..settings.clone()
     };
-    check_place(at)?;
+    Ok(Curved { shape, settings })
+}
+
+fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
+    let (id, kind, at, direction, opens_towards, snap, seen, hidden, settings, corners) = match edit
+    {
+        Edit::AddDoor {
+            id,
+            kind,
+            at,
+            direction,
+            opens_towards,
+            snap,
+            seen,
+            hidden,
+            settings,
+        } => (
+            id,
+            kind,
+            *at,
+            *direction,
+            opens_towards,
+            snap,
+            seen,
+            hidden,
+            settings,
+            None,
+        ),
+        Edit::AddDoorFromCurve {
+            id,
+            kind,
+            corners,
+            opens_towards,
+            snap,
+            seen,
+            hidden,
+            settings,
+        } => (
+            id,
+            kind,
+            [0.0; 3],
+            None,
+            opens_towards,
+            snap,
+            seen,
+            hidden,
+            settings,
+            Some(corners),
+        ),
+        _ => return Ok(()),
+    };
+    let curve = corners.map(|c| curved(*kind, c, settings)).transpose()?;
+    let (at, direction, settings) = match &curve {
+        Some(c) => (c.shape.at, Some(c.shape.direction), &c.settings),
+        None => (at, direction, settings),
+    };
+    // A level curve gives one that stands free.
+    let level = curve.as_ref().is_some_and(|c| !c.shape.upright);
+    let snap = if level { Some(-1.0) } else { *snap };
+    check_place(&at)?;
     // The settings are about the door as it will stand, so a wall must not turn them round:
     // until the door has a wall or a direction it points the way of the wall it lands in.
     let seen = seen.as_deref();
     let edges = hosting::edges_for(model, settings);
-    let found = hosting::find_wall(&model.walls, *at, edges, *snap, None, seen, hidden);
+    let found = hosting::find_wall(&model.walls, at, edges, snap, None, seen, hidden);
     let along = match found.and_then(|f| model.walls.get(&f.wall)) {
-        Some(wall) => Some(wall.direction()),
-        None => direction.and_then(unit),
+        Some(wall) if curve.is_none() => Some(wall.direction()),
+        _ => direction.and_then(unit),
     };
-    let mut door = Door::new(*id, *kind, *at, along.unwrap_or([1.0, 0.0]));
+    let mut door = Door::new(*id, *kind, at, along.unwrap_or([1.0, 0.0]));
     door.settings = settings.clone();
     if door.is_window() {
         door.set_style(styles::find(&model.window_styles, &settings.style)?);
     }
-    hosting::place(&model.walls, &mut door, *at, *snap, seen, hidden);
+    hosting::place(&model.walls, &mut door, at, snap, seen, hidden);
+    if let Some(c) = &curve {
+        window::stand_by_curve(model, &mut door, &c.shape);
+    }
     if let Some(p) = opens_towards {
         hosting::open_towards(&mut door, *p);
     }

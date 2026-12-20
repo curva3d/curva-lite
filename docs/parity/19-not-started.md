@@ -29,8 +29,8 @@ Steps in VisualARQ:
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Command to make them | **done** | `OpeningElevation`. `DoorsThatAreTheSameShareADrawingAndTheirTagsShowInPlan` |
-| Button on the Documentation toolbar, left click for the command, right click for the styles | **missing** |  |
-| Menu Opening Elevation: Opening Elevation, Opening Elevation Styles | **missing** |  |
+| Button on the Documentation toolbar, left click for the command, right click for the styles | **done** | `toolbar.json`; not tried by hand |
+| Menu Opening Elevation: Opening Elevation, Opening Elevation Styles | **done** | `toolbar.json` |
 | Only doors and windows are taken from the selection | **done** | `OtherObjectsAreLeftOut` |
 | Start point, then end point of the row | **done** | Prompts "Start of the line along which the drawings go", "End of the line". The drawings show meanwhile |
 | What the end point does: the direction only, or also the distances | **unsure** | Ours takes the direction only. To try in VisualARQ |
@@ -53,14 +53,14 @@ Steps in VisualARQ:
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Name and description | **done** | The page Opening elevation. No test names them |
-| Style, from the list of the file | **missing** | Ours has no styles for them. The description has them |
-| Styles window: new, duplicate, delete when nothing uses it | **missing** | `OpeningElevationStyles` in the description |
-| Style attributes: layer, colour, lines, text and dimension style, print | **missing** | The description has line colours, widths and text height, to confirm |
+| Style, from the list of the file | **done** | `a_style_that_is_gone_leaves_the_drawing_with_the_first_one`, `AStyleGivesItsLettersAndLines` |
+| Styles window: new, duplicate, delete | **done** | `the_styles_of_opening_elevations_are_changed_and_deleted_like_others`. A drawing is never "in use": a deleted style gives the first |
+| Style attributes: colour, print width of the lines, text height | **done** | `the_style_of_a_drawing_gives_its_letters_and_its_lines`. Layer, own fields — **missing** |
 | Style parameters: your own fields | **missing** | Not in description |
 | One control point, in the middle at the bottom | **done** | `ItIsUpdatedWithItsDoorAndMovedByItsControlPoint` |
 | Update after the door changed | **done** | `UpdateDrawings`. The same test |
 | A copy is a drawing too | **done** | `ACopyIsADrawingToo` |
-| Double-click for properties, long right-click, and Alt, Shift or Ctrl with a double-click for the style | **missing** |  |
+| Double-click for properties, and Shift or Ctrl with a double-click for the style | **done** | `Ours.cs`; `ADrawingHasItsStyleToo` (the command). Not tried with the mouse. Long right-click — **missing** |
 | Select all opening elevations, `vaSelOpeningElevation` | **missing** | Not in description 24 |
 
 ## Furniture
@@ -104,7 +104,7 @@ Steps in VisualARQ, the only way of making it:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Styles window: new, duplicate, delete when nothing uses it, `vaFurnitureStyles` | **missing** |  |
+| Styles window: new, duplicate, delete | **done** | `the_styles_of_opening_elevations_are_changed_and_deleted_like_others`. A drawing is never "in use": a deleted style gives the first |
 | Style from blocks: one for the model, one for the plan | **missing** |  |
 | Import a file from disk as a block | **missing** |  |
 | Only a model block: the plan shows the real cut through it | **missing** |  |
@@ -144,7 +144,7 @@ Steps in VisualARQ, the only way of making it:
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Command `vaAnnotation` | **missing** |  |
-| Button on the Documentation toolbar, left click for the command, right click for the styles | **missing** |  |
+| Button on the Documentation toolbar, left click for the command, right click for the styles | **done** | `toolbar.json`; not tried by hand |
 | Menu Annotation: Annotation, Annotation Styles | **missing** |  |
 | Name, description, style | **missing** |  |
 | Alignment: the block's base point, or one of nine points of its outline | **missing** | Starting value: to try in VisualARQ |

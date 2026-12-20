@@ -63,7 +63,7 @@ public sealed class CurvaLitePlugIn : PlugIn
     /// <inheritdoc/>
     protected override void ObjectPropertiesPages(ObjectPropertiesPageCollection collection)
     {
-        foreach (ObjectKind kind in Enum.GetValues<ObjectKind>().Where(k => k != ObjectKind.Table))
+        foreach (ObjectKind kind in Enum.GetValues<ObjectKind>().Where(k => k is not (ObjectKind.Table or ObjectKind.OpeningElevation)))
         {
             collection.Add(new SettingsPage(kind));
         }

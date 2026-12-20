@@ -368,7 +368,7 @@ public sealed class AttributeTests : GuidesTest
     }
 
     /// <summary>The window only offers parts that the objects have.</summary>
-    [TestCase(ObjectKind.Window, "Frame", "Sash", "Glazing", "Glazing bars", "Sill")]
+    [TestCase(ObjectKind.Window, "Frame", "Sash", "Glazing", "Glazing bars", "Sill", "Hardware")]
     [TestCase(ObjectKind.Railing, "Posts", "Top rail", "Infill")]
     [TestCase(ObjectKind.CurtainWall, "Frame members", "Panels")]
     public void EachPartOfAStyleHasItsOwnLook(object of, params string[] names)
@@ -380,7 +380,7 @@ public sealed class AttributeTests : GuidesTest
             InWindow(kind, draft => new WindowsDialog(Doc, draft), (w, _) =>
             {
                 w.Select(style);
-                foreach ((string key, string value) in new[] { ("bar_rows", "1"), ("interior_sill", "Yes"), ("exterior_sill", "Yes") })
+                foreach ((string key, string value) in new[] { ("bar_rows", "1"), ("interior_sill", "Yes"), ("exterior_sill", "Yes"), ("handle", "Yes") })
                 {
                     w.Type(key, value);
                 }

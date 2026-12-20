@@ -73,7 +73,7 @@ internal enum PartKind
 /// <param name="Kind">What it is.</param>
 /// <param name="Geometry">Its shape.</param>
 /// <param name="Colour">A colour of its own, or null for the one that its kind has.</param>
-internal sealed record DrawnPart(PartKind Kind, GeometryBase Geometry, Color? Colour = null);
+internal sealed record DrawnPart(PartKind Kind, GeometryBase Geometry, Color? Colour = null, double? Width = null);
 
 /// <summary>
 /// Makes the lines and fills of a drawing. Everything is first placed as the drawing sees it: its plane is the XY plane

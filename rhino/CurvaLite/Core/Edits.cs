@@ -273,6 +273,7 @@ internal static class Edits
         ObjectKind.Tag => "tag_style",
         ObjectKind.Table => "table_style",
         ObjectKind.Guide => "guide_style",
+        ObjectKind.OpeningElevation => "opening_elevation_style",
         _ => "style",
     };
 

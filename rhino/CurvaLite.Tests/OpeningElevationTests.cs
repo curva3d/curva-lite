@@ -103,6 +103,30 @@ public sealed class OpeningElevationTests : TablesTest
     }
 
     [Test]
+    public void AStyleGivesItsLettersAndLines()
+    {
+        Assert.That(OnRhino.Get(() => StyleStore.AllOf(Doc, ObjectKind.OpeningElevation).Select(s => s.Name).ToArray()), Is.EqualTo(new[] { "Standard", "Large text" }));
+        Wall(0, 0, 8, 0);
+        Guid door = Door(1, 0);
+        Guid drawing = Elevate(door).Single();
+        Assert.That(DrawingSetting(drawing, "style")!.GetValue<string>(), Is.EqualTo("Standard"));
+        DrawingsTest.Set(drawing, "style", "Large text");
+        Select(drawing);
+        OneAction(() => Type("_UpdateDrawings"));
+        Assert.That(Says(drawing, PartKind.DimensionText, "0.7", 0.15, new BoundingBox(-1, 2, -1, 1, 3, 1)), Is.True);
+    }
+
+    [Test]
+    public void ADrawingHasItsStyleToo()
+    {
+        Wall(0, 0, 8, 0);
+        Guid drawing = Elevate(Door(1, 0)).Single();
+        Select(drawing);
+        Type("_-StyleProperties");
+        Assert.That(History, Does.Contain("Standard:"));
+    }
+
+    [Test]
     public void ItIsUpdatedWithItsDoorAndMovedByItsControlPoint()
     {
         Wall(0, 0, 8, 0);

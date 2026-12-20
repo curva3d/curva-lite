@@ -6,6 +6,7 @@ use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
 use curvalite_core::curtain_wall::starting_curtain_wall_styles;
 use curvalite_core::drawing::Source;
+use curvalite_core::elevation_style::starting_elevation_styles;
 use curvalite_core::guide::starting_guide_styles;
 use curvalite_core::guide_follow::PlainObject;
 use curvalite_core::level_view::{Band, LevelView, ViewEdit};
@@ -443,6 +444,7 @@ fn save(model: &Model) -> Result<String> {
         "tag_styles": StyleList::new(&model.tag_styles),
         "table_styles": StyleList::new(&model.table_styles),
         "guide_styles": StyleList::new(&model.guide_styles),
+        "opening_elevation_styles": StyleList::new(&model.opening_elevation_styles),
         "tables": TableList::new(&model.tables),
     }))
 }
@@ -510,6 +512,7 @@ fn defaults() -> Result<String> {
         "table": TableSettings::default(),
         "table_styles": StyleList::new(starting_table_styles()),
         "guide_styles": StyleList::new(starting_guide_styles()),
+        "opening_elevation_styles": StyleList::new(starting_elevation_styles()),
         "shortest_wall": SHORTEST_WALL,
     }))
 }

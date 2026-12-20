@@ -56,7 +56,7 @@ pub struct Engine {
     pub(crate) library: Library,
     wall: Object,
     door: Object,
-    opening: Object,
+    pub(crate) opening: Object,
     slab: Object,
     pub(crate) column: Object,
     pub(crate) beam: Object,

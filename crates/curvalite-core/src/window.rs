@@ -7,8 +7,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::attributes::{self, StyleAttributes};
 use crate::edit::Edit;
+use crate::hole::{self, Shape};
 use crate::model::{Door, DoorKind, DoorSettings, Model, check_size};
 use crate::styles::{self, Style, Styled, check_name};
+use crate::window_handle::HandleLook;
 use crate::{Error, Result};
 
 /// The starting window style.
@@ -27,8 +29,15 @@ pub enum Leaf {
     SideStart,
     /// At the side, with its hinges towards the end of the wall.
     SideEnd,
-    /// It tilts, with its hinges at the bottom.
+    /// It tilts in at the top, with its hinges at the bottom: a hopper.
+    #[serde(alias = "hopper")]
     Tilt,
+    /// Its hinges are at the top, and its lower edge swings out: an awning.
+    Awning,
+    /// It slides sideways, towards the start of the wall when it opens.
+    SlidingStart,
+    /// It slides sideways, towards the end of the wall when it opens.
+    SlidingEnd,
 }
 
 impl Leaf {
@@ -37,6 +46,8 @@ impl Leaf {
         match self {
             Leaf::SideStart => Leaf::SideEnd,
             Leaf::SideEnd => Leaf::SideStart,
+            Leaf::SlidingStart => Leaf::SlidingEnd,
+            Leaf::SlidingEnd => Leaf::SlidingStart,
             other => other,
         }
     }
@@ -80,6 +91,26 @@ pub struct WindowStyle {
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
+    /// Whether the leaves that open have a handle.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub handle: bool,
+    /// How high the handle is above the bottom of the leaf, or 0 for the middle.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub handle_height: f64,
+    /// A shape with straight sides instead of a rectangle, as large as `width` and `height`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shape: Option<Shape>,
+    /// What the handle and the plate under it look like.
+    #[serde(flatten)]
+    pub look: HandleLook,
+}
+
+fn is_false(b: &bool) -> bool {
+    !*b
+}
+
+fn is_zero(v: &f64) -> bool {
+    *v == 0.0
 }
 
 /// The sizes that OPO's window starts with.
@@ -101,6 +132,10 @@ fn starting(name: &str, leaves: &[Leaf]) -> WindowStyle {
         interior_sill: true,
         exterior_sill: true,
         sill_projection: 0.04,
+        handle: false,
+        handle_height: 0.0,
+        shape: None,
+        look: HandleLook::default(),
         attributes: StyleAttributes::default(),
     }
 }
@@ -122,6 +157,14 @@ impl Style for WindowStyle {
     const VERSION: u32 = 2;
     const PLAIN: u32 = 1;
     const PART: &'static str = "sizes and leaves";
+
+    fn needs_newest(&self) -> bool {
+        let new_leaf = |l: &Leaf| matches!(l, Leaf::Awning | Leaf::SlidingStart | Leaf::SlidingEnd);
+        self.handle
+            || self.shape.is_some()
+            || self.look.is_new()
+            || self.leaves.iter().any(new_leaf)
+    }
 
     fn of(&self) -> &'static str {
         "window"
@@ -155,6 +198,12 @@ impl Style for WindowStyle {
         check_size("The window's height", Some(self.height))?;
         if !(1..=MOST_LEAVES).contains(&self.leaves.len()) {
             return Err(Error::new("A window has one to three leaves."));
+        }
+        if let Some(shape) = &self.shape {
+            hole::check(shape)?;
+        }
+        if !self.handle_height.is_finite() || self.handle_height < 0.0 {
+            return Err(Error::new("The height of the handle cannot be negative."));
         }
         Ok(())
     }
@@ -190,10 +239,24 @@ impl Door {
         size_of(&self.settings, of_style.unwrap_or_default(), self.scale)
     }
 
+    /// The corners of its shape when that is not a rectangle, at the size it has now.
+    pub(crate) fn outline(&self) -> Option<Shape> {
+        let size = self.size();
+        if let Some(own) = &self.shape {
+            return Some(hole::scaled(own, hole::size_of(own), size));
+        }
+        let style = self.style.as_ref()?;
+        let shape = style.shape.as_ref()?;
+        Some(hole::scaled(shape, (style.width, style.height), size))
+    }
+
     /// Give it another width and height. A size that comes from the style of a window and stays
     /// the same is still that of the style.
     pub(crate) fn set_size(&mut self, size: (f64, f64)) {
         let old = self.size();
+        if let Some(shape) = &mut self.shape {
+            *shape = hole::scaled(shape, hole::size_of(shape), size);
+        }
         self.made_for(size);
         let s = &mut self.settings;
         for (own, new, old) in [
@@ -243,15 +306,64 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         ..
     } = model;
     match edit {
-        Edit::AddWindowStyle { style } => styles::add(styles, style),
+        Edit::AddWindowStyle { style } => styles::add(styles, &fitted(style)),
         Edit::ChangeWindowStyle { name, style } => {
             let windows = doors.values_mut().filter(|d| d.is_window());
-            styles::change(styles, windows, name, style)
+            styles::change(styles, windows, name, &fitted(style))
         }
         Edit::DeleteWindowStyle { name } => {
             let windows = doors.values().filter(|d| d.is_window());
             styles::delete(styles, windows, name)
         }
         _ => Ok(()),
+    }
+}
+
+/// Give a window that was placed by a curve its shape and its height. In a wall the height is measured from
+/// the bottom of that wall, and a shape that faces the other way than the wall is turned round.
+pub(crate) fn stand_by_curve(model: &Model, door: &mut Door, curve: &hole::FromCurve) {
+    let mut shape = curve.shape.clone();
+    let wall = door.host.as_ref().and_then(|h| model.walls.get(&h.wall));
+    match wall {
+        Some(wall) => {
+            if crate::plan::dot(curve.direction, door.direction) < 0.0 {
+                shape = hole::mirrored(&shape);
+            }
+            door.settings.elevation = curve.at[2] - wall.settings.elevation;
+        }
+        None => {
+            door.point[2] = curve.at[2];
+            door.settings.elevation = 0.0;
+        }
+    }
+    door.shape = Some(shape);
+}
+
+/// A style with a shape is as large as its shape.
+fn fitted(style: &WindowStyle) -> WindowStyle {
+    let mut style = style.clone();
+    if let Some(shape) = &style.shape
+        && shape.len() >= 3
+        && let Ok(shape) = hole::normalised(shape)
+    {
+        (style.width, style.height) = hole::size_of(&shape);
+        style.shape = Some(shape);
+    }
+    style
+}
+
+impl Door {
+    /// Whether an older version would get this window wrong.
+    pub(crate) fn has_new_window_features(&self) -> bool {
+        let Some(style) = self.style.as_ref().filter(|_| self.is_window()) else {
+            return false;
+        };
+        let new_leaf = |l: &Leaf| matches!(l, Leaf::Awning | Leaf::SlidingStart | Leaf::SlidingEnd);
+        self.shape.is_some()
+            || self.settings.cut_depth.is_some()
+            || style.handle
+            || style.look.is_new()
+            || style.shape.is_some()
+            || style.leaves.iter().any(new_leaf)
     }
 }

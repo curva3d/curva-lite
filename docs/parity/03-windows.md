@@ -42,7 +42,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 4. Each curve gives a window with that shape, at the place of the curve.
 5. It goes into a wall, curtain wall, slab or roof that is close enough, and turns to fit.
 
-- All of it — **missing**. Listed under "Later", without the steps
+- Steps 1 to 4 for upright and level closed curves with straight sides — **done**: `an_upright_curve_in_a_wall_gives_a_window_with_its_shape_and_its_hole`, `a_level_curve_gives_a_free_window_that_cuts_nothing`, `a_curve_that_cannot_be_a_window_is_refused`
 
 ## Command-line options and starting values
 
@@ -52,7 +52,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | Offset | no such option (tried) | none | **done**: nothing to make |
 | Style | its template decides | one leaf with hinges at the side | **differs**: own styles, which the plan wants |
 | Size | the first size of the style, 900 x 1000 mm (tried) | 900 x 1000 mm. An emptied box gives the size of the style, 1200 x 1350 mm from OPO | **done** (`GoingOnTests.NewObjectsStartWithTheseSizes`, `model.rs starting_values_match_the_description`) |
-| Cut depth | Auto; also None or a depth (tried) | no setting | **missing** |
+| Cut depth | Auto; also None or a depth (tried) | auto, None or a depth | **done** |
 | Alignment | Center (tried) | Centre | **done** |
 | Alignment offset | 0 (tried) | 0 | **done** |
 | Horizontal alignment | Center (tried) | Centre | **done** |
@@ -91,7 +91,7 @@ Tests: `WindowTests.ThePanelChangesWindows`.
 
 - Volume and area, shown — **missing**. Not in description
 - Profile: sizes of the style, or "Other" — **missing** as a list. A size for one window works (`windows.rs a_window_takes_the_size_of_its_style_until_it_has_its_own`)
-- Cut depth: automatic, none or a depth — **missing**: ours has no such setting for windows. What each does: see `02-doors.md`
+- Cut depth: a depth and "None" — **done**: `a_window_can_be_cut_only_part_of_the_way_into_its_wall`, `a_cut_depth_of_none_leaves_the_wall_whole_behind_the_window`, `ACutDepthOfNoneLeavesTheWallWholeBehindTheWindow`
 
 ### Location
 
@@ -132,13 +132,13 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 ### The style
 
 - Opens at the side — **done**: each leaf, with its hinges at the start or end (`WindowViewTests.EachWayOfOpeningShowsInAPlanDrawing`)
-- Sliding sideways — **missing**. OPO can do it
+- Sliding sideways — **done**: `leaves_can_slide_or_hang_at_the_top_or_the_bottom`, `WindowKindTests`
 - Sliding leaves in one line — **waits on OPO**. Library issue 158
 - Hung: sliding up and down — **waits on OPO** (library 148)
-- Awning: hinges level, opening from the bottom up — **missing**. Tried: it opens to the opening side. OPO can do it. Ours has "Tilts", which is not the same
-- Hopper: hinges level, opening from the top down — **differs**: "Tilts" comes nearest. VisualARQ has it as a kind of its own, and it opens to the opening side (tried)
-- Shape: rectangle only; VisualARQ also has circle, quarter arc, pointed arch and round arch (tried) — **waits on OPO** (library 153)
-- Shape from a curve of one's own — **waits on OPO** (library 153)
+- Awning: hinges level, opening from the bottom up — **done**: `an_awning_and_a_hopper_are_hinged_at_opposite_edges`
+- Hopper: hinges level, opening from the top down — **done**: the leaf "Hopper" (the old "Tilts"), same test
+- Shape: any outline with straight sides — **done**: `a_style_with_a_shape_gives_every_window_of_it_that_shape_at_its_own_size`. Circle, arcs and arches — **waits on OPO** (library 153)
+- Shape from a curve of one's own, with straight sides — **done**: `an_upright_curve_in_a_wall_gives_a_window_with_its_shape_and_its_hole`. Curves with arcs — **waits on OPO**
 - Place of the leaves in the frame: interior, center, exterior — **missing**. Tried: starts at interior. Not in description
 - List of named sizes: add, delete, rename, edit — **missing**: ours has one width and height for each style. Tried as for doors. Description 29
 - Which objects it goes into: walls, curtain walls, slabs, roofs — **missing**. Walls and curtain walls start on, the others off (tried). Description 29
@@ -165,8 +165,8 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 
 ### Handle
 
-- A simple handle with its height — **missing**: OPO can do it (`windows.rs handles_are_not_drawn_yet`)
-- Lever, knob or embedded, one on each side; plate, its shape and direction; offsets — **missing**
+- A simple handle with its height — **done**: `handles_come_when_the_style_has_one_and_sit_at_their_height`
+- Lever, knob or set into the leaf; square or rectangular plate, upright or level — **done**: `a_knob_an_embedded_grip_and_a_plate_are_handles_too`, `EveryKindOfHandleIsMade`. Round plate, own side, across and offsets — **missing**
 
 ### Glass
 

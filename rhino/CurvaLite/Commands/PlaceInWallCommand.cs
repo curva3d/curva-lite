@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using CurvaLite.Core;
 using CurvaLite.Display;
+using CurvaLite.UI;
 using Rhino;
 using Rhino.Commands;
 using Rhino.Geometry;
@@ -12,6 +13,9 @@ public abstract class PlaceInWallCommand : Command
 {
     private protected abstract ObjectKind Kind { get; }
 
+    /// <summary>The other ways of making it, which end the question for a point.</summary>
+    private string[] Ways => Kind == ObjectKind.Window ? [MakingWay.FromCurves] : [];
+
     /// <inheritdoc/>
     public override string EnglishName => Kind.ToString();
 
@@ -21,10 +25,20 @@ public abstract class PlaceInWallCommand : Command
         try
         {
             using ObjectPrompt ask = new(doc, Kind, mode);
-            while (Place(ask) is { } made)
+            ask.InWays(way =>
             {
-                ask.Make(made);
-            }
+                if (way == MakingWay.FromCurves)
+                {
+                    new WindowsFromCurves(ask, Kind).RunUntilDone();
+                    return null;
+                }
+                string? next = null;
+                while (Place(ask, o => next = o) is { } made)
+                {
+                    ask.Make(made);
+                }
+                return next;
+            });
             return Result.Success;
         }
         catch (CoreException e)
@@ -35,7 +49,7 @@ public abstract class PlaceInWallCommand : Command
     }
 
     /// <summary>Ask for everything one object needs. Nothing when the user is finished.</summary>
-    private JsonObject? Place(ObjectPrompt ask)
+    private JsonObject? Place(ObjectPrompt ask, Action<string?> chosen)
     {
         DocumentModel model = ask.Model;
         JsonObject settings = ask.Settings;
@@ -53,9 +67,10 @@ public abstract class PlaceInWallCommand : Command
             seen = SeenSpace.Walls(model.Doc);
             return IsInWall(to) ? to : new Point3d(to.X, to.Y, level);
         }
-        PointAnswer first = ask.Ask($"Place of {name}", null, false, (preview, to, level) => preview.Show(Made(Standing(to, level))));
+        PointAnswer first = ask.Ask($"Place of {name}", null, false, (preview, to, level) => preview.Show(Made(Standing(to, level))), Ways);
         if (first.At is not { } picked)
         {
+            chosen(first.Option);
             return null;
         }
         Point3d place = Standing(picked, first.Level);

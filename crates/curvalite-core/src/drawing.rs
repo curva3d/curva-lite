@@ -80,6 +80,8 @@ pub struct DrawingSettings {
     /// The doors or windows of an opening elevation. It shows the first that is still in the model.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub openings: Vec<Id>,
+    /// The style of an opening elevation, or nothing for the first.
+    pub style: String,
 }
 
 /// A drawing as it is saved. Where it lies is the place of its block.
@@ -396,6 +398,7 @@ impl Session {
                 DrawingKind::OpeningElevation,
                 DrawingSettings {
                     openings: openings.clone(),
+                    style: crate::elevation_style::ELEVATION_STYLE.to_string(),
                     ..DrawingSettings::default()
                 },
             ),

@@ -551,6 +551,9 @@ fn openings(model: &Model) -> Result<BTreeMap<Id, Vec<Opening>>> {
         let Some((wall, at)) = host(model, door) else {
             continue;
         };
+        if door.settings.cut_depth == Some(0.0) {
+            continue;
+        }
         let thickness = wall.thickness()?;
         let (along, up) = middle_of_opening(door);
         let middle = rules::middle_of_wall(&wall.settings, thickness);
@@ -603,12 +606,31 @@ pub(crate) fn window_plan(door: &Door, wall: Option<f64>) -> Option<WindowPlan> 
     style.name.clear();
     style.attributes = StyleAttributes::default();
     (style.width, style.height) = (0.0, 0.0);
+    style.shape = None;
     let faces = wall.map(|t| {
         let aside = rules::door_in_thickness(&door.settings, t, style.frame_depth * door.scale);
         let towards = if opens_left { -aside } else { aside };
         [t / 2.0 + towards, t / 2.0 - towards].map(|v| round(v / door.scale))
     });
-    Some(WindowPlan { style, faces })
+    let turned = rules::is_turned(door);
+    let outline = door.outline().map(|shape| {
+        let k = door.scale;
+        let shape: Vec<_> = shape
+            .iter()
+            .map(|p| [round(p[0] / k), round(p[1] / k)])
+            .collect();
+        shape
+    });
+    let recess = wall
+        .and_then(|t| rules::recess(&door.settings, t))
+        .map(|(depth, side)| (round(depth / door.scale), side));
+    Some(WindowPlan {
+        style,
+        faces,
+        outline,
+        turned,
+        recess,
+    })
 }
 
 /// The wall's shape with its openings cut out. A door that cannot be made cuts nothing; the

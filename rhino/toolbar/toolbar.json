@@ -14,6 +14,7 @@
     "door": { "name": "Door", "tip": "Place doors", "script": "_Door", "icon": "door" },
     "window": { "name": "Window", "tip": "Place windows", "script": "_Window", "icon": "window" },
     "window-styles": { "name": "Window styles", "tip": "Window styles", "script": "_WindowStyles", "icon": "window+styles" },
+    "window-shape": { "name": "Window shape", "tip": "Give a window style the shape of a closed curve", "script": "_WindowShape", "icon": "window+curves" },
     "opening": { "name": "Opening", "tip": "Place openings", "script": "_Opening", "icon": "opening" },
     "stair": { "name": "Stair", "tip": "Draw a stair", "script": "_Stair", "icon": "stair" },
     "stair-styles": { "name": "Stair styles", "tip": "Stair styles", "script": "_StairStyles", "icon": "stair+styles" },
@@ -46,6 +47,8 @@
     "guide-styles": { "name": "Guide styles", "tip": "Guide styles", "script": "_GuideStyles", "icon": "guide+styles" },
     "plan-drawing": { "name": "Plan drawing", "tip": "Make a drawing of a floor plan", "script": "_PlanDrawing", "icon": "plan-drawing" },
     "section-drawing": { "name": "Section drawing", "tip": "Make a drawing of a section", "script": "_SectionDrawing", "icon": "section-drawing" },
+    "opening-elevation": { "name": "Opening elevation", "tip": "Make drawings of the selected doors and windows seen from the front", "script": "_OpeningElevation", "icon": "opening-elevation" },
+    "opening-elevation-styles": { "name": "Opening elevation styles", "tip": "Opening elevation styles", "script": "_OpeningElevationStyles", "icon": "opening-elevation+styles" },
     "levels": { "name": "Levels", "tip": "Buildings and levels", "script": "_Levels", "icon": "levels" },
     "set-level-view": { "name": "Set level view", "tip": "Floor plan of a level, or back to the model", "script": "_SetLevelView", "icon": "set-level-view" },
     "curva-lite-about": { "name": "About Curva Lite", "tip": "Version and licence of Curva Lite", "script": "_CurvaLiteAbout", "icon": "about" },
@@ -94,6 +97,7 @@
     "space-row": { "name": "Space", "buttons": ["space/space-styles", "space-curves", "space-surfaces", "space-outline", "space-set", "space-unset"] },
     "tag-row": { "name": "Tag", "buttons": ["tag/tag-styles", "tag-point"] },
     "section-row": { "name": "Section line", "buttons": ["section", "section-reverse"] },
+    "window-row": { "name": "Window", "buttons": ["window/window-styles", "window-shape"] },
     "guide-row": { "name": "Guide", "buttons": ["guide/guide-styles", "guide-grid", "guide-curves"] },
     "table-row": { "name": "Table", "buttons": ["tables/table-styles", "table", "table-export"] },
     "update-row": { "name": "Update", "buttons": ["update-drawings", "update-spaces", "update-tables"] }
@@ -101,11 +105,11 @@
   "tabs": {
     "objects": { "name": "Objects", "buttons": [
       "wall/wall-styles>wall-row", "curtain-wall/curtain-wall-styles>curtain-wall-row", "beam/beam-styles>beam-row", "column/column-styles", "|",
-      "door", "window/window-styles", "opening", "|",
+      "door", "window/window-styles>window-row", "opening", "|",
       "stair/stair-styles", "railing/railing-styles>railing-row", "slab/slab-styles>slab-row"] },
     "documentation": { "name": "Documentation", "buttons": [
       "space/space-styles>space-row", "tag/tag-styles>tag-row", "section>section-row", "guide/guide-styles>guide-row", "|",
-      "plan-drawing", "section-drawing", "|", "levels", "set-level-view", "sections", "tables/table-styles>table-row"] },
+      "plan-drawing", "section-drawing", "opening-elevation/opening-elevation-styles", "|", "levels", "set-level-view", "sections", "tables/table-styles>table-row"] },
     "select": { "name": "Select", "buttons": [
       "selcurvalite", "selsamestyle", "selsamekind", "|",
       "selwalls", "selcurtainwalls", "seldoors", "selwindows", "selopenings", "|",
@@ -121,7 +125,7 @@
     { "name": "Beam", "entries": ["beam", "beam-curves", "|", "beam-styles"] },
     { "name": "Column", "entries": ["column", "|", "column-styles"] },
     { "name": "Door", "entries": ["door"] },
-    { "name": "Window", "entries": ["window", "|", "window-styles"] },
+    { "name": "Window", "entries": ["window", "|", "window-styles", "window-shape"] },
     { "name": "Opening", "entries": ["opening"] },
     { "name": "Stair", "entries": ["stair", "|", "stair-styles"] },
     { "name": "Railing", "entries": ["railing", "railing-curves", "|", "railing-styles"] },
@@ -132,6 +136,7 @@
     { "name": "Section line", "entries": ["section", "section-reverse"] },
     { "name": "Guide", "entries": ["guide", "guide-grid", "guide-curves", "|", "guide-styles"] },
     { "name": "Plan and section drawings", "entries": ["plan-drawing", "section-drawing"] },
+    { "name": "Opening elevation", "entries": ["opening-elevation", "|", "opening-elevation-styles"] },
     { "name": "Table", "entries": ["table", "tables", "table-export", "|", "table-styles"] },
     "|",
     "levels", "set-level-view", "sections",
