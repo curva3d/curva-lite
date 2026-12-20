@@ -89,6 +89,9 @@ internal sealed class DocumentModel : IDisposable
     public Units Units => Units.Of(Doc);
 
     /// <summary>Whether the document got another unit since the blocks were written.</summary>
+    /// <summary>How many of the unit of the document were in a metre when the model was last made.</summary>
+    public double WrittenScale => writtenScale;
+
     public bool UnitChanged => Math.Abs((Units.Scale / writtenScale) - 1) > 1e-9;
 
     /// <summary>Whether the document shows numbers another way since the labels were written.</summary>

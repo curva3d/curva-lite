@@ -1372,3 +1372,23 @@ their layers were not the same from both sides. So the pin is the commit before 
   refreshes `cloudzoo.json` and `cloudzoo_avatar_version.txt` there. The plug-in it tests is a copy with
   another ID, because Rhino registers plug-ins by ID for every profile. The script takes the registrations of
   the tests away as soon as they appear.
+
+## Styles between files, templates and units
+
+- **One list of kinds.** `style_kinds.rs` is the one list of the kinds of styles in the core: for each kind its name in a file, its list in the
+  model and what to do with it. Writing and taking styles (`style_transfer.rs`), the template and scaling for a change of unit (`style_scale.rs`) all
+  go through it, so a kind of style that is added to that list is carried without any other code. Its saved list keeps its own version: the file
+  of styles has none for the kinds.
+- **The file of styles** is JSON text: `format` (`curvalite-styles`), `version` (1 until the shape of the file changes), `kinds` (the saved
+  list of each kind, as the document keeps it), and the `layers` and `materials` that the attributes of those styles name, with what Rhino
+  needs to make them (name, colour, visibility, colour and width on paper; colour and transparency). The core parses and checks all of it: a file that is
+  not ours, damaged, or of a newer version (its own or that of a list) is refused with a message and changes nothing. A kind that the core does not know
+  is left out and named in the answer.
+- **Taking styles** is the edit `import_styles` (`text`, `only`): one edit, so one undo step with the usual lists of styles in the answer. Per
+  style it uses what the styles of objects from another file use: the same style is not doubled and another one with a taken name gets a number.
+  The request `styles_plan` answers what it would do, with the layers and materials to make; the plug-in makes those after the edit, in the same step.
+  `only` is `{"kinds": [...], "styles": {"wall": ["name", ...]}}`; nothing means all.
+- **Writing** is the request `styles_export`; `styles_from_lists` makes a file from the texts of a Rhino file; `styles_starting` is the file of a new
+  file, for the template. The plug-in writes the template (`.3dm`, millimetres, tolerance 1 mm) only when the user runs `StylesTemplate`.
+- **Scaling** is the edit `scale_styles` (`factor`): a number in a style is a length when the name of its field ends with thickness, height,
+  width, depth, spacing, size, gap, diameter, projection or rail, and the attributes are left alone. A style that cannot have the new size refuses it.

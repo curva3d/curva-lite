@@ -38,6 +38,10 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
     }
     let places = tag_follow::places(model, edit);
     match edit {
+        Edit::ImportStyles { text, only } => {
+            crate::style_transfer::import(model, text, only)?;
+        }
+        Edit::ScaleStyles { factor } => crate::style_scale::apply(model, *factor)?,
         Edit::AddStyle { .. }
         | Edit::ChangeStyle { .. }
         | Edit::DeleteStyle { .. }

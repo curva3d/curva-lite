@@ -429,6 +429,33 @@ First a wall with two equal doors and a window. Tab Documentation, button Openin
 
 Not built yet: a step at the edge of a slab, curved paths, fillet with a radius, one object around a corner, sloping reaches.
 
+## 18. Styles between files, templates and units
+
+Two new Rhino files, A and B, in metres. In A make a wall style `Brick 200` with one layer of 200 mm and, on its Attributes tab, the layer
+`Imported::Brick` and a render material `Imported brick` for the layer.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 18.1 | In A open `WallStyles`, press Export…, choose a name | A file `.json` is written and the window says nothing is wrong. The command line shows nothing else | yes | |
+| 18.2 | In B open `WallStyles`, press Import…, pick the file, leave every box ticked, OK | The window shows `Brick 200` in its list. After OK the layer `Imported::Brick` and the material are in B, with A's colours | yes | |
+| 18.3 | Undo once | `Brick 200` is gone, and so are the layer and the material | yes | |
+| 18.4 | Redo; then import the same file again | Nothing is added again. The message says they were in the model already | yes | |
+| 18.5 | In B change `Brick 200` to 250 mm; import the file again | A style `Brick 200 2` with 200 mm comes. `Brick 200` keeps 250 mm | yes | |
+| 18.6 | Type `_StylesExport` | A window with a box for each kind and each style. Untick all but one style, OK, choose a name: the file has only that style | yes | |
+| 18.7 | Type `_StylesImport`, pick the file of 16.6 | The window lists only what the file has | yes | |
+| 18.8 | Type `_-StylesExport`, Enter for all kinds, then a file name | No window. The file is written and the line says which kinds | no | |
+| 18.9 | Type `_-StylesImport`, the file, `Wall`, `Brick 200` | No window. The style is taken, or the line says it is there already | no | |
+| 18.10 | Import a Rhino file (`.3dm`) of the owner that has styles | Its styles are taken, as from a file of ours. A Rhino file without Curva Lite styles says so | yes | |
+| 18.11 | Open the exported file in a text editor, change `version` to 99, import it | "This file of styles was made by a newer version of Curva Lite…", and nothing changes | no | |
+| 18.12 | Cut the file in half and import it | "This is not a file of Curva Lite styles…", and nothing changes | no | |
+| 18.13 | Type `_StylesTemplate` | A window to save: the name shown is the template folder of Rhino with `Curva Lite.3dm`. Cancel: no file is written | yes | |
+| 18.14 | Type `_-StylesTemplate`, a name in your documents folder | The file is written. Rhino's template folder has nothing new | no | |
+| 18.15 | Start Rhino with Curva Lite for the first time on a PC (or restart it) | Nothing is written into Rhino's template folder by Curva Lite | no | |
+| 18.16 | New file from that template (File > New) | Millimetres, tolerance 1 mm, the same styles of every kind. Changing a style does not change the template file | yes | |
+| 18.17 | In a file in metres choose Document Properties > Units > Millimetres (scale the model) | Curva Lite asks once whether to scale the styles. Yes: the wall style is still 300 mm thick | yes | |
+| 18.18 | The same with a file in metres, Centimetres, without scaling, and answer No | The styles keep their numbers: the wall style is 0.3 mm… of the new unit, as the numbers say. A style that cannot have that size is refused with a message and keeps its real size | yes | |
+| 18.19 | Change the unit with a script (`-DocumentProperties`) | The command line says the styles keep their real sizes. `_-StylesScale 1000` then gives the other choice, in one undo step | no | |
+
 ## All together
 
 With one small house from the objects above, ten minutes.

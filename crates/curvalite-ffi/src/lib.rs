@@ -3,6 +3,7 @@
 
 mod c_interface;
 mod requests;
+mod styles_requests;
 
 pub use c_interface::{CurvaliteText, curvalite_call, curvalite_free};
 pub use requests::answer;

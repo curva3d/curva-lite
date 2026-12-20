@@ -100,6 +100,10 @@
     "selopeningelevations": { "name": "SelOpeningElevations", "tip": "Select all opening elevations", "script": "_SelOpeningElevations", "icon": "sections+select" },
     "selplandrawings": { "name": "SelPlanDrawings", "tip": "Select all plan drawings", "script": "_SelPlanDrawings", "icon": "plan-drawing+select" },
     "selsectiondrawings": { "name": "SelSectionDrawings", "tip": "Select all section drawings", "script": "_SelSectionDrawings", "icon": "section-drawing+select" },
+    "styles-export": { "name": "Export styles", "tip": "Write styles to a file", "script": "_StylesExport", "icon": "properties+export" },
+    "styles-import": { "name": "Import styles", "tip": "Take styles from a file", "script": "_StylesImport", "icon": "properties+import" },
+    "styles-template": { "name": "Make template", "tip": "Make a template file with the ready styles", "script": "_StylesTemplate", "icon": "properties+template" },
+    "styles-scale": { "name": "Scale styles", "tip": "Make every size in the styles larger or smaller by a number", "script": "_StylesScale", "icon": "properties+update" },
     "update": { "name": "Update", "tip": "Update the selected objects, or all of them when none is selected", "script": "_Update", "icon": "update" }
   },
   "rows": {
@@ -132,7 +136,7 @@
       "selspaces", "seltags", "seltables", "selguides", "selsectionlines", "|",
       "selopeningelevations", "selplandrawings", "selsectiondrawings"
     ] },
-    "tools": { "name": "Tools", "buttons": ["flip", "split", "fillet", "|", "update", "|", "update-drawings>update-row", "|", "properties/style-properties", "fields", "|", "curva-lite-about", "curva-lite-help", "|", "clashes", "clash-tests"] }
+    "tools": { "name": "Tools", "buttons": ["flip", "split", "fillet", "|", "update", "|", "update-drawings>update-row", "|", "properties/style-properties", "fields", "|", "styles-import", "styles-export", "styles-template", "styles-scale", "|", "curva-lite-about", "curva-lite-help", "|", "clashes", "clash-tests"] }
   },
   "menu": [
     { "name": "Wall", "entries": ["wall", "wall-curves", "|", "wall-set-path", "wall-extend", "wall-unextend", "|", "wall-styles"] },
@@ -158,6 +162,7 @@
     "|",
     { "name": "Edit tools", "entries": ["flip", "split", "fillet"] },
     { "name": "Properties", "entries": ["properties", "style-properties", "|", "fields"] },
+    { "name": "Styles", "entries": ["styles-import", "styles-export", "|", "styles-template", "styles-scale"] },
     { "name": "Select", "entries": ["selcurvalite", "|", "selsamestyle", "selsamekind", "|", "selwalls", "selcurtainwalls", "seldoors", "selwindows", "selopenings", "selslabs", "selcolumns", "selbeams", "selstairs", "selrailings", "selspaces", "seltags", "seltables", "selguides", "selsectionlines", "selopeningelevations", "selplandrawings", "selsectiondrawings"] },
     { "name": "Update", "entries": ["update", "|", "update-drawings", "update-spaces", "update-tables"] },
     { "name": "Clashes", "entries": ["clashes", "clash-tests"] },

@@ -169,10 +169,12 @@ internal static class Watcher
             {
                 // Rhino cannot undo a change of unit. When it scales the model, it also forgets every step before
                 // that, so the blocks that were made again must not stay behind as a step of their own.
+                double was = model.WrittenScale;
                 if (model.FollowUnit())
                 {
                     model.Doc.ClearUndoRecords(false);
                 }
+                UnitStyles.Follow(model, was);
                 model.Doc.Views.Redraw();
                 if (!model.Changes.Any && !DrawingLayers.Any(model.Doc))
                 {

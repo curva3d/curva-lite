@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace CurvaLite.Core;
 
 /// <summary>One open model in the core. All values are in metres and degrees.</summary>
-internal sealed class CoreSession : IDisposable
+internal sealed partial class CoreSession : IDisposable
 {
     /// <summary>How the core names things.</summary>
     internal static readonly JsonSerializerOptions Names = new()

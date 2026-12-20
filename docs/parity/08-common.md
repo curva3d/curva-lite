@@ -279,8 +279,25 @@ None exist. They leave out what is hidden, locked or in a block.
 - Files of older versions open — **done** (`FollowLevelTests.AFileOfAnOlderVersionFollowsToo`)
 - It offers a copy of a file from an older version — **missing**. Not in description
 - With another unit, it asks whether styles and profiles are scaled — **differs**: real sizes stay when the model is scaled, and the numbers stay when not, without a question (`UnitTests.WhenTheModelIsScaledTheRealSizesStay`)
-- Templates with a set of styles — **differs**: the first styles are in every file, and there is no template. Not in description
+- Templates with a set of styles — **done**: `StylesTemplate` writes the template; see "Styles between files, templates and units"
 - Scale symbol in parallel views — **missing**. Not in description
+
+# Styles between files, templates and units
+
+Checked in the code and tests of Curva Lite on 20 December 2026. VisualARQ was not tried: its steps are not in its help, so the reading of section 9 of description 41 is ours ('decided' there).
+
+| VisualARQ | Curva Lite | Status |
+|---|---|---|
+| Export the styles of every kind, or of one kind | `StylesExport`, `-StylesExport`, button in each styles window; `StyleFileTests.ExportWritesAFileWithAVersionAndEveryKind`, `ExportOfOneKindOrOfChosenStylesWritesOnlyThose` | **done** |
+| Import styles into a file, also from another file | `StylesImport`, `-StylesImport`, button in each window, a `.3dm` file too; `StyleFileTests.StylesAreReadStraightFromAnotherRhinoFile`, `TheWindowOfAKindTakesStylesIntoItsDraftAndOkMakesOneStepWithTheirLayer` | **done** |
+| Name taken | the same style is not doubled, another one gets a number; `ADifferentStyleWithATakenNameGetsANumberAndItsLayerAndMaterialComeAlong`, `ImportingAFileOfTheSameStylesAddsNothing`, Rust `equal_styles_are_not_doubled_and_others_get_a_number` | **done** |
+| Import is one undo step | `OneAction` in the tests above | **done** |
+| What the styles point to (layers, materials, profiles) | layers and materials are carried; profiles are in the style; Rust `a_new_style_comes_with_its_layer_and_material` | **done** |
+| Blocks that a style names | left out with a message for now | **missing**: no style names a block yet |
+| A damaged or newer file | refused with a message, nothing changes; `ADamagedOrNewerFileIsRefusedWithAMessageAndNothingChanges`, Rust `a_damaged_or_newer_file_is_refused_and_changes_nothing` | **done** |
+| Template file with the ready styles, 1 mm tolerance | `StylesTemplate`, `-StylesTemplate`; `TheTemplateIsInMillimetresWithAToleranceOfOneMillimetreAndHasEveryKind` | **done** (VisualARQ copies its templates at install; ours is written only by the command) |
+| Imperial template | none | **missing**: metric first |
+| Change of unit: scale the styles, yes or no | asked once; `-StylesScale` for scripts; `ScalingTheStylesIsOneStepAndMakesTheirSizesLarger`, `AChangeOfUnitAsksOnceAndYesLeavesTheStylesWithTheirRealSizes`, `NoKeepsTheNumbersOfTheStylesInTheNewUnit`, Rust `scaling_makes_every_length_of_every_kind_larger_and_leaves_looks_alone` | **done** |
 
 # Panels
 

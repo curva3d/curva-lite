@@ -484,7 +484,7 @@ pub(crate) fn find<'a, S: Style>(styles: &'a [S], name: &str) -> Result<&'a S> {
 }
 
 /// Whether a style has this name, or one that looks the same to a user.
-fn has<S: Style>(styles: &[S], name: &str) -> bool {
+pub(crate) fn has<S: Style>(styles: &[S], name: &str) -> bool {
     let same = |s: &S| s.name().to_lowercase() == name.to_lowercase();
     styles.iter().any(same)
 }
@@ -626,7 +626,7 @@ fn adopt_all<O: Styled>(styles: &mut Vec<O::Style>, objects: Vec<&mut O>) {
     }
 }
 
-fn adopt<S: Style>(styles: &mut Vec<S>, mut style: S) -> S {
+pub(crate) fn adopt<S: Style>(styles: &mut Vec<S>, mut style: S) -> S {
     let name = style.name().to_owned();
     for number in 2.. {
         match find(styles, style.name()) {
@@ -641,7 +641,7 @@ fn adopt<S: Style>(styles: &mut Vec<S>, mut style: S) -> S {
 }
 
 /// The style without spaces around its name, when it can be used.
-fn tidied<S: Style>(style: &S) -> Result<S> {
+pub(crate) fn tidied<S: Style>(style: &S) -> Result<S> {
     style.check()?;
     let mut style = style.clone();
     style.set_name(style.name().trim().into());

@@ -34,6 +34,20 @@ pub enum Edit {
     /// Put back saved objects and take others away, exactly as given: undo and redo. For a
     /// paste or an import, `DrawLast` goes after it.
     Restore(Box<Saved>),
+    /// Take styles from a file of styles, the whole of it or the chosen styles. Equal styles are not doubled and a style
+    /// with a taken name gets a number. One step.
+    ImportStyles {
+        /// The text of the file.
+        text: String,
+        /// Which styles to take.
+        #[serde(default)]
+        only: crate::style_transfer::Selection,
+    },
+    /// Make every length of every style this many times larger: the file got another unit and its styles keep their numbers.
+    ScaleStyles {
+        /// How many times larger.
+        factor: f64,
+    },
     /// Make a new wall style.
     AddStyle {
         /// The style.

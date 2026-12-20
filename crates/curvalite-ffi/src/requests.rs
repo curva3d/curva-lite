@@ -1,9 +1,10 @@
 //! The requests C# can make, and their answers.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
+use crate::styles_requests;
 use curvalite_core::curtain_wall::starting_curtain_wall_styles;
 use curvalite_core::drawing::Source;
 use curvalite_core::elevation_style::starting_elevation_styles;
@@ -20,6 +21,7 @@ use curvalite_core::railing::starting_railing_styles;
 use curvalite_core::saved::Saved;
 use curvalite_core::space::starting_space_styles;
 use curvalite_core::stair::starting_stair_styles;
+use curvalite_core::style_transfer::{self, CarriedLayer, CarriedMaterial, Selection};
 use curvalite_core::styles::{StyleList, starting_slab_styles, starting_styles};
 use curvalite_core::table::{TableList, TableSettings, starting_table_styles};
 use curvalite_core::table_export::Written;
@@ -227,6 +229,35 @@ enum Request {
     },
     /// The starting settings of every kind of object.
     Defaults,
+    /// What a file of styles has and what taking from it would do. Fails for a damaged or newer file.
+    StylesPlan {
+        session: u64,
+        text: String,
+        #[serde(default)]
+        only: Selection,
+    },
+    /// The text of a file with the chosen styles.
+    StylesExport {
+        session: u64,
+        #[serde(default)]
+        only: Selection,
+        #[serde(default)]
+        layers: Vec<CarriedLayer>,
+        #[serde(default)]
+        materials: Vec<CarriedMaterial>,
+    },
+    /// The names of the styles of each kind in the model.
+    StylesContents { session: u64 },
+    /// The file of the styles that a new file has.
+    StylesStarting,
+    /// A file made of the saved lists of a Rhino file, by the name of the kind.
+    StylesFromLists {
+        lists: BTreeMap<String, Option<String>>,
+        #[serde(default)]
+        layers: Vec<CarriedLayer>,
+        #[serde(default)]
+        materials: Vec<CarriedMaterial>,
+    },
 }
 
 fn one() -> f64 {
@@ -271,6 +302,10 @@ pub fn answer(request: &[u8]) -> String {
 /// The answer that reports an error.
 pub fn failure(message: &str) -> String {
     json!({ "error": message }).to_string()
+}
+
+fn text_of(value: &impl Serialize) -> Result<String> {
+    text(value)
 }
 
 fn text(value: &impl Serialize) -> Result<String> {
@@ -427,6 +462,35 @@ fn handle(request: Request) -> Result<String> {
                 .next_guide_label(after.as_deref()),
         ),
         Request::Defaults => defaults(),
+        Request::StylesPlan {
+            session,
+            text,
+            only,
+        } => text_of(&styles_requests::plan(
+            lock(&*find(session)?).model(),
+            &text,
+            &only,
+        )?),
+        Request::StylesExport {
+            session,
+            only,
+            layers,
+            materials,
+        } => text_of(&styles_requests::export(
+            lock(&*find(session)?).model(),
+            &only,
+            &layers,
+            &materials,
+        )?),
+        Request::StylesContents { session } => {
+            text_of(&style_transfer::contents(lock(&*find(session)?).model()))
+        }
+        Request::StylesStarting => text_of(&styles_requests::starting()),
+        Request::StylesFromLists {
+            lists,
+            layers,
+            materials,
+        } => text_of(&styles_requests::from_lists(&lists, layers, materials)?),
     }
 }
 
