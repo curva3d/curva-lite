@@ -29,6 +29,16 @@ public sealed class RailingCommand : Command
             }
             PointAnswer first = ask.Ask("Start of railing", null, false, null, MakingWay.FromCurves);
             result = first.At is { } start ? Draw(ask, start) : Result.Cancel;
+            // Enter or Esc after a railing ends the command; each railing is made and undone on its own.
+            while (result == Result.Success)
+            {
+                PointAnswer next = ask.Ask("Start of railing", null, false, null);
+                if (next.At is not { } again)
+                {
+                    break;
+                }
+                result = Draw(ask, again);
+            }
             return first.Option;
         });
         return result;

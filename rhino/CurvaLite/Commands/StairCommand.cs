@@ -45,6 +45,10 @@ public sealed class StairCommand : Command
             if (next.At is not { } at)
             {
                 // A script has no cursor, but the mouse can lie on a view.
+                if (!WantsToGoOn(ask, foot, turns, levels, isInteractive))
+                {
+                    return Result.Cancel;
+                }
                 if (ask.Make(To(isInteractive ? cursor : null)))
                 {
                     return Result.Success;
@@ -63,9 +67,36 @@ public sealed class StairCommand : Command
             }
             if (ask.Model.Core.StairFacts(ask.Settings, foot, turns, levels).IsFull)
             {
+                if (!WantsToGoOn(ask, foot, turns, levels, isInteractive))
+                {
+                    return Result.Cancel;
+                }
                 return ask.Make(To(null)) ? Result.Success : Result.Failure;
             }
             last = at;
         }
+    }
+
+    /// <summary>
+    /// When the style has the comfort rule on and this stair breaks it, says so and asks whether to go on. A script has no question:
+    /// the stair is made and the command line says it.
+    /// </summary>
+    private static bool WantsToGoOn(ObjectPrompt ask, double[] foot, List<double[]> turns, LevelList levels, bool isInteractive)
+    {
+        if (ask.Model.Core.StairFacts(ask.Settings, foot, turns, levels).Note is not { } note)
+        {
+            return true;
+        }
+        RhinoApp.WriteLine(note);
+        if (!isInteractive)
+        {
+            return true;
+        }
+        using Rhino.Input.Custom.GetOption get = new();
+        get.SetCommandPrompt("This stair breaks the comfort rule. Make it anyway?");
+        get.AcceptNothing(false);
+        int yes = get.AddOption("Yes");
+        get.AddOption("No");
+        return get.Get() == Rhino.Input.GetResult.Option && get.OptionIndex() == yes;
     }
 }

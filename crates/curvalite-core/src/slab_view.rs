@@ -95,14 +95,18 @@ pub(crate) fn changed_slabs(before: &State, after: &State, out: &mut Changes) {
         out.slabs.push(ChangedSlab {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new))),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+                || crate::attached::changed(
+                    before.model.slabs.get(id).map(|r| &r.solids),
+                    &record.solids,
+                ),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
             layer_lines: shape.map_or(Vec::new(), |s| s.layer_lines.clone()),
             material: opo::slab_material(record.style.main_kind()),
             thickness,
             area,
-            volume: area * thickness,
+            volume: record.solids.volume(area * thickness, None),
             corners: record.rings().map(|r| slab::at_height(r, z)).collect(),
             holes: record.pieces().map(|p| p.holes.len()).collect(),
             layers: layers(record),

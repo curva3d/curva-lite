@@ -97,6 +97,7 @@ public sealed class LevelTests : LevelsTest
         Guid door = Door(2, 0);
         Assert.That(Box(wall).Min.Z, Is.EqualTo(3).Within(1e-5));
         Assert.That(Record(door).Point()[2], Is.EqualTo(3).Within(1e-9));
+        Type("Floor 2", r => r.Linked = true);
         // The plane stays on its level, also by undo. The walls on it go along.
         Type("Floor 1", r => r.Height = "3.5");
         Assert.That(PlaneOf("Top"), Is.EqualTo(3.5).Within(1e-9));

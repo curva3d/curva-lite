@@ -298,10 +298,15 @@ impl Space {
     }
 
     /// The lines of its label.
-    pub fn label_lines(&self, format: &Format, document: &crate::fields::FieldList) -> Vec<String> {
+    pub fn label_lines(
+        &self,
+        format: &Format,
+        document: &crate::fields::FieldList,
+        layer: &str,
+    ) -> Vec<String> {
         let own = &self.fields;
         let style = Some(&self.style.attributes.fields);
-        let parameters = crate::fields::parameters("space", "", own, style, document);
+        let parameters = crate::fields::parameters("space", layer, own, style, document);
         fill(&self.style.text, format, |name| {
             crate::placeholder::parameter_value(name, &parameters).or_else(|| self.value(name))
         })
@@ -502,7 +507,7 @@ fn add_space(model: &mut Model, edit: &Edit) -> Result<()> {
     space.put(place)?;
     // The label is just below the point, so that both can be dragged.
     let lines = space
-        .label_lines(&Format::default(), &crate::fields::FieldList::default())
+        .label_lines(&Format::default(), &crate::fields::FieldList::default(), "")
         .len()
         .max(1) as f64;
     let down = ((lines - 1.0) * LINE / 2.0 + 1.5) * space.style.text_height;

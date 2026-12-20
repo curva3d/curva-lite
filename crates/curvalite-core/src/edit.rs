@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use crate::area::Area;
+use crate::attached::SolidsEdit;
 use crate::curtain_wall::CurtainWallStyle;
 use crate::elevation_style::ElevationStyle;
 use crate::guide_edit::GuideEdit;
@@ -545,6 +546,17 @@ pub enum Edit {
         /// The height of the cursor.
         z: f64,
     },
+    /// Give the panels of some cells of one curtain wall a material, or take it away again.
+    SetCurtainWallCells {
+        /// The curtain wall.
+        id: Id,
+        /// Column and row of each cell, from 0. Empty is all cells that have a material of their own.
+        #[serde(default)]
+        cells: Vec<[u32; 2]>,
+        /// The material by its OPO key. None gives the cells the material of the style again.
+        #[serde(default)]
+        material: Option<String>,
+    },
     /// Make a new space style.
     AddSpaceStyle {
         /// The style.
@@ -873,6 +885,9 @@ pub enum Edit {
     /// An edit tool: flip, split, set path, fillet, extend. Its own `do` says which.
     #[serde(untagged)]
     Tool(crate::edit_tools::ToolEdit),
+    /// An edit of the solids that objects carry. Its own `do` says which.
+    #[serde(untagged)]
+    Solids(SolidsEdit),
 }
 
 /// Settings with some values replaced.

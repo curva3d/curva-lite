@@ -104,7 +104,7 @@ pub struct DrawingSettings {
     /// Whether a section shows what is behind the cut. Without it, only what is cut.
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub show_projection: bool,
-    /// Its style, whole. Without one nothing changes about the objects in it.
+    /// The style of a plan or section drawing, whole. Without one nothing changes about the objects in it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub drawing_style: Option<Box<DrawingStyle>>,
     /// The doors or windows of an opening elevation. It shows the first that is still in the model.
@@ -130,8 +130,8 @@ impl Default for DrawingSettings {
             scale: 1.0,
             show_projection: true,
             drawing_style: None,
-            style: String::new(),
             openings: Vec::new(),
+            style: String::new(),
         }
     }
 }

@@ -182,5 +182,5 @@ Built in the Rust core and tested there (`tests/more_levels.rs`, `levels.rs`, `l
 because nothing has been tried in Rhino or by hand yet: adding several levels at once (`level_add.rs`, with a list that shows
 clashes through the `add_levels_plan` request), duplicating a level or a building, sub-levels, offsets at the top and bottom of
 hidden levels, building boundaries (3 to 8 corners, convex) with show building, isolate building and hide environment, the link
-switch that starts off, and equal elevations. Still to do in `rhino/CurvaLite`: the panel (window for several levels, offset
+switch, and equal elevations. Still to do in `rhino/CurvaLite`: the panel (window for several levels, offset
 columns, boundary buttons, right-click menu, elevations from zero), and `SeenSpace` using `pieces` from the view answer.

@@ -49,6 +49,9 @@ internal sealed partial class CoreSession : IDisposable
     /// <summary>Write the numbers in labels another way. It answers the objects that this changes.</summary>
     public Changes SetFormat(NumberFormat format) => Read<Changes>("format", ("format", Edits.Json(format)));
 
+    /// <summary>Tell the layers of objects. It answers the texts that this changes.</summary>
+    public Changes SetObjectLayers(JsonObject layers) => Read<Changes>("object_layers", ("layers", layers));
+
     /// <summary>Objects with their full shapes, as if they were new.</summary>
     public Changes Shapes(IEnumerable<Guid> ids) => Read<Changes>("shapes", ("ids", Edits.Ids(ids)));
 
@@ -70,6 +73,16 @@ internal sealed partial class CoreSession : IDisposable
 
     /// <summary>The profiles and materials for the styles of columns or beams.</summary>
     public ProfileChoices Profiles(ObjectKind kind) => Read<ProfileChoices>("profiles", ("of", kind.Key()));
+
+    /// <summary>The column and row of the cell of a curtain wall that is nearest to a place, in metres. Null when it has none.</summary>
+    public int[]? CurtainWallCell(Guid id, double[] at) => Read<int[]?>("curtain_wall_cell", ("id", id.ToString()), ("at", Edits.Numbers(at)));
+
+    /// <summary>The outline of the hole that a stair needs, in metres: its free height above the steps and the slab above it.</summary>
+    public Clearance StairClearance(Guid stair, double freeHeight, double slabThickness) =>
+        Read<Clearance>("stair_clearance", ("id", stair.ToString()), ("free_height", freeHeight), ("slab_thickness", slabThickness));
+
+    /// <summary>The steel sections by name that a column or a beam can have.</summary>
+    public SteelSection[] SteelSections(ObjectKind kind) => Read<SteelSection[]>("steel_sections", ("of", kind.Key()));
 
     /// <summary>The materials for window styles.</summary>
     public WindowChoices WindowChoices() => Read<WindowChoices>("window_choices");
@@ -133,6 +146,10 @@ internal sealed partial class CoreSession : IDisposable
         ("id", id is null ? null : JsonValue.Create(id.Value.ToString())),
         ("layer", JsonValue.Create(layer)),
         ("unit", JsonValue.Create(unit)));
+
+    /// <summary>The fields that fit a plain Rhino object, with the values it shows. Its own values are in metres and so on.</summary>
+    public FieldLine[] PlainFields(JsonObject own, string layer, double unit) => Read<FieldLine[]>("plain_fields",
+        ("own", own.DeepClone()), ("layer", JsonValue.Create(layer)), ("unit", JsonValue.Create(unit)));
 
     /// <summary>What was typed for a field of a kind, as the value to save, or null when it was empty.</summary>
     public JsonNode? FieldValue(string kind, string text, double unit) => Read<JsonNode?>("field_value",

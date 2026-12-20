@@ -14,7 +14,7 @@ use crate::{Error, Result};
 
 /// The newest version of a saved section line that can be read.
 const VERSION: u32 = 2;
-/// The version of one without own fields, which an older Curva Lite can read.
+/// The version of one without anything new, which an older Curva Lite can read.
 const PLAIN: u32 = 1;
 
 const NO_SECTION: &str = "The section line is not in the model.";
@@ -233,16 +233,19 @@ impl Section {
             .for_each(|v| *v *= factor);
     }
 
-    /// Say which version of Curva Lite can read it: one with own values is newer, so that an older one
-    /// leaves it alone instead of dropping them.
+    /// Say which version of Curva Lite can read it. An older one would drop own values, jogs, moved texts and a
+    /// chosen style, so one that has them is newer, and the older one leaves it alone.
     pub(crate) fn set_version(&mut self) {
-        if self.version <= VERSION {
-            self.version = if self.fields.is_empty() && self.jogs.is_empty() {
-                PLAIN
-            } else {
-                VERSION
-            };
+        if self.version > VERSION {
+            return;
         }
+        let has_known_style =
+            self.style == SectionStyle::original() || self.style == SectionStyle::default();
+        let is_plain = self.fields.is_empty()
+            && self.jogs.is_empty()
+            && is_unmoved(&self.text_shift)
+            && has_known_style;
+        self.version = if is_plain { PLAIN } else { VERSION };
     }
 
     /// Whether its saved values can be used.
@@ -379,7 +382,6 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         Edit::AddSectionJog { id, near } => {
             let section = section_mut(model, *id)?;
             section.add_jog(*near)?;
-            section.version = VERSION;
         }
         Edit::RemoveSectionJog { id, near } => section_mut(model, *id)?.remove_jog(*near)?,
         Edit::MoveSectionJog { id, index, to } => section_mut(model, *id)?.move_jog(*index, *to)?,

@@ -14,6 +14,9 @@ internal sealed record CutFace(Polyline[] Outlines, Mesh[] Fills, Line[] Layers)
 {
     public static readonly CutFace None = new([], [], []);
 
+    /// <summary>The solids that are cut, each with a look of its own.</summary>
+    public CutPart[] Parts { get; init; } = [];
+
     public IEnumerable<Line> Edges => Outlines.SelectMany(o => o.GetSegments());
 }
 
@@ -53,7 +56,7 @@ internal static class CutFaces
                     walls ??= WallLayers(item.Document, limit);
                 }
                 Made[(item.RuntimeSerialNumber, limit)] = Cut(
-                    [.. Solids(item, Transform.Identity)], Layers(item, limit, walls ?? []), limit, tolerance, Definitions.IsSplit(item));
+                    item, [.. Solids(item, Transform.Identity)], Layers(item, limit, walls ?? []), limit, tolerance, Definitions.IsSplit(item));
             }
         }
         return [.. cut.Select(i => (i, Made[(i.RuntimeSerialNumber, limit)])).Where(f => f.Item2.Outlines.Length > 0)];
@@ -67,11 +70,11 @@ internal static class CutFaces
             && !LevelViews.IsSame(limit.Place, low) && !LevelViews.IsSame(limit.Place, high);
     }
 
-    private static IEnumerable<(GeometryBase, Transform)> Solids(RhinoObject item, Transform place) => item switch
+    private static IEnumerable<(RhinoObject, Transform)> Solids(RhinoObject item, Transform place) => item switch
     {
         InstanceObject block => PartLooks.Shown(block).SelectMany(part => Solids(part, place * block.InstanceXform)),
         _ when item.Geometry is Brep { IsSolid: true } or Extrusion { IsSolid: true } or Mesh { IsClosed: true } or SubD { IsSolid: true }
-            => [(item.Geometry, place)],
+            => [(item, place)],
         _ => [],
     };
 
@@ -115,18 +118,18 @@ internal static class CutFaces
             .Where(ends => ends.Length == 2).Select(ends => new Line(ends[0], ends[1]))];
     }
 
-    private static CutFace Cut((GeometryBase Solid, Transform Place)[] solids, Line[] layers, Limit limit, double tolerance, bool isOne)
+    private static CutFace Cut(RhinoObject item, (RhinoObject Solid, Transform Place)[] solids, Line[] layers, Limit limit, double tolerance, bool isOne)
     {
         Plane plane = new(limit.Point, limit.Keeps);
         List<Curve[]> cut = [];
         List<Polyline> outlines = [];
         List<Mesh> fills = [];
-        foreach ((GeometryBase solid, Transform place) in solids)
+        foreach ((RhinoObject solid, Transform place) in solids)
         {
-            GeometryBase placed = solid;
+            GeometryBase placed = solid.Geometry;
             if (!place.IsIdentity)
             {
-                placed = solid.Duplicate();
+                placed = placed.Duplicate();
                 placed.Transform(place);
             }
             cut.Add([.. Outlines(placed, plane, tolerance).Where(c => c.IsClosed)]);
@@ -139,7 +142,11 @@ internal static class CutFaces
             }
             outlines.AddRange(Joints.Directed([.. loops.Select(ToPolyline).OfType<Polyline>()], plane));
         }
-        return fills.Count == 0 ? CutFace.None : new CutFace([.. outlines], [.. fills], [.. layers.SelectMany(l => Inside(l, outlines, Vector3d.CrossProduct(limit.Keeps, Vector3d.ZAxis)))]);
+        return fills.Count == 0 ? CutFace.None
+            : new CutFace([.. outlines], [.. fills], [.. layers.SelectMany(l => Inside(l, outlines, Vector3d.CrossProduct(limit.Keeps, Vector3d.ZAxis)))])
+            {
+                Parts = [.. solids.Zip(cut, (s, loops) => new CutPart(s.Solid, item, loops, limit, tolerance))],
+            };
     }
 
     /// <summary>The outlines of faces that lie against each other, such as those of the layers of a wall, as those of one face.</summary>
@@ -237,7 +244,8 @@ internal static class CutFaces
         }
     }
 
-    private static Polyline? ToPolyline(Curve curve)
+    /// <summary>A curve as a line through points, near enough to be drawn.</summary>
+    internal static Polyline? ToPolyline(Curve curve)
     {
         if (curve.TryGetPolyline(out Polyline line))
         {

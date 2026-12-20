@@ -25,12 +25,14 @@ internal sealed class DocumentModel : IDisposable
     private IStyleList? updatedStyles;
     private double writtenScale;
     private NumberFormat? writtenFormat;
+    private readonly FieldLayers fieldLayers;
 
     public DocumentModel(RhinoDoc doc)
     {
         Doc = doc;
         Last = new LastSettings(doc);
         Changes = new RhinoChanges(this);
+        fieldLayers = new FieldLayers(this);
         AllStyles = [.. StyleStore.Kinds.Select(kind => new StyleStore(doc, kind))];
         Tables = new TableStore(doc);
         Fields = new FieldStore(doc);
@@ -119,6 +121,7 @@ internal sealed class DocumentModel : IDisposable
     public void Load()
     {
         objects.Clear();
+        fieldLayers.Forget();
         Changes.Clear();
         // Rhino adds the blocks of a file before it sets the file's unit.
         writtenScale = Units.Scale;
@@ -165,6 +168,11 @@ internal sealed class DocumentModel : IDisposable
             {
                 Changes.TouchForeign(id);
             }
+        }
+        // The blocks keep the texts they were saved with: only what comes next needs the layers.
+        if (fieldLayers.Differences() is { } layers)
+        {
+            Core.SetObjectLayers(layers);
         }
     }
 
@@ -249,6 +257,19 @@ internal sealed class DocumentModel : IDisposable
         }
     }
 
+    /// <summary>Whether objects may have moved to other layers since the core was told, to be looked at when Rhino is idle.</summary>
+    public bool FieldLayersToCheck { get; set; }
+
+    /// <summary>Tell the core the layers of objects that changed, so that fields limited to layers show where they should.</summary>
+    public void FollowFieldLayers()
+    {
+        if (fieldLayers.Differences() is { } layers)
+        {
+            Changes changes = Core.SetObjectLayers(layers);
+            Unrecorded(() => Write(changes));
+        }
+    }
+
     /// <summary>Write the numbers in labels as the document shows numbers now. Rhino cannot undo that setting either.</summary>
     public void FollowFormat()
     {
@@ -304,9 +325,9 @@ internal sealed class DocumentModel : IDisposable
         Array.ForEach(AllStyles, s => s.Write(changes.StylesOf(s.Kind)));
         Tables.Write(changes.Tables);
         Fields.Write(changes.DocumentFields);
+        BlockWriter writer = new(this);
         Writing(() =>
         {
-            BlockWriter writer = new(this);
             writer.Write(changes);
             foreach (Guid id in changes.Removed)
             {
@@ -320,6 +341,11 @@ internal sealed class DocumentModel : IDisposable
             }
             writer.DeleteUnused();
         });
+        if (writer.Measured.Count > 0)
+        {
+            // What the solids leave of the volume is only known once Rhino has made the shape.
+            Write(Core.Apply([SolidEdits.Measure(writer.Measured)]));
+        }
         Report(changes.Problems);
         if (hidesCutDepth)
         {

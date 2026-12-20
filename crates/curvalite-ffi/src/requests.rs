@@ -67,6 +67,12 @@ enum Request {
     Shapes { session: u64, ids: Vec<Id> },
     /// How numbers in texts are written. Answers what this changes.
     Format { session: u64, format: Format },
+    /// The Rhino layer of objects, by id, so that fields limited to layers show where they should in texts. An empty
+    /// name forgets one. Answers what this changes.
+    ObjectLayers {
+        session: u64,
+        layers: std::collections::BTreeMap<curvalite_core::model::Id, String>,
+    },
     /// Own fields: the fields of the file, and of one object when `id` is given, with the values they show
     /// in the units of the file. `layer` is the Rhino layer of the object; `unit` is how many units are in a metre.
     Fields {
@@ -79,6 +85,15 @@ enum Request {
     },
     /// What was typed for a field of this kind, as the value to save: in metres, square metres and so on. Empty
     /// text answers `null`. `unit` is how many units of the file are in a metre.
+    /// The fields that fit a plain Rhino object on `layer`, with the values it keeps itself, in metres and so on.
+    PlainFields {
+        session: u64,
+        #[serde(default)]
+        own: curvalite_core::fields::ObjectValues,
+        #[serde(default)]
+        layer: String,
+        unit: f64,
+    },
     FieldValue {
         session: u64,
         kind: FieldKind,
@@ -203,6 +218,15 @@ enum Request {
     Materials { session: u64 },
     /// The profiles and materials for the styles of columns or beams.
     Profiles { session: u64, of: MemberKind },
+    /// The outline of the hole that a stair needs, for the command `StairClearanceContour`.
+    StairClearance {
+        session: u64,
+        id: Id,
+        free_height: f64,
+        slab_thickness: f64,
+    },
+    /// The steel sections by name that a column or a beam can have.
+    SteelSections { session: u64, of: MemberKind },
     /// What a window style can be made of.
     WindowChoices { session: u64 },
     /// What a table shows now, or a new one with these settings would show.
@@ -262,6 +286,10 @@ enum Request {
         #[serde(default)]
         after: Option<String>,
     },
+    /// The column and row of the cell of a curtain wall that is nearest to a place.
+    CurtainWallCell { session: u64, id: Id, at: [f64; 3] },
+    /// The line and height that a curtain wall from an upright rectangle would have. Needs no model.
+    CurtainWallFromSurface { corners: Vec<[f64; 3]> },
     /// The starting settings of every kind of object.
     Defaults,
     /// What a file of styles has and what taking from it would do. Fails for a damaged or newer file.
@@ -362,12 +390,26 @@ fn handle(request: Request) -> Result<String> {
         Request::Example { session, edits } => text(&lock(&*find(session)?).example(&edits)?),
         Request::Shapes { session, ids } => text(&lock(&*find(session)?).shapes(&ids)?),
         Request::Format { session, format } => text(&lock(&*find(session)?).set_format(format)?),
+        Request::ObjectLayers { session, layers } => {
+            text(&lock(&*find(session)?).set_object_layers(layers)?)
+        }
         Request::Fields {
             session,
             id,
             layer,
             unit,
         } => text(&field_answer(&lock(&*find(session)?), id, &layer, unit)?),
+        Request::PlainFields {
+            session,
+            own,
+            layer,
+            unit,
+        } => text(&field_view::plain_lines(
+            lock(&*find(session)?).model(),
+            &layer,
+            &own,
+            unit,
+        )),
         Request::FieldValue {
             kind,
             text: typed,
@@ -461,6 +503,20 @@ fn handle(request: Request) -> Result<String> {
         }
         Request::Materials { session } => text(&lock(&*find(session)?).materials()),
         Request::Profiles { session, of } => text(&lock(&*find(session)?).profile_choices(of)?),
+        Request::StairClearance {
+            session,
+            id,
+            free_height,
+            slab_thickness,
+        } => text(&lock(&*find(session)?).model().stair_clearance(
+            id,
+            free_height,
+            slab_thickness,
+        )?),
+        Request::SteelSections { session, of } => {
+            find(session)?;
+            text(&curvalite_core::steel_sections::sections(of))
+        }
         Request::WindowChoices { session } => text(&lock(&*find(session)?).window_choices()),
         Request::Table {
             session,
@@ -517,6 +573,12 @@ fn handle(request: Request) -> Result<String> {
             &lock(&*find(session)?)
                 .model()
                 .next_guide_label(after.as_deref()),
+        ),
+        Request::CurtainWallCell { session, id, at } => {
+            text(&lock(&*find(session)?).curtain_wall_cell(id, at)?)
+        }
+        Request::CurtainWallFromSurface { corners } => text(
+            &curvalite_core::curtain_wall_surface::from_surface(&corners)?,
         ),
         Request::Defaults => defaults(),
         Request::StylesPlan {
@@ -727,4 +789,34 @@ fn field_answer(session: &Session, id: Option<Id>, layer: &str, unit: f64) -> Re
         "kinds": kinds,
         "objects": field_view::OBJECT_KINDS,
     }))
+}
+
+/// Which list of styles.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum StylesOf {
+    /// The styles of section lines.
+    Section,
+    /// The styles of plan drawings.
+    Plan,
+    /// The styles of section drawings.
+    SectionView,
+}
+
+/// A list of styles after a change.
+fn drawing_styles(of: StylesOf, saved: &Json, edit: Option<Json>) -> Result<String> {
+    fn go<T: Named>(saved: &Json, edit: Option<Json>) -> Result<String> {
+        let mut list = NamedList::<T>::read(saved)?;
+        if let Some(edit) = edit {
+            let edit: StyleEdit<T> = serde_json::from_value(edit)
+                .map_err(|e| Error(format!("This change of styles cannot be read: {e}")))?;
+            list = list.apply(&edit)?;
+        }
+        text(&list)
+    }
+    match of {
+        StylesOf::Section => go::<curvalite_core::section_style::SectionStyle>(saved, edit),
+        StylesOf::Plan => go::<PlanStyle>(saved, edit),
+        StylesOf::SectionView => go::<SectionViewStyle>(saved, edit),
+    }
 }

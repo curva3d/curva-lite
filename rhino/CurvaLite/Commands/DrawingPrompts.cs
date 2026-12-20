@@ -61,15 +61,21 @@ internal static class DrawingPrompts
     /// Draws from a point, with the height of its construction plane. It answers whether the user may want to start somewhere else.
     /// What is drawn stays, also when the command is cancelled.
     /// </param>
-    public static Result FromStarts(RhinoDoc doc, RunMode mode, ObjectKind kind, Func<ObjectPrompt, Point3d, double, bool> draw) => Guarded(() =>
+    public static Result FromStarts(RhinoDoc doc, RunMode mode, ObjectKind kind, Func<ObjectPrompt, Point3d, double, bool> draw, bool fromSurfaces = false) => Guarded(() =>
     {
         using ObjectPrompt ask = new(doc, kind, mode);
-        PointAnswer Start() => ask.Ask($"Start of {kind.Words().ToLowerInvariant()}", null, false, null, MakingWay.FromCurves);
+        string[] ways = fromSurfaces ? [MakingWay.FromCurves, MakingWay.FromSurfaces] : [MakingWay.FromCurves];
+        PointAnswer Start() => ask.Ask($"Start of {kind.Words().ToLowerInvariant()}", null, false, null, ways);
         ask.InWays(way =>
         {
             if (way == MakingWay.FromCurves)
             {
                 new ObjectsFromCurves(ask, kind).RunUntilDone();
+                return null;
+            }
+            if (way == MakingWay.FromSurfaces)
+            {
+                new ObjectsFromSurfaces(ask).RunUntilDone();
                 return null;
             }
             PointAnswer first = Start();

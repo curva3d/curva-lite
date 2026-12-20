@@ -118,13 +118,27 @@ internal sealed class FieldEditor : Panel
         return why;
     }
 
+    /// <summary>What the user is asked before a field goes: how many objects and styles lose a value.</summary>
+    internal static string RemoveQuestion(string name, int objects, int styles)
+    {
+        List<string> lose = [];
+        if (objects > 0)
+        {
+            lose.Add($"{objects} object{(objects == 1 ? "" : "s")}");
+        }
+        if (styles > 0)
+        {
+            lose.Add($"{styles} style{(styles == 1 ? "" : "s")}");
+        }
+        return lose.Count == 0
+            ? $"Remove the field \"{name}\"?"
+            : $"Remove the field \"{name}\"? {string.Join(" and ", lose)} {(objects + styles == 1 ? "has" : "have")} a value of it, and lose{(objects + styles == 1 ? "s" : "")} it.";
+    }
+
     /// <summary>Remove the field with this name, after a question that says how many objects lose a value.</summary>
     internal string? Remove(string name)
     {
-        int uses = source.Uses(name);
-        string question = uses == 0
-            ? $"Remove the field \"{name}\"?"
-            : $"Remove the field \"{name}\"? {uses} object{(uses == 1 ? " has" : "s have")} a value of it, and lose{(uses == 1 ? "s" : "")} it.";
+        string question = RemoveQuestion(name, source.Uses(name), source.StyleUses(name));
         if (!Ask(question))
         {
             return null;

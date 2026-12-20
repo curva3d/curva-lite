@@ -30,7 +30,8 @@ internal sealed record Profile(string Kind, double Width, double Depth, double W
 /// <summary>A style of columns or beams. Only a column style has a height.</summary>
 internal sealed record ProfileStyle(
     string Of, string Name, Profile Profile, string Material,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Height) : IStyle
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Height,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Section = null) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
 
@@ -45,6 +46,9 @@ internal sealed record ProfileList(int Version, ProfileStyle[] Styles) : IStyleL
 {
     IReadOnlyList<IStyle> IStyleList.All => Styles;
 }
+
+/// <summary>A steel section by name, with the sizes of its profile.</summary>
+internal sealed record SteelSection(string Family, string Name, Profile Profile);
 
 /// <summary>A kind of profile, with the sizes that it uses, or a material.</summary>
 internal sealed record ProfileChoice(string Key, string Label, string[] Sizes);

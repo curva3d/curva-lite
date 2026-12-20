@@ -65,7 +65,7 @@ public sealed class SpatialElementTests : SpacesTest
     public void ARailingOfCurvaLiteCanCloseARoomButOneWallIsNoChoice()
     {
         Guid space = OpenRoom();
-        Guid railing = Make("_-Railing 6,-0.5 6,4.5 _Enter", ObjectKind.Railing);
+        Guid railing = Make("_-Railing 6,-0.5 6,4.5 _Enter _Enter", ObjectKind.Railing);
         Select(railing);
         OneAction(() => Type("_SpatialElementSet"));
         Assert.That(Area(space), Is.GreaterThan(20), "its top rail closes off the room, seen from above");

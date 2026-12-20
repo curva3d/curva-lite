@@ -118,7 +118,7 @@ Tests: `PanelTests.EveryDoorSettingCanBeChanged`.
 
 - Link to levels — **done** (`FollowLevelTests.ADoorThatIsTooHighIsHandledAsByHand`)
 - Link to guides — **differs**: switched on the other way round (`Let go from guides`)
-- Own parameters, IFC tag — **missing** (`docs/behaviour/32-own-fields.md`, `33-export.md`)
+- Own parameters, IFC tag — **partly** (own parameters: `field_kinds.rs`; IFC tag still missing) (`docs/behaviour/32-own-fields.md`, `33-export.md`)
 
 ## Style settings
 
@@ -204,8 +204,8 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 
 ## In plans, sections and drawings
 
-- Swing in plan with a line and an arc for the maximum aperture — **done** (`DoorSideTests.AFloorPlanShowsTheSwingOnTheChosenSide`, `APlanDrawingShowsWhichWayEachDoorOpens`)
-- Leaf in plan at its aperture — **differs**: the plan shows the closed leaf as well (`docs/architecture.md`)
+- Swing in plan with a line and an arc for the maximum aperture — **done** (`DoorSideTests.ANewDoorShowsHowFarItCanOpen`, `AFloorPlanShowsTheSwingOnTheChosenSide`, `APlanDrawingShowsWhichWayEachDoorOpens`)
+- Leaf in plan at its aperture — **differs**: the plan shows the closed leaf, and the swing up to the maximum aperture (`docs/architecture.md`)
 - Leaf open in 3D at its aperture — **missing**: the leaf is always closed. OPO can do it
 - Leaf in a section on the right side — **done** (`DoorSideTests.ASectionShowsTheLeafOnTheSideItOpensTo`)
 - Elevation drawing with sizes — **done** (`OpeningElevation`; `OpeningElevationTests.ItShowsTheSizesAndHowItOpens`)

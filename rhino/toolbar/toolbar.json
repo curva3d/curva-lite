@@ -5,6 +5,8 @@
     "wall-styles": { "name": "Wall styles", "tip": "Wall styles", "script": "_WallStyles", "icon": "wall+styles" },
     "curtain-wall": { "name": "Curtain wall", "tip": "Draw curtain walls between two points", "script": "_CurtainWall", "icon": "curtain-wall" },
     "curtain-wall-curves": { "name": "Curtain wall from curves", "tip": "Make curtain walls from curves", "script": "_CurtainWall _FromCurves", "icon": "curtain-wall+curves" },
+    "curtain-wall-surfaces": { "name": "Curtain wall from surfaces", "tip": "Make curtain walls from upright rectangular surfaces", "script": "_CurtainWall _FromSurfaces", "icon": "curtain-wall+surfaces" },
+    "curtain-wall-cells": { "name": "Material of curtain wall cells", "tip": "Give the panels of some cells of a curtain wall another material", "script": "_CurtainWallCellMaterial", "icon": "curtain-wall+set" },
     "curtain-wall-styles": { "name": "Curtain wall styles", "tip": "Curtain wall styles", "script": "_CurtainWallStyles", "icon": "curtain-wall+styles" },
     "beam": { "name": "Beam", "tip": "Draw beams between two points", "script": "_Beam", "icon": "beam" },
     "beam-curves": { "name": "Beam from curves", "tip": "Make beams from curves", "script": "_Beam _FromCurves", "icon": "beam+curves" },
@@ -17,6 +19,7 @@
     "window-shape": { "name": "Window shape", "tip": "Give a window style the shape of a closed curve", "script": "_WindowShape", "icon": "window+curves" },
     "opening": { "name": "Opening", "tip": "Place openings", "script": "_Opening", "icon": "opening" },
     "stair": { "name": "Stair", "tip": "Draw a stair", "script": "_Stair", "icon": "stair" },
+    "stair-clearance": { "name": "Clearance contour of a stair", "tip": "Draw the outline of the hole that a stair needs", "script": "_StairClearanceContour", "icon": "stair+outline" },
     "stair-styles": { "name": "Stair styles", "tip": "Stair styles", "script": "_StairStyles", "icon": "stair+styles" },
     "railing": { "name": "Railing", "tip": "Draw a railing from point to point", "script": "_Railing", "icon": "railing" },
     "railing-curves": { "name": "Railing from curves", "tip": "Make railings from open curves", "script": "_Railing _FromCurves", "icon": "railing+curves" },
@@ -63,6 +66,7 @@
     "ifc-export": { "name": "Export to IFC", "tip": "Write walls, doors and windows of a level to an IFC file", "script": "_ExportToIFC", "icon": "wall+export" },
     "ifc-export-selected": { "name": "Export selected to IFC", "tip": "Write the selected objects to an IFC file", "script": "_ExportSelectedToIFC", "icon": "wall+outline" },
     "ifc-export-options": { "name": "IFC export options", "tip": "Level and project name for IFC files", "script": "_IfcExportOptions", "icon": "properties+export" },
+    "export-dwg": { "name": "Export to DWG", "tip": "Write each layout to a DWG file with flat lines at true size", "script": "_ExportToDWG", "icon": "plan-drawing" },
     "table-styles": { "name": "Table styles", "tip": "Table styles", "script": "_TableStyles", "icon": "table+styles" },
     "update-drawings": { "name": "Update drawings", "tip": "Make plan and section drawings again", "script": "_UpdateDrawings", "icon": "plan-drawing+update" },
     "update-spaces": { "name": "Update spaces", "tip": "Fill the rooms of spaces again", "script": "_UpdateSpaces", "icon": "space+update" },
@@ -81,6 +85,13 @@
     "column-unextend": { "name": "Column unextend", "tip": "Let columns go of the slabs they reach", "script": "_ColumnUnextend", "icon": "column+unset" },
     "curtain-wall-extend": { "name": "Curtain wall extend", "tip": "Make curtain walls reach slabs", "script": "_CurtainWallExtend", "icon": "curtain-wall+add" },
     "curtain-wall-unextend": { "name": "Curtain wall unextend", "tip": "Let curtain walls go of the slabs they reach", "script": "_CurtainWallUnextend", "icon": "curtain-wall+unset" },
+    "solids-add": { "name": "Add solids", "tip": "Take closed solids into walls, slabs and other objects", "script": "_AddSolids", "icon": "solid+add" },
+    "solids-subtract": { "name": "Subtract solids", "tip": "Take volumes out of walls, slabs and other objects", "script": "_SubtractSolids", "icon": "solid+subtract" },
+    "solids-extract": { "name": "Extract solids", "tip": "Make added and subtracted solids Rhino solids again", "script": "_ExtractSolids", "icon": "solid+extract" },
+    "interferences-add": { "name": "Add interferences", "tip": "Cut objects with solids or other objects that stay where they are", "script": "_AddInterferences", "icon": "solid+interfere" },
+    "interferences-remove": { "name": "Remove interferences", "tip": "Stop other objects from cutting an object", "script": "_RemoveInterferences", "icon": "solid+remove" },
+    "wall-from-solid": { "name": "Wall from solid", "tip": "Make a wall in the shape of a solid along a line", "script": "_WallFromSolid", "icon": "wall+solid" },
+    "wall-custom-solid": { "name": "Set custom solid of wall", "tip": "Give walls the shape of a solid", "script": "_WallSetCustomSolid", "icon": "wall+custom" },
     "properties": { "name": "Object properties", "tip": "Properties of the selected objects", "script": "_ObjectProperties", "icon": "properties" },
     "style-properties": { "name": "Style properties", "tip": "Style of a selected object", "script": "_StyleProperties", "icon": "properties+styles" },
     "selcurvalite": { "name": "SelCurvaLite", "tip": "Select all Curva Lite objects", "script": "_SelCurvaLite", "icon": "select" },
@@ -112,8 +123,9 @@
   },
   "rows": {
     "wall-row": { "name": "Wall", "buttons": ["wall/wall-styles", "wall-curves", "wall-set-path", "wall-extend", "wall-unextend"] },
-    "curtain-wall-row": { "name": "Curtain wall", "buttons": ["curtain-wall/curtain-wall-styles", "curtain-wall-curves", "curtain-wall-set-path", "curtain-wall-extend", "curtain-wall-unextend"] },
+    "curtain-wall-row": { "name": "Curtain wall", "buttons": ["curtain-wall/curtain-wall-styles", "curtain-wall-curves", "curtain-wall-surfaces", "curtain-wall-cells", "curtain-wall-set-path", "curtain-wall-extend", "curtain-wall-unextend"] },
     "column-row": { "name": "Column", "buttons": ["column/column-styles", "column-extend", "column-unextend"] },
+    "stair-row": { "name": "Stair", "buttons": ["stair/stair-styles", "stair-clearance"] },
     "beam-row": { "name": "Beam", "buttons": ["beam/beam-styles", "beam-curves", "beam-set-path"] },
     "railing-row": { "name": "Railing", "buttons": ["railing/railing-styles", "railing-curves", "railing-set-path"] },
     "slab-row": { "name": "Slab", "buttons": ["slab/slab-styles", "slab-three-points", "slab-curves", "slab-surfaces", "slab-add", "slab-subtract", "slab-stair"] },
@@ -124,13 +136,14 @@
     "guide-row": { "name": "Guide", "buttons": ["guide/guide-styles", "guide-grid", "guide-curves"] },
     "table-row": { "name": "Table", "buttons": ["tables/table-styles", "table", "table-export"] },
     "update-row": { "name": "Update", "buttons": ["update-drawings", "update-spaces", "update-tables"] },
-    "ifc-row": { "name": "Export to IFC", "buttons": ["ifc-export", "ifc-export-selected", "ifc-export-options"] }
+    "ifc-row": { "name": "Export to IFC", "buttons": ["ifc-export", "ifc-export-selected", "ifc-export-options"] },
+    "solid-row": { "name": "Solids", "buttons": ["solids-add", "solids-subtract", "solids-extract", "interferences-add", "interferences-remove", "wall-from-solid", "wall-custom-solid"] }
   },
   "tabs": {
     "objects": { "name": "Objects", "buttons": [
       "wall/wall-styles>wall-row", "curtain-wall/curtain-wall-styles>curtain-wall-row", "beam/beam-styles>beam-row", "column/column-styles>column-row", "|",
       "door", "window/window-styles>window-row", "opening", "|",
-      "stair/stair-styles", "railing/railing-styles>railing-row", "slab/slab-styles>slab-row"] },
+      "stair/stair-styles>stair-row", "railing/railing-styles>railing-row", "slab/slab-styles>slab-row"] },
     "documentation": { "name": "Documentation", "buttons": [
       "space/space-styles>space-row", "tag/tag-styles>tag-row", "section>section-row", "guide/guide-styles>guide-row", "|",
       "plan-drawing", "section-drawing", "opening-elevation/opening-elevation-styles", "|", "levels", "building-boundary", "set-level-view", "sections", "tables/table-styles>table-row"] },
@@ -141,17 +154,17 @@
       "selspaces", "seltags", "seltables", "selguides", "selsectionlines", "|",
       "selopeningelevations", "selplandrawings", "selsectiondrawings"
     ] },
-    "tools": { "name": "Tools", "buttons": ["flip", "split", "fillet", "|", "update", "|", "update-drawings>update-row", "|", "properties/style-properties", "fields", "|", "styles-import", "styles-export", "styles-template", "styles-scale", "|", "curva-lite-about", "curva-lite-help", "|", "clashes", "clash-tests", "|", "ifc-export>ifc-row"] }
+    "tools": { "name": "Tools", "buttons": ["flip", "split", "fillet", "|", "solids-add>solid-row", "|", "update", "|", "update-drawings>update-row", "|", "properties/style-properties", "fields", "|", "styles-import", "styles-export", "styles-template", "styles-scale", "|", "curva-lite-about", "curva-lite-help", "|", "clashes", "clash-tests", "|", "ifc-export>ifc-row", "export-dwg"] }
   },
   "menu": [
     { "name": "Wall", "entries": ["wall", "wall-curves", "|", "wall-set-path", "wall-extend", "wall-unextend", "|", "wall-styles"] },
-    { "name": "Curtain wall", "entries": ["curtain-wall", "curtain-wall-curves", "|", "curtain-wall-set-path", "curtain-wall-extend", "curtain-wall-unextend", "|", "curtain-wall-styles"] },
+    { "name": "Curtain wall", "entries": ["curtain-wall", "curtain-wall-curves", "curtain-wall-surfaces", "curtain-wall-cells", "|", "curtain-wall-set-path", "curtain-wall-extend", "curtain-wall-unextend", "|", "curtain-wall-styles"] },
     { "name": "Beam", "entries": ["beam", "beam-curves", "|", "beam-set-path", "|", "beam-styles"] },
     { "name": "Column", "entries": ["column", "|", "column-extend", "column-unextend", "|", "column-styles"] },
     { "name": "Door", "entries": ["door"] },
     { "name": "Window", "entries": ["window", "|", "window-styles", "window-shape"] },
     { "name": "Opening", "entries": ["opening"] },
-    { "name": "Stair", "entries": ["stair", "|", "stair-styles"] },
+    { "name": "Stair", "entries": ["stair", "stair-clearance", "|", "stair-styles"] },
     { "name": "Railing", "entries": ["railing", "railing-curves", "|", "railing-set-path", "|", "railing-styles"] },
     { "name": "Slab", "entries": ["slab", "slab-three-points", "slab-curves", "slab-surfaces", "|", "slab-add", "slab-subtract", "slab-stair", "|", "slab-styles"] },
     "|",
@@ -167,11 +180,13 @@
     "levels", "building-boundary", "set-level-view", "sections",
     "|",
     { "name": "Edit tools", "entries": ["flip", "split", "fillet"] },
+    { "name": "Solids", "entries": ["solids-add", "solids-subtract", "solids-extract", "|", "interferences-add", "interferences-remove", "|", "wall-from-solid", "wall-custom-solid"] },
     { "name": "Properties", "entries": ["properties", "style-properties", "|", "fields"] },
     { "name": "Styles", "entries": ["styles-import", "styles-export", "|", "styles-template", "styles-scale"] },
     { "name": "Select", "entries": ["selcurvalite", "|", "selsamestyle", "selsamekind", "|", "selwalls", "selcurtainwalls", "seldoors", "selwindows", "selopenings", "selslabs", "selcolumns", "selbeams", "selstairs", "selrailings", "selspaces", "seltags", "seltables", "selguides", "selsectionlines", "selopeningelevations", "selplandrawings", "selsectiondrawings"] },
     { "name": "Update", "entries": ["update", "|", "update-drawings", "update-spaces", "update-tables"] },
     { "name": "Clashes", "entries": ["clashes", "clash-tests"] },
+    "export-dwg",
     "|",
     "curva-lite-about", "curva-lite-help"
   ]

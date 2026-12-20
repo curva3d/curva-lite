@@ -129,6 +129,7 @@ pub fn apply(model: &mut Model, edit: &FieldEdit) -> Result<()> {
                 document.remove(name, &mut objects)
             };
             model.document_fields = document;
+            crate::field_strip::strip_style_values(model, name);
             result.map(|_| ())
         }
         FieldEdit::TypeValue {
@@ -205,6 +206,14 @@ pub(crate) fn adopt_into(
         for name in &report.conflicts {
             let note = format!(
                 "The value of \"{name}\" was left out: this file has a field of that name that holds another kind of value."
+            );
+            if !model.field_notes.contains(&note) {
+                model.field_notes.push(note);
+            }
+        }
+        for name in &report.created {
+            let note = format!(
+                "The field \"{name}\" was made in this file, because the pasted objects have a value of it."
             );
             if !model.field_notes.contains(&note) {
                 model.field_notes.push(note);

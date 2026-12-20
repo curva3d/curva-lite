@@ -345,6 +345,21 @@ Tab Documentation, button Guide.
 
 Not built yet: a snap radius, curved guides.
 
+## Export to DWG
+
+Make a model with a wall, a door and a slab, and two layouts: one with a plan detail at 1:50 and a title, one with a section detail. Open the files in AutoCAD, or in a viewer, or in Rhino with Import.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| E1 | Tab Tools, click Export to DWG. Then the same from the menu `Curva Lite` | The window opens both times | yes | |
+| E2 | Untick one layout, press Browse, choose a folder, choose AutoCAD 2007, press OK | One file for the ticked layout, with the name of the layout. The command line says how many files were written | yes | |
+| E3 | Do it again into the same folder | One question for all files that are there; No keeps them, Yes writes them again | yes | |
+| E4 | Open the file: the sheet, then the detail | The sheet is drawn at the size of the page with a frame for the page and for each detail. Beside it lie the flat lines of the detail at true size (measure a wall: its real length). Walls are hatched where they are cut. VisualARQ puts the sheet on paper space with a viewport: note what the file of VisualARQ looks like | no | |
+| E5 | Set a floor plan cut on the detail (a view of a level) and export | The cut walls have an outline and a hatch; doors have their swing; what lies above the cut is dashed | no | |
+| E6 | Make a perspective detail and export | Its lines are there, without a scale | no | |
+| E7 | Export a big model and press Esc while it works | It stops. Files that were done stay; there is no file with `.part` in its name | yes | |
+| E8 | Type `-ExportToDWG`: Replace, Version, LightweightPolylines, FullLayerPath, Colour; then the layouts or All; then the folder | The options of the file change as named | no | |
+| E9 | Press Esc in another program while an export runs | The export goes on | yes | |
 ## Own fields
 
 First draw two walls of the same style, and a door in one of them. Tab Tools, button Fields.
@@ -367,8 +382,14 @@ First draw two walls of the same style, and a door in one of them. Tab Tools, bu
 | F14 | Copy the wall into a file that has `Price` as a Text field, then paste | The wall is there; the command line says that the value of `Price` was left out | yes | |
 | F15 | Type `-Fields` and use List, Add, Remove, Value, ObjectValue | Each does what its name says on the command line, with no window | no | |
 | F16 | Menu Curva Lite, Properties, Fields | The same window as the button | yes | |
+| F17 | In the Fields window, make a field "Finish" for spaces only, limited to layer Fire, value Oak. Draw a room and a label text `%<parameters["Finish"]>%` in its style. Move the room to layer Fire (ChangeLayer: not tried; a test run that did it lost the space from the model, which is to be looked at) | The label shows nothing, then Oak | yes | |
+| F18 | The same with a wall and a tag text `%<element.parameters["Finish"]>%` for a field of walls | The tag follows the layer of the wall | yes | |
+| F19 | Draw a plain Rhino line. Select it. Properties, page Fields. Type a value, then Undo | The fields of the file show; the value comes and goes with undo | yes | |
+| F20 | Give a style a value of a field of the file, and a wall an own value. Remove the field in the Fields window | The question says how many objects and styles lose a value. After yes, no object or style shows it. One Undo brings all back | yes | |
+| F21 | Open a second file. Copy a wall with a value of a field "Supplier" from the first and paste it in the second (no field there) | The field "Supplier" is made in the second file, a message says so, the wall shows the value. One Undo takes both away | yes | |
+| F22 | In the second file make "Supplier" a yes or no field first, then paste the same wall | A message says the value was left out because the kinds differ | yes | |
 
-Not built yet: fields on plain Rhino objects, fields in IFC, fields of Grasshopper styles, a field of the file that is made again when an object is pasted into a file that lacks it.
+Not built yet: fields in IFC, fields of Grasshopper styles, fields of plain Rhino objects in tags and tables, fields of styles carried in a paste.
 
 ## 15. Clashes
 

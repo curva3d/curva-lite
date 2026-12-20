@@ -19,7 +19,7 @@ fn change(list: &LevelList, edit: Value) -> LevelList {
     list.apply(&edit).unwrap()
 }
 
-/// Floors at 0, 3 and 6 m. Their link switch starts off, so these are turned on.
+/// Floors at 0, 3 and 6 m. Their link switches are on.
 fn levels() -> LevelList {
     let added = [FLOOR_2, FLOOR_3]
         .iter()

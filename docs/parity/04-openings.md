@@ -88,7 +88,7 @@ Tests: `PanelTests.EveryOpeningSettingCanBeChanged`, `PanelTests.AnOpeningHasNoS
 - Opening side — **missing** on purpose: nothing shows it, also in VisualARQ. The owner has not seen this reason yet
 - Link to levels — **done** (`follow.rs doors_and_openings_in_a_wall_move_once_and_free_ones_by_themselves`)
 - Link to guides — **differs**: switched on the other way round (`Let go from guides`)
-- Own parameters, IFC tag — **missing** (`docs/behaviour/32-own-fields.md`, `33-export.md`)
+- Own parameters, IFC tag — **partly** (own parameters: `field_kinds.rs`; IFC tag still missing) (`docs/behaviour/32-own-fields.md`, `33-export.md`)
 
 ## Style settings
 

@@ -21,8 +21,9 @@ internal sealed record FieldDefinition(string Name, string Category, string Kind
 /// <param name="Own">The value the object has of it itself.</param>
 /// <param name="Shown">The value the object shows: its own, else its style's, else the file's.</param>
 /// <param name="Uses">How many objects have a value of their own. Only for the fields of the file.</param>
+/// <param name="StyleUses">How many styles hold a value of it. Only for the fields of the file.</param>
 internal sealed record FieldLine(
-    string Name, string Category, string Kind, string Description, string[] Objects, string[] Layers, JsonNode? Own, JsonNode? Shown, int Uses = 0)
+    string Name, string Category, string Kind, string Description, string[] Objects, string[] Layers, JsonNode? Own, JsonNode? Shown, int Uses = 0, int StyleUses = 0)
 {
     public FieldDefinition Definition => new(Name, Category, Kind, Description, Objects, Layers);
 }

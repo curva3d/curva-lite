@@ -67,12 +67,16 @@ pub(crate) fn changed_members(before: &State, after: &State, out: &mut Changes) 
         out.members.push(ChangedMember {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new))),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+                || crate::attached::changed(
+                    before.model.members.get(id).map(|r| &r.solids),
+                    &record.solids,
+                ),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
             material: record.style.material.clone(),
             length: record.length(),
-            volume: area * record.length(),
+            volume: record.solids.volume(area * record.length(), None),
             ends: record.ends(),
             looks: record.style.looks(),
         });

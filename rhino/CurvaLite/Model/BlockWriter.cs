@@ -19,6 +19,9 @@ internal sealed class BlockWriter(DocumentModel model)
     private readonly Definitions definitions = new(model.Doc);
     private readonly List<Guid> replaced = [];
 
+    /// <summary>The objects whose volume with their solids is not what their record says.</summary>
+    public List<(Guid Id, double Volume)> Measured { get; } = [];
+
     public void Write(Changes changes)
     {
         List<Target> items = [.. ToWrite(changes)];
@@ -28,6 +31,14 @@ internal sealed class BlockWriter(DocumentModel model)
             .ToDictionary(i => i, i => definitions.Name(i.Shape!, i.Layer));
         Dictionary<string, string> failed = definitions.Add(names.Select(n => (n.Value, n.Key.Shape!, n.Key.Layer)));
         model.Report(failed.Values.Distinct().Select(m => new Problem(Guid.Empty, m)));
+        foreach (Target item in items.Where(i => i.Shape?.Carried is not null))
+        {
+            if (names.TryGetValue(item, out string? name) && definitions.Measured.TryGetValue(name, out double volume)
+                && Differs(item.Tracked.Record, volume))
+            {
+                Measured.Add((item.Id, volume));
+            }
+        }
         foreach (Target item in items)
         {
             Write(item, Definition(item, names.GetValueOrDefault(item), failed));
@@ -58,6 +69,13 @@ internal sealed class BlockWriter(DocumentModel model)
             && i.Block!.InstanceDefinition.Name != definitions.Name(shape, i.Layer))
         .Select(i => i.Id);
 
+    private static bool Differs(ObjectRecord record, double volume)
+    {
+        using JsonDocument json = JsonDocument.Parse(record.Text);
+        double? known = CarriedSolids.Measured(json.RootElement);
+        return known is not { } k || Math.Abs(k - volume) > 1e-9 * Math.Max(1, Math.Abs(volume));
+    }
+
     /// <summary>A definition that may not be needed any more.</summary>
     public void Forget(Guid definition) => replaced.Add(definition);
 
@@ -71,17 +89,22 @@ internal sealed class BlockWriter(DocumentModel model)
 
     private Target ToWrite(ChangedWall w)
     {
-        bool made = w.ShapeChanged && w.Solid.ValueKind == JsonValueKind.Object;
+        bool made = (w.ShapeChanged || CarriedSolids.HasCutters(w.Record)) && w.Solid.ValueKind == JsonValueKind.Object;
         return ToWrite(Tracked.From(w), made ? ShapeOf(w) : null);
     }
 
     /// <summary>The shape of a wall that could be made.</summary>
     internal static Shape ShapeOf(ChangedWall w) =>
-        new(ObjectKind.Wall, w.Parts.Length > 0 ? Parts(w.Parts) : Parts(w), w.Length / w.Scale, w.Scale) { Lines = w.LayerLines, Looks = w.Looks };
+        new(ObjectKind.Wall, w.Parts.Length > 0 ? Parts(w.Parts) : Parts(w), w.Length / w.Scale, w.Scale)
+        {
+            Lines = w.LayerLines,
+            Looks = w.Looks,
+            Carried = CarriedSolids.Of(w.Record, w.Frame, w.Stretch),
+        };
 
     private Target ToWrite(ChangedSlab s)
     {
-        bool made = s.ShapeChanged && s.Solid.ValueKind == JsonValueKind.Object;
+        bool made = (s.ShapeChanged || CarriedSolids.HasCutters(s.Record)) && s.Solid.ValueKind == JsonValueKind.Object;
         return ToWrite(Tracked.From(s), made ? ShapeOf(s) : null);
     }
 
@@ -91,12 +114,12 @@ internal sealed class BlockWriter(DocumentModel model)
         // Pieces that touch in one corner cannot be one solid, so each is a part of its own.
         JsonElement[] pieces = s.Solid.GetProperty("kind").GetString() == "union" ? [.. s.Solid.GetProperty("of").EnumerateArray()] : [s.Solid];
         ShapePart[] parts = s.Parts.Length > 0 ? Parts(s.Parts) : [.. pieces.Select(p => new ShapePart("Slab", p))];
-        return new(ObjectKind.Slab, parts, 0, s.Scale) { Lines = s.LayerLines, Looks = s.Looks };
+        return new(ObjectKind.Slab, parts, 0, s.Scale) { Lines = s.LayerLines, Looks = s.Looks, Carried = CarriedSolids.Of(s.Record, s.Frame) };
     }
 
     private Target ToWrite(ChangedMember m)
     {
-        bool made = m.ShapeChanged && m.Solid.ValueKind == JsonValueKind.Object;
+        bool made = (m.ShapeChanged || CarriedSolids.HasCutters(m.Record)) && m.Solid.ValueKind == JsonValueKind.Object;
         return ToWrite(Tracked.From(m), made ? ShapeOf(m) : null);
     }
 
@@ -104,29 +127,42 @@ internal sealed class BlockWriter(DocumentModel model)
     internal static Shape ShapeOf(ChangedMember m)
     {
         ObjectKind kind = ObjectRecord.FromMember(m.Record).Kind;
-        return new(kind, [new ShapePart(kind.ToString(), m.Solid)], m.Length / m.Scale, m.Scale) { Looks = m.Looks };
+        return new(kind, [new ShapePart(kind.ToString(), m.Solid)], m.Length / m.Scale, m.Scale)
+        { Looks = m.Looks, Carried = CarriedSolids.Of(m.Record, m.Frame) };
     }
 
     private Target ToWrite(ChangedStair s)
     {
-        bool made = s.ShapeChanged && s.Solid.ValueKind == JsonValueKind.Object;
+        bool made = (s.ShapeChanged || CarriedSolids.HasCutters(s.Record)) && s.Solid.ValueKind == JsonValueKind.Object;
         return ToWrite(Tracked.From(s), made ? ShapeOf(s) : null);
     }
 
     /// <summary>The shape of a stair that could be made.</summary>
-    internal static Shape ShapeOf(ChangedStair s) => new(ObjectKind.Stair, [new ShapePart("Stair", s.Solid)], 0, s.Scale) { Looks = s.Looks };
+    internal static Shape ShapeOf(ChangedStair s) => new(ObjectKind.Stair, [new ShapePart("Stair", s.Solid)], 0, s.Scale)
+    {
+        Looks = s.Looks,
+        Carried = CarriedSolids.Of(s.Record, s.Frame),
+    };
 
     private Target ToWrite(ChangedRailing r) =>
-        ToWrite(Tracked.From(r), r.ShapeChanged && r.Parts.Length > 0 ? ShapeOf(r) : null);
+        ToWrite(Tracked.From(r), (r.ShapeChanged || CarriedSolids.HasCutters(r.Record)) && r.Parts.Length > 0 ? ShapeOf(r) : null);
 
     /// <summary>The shape of a railing that could be made.</summary>
-    internal static Shape ShapeOf(ChangedRailing r) => new(ObjectKind.Railing, Parts(r.Parts), r.Length / r.Scale, r.Scale) { Looks = r.Looks };
+    internal static Shape ShapeOf(ChangedRailing r) => new(ObjectKind.Railing, Parts(r.Parts), r.Length / r.Scale, r.Scale)
+    {
+        Looks = r.Looks,
+        Carried = CarriedSolids.Of(r.Record, r.Frame),
+    };
 
     private Target ToWrite(ChangedCurtainWall w) =>
-        ToWrite(Tracked.From(w), w.ShapeChanged && w.Parts.Length > 0 ? ShapeOf(w) : null);
+        ToWrite(Tracked.From(w), (w.ShapeChanged || CarriedSolids.HasCutters(w.Record)) && w.Parts.Length > 0 ? ShapeOf(w) : null);
 
     /// <summary>The shape of a curtain wall that could be made.</summary>
-    internal static Shape ShapeOf(ChangedCurtainWall w) => new(ObjectKind.CurtainWall, Parts(w.Parts), w.Length / w.Scale, w.Scale) { Looks = w.Looks };
+    internal static Shape ShapeOf(ChangedCurtainWall w) => new(ObjectKind.CurtainWall, Parts(w.Parts, w.OwnMaterials), w.Length / w.Scale, w.Scale)
+    {
+        Looks = w.Looks,
+        Carried = CarriedSolids.Of(w.Record, w.Frame),
+    };
 
     private Target ToWrite(ChangedSpace s) => ToWrite(Tracked.From(s), s.ShapeChanged ? ShapeOf(s) : null);
 
@@ -138,18 +174,19 @@ internal sealed class BlockWriter(DocumentModel model)
     /// <summary>The shape of a tag. Like that of a space, it is in real metres.</summary>
     internal static Shape ShapeOf(ChangedTag t) => new(ObjectKind.Tag, [], 0, 1) { Tag = t.Drawn, Looks = t.Looks };
 
-    private static ShapePart[] Parts(SolidPart[] parts) => [.. parts.Select(p => new ShapePart(p.Part, p.Body))];
+    private static ShapePart[] Parts(SolidPart[] parts, int[]? own = null) =>
+        [.. parts.Select((p, i) => new ShapePart(p.Part, p.Body, own?.Contains(i) == true ? p.Material : null))];
 
     private Target ToWrite(ChangedDoor d)
     {
-        bool made = d.ShapeChanged && d.Parts.Length + d.Outline.Length > 0;
+        bool made = (d.ShapeChanged || CarriedSolids.HasCutters(d.Record)) && d.Parts.Length + d.Outline.Length > 0;
         return ToWrite(Tracked.From(d), made ? ShapeOf(d) : null);
     }
 
     /// <summary>The shape of a door or an opening that could be made.</summary>
     internal static Shape ShapeOf(ChangedDoor d) => new(
         ObjectRecord.FromDoor(d.Record).Kind, [.. d.Parts.Select(p => new ShapePart(p.Part, p.Body))], 0, d.Scale)
-    { Lines = d.Outline, Looks = d.Looks };
+    { Lines = d.Outline, Looks = d.Looks, Carried = CarriedSolids.Of(d.Record, d.Frame) };
 
     private Target ToWrite(ChangedSection s) => ToWrite(Tracked.From(s), s.ShapeChanged
         ? new Shape(ObjectKind.Section, [], s.Handles.Length / s.Scale, s.Scale) { Lines = s.Lines, Texts = s.Texts } : null);
@@ -224,6 +261,7 @@ internal sealed class BlockWriter(DocumentModel model)
             attributes.ObjectId = item.Id;
             attributes.LayerIndex = item.Layer;
             item.Tracked.Record.Write(attributes, units);
+            FieldCarry.Write(attributes, item.Tracked.Record, model.Fields);
             if (doc.Objects.AddInstanceObject(definition.Index, place, attributes) != item.Id)
             {
                 throw new CoreException("Rhino could not add an object.");
@@ -242,10 +280,11 @@ internal sealed class BlockWriter(DocumentModel model)
     {
         // Replacing made a new Rhino object, so it has to be looked up again.
         if (model.Block(record.Id) is { } block
-            && (ObjectRecord.Read(block) != record || ObjectRecord.ReadUnit(block) != units.Scale))
+            && (ObjectRecord.Read(block) != record || ObjectRecord.ReadUnit(block) != units.Scale || FieldCarry.IsStale(block, record, model.Fields)))
         {
             using ObjectAttributes attributes = block.Attributes.Duplicate();
             record.Write(attributes, units);
+            FieldCarry.Write(attributes, record, model.Fields);
             doc.Objects.ModifyAttributes(block, attributes, true);
         }
     }

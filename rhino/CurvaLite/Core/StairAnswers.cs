@@ -4,7 +4,8 @@ using System.Text.Json.Serialization;
 namespace CurvaLite.Core;
 
 /// <summary>A stair style: the slab under the steps, what a plan shows, and whether the comfort rule is on.</summary>
-internal sealed record StairStyle(string Name, double SlabThickness, bool ShowsArrow, bool ShowsNumbers, bool ComfortRule) : IStyle
+internal sealed record StairStyle(
+    string Name, double SlabThickness, bool ShowsArrow, bool ShowsNumbers, bool ComfortRule, double ComfortLowest = 0.54, double ComfortHighest = 0.70) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
 
@@ -26,6 +27,9 @@ internal sealed record StairStyleList(int Version, StairStyle[] Styles) : IStyle
 /// <param name="Riser">The height of one step.</param>
 /// <param name="Note">Why its steps are not comfortable, or null.</param>
 /// <param name="IsFull">Whether the points that were clicked so far use all of its steps.</param>
+/// <summary>The outline of the hole that a stair needs: closed rings in plan, and the height of the top of the stair.</summary>
+internal sealed record Clearance(double Z, double[][][] Outlines);
+
 internal sealed record StairFacts(double Height, int Steps, double Riser, string? Note, bool IsFull);
 
 /// <summary>

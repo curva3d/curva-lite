@@ -32,6 +32,9 @@ internal interface IFieldSource
 
     /// <summary>How many objects lose a value when the field goes.</summary>
     int Uses(string name);
+
+    /// <summary>How many styles lose a value when the field goes.</summary>
+    int StyleUses(string name);
 }
 
 /// <summary>The fields of the file, which every object has that they are meant for.</summary>
@@ -56,6 +59,8 @@ internal sealed class DocumentFieldSource(DocumentModel model) : IFieldSource
     public string? Type(string name, string text) => Run("Change value of a field", FieldEdits.TypeDocumentValue(name, text, model.Units.Scale));
 
     public int Uses(string name) => Answer.Document.FirstOrDefault(l => l.Name == name)?.Uses ?? 0;
+
+    public int StyleUses(string name) => Answer.Document.FirstOrDefault(l => l.Name == name)?.StyleUses ?? 0;
 
     private string? Run(string what, JsonObject edit)
     {
@@ -168,6 +173,8 @@ internal sealed class StyleFieldSource(DocumentModel model, string kind, Func<IS
 
     /// <summary>A style does not count how many objects have a value of their own.</summary>
     public int Uses(string name) => 0;
+
+    public int StyleUses(string name) => 0;
 
     private string? Change(Action<JsonObject> make)
     {

@@ -78,6 +78,7 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | `opening_drawing.rs` | What an opening elevation draws: the frame, the leaves and how they open, the sizes and the reference |
 | `rules.rs` | Choices that may change: joining distance, snapping, alignment, aperture |
 | `cleanup.rs` | Which wall ends meet, and where |
+| `attached.rs` | Solids that an object carries: added, subtracted, cutting from outside, or the whole shape of a wall. The core keeps them as text and the rules; Rhino builds and cuts them (`SolidsOnShape.cs`). They are in the record, so version 100 refuses it in older Curva Lite |
 | `hosting.rs` | Which wall a door is in, and where |
 | `edit.rs`, `apply.rs`, `transform.rs` | Every change a user can make, and how it is applied |
 | `opo.rs` | The only file that talks to OPO |
@@ -160,8 +161,10 @@ and works out what each part gets; Rhino's layers, materials, line types and hat
 - **Three places.** The file (`Model::document_fields`: the fields, and their starting values), a style (`attributes.fields` of any style: its own fields,
   and the values it gives to its own fields and to the fields of the file that are meant for its kind) and an object (`fields` in its record: its own
   values by name). The nearest value counts: object, then style, then file (`fields::resolve`). A field only counts where its kind of object and its
-  layer fit. Rhino's layer of an object is only known to Rhino, so texts, labels and tables are made without it: there a field limited to layers shows
-  on every layer.
+  layer fit. Rhino's layer of an object is only known to Rhino. The plug-in tells it (`Session::set_object_layers`, `Model::object_layers`, not saved),
+  and the core makes the tags, labels and table cells again when it changes. An object whose layer was not told shows every field, as it did before.
+  A plain Rhino object has the kind "rhino object" and keeps its values itself, as a user string `CurvaLiteFieldValues` (`PlainValues.cs`): only the page
+  Properties shows them, tags and tables do not take plain objects.
 - **Values are kept in metres, square metres and cubic metres** whatever the unit of the file. `Fields` answers them in the unit of the file, and `TypeValue`
   reads typed text in it. `field_value` (in the plug-in's requests) reads what was typed in a style window.
 - **Saving.** The file's fields are a text of the document (`CurvaLite`, `Fields`), written when they change, as for tables, and part of `Saved`
@@ -170,9 +173,12 @@ and works out what each part gets; Rhino's layers, materials, line types and hat
   others 2. An object with an own value, or with a style that has fields or values of them, has that version, so an older Curva Lite refuses it with a message
   instead of dropping the values when it changes the object. A list of styles gets it when one of its styles has fields. Taking the last value away gives the
   old version back. The fields of the file need no version: an older Curva Lite does not read that text, and keeps it.
-- **Pasting.** `Saved::source_fields` says that objects come from another place. `fields::adopt` brings each value over. A value whose field the file has with a
-  kind that does not hold it is dropped, and the session answers a problem that says so (`Model::field_notes`). The record carries no definitions, so a field of the file
-  that is missing where the object is pasted is not made again: its value stays, and shows when a field of that name is made. To be settled when records carry them.
+- **Pasting.** `Saved::source_fields` says that objects come from another place. `fields::adopt` brings each value over, and makes the fields of the file
+  that are missing there, with a message (`Model::field_notes`). A value is dropped, again with a message, when the file has a field of that name with a kind that
+  does not hold it. The plug-in writes the definitions of the fields that an object has values of next to its record, as a user string `CurvaLiteFields`
+  (`FieldCarry.cs`): Rhino keeps it through copy and paste. Fields of styles are not carried: a style is not pasted with the object.
+- **Removing a field of the file** takes its values out of the objects and out of every style that holds one, also the copy that each object keeps
+  (`field_strip.rs`), in one step. The question names how many objects and styles have a value.
 - **Texts.** `parameters["Name"]` is the object's value and `style.parameters["Name"]` its style's. Tags, labels of spaces and table columns read them
   through `placeholder::parameter_value`. A field that is not there or empty shows nothing. A table column that names a field can be typed in: the row says so
   with its key, and the plug-in changes the objects' own value.
@@ -203,6 +209,12 @@ guides with what those versions showed. It opens each file as it is, saved again
 when objects are pasted, and with the starting styles of now. A folder of `tests/old_files` has the name of the commit that wrote it. `4baa579`
 wrote records as the package of 15 December 2026, 08:52, does. Of the older ones, only files are there whose records or styles differ
 from those of a later folder. A file here never changes, and one is never taken out because it fails.
+
+**One exception: the swing of doors.** Up to 0.1.0 a plan showed how far a door stood open. Now it shows the swing up to the maximum
+aperture, as VisualARQ does (`docs/behaviour/29-door-and-opening-styles.md`), because a new door is closed and then had no swing at all. So
+the floor plans of older files change in this one point, for doors that are not open as far as they can be. The test works out that
+swing from the old one: the same hinge, the same leaf, turned to the maximum. Anything else that differs still fails. A plan drawing that
+is already placed stays as it is until the user updates it, and says that it is out of date.
 
 **For each package that the owner gets:**
 
@@ -1189,7 +1201,7 @@ and saving are enough.
   file, Rhino shows a real text in a layout at its height on paper, so 0.25 m became 0.25 mm. RhinoCommon has no switch for
   one text. Each letter is a part of its own, and the title cannot be edited as a text: it is a setting of the drawing. A
   drawing with real texts gets letters when it is updated or changed, and a section line when its file is opened.
-- **The parts** are named `Cut`, `Fill`, `Beyond`, `Layer`, `Symbol`, `Above`, `StepsAbove`, `Number`, `TagFrame`, `TagLabel`, `Dimension`, `DimensionText`, `Boundary` and `Title`, and have their own print width:
+- **The parts** are named `Cut`, `Fill`, `Hatch`, `Beyond`, `Layer`, `Symbol`, `Above`, `StepsAbove`, `Number`, `TagFrame`, `TagLabel`, `Dimension`, `DimensionText`, `Boundary` and `Title`, and have their own print width:
   0.5 mm for the cut, 0.13 mm for what is behind it, the layers and the lines of sizes, 0.18 mm for the rest. Their colour is that of the block; the
   fill is grey. They are on the layer of the block, so another layer for the drawing makes its block again
   (`DrawingLayers`), in the same undo step.
@@ -1209,6 +1221,23 @@ and saving are enough.
 - **Limits.** The edges where walls join are still there in the solids, so they can be snapped to and picked. A door shows its
   closed leaf where it is cut, and its open leaf and swing from OPO. Changes of colour or material do not make a drawing out of date.
   A drawing that the user scales stays scaled when it is updated.
+
+### Section styles where things are cut
+
+Rhino's section styles say how a cut looks: hatch, background and outline. `CutLook` reads that of each part of an object, from the part, its layer
+or its object, as the part says. Without one the cut stays as it was: a light fill in a view and a grey one in a drawing.
+
+- A cut face knows its solids (`CutPart`). Each has its own hatch, so a wall shows one for each layer. The look is read when the cut is drawn,
+  as the style of a layer can change while the object stays the same.
+- The hatch is made flat, as who looks at the cut sees it, and starts at the origin of the model (`CutPart.FrameOf`). So it runs on from one object
+  to the next, and lies the same in a drawing (`CutStyles`, parts named `Hatch`).
+- **No line between equal hatches** (`SameHatch`). Where a wall, slab, column or beam meets one of another kind with the same pattern, scale and
+  turn, the line between them goes, and also between the cores of two walls. The colour does not count. The lines between the layers of one wall
+  stay. Two parts without a hatch keep their line, which differs from description 27: otherwise plans of files without section styles would change.
+- The outline goes around all layers together, so it only takes a colour and a width that they have in common. Its line type is not used yet.
+- No background is the colour of the view's background, as Rhino's solids are hollow and one would look into them.
+- A hatch with more than 3000 lines in one face stays a hatch of Rhino.
+- Another hatch makes a drawing out of date. Another colour does not.
 
 ### Live sections
 
@@ -1313,7 +1342,7 @@ This is work of our own. "Newer" means a newer engine than the pin (`4025b64`), 
 
 | What | In OPO | Needs | Today in Curva Lite |
 |---|---|---|---|
-| A door's leaf open in 3D | `leaf_angle` of `door-single-swing` 0.3.0 | Newer object | `aperture` is saved and shows only in the swing, in the preview and in a floor plan. The plan has the closed leaf as well. |
+| A door's leaf open in 3D | `leaf_angle` of `door-single-swing` 0.3.0 | Newer object | `aperture` is saved and shows nowhere yet. A plan shows the closed leaf, and the swing up to `maximum_aperture`. |
 | Cut depth of a door | `cut_depth` of the same object | Newer object | `cut_depth` is saved and not used |
 | Leaves of a window that slide sideways, or hang from the top | `panel_1_operation` to `panel_3_operation`: `sliding_left`, `sliding_right`, `top_hung` | Nothing | No settings for them. How far they are open waits: library issue 133. |
 | Handles, and their height | `handle_height` of the door and the window | Nothing | Not drawn: the core leaves the handles out |

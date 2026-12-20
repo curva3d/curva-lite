@@ -19,8 +19,8 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 | Turn around | `FlipDirection`, `EditToolTests.FlippingAWallSwapsItsEndsInOneStep` | **done** |
 | Extend | `WallExtend`, to Curva Lite slabs only, core tests `extend.rs` | **differs** |
 | Unextend | `WallUnextend` and the arrow at the top; core tests `extend.rs` | **differs** |
-| From solid | none (description 23, `WallFromSolid`) | **missing** |
-| Set custom solid | none (description 23, `WallSetCustomSolid`) | **missing** |
+| From solid | `WallFromSolid` | **done** |
+| Set custom solid | `WallSetCustomSolid` | **done** |
 | All toolbar and menu entries | those of the commands that exist, see `00-toolbar-and-menu.md` | **differs** |
 
 ## Ways of making it
@@ -66,8 +66,8 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 4. Select the base curve. Doors and windows will sit along it.
 5. The solid is now a wall.
 
-- All of it — **missing**
-- The wall keeps its shape and is stretched by its arrows and by the points of the base curve, but thickness and the like do not change it — **missing**
+- All of it — **done** for a straight base curve (`SolidsTests.ASolidBecomesAWallThatADoorCuts`). A curve that is not straight is refused: walls here are straight
+- The wall keeps its shape and is stretched by its arrows and by the points of the base curve, but thickness and the like do not change it — **done** in the core (`solids.rs a_wall_with_its_own_solid_is_stretched_with_its_line_and_has_no_layer_lines`); not tried in Rhino with the mouse
 
 ### 4. A custom solid for a wall that is there
 
@@ -76,7 +76,7 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 3. Select the solid that gives its new shape.
 4. The wall takes that shape. It keeps its own base curve, and with it the place of its doors.
 
-- All of it — **missing**
+- All of it — **done** (`SolidsTests.AWallTakesTheShapeOfASolidAndKeepsItsLineForItsDoors`)
 
 ## Command-line options and starting values
 
@@ -247,8 +247,9 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Flip — **done** (`EditToolTests.FlippingAWallSwapsItsEndsInOneStep`, core `edit_tools.rs`). Tried: the wall stays in place, its layers change sides, alignment left becomes right, and doors do not change
 - Split, with points or curves — **done** for points (`EditToolTests.SplittingAtAPointMakesTwoWalls`), curves by the crossing in the view **unsure**: no Rhino test.  Tried with curves: both parts keep name, tag, style and height, and a door goes with the part that has its middle. With points it failed in VisualARQ, in four tries
 - Fillet with radius 0 to join two walls at a corner — **done** (`EditToolTests.TwoWallsMeetInACornerWithAFilletOfNoRadius`); with a radius **waits on OPO**
-- Add, subtract and extract solids — **missing**
-- Interferences — **missing**
+- Add, subtract and extract solids — **done** (`SolidsTests`)
+- Interferences — **done** (`SolidsTests`)
+- Fillet, also with radius 0 to join two walls at a corner — **missing**
 - Select all walls, same style — **missing**
 
 ## With other objects

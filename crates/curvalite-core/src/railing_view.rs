@@ -55,11 +55,17 @@ pub(crate) fn changed_railings(before: &State, after: &State, out: &mut Changes)
         out.railings.push(ChangedRailing {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new))),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+                || crate::attached::changed(
+                    before.model.railings.get(id).map(|r| &r.solids),
+                    &record.solids,
+                ),
             scale: record.scale,
             parts: shape.map_or(Vec::new(), |s| s.parts.clone()),
             length: record.length(),
-            volume: shape.map_or(0.0, |s| s.volume * new.scale.powi(3)),
+            volume: record
+                .solids
+                .volume(shape.map_or(0.0, |s| s.volume * new.scale.powi(3)), None),
             points: record.points(),
             looks: record.style.looks(),
         });
