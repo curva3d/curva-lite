@@ -109,10 +109,10 @@ internal static class SeenSpace
     public static Piece[]? In(RhinoDoc doc, RhinoViewport view)
     {
         Band[]? bands = LevelViews.Bands(doc, view);
-        Limit[]? section = SectionViews.Limits(doc, view);
+        Limit[][]? section = SectionViews.PieceLimits(doc, view);
         return bands is null && section is null
             ? null
-            : [.. (bands ?? [new Band(null, null)]).Select(b => new Piece([.. Heights(b), .. section ?? []]))];
+            : [.. (bands ?? [new Band(null, null)]).SelectMany(b => (section ?? [[]]).Select(s => new Piece([.. Heights(b), .. s])))];
     }
 
     /// <summary>The pieces that show something of an object. Without any, the object is hidden.</summary>
@@ -137,10 +137,14 @@ internal static class SeenSpace
         return new SeenWalls(LevelViews.Seen(doc), hidden);
     }
 
-    /// <summary>The limits around all pieces together.</summary>
+    /// <summary>Whether the pieces have different upright limits: a live section with jogs.</summary>
+    public static bool IsJogged(Piece[] pieces) =>
+        pieces.Length > 1 && pieces.Any(p => !p.Limits.Where(l => l.Keeps.Z == 0).SequenceEqual(pieces[0].Limits.Where(l => l.Keeps.Z == 0)));
+
+    /// <summary>The limits around all pieces together. With jogs, only the upper and lower ones: each piece clips by itself.</summary>
     public static Limit[] Around(Piece[] pieces) => pieces.Length == 0 ? [] :
     [
-        .. pieces[0].Limits.Where(l => l.Keeps.Z >= 0),
+        .. pieces[0].Limits.Where(l => l.Keeps.Z > 0 || (l.Keeps.Z == 0 && !IsJogged(pieces))),
         .. pieces[^1].Limits.Where(l => l.Keeps.Z < 0),
     ];
 

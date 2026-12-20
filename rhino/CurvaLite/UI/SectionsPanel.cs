@@ -62,6 +62,9 @@ public sealed class SectionsPanel : Panel
                 ButtonRow.Button("New", New, "Draw a section line"),
                 ButtonRow.Button("Delete", Delete, "Delete the selected section line")),
             ButtonRow.Flow(
+                ButtonRow.Button("Add jog", () => Jog("_SectionAddJog"), "Add jogs to the selected section line"),
+                ButtonRow.Button("Remove jog", () => Jog("_SectionRemoveJog"), "Remove jogs from the selected section line")),
+            ButtonRow.Flow(
                 live, ButtonRow.Button("Align", Align, "Let the active view look straight at the section"),
                 ButtonRow.Button("Set", Set, "Align, zoom to the section and turn the floor plan cut of the view off")),
             new TableRow(grid) { ScaleHeight = true },
@@ -126,9 +129,17 @@ public sealed class SectionsPanel : Panel
         }
     }
 
+    /// <summary>Run a jog command on the chosen line. Rhino has no way for a plug-in to add to the right-click menu of an object.</summary>
+    internal void Jog(string command) => WithChosen((doc, row) =>
+    {
+        doc.Objects.UnselectAll();
+        doc.Objects.Select(row.Id);
+        RhinoApp.RunScript(command, false);
+    });
+
     internal static void New() => RhinoApp.RunScript("_SectionLine", false);
 
-    internal void Delete() => WithChosen((doc, row) => Models.Find(doc)!.EditAsAction("Delete section", Edits.Delete([row.Id])));
+    internal void Delete() => WithChosen((doc, row) => Drawings.SectionDeleting.Delete(doc, Models.Find(doc)!, [row.Id]));
 
     internal void ToggleLive() => WithView((doc, view, section) =>
         SectionViews.SetLive(view, SectionViews.Live(doc, view)?.Record.Id == section.Record.Id ? null : section.Record.Id));

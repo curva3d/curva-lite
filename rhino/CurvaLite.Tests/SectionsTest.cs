@@ -11,7 +11,7 @@ public abstract class SectionsTest : LevelsTest
 {
     /// <summary>A section line from one point to another that looks to a third, as far as that is from the line.</summary>
     private protected Guid Line(double x1, double y1, double x2, double y2, double toX, double toY, string reference = "_Enter") => Make(
-        $"_-SectionLine {Text(x1)},{Text(y1)} {Text(x2)},{Text(y2)} {Text(toX)},{Text(toY)} {reference}", ObjectKind.Section);
+        $"_-SectionLine {Text(x1)},{Text(y1)} {Text(x2)},{Text(y2)} _Enter {Text(toX)},{Text(toY)} {reference}", ObjectKind.Section);
 
     private protected static string? Reference(Guid id) => Setting(id, "reference")?.GetValue<string>();
 

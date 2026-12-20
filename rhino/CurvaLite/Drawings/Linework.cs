@@ -114,6 +114,9 @@ internal sealed class Linework
     private readonly double? depth;
     private readonly double unit;
 
+    /// <summary>The edge of an area that comes from a curve, in the drawing, or null for a rectangle.</summary>
+    private readonly Curve? region;
+
     /// <summary>Where the hatches start: the origin of the model, as in the views.</summary>
     private readonly Point3d origin;
 
@@ -131,6 +134,12 @@ internal sealed class Linework
         solidPattern = FilledText.SolidPattern(doc);
         Transform seen = Transform.PlaneToPlane(
             new Plane(units.Point(view.Origin), Direction(view.XAxis), Direction(view.YAxis)), Plane.WorldXY);
+        if (view.Reflected)
+        {
+            // A ceiling plan looks up from the cut. Upside down it looks down, as a floor plan does, and its x and y stay.
+            seen = Transform.Scale(Plane.WorldXY, 1, 1, -1) * seen;
+        }
+        region = Region(view, units, seen);
         cut = (seen * units.Point(view.Cut.Point)).Z;
         origin = flatten * (seen * Point3d.Origin);
         depth = view.Depth is { } limit ? (seen * units.Point(limit.Point)).Z : null;
@@ -184,6 +193,17 @@ internal sealed class Linework
 
         void Add(ObjectLines of, PartKind kind) =>
             lines.AddRange(units.Lines(seen, of.Lines).Select(l => (of.Id, kind, (Curve)new PolylineCurve(l))));
+    }
+
+    private Curve? Region(DrawingView drawn, Units units, Transform seen)
+    {
+        if (drawn.Outline is not { Length: > 2 } corners)
+        {
+            return null;
+        }
+        List<Point3d> points = [.. corners.Select(c => flatten * seen * units.Point([c[0], c[1], 0]))];
+        points.Add(points[0]);
+        return new PolylineCurve(points);
     }
 
     /// <summary>A section has no limit up and down.</summary>
@@ -248,7 +268,7 @@ internal sealed class Linework
             .. shapes.SelectMany(s => (IsOf(ObjectKind.Wall, s.Item) ? s.Loops.SelectMany(columns.Outside) : s.Loops).SelectMany(l => styles.Outline(s.Item, l))),
             .. open.Select(c => new DrawnPart(PartKind.Cut, c)),
         ];
-        AreaTrim area = new(Area([.. heavy.Select(h => h.Geometry).OfType<Curve>(), .. beyond, .. lines.Select(l => l.Line)]), tolerance);
+        AreaTrim area = new(Area([.. heavy.Select(h => h.Geometry).OfType<Curve>(), .. beyond, .. lines.Select(l => l.Line)]), tolerance, region);
         return
         [
             .. spaces.Inside(area),

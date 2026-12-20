@@ -16,10 +16,17 @@ public sealed class SectionDrawingCommand : Command
 
     /// <inheritdoc/>
     protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
-        Choose(doc) is { } line ? DrawingPrompts.Finish(doc, DrawingEdits.NewSection(line)) : Result.Cancel);
+    {
+        DrawingOptions options = new(doc, StylesOf.SectionView);
+        if (!options.AskWindow(mode == RunMode.Interactive))
+        {
+            return Result.Cancel;
+        }
+        return Choose(doc, options) is { } line ? DrawingPrompts.Finish(doc, DrawingEdits.NewSection(line, options.Settings())) : Result.Cancel;
+    });
 
     /// <summary>Let the user pick a section line, or type its reference when it is out of sight.</summary>
-    private static Guid? Choose(RhinoDoc doc)
+    private static Guid? Choose(RhinoDoc doc, DrawingOptions options)
     {
         Tracked[] all = [.. Models.For(doc).Objects.Values.Where(o => o.Kind == ObjectKind.Section)];
         if (all.Length == 0)
@@ -33,6 +40,7 @@ public sealed class SectionDrawingCommand : Command
             get.SetCommandPrompt("Section line, or its reference");
             get.SetCustomGeometryFilter((item, _, _) => ObjectRecord.Read(item)?.Kind == ObjectKind.Section);
             get.AcceptString(true);
+            get.AddOption("Options");
             switch (get.Get())
             {
                 case GetResult.Object:
@@ -46,6 +54,9 @@ public sealed class SectionDrawingCommand : Command
                         return found.Record.Id;
                     }
                     RhinoApp.WriteLine($"There is no section line “{typed}”.");
+                    break;
+                case GetResult.Option:
+                    options.Ask();
                     break;
                 default:
                     return null;
