@@ -218,6 +218,10 @@ internal sealed class DocumentModel : IDisposable
         updatedStyles = null;
     }
 
+    /// <summary>The blocks of the user changed, so the tags that they frame are made again when Rhino is idle. Nothing is written when they look the same.</summary>
+    public void TagsFollowBlocks() =>
+        outdated = [.. outdated.Union(objects.Where(o => o.Value.Kind == ObjectKind.Tag).Select(o => o.Key))];
+
     /// <summary>Write the numbers in labels as the document shows numbers now. Rhino cannot undo that setting either.</summary>
     public void FollowFormat()
     {

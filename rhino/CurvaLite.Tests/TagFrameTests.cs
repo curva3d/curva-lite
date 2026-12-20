@@ -87,6 +87,26 @@ public sealed class TagFrameTests : TagsTest
     }
 
     [Test]
+    public void ATagFollowsItsBlockWhenTheUserChangesOrDeletesTheBlock()
+    {
+        Plate("Plate", new Point3d(5, 5, 0));
+        StyleFromBlock("Plate", "Plate");
+        (_, Guid tag) = Framed();
+        Assert.That(Where(tag, "Frame").Diagonal.X, Is.EqualTo(2).Within(1e-6));
+        OnRhino.Do(() =>
+        {
+            int index = Doc.InstanceDefinitions.Find("Plate").Index;
+            Curve wider = new Rectangle3d(Plane.WorldXY, new Point3d(3.5, 4.5, 0), new Point3d(7.5, 5.5, 0)).ToNurbsCurve();
+            Assert.That(Doc.InstanceDefinitions.ModifyGeometry(index, [wider]));
+        });
+        Assert.That(Where(tag, "Frame").Diagonal.X, Is.EqualTo(4).Within(1e-6), "the tag shows the block as it is now");
+        AssertRight();
+        OnRhino.Do(() => Doc.InstanceDefinitions.Delete(Doc.InstanceDefinitions.Find("Plate").Index, true, false));
+        Assert.That(PartsOf(tag, "Frame"), Is.Empty, "a block that is gone leaves no frame");
+        Assert.That(Words(tag), Is.EqualTo(new[] { "D3" }));
+    }
+
+    [Test]
     public void TextAndHatchesOfTheBlockAreDrawnToo()
     {
         Curve outline = new Rectangle3d(Plane.WorldXY, new Point3d(4.8, 4.8, 0), new Point3d(5.2, 5.2, 0)).ToNurbsCurve();

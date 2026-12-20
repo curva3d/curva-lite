@@ -50,7 +50,7 @@ internal sealed class Definitions(RhinoDoc doc)
     /// <summary>The name of the lines between layers.</summary>
     public const string LayerName = "Layer";
 
-    private const string Prefix = "Curva Lite ";
+    internal const string Prefix = "Curva Lite ";
 
     /// <summary>
     /// How far the hatch, the lines and the letters of a space lie above its floor, in metres. In the floor itself they
@@ -120,6 +120,11 @@ internal sealed class Definitions(RhinoDoc doc)
         if (shape.Tag is { } tag)
         {
             content.Append(JsonSerializer.Serialize(tag));
+            if (tag.Block is { } block)
+            {
+                // The block is the user's, so what it holds is part of what the tag looks like.
+                content.Append(TagShape.BlockKey(doc, block));
+            }
         }
         if (shape.Labels.Length > 0)
         {

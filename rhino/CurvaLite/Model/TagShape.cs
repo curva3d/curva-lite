@@ -34,6 +34,31 @@ internal sealed record TagShape(GeometryBase[] Frame, GeometryBase[] Letters)
         return new TagShape(frame, letters);
     }
 
+    /// <summary>A short text that changes when the block of the file changes, or when it goes. It is in the name of a tag's definition.</summary>
+    public static string BlockKey(RhinoDoc doc, string name)
+    {
+        InstanceDefinition? definition = doc.InstanceDefinitions.Find(name);
+        if (definition is null || definition.IsDeleted)
+        {
+            return "none";
+        }
+        System.Text.StringBuilder all = new();
+        foreach (RhinoObject part in definition.GetObjects())
+        {
+            BoundingBox box = part.Geometry.GetBoundingBox(true);
+            all.Append(part.Geometry.ObjectType).Append(box.Min).Append(box.Max);
+            if (part.Geometry is Curve curve)
+            {
+                all.Append(curve.GetLength().ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append(curve.PointAtNormalizedLength(0.5));
+            }
+            else if (part.Geometry is TextEntity text)
+            {
+                all.Append(text.PlainText);
+            }
+        }
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(all.ToString())), 0, 6);
+    }
+
     /// <summary>
     /// The lines and hatches of a block of the file, with its base point at the middle of the text. Text in it becomes letters. It keeps the size it was
     /// drawn at, and solids are left out. A block that the file no longer has leaves no frame.
