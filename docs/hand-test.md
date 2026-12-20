@@ -341,6 +341,30 @@ Tab Documentation, button Guide.
 
 Not built yet: a snap radius, curved guides.
 
+## 15. Clashes
+
+First have two walls that cross each other in plan, and a third wall 300 mm from the first. Tab Tools, button Clashes
+(left click) and Clash tests (right click on the same button, or the menu Curva Lite > Clashes).
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 15.1 | Click Clashes. Click `New clash test` | A test named "Clash test 1", paused, with hard clash on at tolerance 0 and soft clash off | yes | |
+| 15.2 | Click Play | The test runs; the list shows the crossing walls as a hard clash with a volume; the wall at 300 mm as no clash until soft clash is on | yes | |
+| 15.3 | In the Clash tests window turn on soft clash, clearance 500 mm, then Play again | The wall at 300 mm now appears as a soft clash with its distance | yes | |
+| 15.4 | Click a clash in the list | Its two objects turn blue and the overlap red, and nothing else is drawn | yes | |
+| 15.5 | Click beside the model | The colours go away | yes | |
+| 15.6 | Show the clash, then close the Clashes panel | The colours are gone when the panel closes | yes | |
+| 15.7 | Right-click a clash row | A menu: select objects, zoom to the clashing objects, show the issue, show and zoom, zoom to set A, zoom to set B. Each works on the row under the cursor | yes | |
+| 15.8 | Click the head of a column twice | Sorted up, then down | yes | |
+| 15.9 | Move one wall; then delete it | The list follows the move. After the delete the clash is gone and any colours are cleared | yes | |
+| 15.10 | In the filter of set A choose the level of the walls, then Play | Only the objects of that level are checked. The filter shows the level's name, not an id | yes | |
+| 15.11 | Type `_-ClashTests`, then `New`, a name, `Yes`, `0.01`, `No`, Enter for the rest, then `List` | The new test is listed as paused with its clash count | no | |
+| 15.12 | Export a test as CSV, then as XML | Each file has one line per clash, with its kind, volume or distance, and the two objects | yes | |
+| 15.13 | Save, close, open the file | The tests are there, paused as they were saved | yes | |
+| 15.14 | Undo the new test; redo it | The test goes away, then comes back | no | |
+
+Once with a plain Rhino solid beside a Curva Lite wall (15.2 with a solid from Rhino's own Box): it is checked like a wall.
+
 ## All together
 
 With one small house from the objects above, ten minutes.
