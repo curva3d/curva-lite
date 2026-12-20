@@ -181,7 +181,7 @@ internal sealed class CutConduit : DisplayConduit
     }
 
     /// <summary>
-    /// Fill what is cut open: at the cut plane, at a hidden level, and on every side of a live section. Each face lies in
+    /// Fill what is cut open: at the cut plane, at a hidden level, and on every side of a live section that the view looks at. Each face lies in
     /// one of the planes of a piece, so it is drawn without that one and the others limit it. A plan shows the cut of a stair
     /// as a line, so there it is not filled.
     /// </summary>
@@ -189,7 +189,7 @@ internal sealed class CutConduit : DisplayConduit
     {
         foreach (Piece piece in pieces!)
         {
-            foreach (Limit limit in piece.Limits)
+            foreach (Limit limit in piece.Limits.Where(l => l.IsFacing(display.Viewport)))
             {
                 (RhinoObject Item, CutFace Face)[] faces = CutFaces.Of(limit == planCut ? items.Where(i => ObjectRecord.Read(i)?.Kind != ObjectKind.Stair) : items, limit);
                 if (faces.Length == 0)
@@ -199,16 +199,16 @@ internal sealed class CutConduit : DisplayConduit
                 List<int> others = Clip(display, [.. piece.Limits.Where(l => l != limit)]);
                 ILookup<bool, (RhinoObject Item, CutFace Face)> sorted = faces.ToLookup(f => ObjectRecord.Read(f.Item)?.Kind == ObjectKind.Column);
                 Draw(display, [.. sorted[false].Select(f => (f.Item, f.Face, Open(f.Item, f.Face, limit, display.Viewport)))]);
+                foreach ((RhinoObject item, CutFace face) in faces.Where(f => f.Face.Layers.Length > 0))
+                {
+                    display.DrawLines(face.Layers, ColorOf(item, display.Viewport), 1);
+                }
                 if (sorted[true].Any())
                 {
                     // A column can stand in a wall. Both are cut in the same plane, and the column covers the wall.
                     display.PushModelTransform(Joints.Forwards(limit, Units.Of(faces[0].Item.Document)));
                     Draw(display, [.. sorted[true].Select(f => (f.Item, f.Face, Open(f.Item, f.Face, limit, display.Viewport)))]);
                     display.PopModelTransform();
-                }
-                foreach ((RhinoObject item, CutFace face) in faces.Where(f => f.Face.Layers.Length > 0))
-                {
-                    display.DrawLines(Joints.InFrontOf(limit, face.Layers, Units.Of(item.Document)), ColorOf(item, display.Viewport), 1);
                 }
                 Unclip(display, others);
             }

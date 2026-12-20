@@ -220,6 +220,9 @@ fn one() -> f64 {
 /// A stair as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Stair {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     pub version: u32,
     /// Id.
@@ -468,6 +471,7 @@ fn add(model: &mut Model, edit: &Edit) -> Result<()> {
         directions, stops, ..
     } = drawn;
     let stair = Stair {
+        fields: Default::default(),
         version: VERSION,
         id: *id,
         start: foot,
@@ -516,6 +520,11 @@ fn subtract(model: &mut Model, id: Id, stair: Id, free_height: f64) -> Result<()
     if areas.is_empty() {
         return Err(Error::new(
             "The stair has that free height under the slab already, so nothing was changed.",
+        ));
+    }
+    if slab::has_hole(model, id, &areas)? {
+        return Err(Error::new(
+            "The slab has this hole already, so nothing was changed.",
         ));
     }
     if !slab::subtract(model, id, &areas)? {

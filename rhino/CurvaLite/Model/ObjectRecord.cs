@@ -37,6 +37,9 @@ internal enum ObjectKind
 
     /// <summary>A list of objects with their values. It has no block of its own: its styles are why it is a kind.</summary>
     Table,
+
+    /// <summary>A drawing of a door or a window from the front. It has no record of its own: its styles are why it is a kind.</summary>
+    OpeningElevation,
 }
 
 /// <summary>
@@ -50,7 +53,7 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
 
     private const string UnitKey = "CurvaLiteUnit";
 
-    private static readonly ObjectKind[] Kinds = [.. Enum.GetValues<ObjectKind>().Where(k => k != ObjectKind.Table)];
+    private static readonly ObjectKind[] Kinds = [.. Enum.GetValues<ObjectKind>().Where(k => k is not (ObjectKind.Table or ObjectKind.OpeningElevation))];
 
     public static ObjectRecord From(ObjectKind kind, JsonElement record) =>
         new(kind, record.GetProperty("id").GetGuid(), record.GetRawText());

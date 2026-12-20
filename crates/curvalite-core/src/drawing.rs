@@ -106,10 +106,12 @@ pub struct DrawingSettings {
     pub show_projection: bool,
     /// Its style, whole. Without one nothing changes about the objects in it.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub style: Option<Box<DrawingStyle>>,
+    pub drawing_style: Option<Box<DrawingStyle>>,
     /// The doors or windows of an opening elevation. It shows the first that is still in the model.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub openings: Vec<Id>,
+    /// The style of an opening elevation, or nothing for the first.
+    pub style: String,
 }
 
 impl Default for DrawingSettings {
@@ -127,7 +129,8 @@ impl Default for DrawingSettings {
             auto_update: false,
             scale: 1.0,
             show_projection: true,
-            style: None,
+            drawing_style: None,
+            style: String::new(),
             openings: Vec::new(),
         }
     }
@@ -336,7 +339,7 @@ impl Drawing {
         if !(self.settings.scale.is_finite() && self.settings.scale > 0.0) {
             return Err(Error::new("The scale of a drawing must be more than zero."));
         }
-        if let Some(style) = &self.settings.style {
+        if let Some(style) = &self.settings.drawing_style {
             style.check()?;
         }
         check_size("The cut plane height", self.settings.cut_plane_height)
@@ -531,6 +534,7 @@ impl Session {
                 DrawingKind::OpeningElevation,
                 DrawingSettings {
                     openings: openings.clone(),
+                    style: crate::elevation_style::ELEVATION_STYLE.to_string(),
                     ..DrawingSettings::default()
                 },
             ),
@@ -1029,7 +1033,7 @@ fn changed(old: &DrawingSettings, new: &Map<String, Json>) -> Result<DrawingSett
             ("auto_update", Json::Bool(false)),
             ("scale", serde_json::json!(1.0)),
             ("show_projection", Json::Bool(true)),
-            ("style", Json::Null),
+            ("drawing_style", Json::Null),
         ] {
             map.entry(name).or_insert(value);
         }

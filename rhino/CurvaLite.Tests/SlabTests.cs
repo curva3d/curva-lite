@@ -52,7 +52,7 @@ public sealed class SlabTests : SlabsTest
     }
 
     [TestCase("Top", -Thick, 0)]
-    [TestCase("Center", -Thick / 2, Thick / 2)]
+    [TestCase("Centre", -Thick / 2, Thick / 2)]
     [TestCase("Bottom", 0, Thick)]
     public void TheAlignmentSaysWhichPartLiesOnTheBoundary(string alignment, double low, double high)
     {
@@ -126,6 +126,38 @@ public sealed class SlabTests : SlabsTest
         Assert.That(Corners(slab), Has.Length.EqualTo(1));
         AssertVolume(slab, 27 * Thick);
         Assert.That(LayerLines(slab), Has.Length.EqualTo(2));
+    }
+
+    /// <summary>The slab lies on the construction plane, so a height that was typed with the points is lost.</summary>
+    [Test]
+    public void PointsAtAnotherHeightGiveAMessage()
+    {
+        const string Said = "at another height than the construction plane";
+        Guid slab = Make("_-FloorSlab 0,0,3 4,3,3 _Enter", ObjectKind.Slab);
+        Assert.That(History, Does.Contain(Said));
+        AssertBox(slab, new(0, 0, -Thick), new(4, 3, 0));
+        Slab(5, 0, 9, 3);
+        Assert.That(History, Does.Not.Contain(Said));
+    }
+
+    [Test]
+    public void AddingWhatTheSlabCoversAlreadySaysSo()
+    {
+        Guid slab = Slab(0, 0, 6, 4), inside = Square(2, 1, 3, 2);
+        string before = State();
+        Area("SlabAdd", slab, inside);
+        Assert.That(History, Does.Contain("covers all of this already"));
+        Assert.That(State(), Is.EqualTo(before));
+    }
+
+    /// <summary>Rhino's menu of what is under the cursor shows only the start of a name.</summary>
+    [Test]
+    public void TheNameOfABlockStartsWithWhatItIs()
+    {
+        Guid slab = Slab(0, 0, 4, 3), wall = Wall(0, 0, 4, 0);
+        string[] names = OnRhino.Get(() => new[] { slab, wall }.Select(id => ((InstanceObject)Doc.Objects.FindId(id)).InstanceDefinition.Name).ToArray());
+        Assert.That(names[0], Does.StartWith("Slab - "));
+        Assert.That(names[1], Does.StartWith("Wall - "));
     }
 
     [Test]
@@ -251,7 +283,7 @@ public sealed class SlabTests : SlabsTest
         OneAction(() => Change(slabs, "style", Concrete));
         Assert.That(Shown([slabs[0]], "thickness"), Does.StartWith("0.2"));
         AssertVolume(slabs[1], 24 * 0.2);
-        OneAction(() => Change(slabs, "alignment", "Center"));
+        OneAction(() => Change(slabs, "alignment", "Centre"));
         Assert.That(slabs.Select(s => Box(s).Max.Z), Is.All.EqualTo(0.1).Within(1e-6));
         OneAction(() => Change(slabs, "elevation", "3"));
         Assert.That(slabs.Select(s => Box(s).Max.Z), Is.All.EqualTo(3.1).Within(1e-6));

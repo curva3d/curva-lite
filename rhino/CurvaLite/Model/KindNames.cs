@@ -4,7 +4,12 @@ namespace CurvaLite;
 internal static class KindNames
 {
     /// <summary>For the user: "Curtain wall".</summary>
-    public static string Words(this ObjectKind kind) => kind == ObjectKind.CurtainWall ? "Curtain wall" : kind.ToString();
+    public static string Words(this ObjectKind kind) => kind switch
+    {
+        ObjectKind.CurtainWall => "Curtain wall",
+        ObjectKind.OpeningElevation => "Opening elevation",
+        _ => kind.ToString(),
+    };
 
     /// <summary>For the core: "curtain_wall".</summary>
     public static string Key(this ObjectKind kind) => kind.Words().ToLowerInvariant().Replace(' ', '_');

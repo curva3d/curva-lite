@@ -223,23 +223,31 @@ Opens a small window. It shows:
 
 A template is a file that has ready styles for each kind of object. It opens in new files.
 
-- Curva Lite copies its template file or files into Rhino's default template folder when it is installed **(to confirm in VisualARQ)**.
-- The template holds a ready list of styles, for each kind of object. Those styles can be changed, imported and exported (section 9).
-- The template has a tolerance of 1 mm. Our starting tolerance is the same **(to confirm)**.
+- **Built:** the command `StylesTemplate` makes a template file with the ready styles of every kind, in millimetres with a tolerance of 1 mm, and
+  shows the name of the file: Rhino's template folder with `Curva Lite.3dm`, or another that the user picks. `-StylesTemplate` asks for the
+  name on the command line and refuses a file that is there. Curva Lite never writes into Rhino's folders by itself, not when it is installed
+  and not when it is loaded: only when the user runs this command **(decided: VisualARQ copies its templates when it is installed; our rule is
+  that the plug-in does not)**.
+- The template holds the ready list of styles for each kind of object. Those styles can be changed, imported and exported (section 9).
 - A new file made from the template has the styles of the template. Changing one style does not change the template.
-- Metric is the starting unit system. Imperial is also supported by VisualARQ. Ours: metric first, imperial later **(to confirm with the owner)**.
+- Metric is the starting unit system. Imperial is later **(decided: metric first)**.
 
 ### When the drawing unit changes
 
-The help says: when the drawing units change, VisualARQ asks whether to scale the style and profile definitions. Ours, the same question:
+The help says: when the drawing units change, VisualARQ asks whether to scale the style and profile definitions. Ours, the same question.
+The core keeps every size in metres, so the styles keep their real sizes by themselves.
 
 | Choice | Result |
 |---|---|
-| Yes | Every style and profile size is scaled with the new unit. |
-| No | The styles and profiles keep their numbers. |
+| Yes | The styles keep their real sizes. Nothing changes in the styles. |
+| No | The styles keep their numbers: every length in every style becomes so many times larger (`ScaleStyles`), as the objects of a file that was not scaled do. |
 
-- The question comes once, after the unit change.
-- Undo: the unit change and the scale of the styles are one step **(to confirm)**.
+- **Built:** the question comes once, after the unit changed and the model was made again. It is a window with Yes and No. A script cannot answer it: it
+  hears that the styles keep their real sizes, and `-StylesScale` (a number) does the other choice. A style that would get a size it cannot have is
+  refused with a message, and then the styles keep their real sizes.
+- A length is a number in a style whose name ends with thickness, height, width, depth, spacing, size, gap, diameter, projection or rail. The attributes
+  (sizes on paper and multipliers) are not scaled. Objects keep the style in their own record, so they stay as they are.
+- Undo: Rhino cannot undo a change of unit, so the scale of the styles is a step of its own, after it **(decided)**.
 
 ## 8. Language
 
@@ -251,20 +259,25 @@ one language of the list.
 
 ## 9. Carrying styles between files
 
-The help says styles of a template can be imported and exported to be used in other files. It does not give the steps.
-
-Our reading, to try in VisualARQ first:
+The help says styles of a template can be imported and exported to be used in other files. It does not give the steps. What was built:
 
 | Step | What happens |
 |---|---|
-| Export | Pick the styles of one kind, or all styles. Choose a file name. The styles are written to that file. |
-| Import | Pick a file. Its styles are added to the list of each kind. |
-| Name taken | The imported style keeps its name and gets a number after it. Or it asks **(to confirm in VisualARQ)**. |
-| Scale | Styles are scaled to the units of the file that receives them. The help says this. |
+| Export | `StylesExport`, or the button Export in a styles window. Pick all styles, the styles of one kind, or chosen styles, then a file name. The file is JSON text of our own, with a version. |
+| Import | `StylesImport`, or the button Import in a styles window. Pick a file of ours or a Rhino file (`.3dm`), then the styles. |
+| Name taken | A style that is in the model already, equal in every value, is not added again. A different style with a taken name gets a number after its name (`Name 2`). It does not ask **(decided)**. |
+| What they point to | The layers and materials that the attributes of the styles name are written to the file, and made in the file that takes them when it does not have them. Layers and materials that it has are left as they are. Profiles are in the styles. Blocks that a style names are left out, with a message, for now. |
+| Scale | The styles are in metres, so they have their real sizes in any unit. Nothing is scaled. |
 
-- A style that a model uses cannot be replaced by an import. Its values stay **(to confirm)**.
-- Undo: an import is one step **(to confirm)**.
-- The file exported is not a Rhino file. Its form is **(to confirm in VisualARQ)**.
+- `-StylesExport` and `-StylesImport` ask on the command line: the file, the kind (a name, or Enter for all), and for one kind the names of the styles
+  separated by `;` (Enter for all). The windows have a list with a box for each kind and style. The Export button of a styles window writes the
+  styles of its kind as they are in the file, not those that are only changed in the window.
+- A style that a model uses is not replaced by an import: the style with its values stays, and the new one gets a number. The objects keep what they have.
+- Undo: an import, with the layers and materials it makes, is one step. In a styles window it is part of the step of OK.
+- The file is not a Rhino file: `{"format": "curvalite-styles", "version": 1, "kinds": {...}, "layers": [...], "materials": [...]}`. Each kind has its
+  saved list, with the version of that list. A file that is damaged, not ours, or of a newer version, is refused with a message and changes nothing.
+  A kind that this version does not know is left out with a message. The Rust core owns the format and checks it.
+- A new kind of style is carried as soon as it is in the one list of kinds in the core (`style_kinds.rs`).
 
 ## 10. Not yet known
 

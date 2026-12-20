@@ -94,6 +94,10 @@ pub trait Style: Clone + PartialEq + 'static {
     /// The version of a list in which no style has attributes of its own. An older Curva Lite can
     /// read it. It would drop the attributes without a word.
     const PLAIN: u32;
+    /// Whether this style needs the newest version for other reasons than attributes.
+    fn needs_newest(&self) -> bool {
+        false
+    }
     /// Whether its objects are solids, which have a material and can be cut.
     const HAS_BODY: bool = true;
     /// What it is made of, for the user.
@@ -115,14 +119,14 @@ pub trait Style: Clone + PartialEq + 'static {
 
     /// All its attributes, with whether they are those of a part.
     fn all_attributes(&self) -> Vec<(bool, &Attributes)> {
-        let StyleAttributes { own, parts } = self.attributes();
+        let StyleAttributes { own, parts, .. } = self.attributes();
         let parts = parts.values().map(|part| (true, part));
         std::iter::once((false, own)).chain(parts).collect()
     }
 
     /// The same, to change them.
     fn all_attributes_mut(&mut self) -> Vec<(bool, &mut Attributes)> {
-        let StyleAttributes { own, parts } = self.attributes_mut();
+        let StyleAttributes { own, parts, .. } = self.attributes_mut();
         let parts = parts.values_mut().map(|part| (true, part));
         std::iter::once((false, own)).chain(parts).collect()
     }
@@ -222,7 +226,10 @@ impl<S: Style> StyleList<S> {
     /// These styles, to save.
     pub fn new(styles: &[S]) -> StyleList<S> {
         StyleList {
-            version: if styles.iter().all(attributes::is_plain) {
+            version: if styles
+                .iter()
+                .all(|s| attributes::is_plain(s) && !s.needs_newest())
+            {
                 S::PLAIN
             } else {
                 S::VERSION
@@ -477,7 +484,7 @@ pub(crate) fn find<'a, S: Style>(styles: &'a [S], name: &str) -> Result<&'a S> {
 }
 
 /// Whether a style has this name, or one that looks the same to a user.
-fn has<S: Style>(styles: &[S], name: &str) -> bool {
+pub(crate) fn has<S: Style>(styles: &[S], name: &str) -> bool {
     let same = |s: &S| s.name().to_lowercase() == name.to_lowercase();
     styles.iter().any(same)
 }
@@ -573,7 +580,8 @@ impl Model {
     pub(crate) fn adopt_styles(&mut self) {
         let mut walls: Vec<&mut Wall> = self.walls.values_mut().collect();
         walls.sort_by_key(|w| (w.order, w.id));
-        walls.retain(|w| w.version <= VERSION);
+        walls.retain(|w| w.version <= VERSION && w.own_thickness.is_empty());
+        // A wall with a thickness of its own keeps the copy that carries it, and the style under its name.
         adopt_all(&mut self.styles, walls);
         let mut slabs: Vec<&mut Slab> = self.slabs.values_mut().collect();
         slabs.retain(|s| s.version <= crate::slab::VERSION);
@@ -618,7 +626,7 @@ fn adopt_all<O: Styled>(styles: &mut Vec<O::Style>, objects: Vec<&mut O>) {
     }
 }
 
-fn adopt<S: Style>(styles: &mut Vec<S>, mut style: S) -> S {
+pub(crate) fn adopt<S: Style>(styles: &mut Vec<S>, mut style: S) -> S {
     let name = style.name().to_owned();
     for number in 2.. {
         match find(styles, style.name()) {
@@ -633,7 +641,7 @@ fn adopt<S: Style>(styles: &mut Vec<S>, mut style: S) -> S {
 }
 
 /// The style without spaces around its name, when it can be used.
-fn tidied<S: Style>(style: &S) -> Result<S> {
+pub(crate) fn tidied<S: Style>(style: &S) -> Result<S> {
     style.check()?;
     let mut style = style.clone();
     style.set_name(style.name().trim().into());

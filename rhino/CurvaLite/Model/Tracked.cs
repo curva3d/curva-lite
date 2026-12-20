@@ -74,7 +74,7 @@ internal sealed record Tracked(
     public ObjectKind Kind => Record.Kind;
 
     public static Tracked From(ChangedWall w) =>
-        new(ObjectRecord.From(ObjectKind.Wall, w.Record), w.Frame, w.Length, w.Handles, null);
+        new(ObjectRecord.From(ObjectKind.Wall, w.Record), w.Frame, w.Length, w.Handles, null) { SlabLayers = w.Layers ?? [] };
 
     public static Tracked From(ChangedSlab s) => new(ObjectRecord.From(ObjectKind.Slab, s.Record), s.Frame, 0, null, null)
     {

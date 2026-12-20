@@ -69,6 +69,9 @@ internal enum HandleKind
     GuideEnd,
     GuideTop,
     GuideBottom,
+
+    /// <summary>At the middle of the top of an extended wall or curtain wall, pointing down. Dragging it lets go of what it reaches.</summary>
+    UnextendArrow,
 }
 
 /// <summary>One control point of one object. Its place comes from the core.</summary>
@@ -120,6 +123,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
                 new(id, HandleKind.EndArrow, end, along),
                 new(id, HandleKind.TopArrow, units.Point(w.Top), Vector3d.ZAxis),
                 new(id, HandleKind.BottomArrow, units.Point(w.Bottom), -Vector3d.ZAxis),
+                .. w.Unextend is { } down ? (Handle[])[new(id, HandleKind.UnextendArrow, units.Point(down), -Vector3d.ZAxis)] : [],
             ];
             return [.. all.Select(h => h with { Wall = item.Kind })];
         }
@@ -247,6 +251,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         HandleKind.EndArrow => Edits.StretchWall(Id, "end", to, Wall),
         HandleKind.TopArrow => Edits.MoveWallTop(Id, to[2], Wall),
         HandleKind.BottomArrow => Edits.MoveWallBottom(Id, to[2], Wall),
+        HandleKind.UnextendArrow => ToolEdits.Unextend([Id], null),
         HandleKind.DoorPoint => Edits.MoveDoor(Id, to, seen),
         HandleKind.BaseLeft => Edits.MoveDoor(Id, to, seen, "left"),
         HandleKind.BaseCentre => Edits.MoveDoor(Id, to, seen, "centre"),

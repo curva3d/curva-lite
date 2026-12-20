@@ -23,8 +23,8 @@ Curva Lite has toolbars and a menu since commit f07e087. Buttons and entries exi
 | Toolbar Curtain Walls of its own: Curtain Wall, Styles, From Curves, From Surfaces, Extend (left click) and Unextend (right click) | **differs** | Without From Surfaces, Extend and Unextend. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Menu Curtain Wall: Curtain Wall, From Curves, From Surfaces, Extend, Unextend, Curtain Wall Styles | **differs** | Without From Surfaces, Extend and Unextend. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Command for curtain wall styles | **done** | `CurtainWallStyles`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
-| Command and button Extend | **missing** | In the description under Later |
-| Command option and button Unextend | **missing** | Not in description |
+| Command and button Extend | **done** (`CurtainWallExtend`, `ReachTests.ACurtainWallReachesASlabAndLetsGo`) | In the description under Later |
+| Command option and button Unextend | **done** (`CurtainWallUnextend`, `ReachTests`) | Not in description |
 
 ## Ways of making it
 
@@ -94,8 +94,8 @@ The curtain wall takes the outline and the lean of the surface.
 |---|---|---|
 | FromCurves | **done** | With its own button. |
 | FromSurfaces | **missing** |  |
-| Extend, option Direction: Top or Bottom | **missing** | Starting value: to try in VisualARQ |
-| Extend, option Unextend, and in it the option All | **missing** |  |
+| Extend, option Direction: Top or Bottom | **done** (core `extend.rs`) | Enter gives Top |
+| Extend, option Unextend, and in it the option All | **done** (`ReachTests`) |  |
 | Start style | **differs** | Ours: glass, cells of about 1.5 m, storeys of 3 m, and stays so. VisualARQ 3.2, tried once: cells of exactly 1000 x 1000 mm, the last ones cut, one flat panel in each, frame 20 x 50 mm |
 | Start height: from the style | **done** | Ours: 3 m by style. VisualARQ 3.2, as tried: 2700 mm by style |
 | Start alignment and offset | **done** | Centre, 0, as tried in VisualARQ 3.2 |

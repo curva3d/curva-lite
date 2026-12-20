@@ -266,7 +266,9 @@ internal sealed class PickOnlyVisible : MouseCallback
         return deep + (2 * ModelAidSettings.MousePickboxRadius / pixels);
     }
 
-    private static bool IsShaded(Sight look) => look.Viewport.DisplayMode?.DisplayAttributes.ShadingEnabled == true;
+    /// <summary>Whether the view shows faces. Technical does, though Rhino does not count it as shaded.</summary>
+    private static bool IsShaded(Sight look) => look.Viewport.DisplayMode is { } shown
+        && (shown.DisplayAttributes.ShadingEnabled || shown.Id == DisplayModeDescription.TechId);
 
     /// <summary>Whether something hidden is selected here. Rhino would drag it.</summary>
     private static bool IsOnHiddenSelection(Sight look, Point at)

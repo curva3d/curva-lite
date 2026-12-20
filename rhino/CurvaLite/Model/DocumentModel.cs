@@ -33,10 +33,13 @@ internal sealed class DocumentModel : IDisposable
         Changes = new RhinoChanges(this);
         AllStyles = [.. StyleStore.Kinds.Select(kind => new StyleStore(doc, kind))];
         Tables = new TableStore(doc);
+        Fields = new FieldStore(doc);
         Load();
     }
 
     public RhinoDoc Doc { get; }
+
+    private readonly HashSet<Guid> changedLayers = [];
 
     /// <summary>The settings that objects were made with last.</summary>
     public LastSettings Last { get; }
@@ -51,6 +54,9 @@ internal sealed class DocumentModel : IDisposable
 
     /// <summary>The tables, which have no blocks.</summary>
     public TableStore Tables { get; }
+
+    /// <summary>The own fields of the document, which have no blocks.</summary>
+    public FieldStore Fields { get; }
 
     /// <summary>
     /// Another number when an object changes, so that what is drawn from the model can be kept until then. No two
@@ -77,9 +83,15 @@ internal sealed class DocumentModel : IDisposable
     /// <summary>Whether a version that made other shapes, or wrote them down in another way, saved some of the objects or the wall styles.</summary>
     public bool HasOutdated => outdated.Length > 0 || updatedStyles is not null;
 
+    /// <summary>Whether layers look different than when the blocks were made.</summary>
+    public bool LayersChanged => changedLayers.Count > 0;
+
     public Units Units => Units.Of(Doc);
 
     /// <summary>Whether the document got another unit since the blocks were written.</summary>
+    /// <summary>How many of the unit of the document were in a metre when the model was last made.</summary>
+    public double WrittenScale => writtenScale;
+
     public bool UnitChanged => Math.Abs((Units.Scale / writtenScale) - 1) > 1e-9;
 
     /// <summary>Whether the document shows numbers another way since the labels were written.</summary>
@@ -97,7 +109,7 @@ internal sealed class DocumentModel : IDisposable
 
     /// <summary>Read the styles and the tables in the document, for the core.</summary>
     public (string Name, JsonNode? Styles)[] ReadStyles() =>
-        [.. AllStyles.Select(s => (s.Name, (JsonNode?)Edits.Json(s.Read()))), (TableStore.Name, Tables.Read())];
+        [.. AllStyles.Select(s => (s.Name, (JsonNode?)Edits.Json(s.Read()))), (TableStore.Name, Tables.Read()), (FieldStore.Name, Fields.Read())];
 
     /// <summary>The block of an object, or null when it is not in the document.</summary>
     public InstanceObject? Block(Guid id) =>
@@ -218,6 +230,25 @@ internal sealed class DocumentModel : IDisposable
         updatedStyles = null;
     }
 
+    /// <summary>Note that a layer looks different now.</summary>
+    public void LayerChanged(Guid layer) => changedLayers.Add(layer);
+
+    /// <summary>
+    /// Make the parts again that look like the layer of their object while they are on another one. Undo of the layer comes
+    /// here too, so this is no step of its own.
+    /// </summary>
+    public void FollowLayers()
+    {
+        Guid[] near = [.. objects.Keys.Where(id => Block(id) is { } block
+            && changedLayers.Any(layer => PartLooks.HasPartsAwayFrom(block.InstanceDefinition, layer)))];
+        changedLayers.Clear();
+        if (near.Length > 0)
+        {
+            Guid[] old = [.. new BlockWriter(this).FindOutdated(Core.Shapes(near))];
+            Unrecorded(() => Write(Core.Shapes(old)));
+        }
+    }
+
     /// <summary>Write the numbers in labels as the document shows numbers now. Rhino cannot undo that setting either.</summary>
     public void FollowFormat()
     {
@@ -272,6 +303,7 @@ internal sealed class DocumentModel : IDisposable
         }
         Array.ForEach(AllStyles, s => s.Write(changes.StylesOf(s.Kind)));
         Tables.Write(changes.Tables);
+        Fields.Write(changes.DocumentFields);
         Writing(() =>
         {
             BlockWriter writer = new(this);

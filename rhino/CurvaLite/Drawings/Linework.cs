@@ -73,7 +73,7 @@ internal enum PartKind
 /// <param name="Kind">What it is.</param>
 /// <param name="Geometry">Its shape.</param>
 /// <param name="Colour">A colour of its own, or null for the one that its kind has.</param>
-internal sealed record DrawnPart(PartKind Kind, GeometryBase Geometry, Color? Colour = null);
+internal sealed record DrawnPart(PartKind Kind, GeometryBase Geometry, Color? Colour = null, double? Width = null);
 
 /// <summary>
 /// Makes the lines and fills of a drawing. Everything is first placed as the drawing sees it: its plane is the XY plane
@@ -189,6 +189,8 @@ internal sealed class Linework
             return null;
         }
         shapes = joints.Unite(Whole(shapes));
+        CutCover faces = new(shapes.Select(s => s.Loops), tolerance);
+        beyond = [.. beyond.SelectMany(faces.Outside)];
         ColumnCover columns = new(IsPlan ? shapes.Where(s => IsOf(ObjectKind.Column, s.Item)).SelectMany(s => s.Loops) : [], tolerance);
         Curve[] heavy = [.. shapes.SelectMany(s => IsOf(ObjectKind.Wall, s.Item) ? s.Loops.SelectMany(columns.Outside) : s.Loops), .. open];
         AreaTrim area = new(Area([.. heavy, .. beyond, .. lines.Select(l => l.Line)]), tolerance);

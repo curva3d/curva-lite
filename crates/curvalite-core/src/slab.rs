@@ -84,6 +84,9 @@ fn one() -> f64 {
 /// A slab as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Slab {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     #[serde(default = "version")]
     pub version: u32,
@@ -220,7 +223,7 @@ impl Slab {
         if self.version <= VERSION {
             let is_plain =
                 self.more.is_empty() && self.own_thickness.is_empty() && self.settings.load_bearing;
-            self.version = if !attributes::is_plain(&self.style) {
+            self.version = if !attributes::is_plain(&self.style) || !self.fields.is_empty() {
                 WITH_LOOKS
             } else if is_plain {
                 PLAIN
@@ -389,6 +392,7 @@ fn slab_mut(model: &mut Model, id: Id) -> Result<&mut Slab> {
 
 fn add(model: &mut Model, id: Id, outline: &Outline, settings: &SlabSettings) -> Result<()> {
     let slab = Slab {
+        fields: Default::default(),
         version: PLAIN,
         id,
         area: outline.area()?.tidied(1.0),
@@ -444,6 +448,23 @@ pub(crate) fn subtract(model: &mut Model, id: Id, areas: &[Area]) -> Result<bool
     let left = combined(model, id, areas, area::minus)?;
     put(model, id, left.pieces)?;
     Ok(left.touched.contains(&true))
+}
+
+/// Whether areas touch nothing of a slab because it has holes there.
+pub(crate) fn has_hole(model: &Model, id: Id, areas: &[Area]) -> Result<bool> {
+    let touches = |model: &Model| -> Result<bool> {
+        Ok(combined(model, id, areas, area::minus)?
+            .touched
+            .contains(&true))
+    };
+    if touches(model)? {
+        return Ok(false);
+    }
+    let mut whole = model.clone();
+    let slab = slab_mut(&mut whole, id)?;
+    slab.area.holes.clear();
+    slab.more.iter_mut().for_each(|piece| piece.holes.clear());
+    touches(&whole)
 }
 
 /// What an edit with areas does to slabs.
@@ -510,6 +531,7 @@ pub(crate) fn with_areas(model: &Model, edit: &Edit) -> Result<WithAreas> {
 fn cannot_be(slab: &Slab, pieces: &[Area]) -> Option<String> {
     let (first, more) = pieces.split_first()?;
     let next = Slab {
+        fields: Default::default(),
         area: first.clone(),
         more: more.to_vec(),
         ..slab.clone()

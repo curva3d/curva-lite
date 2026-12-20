@@ -66,6 +66,9 @@ internal enum FieldKind
     /// <summary>A choice from the table styles of the document.</summary>
     TableStyle,
 
+    /// <summary>A choice from the styles of opening elevations of the document.</summary>
+    OpeningElevationStyle,
+
     /// <summary>A choice from the levels of the document.</summary>
     Level,
 
@@ -156,7 +159,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("style", "Style", FieldKind.SlabStyle),
         LoadBearing,
         new("thickness", "Thickness", FieldKind.ShownLength),
-        new("alignment", "Alignment", FieldKind.Choice, ("top", "Top"), ("centre", "Center"), ("bottom", "Bottom")),
+        new("alignment", "Alignment", FieldKind.Choice, ("top", "Top"), ("centre", "Centre"), ("bottom", "Bottom")),
         new("elevation", "Elevation", FieldKind.Length),
         LinkToLevel,
         new("area", "Area", FieldKind.ShownArea),
@@ -289,7 +292,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     ];
 
     /// <summary>The settings of an opening elevation.</summary>
-    public static readonly IReadOnlyList<SettingField> ElevationFields = DrawingFields;
+    public static readonly IReadOnlyList<SettingField> ElevationFields = [.. DrawingFields, new("style", "Style", FieldKind.OpeningElevationStyle)];
 
     /// <summary>The settings of a section drawing.</summary>
     public static readonly IReadOnlyList<SettingField> SectionDrawingFields = [.. DrawingFields, new("section", "Section", FieldKind.Section)];
@@ -322,6 +325,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.TagStyle => ObjectKind.Tag,
         FieldKind.GuideStyle => ObjectKind.Guide,
         FieldKind.TableStyle => ObjectKind.Table,
+        FieldKind.OpeningElevationStyle => ObjectKind.OpeningElevation,
         _ => null,
     };
 
@@ -505,6 +509,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     public string Show(JsonNode? value, RhinoDoc doc) => Kind switch
     {
         _ when value is null => "",
+        // A depth of nothing: no hole in the wall.
+        _ when Key == "cut_depth" && value.GetValue<double>() == 0 => "None",
         FieldKind.Length or FieldKind.AutomaticLength or FieldKind.ShownLength => ShowLength(value.GetValue<double>(), doc),
         FieldKind.AutomaticCount => value.ToJsonString(),
         FieldKind.Position => string.Join(", ", value.AsArray().Select(v => ShowCoordinate(v!.GetValue<double>(), doc))),
@@ -558,6 +564,11 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         if (Kind is FieldKind.Length or FieldKind.AutomaticLength or FieldKind.AutomaticCount or FieldKind.Percent or FieldKind.Angle or FieldKind.Toggle)
         {
             typed = typed.Replace('_', ' ').Trim();
+        }
+        if (Key == "cut_depth" && typed.Equals("None", StringComparison.OrdinalIgnoreCase))
+        {
+            value = 0.0;
+            return true;
         }
         value = null;
         switch (Kind)

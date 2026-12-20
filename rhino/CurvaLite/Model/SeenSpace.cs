@@ -15,6 +15,16 @@ internal readonly record struct Limit(Point3d Point, Vector3d Keeps, bool HasBor
 {
     /// <summary>How far the plane is along its direction.</summary>
     public double Place => Keeps * (Vector3d)Point;
+
+    /// <summary>
+    /// Whether a view looks at what the plane cuts. From the other side, the cut faces are behind the objects that they are
+    /// of, such as those at the far limit of a live section.
+    /// </summary>
+    public bool IsFacing(RhinoViewport view)
+    {
+        Vector3d looks = view.IsParallelProjection ? view.CameraDirection : Point - view.CameraLocation;
+        return looks.Unitize() && Keeps * looks > -RhinoMath.SqrtEpsilon;
+    }
 }
 
 /// <summary>One piece of the space that a view shows: what is inside all of its limits.</summary>

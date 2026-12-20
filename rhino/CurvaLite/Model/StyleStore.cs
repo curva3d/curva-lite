@@ -13,7 +13,7 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
     /// <summary>The kinds of objects that have styles of their own.</summary>
     public static readonly ObjectKind[] Kinds =
         [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Column, ObjectKind.Beam, ObjectKind.Window, ObjectKind.Stair, ObjectKind.Railing, ObjectKind.CurtainWall, ObjectKind.Space, ObjectKind.Tag, ObjectKind.Table,
-            ObjectKind.Guide];
+            ObjectKind.Guide, ObjectKind.OpeningElevation];
 
     private static readonly Dictionary<ObjectKind, IStyleList> Starting = Kinds.ToDictionary(
         k => k, k => Read(CoreSession.Defaults.GetProperty($"{k.Key()}_styles").GetRawText(), k) ?? throw new InvalidOperationException());
@@ -89,6 +89,7 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
                 ObjectKind.Tag => Read<TagStyleList, TagStyle>(text, s => s is { Name: not null, Text: not null, Frame: not null }),
                 ObjectKind.Table => Read<TableStyleList, TableStyle>(
                     text, s => s is { Name: not null, Kinds: not null, Columns: not null, Sort: not null, Group: not null, LineColour: not null }),
+                ObjectKind.OpeningElevation => Read<ElevationStyleList, ElevationStyle>(text, s => s is { Name: not null, CutColour: not null }),
                 ObjectKind.Guide => Read<GuideStyleList, GuideStyle>(
                     text, s => s is { Name: not null, TextDirection: not null, TextPlace: not null, Label: not null, Holds: not null, Shows: not null }),
                 _ => Read<StyleList, LayerStyle>(text, s => s is { Name: not null, Layers: not null }),

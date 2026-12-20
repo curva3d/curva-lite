@@ -62,13 +62,15 @@ public sealed class InsertPanel : Panel, IPanel
 
     /// <summary>
     /// The panel of a document that is in sight, or null. Rhino does not say that a panel is shown when it stays open while
-    /// the user opens another file, so it is looked for.
+    /// the user opens another file, so it is looked for. It can have several copies: one that was closed, and the one that
+    /// was opened after it.
     /// </summary>
     internal static InsertPanel? In(RhinoDoc doc)
     {
-        if (Panels.IsPanelVisible(typeof(InsertPanel).GUID, true) && Panels.GetPanel<InsertPanel>(doc) is { } there)
+        if (Panels.IsPanelVisible(typeof(InsertPanel).GUID, true) && Panels.GetPanels<InsertPanel>(doc) is { Length: > 0 } copies
+            && !copies.Contains(Open))
         {
-            Open = there;
+            Open = copies[^1];
         }
         return Open;
     }

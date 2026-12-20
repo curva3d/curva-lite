@@ -7,6 +7,7 @@ use serde_json::{Map, Value as Json};
 
 use crate::area::Area;
 use crate::curtain_wall::CurtainWallStyle;
+use crate::elevation_style::ElevationStyle;
 use crate::guide_edit::GuideEdit;
 use crate::hosting::DoorSide;
 use crate::level_view::Band;
@@ -34,6 +35,20 @@ pub enum Edit {
     /// Put back saved objects and take others away, exactly as given: undo and redo. For a
     /// paste or an import, `DrawLast` goes after it.
     Restore(Box<Saved>),
+    /// Take styles from a file of styles, the whole of it or the chosen styles. Equal styles are not doubled and a style
+    /// with a taken name gets a number. One step.
+    ImportStyles {
+        /// The text of the file.
+        text: String,
+        /// Which styles to take.
+        #[serde(default)]
+        only: crate::style_transfer::Selection,
+    },
+    /// Make every length of every style this many times larger: the file got another unit and its styles keep their numbers.
+    ScaleStyles {
+        /// How many times larger.
+        factor: f64,
+    },
     /// Make a new wall style.
     AddStyle {
         /// The style.
@@ -87,6 +102,32 @@ pub enum Edit {
         snap: Option<f64>,
         /// The heights that the view shows, or nothing for all. A wall that it hides is not
         /// taken.
+        #[serde(default)]
+        seen: Option<Vec<Band>>,
+        /// Walls that the view hides in another way than by their height.
+        #[serde(default)]
+        hidden: Vec<Id>,
+        /// Settings.
+        #[serde(default)]
+        settings: DoorSettings,
+    },
+    /// Place a window by a closed curve with straight sides: the curve gives its shape, its size, its direction
+    /// and its height. In a wall near it, it goes into that wall. A level curve gives one that stands free.
+    AddDoorFromCurve {
+        /// Id of the new window.
+        id: Id,
+        /// What it is. Only windows for now.
+        #[serde(default)]
+        kind: DoorKind,
+        /// The corners of the curve, in the model.
+        corners: Vec<[f64; 3]>,
+        /// A point on the side it opens to.
+        #[serde(default)]
+        opens_towards: Option<Point>,
+        /// How near a wall's line the curve must be, or nothing for automatic.
+        #[serde(default)]
+        snap: Option<f64>,
+        /// The heights that the view shows, or nothing for all.
         #[serde(default)]
         seen: Option<Vec<Band>>,
         /// Walls that the view hides in another way than by their height.
@@ -628,6 +669,23 @@ pub enum Edit {
         /// Its name.
         name: String,
     },
+    /// Add a style of opening elevations.
+    AddOpeningElevationStyle {
+        /// The style.
+        style: ElevationStyle,
+    },
+    /// Give a style of opening elevations another name or other values.
+    ChangeOpeningElevationStyle {
+        /// The name it has.
+        name: String,
+        /// What it becomes.
+        style: ElevationStyle,
+    },
+    /// Delete a style of opening elevations. The first one stays.
+    DeleteOpeningElevationStyle {
+        /// Its name.
+        name: String,
+    },
     /// Make a new table.
     AddTable {
         /// Its id.
@@ -809,6 +867,12 @@ pub enum Edit {
     /// An edit of guides. Its own `do` says which.
     #[serde(untagged)]
     Guide(GuideEdit),
+    /// An edit of own fields. Its own `do` says which, so it is untagged like guides.
+    #[serde(untagged)]
+    Field(crate::field_edit::FieldEdit),
+    /// An edit tool: flip, split, set path, fillet, extend. Its own `do` says which.
+    #[serde(untagged)]
+    Tool(crate::edit_tools::ToolEdit),
 }
 
 /// Settings with some values replaced.

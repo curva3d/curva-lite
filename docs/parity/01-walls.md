@@ -15,10 +15,10 @@ Statuses: **done** (with command and test), **differs** (how), **missing**, **wa
 | Wall | `Wall`, `DrawingTests.ARunOfWallsIsJoinedAndOneUndoTakesAllBack` | **done** |
 | Wall styles | `WallStyles`, `StyleTests.TheCommandOpensItsWindowAndOkOrCancelDecides` | **done** |
 | From curves, as a button | its own button, `ToolbarTests.AButtonMakesItsObjectFromWhatIsPicked` | **done** |
-| Set path | none (description 23, `WallSetPath`) | **missing** |
-| Turn around | none (description 22, `FlipDirection`) | **missing** |
-| Extend | none (description 23, `WallExtend`) | **missing** |
-| Unextend | none | **missing** |
+| Set path | `WallSetPath`, `EditToolTests.AWallTakesThePathOfACurve` (straight curves only) | **differs** |
+| Turn around | `FlipDirection`, `EditToolTests.FlippingAWallSwapsItsEndsInOneStep` | **done** |
+| Extend | `WallExtend`, to Curva Lite slabs only, core tests `extend.rs` | **differs** |
+| Unextend | `WallUnextend` and the arrow at the top; core tests `extend.rs` | **differs** |
 | From solid | none (description 23, `WallFromSolid`) | **missing** |
 | Set custom solid | none (description 23, `WallSetCustomSolid`) | **missing** |
 | All toolbar and menu entries | those of the commands that exist, see `00-toolbar-and-menu.md` | **differs** |
@@ -130,7 +130,7 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 - Length, shown — **missing**. Not in description
 - Thickness, shown — **missing**. Not in description
 - Height of this wall — **done**
-- Thickness of each layer of this one wall — **missing**. Not in description
+- Thickness of each layer of this one wall — **done** (`ReachTests.TheThicknessOfOneLayerOfOneWallCanBeTyped`, core `wall_layers.rs`)
 - Top and bottom offset of each layer of this one wall — **waits on OPO** (library 154). Tried: a positive number goes up and a negative one down, at the top and at the bottom. Not in description
 - Sort order, for joints of two or more walls — **waits on OPO** (opo 69). Ours follows the order of drawing (`CrossingTests`) and cannot be changed. Tried: one number for the joint, 1 to 2 for two walls and 1 to 6 for three. Description 26
 
@@ -157,7 +157,7 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 
 - Link to levels — **done** (`FollowLevelTests.BothSwitchesMustBeOn`)
 - Link to guides — **differs**: our switch is the other way round, `Let go from guides` on a page of its own (`GuideTests.WhatWasLetGoStays`)
-- Own parameters — **missing**
+- Own parameters — **done** (`FieldTests.AStyleHasAValueAndOneObjectCanHaveAnotherOfItsOwn`, `SeveralObjectsShowVariesAndTypingChangesAllOfThem`)
 - IFC tag — **missing** (`docs/behaviour/33-export.md`)
 - Section style of this one wall — **missing**
 
@@ -182,7 +182,7 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Wrapping at the ends: none, exterior, interior — **waits on OPO** (opo 66): a layer cannot wrap (`layers.rs gap_nothing_wraps_round_the_end_of_a_wall`). Tried: starts at exterior
 - Wrapping at openings: none, exterior, interior — **waits on OPO** (opo 66, `layers.rs gap_nothing_wraps_round_an_opening`). Tried: starts at exterior
 - Attributes: layer, visible or not, render material, color, linetype and its scale, print color and width, section style; each by object, parent or layer — **missing**. Description 03 puts them off
-- Own parameters — **missing**. Not in description
+- Own parameters — **done** (`FieldTests.AStyleHasAValueAndOneObjectCanHaveAnotherOfItsOwn`; style windows tab Fields)
 
 ### Each layer
 
@@ -205,9 +205,9 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Arrow down: the height of the path — **done** (`ChangingTests.DraggingTheBottomArrowMovesTheWallUp`)
 - No up and down arrow in a view from above — **unsure**: no test looks at it
 - Points of a curved path — **waits on OPO** (opo 70), as there are no curved walls
-- Arrow to unextend, at the middle of the top of an extended wall — **missing**
+- Arrow to unextend, at the middle of the top of an extended wall — **done** (`ReachTests.TheArrowOfAnExtendedWallLetsGoOfIt`)
 - They come on when one wall is selected — **done** (`ChangingTests.SelectingAWallOrDoorShowsItsControlPoints`)
-- Rhino's own commands and keys for control points, for one or several walls — **missing**. Not in description
+- Rhino's own commands and keys for control points, for one or several walls — **done** for `PointsOn`, F10 and `PointsOff` (`ReachTests.TheControlPointsOfSeveralObjectsShowWithPointsOnAndMoveTogether`); points picked with Shift move together, arrows one at a time. Rhino's grips on a block do not exist, so only ours show
 
 ## Edits and other commands
 
@@ -244,9 +244,9 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Move, rotate, mirror, copy with and without doors — **done** (`ChangingTests.ChangingWallsAndDoorsTogetherKeepsEverything`, `ChangingOnlyAWallTakesItsDoorsAlong`, `CopyingOnlyAWallCopiesNoDoors`)
 - Scale — **done** (`ChangingTests.ScalingAWallKeepsItsThicknessAndItsDoorSize`)
 - Explode — **done** (`ChangingTests.ExplodingMakesOrdinarySolids`)
-- Flip — **missing**. Tried: the wall stays in place, its layers change sides, alignment left becomes right, and doors do not change
-- Split, with points or curves — **missing**. Tried with curves: both parts keep name, tag, style and height, and a door goes with the part that has its middle. With points it failed in VisualARQ, in four tries
-- Fillet, also with radius 0 to join two walls at a corner — **missing**
+- Flip — **done** (`EditToolTests.FlippingAWallSwapsItsEndsInOneStep`, core `edit_tools.rs`). Tried: the wall stays in place, its layers change sides, alignment left becomes right, and doors do not change
+- Split, with points or curves — **done** for points (`EditToolTests.SplittingAtAPointMakesTwoWalls`), curves by the crossing in the view **unsure**: no Rhino test.  Tried with curves: both parts keep name, tag, style and height, and a door goes with the part that has its middle. With points it failed in VisualARQ, in four tries
+- Fillet with radius 0 to join two walls at a corner — **done** (`EditToolTests.TwoWallsMeetInACornerWithAFilletOfNoRadius`); with a radius **waits on OPO**
 - Add, subtract and extract solids — **missing**
 - Interferences — **missing**
 - Select all walls, same style — **missing**
@@ -258,9 +258,9 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Joined by themselves within the cleanup radius and the maximum extension — **done** (`behaviour.rs a_gap_of_both_radii_together_closes_and_the_lines_stay`)
 - Walls that cross share no space — **done** (`CrossingTests.TheWallDrawnFirstRunsThrough`)
 - Only where both walls are, in height — **done** (`WallHeightTests`, `heights.rs`)
-- Core layers join core layers at a T and at a crossing — **missing**: newer OPO does it, also where three walls end in one point (`layers.rs gap_a_t_joint_stops_at_the_face_and_not_at_the_core`, `gap_a_crossing_stops_at_the_faces_and_not_at_the_core`)
-- Normal layers join normal layers after that — **missing**, the same
-- Walls of different thickness make a clean corner — **missing**: newer OPO does it (`layers.rs gap_walls_of_two_thicknesses_make_no_clean_corner`). Tried: between styles the thicker wall runs through
+- Core layers join core layers at a T and at a crossing — **done** (the engine since `4025b64`): `layers.rs at_a_t_joint_the_core_stops_at_the_other_core`, `at_a_crossing_the_first_core_runs_through`, `gap_the_cores_of_walls_with_opposite_layers_meet_in_a_mitre`. Where three or more walls end in one point OPO fills the gap (its #117); `layers_share_no_space_where_walls_meet`
+- Normal layers join normal layers after that — **missing**: the joints of OPO look only at the core
+- Walls of different thickness make a clean corner — **done**: `layers.rs walls_of_two_thicknesses_make_a_clean_corner`, `styles.rs the_finishes_run_round_a_corner_of_walls_with_opposite_layers`. Tried: between styles the thicker wall runs through
 - No line between layers with the same hatch — **differs**: ours goes by the same style, not by layer (`JointTests.WallsOfDifferentStylesKeepTheLine`). Tried: only between two cores, and the colour of the hatch does not count
 
 ### Openings
@@ -297,10 +297,10 @@ In VisualARQ a style that changes between core and normal does not redo all cuts
 2. Walls and slabs that cut each other by core and normal layers (opo 68), and columns that cut walls.
 3. Wall joint: none, miter or butt, and butt by itself between different styles. Then the sort order (opo 69).
 4. A hatch, material and line for each layer, and no line where hatches are the same.
-5. Extend to a roof, slab or stair, and unextend.
+5. Extend to a slab or to a level plain surface or solid, and unextend. A sloping face, a stair, a roof and another wall wait on OPO.
 6. The height in the wall style, and length, area, volume and thickness in the panel.
 7. Fillet, split, flip and set path.
-8. Core to core at a T with the newer OPO, and wrapping at ends and openings (opo 66).
+8. Wrapping at ends and openings (opo 66). Core to core at a T is done.
 9. Thickness of each layer of one wall, and its top and bottom offset (library 154).
 10. Walls from solids.
 11. `Undo` and `Close` while drawing.

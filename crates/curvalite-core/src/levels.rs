@@ -452,7 +452,7 @@ impl LevelList {
         self.buildings.iter().flat_map(Building::places).collect()
     }
 
-    fn levels(&self) -> impl Iterator<Item = (&Building, &Level)> {
+    pub(crate) fn levels(&self) -> impl Iterator<Item = (&Building, &Level)> {
         self.buildings
             .iter()
             .flat_map(|b| b.levels.iter().map(move |l| (b, l)))

@@ -4,6 +4,7 @@ using CurvaLite.Drawings;
 using Rhino;
 using Rhino.Commands;
 using Rhino.DocObjects;
+using Rhino.DocObjects.Tables;
 
 namespace CurvaLite;
 
@@ -22,6 +23,7 @@ internal static class Watcher
         RhinoDoc.DeleteRhinoObject += (_, e) => Touch(e.TheObject);
         RhinoDoc.ReplaceRhinoObject += (_, e) => Touch(e.NewRhinoObject ?? e.OldRhinoObject);
         RhinoDoc.ModifyObjectAttributes += (_, e) => Touch(e.RhinoObject);
+        RhinoDoc.LayerTableEvent += (_, e) => Guard.Run(() => LayerChanged(e));
         RhinoDoc.BeforeTransformObjects += (_, e) => Guard.Run(() => Moving(e));
         RhinoDoc.BeginOpenDocument += (_, e) => Guard.Run(() => Opening(e));
         RhinoDoc.EndOpenDocument += (_, e) => Guard.Run(() => Opened(e));
@@ -113,6 +115,15 @@ internal static class Watcher
         });
     }
 
+    private static void LayerChanged(LayerTableEventArgs e)
+    {
+        if (e.EventType == LayerTableEventType.Modified && Models.Find(e.Document) is { } model && e.NewState is { } now
+            && PartLooks.IsOther(e.OldState, now))
+        {
+            model.LayerChanged(now.Id);
+        }
+    }
+
     private static void Moving(RhinoTransformObjectsEventArgs e)
     {
         RhinoDoc? doc = e.Objects.FirstOrDefault()?.Document;
@@ -158,18 +169,24 @@ internal static class Watcher
             {
                 // Rhino cannot undo a change of unit. When it scales the model, it also forgets every step before
                 // that, so the blocks that were made again must not stay behind as a step of their own.
+                double was = model.WrittenScale;
                 if (model.FollowUnit())
                 {
                     model.Doc.ClearUndoRecords(false);
                 }
+                UnitStyles.Follow(model, was);
                 model.Doc.Views.Redraw();
                 if (!model.Changes.Any && !DrawingLayers.Any(model.Doc))
                 {
                     continue;
                 }
             }
-            if (model.HasOutdated || model.FormatChanged)
+            if (model.HasOutdated || model.FormatChanged || model.LayersChanged)
             {
+                if (model.LayersChanged)
+                {
+                    model.FollowLayers();
+                }
                 if (model.FormatChanged)
                 {
                     model.FollowFormat();
@@ -204,13 +221,17 @@ internal static class Watcher
     }
 
     private static bool HasWork(DocumentModel model) =>
-        model.Changes.Any || model.UnitChanged || model.HasOutdated || model.FormatChanged || DrawingLayers.Any(model.Doc);
+        model.Changes.Any || model.UnitChanged || model.HasOutdated || model.FormatChanged || model.LayersChanged || DrawingLayers.Any(model.Doc);
 
     private static void Update(DocumentModel model, string? command)
     {
         bool isCommand = command is not null;
         bool restoring = Restoring.Remove(model.Doc.RuntimeSerialNumber);
         DrawingLayers.Follow(model.Doc, restoring);
+        if (!restoring)
+        {
+            ReachFaces.Refresh(model);
+        }
         if (!model.Changes.Any)
         {
             model.Changes.Clear();

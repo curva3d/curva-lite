@@ -54,6 +54,10 @@ public sealed class DragControlPointCommand : Command
         {
             return Result.Cancel;
         }
+        if (Handles.PickedPoints.Contains((handle.Id, handle.Name)) && Handles.PickedPoints.Count > 1)
+        {
+            return MoveTogether(doc, model, handle, to);
+        }
         try
         {
             model.Edit(handle.Edit(model.Units.Metres(to), model.Doc));
@@ -65,6 +69,34 @@ public sealed class DragControlPointCommand : Command
             RhinoApp.WriteLine(e.Message);
             return Result.Failure;
         }
+    }
+
+    /// <summary>
+    /// Move the points that were picked together, each as if its own point was dragged, in one undo step. An object that cannot take
+    /// the change stays as it was, and the rest changes.
+    /// </summary>
+    private static Result MoveTogether(RhinoDoc doc, DocumentModel model, Handle dragged, Point3d to)
+    {
+        Vector3d by = to - dragged.Place;
+        int stayed = 0, moved = 0;
+        foreach (Handle point in Handles.Shown(doc).Where(h => Handles.PickedPoints.Contains((h.Id, h.Name))).ToArray())
+        {
+            try
+            {
+                model.Edit(Handles.Shown(doc).First(h => h.Id == point.Id && h.Name == point.Name).Edit(model.Units.Metres(point.Place + by), doc));
+                moved++;
+            }
+            catch (CoreException)
+            {
+                stayed++;
+            }
+        }
+        if (stayed > 0)
+        {
+            RhinoApp.WriteLine(stayed == 1 ? "1 point stayed as it was: its object cannot take the change." : $"{stayed} points stayed as they were: their objects cannot take the change.");
+        }
+        doc.Views.Redraw();
+        return moved > 0 ? Result.Success : Result.Failure;
     }
 
     private static Handle? Choose(RhinoDoc doc)
@@ -82,9 +114,11 @@ public sealed class DragControlPointCommand : Command
         }
         using GetOption get = new();
         get.SetCommandPrompt("Control point");
+        // With several objects the names repeat, so each gets the number of its object.
+        Guid[] objects = [.. shown.Select(h => h.Id).Distinct()];
         foreach (Handle handle in shown)
         {
-            get.AddOption(handle.Name);
+            get.AddOption(objects.Length > 1 ? $"{handle.Name}{Array.IndexOf(objects, handle.Id) + 1}" : handle.Name);
         }
         return get.Get() == GetResult.Option ? shown[get.OptionIndex() - 1] : null;
     }

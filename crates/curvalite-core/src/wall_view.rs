@@ -25,6 +25,8 @@ pub struct WallHandles {
     pub top: [f64; 3],
     /// The bottom arrow.
     pub bottom: [f64; 3],
+    /// The arrow that lets go of what an extended object reaches, at the middle of its top. It points down.
+    pub unextend: Option<[f64; 3]>,
 }
 
 /// The points a user drags on a door, in the world.
@@ -73,6 +75,8 @@ pub struct ChangedWall {
     pub material: &'static str,
     /// Length of the drawn line.
     pub length: f64,
+    /// Its layers from the right, each with its thickness here.
+    pub layers: Vec<crate::slab_view::SlabLayer>,
     /// Control points.
     pub handles: WallHandles,
     /// A solid for each layer, when they look different. Otherwise it is empty.
@@ -138,6 +142,7 @@ pub(crate) fn changed_walls(before: &State, after: &State, out: &mut Changes) ->
             layer_lines: shape.map_or(Vec::new(), |s| s.layer_lines.clone()),
             material: opo::wall_material(record.style()?.main_kind()),
             length: record.length(),
+            layers: wall_layers(record)?,
             handles: wall_handles(record)?,
             parts: shape.map_or(Vec::new(), |s| s.parts.clone()),
             looks: record.style()?.looks(),
@@ -182,6 +187,10 @@ fn wall_handles(wall: &Wall) -> Result<WallHandles> {
         end: [wall.end[0], wall.end[1], s.elevation],
         top: [m[0], m[1], s.elevation + wall.height()?],
         bottom: [m[0], m[1], s.elevation],
+        unextend: wall
+            .extended
+            .as_ref()
+            .map(|_| [m[0], m[1], s.elevation + wall.height().unwrap_or(0.0)]),
     })
 }
 
@@ -291,4 +300,20 @@ pub(crate) fn walls_preview(before: &State, after: &State) -> Vec<PreviewObject>
         enlarge(objects.last_mut(), new.scale);
     }
     objects
+}
+
+/// The layers of a wall from its right, with their thicknesses and whether the wall has typed its own.
+fn wall_layers(wall: &Wall) -> Result<Vec<crate::slab_view::SlabLayer>> {
+    let is_own = |i: usize| wall.own_thickness.get(i).is_some_and(Option::is_some);
+    Ok(wall
+        .style()?
+        .layers
+        .iter()
+        .enumerate()
+        .map(|(i, l)| crate::slab_view::SlabLayer {
+            name: l.name.clone(),
+            thickness: l.thickness * wall.scale,
+            is_own: is_own(i),
+        })
+        .collect())
 }

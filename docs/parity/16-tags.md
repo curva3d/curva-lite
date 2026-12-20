@@ -90,7 +90,7 @@ Steps in VisualARQ:
 | Contents with several lines, by `\n` | **done** | No test names it |
 | Contents in a box where you can type long text | **unsure** | Ours is one text field. To try side by side |
 | Link to levels or guides | **unsure** | The help does not say it for tags. Ours follows its object |
-| Parameters: your own fields | **missing** | Not in description, under Later there |
+| Parameters: your own fields | **done** (`FieldTests.TagsShowTheValueOfTheObjectOrOfItsStyleAndFollowChanges`) | Not in description, under Later there |
 
 ### Values that can stand in the text
 
@@ -102,8 +102,8 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 | height, width, length, area, volume | **done** | `a_tag_shows_what_its_object_has` |
 | profile.width, profile.height of beams and columns | **done** | `a_tag_shows_what_its_object_has` |
 | layerThicknesses, layerTopOffsets, layerBottomOffsets of walls, by layer number from 0 | **done** | `a_tag_shows_what_its_object_has` |
-| Own parameters of the object: `element.parameters["..."]` | **missing** | In the description under Later |
-| Own parameters of the style: `element.style.parameters["..."]` | **missing** | The same |
+| Own parameters of the object: `element.parameters["..."]` | **done** (`FieldTests.TagsShowTheValueOfTheObjectOrOfItsStyleAndFollowChanges`) | In the description under Later |
+| Own parameters of the style: `element.style.parameters["..."]` | **done** (`field_styles.rs` tags, same Rhino test) | The same |
 | Parameters of Grasshopper styles | **missing** | Not in description |
 | A value that the object does not have shows nothing | **done** | `a_value_that_an_object_does_not_have_shows_nothing`. Ours also says so on the command line |
 

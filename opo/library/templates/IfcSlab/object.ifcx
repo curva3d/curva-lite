@@ -4,7 +4,7 @@
     "ifcxVersion": "ifcx_alpha",
     "dataVersion": "0.1.0",
     "author": "opo-format.org",
-    "timestamp": "2026-11-24"
+    "timestamp": "2026-12-20"
   },
   "imports": [
     {
@@ -24,6 +24,12 @@
   "data": [
     {
       "path": "a59eb128-22b6-54c1-89a6-ecbb9492c8a9",
+      "children": {
+        "Model_layer_solids_1": "2a7b0ab9-99ee-5c72-a311-f1c835561b8a",
+        "Model_layer_solids_2": "de461a8e-180d-50cd-af1c-27984888495d",
+        "Model_layer_solids_3": "1f40c2c6-c624-5b74-a4a6-f4a813eb162f",
+        "Plan_edges_1": "ffc1c0e1-c709-569d-8368-0e3fe54b6d9d"
+      },
       "attributes": {
         "bsi::ifc::class": {
           "code": "IfcSlab",
@@ -50,13 +56,13 @@
             {
               "role": "IFC parameters",
               "name": "IFC 4.3 ADD2 IfcSlab, IfcSlabTypeEnum and its property and quantity set templates",
+              "used": "Class, predefined types, property and quantity set names, property names, value types and enumerations (names only).",
               "license": "buildingSMART",
-              "uri": "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcSlab",
-              "used": "Class, predefined types, property and quantity set names, property names, value types and enumerations (names only)."
+              "uri": "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcSlab"
             },
             {
               "role": "generator",
-              "name": "tools/gen_templates.py",
+              "name": "opo generate (opo-rs)",
               "used": "Generated from the `area` archetype (spec/objects/archetypes.md)."
             }
           ]
@@ -131,6 +137,7 @@
             "options": [
               "top",
               "core_top",
+              "centre",
               "bottom"
             ]
           },
@@ -578,7 +585,7 @@
             },
             {
               "name": "top_z",
-              "expr": "if reference = \"top\" then elevation_offset else if reference = \"core_top\" then elevation_offset + layer_start[core_index] else elevation_offset + total_thickness"
+              "expr": "if reference = \"top\" then elevation_offset else if reference = \"core_top\" then elevation_offset + layer_start[core_index] else if reference = \"centre\" then elevation_offset + total_thickness / 2 else elevation_offset + total_thickness"
             },
             {
               "name": "bottom_z",
@@ -905,28 +912,29 @@
           }
         },
         "opo::hatches": {
-          "insulation_rigid": {
-            "label": "Insulation, rigid",
+          "screed": {
+            "label": "Screed",
             "kind": "lines",
             "scale_mode": "paper",
             "lines": [
               {
-                "angle": 45,
+                "angle": 0,
                 "origin": [0.0, 0.0],
-                "offset": [0, 0.0035]
-              },
-              {
-                "angle": 135,
-                "origin": [0.0, 0.0],
-                "offset": [0, 0.0035]
+                "offset": [0.0009, 0.0013],
+                "dashes": [0, -0.0019]
               },
               {
                 "angle": 0,
-                "origin": [0.0, 0.0],
-                "offset": [0, 0.0035],
-                "dashes": [0.0005, -0.003]
+                "origin": [0.0004, 0.0006],
+                "offset": [0.0015, 0.0026],
+                "dashes": [0.0004, -0.0026]
               }
             ]
+          },
+          "solid_light": {
+            "label": "Solid, light grey",
+            "kind": "solid",
+            "colour": "#d4d4d4"
           },
           "plaster": {
             "label": "Plaster / render",
@@ -959,29 +967,28 @@
               }
             ]
           },
-          "screed": {
-            "label": "Screed",
+          "insulation_rigid": {
+            "label": "Insulation, rigid",
             "kind": "lines",
             "scale_mode": "paper",
             "lines": [
               {
-                "angle": 0,
+                "angle": 45,
                 "origin": [0.0, 0.0],
-                "offset": [0.0009, 0.0013],
-                "dashes": [0, -0.0019]
+                "offset": [0, 0.0035]
+              },
+              {
+                "angle": 135,
+                "origin": [0.0, 0.0],
+                "offset": [0, 0.0035]
               },
               {
                 "angle": 0,
-                "origin": [0.0004, 0.0006],
-                "offset": [0.0015, 0.0026],
-                "dashes": [0.0004, -0.0026]
+                "origin": [0.0, 0.0],
+                "offset": [0, 0.0035],
+                "dashes": [0.0005, -0.003]
               }
             ]
-          },
-          "solid_light": {
-            "label": "Solid, light grey",
-            "kind": "solid",
-            "colour": "#d4d4d4"
           },
           "timber": {
             "label": "Timber (sawn, in section)",
@@ -1033,12 +1040,6 @@
             "note": "First layer = top."
           }
         }
-      },
-      "children": {
-        "Model_layer_solids_1": "2a7b0ab9-99ee-5c72-a311-f1c835561b8a",
-        "Model_layer_solids_2": "de461a8e-180d-50cd-af1c-27984888495d",
-        "Model_layer_solids_3": "1f40c2c6-c624-5b74-a4a6-f4a813eb162f",
-        "Plan_edges_1": "ffc1c0e1-c709-569d-8368-0e3fe54b6d9d"
       }
     },
     {
@@ -1047,7 +1048,7 @@
         "opo::representation": "model.medium",
         "usd::usdgeom::mesh": {
           "points": [[0.0, 0.0, -0.06], [6.0, 0.0, -0.06], [6.0, 4.0, -0.06], [0.0, 4.0, -0.06], [0.0, 0.0, 0.0], [6.0, 0.0, 0.0], [6.0, 4.0, 0.0], [0.0, 4.0, 0.0]],
-          "faceVertexIndices": [2, 0, 3, 2, 1, 0, 6, 7, 4, 6, 4, 5, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
+          "faceVertexIndices": [2, 0, 3, 0, 2, 1, 6, 7, 4, 4, 5, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
         },
         "bsi::ifc::material": {
           "code": "cement_screed",
@@ -1061,7 +1062,7 @@
         "opo::representation": "model.medium",
         "usd::usdgeom::mesh": {
           "points": [[0.0, 0.0, -0.09], [6.0, 0.0, -0.09], [6.0, 4.0, -0.09], [0.0, 4.0, -0.09], [0.0, 0.0, -0.06], [6.0, 0.0, -0.06], [6.0, 4.0, -0.06], [0.0, 4.0, -0.06]],
-          "faceVertexIndices": [2, 0, 3, 2, 1, 0, 6, 7, 4, 6, 4, 5, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
+          "faceVertexIndices": [2, 0, 3, 0, 2, 1, 6, 7, 4, 4, 5, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
         },
         "bsi::ifc::material": {
           "code": "rigid_insulation",
@@ -1075,7 +1076,7 @@
         "opo::representation": "model.medium",
         "usd::usdgeom::mesh": {
           "points": [[0.0, 0.0, -0.29], [6.0, 0.0, -0.29], [6.0, 4.0, -0.29], [0.0, 4.0, -0.29], [0.0, 0.0, -0.09], [6.0, 0.0, -0.09], [6.0, 4.0, -0.09], [0.0, 4.0, -0.09]],
-          "faceVertexIndices": [2, 0, 3, 2, 1, 0, 6, 7, 4, 6, 4, 5, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
+          "faceVertexIndices": [2, 0, 3, 0, 2, 1, 6, 7, 4, 4, 5, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
         },
         "bsi::ifc::material": {
           "code": "reinforced_concrete",
@@ -1088,7 +1089,7 @@
       "attributes": {
         "opo::representation": "plan.medium",
         "usd::usdgeom::basiscurves": {
-          "points": [[0.0, 0.0, 0.0], [0.0, 4.0, 0.0], [6.0, 4.0, 0.0], [6.0, 0.0, 0.0], [0.0, 0.0, 0.0]],
+          "points": [[0.0, 0.0, 0.0], [6.0, 0.0, 0.0], [6.0, 4.0, 0.0], [0.0, 4.0, 0.0], [0.0, 0.0, 0.0]],
           "curveVertexCounts": [5]
         },
         "opo::line_class": "projected"

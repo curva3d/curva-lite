@@ -1,4 +1,5 @@
 using CurvaLite.Core;
+using System.Drawing;
 using Rhino;
 using Rhino.Geometry;
 
@@ -22,7 +23,8 @@ internal static class ElevationParts
             Polyline points = [.. line.Points.Select(p => new Point3d(p[0], p[1], 0) * scale)];
             if (points.Count > 1)
             {
-                parts.Add(new DrawnPart(kind, new PolylineCurve(points)));
+                Color? colour = line.Colour is { Length: 7 } hex ? ColorTranslator.FromHtml(hex) : null;
+                parts.Add(new DrawnPart(kind, new PolylineCurve(points), colour, line.Width));
             }
         }
         parts.AddRange(FilledText.Of(doc, elevation.Texts, scale).Select(l => new DrawnPart(PartKind.DimensionText, l)));

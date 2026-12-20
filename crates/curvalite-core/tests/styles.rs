@@ -147,28 +147,31 @@ fn the_layers_run_round_a_corner() {
     );
 }
 
-/// Wanted: the core of the wall drawn first runs through, the other core stops against it, and
-/// the finishes run round outside the cores. OPO joins the layers with the same number from the
-/// left in one wall and from the right in the other, whatever they are: the 20 mm finish of one
-/// wall meets the 10 mm finish of the other at the mitre, and the cores are not in line.
+/// The finishes run round outside the cores: 20 mm of one wall meets 10 mm of the other. How the
+/// cores themselves meet is in layers.rs.
 #[test]
-fn gap_a_corner_of_walls_with_opposite_layers_is_a_mitre() {
+fn the_finishes_run_round_a_corner_of_walls_with_opposite_layers() {
     let both = Edit::AddStyle { style: three("A") };
     let s = drawn(&[
         both,
         styled(1, "A", [0.0, 0.0], [4.0, 0.0]),
         styled(2, "A", [4.0, 3.0], [4.0, 0.0]),
     ]);
-    // Every line stops at the mitre, from (3.935, 0.065) to (4.065, -0.065).
-    let (a, b) = (0.045, -0.055);
-    assert_lines(&s, 1, &[[[0.0, a], [4.0 - a, a]], [[0.0, b], [4.0 - b, b]]]);
-    let (c, d) = (0.055, -0.045);
+    // The core of the first wall runs through to the far face of the other core, which stops against it.
+    assert_lines(
+        &s,
+        1,
+        &[
+            [[0.0, -0.055], [4.045, -0.055]],
+            [[0.0, 0.045], [3.945, 0.045]],
+        ],
+    );
     assert_lines(
         &s,
         2,
         &[
-            [[4.0 - c, c], [4.0 - c, 3.0]],
-            [[4.0 - d, d], [4.0 - d, 3.0]],
+            [[3.945, 0.045], [3.945, 3.0]],
+            [[4.045, -0.055], [4.045, 3.0]],
         ],
     );
 }

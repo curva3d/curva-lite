@@ -290,11 +290,13 @@ impl Model {
             } else {
                 name.as_str()
             };
-            let can_type = !SUMMED.contains(&key)
-                && settings
-                    .as_ref()
-                    .and_then(|s| s.get(key))
-                    .is_some_and(|v| !v.is_object() && !v.is_array());
+            let is_field = crate::placeholder::parameter_name(key).is_some_and(|(style, _)| !style);
+            let can_type = is_field
+                || !SUMMED.contains(&key)
+                    && settings
+                        .as_ref()
+                        .and_then(|s| s.get(key))
+                        .is_some_and(|v| !v.is_object() && !v.is_array());
             listed.cells.push(cell);
             listed.keys.push(can_type.then(|| key.to_owned()));
             listed.names.push(name);
@@ -358,6 +360,12 @@ fn cell(value: Value, name: &str, format: &Format) -> Cell {
                 unit,
             }
         }
+        Value::Plain(v) => Cell {
+            text: String::new(),
+            number: Some(v),
+            decimals: format.decimals,
+            unit: "",
+        },
         Value::Nothing => Cell::default(),
     }
 }

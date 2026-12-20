@@ -222,6 +222,9 @@ internal static class Edits
     public static JsonObject ChangeStyle(string name, IStyle style, ObjectKind kind = ObjectKind.Wall) =>
         new() { ["do"] = $"change_{StyleOf(kind)}", ["name"] = name, ["style"] = Json(style) };
 
+    /// <summary>Make every length of every style this many times larger.</summary>
+    public static JsonObject ScaleStyles(double factor) => new() { ["do"] = "scale_styles", ["factor"] = factor };
+
     /// <summary>Let the objects on the levels that moved go along.</summary>
     public static JsonObject FollowLevels(LevelList before, LevelList after) =>
         new() { ["do"] = "follow_levels", ["before"] = Json(before), ["after"] = Json(after) };
@@ -273,6 +276,7 @@ internal static class Edits
         ObjectKind.Tag => "tag_style",
         ObjectKind.Table => "table_style",
         ObjectKind.Guide => "guide_style",
+        ObjectKind.OpeningElevation => "opening_elevation_style",
         _ => "style",
     };
 

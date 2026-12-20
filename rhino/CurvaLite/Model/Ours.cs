@@ -23,6 +23,13 @@ internal sealed record Ours(Guid Id, string Name, ObjectKind? Kind, string? Styl
         {
             return new(item.Id, "Table", ObjectKind.Table, model.Tables.All.FirstOrDefault(t => t.Id == table.Table)?.Settings.Style);
         }
-        return PlacedDrawing.Of(item) is null ? null : new(item.Id, "Drawing", null, null);
+        if (PlacedDrawing.Of(item) is not { } drawing)
+        {
+            return null;
+        }
+        // Only opening elevations have styles so far. Their file may name a style that is gone: the first one stands in.
+        return drawing.Record.IsElevation
+            ? new(item.Id, "Opening elevation", ObjectKind.OpeningElevation, drawing.Record.Settings()["style"]?.GetValue<string>() is { Length: > 0 } style ? style : "Standard")
+            : new(item.Id, "Drawing", null, null);
     }
 }

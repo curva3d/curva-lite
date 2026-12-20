@@ -165,6 +165,10 @@ fn handles(wall: &CurtainWall, built: &BuiltCurtainWall) -> WallHandles {
         end: [wall.end[0], wall.end[1], s.elevation],
         top: [m[0], m[1], s.elevation + wall.height()],
         bottom: [m[0], m[1], s.elevation],
+        unextend: wall
+            .extended
+            .as_ref()
+            .map(|_| [m[0], m[1], s.elevation + wall.height()]),
     }
 }
 

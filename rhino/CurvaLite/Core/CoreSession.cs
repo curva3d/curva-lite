@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace CurvaLite.Core;
 
 /// <summary>One open model in the core. All values are in metres and degrees.</summary>
-internal sealed class CoreSession : IDisposable
+internal sealed partial class CoreSession : IDisposable
 {
     /// <summary>How the core names things.</summary>
     internal static readonly JsonSerializerOptions Names = new()
@@ -97,6 +97,14 @@ internal sealed class CoreSession : IDisposable
     public void ExportTable(Guid id, JsonObject view, string path, bool units, bool comma) =>
         Read<JsonElement>("table_export", ("id", id.ToString()), ("view", view.DeepClone()), ("path", path), ("units", units), ("comma", comma));
 
+    /// <summary>Write the walls, doors and windows of one level to an IFC file.</summary>
+    /// <param name="levels">The levels of the file.</param>
+    /// <param name="options">The core's options: <c>project</c>, <c>level</c> and <c>only</c>.</param>
+    /// <param name="path">The file.</param>
+    /// <exception cref="CoreException">The file could not be written.</exception>
+    internal IfcWritten ExportIfc(LevelList levels, JsonObject options, string path) => Read<IfcWritten>(
+        "ifc_export", ("saved", Edits.Json(levels)), ("unit", levels.Unit), ("written", levels.Unit), ("options", options.DeepClone()), ("path", path));
+
     /// <summary>Where walls or beams of the same style join.</summary>
     public Joint[] Joints() => Read<Joint[]>("joints");
 
@@ -116,6 +124,19 @@ internal sealed class CoreSession : IDisposable
 
     /// <summary>The section lines by reference, and the reference for a new one.</summary>
     public SectionList Sections() => Read<SectionList>("sections");
+
+    /// <summary>The own fields of the file, and of one object when <paramref name="id"/> is given, in the units of the file.</summary>
+    /// <param name="id">The object, or null for the file only.</param>
+    /// <param name="layer">The Rhino layer of the object.</param>
+    /// <param name="unit">How many of the file's units are in a metre.</param>
+    public FieldAnswer Fields(Guid? id, string layer, double unit) => Read<FieldAnswer>("fields",
+        ("id", id is null ? null : JsonValue.Create(id.Value.ToString())),
+        ("layer", JsonValue.Create(layer)),
+        ("unit", JsonValue.Create(unit)));
+
+    /// <summary>What was typed for a field of a kind, as the value to save, or null when it was empty.</summary>
+    public JsonNode? FieldValue(string kind, string text, double unit) => Read<JsonNode?>("field_value",
+        ("kind", JsonValue.Create(kind)), ("text", JsonValue.Create(text)), ("unit", JsonValue.Create(unit)));
 
     /// <summary>The levels of a file, after a change when there is one.</summary>
     /// <param name="saved">The list in the file, or null when it has none.</param>

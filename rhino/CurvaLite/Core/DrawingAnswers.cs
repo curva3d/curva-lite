@@ -38,7 +38,7 @@ internal sealed record DrawingPlan(JsonElement Drawing, double[] Shift, DrawingV
 }
 
 /// <summary>A line of an opening elevation, in the drawing and in metres. Its kind is the name of a <c>PartKind</c>.</summary>
-internal sealed record ElevationLine(string Kind, double[][] Points);
+internal sealed record ElevationLine(string Kind, double[][] Points, string? Colour = null, double? Width = null);
 
 /// <summary>What an opening elevation shows: its lines, its sizes written out, and its reference as a tag.</summary>
 internal sealed record Elevation(ElevationLine[] Lines, SectionText[] Texts, PlacedTag Reference, bool IsCurrent);

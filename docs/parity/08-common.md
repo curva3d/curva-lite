@@ -13,9 +13,9 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 |---|---|---|
 | Object properties | `ObjectProperties` opens Rhino's Properties panel, `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` | **differs**: no window of its own |
 | Style properties, for what is selected | `StyleProperties`, same test | **done** |
-| Flip direction | none (description 22) | **missing** |
-| Split | none (description 22) | **missing** |
-| Fillet | none (description 22) | **missing** |
+| Flip direction | `FlipDirection`, `EditToolTests` | **done** |
+| Split | `SplitObjects`, `EditToolTests` | **done** |
+| Fillet | `FilletObjects`, `EditToolTests`, radius 0 only | **differs** |
 | Add, subtract and extract solids | none (description 22) | **missing** |
 | Add and remove interferences | none (description 22) | **missing** |
 | Update | `UpdateDrawings`, `UpdateSpaces`, `UpdateTables` kept; one `Update` added | **done** `UpdateTests.UpdateIsOneUndoStep` |
@@ -65,7 +65,7 @@ The window of the properties command and of a double click. In Curva Lite both o
 - Page with the IFC tag: type and values — **missing**. Not in description
 - Page with section attributes — **missing**. Not in description
 - Render material and texture mapping of an object — **unsure**: Rhino's own pages are there for a block, but nobody tried whether our shapes follow them
-- Button "More" with delete, duplicate, isolate, hide, lock, control points, flip, select, update, style properties and properties — **missing**. Not in description
+- Button "More" with delete, duplicate, isolate, hide, lock, control points, flip, select, update, style properties and properties — **done** (`SettingsPage` and `MoreMenu`; each entry runs the Rhino command of its name, not tried one by one)
 
 # Display settings of each object
 
@@ -178,8 +178,8 @@ None exist. Description 22 has all of them.
 
 1. Select walls, curtain walls, beams, railings, doors or windows. Also in the right-click menu.
 
-- Start and end change places, and inside and outside (tried) — **missing**
-- Doors and windows in a wall stay where they are. Tried: they also keep their side and the way they open — **missing**
+- Start and end change places, and inside and outside (tried) — **done** (core `edit_tools.rs`)
+- Doors and windows in a wall stay where they are. Tried: they also keep their side and the way they open — **done** (core `edit_tools.rs`)
 
 ## Split
 
@@ -194,8 +194,8 @@ By curves:
 1. Select walls, curtain walls, beams, railings or slabs.
 2. Select the curves. They cut where they seem to cross in the view.
 
-- By points — **missing**. In VisualARQ it failed in all five tries
-- By curves (tried for all five kinds) — **missing**
+- By points — **done** for walls (`EditToolTests.SplittingAtAPointMakesTwoWalls`); beams, curtain walls, railings in core `edit_tools.rs`
+- By curves (tried for all five kinds) — **done** (`ReachTests.AWallIsSplitWhereACurveCrossesItInTheView`); a slab is cut along the whole polyline, and a true curve is refused with the reason (`ReachTests.ASlabIsSplitAlongAWholePolylineAndACurveIsRefused`)
 
 ## Fillet
 
@@ -210,8 +210,8 @@ By curves:
 | ExtendArcsBy | Arc or Line | Arc |
 The starting values were tried.
 
-- The command — **missing**
-- Each option: radius, join, trim, extend arcs — **missing**
+- The command — **done** (`EditToolTests.TwoWallsMeetInACornerWithAFilletOfNoRadius`)
+- Each option: radius, join, trim, extend arcs — **differs**: all asked; radius above 0 and arcs wait on OPO; Join makes two walls, curtain walls or railings on one line one object, but a corner stays two objects (a wall is one straight run: OPO); trim off with radius 0 is refused
 - With an arc between the two: for walls it **waits on OPO** (opo 70), for beams and curtain walls on opo 65
 - Radius 0, for a straight corner, needs none of that — **missing**
 
@@ -279,8 +279,25 @@ None exist. They leave out what is hidden, locked or in a block.
 - Files of older versions open — **done** (`FollowLevelTests.AFileOfAnOlderVersionFollowsToo`)
 - It offers a copy of a file from an older version — **missing**. Not in description
 - With another unit, it asks whether styles and profiles are scaled — **differs**: real sizes stay when the model is scaled, and the numbers stay when not, without a question (`UnitTests.WhenTheModelIsScaledTheRealSizesStay`)
-- Templates with a set of styles — **differs**: the first styles are in every file, and there is no template. Not in description
+- Templates with a set of styles — **done**: `StylesTemplate` writes the template; see "Styles between files, templates and units"
 - Scale symbol in parallel views — **missing**. Not in description
+
+# Styles between files, templates and units
+
+Checked in the code and tests of Curva Lite on 20 December 2026. VisualARQ was not tried: its steps are not in its help, so the reading of section 9 of description 41 is ours ('decided' there).
+
+| VisualARQ | Curva Lite | Status |
+|---|---|---|
+| Export the styles of every kind, or of one kind | `StylesExport`, `-StylesExport`, button in each styles window; `StyleFileTests.ExportWritesAFileWithAVersionAndEveryKind`, `ExportOfOneKindOrOfChosenStylesWritesOnlyThose` | **done** |
+| Import styles into a file, also from another file | `StylesImport`, `-StylesImport`, button in each window, a `.3dm` file too; `StyleFileTests.StylesAreReadStraightFromAnotherRhinoFile`, `TheWindowOfAKindTakesStylesIntoItsDraftAndOkMakesOneStepWithTheirLayer` | **done** |
+| Name taken | the same style is not doubled, another one gets a number; `ADifferentStyleWithATakenNameGetsANumberAndItsLayerAndMaterialComeAlong`, `ImportingAFileOfTheSameStylesAddsNothing`, Rust `equal_styles_are_not_doubled_and_others_get_a_number` | **done** |
+| Import is one undo step | `OneAction` in the tests above | **done** |
+| What the styles point to (layers, materials, profiles) | layers and materials are carried; profiles are in the style; Rust `a_new_style_comes_with_its_layer_and_material` | **done** |
+| Blocks that a style names | left out with a message for now | **missing**: no style names a block yet |
+| A damaged or newer file | refused with a message, nothing changes; `ADamagedOrNewerFileIsRefusedWithAMessageAndNothingChanges`, Rust `a_damaged_or_newer_file_is_refused_and_changes_nothing` | **done** |
+| Template file with the ready styles, 1 mm tolerance | `StylesTemplate`, `-StylesTemplate`; `TheTemplateIsInMillimetresWithAToleranceOfOneMillimetreAndHasEveryKind` | **done** (VisualARQ copies its templates at install; ours is written only by the command) |
+| Imperial template | none | **missing**: metric first |
+| Change of unit: scale the styles, yes or no | asked once; `-StylesScale` for scripts; `ScalingTheStylesIsOneStepAndMakesTheirSizesLarger`, `AChangeOfUnitAsksOnceAndYesLeavesTheStylesWithTheirRealSizes`, `NoKeepsTheNumbersOfTheStylesInTheNewUnit`, Rust `scaling_makes_every_length_of_every_kind_larger_and_leaves_looks_alone` | **done** |
 
 # Panels
 

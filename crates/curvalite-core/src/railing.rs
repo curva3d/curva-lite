@@ -206,6 +206,9 @@ fn one() -> f64 {
 /// A railing as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Railing {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     pub version: u32,
     /// Id.
@@ -231,7 +234,7 @@ impl Railing {
     }
 
     /// Give it another path. Its elevation is that of the lowest point.
-    fn set_points(&mut self, points: &[Space]) {
+    pub(crate) fn set_points(&mut self, points: &[Space]) {
         let lowest = points.iter().map(|p| p[2]).fold(f64::INFINITY, f64::min);
         self.settings.elevation = lowest;
         self.path = points.iter().map(|p| [p[0], p[1], p[2] - lowest]).collect();
@@ -366,6 +369,7 @@ fn add(model: &mut Model, id: Id, points: &[Space], settings: &Map<String, Json>
     // The elevation of the settings is measured from where it is drawn.
     let above = settings.elevation;
     let mut railing = Railing {
+        fields: Default::default(),
         version: VERSION,
         id,
         path: Vec::new(),

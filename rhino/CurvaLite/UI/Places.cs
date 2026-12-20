@@ -28,13 +28,16 @@ internal static class Places
         if (isFirst && !Panels.IsPanelVisible(panel.GUID))
         {
             Settings!.SetBool(opened, true);
-            if (Array.Exists(Neighbours, n => Panels.IsPanelVisible(n) && Panels.OpenPanelAsSibling(panel.GUID, n, true)))
+            if (Array.Exists(Neighbours, n => Panels.IsPanelVisible(n) && Panels.OpenPanel(Panels.PanelDockBar(n), panel.GUID, true) != Guid.Empty))
             {
                 return;
             }
         }
         Panels.OpenPanel(panel.GUID, true);
     }
+
+    /// <summary>Open a panel as the first time again, for tests.</summary>
+    internal static void Forget(Type panel) => Settings?.DeleteItem($"Opened{panel.Name}");
 
     /// <summary>Put the insert window where the user left it, or else at the right edge of the Rhino window.</summary>
     public static void Put(Form window)

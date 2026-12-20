@@ -1,11 +1,15 @@
 //! The requests C# can make, and their answers.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 
+use crate::styles_requests;
 use curvalite_core::curtain_wall::starting_curtain_wall_styles;
 use curvalite_core::drawing::Source;
+use curvalite_core::elevation_style::starting_elevation_styles;
+use curvalite_core::field_view;
+use curvalite_core::fields::{FieldKind, FieldValue};
 use curvalite_core::guide::starting_guide_styles;
 use curvalite_core::guide_follow::PlainObject;
 use curvalite_core::level_view::{Band, LevelView, ViewEdit};
@@ -20,6 +24,7 @@ use curvalite_core::stair::starting_stair_styles;
 use curvalite_core::style_list::{
     Named, PlanStyle, SectionViewStyle, StyleEdit, StyleList as NamedList,
 };
+use curvalite_core::style_transfer::{self, CarriedLayer, CarriedMaterial, Selection};
 use curvalite_core::styles::{StyleList, starting_slab_styles, starting_styles};
 use curvalite_core::table::{TableList, TableSettings, starting_table_styles};
 use curvalite_core::table_export::Written;
@@ -62,6 +67,24 @@ enum Request {
     Shapes { session: u64, ids: Vec<Id> },
     /// How numbers in texts are written. Answers what this changes.
     Format { session: u64, format: Format },
+    /// Own fields: the fields of the file, and of one object when `id` is given, with the values they show
+    /// in the units of the file. `layer` is the Rhino layer of the object; `unit` is how many units are in a metre.
+    Fields {
+        session: u64,
+        #[serde(default)]
+        id: Option<Id>,
+        #[serde(default)]
+        layer: String,
+        unit: f64,
+    },
+    /// What was typed for a field of this kind, as the value to save: in metres, square metres and so on. Empty
+    /// text answers `null`. `unit` is how many units of the file are in a metre.
+    FieldValue {
+        session: u64,
+        kind: FieldKind,
+        text: String,
+        unit: f64,
+    },
     /// The wall a door would snap into.
     FindWall {
         session: u64,
@@ -206,6 +229,16 @@ enum Request {
         #[serde(default)]
         comma: bool,
     },
+    /// Write the walls, doors and windows of one level to an IFC file.
+    IfcExport {
+        session: u64,
+        saved: Json,
+        unit: f64,
+        written: f64,
+        #[serde(default)]
+        options: curvalite_core::ifc_export::IfcOptions,
+        path: PathBuf,
+    },
     /// The guides that a view from aside shows, looking in a level direction. With a `cut`, a
     /// point on the plane of a live section, only what is behind it.
     SeenGuides {
@@ -231,6 +264,35 @@ enum Request {
     },
     /// The starting settings of every kind of object.
     Defaults,
+    /// What a file of styles has and what taking from it would do. Fails for a damaged or newer file.
+    StylesPlan {
+        session: u64,
+        text: String,
+        #[serde(default)]
+        only: Selection,
+    },
+    /// The text of a file with the chosen styles.
+    StylesExport {
+        session: u64,
+        #[serde(default)]
+        only: Selection,
+        #[serde(default)]
+        layers: Vec<CarriedLayer>,
+        #[serde(default)]
+        materials: Vec<CarriedMaterial>,
+    },
+    /// The names of the styles of each kind in the model.
+    StylesContents { session: u64 },
+    /// The file of the styles that a new file has.
+    StylesStarting,
+    /// A file made of the saved lists of a Rhino file, by the name of the kind.
+    StylesFromLists {
+        lists: BTreeMap<String, Option<String>>,
+        #[serde(default)]
+        layers: Vec<CarriedLayer>,
+        #[serde(default)]
+        materials: Vec<CarriedMaterial>,
+    },
 }
 
 fn one() -> f64 {
@@ -277,6 +339,10 @@ pub fn failure(message: &str) -> String {
     json!({ "error": message }).to_string()
 }
 
+fn text_of(value: &impl Serialize) -> Result<String> {
+    text(value)
+}
+
 fn text(value: &impl Serialize) -> Result<String> {
     serde_json::to_string(value)
         .map_err(|e| Error::new(format!("Curva Lite could not write its answer: {e}.")))
@@ -296,6 +362,22 @@ fn handle(request: Request) -> Result<String> {
         Request::Example { session, edits } => text(&lock(&*find(session)?).example(&edits)?),
         Request::Shapes { session, ids } => text(&lock(&*find(session)?).shapes(&ids)?),
         Request::Format { session, format } => text(&lock(&*find(session)?).set_format(format)?),
+        Request::Fields {
+            session,
+            id,
+            layer,
+            unit,
+        } => text(&field_answer(&lock(&*find(session)?), id, &layer, unit)?),
+        Request::FieldValue {
+            kind,
+            text: typed,
+            unit,
+            session,
+        } => {
+            find(session)?;
+            let value = FieldValue::parse(kind, &typed)?;
+            text(&json!(value.map(|v| field_view::to_metres(kind, v, unit))))
+        }
         Request::FindWall {
             session,
             point,
@@ -405,6 +487,17 @@ fn handle(request: Request) -> Result<String> {
             lock(&*find(session)?).export_table(&id, &view, &path, written)?;
             text(&Json::Null)
         }
+        Request::IfcExport {
+            session,
+            saved,
+            unit,
+            written,
+            options,
+            path,
+        } => {
+            let levels = LevelList::read(&saved)?.in_unit(written, unit);
+            text(&lock(&*find(session)?).export_ifc(&levels, &options, &path)?)
+        }
         Request::SeenGuides {
             session,
             looks,
@@ -426,6 +519,35 @@ fn handle(request: Request) -> Result<String> {
                 .next_guide_label(after.as_deref()),
         ),
         Request::Defaults => defaults(),
+        Request::StylesPlan {
+            session,
+            text,
+            only,
+        } => text_of(&styles_requests::plan(
+            lock(&*find(session)?).model(),
+            &text,
+            &only,
+        )?),
+        Request::StylesExport {
+            session,
+            only,
+            layers,
+            materials,
+        } => text_of(&styles_requests::export(
+            lock(&*find(session)?).model(),
+            &only,
+            &layers,
+            &materials,
+        )?),
+        Request::StylesContents { session } => {
+            text_of(&style_transfer::contents(lock(&*find(session)?).model()))
+        }
+        Request::StylesStarting => text_of(&styles_requests::starting()),
+        Request::StylesFromLists {
+            lists,
+            layers,
+            materials,
+        } => text_of(&styles_requests::from_lists(&lists, layers, materials)?),
     }
 }
 
@@ -467,6 +589,7 @@ fn save(model: &Model) -> Result<String> {
         "spaces": spaces,
         "tags": tags,
         "guides": guides,
+        "document_fields": &model.document_fields,
         "styles": StyleList::new(&model.styles),
         "slab_styles": StyleList::new(&model.slab_styles),
         "column_styles": StyleList::new(&model.column_styles),
@@ -479,6 +602,7 @@ fn save(model: &Model) -> Result<String> {
         "tag_styles": StyleList::new(&model.tag_styles),
         "table_styles": StyleList::new(&model.table_styles),
         "guide_styles": StyleList::new(&model.guide_styles),
+        "opening_elevation_styles": StyleList::new(&model.opening_elevation_styles),
         "tables": TableList::new(&model.tables),
     }))
 }
@@ -551,6 +675,7 @@ fn defaults() -> Result<String> {
         "table": TableSettings::default(),
         "table_styles": StyleList::new(starting_table_styles()),
         "guide_styles": StyleList::new(starting_guide_styles()),
+        "opening_elevation_styles": StyleList::new(starting_elevation_styles()),
         "shortest_wall": SHORTEST_WALL,
     }))
 }
@@ -583,4 +708,23 @@ fn drawing_styles(of: StylesOf, saved: &Json, edit: Option<Json>) -> Result<Stri
         StylesOf::Plan => go::<PlanStyle>(saved, edit),
         StylesOf::SectionView => go::<SectionViewStyle>(saved, edit),
     }
+}
+
+/// The own fields of the file, and of one object, with the values they show in the units of the file.
+fn field_answer(session: &Session, id: Option<Id>, layer: &str, unit: f64) -> Result<Json> {
+    let model = session.model();
+    let object = match id {
+        Some(id) => Some(field_view::object_lines(model, &id, layer, unit)?),
+        None => None,
+    };
+    let kinds: Vec<Json> = FieldKind::ALL
+        .iter()
+        .map(|kind| json!({ "kind": kind, "label": kind.label(), "unit": kind.has_unit() }))
+        .collect();
+    Ok(json!({
+        "document": field_view::document_lines(model, unit),
+        "object": object,
+        "kinds": kinds,
+        "objects": field_view::OBJECT_KINDS,
+    }))
 }

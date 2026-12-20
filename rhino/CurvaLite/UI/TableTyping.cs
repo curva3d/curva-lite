@@ -13,6 +13,10 @@ internal static class TableTyping
     /// <exception cref="CoreException">The value is no length where one is needed.</exception>
     public static JsonObject[] Edits(DocumentModel model, IEnumerable<Guid> ids, string key, string typed)
     {
+        if (FieldEdits.NameOf(key) is { } field)
+        {
+            return [.. ids.Select(id => FieldEdits.TypeValue(id, field, typed, model.Units.Scale))];
+        }
         JsonNode? value = typed.Trim();
         if (Lengths.Contains(key))
         {

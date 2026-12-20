@@ -32,7 +32,7 @@ internal sealed class RhinoChanges(DocumentModel model)
     private readonly List<Transform> moves = [];
     private readonly HashSet<Guid> movedIds = [];
 
-    public bool Any => touched.Count > 0 || model.AllStyles.Any(s => s.IsTouched) || model.Tables.IsTouched;
+    public bool Any => touched.Count > 0 || model.AllStyles.Any(s => s.IsTouched) || model.Tables.IsTouched || model.Fields.IsTouched;
 
     private RhinoDoc Doc => model.Doc;
 
@@ -94,6 +94,7 @@ internal sealed class RhinoChanges(DocumentModel model)
         Clear();
         Array.ForEach(model.AllStyles, s => s.PutBack());
         model.Tables.PutBack();
+        model.Fields.PutBack();
         Guid[] gone = [.. ids.Where(id => model.Get(id) is not null && ObjectRecord.Read(model.Block(id)) is null)];
         List<Guid> old = [.. ids.Select(id => model.Get(id)?.Definition).OfType<Guid>()];
         List<Added> added = FindAdded(ids);
@@ -275,7 +276,17 @@ internal sealed class RhinoChanges(DocumentModel model)
 
     private static IEnumerable<JsonObject> Restore(IEnumerable<(ObjectRecord Record, double Factor)> saved) =>
         Edits.ChangeUnit(saved.Select(s => (s.Record.Id, s.Factor)))
-            .Prepend(Edits.Restore([.. saved.Select(s => s.Record)], [], null));
+            .Prepend(PastedFields(Edits.Restore([.. saved.Select(s => s.Record)], [], null)));
+
+    /// <summary>
+    /// Say that the values of these objects come from another place: the core brings them in, and drops those whose
+    /// field in this file holds another kind of value, with a message.
+    /// </summary>
+    private static JsonObject PastedFields(JsonObject restore)
+    {
+        restore["source_fields"] = new JsonObject();
+        return restore;
+    }
 
     /// <summary>
     /// A door that came without its wall and was not moved. It goes into the wall that is here, if any.

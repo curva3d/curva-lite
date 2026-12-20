@@ -76,6 +76,10 @@ internal sealed record StyleAttributes
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, Dictionary<string, Choice>>? Parts { get; init; }
+
+    /// <summary>The own fields of the style and its values, as the core has them: <c>defs</c> and <c>values</c>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public System.Text.Json.Nodes.JsonObject? Fields { get; init; }
 }
 
 /// <summary>The names that the core has for attributes.</summary>
@@ -93,7 +97,7 @@ internal sealed record StylePart(string Name, string Label);
 /// <summary>Reads and changes the attributes of any style.</summary>
 internal static class StyleLooks
 {
-    private static readonly StylePart[] Window = Same("Frame", "Sash", "Glazing", "Glazing bars", "Sill"),
+    private static readonly StylePart[] Window = Same("Frame", "Sash", "Glazing", "Glazing bars", "Sill", "Hardware"),
         Railing = Same("Posts", "Top rail", "Infill"), CurtainWall = Same("Frame members", "Panels");
 
     /// <summary>The name of a layer of a wall or a slab as a part.</summary>

@@ -81,7 +81,7 @@ impl Frame {
     }
 
     /// A point in plan, seen from this frame by something that is `size` times larger.
-    fn see(&self, p: Point, size: f64) -> Point {
+    pub(crate) fn see(&self, p: Point, size: f64) -> Point {
         let d = sub(p, flat(self.origin));
         [dot(d, self.x_axis), dot(d, left_of(self.x_axis))].map(|v| round(v / size))
     }
@@ -520,7 +520,12 @@ fn joints(walls: &[&Wall], cleaned: &[CleanLine], near: &[Vec<usize>]) -> Vec<Jo
 }
 
 /// A wall as it is seen by one that is `size` times larger than its style.
-fn wall_plan(wall: &Wall, line: &CleanLine, frame: &Frame, size: f64) -> Result<WallPlan> {
+pub(crate) fn wall_plan(
+    wall: &Wall,
+    line: &CleanLine,
+    frame: &Frame,
+    size: f64,
+) -> Result<WallPlan> {
     let bottom = round((wall.settings.elevation - frame.origin[2]) / size);
     Ok(WallPlan {
         bottom,
@@ -551,6 +556,9 @@ fn openings(model: &Model) -> Result<BTreeMap<Id, Vec<Opening>>> {
         let Some((wall, at)) = host(model, door) else {
             continue;
         };
+        if door.settings.cut_depth == Some(0.0) {
+            continue;
+        }
         let thickness = wall.thickness()?;
         let (along, up) = middle_of_opening(door);
         let middle = rules::middle_of_wall(&wall.settings, thickness);
@@ -559,6 +567,16 @@ fn openings(model: &Model) -> Result<BTreeMap<Id, Vec<Opening>>> {
             size: ratio(door.scale, wall.scale),
             at: [at + along, middle, up].map(|v| round(v / wall.scale)),
         });
+        // A wall that goes on in the same line is cut too: this door lies over the end of its own.
+        for (other, shift) in crate::door_reach::also_cut(model, door, wall) {
+            let thick = other.thickness()?;
+            let middle = rules::middle_of_wall(&other.settings, thick);
+            all.entry(other.id).or_default().push(Opening {
+                values: door_values(door, Some(thick)),
+                size: ratio(door.scale, other.scale),
+                at: [at + along - shift, middle, up].map(|v| round(v / other.scale)),
+            });
+        }
     }
     Ok(all)
 }
@@ -571,7 +589,7 @@ fn host<'a>(model: &'a Model, door: &Door) -> Option<(&'a Wall, f64)> {
 }
 
 /// What OPO makes the door from.
-fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
+pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
     let (angle, recess) = match door.kind {
         DoorKind::Door => (rules::opening_angle(&door.settings), None),
         DoorKind::Opening => (0.0, wall.and_then(|t| rules::recess(&door.settings, t))),
@@ -603,12 +621,31 @@ pub(crate) fn window_plan(door: &Door, wall: Option<f64>) -> Option<WindowPlan> 
     style.name.clear();
     style.attributes = StyleAttributes::default();
     (style.width, style.height) = (0.0, 0.0);
+    style.shape = None;
     let faces = wall.map(|t| {
         let aside = rules::door_in_thickness(&door.settings, t, style.frame_depth * door.scale);
         let towards = if opens_left { -aside } else { aside };
         [t / 2.0 + towards, t / 2.0 - towards].map(|v| round(v / door.scale))
     });
-    Some(WindowPlan { style, faces })
+    let turned = rules::is_turned(door);
+    let outline = door.outline().map(|shape| {
+        let k = door.scale;
+        let shape: Vec<_> = shape
+            .iter()
+            .map(|p| [round(p[0] / k), round(p[1] / k)])
+            .collect();
+        shape
+    });
+    let recess = wall
+        .and_then(|t| rules::recess(&door.settings, t))
+        .map(|(depth, side)| (round(depth / door.scale), side));
+    Some(WindowPlan {
+        style,
+        faces,
+        outline,
+        turned,
+        recess,
+    })
 }
 
 /// The wall's shape with its openings cut out. A door that cannot be made cuts nothing; the

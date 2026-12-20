@@ -24,6 +24,15 @@ internal abstract class StylesWindow : Dialog<bool>
             Try(Edits.ChangeStyle(old.Name, next, Draft.Kind), true);
             ShowStyle();
         });
+        FieldList = draft.Kind == ObjectKind.Table
+            ? null
+            : new FieldEditor(new StyleFieldSource(
+                Models.For(doc), draft.Kind.Words().ToLowerInvariant(), () => IsLoading ? null : Current, (old, next) =>
+                {
+                    bool done = TryChange(old, next);
+                    ShowStyle();
+                    return done ? null : Draft.Error;
+                }));
         Title = $"{draft.Kind.Words()} styles";
         Padding = new Padding(12);
         Resizable = true;
@@ -41,6 +50,9 @@ internal abstract class StylesWindow : Dialog<bool>
 
     /// <summary>What it tells the user, for tests.</summary>
     internal string Message => message.Text;
+
+    /// <summary>The tab with the own fields of the style. Table styles have none.</summary>
+    internal FieldEditor? FieldList { get; }
 
     /// <summary>The tab with the attributes.</summary>
     internal AttributesPage Looks { get; }
@@ -96,31 +108,51 @@ internal abstract class StylesWindow : Dialog<bool>
         ok.Click += (_, _) => Close(true);
         AbortButton = new Button { Text = "Cancel" };
         AbortButton.Click += (_, _) => Close(false);
+        TabControl tabs = new()
+        {
+            Pages =
+            {
+                new TabPage { Text = "Style", Content = new TableLayout(rows) { Spacing = new Size(6, 6) }, Padding = new Padding(6) },
+                new TabPage { Text = "Attributes", Content = Looks, Padding = new Padding(6) },
+            },
+        };
+        if (FieldList is not null)
+        {
+            tabs.Pages.Add(new TabPage { Text = "Fields", Content = FieldList, Padding = new Padding(6) });
+        }
         TableLayout right = new(
         [
             new TableLayout(new TableRow(
                 new Label { Text = "Name", VerticalAlignment = VerticalAlignment.Center }, new TableCell(name, true)))
             { Spacing = new Size(6, 0) },
-            new TableRow(new TabControl
-            {
-                Pages =
-                {
-                    new TabPage { Text = "Style", Content = new TableLayout(rows) { Spacing = new Size(6, 6) }, Padding = new Padding(6) },
-                    new TabPage { Text = "Attributes", Content = Looks, Padding = new Padding(6) },
-                },
-            }) { ScaleHeight = true },
+            new TableRow(tabs) { ScaleHeight = true },
             message,
         ])
         { Spacing = new Size(6, 6) };
         TableLayout left = new(
             new TableRow(list) { ScaleHeight = true },
-            ButtonRow.Of(ButtonRow.Button("New", New), ButtonRow.Button("Duplicate", Duplicate), ButtonRow.Button("Delete", Delete)))
+            ButtonRow.Of(ButtonRow.Button("New", New), ButtonRow.Button("Duplicate", Duplicate), ButtonRow.Button("Delete", Delete)),
+            ButtonRow.Of(ButtonRow.Button("Import…", () => Carry(true)), ButtonRow.Button("Export…", () => Carry(false), "Writes the styles of this kind as they are in the file now.")))
         { Spacing = new Size(6, 6) };
         Content = new TableLayout(
             new TableRow(new TableCell(left), new TableCell(right, true)) { ScaleHeight = true },
             new TableRow(new TableCell(), new TableCell(ButtonRow.Of(null, ok, AbortButton))))
         { Spacing = new Size(12, 8) };
         ShowList(0);
+    }
+
+    /// <summary>Take styles from a file or write them to one.</summary>
+    private void Carry(bool import)
+    {
+        string? said = import ? StylesCarrying.Import(Draft.Model.Doc, Draft) : StylesCarrying.Export(Draft);
+        if (said is not null)
+        {
+            message.Text = said;
+        }
+        if (import)
+        {
+            ShowList(0);
+        }
     }
 
     /// <summary>Show what the chosen style is made of.</summary>
@@ -138,6 +170,7 @@ internal abstract class StylesWindow : Dialog<bool>
         name.Text = Current?.Name ?? "";
         ShowParts();
         Looks.Show(Current);
+        FieldList?.Refresh();
         IsLoading = false;
     }
 
