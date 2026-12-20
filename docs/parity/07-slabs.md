@@ -164,7 +164,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 - One for each corner that a hole or an added area brought — **done** (same test; `slabs.rs corners_of_the_boundary_and_of_holes_can_be_dragged`)
 - The points of a curved boundary — **waits on OPO** (opo 65), as there are no curved boundaries
 - They come on when one slab is selected — **done** (`SlabViewTests.AClickOnItsEdgeSelectsASlabAndShowsItsCorners`)
-- Rhino's own commands and keys for control points, for one or several slabs — **missing**. Not in description
+- Rhino's own commands and keys for control points, for one or several slabs — **done** for `PointsOn` and `PointsOff` (`ReachTests.TheControlPointsOfSeveralObjectsShowWithPointsOnAndMoveTogether`, walls)
 
 ## Edits and other commands
 
@@ -211,7 +211,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 - Move, rotate, copy, scale — **done** (`SlabTests.Moved`, `SlabTests.ACopyHasItsOwnHole`, `SlabTests.ScalingChangesTheBoundaryAndNotTheThickness`)
 - Tilt a slab — **waits on OPO** (library 145): it is put back (`SlabTests.TiltingIsPutBackAndExplodingLeavesASolid`). Tried: `Rotate3D` works in VisualARQ, and so does `3Point` with points at different heights
 - Add, subtract and extract solids — **missing**
-- Split — **missing**. Tried: a curve across its outline divides it. Description 22
+- Split — **done** for a polyline (core `edit_tools.rs`, `ReachTests`). A true curve is refused with a message. Tried: a curve across its outline divides it. Description 22
 - Interferences — **missing**
 - Select all slabs, same style — **missing**
 

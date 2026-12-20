@@ -810,6 +810,9 @@ pub enum Edit {
     /// An edit of own fields. Its own `do` says which, so it is untagged like guides.
     #[serde(untagged)]
     Field(crate::field_edit::FieldEdit),
+    /// An edit tool: flip, split, set path, fillet, extend. Its own `do` says which.
+    #[serde(untagged)]
+    Tool(crate::edit_tools::ToolEdit),
 }
 
 /// Settings with some values replaced.

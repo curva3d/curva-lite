@@ -258,6 +258,9 @@ pub struct CurtainWall {
     pub settings: CurtainWallSettings,
     /// Its style, so that it comes along to another file.
     pub style: CurtainWallStyle,
+    /// What it was extended to, when it was: see [`crate::extend`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extended: Option<crate::extend::Extension>,
 }
 
 impl CurtainWall {
@@ -348,12 +351,13 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             let settings = changed(&CurtainWallSettings::default(), settings)?;
             let wall = CurtainWall {
                 fields: Default::default(),
-                version: VERSION,
+                version: PLAIN,
                 id: *id,
                 start: *start,
                 end: *end,
                 scale: 1.0,
                 style: styles::find(known, &settings.style)?.clone(),
+                extended: None,
                 settings,
             };
             walls.insert(*id, wall);

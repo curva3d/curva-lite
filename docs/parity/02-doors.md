@@ -189,7 +189,7 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - Moved away from its wall it comes loose; moved near one it goes in — **done** (`ChangingTests.MovingADoor`, `BringingAFreeDoorToAWallPutsItIn`)
 - A free door can be turned any way in 3D — **differs**: ours stays upright. From the help, not tried
 - Copy, mirror, scale, delete, explode — **done** (`ChangingTests.CopyingADoorAlongItsWallCutsAnotherOpening`, `DoorSideTests.AMirroredDoorIsItsMirrorImage`, `ChangingTests.ScalingADoorChangesItsWidthAndHeight`)
-- Flip — **missing**. Tried: the door turns half around in its place and its settings stay the same
+- Flip — **done** (core `edit_tools.rs`). Tried: the door turns half around in its place and its settings stay the same
 - Opening array — **missing**
 - Add, subtract and extract solids; interferences — **missing**
 - Select all doors, same style — **missing**

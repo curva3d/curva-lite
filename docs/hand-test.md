@@ -405,6 +405,29 @@ First a wall with two equal doors and a window. Tab Documentation, button Openin
 | 16.4 | Double-click a drawing; then Shift or Ctrl with a double-click | Its properties, where Style can be chosen; with Shift or Ctrl its style window | yes | |
 | 16.5 | Delete the style a drawing has | The drawing is drawn with the first style | no | |
 | 16.6 | Menu Curva Lite > Opening elevation | Opening Elevation and Opening Elevation Styles | yes | |
+## 17. Edit tools
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 17.1 | Select a wall with a door, run `FlipDirection` | The wall stays, its layers change sides, the door keeps its place and way of opening | no | |
+| 17.2 | Run `SplitObjects` on a wall with a door, option `Point`, click 2 points | Parts keep name and style; the door goes with the part that has its middle | yes | |
+| 17.3 | `SplitObjects` on a wall and a slab with a curve across both, in plan | Both divide where the curve seems to cross | yes | |
+| 17.4 | `WallSetPath`, pick a wall, then a straight curve | The wall takes the place of the curve; the curve stays; doors stay beside it | no | |
+| 17.5 | `FilletObjects` radius 0 on two walls, clicking near the ends | They meet in a corner. A radius above 0 says it waits on OPO | yes | |
+| 17.6 | Draw a slab above a wall, `WallExtend`, Enter (Top), pick the slab. Then raise the slab | The wall reaches its underside and follows it | no | |
+| 17.7 | Select the extended wall | A small arrow points down at the middle of its top. Drag it: the wall lets go | yes | |
+| 17.8 | `WallUnextend`, pick the wall, `All` | The wall gets its own height back | no | |
+| 17.9 | Same with `ColumnExtend` and `CurtainWallExtend` | As for walls. A beam is refused | no | |
+
+| 17.10 | `WallExtend` to a plain flat Rhino surface, then move the surface | The wall follows it. Delete it: the wall has its own height | no | |
+| 17.11 | Same with the underside of a Rhino box, and a sloping surface | The box works. The sloping surface says that it waits | no | |
+| 17.12 | Select two walls, F10, Shift-click an end point of each, drag one | Both move by the same distance, in one undo step | yes | |
+| 17.13 | Select a wall, `More…` in Properties | A menu with Delete, Duplicate, Isolate, Hide, Lock, Control points, Flip direction, Select similar, Style properties, Properties. Each does what it says | yes | |
+| 17.14 | Type 0.3 in the box of one layer in Properties of a layered wall | Only that wall gets thicker. Empty the box: the style's thickness is back | no | |
+| 17.15 | `FilletObjects`, Join Yes, on two walls on one line that touch | One wall, doors go along. At a corner they meet but stay two, with a message | no | |
+| 17.16 | `SplitObjects` a slab with a bent polyline, then with an arc | The polyline cuts along its whole length, the arc is refused with the reason | no | |
+
+Not built yet: a step at the edge of a slab, curved paths, fillet with a radius, one object around a corner, sloping reaches.
 
 ## All together
 

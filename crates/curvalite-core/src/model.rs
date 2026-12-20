@@ -50,6 +50,7 @@ pub(crate) const FIRST_LAYER_RIGHT: u32 = 6;
 /// The version of a model with walls or windows whose style has attributes of its own. Version 6 does
 /// not know them, so it would drop them with the next change. A window with a shape of its own, a handle, a cut
 /// depth, or a leaf that slides or hangs at the top needs it too: an older one would draw a plain window.
+/// So does a wall that reaches a slab, or that has a thickness of its own.
 const WITH_LOOKS: u32 = 7;
 
 /// The shortest wall that can be drawn.
@@ -190,6 +191,13 @@ pub struct Wall {
     /// file starts with it: records from before there were styles say nothing about it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<WallStyle>,
+    /// The thickness that the user typed for a layer of this wall, in the units of its style, or `None` for the one of the
+    /// style. Empty when no layer has one. The style above already has them in it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub own_thickness: Vec<Option<f64>>,
+    /// What it was extended to, when it was: see [`crate::extend`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extended: Option<crate::extend::Extension>,
 }
 
 /// Every object and section line, by id, and the styles.
@@ -345,6 +353,7 @@ impl Model {
     pub(crate) fn set_versions(&mut self) {
         let has_opening = self.doors.values().any(|d| d.kind == DoorKind::Opening);
         let differs = |w: &Wall| w.style().is_ok_and(|s| !s.is_symmetrical());
+        let reaches = |w: &Wall| w.extended.is_some() || !w.own_thickness.is_empty();
         let has_looks =
             |w: &Wall| !w.fields.is_empty() || w.style().is_ok_and(|s| !attributes::is_plain(s));
         let window_has = |d: &Door| {
@@ -353,6 +362,7 @@ impl Model {
         let version = if self.walls.values().any(has_looks)
             || self.doors.values().any(window_has)
             || self.doors.values().any(Door::has_new_window_features)
+            || self.walls.values().any(reaches)
         {
             WITH_LOOKS
         } else if self.walls.values().any(differs) {
@@ -399,6 +409,21 @@ impl Model {
         set!(spaces, space);
         set!(tags, tag);
         set!(guides, guide);
+        // One that reaches a slab needs the newest version, as an older one would build it at its old height.
+        for member in self
+            .members
+            .values_mut()
+            .filter(|m| m.version <= member::VERSION && m.extended.is_some())
+        {
+            member.version = member::VERSION;
+        }
+        for wall in self
+            .curtain_walls
+            .values_mut()
+            .filter(|w| w.version <= curtain_wall::VERSION && w.extended.is_some())
+        {
+            wall.version = curtain_wall::VERSION;
+        }
     }
 }
 
@@ -415,6 +440,8 @@ impl Wall {
             scale: 1.0,
             settings: WallSettings::default(),
             style: None,
+            extended: None,
+            own_thickness: Vec::new(),
         }
     }
 
@@ -499,8 +526,15 @@ impl Styled for Wall {
     }
 
     fn set_style(&mut self, style: &WallStyle) {
+        if let Some(old) = self.style().ok().cloned() {
+            self.own_thickness = crate::wall_layer::kept(&self.own_thickness, &old, style);
+        }
         self.settings.style.clone_from(&style.name);
         self.style = (style != generic()).then(|| style.clone());
+        if !self.own_thickness.is_empty() && self.restyle(style).is_err() {
+            // Its own thicknesses do not fit this style.
+            self.own_thickness.clear();
+        }
     }
 }
 

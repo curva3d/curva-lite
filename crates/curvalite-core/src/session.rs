@@ -340,6 +340,9 @@ impl Session {
         changes
             .problems
             .extend(notes.into_iter().map(|message| Problem { id, message }));
+        changes
+            .problems
+            .extend(tool_notes(&self.state.model, edits));
         // Alone, as after another edit the slabs would not be these ones any more.
         if let [edit] = edits {
             let areas = slab::with_areas(&self.state.model, edit)?;
@@ -664,4 +667,18 @@ fn preview(before: &State, after: &State) -> Preview {
         ),
         removed: removed(before, after),
     }
+}
+
+/// What the edit tools say about what they did: how many parts, and what was left alone.
+fn tool_notes(model: &Model, edits: &[Edit]) -> Vec<Problem> {
+    let tools = edits.iter().filter_map(|e| match e {
+        Edit::Tool(tool) => Some(tool),
+        _ => None,
+    });
+    let said = tools.flat_map(|tool| crate::edit_tools::notes(model, tool));
+    said.map(|message| Problem {
+        id: Id::nil(),
+        message,
+    })
+    .collect()
 }

@@ -580,7 +580,8 @@ impl Model {
     pub(crate) fn adopt_styles(&mut self) {
         let mut walls: Vec<&mut Wall> = self.walls.values_mut().collect();
         walls.sort_by_key(|w| (w.order, w.id));
-        walls.retain(|w| w.version <= VERSION);
+        walls.retain(|w| w.version <= VERSION && w.own_thickness.is_empty());
+        // A wall with a thickness of its own keeps the copy that carries it, and the style under its name.
         adopt_all(&mut self.styles, walls);
         let mut slabs: Vec<&mut Slab> = self.slabs.values_mut().collect();
         slabs.retain(|s| s.version <= crate::slab::VERSION);

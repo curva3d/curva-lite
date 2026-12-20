@@ -44,7 +44,7 @@ internal sealed record StyleList(int Version, LayerStyle[] Styles) : IStyleList
 internal sealed record Frame(double[] Origin, double[] XAxis, double[][]? Axes = null);
 
 /// <summary>The points a user drags on a wall or a curtain wall, in metres.</summary>
-internal sealed record WallHandles(double[] Start, double[] End, double[] Top, double[] Bottom);
+internal sealed record WallHandles(double[] Start, double[] End, double[] Top, double[] Bottom, double[]? Unextend = null);
 
 /// <summary>The middle of each side of an opening, in metres.</summary>
 internal sealed record SideHandles(double[] Start, double[] End, double[] Top, double[] Bottom);
@@ -65,6 +65,9 @@ internal sealed record ChangedWall(
 
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+
+    /// <summary>The layers with the thickness of each, to type one for this wall.</summary>
+    public SlabLayer[]? Layers { get; init; }
 }
 
 /// <summary>One solid of a door, a railing or a curtain wall.</summary>

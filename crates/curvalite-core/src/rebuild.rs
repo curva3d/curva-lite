@@ -562,6 +562,16 @@ fn openings(model: &Model) -> Result<BTreeMap<Id, Vec<Opening>>> {
             size: ratio(door.scale, wall.scale),
             at: [at + along, middle, up].map(|v| round(v / wall.scale)),
         });
+        // A wall that goes on in the same line is cut too: this door lies over the end of its own.
+        for (other, shift) in crate::door_reach::also_cut(model, door, wall) {
+            let thick = other.thickness()?;
+            let middle = rules::middle_of_wall(&other.settings, thick);
+            all.entry(other.id).or_default().push(Opening {
+                values: door_values(door, Some(thick)),
+                size: ratio(door.scale, other.scale),
+                at: [at + along - shift, middle, up].map(|v| round(v / other.scale)),
+            });
+        }
     }
     Ok(all)
 }

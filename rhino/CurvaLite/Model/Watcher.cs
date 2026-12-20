@@ -226,6 +226,10 @@ internal static class Watcher
         bool isCommand = command is not null;
         bool restoring = Restoring.Remove(model.Doc.RuntimeSerialNumber);
         DrawingLayers.Follow(model.Doc, restoring);
+        if (!restoring)
+        {
+            ReachFaces.Refresh(model);
+        }
         if (!model.Changes.Any)
         {
             model.Changes.Clear();

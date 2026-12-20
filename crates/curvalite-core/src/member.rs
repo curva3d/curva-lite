@@ -18,7 +18,8 @@ use crate::{Error, Result};
 
 /// The newest version of a saved column or beam that can be read.
 pub(crate) const VERSION: u32 = 2;
-/// The version of a column or beam whose style has no attributes of its own. An older Curva Lite can read it.
+/// The version of a column or beam whose style has no attributes of its own. An older Curva Lite can read it. One that reaches a slab is
+/// version 2 as well, as an older one would build it at its old height.
 pub(crate) const PLAIN: u32 = 1;
 
 const NO_MEMBER: &str = "The column or beam is not in the model.";
@@ -199,6 +200,9 @@ pub struct Member {
     pub settings: MemberSettings,
     /// Its style, so that it comes along to another file.
     pub style: ProfileStyle,
+    /// What a column was extended to, when it was: see [`crate::extend`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extended: Option<crate::extend::Extension>,
 }
 
 impl Member {
@@ -419,7 +423,7 @@ fn add(
     let style = styles::find(model.profile_styles(kind), &settings.style)?.clone();
     let mut member = Member {
         fields: Default::default(),
-        version: VERSION,
+        version: PLAIN,
         id,
         kind,
         start: flat(start),
@@ -428,6 +432,7 @@ fn add(
         scale: 1.0,
         settings,
         style,
+        extended: None,
     };
     // The elevation of the settings is measured from where it is drawn.
     let above = member.settings.elevation;

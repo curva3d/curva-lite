@@ -300,6 +300,20 @@ style it is left out in plan and section drawings, floor plan fills and live sec
   the outline of each fill and covers the line that Rhino draws.
 - The lines between layers run on, as OPO already gives them.
 
+## Edit tools
+
+The edit tools are one request each, in `edit_tools.rs` (`ToolEdit`, a second untagged part of `Edit`): `flip.rs`, `split.rs`, `set_path.rs`, `fillet.rs`. All move doors with `hosting` and `rules::turn_door`, so a door keeps its place.
+
+`extend.rs` keeps what a wall, column or curtain wall reaches in its `extended` field: the slabs above and below, and its own elevation and height. After every edit `extend::follow` writes the elevation and height that the slabs give; if a user typed other ones, those become its own. Only Curva Lite slabs can be reached for now. A door over a cut between two collinear walls cuts both (`door_reach.rs`).
+
+**Versions.** A wall that reaches something has `version` 7, the whole model of walls and doors with it (an older version would build it at its old height, and lose the link when it saved it). A column, beam or curtain wall that does has version 2 of its own, and any other 1. Letting go gives the old versions back. Version 0.1.0 reads 6, 1 and 1, so it leaves these alone, with a message (`extend.rs older_versions_leave_what_reaches_a_slab_alone`).
+
+**What is reached.** Slabs, by id, and level faces (`extend::Face`) of plain Rhino surfaces and solids: the underside of a solid for a top, its top for a bottom. The core cannot see Rhino, so the caller finds the faces and says again (`update_reach`) when an object moves, changes or goes; `ReachFaces.Refresh` does that at the end of every command, in the undo step of that command. A face that slopes or is curved waits on OPO, as does reaching a wall, stair or roof.
+
+**Own thickness of a layer** (`wall_layer.rs`). The wall keeps what was typed in `own_thickness` and its copy of the style has it in already, so a version that does not know the field still draws the wall as it is. Another style keeps what fits by place and name.
+
+**Splitting a slab** goes along the whole line, which goes on past both ends. A line that bends back on itself is refused. A curve is refused by the caller.
+
 ## Slabs
 
 A `Slab` has an `area` (a `boundary`, and `holes`), all with straight edges, its settings and its style. A slab that was cut in

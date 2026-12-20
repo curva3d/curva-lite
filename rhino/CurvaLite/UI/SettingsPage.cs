@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using CurvaLite.Core;
+using Eto.Forms;
 using Rhino;
 using Rhino.DocObjects;
 using Rhino.UI;
@@ -23,15 +24,17 @@ internal sealed class SettingsPage : ObjectPropertiesPage
     public SettingsPage(ObjectKind kind)
     {
         this.kind = kind;
-        if (kind == ObjectKind.Slab)
+        if (kind is ObjectKind.Slab or ObjectKind.Wall)
         {
             layers = new SlabLayers();
-            layers.Changed += (layer, thickness) => Change("thickness of a layer", _ => Edits.SetSlabLayer(ids, layer, thickness));
+            layers.Changed += (layer, thickness) => Change("thickness of a layer", _ => kind == ObjectKind.Wall
+                ? ToolEdits.SetWallLayer(ids, layer, thickness)
+                : Edits.SetSlabLayer(ids, layer, thickness));
             layersPart = new Fold("Layers", layers);
         }
         control = new SettingsControl(SettingField.OfDrawn(kind), layersPart);
         control.Changed += Change;
-        page = new FittingPage(control);
+        page = new FittingPage(new TableLayout(control, new Panel { Padding = new Eto.Drawing.Padding(8, 0, 8, 8), Content = ButtonRow.Of(MoreMenu.Button(kind, () => doc), null) }));
         control.Folded += page.Fit;
     }
 
