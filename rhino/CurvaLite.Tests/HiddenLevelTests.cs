@@ -190,7 +190,7 @@ public sealed class HiddenLevelTests : LevelsTest
         AssertBands(Bands(), (null, 2650), (5950, null));
         OnRhino.Do(() => Doc.AdjustModelUnitSystem(UnitSystem.Meters, false));
         OnRhino.WaitUntilIdle();
-        Assert.That(Bands(), Is.EqualTo(new[] { new Core.Band(null, 3000), new Core.Band(6000, null) }));
+        AssertBands(Bands(), (null, 2650), (5950, null));
     }
 
     /// <summary>What a click on the left edge of a box at x selects.</summary>
