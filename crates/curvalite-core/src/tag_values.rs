@@ -122,6 +122,22 @@ impl Values {
                 ..common!(space.settings)
             };
         }
+        if let Some(item) = model.furniture.get(id) {
+            let [width, depth, height] = item.scaled_size();
+            let s = &item.settings;
+            return Values {
+                name: s.name.clone(),
+                description: s.description.clone(),
+                tag: s.tag.clone(),
+                style: s.style.clone(),
+                elevation: Some(item.point[2]),
+                height: item.kind.has_height().then_some(height),
+                width: Some(width),
+                length: Some(depth),
+                volume: item.kind.has_height().then(|| item.volume()),
+                ..Values::default()
+            };
+        }
         let Some(line) = model.sections.get(id) else {
             return Values::default();
         };

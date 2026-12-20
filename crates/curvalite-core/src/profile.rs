@@ -5,6 +5,7 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 
 use crate::attributes::{self, StyleAttributes};
+use crate::block_source::BlockSource;
 use crate::grasshopper::GrasshopperStyle;
 use crate::model::check_size;
 use crate::styles::{Style, check_name};
@@ -102,6 +103,9 @@ pub struct ProfileStyle {
     /// Height of a column that has none of its own. A beam has no height.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub height: Option<f64>,
+    /// Blocks that draw the column instead of its profile. Only a column can have them.
+    #[serde(default, skip_serializing_if = "BlockSource::is_empty")]
+    pub blocks: BlockSource,
     /// The name of the steel section that the sizes were taken from, such as `IPE 270`. Kept only so the window can show it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub section: Option<String>,
@@ -128,6 +132,7 @@ fn concrete(of: MemberKind, name: &str, size: [f64; 2], wall: f64) -> ProfileSty
         },
         material: "reinforced_concrete".into(),
         height: None,
+        blocks: BlockSource::default(),
         section: None,
         attributes: StyleAttributes::default(),
         grasshopper: None,
@@ -191,6 +196,10 @@ impl Style for ProfileStyle {
         self.grasshopper.is_some()
     }
 
+    fn has_blocks(&self) -> bool {
+        !self.blocks.is_empty()
+    }
+
     fn attributes(&self) -> &StyleAttributes {
         &self.attributes
     }
@@ -226,6 +235,10 @@ impl Style for ProfileStyle {
             return Err(Error::new(
                 "A column style needs a height, and a beam style has none.",
             ));
+        }
+        self.blocks.check()?;
+        if self.of == MemberKind::Beam && !self.blocks.is_empty() {
+            return Err(Error::new("A beam cannot be drawn from blocks yet."));
         }
         Ok(())
     }

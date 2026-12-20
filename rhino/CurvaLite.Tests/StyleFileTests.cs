@@ -62,7 +62,7 @@ public sealed class StyleFileTests : GuidesTest
         Assert.That((string?)file["format"], Is.EqualTo("curvalite-styles"));
         Assert.That((int)file["version"]!, Is.EqualTo(1));
         Assert.That(file["kinds"]!.AsObject().Select(k => k.Key), Is.EquivalentTo(new[]
-            { "wall", "slab", "column", "beam", "window", "stair", "railing", "curtain_wall", "space", "tag", "table", "guide" }));
+            { "wall", "slab", "column", "beam", "window", "stair", "railing", "curtain_wall", "space", "tag", "table", "guide", "opening_elevation" }));
         Assert.That(History, Does.Contain("were written to"));
     }
 

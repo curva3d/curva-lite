@@ -35,6 +35,12 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
             AddLength(key, label, s => read(s.Profile), (s, v) => s with { Profile = write(s.Profile, v), Section = null });
         }
         AddLength("height", "Height", s => s.Height ?? 0, (s, v) => s with { Height = v });
+        if (draft.Kind == ObjectKind.Column)
+        {
+            // Only a column can be drawn from blocks. The base point of the block stands on the point of the column.
+            AddChoice("model_block", "Block for the model", BlockLibrary.Choices(doc), s => s.Blocks?.Model ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, true, key) });
+            AddChoice("plan_block", "Block for plans", BlockLibrary.Choices(doc), s => s.Blocks?.Plan ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, false, key) });
+        }
         AddChoice("material", "Material", choices.Materials, s => s.Material, (s, key) => s with { Material = key });
         Fill(Table(), new TableRow(styleInputs), new TableRow { ScaleHeight = true });
     }
@@ -103,5 +109,10 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
             Say($"Made from the Grasshopper file {gh.FileName}. Press Edit to change its other parameters.");
         }
         ShowStyleInputs();
+        if (Draft.Kind == ObjectKind.Column)
+        {
+            Show("model_block", "Block for the model", true);
+            Show("plan_block", "Block for plans", true);
+        }
     }
 }

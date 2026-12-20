@@ -35,6 +35,9 @@ internal enum HandleKind
     BeamStartArrow,
     BeamEndArrow,
 
+    /// <summary>The position of a piece of furniture, an element or an annotation.</summary>
+    FurniturePoint,
+
     /// <summary>The foot of a stair, where it turns, or its end.</summary>
     StairPoint,
 
@@ -145,6 +148,10 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         if (item.MemberEnds is [double[] first, double[] last])
         {
             return OfMember(id, item.Kind, units.Point(first), units.Point(last));
+        }
+        if (item.Kind is ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation && item.Sizes?.Position is { } position)
+        {
+            return [new Handle(id, HandleKind.FurniturePoint, units.Point(position), Vector3d.Zero) { Wall = item.Kind }];
         }
         if (item.PathPoints is { } points)
         {
@@ -280,6 +287,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         HandleKind.BeamEnd => Edits.MoveMemberEnd(Id, "end", to),
         HandleKind.BeamStartArrow => Edits.StretchMember(Id, "start", to),
         HandleKind.BeamEndArrow or HandleKind.ColumnTop => Edits.StretchMember(Id, "end", to),
+        HandleKind.FurniturePoint => Edits.Change(Wall, [Id], "position", Edits.Numbers(to)),
         HandleKind.StairPoint => Edits.MoveStairPoint(Id, OfPath.Number, to),
         HandleKind.RailingPoint => Edits.MoveRailingPoint(Id, OfPath.Number, to),
         HandleKind.SectionStart => Edits.MoveSectionEnd(Id, "start", to),

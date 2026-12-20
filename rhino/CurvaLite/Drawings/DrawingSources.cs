@@ -45,8 +45,35 @@ internal static class DrawingSources
     }
 
     /// <summary>The geometry of an object that is drawn.</summary>
-    public static IEnumerable<Leaf> Leaves(RhinoObject item) =>
-        Pieces(item, item.Attributes, Transform.Identity).Where(p => p.IsDrawn).Select(p => new Leaf(p.Part.Geometry, p.Place, p.Part));
+    /// <param name="item">The object.</param>
+    /// <param name="isPlan">Whether it is for a plan drawing. Furniture and elements show their block for plans there, and annotations only there.</param>
+    public static IEnumerable<Leaf> Leaves(RhinoObject item, bool isPlan = false)
+    {
+        if (Models.Find(item.Document)?.Get(item.Id) is { Blocks: { } blocks } known)
+        {
+            if (known.Kind == ObjectKind.Annotation && !isPlan)
+            {
+                return [];
+            }
+            if (isPlan && known.Kind != ObjectKind.Annotation && PlanBlock(item, known) is { } plan)
+            {
+                return plan.Where(p => p.IsDrawn).Select(p => new Leaf(p.Part.Geometry, p.Place, p.Part));
+            }
+        }
+        return Pieces(item, item.Attributes, Transform.Identity).Where(p => p.IsDrawn).Select(p => new Leaf(p.Part.Geometry, p.Place, p.Part));
+    }
+
+    /// <summary>The pieces of the block for plans of furniture or an element, or null when it has none in the file.</summary>
+    private static IEnumerable<(RhinoObject Part, Transform Place, bool IsDrawn)>? PlanBlock(RhinoObject item, Tracked known)
+    {
+        if (known.Blocks?.Plan is not { } name || item is not InstanceObject block || item.Document.InstanceDefinitions.Find(name) is not { } definition)
+        {
+            return null;
+        }
+        double[] size = known.BlockScale ?? [1, 1, 1];
+        Transform place = block.InstanceXform * Transform.Scale(Plane.WorldXY, size[0], size[1], size[2]);
+        return [.. definition.GetObjects().SelectMany(p => Pieces(p, item.Attributes, place))];
+    }
 
     private static double[] Numbers(Point3d p) => [p.X, p.Y, p.Z];
 

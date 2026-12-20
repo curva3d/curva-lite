@@ -42,7 +42,7 @@ internal abstract class ValuesWindow<T> : StylesWindow
 
     protected void AddToggle(string key, string label, Func<T, bool> read, Func<T, bool, T> write) => rows.AddToggle(key, label, read, write);
 
-    protected void AddChoice(string key, string label, IEnumerable<ProfileChoice> choices, Func<T, string?> read, Func<T, string, T> write) =>
+    protected DropDown AddChoice(string key, string label, IEnumerable<ProfileChoice> choices, Func<T, string?> read, Func<T, string, T> write) =>
         rows.AddChoice(key, label, choices, read, write);
 
     protected void AddText(

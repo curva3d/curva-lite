@@ -12,7 +12,7 @@ use curvalite_core::{DoorSettings, Edit, Session};
 use serde_json::json;
 
 /// One object of every kind: its number, and the name of its kind as the fields give it.
-const KINDS: [(u128, &str); 14] = [
+const KINDS: [(u128, &str); 17] = [
     (1, "wall"),
     (5, "door"),
     (6, "opening"),
@@ -27,6 +27,9 @@ const KINDS: [(u128, &str); 14] = [
     (19, "tag"),
     (17, "section line"),
     (18, "guide"),
+    (20, "furniture"),
+    (21, "element"),
+    (22, "annotation"),
 ];
 
 fn everything_once() -> Session {
@@ -70,6 +73,11 @@ fn everything_once() -> Session {
             "settings": {} }),
         ),
     ]);
+    let style = |of: &str| json!({ "do": "add_furniture_style", "style": { "of": of, "name": "S", "size": [1.0, 1.0, if of == "annotation" { 0.0 } else { 1.0 }], "blocks": if of == "annotation" { json!({ "plan": "P" }) } else { json!({ "model": "B" }) } } });
+    for (n, kind) in [(20, "furniture"), (21, "element"), (22, "annotation")] {
+        edits.push(edit(style(kind)));
+        edits.push(edit(json!({ "do": "add_furniture", "id": id(n), "kind": kind, "point": [30.0, n as f64, 0.0], "settings": { "style": "S" } })));
+    }
     s.apply(&edits).unwrap();
     s.apply(&[edit(
         json!({ "do": "add_tag", "id": id(19), "element": id(1), "settings": {} }),
@@ -93,8 +101,8 @@ fn the_list_of_kinds_is_the_list_the_loop_goes_through() {
     let names: Vec<&str> = KINDS.iter().map(|k| k.1).collect();
     assert_eq!(
         names,
-        OBJECT_KINDS[..14],
-        "the plain Rhino object, the 15th, has no record"
+        OBJECT_KINDS[..17],
+        "the plain Rhino object, the 18th, has no record"
     );
 }
 

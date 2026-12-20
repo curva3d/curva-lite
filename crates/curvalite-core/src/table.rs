@@ -25,7 +25,7 @@ pub const DOOR_TABLE: &str = "Doors";
 pub const QUANTITY: &str = "quantity";
 
 /// The kinds of objects that a table can list.
-pub const KINDS: [&str; 12] = [
+pub const KINDS: [&str; 15] = [
     "wall",
     "door",
     "opening",
@@ -38,6 +38,9 @@ pub const KINDS: [&str; 12] = [
     "curtain_wall",
     "space",
     "section",
+    "furniture",
+    "element",
+    "annotation",
 ];
 
 const NO_TABLE: &str = "The table is not in the model.";

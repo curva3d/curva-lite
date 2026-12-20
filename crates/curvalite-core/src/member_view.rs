@@ -42,6 +42,8 @@ pub struct ChangedMember {
     /// The points a user drags, in the model: the bottom and top of a column, or the ends of the
     /// line of a beam.
     pub ends: [[f64; 3]; 2],
+    /// The blocks of the file that its style draws it from. Empty when it is drawn from its profile.
+    pub blocks: crate::block_source::BlockSource,
     /// How its parts look, where that is not as the object itself says.
     #[serde(skip_serializing_if = "Looks::is_empty")]
     pub looks: Looks,
@@ -64,7 +66,12 @@ pub(crate) fn changed_members(before: &State, after: &State, out: &mut Changes) 
             continue;
         }
         let was = before.model.members.get(id).map(|o| &o.style);
-        let looks_same = same_looks(was, &record.style);
+        let looks_same = same_looks(was, &record.style)
+            && before
+                .model
+                .members
+                .get(id)
+                .is_none_or(|b| b.style.blocks == record.style.blocks);
         let run = record.run();
         let shape = new.shape.as_ref().as_ref();
         if run.is_none() {
@@ -87,6 +94,7 @@ pub(crate) fn changed_members(before: &State, after: &State, out: &mut Changes) 
             length: record.length(),
             volume: record.solids.volume(area * record.length(), None),
             ends: record.ends(),
+            blocks: record.style.blocks.clone(),
             looks: record.style.looks(),
             grasshopper: run,
         });

@@ -193,6 +193,11 @@ public abstract class RhinoTest
                 {
                     Assert.That(part.Geometry, part.Attributes.Name == "Place" ? Is.InstanceOf<Rhino.Geometry.Point>() : Is.InstanceOf<Curve>().Or.InstanceOf<Hatch>());
                 }
+                else if (known.Kind is ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation)
+                {
+                    // The block of the file, its marker when it has none, or its outline when the file lost it.
+                    Assert.That(part.Geometry, Is.InstanceOf<InstanceReferenceGeometry>().Or.InstanceOf<Rhino.Geometry.Point>().Or.InstanceOf<Curve>());
+                }
                 else if (known.Kind == ObjectKind.Wall && part.Attributes.Name == "Layer")
                 {
                     Assert.That(part.Geometry, Is.InstanceOf<Curve>().With.Property("IsClosed").False);
@@ -216,7 +221,7 @@ public abstract class RhinoTest
                 }
                 else
                 {
-                    Assert.That(part.Geometry, Is.InstanceOf<Brep>().With.Property("IsSolid").True);
+                    Assert.That(part.Geometry, Is.InstanceOf<Brep>().With.Property("IsSolid").True.Or.InstanceOf<InstanceReferenceGeometry>());
                 }
                 int own = LayerInStyle(known, part.Attributes.Name);
                 Assert.That(part.Attributes.LayerIndex, Is.EqualTo(own < 0 ? block.Attributes.LayerIndex : own), "layer of the parts");

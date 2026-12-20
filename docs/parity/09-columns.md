@@ -72,7 +72,7 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A style with a 3D block and a 2D block | **missing** | In the description under Later |
+| A style with a 3D block and a 2D block | **done** | In the description under Later |
 | Only a 3D block: the plan shows the real cut of it | **missing** | `docs/behaviour/34` |
 | Only a 2D block: the 3D view uses the normal column | **missing** | `docs/behaviour/34` |
 
@@ -168,7 +168,7 @@ The help names no options for this command. It says that all settings are in the
 | Several sizes in one style, to choose from when placing | **missing** | One style has one size. `docs/behaviour/34` |
 | Coating: add it or delete it at any time | **missing** | In the description under Later |
 | Coating: thickness | **missing** |  |
-| Blocks tab: pick the 3D and the 2D block | **missing** | In the description under Later |
+| Blocks tab: pick the 3D and the 2D block | **done** | In the description under Later |
 | An impossible size is refused with a message | **done** | `impossible_sizes_are_refused_with_the_reason` |
 
 ## Control points and arrows

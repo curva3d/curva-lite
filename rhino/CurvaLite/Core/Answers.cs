@@ -79,7 +79,7 @@ internal sealed record SolidPart(JsonElement Body, string Material, string Part)
 /// <summary>A door or an opening that changed. It is <c>Scale</c> times larger than its parts and outline say.</summary>
 internal sealed record ChangedDoor(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, SolidPart[] Parts, double[][][] Outline,
-    bool InWall, DoorHandles Handles, string[] NotShown)
+    bool InWall, DoorHandles Handles, string[] NotShown, BlockSource? Blocks = null)
 {
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
@@ -135,11 +135,12 @@ internal sealed record Problem(Guid Id, string Message);
 /// </summary>
 internal sealed record Changes(
     ChangedWall[] Walls, ChangedDoor[] Doors, ChangedSlab[] Slabs, ChangedMember[] Members, ChangedStair[] Stairs,
-    ChangedRailing[] Railings, ChangedCurtainWall[] CurtainWalls, ChangedSpace[] Spaces, ChangedTag[] Tags, ChangedSection[] Sections, ChangedGuide[] Guides,
+    ChangedRailing[] Railings, ChangedCurtainWall[] CurtainWalls, ChangedSpace[] Spaces, ChangedTag[] Tags, ChangedSection[] Sections, ChangedGuide[] Guides, ChangedFurniture[] Furniture,
     Guid[] Removed, StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
     WindowStyleList? WindowStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles,
     CurtainWallStyleList? CurtainWallStyles, SpaceStyleList? SpaceStyles, TagStyleList? TagStyles, TableStyleList? TableStyles,
-    GuideStyleList? GuideStyles, ElevationStyleList? OpeningElevationStyles, TableList? Tables, Problem[] Problems, int Untouched,
+    GuideStyleList? GuideStyles, FurnitureStyleList? FurnitureStyles, FurnitureStyleList? ElementStyles,
+    FurnitureStyleList? AnnotationStyles, ElevationStyleList? OpeningElevationStyles, TableList? Tables, Problem[] Problems, int Untouched,
     System.Text.Json.Nodes.JsonNode? DocumentFields = null)
 {
     /// <summary>The styles of a kind of object, or null when none changed.</summary>
@@ -156,6 +157,9 @@ internal sealed record Changes(
         ObjectKind.Space => SpaceStyles,
         ObjectKind.Tag => TagStyles,
         ObjectKind.Guide => GuideStyles,
+        ObjectKind.Furniture => FurnitureStyles,
+        ObjectKind.Element => ElementStyles,
+        ObjectKind.Annotation => AnnotationStyles,
         ObjectKind.OpeningElevation => OpeningElevationStyles,
         _ => Styles,
     };
@@ -176,7 +180,8 @@ internal sealed record Preview(
     PreviewObject[] Objects, StyleList? Styles, StyleList? SlabStyles, ProfileList? ColumnStyles, ProfileList? BeamStyles,
     WindowStyleList? WindowStyles, StairStyleList? StairStyles, RailingStyleList? RailingStyles,
     CurtainWallStyleList? CurtainWallStyles, SpaceStyleList? SpaceStyles, TagStyleList? TagStyles, TableStyleList? TableStyles,
-    GuideStyleList? GuideStyles, ElevationStyleList? OpeningElevationStyles, Guid[] Removed)
+    GuideStyleList? GuideStyles, FurnitureStyleList? FurnitureStyles, FurnitureStyleList? ElementStyles,
+    FurnitureStyleList? AnnotationStyles, ElevationStyleList? OpeningElevationStyles, Guid[] Removed)
 {
     /// <summary>The styles of a kind of object, or null when none would change.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch
@@ -192,6 +197,9 @@ internal sealed record Preview(
         ObjectKind.Space => SpaceStyles,
         ObjectKind.Tag => TagStyles,
         ObjectKind.Guide => GuideStyles,
+        ObjectKind.Furniture => FurnitureStyles,
+        ObjectKind.Element => ElementStyles,
+        ObjectKind.Annotation => AnnotationStyles,
         ObjectKind.OpeningElevation => OpeningElevationStyles,
         _ => Styles,
     };

@@ -65,7 +65,9 @@ Steps in VisualARQ:
 
 ## Furniture
 
-Description: `docs/behaviour/21-furniture-and-elements.md`. No code yet.
+Description: `docs/behaviour/21-furniture-and-elements.md`.
+
+Built: core (`crates/curvalite-core/src/furniture.rs`, 18 tests passing), the Rhino commands, insert window, Properties page, styles window, plan block in floor plans and plan drawings, tags and tables. Tests: `crates/curvalite-core/tests/furniture.rs` and `rhino/CurvaLite.Tests/FurnitureTests.cs` (15 passing). A line is **done** only where a test sets it; the rest stay **missing** until tried by hand.
 
 ### Commands and ways of making it
 
@@ -82,30 +84,30 @@ Steps in VisualARQ, the only way of making it:
 | Command `vaFurniture` | **missing** |  |
 | Button on the Objects toolbar, left click for the command, right click for the styles | **missing** |  |
 | Menu Element: Furniture, Furniture Styles | **missing** |  |
-| Place, then direction, then the next one | **missing** | Starting style: to try in VisualARQ |
+| Place, then direction, then the next one | **done** | Starting style: to try in VisualARQ |
 
 ### Settings
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Name, description, style, tag | **missing** |  |
+| Name, description, style, tag | **done** |  |
 | Isocurves and plan visibility | **missing** | Not in description |
 | Volume, shown | **missing** |  |
 | Position, typed or picked with a button | **missing** |  |
-| Rotation around its point | **missing** | Starting value: to try in VisualARQ |
-| Scale in X, Y and Z apart | **missing** | Starting value: to try in VisualARQ |
-| Alignment: the block's base point, or one of nine points of its outline | **missing** | Starting value: to try in VisualARQ |
-| Vertical alignment: top, middle, bottom | **missing** | Starting value: to try in VisualARQ |
-| Link to levels and guides; a guide holds its insertion point | **missing** | The guide part is not in description |
+| Rotation around its point | **done** | Starting value: to try in VisualARQ |
+| Scale in X, Y and Z apart | **done** | Starting value: to try in VisualARQ |
+| Alignment: the block's base point, or one of nine points of its outline | **done** | Starting value: to try in VisualARQ |
+| Vertical alignment: top, middle, bottom | **done** | Starting value: to try in VisualARQ |
+| Link to levels | **done** | `furniture_goes_along_with_its_level_unless_it_is_not_linked`. Guides: not in description |
 | Parameters: your own fields | **missing** | Not in description |
-| One control point, at its place | **missing** |  |
+| One control point, at its place | **done** | `ItHasOneControlPointAtItsPlaceThatMovesIt` |
 
 ### Styles and drawings
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Styles window: new, duplicate, delete | **done** | `the_styles_of_opening_elevations_are_changed_and_deleted_like_others`. A drawing is never "in use": a deleted style gives the first |
-| Style from blocks: one for the model, one for the plan | **missing** |  |
+| Styles window: new, duplicate, delete when nothing uses it, `vaFurnitureStyles` | **done** |  |
+| Style from blocks: one for the model, one for the plan | **done** |  |
 | Import a file from disk as a block | **missing** |  |
 | Only a model block: the plan shows the real cut through it | **missing** |  |
 | Only a plan block: nothing shows in 3D | **missing** |  |
@@ -122,11 +124,11 @@ and blocks.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Command `vaElement`, with place, then direction | **missing** |  |
+| Command `vaElement`, with place, then direction | **done** |  |
 | Button on the Objects toolbar, left click for the command, right click for the styles | **missing** |  |
 | Menu Element: Element, Element Styles | **missing** |  |
-| All settings of furniture | **missing** | The list above holds for both |
-| Styles window, `vaElementStyles`, from blocks or from Grasshopper | **missing** |  |
+| All settings of furniture | **done** | The list above holds for both |
+| Styles window, `vaElementStyles`, from blocks or from Grasshopper | **done** |  |
 | Select all elements, `vaSelElement` | **missing** |  |
 
 ## Annotations
@@ -143,15 +145,15 @@ Steps in VisualARQ, the only way of making it:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Command `vaAnnotation` | **missing** |  |
+| Command `vaAnnotation` | **done** |  |
 | Button on the Documentation toolbar, left click for the command, right click for the styles | **done** | `toolbar.json`; not tried by hand |
 | Menu Annotation: Annotation, Annotation Styles | **missing** |  |
-| Name, description, style | **missing** |  |
+| Name, description, style | **done** |  |
 | Alignment: the block's base point, or one of nine points of its outline | **missing** | Starting value: to try in VisualARQ |
-| Rotation around its point | **missing** | Starting value: to try in VisualARQ |
+| Rotation around its point | **done** | Starting value: to try in VisualARQ |
 | One control point, at its place | **missing** |  |
-| Styles window, `vaAnnotationStyles`: new, duplicate, delete when nothing uses it | **missing** |  |
-| Style from a 2D block, also imported from a file | **missing** |  |
+| Styles window, `vaAnnotationStyles`: new, duplicate, delete when nothing uses it | **done** |  |
+| Style from a 2D block, also imported from a file | **done** |  |
 | Style made from a Grasshopper definition, with text that follows the model | **missing** | Not in description |
 | Attributes by style and by part | **missing** | Not in description |
 | It looks the same in the model and in plan | **missing** |  |

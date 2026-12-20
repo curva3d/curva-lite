@@ -639,6 +639,7 @@ fn save(model: &Model) -> Result<String> {
     let spaces: Vec<&Space> = model.spaces.values().collect();
     let tags: Vec<&Tag> = model.tags.values().collect();
     let guides: Vec<&Guide> = model.guides.values().collect();
+    let furniture: Vec<&curvalite_core::Furniture> = model.furniture.values().collect();
     text(&json!({
         "walls": walls,
         "doors": doors,
@@ -651,6 +652,7 @@ fn save(model: &Model) -> Result<String> {
         "spaces": spaces,
         "tags": tags,
         "guides": guides,
+        "furniture": furniture,
         "document_fields": &model.document_fields,
         "styles": StyleList::new(&model.styles),
         "slab_styles": StyleList::new(&model.slab_styles),
@@ -664,6 +666,9 @@ fn save(model: &Model) -> Result<String> {
         "tag_styles": StyleList::new(&model.tag_styles),
         "table_styles": StyleList::new(&model.table_styles),
         "guide_styles": StyleList::new(&model.guide_styles),
+        "furniture_styles": StyleList::new(&model.furniture_styles),
+        "element_styles": StyleList::new(&model.element_styles),
+        "annotation_styles": StyleList::new(&model.annotation_styles),
         "opening_elevation_styles": StyleList::new(&model.opening_elevation_styles),
         "tables": TableList::new(&model.tables),
     }))
@@ -723,6 +728,9 @@ fn defaults() -> Result<String> {
         "tag": TagSettings::default(),
         "section": SectionSettings::default(),
         "guide": GuideSettings::default(),
+        "furniture": curvalite_core::FurnitureSettings::default(),
+        "element": curvalite_core::FurnitureSettings::default(),
+        "annotation": curvalite_core::FurnitureSettings::default(),
         "drawing": DrawingSettings::default(),
         "wall_styles": StyleList::new(starting_styles()),
         "slab_styles": StyleList::new(starting_slab_styles()),
@@ -737,6 +745,9 @@ fn defaults() -> Result<String> {
         "table": TableSettings::default(),
         "table_styles": StyleList::new(starting_table_styles()),
         "guide_styles": StyleList::new(starting_guide_styles()),
+        "furniture_styles": StyleList::<curvalite_core::furniture::FurnitureStyle>::new(&[]),
+        "element_styles": StyleList::<curvalite_core::furniture::FurnitureStyle>::new(&[]),
+        "annotation_styles": StyleList::<curvalite_core::furniture::FurnitureStyle>::new(&[]),
         "opening_elevation_styles": StyleList::new(starting_elevation_styles()),
         "shortest_wall": SHORTEST_WALL,
     }))

@@ -12,9 +12,9 @@ use crate::model::{
 use crate::plan::{Point, distance, offset, unit};
 use crate::styles::{self, Styled};
 use crate::{
-    Error, Result, curtain_wall, edit_tools, elevation_style, extend, follow, guide, guide_follow,
-    hole, hosting, member, railing, rules, section, slab, space, stair, table, tag, tag_follow,
-    transform, window,
+    Error, Result, curtain_wall, edit_tools, elevation_style, extend, follow, furniture, guide,
+    guide_follow, hole, hosting, member, railing, rules, section, slab, space, stair, table, tag,
+    tag_follow, transform, window,
 };
 
 /// Walls that lie closer than this are on the same line.
@@ -140,6 +140,11 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             guide_follow::move_with(model, ids, by, free)?;
         }
         Edit::Guide(edit) => guide::apply(model, edit)?,
+        Edit::AddFurnitureStyle { .. }
+        | Edit::ChangeFurnitureStyle { .. }
+        | Edit::DeleteFurnitureStyle { .. }
+        | Edit::AddFurniture { .. }
+        | Edit::ChangeFurniture { .. } => furniture::apply(model, edit)?,
         Edit::Field(edit) => crate::field_edit::apply(model, edit)?,
         Edit::Tool(edit) => edit_tools::apply(model, edit)?,
         Edit::Solids(edit) => crate::attached::apply(model, edit)?,
@@ -172,6 +177,7 @@ fn new_ids(edit: &Edit) -> Vec<Id> {
         | Edit::AddCurtainWall { id, .. }
         | Edit::AddSpace { id, .. }
         | Edit::AddTag { id, .. }
+        | Edit::AddFurniture { id, .. }
         | Edit::Guide(GuideEdit::AddGuide { id, .. })
         | Edit::AddSection { id, .. } => vec![*id],
         Edit::Guide(GuideEdit::AddGuideGrid { ids, .. }) => ids.clone(),

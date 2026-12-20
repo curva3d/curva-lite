@@ -66,7 +66,16 @@ internal abstract class StylesWindow : Dialog<bool>
     /// <summary>The style that is shown.</summary>
     protected IStyle? Current => list.SelectedIndex >= 0 && list.SelectedIndex < Draft.Styles.Count ? Draft.Styles[list.SelectedIndex] : null;
 
-    internal void New() => Add(Draft.Styles[0].Named(Draft.FreeName("New style")));
+    internal void New()
+    {
+        if ((Draft.Styles.Count > 0 ? Draft.Styles[0].Named(Draft.FreeName("New style")) : Blank()) is { } style)
+        {
+            Add(style);
+        }
+    }
+
+    /// <summary>The first style of a kind that starts without any, or null when there is nothing to make it from.</summary>
+    protected virtual IStyle? Blank() => null;
 
     /// <summary>
     /// The New button. Where a style can be made from a Grasshopper file, it has a menu with the two ways, and a button next to it edits one.

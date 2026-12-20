@@ -13,7 +13,7 @@ internal static class HomeLayers
     private static (ObjectKind Kind, int Layer)? instead;
 
     /// <summary>The name of the layer for a kind of object.</summary>
-    public static string Name(ObjectKind kind) => $"{kind.Words()}s";
+    public static string Name(ObjectKind kind) => kind == ObjectKind.Furniture ? "Furniture" : $"{kind.Words()}s";
 
     /// <summary>
     /// The layer for a new object. It is made when the document does not have it, as part of the undo step

@@ -48,6 +48,7 @@ public sealed class CurvaLitePlugIn : PlugIn
         new ScaleSymbol().Enabled = true;
         new SpaceOutlines().Enabled = true;
         new HiddenTags().Enabled = true;
+        new PlanBlocks().Enabled = true;
         new UprightGuides().Enabled = true;
         pick.Enabled = true;
         doubleClicks.Enabled = true;

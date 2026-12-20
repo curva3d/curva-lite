@@ -1284,6 +1284,18 @@ points only give their place in plan. A run of walls keeps the height it started
 bottom or top of the wall, it is stretched 10 mm past it before cutting. The wall has nothing there, so the
 solid is the same, but Rhino does not have to cut two faces in one plane.
 
+### Furniture, elements and annotations
+
+One record kind (`CurvaLiteFurniture`, `CurvaLiteElement`, `CurvaLiteAnnotation`) for the three; the core answer is `ChangedFurniture` with the frame at the base point of the block, the scale of the block in x, y and z, and the box around the outline.
+
+- The style keeps the size and the corner of the outline, measured from the base point of the block at scale 1, so that the nine alignments count from the outline (`BlockLibrary.Measure`).
+- The block of the object holds the block of the file for the model, nested, with the scale as its own transform. A mirror is a negative scale in y inside the block, because a frame with a mirror would turn the object upside down. A block of the file that is gone is replaced by the box lines. A column or a window whose block is gone is drawn as an ordinary one: `Shape.Plain` holds that, `Definitions.Resolve` chooses it by the file as it is, the name of the definition says which, and the command line says so once for each block.
+- The block for plans is never in the object. `PlanBlocks` hides the block of the model in floor plans and draws the plan block, and `DrawingSources.Leaves` takes it for plan drawings. A section shows the block for the model only. An annotation holds its plan block in all views, and no section drawing shows it.
+- A column or a window drawn from a block: `ChangedMember.blocks` and `ChangedDoor.blocks` say which; the block stands at the point of the column or at the insertion point of the window, unstretched. The hole of a window is the wall's, so it stays. Doors and openings are left out.
+- Record versions: a style with a block counts as having attributes (`attributes::is_plain`), so such a list of columns or windows and the objects with it are not of the plain version, and the model of a file with a window from a block is version 7. Without a block everything keeps its version, so older Curva Lite opens those files (`tests/old_files.rs`). Furniture has no older record: its styles hold attributes from the first version, and nothing is converted.
+- Link to levels: `link_to_level` of the settings; `follow.rs` moves the position in Z with the level, as for railings. The control point (`HandleKind.FurniturePoint`) sits at the position and sets `position`.
+- Tests: `FurnitureTests` in Rhino hold the plan block in a floor plan (`PlanBlocks.For`), a live section, a plan drawing, the missing block, and the control point. `tests/follow.rs` holds the link to levels.
+
 ### Building and packaging
 
 - `tools/build.ps1` builds the core and the plug-in.

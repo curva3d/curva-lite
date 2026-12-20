@@ -7,7 +7,8 @@ internal sealed record WindowStyle(
     string Name, double Width, double Height, string[] Leaves, double FrameWidth, double FrameDepth, string FrameMaterial,
     double LeafWidth, double LeafDepth, double GlassThickness, int BarRows, int BarColumns, double BarWidth,
     bool InteriorSill, bool ExteriorSill, double SillProjection, bool Handle = false, double HandleHeight = 0,
-    double[][]? Shape = null, string HandleKind = "lever", string HandlePlate = "none", string HandlePlateDirection = "upright") : IStyle
+    double[][]? Shape = null, string HandleKind = "lever", string HandlePlate = "none", string HandlePlateDirection = "upright",
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] BlockSource? Blocks = null) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
 

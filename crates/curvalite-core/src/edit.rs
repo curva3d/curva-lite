@@ -9,6 +9,7 @@ use crate::area::Area;
 use crate::attached::SolidsEdit;
 use crate::curtain_wall::CurtainWallStyle;
 use crate::elevation_style::ElevationStyle;
+use crate::furniture::{FurnitureKind, FurnitureStyle};
 use crate::guide_edit::GuideEdit;
 use crate::hosting::DoorSide;
 use crate::level_view::Band;
@@ -877,6 +878,46 @@ pub enum Edit {
     DrawLast {
         /// Pairs of the id of an original and the id of its copy. Doors are passed over.
         ids: Vec<(Id, Id)>,
+    },
+    /// Make a style of furniture, elements or annotations. Its kind is the kind of `style`.
+    AddFurnitureStyle {
+        /// The style.
+        style: FurnitureStyle,
+    },
+    /// Give a furniture style another name or other values, and every object of its kind that has it too.
+    ChangeFurnitureStyle {
+        /// The kind of object.
+        kind: FurnitureKind,
+        /// The name it has.
+        name: String,
+        /// What it becomes.
+        style: FurnitureStyle,
+    },
+    /// Delete a furniture style that no object of its kind uses.
+    DeleteFurnitureStyle {
+        /// The kind of object.
+        kind: FurnitureKind,
+        /// Its name.
+        name: String,
+    },
+    /// Place a furniture, element or annotation.
+    AddFurniture {
+        /// Id of the new object.
+        id: Id,
+        /// What kind of object it is.
+        kind: FurnitureKind,
+        /// Its position.
+        point: [f64; 3],
+        /// The settings that are not the starting ones.
+        #[serde(default)]
+        settings: Map<String, Json>,
+    },
+    /// Change some settings of objects; the settings that are not named stay. `position` moves them.
+    ChangeFurniture {
+        /// The objects.
+        ids: Vec<Id>,
+        /// The settings to change.
+        settings: Map<String, Json>,
     },
     /// Delete objects. The doors of a deleted wall go with it.
     Delete {
