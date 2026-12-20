@@ -16,14 +16,24 @@ fn change(list: &LevelList, edit: Value) -> LevelList {
     list.apply(&edit).unwrap()
 }
 
+/// Without offsets: these tests are about where one level ends and the next begins.
+fn plain(list: LevelList, ids: &[u128]) -> LevelList {
+    ids.iter().fold(list, |list, n| {
+        let none =
+            json!({"do": "change_level", "id": id(*n), "top_offset": 0.0, "bottom_offset": 0.0});
+        change(&list, none)
+    })
+}
+
 /// Floors at 0, 3 and 6 m.
 fn levels() -> LevelList {
-    [FLOOR_2, FLOOR_3]
+    let list = [FLOOR_2, FLOOR_3]
         .iter()
         .fold(LevelList::starting(), |list, n| {
             let add = json!({"do": "add_level", "id": id(*n), "building": id(1)});
             change(&list, add)
-        })
+        });
+    plain(list, &[FLOOR_1, FLOOR_2, FLOOR_3])
 }
 
 /// The same with a second building, whose floors are at 1 and 4 m.
@@ -36,10 +46,11 @@ fn two_buildings() -> LevelList {
         &list,
         json!({"do": "add_level", "id": id(202), "building": id(200)}),
     );
-    change(
+    let list = change(
         &list,
         json!({"do": "change_building", "id": id(200), "elevation": 1}),
-    )
+    );
+    plain(list, &[201, 202])
 }
 
 fn hidden(levels: &[u128]) -> LevelView {

@@ -11,12 +11,19 @@ use serde_json::Value as Json;
 use crate::model::Id;
 use crate::{Error, Result};
 
-/// Version of the saved list.
-const VERSION: u32 = 1;
+/// Version of the saved list. A list with offsets, sub-levels or a boundary has version 2: an older
+/// Curva Lite would lose them when it writes the list again, so it leaves such a list alone.
+const VERSION: u32 = 2;
 /// How far a new level is above the highest one.
 const STOREY: f64 = 3.0;
 /// The cut plane height of a new level.
-const CUT: f64 = 1.4;
+pub(crate) const CUT: f64 = 1.4;
+/// The top offset of a new level, as VisualARQ 3.2 has it.
+pub(crate) const TOP_OFFSET: f64 = -0.35;
+/// The bottom offset of a new level, as VisualARQ 3.2 has it.
+pub(crate) const BOTTOM_OFFSET: f64 = -0.05;
+/// How far a sub-level starts above its level, and where its cut plane is.
+pub(crate) const SUB_RISE: f64 = 1.0;
 /// Levels that are closer together than this are at the same elevation.
 const LOWEST: f64 = 1e-3;
 /// No elevation or cut plane is further away than this.
@@ -46,8 +53,12 @@ pub struct Building {
     pub name: String,
     /// Elevation, from zero in the model.
     pub elevation: f64,
-    /// Its levels, from the lowest to the highest.
+    /// Its levels and sub-levels, from the lowest to the highest.
     pub levels: Vec<Level>,
+    /// The area that hiding a level works in: a convex polygon of at most 8 corners, counter-clockwise,
+    /// from zero in the model, in metres. Without one, hiding works everywhere.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub boundary: Option<Vec<[f64; 2]>>,
 }
 
 /// A level of a building.
@@ -64,10 +75,24 @@ pub struct Level {
     /// Whether the objects on it move along when its elevation changes.
     #[serde(default = "yes")]
     pub linked: bool,
+    /// How far the upper limit of the level moves when levels are hidden. Negative is down. Files from
+    /// before it have none.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub top_offset: f64,
+    /// The same for the lower limit.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub bottom_offset: f64,
+    /// The level that this is a sub-level of.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent: Option<Id>,
 }
 
 fn yes() -> bool {
     true
+}
+
+fn is_zero(v: &f64) -> bool {
+    *v == 0.0
 }
 
 /// A change to the list. What a change leaves out stays.
@@ -109,8 +134,42 @@ pub enum LevelEdit {
         height: Option<f64>,
         /// Its new cut plane height.
         cut_plane_height: Option<f64>,
-        /// Whether the objects on it follow it from now on.
+        /// Whether the objects on it follow it from now on. Its sub-levels get the same.
         linked: Option<bool>,
+        /// Its new top offset.
+        top_offset: Option<f64>,
+        /// Its new bottom offset.
+        bottom_offset: Option<f64>,
+    },
+    /// Several new levels or sub-levels at once.
+    AddLevels(crate::level_add::AddLevels),
+    /// A copy of a building with its levels.
+    DuplicateBuilding {
+        /// The building.
+        id: Id,
+        /// The new building, then one id for each level of it, from the lowest.
+        ids: Vec<Id>,
+    },
+    /// A copy of a level, with its sub-levels, at the same elevation.
+    DuplicateLevel {
+        /// The level or sub-level.
+        id: Id,
+        /// The new level, then one id for each level inside it, from the lowest.
+        ids: Vec<Id>,
+    },
+    /// A sub-level one metre above its level.
+    AddSubLevel {
+        /// The new sub-level.
+        id: Id,
+        /// The level or sub-level it is inside.
+        parent: Id,
+    },
+    /// Set the boundary of a building, or take it away with `None`.
+    SetBoundary {
+        /// The building.
+        id: Id,
+        /// The corners in metres from zero.
+        boundary: Option<Vec<[f64; 2]>>,
     },
     /// Take a building out of the list, with its levels.
     DeleteBuilding {
@@ -165,16 +224,20 @@ impl LevelList {
             .map_or_else(LevelList::starting, LevelList::sorted))
     }
 
-    /// How far the next level is above this height, in the first building that has one there.
+    /// How far the next level is above this height, in the first building that has one there. Of the
+    /// levels that fit, the highest one counts, so a sub-level ends at the next level of any kind.
     pub(crate) fn distance_up(&self, z: f64) -> Option<f64> {
-        let places = self.places();
         let next = |l: &LevelPlace| l.height.map(|h| sum(l.z, h));
-        let mut tops = places
-            .iter()
-            .filter(|l| z >= l.z - 1e-6)
-            .filter_map(next)
-            .filter(|top| *top > z + 1e-6);
-        tops.next().map(|top| sum(top, -z))
+        self.buildings.iter().find_map(|b| {
+            let places = b.places();
+            let nearest = places
+                .iter()
+                .filter(|l| z >= l.z - 1e-6)
+                .filter_map(next)
+                .filter(|top| *top > z + 1e-6)
+                .min_by(f64::total_cmp);
+            nearest.map(|top| sum(top, -z))
+        })
     }
 
     /// The level that this height belongs to, in the first building that has one there.
@@ -182,12 +245,26 @@ impl LevelList {
         self.place_of(z).map(|l| l.z)
     }
 
-    /// The same, as the level itself.
+    /// The same, as the level itself. Where a sub-level lies inside a level, the sub-level.
     pub(crate) fn place_of(&self, z: f64) -> Option<LevelPlace> {
-        let places = self.places();
         let fits =
             |l: &&LevelPlace| z >= l.z - 1e-6 && l.height.is_none_or(|h| z < sum(l.z, h) - 1e-6);
-        places.iter().find(fits).cloned()
+        self.buildings.iter().find_map(|b| {
+            let places = b.places();
+            places
+                .iter()
+                .filter(fits)
+                .max_by(|a, b| a.z.total_cmp(&b.z))
+                .cloned()
+        })
+    }
+
+    /// Whether an older Curva Lite could read this list without losing anything.
+    fn is_plain(&self) -> bool {
+        let plain = |l: &Level| l.top_offset == 0.0 && l.bottom_offset == 0.0 && l.parent.is_none();
+        self.buildings
+            .iter()
+            .all(|b| b.boundary.is_none() && b.levels.iter().all(plain))
     }
 
     pub(crate) fn is_usable(&self) -> bool {
@@ -216,9 +293,15 @@ impl LevelList {
         let enlarge = |v: &mut f64| *v = round(*v * by, *v * by);
         for building in &mut self.buildings {
             enlarge(&mut building.elevation);
+            for corner in building.boundary.iter_mut().flatten() {
+                enlarge(&mut corner[0]);
+                enlarge(&mut corner[1]);
+            }
             for level in &mut building.levels {
                 enlarge(&mut level.elevation);
                 enlarge(&mut level.cut_plane_height);
+                enlarge(&mut level.top_offset);
+                enlarge(&mut level.bottom_offset);
             }
         }
         self
@@ -261,7 +344,9 @@ impl LevelList {
         let (mut next, limits) = (self.clone(), self.limits());
         next.change(edit, &limits)?;
         next.buildings.iter().try_for_each(|b| b.check(&limits))?;
-        Ok(next.sorted())
+        let mut next = next.sorted();
+        next.version = if next.is_plain() { 1 } else { VERSION };
+        Ok(next)
     }
 
     fn change(&mut self, edit: &LevelEdit, limits: &Limits) -> Result<()> {
@@ -291,6 +376,8 @@ impl LevelList {
                 height,
                 cut_plane_height,
                 linked,
+                top_offset,
+                bottom_offset,
             } => {
                 let building = self.building_of(*id)?;
                 if let Some(height) = height {
@@ -300,7 +387,12 @@ impl LevelList {
                     set(&mut level.name, name.as_ref().map(|n| n.trim().into()));
                     set(&mut level.elevation, *elevation);
                     set(&mut level.cut_plane_height, *cut_plane_height);
+                    set(&mut level.top_offset, *top_offset);
+                    set(&mut level.bottom_offset, *bottom_offset);
                     set(&mut level.linked, *linked);
+                }
+                if let Some(linked) = linked {
+                    building.link_inside(*id, *linked);
                 }
             }
             LevelEdit::DeleteBuilding { id } => {
@@ -312,13 +404,44 @@ impl LevelList {
             }
             LevelEdit::DeleteLevel { id } => {
                 let building = self.building_of(*id)?;
-                if building.levels.len() == 1 {
+                if building
+                    .levels
+                    .iter()
+                    .filter(|l| l.parent.is_none())
+                    .count()
+                    == 1
+                    && building
+                        .levels
+                        .iter()
+                        .any(|l| l.id == *id && l.parent.is_none())
+                {
                     return Err(Error::new(
                         "The last level of a building cannot be deleted. Delete the building \
                          instead.",
                     ));
                 }
-                building.levels.retain(|l| l.id != *id);
+                let doomed = building.inside(*id);
+                building
+                    .levels
+                    .retain(|l| l.id != *id && !doomed.contains(&l.id));
+            }
+            LevelEdit::AddLevels(add) => crate::level_add::add_levels(self, add)?,
+            LevelEdit::DuplicateBuilding { id, ids } => {
+                crate::level_add::duplicate_building(self, *id, ids)?
+            }
+            LevelEdit::DuplicateLevel { id, ids } => {
+                crate::level_add::duplicate_level(self, *id, ids)?
+            }
+            LevelEdit::AddSubLevel { id, parent } => {
+                self.check_new(&[*id])?;
+                self.building_of(*parent)?.add_sub_level(*id, *parent);
+            }
+            LevelEdit::SetBoundary { id, boundary } => {
+                let boundary = boundary
+                    .as_deref()
+                    .map(crate::level_add::checked_boundary)
+                    .transpose()?;
+                self.building(*id)?.boundary = boundary;
             }
         }
         Ok(())
@@ -326,27 +449,7 @@ impl LevelList {
 
     /// Where every level is.
     pub fn places(&self) -> Vec<LevelPlace> {
-        let place = |b: &Building, i: usize, l: &Level| {
-            let z = sum(b.elevation, l.elevation);
-            LevelPlace {
-                id: l.id,
-                height: b
-                    .levels
-                    .get(i + 1)
-                    .map(|above| sum(above.elevation, -l.elevation)),
-                z,
-                cut_z: sum(z, l.cut_plane_height),
-            }
-        };
-        self.buildings
-            .iter()
-            .flat_map(|b| {
-                b.levels
-                    .iter()
-                    .enumerate()
-                    .map(move |(i, l)| place(b, i, l))
-            })
-            .collect()
+        self.buildings.iter().flat_map(Building::places).collect()
     }
 
     pub(crate) fn levels(&self) -> impl Iterator<Item = (&Building, &Level)> {
@@ -355,21 +458,21 @@ impl LevelList {
             .flat_map(|b| b.levels.iter().map(move |l| (b, l)))
     }
 
-    fn building(&mut self, id: Id) -> Result<&mut Building> {
+    pub(crate) fn building(&mut self, id: Id) -> Result<&mut Building> {
         self.buildings
             .iter_mut()
             .find(|b| b.id == id)
             .ok_or_else(|| Error::new("This building is not in the list."))
     }
 
-    fn building_of(&mut self, level: Id) -> Result<&mut Building> {
+    pub(crate) fn building_of(&mut self, level: Id) -> Result<&mut Building> {
         self.buildings
             .iter_mut()
             .find(|b| b.levels.iter().any(|l| l.id == level))
             .ok_or_else(|| Error::new("This level is not in the list."))
     }
 
-    fn check_new(&self, ids: &[Id]) -> Result<()> {
+    pub(crate) fn check_new(&self, ids: &[Id]) -> Result<()> {
         let known = |id: &Id| {
             self.buildings.iter().any(|b| b.id == *id) || self.levels().any(|(_, l)| l.id == *id)
         };
@@ -381,9 +484,12 @@ impl LevelList {
 
     fn sorted(mut self) -> LevelList {
         for building in &mut self.buildings {
-            building
-                .levels
-                .sort_by(|a, b| a.elevation.total_cmp(&b.elevation));
+            building.levels.sort_by(|a, b| {
+                let rank = |l: &Level| l.parent.is_some();
+                a.elevation
+                    .total_cmp(&b.elevation)
+                    .then(rank(a).cmp(&rank(b)))
+            });
         }
         self.buildings.sort_by(by_name);
         self
@@ -397,6 +503,7 @@ impl Building {
             name,
             elevation: 0.0,
             levels: Vec::new(),
+            boundary: None,
         };
         building.add_level(level);
         building
@@ -404,19 +511,92 @@ impl Building {
 
     /// Add a level above the highest one, or the first at the building's own elevation.
     fn add_level(&mut self, id: Id) {
-        let highest = self
-            .levels
-            .iter()
-            .map(|l| l.elevation)
-            .max_by(f64::total_cmp);
-        let first = self.levels.len() + 1;
-        self.levels.push(Level {
+        let mains = || self.levels.iter().filter(|l| l.parent.is_none());
+        let highest = mains().map(|l| l.elevation).max_by(f64::total_cmp);
+        let first = mains().count() + 1;
+        let level = Level {
             id,
             name: free_name("Floor", first, self.levels.iter().map(|l| &l.name)),
             elevation: highest.map_or(0.0, |h| sum(h, STOREY)),
             cut_plane_height: CUT,
-            linked: true,
+            linked: false,
+            top_offset: TOP_OFFSET,
+            bottom_offset: BOTTOM_OFFSET,
+            parent: None,
+        };
+        self.levels.push(level);
+    }
+
+    /// A sub-level one metre above its level, with its cut plane there, no offsets, and the switch of
+    /// its level.
+    pub(crate) fn add_sub_level(&mut self, id: Id, parent: Id) {
+        let above = self.levels.iter().find(|l| l.id == parent);
+        let (elevation, linked) =
+            above.map_or((0.0, false), |l| (sum(l.elevation, SUB_RISE), l.linked));
+        let name = free_name("Sub-level", 1, self.levels.iter().map(|l| &l.name));
+        self.levels.push(Level {
+            id,
+            name,
+            elevation,
+            cut_plane_height: SUB_RISE,
+            linked,
+            top_offset: 0.0,
+            bottom_offset: 0.0,
+            parent: Some(parent),
         });
+    }
+
+    /// The ids of every level inside this one, and inside those.
+    pub(crate) fn inside(&self, level: Id) -> Vec<Id> {
+        let mut found = vec![level];
+        let mut at = 0;
+        while at < found.len() {
+            let of = found[at];
+            found.extend(
+                self.levels
+                    .iter()
+                    .filter(|l| l.parent == Some(of))
+                    .map(|l| l.id),
+            );
+            at += 1;
+        }
+        found.remove(0);
+        found
+    }
+
+    /// Give the levels inside one the same link switch.
+    fn link_inside(&mut self, level: Id, linked: bool) {
+        let inside = self.inside(level);
+        for l in self.levels.iter_mut().filter(|l| inside.contains(&l.id)) {
+            l.linked = linked;
+        }
+    }
+
+    /// The elevation of the level above this one that is of the same kind: the next main level for a
+    /// main level, the next level of any kind for a sub-level.
+    pub(crate) fn next_above(&self, at: usize) -> Option<usize> {
+        let is_main = self.levels[at].parent.is_none();
+        (at + 1..self.levels.len()).find(|i| !is_main || self.levels[*i].parent.is_none())
+    }
+
+    /// Where every level is.
+    pub(crate) fn places(&self) -> Vec<LevelPlace> {
+        let place = |i: usize, l: &Level| {
+            let z = sum(self.elevation, l.elevation);
+            LevelPlace {
+                id: l.id,
+                height: self
+                    .next_above(i)
+                    .map(|above| sum(self.levels[above].elevation, -l.elevation)),
+                z,
+                cut_z: sum(z, l.cut_plane_height),
+            }
+        };
+        self.levels
+            .iter()
+            .enumerate()
+            .map(|(i, l)| place(i, l))
+            .collect()
     }
 
     /// Move the levels above one, so that it gets this height.
@@ -424,8 +604,7 @@ impl Building {
         let Some(at) = self.levels.iter().position(|l| l.id == level) else {
             return Err(Error::new("This level is not in the list."));
         };
-        let (below, above) = self.levels.split_at_mut(at + 1);
-        let (Some(level), Some(next)) = (below.last(), above.first()) else {
+        let Some(next) = self.next_above(at) else {
             return Err(Error::new(
                 "The top level has no height. Add a level above it first.",
             ));
@@ -433,18 +612,29 @@ impl Building {
         if !(height.is_finite() && height >= limits.lowest) {
             return Err(Error::new("A level's height must be more than zero."));
         }
-        let by = sum(sum(level.elevation, height), -next.elevation);
-        for level in above {
-            level.elevation = sum(level.elevation, by);
+        let by = sum(
+            sum(self.levels[at].elevation, height),
+            -self.levels[next].elevation,
+        );
+        let from = self.levels[next].elevation;
+        for (i, l) in self.levels.iter_mut().enumerate() {
+            if i > at && l.elevation >= from - 1e-9 {
+                l.elevation = sum(l.elevation, by);
+            }
         }
         Ok(())
     }
 
-    /// The smallest distance between two levels, or infinity when there is one level.
+    /// The smallest distance between two levels that are not at the same elevation, or infinity.
     pub(crate) fn smallest_gap(&self) -> f64 {
         let mut heights: Vec<f64> = self.levels.iter().map(|l| l.elevation).collect();
         heights.sort_by(f64::total_cmp);
-        let gaps = heights.windows(2).map(|w| w[1] - w[0]);
+        let furthest = heights.iter().map(|h| h.abs()).fold(0.0, f64::max);
+        let same = furthest * 1e-12;
+        let gaps = heights
+            .windows(2)
+            .map(|w| w[1] - w[0])
+            .filter(|g| *g > same);
         gaps.fold(f64::INFINITY, f64::min)
     }
 
@@ -454,14 +644,11 @@ impl Building {
         }
         limits.check(self.elevation)?;
         self.levels.iter().try_for_each(|l| l.check(limits))?;
-        let gap = self.smallest_gap();
-        let furthest = self.levels.iter().map(|l| l.elevation.abs());
-        // Far from zero, rounding alone is more than a small limit.
-        let rounding = furthest.fold(0.0, f64::max) * 1e-12;
-        if gap <= rounding || is_closer(gap, limits.lowest) {
+        if is_closer(self.smallest_gap(), limits.lowest) {
             return Err(Error(format!(
-                "Two levels of “{}” cannot have the same elevation.",
-                self.name
+                "Two levels of “{}” cannot be closer together than {} mm.",
+                self.name,
+                limits.lowest * 1e3
             )));
         }
         if self.levels.is_empty() {
@@ -478,6 +665,8 @@ impl Level {
         }
         limits.check(self.elevation)?;
         limits.check(self.cut_plane_height)?;
+        limits.check(self.top_offset)?;
+        limits.check(self.bottom_offset)?;
         if self.cut_plane_height <= 0.0 {
             return Err(Error::new(
                 "The cut plane height must be more than zero: the cut plane is above its level.",

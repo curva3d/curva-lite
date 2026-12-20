@@ -19,6 +19,7 @@ use crate::profile::{MemberKind, ProfileStyle};
 use crate::railing::RailingStyle;
 use crate::saved::Saved;
 use crate::section::SectionSettings;
+use crate::section_style::SectionStyle;
 use crate::slab::{Outline, SlabSettings};
 use crate::space::{Around, SpacePlace, SpaceStyle};
 use crate::stair::StairStyle;
@@ -755,6 +756,51 @@ pub enum Edit {
         /// Settings. Without a reference it gets the next free one.
         #[serde(default)]
         settings: SectionSettings,
+        /// The points between start and end.
+        #[serde(default)]
+        jogs: Vec<Point>,
+        /// Its style. Without one it gets the first style that every file starts with.
+        #[serde(default)]
+        style: Option<SectionStyle>,
+    },
+    /// Add a jog to a section line, at the place of the line nearest to a point.
+    AddSectionJog {
+        /// The section line.
+        id: Id,
+        /// Where the user clicked.
+        near: Point,
+    },
+    /// Take away the jog of a section line that is nearest to a point.
+    RemoveSectionJog {
+        /// The section line.
+        id: Id,
+        /// Where the user clicked.
+        near: Point,
+    },
+    /// Drag a jog.
+    MoveSectionJog {
+        /// The section line.
+        id: Id,
+        /// Which jog, from the start.
+        index: usize,
+        /// Where to.
+        to: Point,
+    },
+    /// Drag the text at an end of a section line.
+    MoveSectionText {
+        /// The section line.
+        id: Id,
+        /// Which end.
+        end: End,
+        /// Where to.
+        to: Point,
+    },
+    /// Give section lines a style.
+    SetSectionStyle {
+        /// The section lines.
+        ids: Vec<Id>,
+        /// The whole style.
+        style: SectionStyle,
     },
     /// Change some settings of section lines; the settings that are not named stay.
     ChangeSections {

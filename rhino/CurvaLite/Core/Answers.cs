@@ -199,12 +199,24 @@ internal sealed record Preview(
 
 /// <summary>
 /// A level. Its elevation is from its building, and its cut plane height from the level. When it is linked, objects on it
-/// move along with it.
+/// move along with it. The offsets move the top and the bottom of what it hides when it is hidden, and a sub-level has the
+/// level that it lies in as its parent.
 /// </summary>
-internal sealed record Level(Guid Id, string Name, double Elevation, double CutPlaneHeight, bool Linked);
+internal sealed record Level(
+    Guid Id,
+    string Name,
+    double Elevation,
+    double CutPlaneHeight,
+    bool Linked,
+    double TopOffset = 0,
+    double BottomOffset = 0,
+    Guid? Parent = null);
 
-/// <summary>A building with its levels, from the lowest to the highest.</summary>
-internal sealed record Building(Guid Id, string Name, double Elevation, Level[] Levels);
+/// <summary>
+/// A building with its levels, from the lowest to the highest. Its boundary is the outline that the building stands in, or
+/// null.
+/// </summary>
+internal sealed record Building(Guid Id, string Name, double Elevation, Level[] Levels, double[][]? Boundary = null);
 
 /// <summary>The buildings of a file, as they are saved in it, and how many of the file's units were in a metre then.</summary>
 internal sealed record LevelList(int Version, double? Unit, Building[] Buildings);
@@ -225,7 +237,7 @@ internal sealed record CutLines(Guid Id, Frame Frame, double[][][] Lines, PlanTe
 internal sealed record Snap(Guid Wall, double At, double Distance);
 
 /// <summary>What a view does with the levels: which it hides, which is current and whose cut plane is on.</summary>
-internal sealed record LevelView(Guid[] Hidden, Guid? Current, Guid? Cut);
+internal sealed record LevelView(Guid[] Hidden, Guid? Current, Guid? Cut, bool EnvironmentHidden = false);
 
 /// <summary>Heights that a view shows, from zero in the model. Without a limit it goes on for ever.</summary>
 internal sealed record Band(double? Low, double? High);

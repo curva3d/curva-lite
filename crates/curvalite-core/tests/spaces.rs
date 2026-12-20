@@ -293,7 +293,7 @@ fn a_space_can_go_up_to_the_next_level_again() {
     let list = LevelList::starting();
     let building = list.buildings[0].id;
     let add = json!({ "do": "add_level", "id": id(50), "building": building });
-    let raise = json!({ "do": "change_level", "id": id(50), "elevation": 2.8 });
+    let raise = json!({ "do": "change_level", "id": id(50), "elevation": 2.8, "linked": true });
     let list = [add, raise].into_iter().fold(list, |list, change| {
         list.apply(&serde_json::from_value(change).unwrap())
             .unwrap()

@@ -421,8 +421,12 @@ fn it_goes_up_to_the_next_level_and_follows_it() {
     };
     let add = json!({ "do": "add_level", "id": id(50), "building": building });
     let two = level(&first, add);
-    let to = |z: f64| json!({ "do": "change_level", "id": id(50), "elevation": z });
+    let to = |z: f64| json!({ "do": "change_level", "id": id(50), "elevation": z, "linked": true });
     let two = level(&two, to(2.8));
+    let two = level(
+        &two,
+        json!({ "do": "change_level", "id": id(2), "linked": true }),
+    );
     let on = |n: u128, z: f64, settings: Json| {
         edit(json!({
             "do": "add_stair", "id": id(n), "start": [0.0, 0.0, z], "towards": [5.0, 0.0],
@@ -806,6 +810,8 @@ fn a_plan_drawing_has_the_numbers_and_knows_when_they_change() {
     let new = DrawingEdit::NewPlan {
         level: levels.buildings[0].levels[0].id,
         corners: [[-1.0, -1.0], [5.0, 4.0]],
+        outline: None,
+        settings: Default::default(),
     };
     let drawn = s.drawing(&levels, None, Some(&new), Some(&[source()]), true);
     let drawn = drawn.unwrap();

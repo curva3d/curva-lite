@@ -621,7 +621,7 @@ fn sections_preview(before: &State, after: &State) -> Vec<PreviewObject> {
         let mut object = PreviewObject {
             id: *id,
             frame: s.frame(),
-            lines: s.lines(),
+            lines: s.drawing().0,
             details: vec![s.area()],
             length: Some(distance(s.start, s.end)),
             space: None,

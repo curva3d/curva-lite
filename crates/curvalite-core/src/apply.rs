@@ -127,6 +127,11 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::ChangeSections { .. }
         | Edit::MoveSectionEnd { .. }
         | Edit::MoveSectionDepth { .. }
+        | Edit::AddSectionJog { .. }
+        | Edit::RemoveSectionJog { .. }
+        | Edit::MoveSectionJog { .. }
+        | Edit::MoveSectionText { .. }
+        | Edit::SetSectionStyle { .. }
         | Edit::ReverseSections { .. }
         | Edit::RenumberSections { .. } => section::apply(model, edit)?,
         Edit::Guide(GuideEdit::MoveWithGuides { ids, by, free }) => {
