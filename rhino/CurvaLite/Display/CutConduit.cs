@@ -458,12 +458,15 @@ internal sealed class CutConduit : DisplayConduit
                 {
                     continue;
                 }
-                List<int> own = Clip(display, [.. piece.Limits.Where(l => Array.IndexOf(done, l) < 0)]);
-                foreach ((RhinoObject item, _) in mine)
+                Limit[] own = [.. piece.Limits.Where(l => Array.IndexOf(done, l) < 0)];
+                List<int> added = Clip(display, own);
+                string key = string.Join(";", own.Select(l => $"{l.Point.X:R},{l.Point.Y:R},{l.Point.Z:R},{l.Keeps.X:R},{l.Keeps.Y:R},{l.Keeps.Z:R}"));
+                // Many objects of one look are drawn together; the others one by one.
+                foreach (RhinoObject item in CutBatch.Draw(display, key, [.. mine.Select(m => m.Item)]))
                 {
                     display.DrawObject(item);
                 }
-                Unclip(display, own);
+                Unclip(display, added);
             }
         }
         finally
