@@ -47,6 +47,19 @@ internal sealed class CutConduit : DisplayConduit
     /// <inheritdoc/>
     protected override void PreDrawObjects(DrawEventArgs e)
     {
+        long began = System.Diagnostics.Stopwatch.GetTimestamp();
+        try
+        {
+            Begin(e);
+        }
+        finally
+        {
+            Spent[0] += System.Diagnostics.Stopwatch.GetTimestamp() - began;
+        }
+    }
+
+    private void Begin(DrawEventArgs e)
+    {
         // Some display modes begin twice before they end once.
         hasPasses = hasPlanes || (hasPasses && !isOnTop);
         Unclip(e.Display, planes);
@@ -77,6 +90,19 @@ internal sealed class CutConduit : DisplayConduit
 
     /// <summary>Rhino only comes here with what is really visible in this view.</summary>
     protected override void PreDrawObject(DrawObjectEventArgs e)
+    {
+        long began = System.Diagnostics.Stopwatch.GetTimestamp();
+        try
+        {
+            Each(e);
+        }
+        finally
+        {
+            Spent[1] += System.Diagnostics.Stopwatch.GetTimestamp() - began;
+        }
+    }
+
+    private void Each(DrawObjectEventArgs e)
     {
         if (pieces is null || isDrawingPart || e.RhinoObject is not { } item || PreviewConduit.Hides(item.Id))
         {
@@ -111,8 +137,24 @@ internal sealed class CutConduit : DisplayConduit
         }
     }
 
+    /// <summary>Milliseconds spent in each part of drawing, for the test of speed.</summary>
+    internal static readonly long[] Spent = new long[3];
+
     /// <inheritdoc/>
     protected override void PostDrawObjects(DrawEventArgs e)
+    {
+        long began = System.Diagnostics.Stopwatch.GetTimestamp();
+        try
+        {
+            Finish(e);
+        }
+        finally
+        {
+            Spent[2] += System.Diagnostics.Stopwatch.GetTimestamp() - began;
+        }
+    }
+
+    private void Finish(DrawEventArgs e)
     {
         if (pieces is null)
         {
@@ -335,17 +377,19 @@ internal sealed class CutConduit : DisplayConduit
         }
         // The planes of the whole view do the outer limits already.
         Limit[] done = hasPlanes ? around : [];
-        bool fits = parts.Length == 1 && new Piece([.. parts[0].Limits.Except(done)]).Fits(item);
-        if (fits)
+        // An object that is kept whole by all other limits of its piece is left to Rhino, and one that is cut is only clipped
+        // against the limits that cut it.
+        Limit[][] cutting = [.. parts.Select(p => p.Cutting(item, done))];
+        if (parts.Length == 1 && cutting[0].Length == 0)
         {
             return true;
         }
         isDrawingPart = true;
         try
         {
-            foreach (Piece part in parts)
+            foreach (Limit[] limits in cutting)
             {
-                List<int> own = Clip(e.Display, part.Limits);
+                List<int> own = Clip(e.Display, limits);
                 e.Display.DrawObject(item);
                 if (item.IsSelected(false) > 0)
                 {

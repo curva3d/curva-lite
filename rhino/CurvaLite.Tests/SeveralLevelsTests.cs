@@ -90,9 +90,11 @@ public sealed class SeveralLevelsTests : LevelsTest
         {
             Rhino.DocObjects.RhinoObject item = Doc.Objects.FindId(outside);
             Piece[]? seen = SeenSpace.In(Doc, Doc.Views.ActiveView!.ActiveViewport);
-            return string.Join("; ", seen![0].Limits.Select(l => $"{l.Keeps}={SeenSpace.Reach(item, l.Keeps)}"));
+            string direct = $"Shows {SeenSpace.Shows(item, Doc.Views.ActiveView!.ActiveViewport)}, Of {SeenSpace.Of(item, Doc.Views.ActiveView!.ActiveViewport, seen!).Length}, doc {item.Document is not null}, hidesSection {SectionViews.Hides(item, Doc.Views.ActiveView!.ActiveViewport)}; ";
+            return direct + string.Join("; ", seen![0].Limits.Select(l => $"{l.Keeps} at {l.Point} place {l.Place:0.##} reach {SeenSpace.Reach(item, l.Keeps)} has {seen![0].Has(item)}"))+ " | pieces " + seen.Length;
         });
         state += ", limits " + limits;
+        System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "boundary-state.txt"), state);
         bool Shows(Guid id) => OnRhino.Get(() => SeenSpace.Shows(Doc.Objects.FindId(id), Doc.Views.ActiveView!.ActiveViewport));
         Assert.That((Shows(inside), Shows(outside)), Is.EqualTo((true, false)), state);
         // Only the area outside can be hidden by itself too.
@@ -110,5 +112,30 @@ public sealed class SeveralLevelsTests : LevelsTest
         Point3d[] dent = [new(0, 0, 0), new(4, 0, 0), new(1, 1, 0), new(0, 4, 0)];
         Assert.That(OnRhino.Get(() => Guard.Run(() => LevelActions.SetBoundary(Doc, BuildingId(), dent))), Is.False);
         Assert.That(State(), Is.EqualTo(before));
+    }
+
+    [Test]
+    public void ASwitchOfOneOfSeveralSelectedRowsIsSetForAllInOneStep()
+    {
+        On("Floor 1", (p, _) => p.AddLevel());
+        On("Floor 1", (p, _) => p.AddLevel());
+        OneAction(() => InPanel(p =>
+        {
+            p.SelectRows(p.Rows.Where(r => r.Level is not null).Select(r => r.Id));
+            p.Rows.First(r => r.Name.Trim() == "Floor 2").Linked = false;
+        }));
+        Assert.That(OnRhino.Get(() => LevelStore.Of(Doc).List.Buildings[0].Levels.Select(l => l.Linked).Distinct().ToArray()), Is.EqualTo(new[] { false }));
+    }
+
+    [Test]
+    public void ElevationsStartFromZeroAndTheChoiceIsKeptInTheFile()
+    {
+        OnRhino.Do(() => LevelStore.Edit(Doc, LevelEdits.ChangeBuilding(BuildingId(), "elevation", 10.0)));
+        string zero = Shown();
+        OnRhino.Do(() => ElevationBase.Set(Doc, false));
+        string building = Shown();
+        Assert.That(zero, Is.Not.EqualTo(building));
+        Assert.That(OnRhino.Get(() => LevelStore.Of(Doc).List.Buildings[0].Levels[0].Elevation), Is.EqualTo(0.0));
+        Assert.That(OnRhino.Get(() => Doc.Strings.GetValue("CurvaLite.ElevationsFromBuilding")), Is.EqualTo("yes"));
     }
 }

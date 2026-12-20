@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using CurvaLite.Core;
 using Eto.Forms;
 using Rhino;
@@ -7,6 +8,41 @@ namespace CurvaLite.UI;
 /// <summary>The parts of the levels panel that came with several levels, sub-levels, copies and boundaries.</summary>
 public sealed partial class LevelsPanel
 {
+    /// <summary>Selects these rows, as a click with Ctrl does.</summary>
+    internal void SelectRows(IEnumerable<Guid> ids) =>
+        grid.SelectedRows = rows.Select((r, i) => (r, i)).Where(p => ids.Contains(p.r.Id)).Select(p => p.i).ToList();
+
+    /// <summary>The rows that are selected, in the order of the list.</summary>
+    internal IEnumerable<LevelRow> Selected => grid.SelectedItems.OfType<LevelRow>().OrderBy(r => rows.IndexOf(r));
+
+    /// <summary>
+    /// A switch of one of several selected rows is set for all of them, in one step. Without more rows it is left to the caller.
+    /// </summary>
+    private bool ChangeSelected(LevelRow row, string what, JsonNode? value)
+    {
+        LevelRow[] levels = [.. Selected.Where(r => r.Level is not null)];
+        if (levels.Length < 2 || !levels.Contains(row) || value is null)
+        {
+            return false;
+        }
+        bool isOn = value.GetValue<bool>();
+        if (what == "visible")
+        {
+            WithView((doc, view) =>
+            {
+                foreach (LevelRow r in levels)
+                {
+                    LevelViews.Edit(doc, view, isOn ? ViewEdits.Show(r.Id) : ViewEdits.Hide(r.Id));
+                }
+            });
+        }
+        else
+        {
+            Edit(levels.Select(r => LevelEdits.ChangeLevel(r.Id, "linked", isOn)));
+        }
+        return true;
+    }
+
     /// <summary>Open the window for several levels. For a level, they are sub-levels of it.</summary>
     internal void AddLevels()
     {

@@ -43,10 +43,13 @@ internal sealed class LevelRow(
         set => Set("linked", value, Linked);
     }
 
+    /// <summary>What is added to the elevation of a level to show it from zero. A building is always from zero.</summary>
+    private double Shift => level is not null && ElevationBase.IsFromZero(doc) ? building.Elevation : 0;
+
     public string Elevation
     {
-        get => SettingField.ShowExactly(level?.Elevation ?? building.Elevation, doc);
-        set => SetLength("elevation", value, Elevation);
+        get => SettingField.ShowExactly(level is null ? building.Elevation : level.Elevation + Shift, doc);
+        set => Set("elevation", value, Elevation, () => SettingField.ReadLength(value!, doc, out double metres) ? metres - Shift : null);
     }
 
     /// <summary>The distance to the next level. Empty for the top level and for a building.</summary>

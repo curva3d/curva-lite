@@ -16,7 +16,7 @@ internal static class LevelViews
     private const string CurrentKey = "CurvaLiteLevel", CutKey = "CurvaLiteCut", HiddenKey = "CurvaLiteHidden", EnvironmentKey = "CurvaLiteEnvironment";
 
     /// <summary>The last answer for each view, as this is asked each time it is drawn.</summary>
-    private static readonly Dictionary<Guid, (FileLevels Levels, string? Hidden, Guid? Cut, bool IsOutsideHidden, Band[]? Bands, SeenPiece[]? Pieces)> Answers = [];
+    private static readonly Dictionary<Guid, (FileLevels Levels, string? Hidden, string? CutText, bool IsOutsideHidden, Band[]? Bands, SeenPiece[]? Pieces)> Answers = [];
 
     /// <summary>How many answers are kept, for tests.</summary>
     internal static int Kept => Answers.Count;
@@ -64,18 +64,21 @@ internal static class LevelViews
     /// <summary>Whether a view hides the area around the buildings.</summary>
     public static bool IsOutsideHidden(RhinoViewport view) => view.GetUserString(EnvironmentKey) == "hidden";
 
-    private static (Band[]? Bands, SeenPiece[]? Pieces) Look(RhinoDoc doc, RhinoViewport view)
+    internal static (Band[]? Bands, SeenPiece[]? Pieces) Look(RhinoDoc doc, RhinoViewport view)
     {
-        (string? hidden, Guid? cut, bool isOutside) = (HiddenText(view), Named(view, CutKey), IsOutsideHidden(view));
-        if ((hidden is null && cut is null && !isOutside) || LevelStore.Find(doc) is not { } levels)
+        // The texts are compared as they are, so that nothing is parsed while they stay the same.
+        (string? hidden, string? cutText, bool isOutside) = (HiddenText(view), view.GetUserString(CutKey), IsOutsideHidden(view));
+        Guid? cut = null;
+        if ((hidden is null && string.IsNullOrEmpty(cutText) && !isOutside) || LevelStore.Find(doc) is not { } levels)
         {
             return (null, null);
         }
         if (Answers.TryGetValue(view.Id, out var last) && ReferenceEquals(last.Levels, levels) && last.Hidden == hidden
-            && last.Cut == cut && last.IsOutsideHidden == isOutside)
+            && last.CutText == cutText && last.IsOutsideHidden == isOutside)
         {
             return (last.Bands, last.Pieces);
         }
+        cut = Named(view, CutKey);
         double unit = Units.Of(doc).Scale;
         SeenLevels seen = CoreSession.LevelView(levels.List, new LevelView(Hidden(view), null, cut, isOutside), null);
         Band[]? bands = [.. seen.Bands.Select(b => new Band(b.Low * unit, b.High * unit))];
@@ -85,7 +88,7 @@ internal static class LevelViews
                 p.Low * unit, p.High * unit,
                 [.. p.Sides.Select(s => new SeenSide([s.Point[0] * unit, s.Point[1] * unit], s.Keeps))]))]
             : null;
-        Answers[view.Id] = (levels, hidden, cut, isOutside, bands, pieces);
+        Answers[view.Id] = (levels, hidden, cutText, isOutside, bands, pieces);
         return (bands, pieces);
     }
 

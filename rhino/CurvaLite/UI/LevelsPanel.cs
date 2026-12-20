@@ -16,7 +16,7 @@ public sealed partial class LevelsPanel : Panel
     /// <summary>What the rows were made from. When it is another one, they are made again.</summary>
     private sealed record Source(uint Doc, UnitSystem Unit, FileLevels? Levels, Guid? Current, Guid? Cut, string? Hidden);
 
-    private readonly GridView grid = new() { AllowMultipleSelection = false, ShowHeader = true };
+    private readonly GridView grid = new() { AllowMultipleSelection = true, ShowHeader = true };
     private readonly ObservableCollection<LevelRow> rows = [];
     private readonly Label message = new() { Wrap = WrapMode.Word, Height = 48 };
     private readonly ToggleButton cut = new()
@@ -31,6 +31,12 @@ public sealed partial class LevelsPanel : Panel
         ToolTip = "Hide what is outside the boundaries of all buildings in the active view",
     };
 
+    private readonly ToggleButton fromZero = new()
+    {
+        Text = "From zero",
+        ToolTip = "Show elevations from zero in the model, or from the building. Nothing moves.",
+    };
+
     private Source? source;
 
     /// <summary>Make the panel. Rhino does this when it is shown.</summary>
@@ -39,6 +45,14 @@ public sealed partial class LevelsPanel : Panel
         MakeGrid();
         cut.Click += (_, _) => ToggleCut();
         outside.Click += (_, _) => ToggleOutside();
+        fromZero.Click += (_, _) =>
+        {
+            if (Doc is { } doc)
+            {
+                ElevationBase.Set(doc, fromZero.Checked == true);
+                Follow(this, EventArgs.Empty);
+            }
+        };
         MakeMenu();
         Content = new FittingPage(new TableLayout(
             ButtonRow.Flow(
@@ -51,7 +65,7 @@ public sealed partial class LevelsPanel : Panel
                 ButtonRow.Button("Show building", ShowBuilding, "Show all levels of the selected building in the active view"),
                 ButtonRow.Button("Isolate building", IsolateBuilding, "Show only the selected building in the active view. It needs a boundary."),
                 ButtonRow.Button("Boundary", SetBoundary, "Set the outline of the selected building"),
-                outside),
+                outside, fromZero),
             ButtonRow.Flow(
                 cut, ButtonRow.Button("Floor plan", ShowPlan, "Make the active view a top view, cut at the selected level"),
                 ButtonRow.Button("Isolate", Isolate, "Show only the selected level in the active view, and make it current"),
@@ -121,7 +135,19 @@ public sealed partial class LevelsPanel : Panel
 
     internal void Delete()
     {
-        if (Chosen is { } row)
+        LevelRow[] chosen = [.. Selected];
+        if (chosen.Length > 1 && Doc is { } doc)
+        {
+            // A building takes its levels along, so its levels are not deleted twice.
+            JsonObject[] edits = [.. chosen.Where(r => r.Level is null || !chosen.Any(b => b.Level is null && b.Building.Id == r.Building.Id))
+                .Select(r => r.Level is null ? LevelEdits.DeleteBuilding(r.Id) : LevelEdits.DeleteLevel(r.Id))];
+            Try(() =>
+            {
+                LevelStore.Edit(doc, edits);
+                Follow(this, EventArgs.Empty);
+            });
+        }
+        else if (Chosen is { } row)
         {
             Edit(row.Level is null ? LevelEdits.DeleteBuilding(row.Id) : LevelEdits.DeleteLevel(row.Id));
         }
@@ -190,6 +216,10 @@ public sealed partial class LevelsPanel : Panel
     /// <summary>A cell was typed in.</summary>
     private void Change(LevelRow row, string what, JsonNode? value)
     {
+        if (what is "visible" or "linked" && ChangeSelected(row, what, value))
+        {
+            return;
+        }
         if (value is null)
         {
             message.Text = "That is not a length.";
@@ -211,6 +241,12 @@ public sealed partial class LevelsPanel : Panel
             }
         });
     }
+
+    private bool Edit(IEnumerable<JsonObject> edits) => Doc is { } doc && Try(() =>
+    {
+        LevelStore.Edit(doc, edits);
+        Follow(this, EventArgs.Empty);
+    });
 
     private bool Edit(JsonObject edit) => Doc is { } doc && Try(() =>
     {
@@ -245,6 +281,7 @@ public sealed partial class LevelsPanel : Panel
     private void ShowCut()
     {
         cut.Checked = Chosen?.Place is { } level && level.Id == source?.Cut;
+        fromZero.Checked = Doc is not { } fz || ElevationBase.IsFromZero(fz);
         outside.Checked = Doc?.Views.ActiveView is { } active && LevelViews.IsOutsideHidden(active.ActiveViewport);
     }
 

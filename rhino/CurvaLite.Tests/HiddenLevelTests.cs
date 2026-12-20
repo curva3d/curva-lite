@@ -242,9 +242,25 @@ public sealed class HiddenLevelTests : LevelsTest
             }
             return watch.Elapsed.TotalMilliseconds / 10;
         });
-        double all = Measure();
-        Show("Floor 2", false);
-        double hidden = Measure();
+        // The lowest of several rounds, taken one after the other, so that a busy PC does not count against the hidden level.
+        double all = double.MaxValue, hidden = double.MaxValue;
+        for (int round = 0; round < 4; round++)
+        {
+            Show("Floor 2", true);
+            all = Math.Min(all, Measure());
+            Show("Floor 2", false);
+            hidden = Math.Min(hidden, Measure());
+        }
+        // Where the time goes: the offsets cut the boxes, and a cut box is filled in every frame.
+        Array.Clear(CurvaLite.Display.CutConduit.Spent);
+        double again = Measure();
+        string spent = string.Join(" ", CurvaLite.Display.CutConduit.Spent.Select(t => (t * 1000.0 / System.Diagnostics.Stopwatch.Frequency / 11).ToString("0.0")));
+        foreach (string floor in new[] { "Floor 1", "Floor 2", "Floor 3" })
+        {
+            Type(floor, r => { r.TopOffset = "0"; r.BottomOffset = "0"; });
+        }
+        double without = Measure();
+        TestContext.Out.WriteLine($"PERF hidden again {again:0.0} ms; per frame in Begin, Each, Finish: {spent}; without offsets {without:0.0} ms");
         TestContext.Out.WriteLine($"A shaded 1600 x 900 picture of 1050 boxes: {all:0.0} ms, with a hidden level {hidden:0.0} ms");
         Assert.That(hidden, Is.LessThan(all + 50));
     }

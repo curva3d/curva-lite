@@ -34,6 +34,13 @@ internal sealed record Piece(Limit[] Limits)
     public bool Fits(RhinoObject item) => Array.TrueForAll(Limits, l => IsAtLeast(SeenSpace.Reach(item, l.Keeps).Low, l.Place));
 
     /// <summary>
+    /// The limits that cut an object, without those that are already in force. The others keep all of it, so a clip against
+    /// them only costs time.
+    /// </summary>
+    public Limit[] Cutting(RhinoObject item, Limit[] done) => [.. Limits.Where(l =>
+        Array.IndexOf(done, l) < 0 && !IsAtLeast(SeenSpace.Reach(item, l.Keeps).Low, l.Place))];
+
+    /// <summary>
     /// Whether any of an object is in it, for more than its edge. Something flat belongs to the level that it lies on.
     /// </summary>
     public bool Has(RhinoObject item) => Array.TrueForAll(Limits, limit =>
@@ -107,9 +114,10 @@ internal static class SeenSpace
     /// <summary>The pieces that a view shows, from low to high. Null when it shows everything.</summary>
     public static Piece[]? In(RhinoDoc doc, RhinoViewport view)
     {
-        Band[]? bands = LevelViews.Bands(doc, view);
+        // This is asked for each object when a view is drawn, so the answer is looked up once.
+        (Band[]? bands, SeenPiece[]? places) = LevelViews.Look(doc, view);
         Limit[]? section = SectionViews.Limits(doc, view);
-        if (LevelViews.Pieces(doc, view) is { } places)
+        if (places is not null)
         {
             // Boundaries of buildings: what is shown differs from place to place.
             return [.. places.Select(p => new Piece([.. Heights(new Band(p.Low, p.High)), .. Sides(p), .. section ?? []]))];
