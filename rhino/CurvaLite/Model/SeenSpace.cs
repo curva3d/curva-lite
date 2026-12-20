@@ -1,4 +1,5 @@
 using CurvaLite.Core;
+using CurvaLite.Display;
 using Rhino;
 using Rhino.Display;
 using Rhino.DocObjects;
@@ -116,7 +117,7 @@ internal static class SeenSpace
 
     /// <summary>The pieces that show something of an object. Without any, the object is hidden.</summary>
     public static Piece[] Of(RhinoObject item, RhinoViewport view, Piece[] pieces) =>
-        SectionViews.Hides(item, view) ? [] : [.. pieces.Where(p => p.Has(item))];
+        SectionViews.Hides(item, view) || PlanHidden.Hides(item, view) ? [] : [.. pieces.Where(p => p.Has(item))];
 
     /// <summary>Whether a view shows anything of an object.</summary>
     public static bool Shows(RhinoObject item, RhinoViewport view) =>

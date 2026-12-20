@@ -115,8 +115,24 @@ enum Request {
         #[serde(default)]
         hidden: Vec<Id>,
     },
-    /// What a floor plan shows besides the solids, cut at this height.
-    CutLines { session: u64, z: f64 },
+    /// What a floor plan shows besides the solids, cut at this height. `low` and `top` are where the level starts and ends.
+    CutLines {
+        session: u64,
+        z: f64,
+        #[serde(default)]
+        low: Option<f64>,
+        #[serde(default)]
+        top: Option<f64>,
+    },
+    /// The doors, windows and openings that a floor plan cuts at a height of their own.
+    OwnCuts {
+        session: u64,
+        z: f64,
+        #[serde(default)]
+        low: Option<f64>,
+        #[serde(default)]
+        top: Option<f64>,
+    },
     /// The lines between the layers of walls on an upright plane through a point.
     WallLayers {
         session: u64,
@@ -436,7 +452,22 @@ fn handle(request: Request) -> Result<String> {
             seen.as_deref(),
             &hidden,
         )),
-        Request::CutLines { session, z } => text(&lock(&*find(session)?).cut_lines(z)),
+        Request::CutLines {
+            session,
+            z,
+            low,
+            top,
+        } => {
+            let session = find(session)?;
+            let session = lock(&*session);
+            text(&session.plan_lines(z, &session.own_cuts(z, low, top)))
+        }
+        Request::OwnCuts {
+            session,
+            z,
+            low,
+            top,
+        } => text(&lock(&*find(session)?).own_cuts(z, low, top)),
         Request::Overhead { session, z, top } => text(&lock(&*find(session)?).overhead(z, top)),
         Request::WallLayers {
             session,

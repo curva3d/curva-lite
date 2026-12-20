@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use crate::opening_elevation::Elevation;
+use crate::plan_cut::OwnCut;
+use crate::plan_visibility::PlanVisibility;
 use crate::stamp::Stamp;
 
 use crate::cut::{CutLines, PlanText};
@@ -284,6 +286,9 @@ pub struct Content {
     pub tags: Vec<PlacedTag>,
     /// The guides, in the model.
     pub guides: Vec<DrawnGuide>,
+    /// What a plan cuts at a height of its own.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub own_cuts: Vec<OwnCut>,
     /// Whether the drawing was made from exactly this.
     pub is_current: bool,
 }
@@ -607,7 +612,20 @@ impl Session {
         // Nothing of a space or a tag is drawn like a solid.
         let model = self.model();
         let is_flat = |id: &Id| model.spaces.contains_key(id) || model.tags.contains_key(id);
-        let solid = all.iter().filter(|o| !is_flat(&o.id));
+        // Only a plan leaves out what is hidden in plans.
+        let is_hidden =
+            |id: &Id| view.is_plan() && model.plan_visibility(id) == PlanVisibility::Hidden;
+        let mut own = self.own_cuts_in(view);
+        // What has a cut of its own is seen as if it stood where the plan cuts it there.
+        let mut placed = all.to_vec();
+        for o in &mut placed {
+            if let Some(cut) = own.iter().find(|c| c.id == o.id) {
+                (o.low[2], o.high[2]) = (o.low[2] + cut.shift, o.high[2] + cut.shift);
+            }
+        }
+        let solid = placed
+            .iter()
+            .filter(|o| !is_flat(&o.id) && !is_hidden(&o.id));
         let mut shown: Vec<&Source> = solid.filter(|o| view.shows(o)).collect();
         shown.sort_by_key(|o| o.id);
         let cut: Vec<Id> = shown
@@ -615,7 +633,9 @@ impl Session {
             .filter(|o| view.cuts(o))
             .map(|o| o.id)
             .collect();
-        let (lines, texts) = self.lines(view, &cut);
+        let (lines, texts) = self.lines(view, &cut, &own);
+        let is_drawn = |id: &Id| shown.iter().any(|o| o.id == *id);
+        own.retain(|o| is_drawn(&o.id) || o.wall.is_some_and(|w| is_drawn(&w)));
         let mut stamp = Stamp::new();
         stamp.add(view);
         for object in &shown {
@@ -639,6 +659,9 @@ impl Session {
         if !texts.is_empty() {
             stamp.add(&texts);
         }
+        if !own.is_empty() {
+            stamp.add(&own);
+        }
         let spaces = self.spaces_in(view, all);
         if !spaces.is_empty() {
             stamp.add(&spaces);
@@ -661,6 +684,7 @@ impl Session {
             spaces,
             tags,
             guides,
+            own_cuts: own,
             is_current: false,
         };
         (content, stamp.text())
@@ -686,21 +710,40 @@ impl Session {
             return Vec::new();
         }
         let mut beams = self.overhead(view.cut.point[2], view.next_level);
+        let own = self.own_cuts_in(view);
+        beams.retain(|b| own.iter().all(|o| o.id != b.id));
         beams.retain(|b| all.iter().any(|o| o.id == b.id && !view.is_beside(o)));
         beams
     }
 
+    /// What a plan cuts at a height of its own.
+    fn own_cuts_in(&self, view: &DrawingView) -> Vec<OwnCut> {
+        if !view.is_plan() {
+            return Vec::new();
+        }
+        self.own_cuts(view.cut.point[2], view.level, view.next_level)
+    }
+
     /// The lines and the texts of the objects that are cut.
-    fn lines(&self, view: &DrawingView, cut: &[Id]) -> (Vec<ObjectLines>, Vec<PlanText>) {
+    fn lines(
+        &self,
+        view: &DrawingView,
+        cut: &[Id],
+        own: &[OwnCut],
+    ) -> (Vec<ObjectLines>, Vec<PlanText>) {
         let mut texts = Vec::new();
         let mut lines = if view.is_plan() {
-            let mut all = self.cut_lines(view.cut.point[2]);
+            let mut all = self.plan_lines(view.cut.point[2], own);
             all.retain(|l| cut.contains(&l.id));
             texts = all
                 .iter_mut()
                 .flat_map(|l| std::mem::take(&mut l.texts))
                 .collect();
-            all.into_iter().map(in_model).collect()
+            let swings = own.iter().map(|o| ObjectLines {
+                id: o.id,
+                lines: o.lines.clone(),
+            });
+            all.into_iter().map(in_model).chain(swings).collect()
         } else {
             let mut lines = self.upright_layer_lines(view);
             lines.extend(self.level_layer_lines(view));
@@ -709,92 +752,6 @@ impl Session {
         lines.retain(|l: &ObjectLines| cut.contains(&l.id) && !l.lines.is_empty());
         lines.sort_by_key(|l| l.id);
         (lines, texts)
-    }
-
-    /// Where the planes between the layers of walls meet the plane of a section.
-    fn upright_layer_lines(&self, view: &DrawingView) -> Vec<ObjectLines> {
-        self.wall_layers_at(
-            [view.origin[0], view.origin[1]],
-            [view.cut.keeps[0], view.cut.keeps[1]],
-        )
-    }
-
-    /// Where the planes between the layers of walls meet an upright plane through `start` that
-    /// looks in `looks`: an upright line each, as high as the wall. Openings do not interrupt
-    /// them.
-    pub fn wall_layers_at(&self, start: Point, looks: Point) -> Vec<ObjectLines> {
-        let away = |p: [f64; 3]| dot(sub([p[0], p[1]], start), looks);
-        let walls = self.built().walls.iter().filter_map(|(id, wall)| {
-            let shape = wall.shape.as_ref().as_ref().ok()?;
-            let mut lines = Vec::new();
-            let all = shape.layers.iter();
-            for (range, line) in all.flat_map(|r| r.lines.iter().map(move |l| (r, l))) {
-                let [low, high] =
-                    [range.bottom, range.top].map(|z| wall.frame.origin[2] + z * wall.scale);
-                let line: Line = line
-                    .iter()
-                    .map(|p| wall.frame.in_model(p.map(|v| v * wall.scale)))
-                    .collect();
-                for ends in line.windows(2) {
-                    let (a, b) = (away(ends[0]), away(ends[1]));
-                    if (a < 0.0) == (b < 0.0) {
-                        continue;
-                    }
-                    let t = a / (a - b);
-                    let at = |i: usize| ends[0][i] + t * (ends[1][i] - ends[0][i]);
-                    let (x, y) = (at(0), at(1));
-                    lines.push(vec![[x, y, low], [x, y, high]]);
-                }
-            }
-            (!lines.is_empty()).then_some(ObjectLines { id: *id, lines })
-        });
-        walls.collect()
-    }
-
-    /// Where the planes between the layers of slabs meet the plane of a section: level lines, not
-    /// in the holes.
-    fn level_layer_lines(&self, view: &DrawingView) -> Vec<ObjectLines> {
-        let start = [view.origin[0], view.origin[1]];
-        let flat = |v: [f64; 3]| [v[0], v[1]];
-        let away = |p: [f64; 3]| dot(sub(flat(p), start), flat(view.cut.keeps));
-        let slabs = self.built().slabs.iter().filter_map(|(id, slab)| {
-            let shape = slab.shape.as_ref().as_ref().ok()?;
-            // The places along the section where it goes in or out, by the height of the layers.
-            let mut sides: Vec<(f64, Vec<f64>)> = Vec::new();
-            for ring in &shape.layer_lines {
-                let ring: Line = ring
-                    .iter()
-                    .map(|p| slab.frame.in_model(p.map(|v| v * slab.scale)))
-                    .collect();
-                let Some(z) = ring.first().map(|p| p[2]) else {
-                    continue;
-                };
-                let crossings = ring.windows(2).filter_map(|ends| {
-                    let (a, b) = (away(ends[0]), away(ends[1]));
-                    let t = ((a < 0.0) != (b < 0.0)).then(|| a / (a - b))?;
-                    let along = |p| dot(sub(flat(p), start), flat(view.x_axis));
-                    Some(along(ends[0]) + t * (along(ends[1]) - along(ends[0])))
-                });
-                match sides.iter_mut().find(|s| (s.0 - z).abs() < SAME) {
-                    Some((_, all)) => all.extend(crossings),
-                    None => sides.push((z, crossings.collect())),
-                }
-            }
-            let mut lines = Vec::new();
-            for (z, mut all) in sides {
-                all.sort_by(f64::total_cmp);
-                let at = |x: f64| [0, 1].map(|i| start[i] + view.x_axis[i] * x);
-                let point = |x: f64| [at(x)[0], at(x)[1], z];
-                lines.extend(
-                    all.as_chunks::<2>()
-                        .0
-                        .iter()
-                        .map(|s| vec![point(s[0]), point(s[1])]),
-                );
-            }
-            Some(ObjectLines { id: *id, lines })
-        });
-        slabs.collect()
     }
 }
 

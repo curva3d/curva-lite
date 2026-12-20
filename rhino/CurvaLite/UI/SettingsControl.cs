@@ -62,6 +62,10 @@ internal sealed class SettingsControl : Panel
         {
             string[] values = [.. settings.Select(s => field.Show(s[field.Key], document)).Distinct()];
             string? value = values.Length == 1 ? values[0] : null;
+            if (field.From is not null)
+            {
+                control.Visible = labels[field].Visible = field.IsUsed(document, settings);
+            }
             switch (control)
             {
                 case TextBox box:
@@ -170,7 +174,8 @@ internal sealed class SettingsControl : Panel
                 {
                     if (!isLoading && list.SelectedIndex >= 0)
                     {
-                        Changed?.Invoke(field, list.SelectedKey);
+                        bool isOther = field.Kind == FieldKind.Profile && list.SelectedKey.Length == 0;
+                        Changed?.Invoke(field, isOther ? null : list.SelectedKey);
                     }
                 };
                 return list;

@@ -14,6 +14,7 @@ use crate::guide::{Guide, GuideStyle, starting_guide_styles};
 use crate::member::Member;
 use crate::opening_style::{OpeningStyle, starting_opening_styles};
 use crate::plan::{Point, distance, unit};
+use crate::plan_visibility::PlanVisibility;
 use crate::profile::{MemberKind, ProfileStyle};
 use crate::railing::{Railing, RailingStyle, starting_railing_styles};
 use crate::section::Section;
@@ -128,6 +129,8 @@ pub struct WallSettings {
     pub maximum_extension: f64,
     /// Whether it moves along with its level.
     pub link_to_level: bool,
+    /// How it shows in a floor plan with its cut on.
+    pub plan_visibility: PlanVisibility,
 }
 
 impl Default for WallSettings {
@@ -145,6 +148,7 @@ impl Default for WallSettings {
             cleanup_radius: None,
             maximum_extension: 1.0,
             link_to_level: true,
+            plan_visibility: PlanVisibility::Projection,
         }
     }
 }
@@ -445,6 +449,9 @@ impl Model {
             };
         }
         set!(members, member);
+        for member in self.members.values_mut().filter(|m| m.needs_newest()) {
+            member.version = member.version.max(member::VERSION);
+        }
         set!(stairs, stair);
         set!(railings, railing);
         set!(curtain_walls, curtain_wall);

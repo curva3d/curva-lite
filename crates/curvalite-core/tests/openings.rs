@@ -343,6 +343,9 @@ fn the_record_has_only_what_an_opening_has() {
         "vertical_alignment",
         "elevation",
         "link_to_level",
+        "plan_visibility",
+        "plan_cut",
+        "plan_cut_height",
     ];
     assert_eq!(names, expected);
     let read: Door = serde_json::from_value(record).unwrap();

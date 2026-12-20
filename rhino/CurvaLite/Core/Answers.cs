@@ -245,6 +245,10 @@ internal sealed record FileLevels(LevelList List, LevelPlace[] Places, string? N
 /// <summary>What a floor plan shows of an object besides its solid: lines in its frame, and texts in the model.</summary>
 internal sealed record CutLines(Guid Id, Frame Frame, double[][][] Lines, PlanText[] Texts);
 
+/// <summary>A door, window or opening that a floor plan cuts at a height of its own: how far it has to be moved up to be cut with everything
+/// else, its lower edge, the corners of its hole and its swing, in the model.</summary>
+internal sealed record OwnCut(Guid Id, Guid? Wall, double Shift, double Low, double[][] Hole, double[][][] Lines);
+
 /// <summary>A wall a door would snap into.</summary>
 internal sealed record Snap(Guid Wall, double At, double Distance);
 

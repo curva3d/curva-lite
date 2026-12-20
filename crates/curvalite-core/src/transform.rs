@@ -632,7 +632,11 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
             [&mut s.cut_depth, &mut s.width, &mut s.height]
                 .into_iter()
                 .flatten()
-                .chain([&mut s.elevation, &mut s.alignment_offset])
+                .chain([
+                    &mut s.elevation,
+                    &mut s.alignment_offset,
+                    &mut s.plan_cut_height,
+                ])
                 .for_each(larger);
         }
     }

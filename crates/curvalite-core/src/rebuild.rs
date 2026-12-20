@@ -333,9 +333,7 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
 
 fn build_member(engine: &Engine, member: &Member, old: Option<&BuiltMember>) -> BuiltMember {
     let (s, size) = (&member.settings, |v: f64| round(v / member.scale));
-    let mut profile = member.style.profile;
-    profile.width = s.width.map_or(profile.width, size);
-    profile.depth = s.depth.map_or(profile.depth, size);
+    let profile = member.profile(size);
     let plan = MemberPlan {
         kind: member.kind,
         profile,

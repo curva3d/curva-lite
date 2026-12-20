@@ -95,7 +95,7 @@ internal static class SettingPrompt
     public static Dictionary<int, SettingField> AddOptions(GetBaseClass get, IReadOnlyList<SettingField> fields, JsonObject settings, RhinoDoc doc)
     {
         Dictionary<int, SettingField> options = [];
-        foreach (SettingField field in fields.Where(f => !f.IsOnlyShown && (f.Kind != FieldKind.Choice || f.Choices.Length > 1)))
+        foreach (SettingField field in fields.Where(f => !f.IsOnlyShown && f.IsUsed(doc, [settings]) && (f.Kind != FieldKind.Choice || f.Choices.Length > 1)))
         {
             string shown = field.Show(settings[field.Key], doc);
             string value = field.IsStyle ? SettingField.AsOption(shown) : shown.Replace(' ', '_');
@@ -172,7 +172,7 @@ internal static class SettingPrompt
     private static IEnumerable<string> Choices(SettingField field, RhinoDoc doc) => field.Kind switch
     {
         FieldKind.Toggle => ["Yes", "No"],
-        FieldKind.Profile => field.ChoicesIn(doc).Select(c => SettingField.AsOption(c.Label)),
+        FieldKind.Profile => field.ChoicesIn(doc).Select(c => SettingField.AsOption(c.Label)).Distinct().Where(CommandLineOption.IsValidOptionName),
         FieldKind.Choice => field.Choices.Select(c => SettingField.AsOption(c.Label)),
         _ when field.IsStyle => field.ChoicesIn(doc).Select(c => SettingField.AsOption(c.Label)).Distinct()
             .Where(CommandLineOption.IsValidOptionName),

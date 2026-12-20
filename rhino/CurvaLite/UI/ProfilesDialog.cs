@@ -7,7 +7,7 @@ namespace CurvaLite.UI;
 /// <summary>The window with the column styles or the beam styles, which have a profile. It only shows the sizes that its kind uses.</summary>
 internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
 {
-    private static readonly (string Key, string Label, Func<Profile, double> Read, Func<Profile, double, Profile> Write)[] Sizes =
+    private static readonly (string Key, string Label, Func<ProfileSize, double> Read, Func<ProfileSize, double, ProfileSize> Write)[] Sizes =
     [
         ("width", "Width", p => p.Width, (p, v) => p with { Width = v }),
         ("depth", "Depth", p => p.Depth, (p, v) => p with { Depth = v }),
@@ -17,6 +17,8 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
     ];
 
     private readonly ProfileChoices choices;
+    private readonly DropDown sizeList = new();
+    private int chosenSize;
     private readonly Dictionary<string, SteelSection> steel;
 
     /// <summary>The inputs of a Grasshopper style that the style sets for all its objects.</summary>
@@ -26,13 +28,24 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
         : base(doc, draft)
     {
         choices = draft.Profiles;
+        AddChoice("profile", "Profile", choices.Kinds, s => s.Profile.Kind, WithKind);
+        sizeList.SelectedIndexChanged += (_, _) =>
+        {
+            if (!IsLoading && sizeList.SelectedIndex >= 0)
+            {
+                SelectSize(sizeList.SelectedIndex);
+            }
+        };
+        AddControl("size", "Size", sizeList, ShowSizes);
+        AddText("size_name", "Size name", s => SizeOf(s).Name, (s, name) => WithSize(s, SizeOf(s) with { Name = name }));
+        AddControl("size_buttons", "", ButtonRow.Of(ButtonRow.Button("Add size", AddSize), ButtonRow.Button("Delete size", DeleteSize)), _ => { });
         steel = draft.Sections.ToDictionary(x => x.Name);
         ProfileChoice[] named = [new("", "None, sizes of my own", []), .. draft.Sections.Select(x => new ProfileChoice(x.Name, x.Name, []))];
-        AddChoice("section", "Steel section", named, s => s.Section ?? "", (s, key) => key == "" ? s with { Section = null } : Take(s, steel[key]));
-        AddChoice("profile", "Profile", choices.Kinds, s => s.Profile.Kind, (s, key) => s with { Profile = s.Profile with { Kind = key }, Section = null });
-        foreach ((string key, string label, Func<Profile, double> read, Func<Profile, double, Profile> write) in Sizes)
+        AddChoice("section", "Steel section", named, s => SizeOf(s).Section ?? "",
+            (s, key) => key == "" ? WithSize(s, SizeOf(s) with { Section = null }) : Take(s, steel[key]));
+        foreach ((string key, string label, Func<ProfileSize, double> read, Func<ProfileSize, double, ProfileSize> write) in Sizes)
         {
-            AddLength(key, label, s => read(s.Profile), (s, v) => s with { Profile = write(s.Profile, v), Section = null });
+            AddLength(key, label, s => read(SizeOf(s)), (s, v) => WithSize(s, write(SizeOf(s), v) with { Section = null }));
         }
         AddLength("height", "Height", s => s.Height ?? 0, (s, v) => s with { Height = v });
         if (draft.Kind == ObjectKind.Column)
@@ -45,11 +58,23 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
         Fill(Table(), new TableRow(styleInputs), new TableRow { ScaleHeight = true });
     }
 
-    /// <summary>The style with the kind and the sizes of a steel section. The name of the style stays.</summary>
-    private static ProfileStyle Take(ProfileStyle style, SteelSection section) => style with { Profile = section.Profile, Section = section.Name };
+    /// <summary>The style with the shown size as that of a steel section, and with the kind of its profile. All names stay.</summary>
+    private ProfileStyle Take(ProfileStyle style, SteelSection section)
+    {
+        (string kind, double width, double depth, double web, double flange, double wall) = section.Profile;
+        ProfileStyle right = kind == style.Profile.Kind ? style : WithKind(style, kind);
+        return WithSize(right, new(SizeOf(right).Name, width, depth, web, flange, wall, section.Name));
+    }
+
+    /// <summary>The style with another kind of profile. All its sizes have that one, so none is that of a steel section any more.</summary>
+    private static ProfileStyle WithKind(ProfileStyle style, string kind) =>
+        (style with { Profile = style.Profile with { Kind = kind } }).WithSizes([.. style.AllSizes.Select(s => s with { Section = null })]);
 
     /// <summary>The sizes that are shown, with their names, for tests.</summary>
-    internal IEnumerable<(string Label, string Value)> ShownSizes => Values.Where(s => s.Label is not ("Profile" or "Material" or "Steel section"));
+    internal IEnumerable<(string Label, string Value)> ShownSizes => Values.Where(s => s.Label is not ("Profile" or "Material" or "Size" or "Size name" or "Steel section" or "Block for the model" or "Block for plans" or ""));
+
+    /// <summary>The names of the sizes of the style, for tests.</summary>
+    internal IEnumerable<string> SizeNames => Chosen?.AllSizes.Select(s => s.Name) ?? [];
 
     /// <summary>The inputs that the style sets, with what their controls show, for tests.</summary>
     internal Dictionary<string, Control> StyleInputs { get; } = [];
@@ -85,6 +110,61 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
 
     internal void ChooseMaterial(string key) => Type("material", key);
 
+    /// <summary>Show the size at this place in the list.</summary>
+    internal void SelectSize(int index)
+    {
+        chosenSize = index;
+        ShowStyle();
+    }
+
+    /// <summary>Add a size that starts as a copy of the one that is shown.</summary>
+    internal void AddSize()
+    {
+        if (Chosen is not { } style)
+        {
+            return;
+        }
+        ProfileSize[] all = style.AllSizes;
+        string name = "New size";
+        for (int number = 2; all.Any(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase)); number++)
+        {
+            name = $"New size {number}";
+        }
+        ProfileSize copy = SizeOf(style) with { Name = name };
+        chosenSize = all.Length;
+        TryChange(style, style.WithSizes([.. all, copy]));
+        ShowStyle();
+    }
+
+    /// <summary>Delete the size that is shown. The last one stays.</summary>
+    internal void DeleteSize()
+    {
+        if (Chosen is { AllSizes: { Length: > 1 } all } style)
+        {
+            int at = Math.Min(chosenSize, all.Length - 1);
+            chosenSize = Math.Max(0, at - 1);
+            TryChange(style, style.WithSizes([.. all.Where((_, i) => i != at)]));
+            ShowStyle();
+        }
+    }
+
+    private ProfileSize SizeOf(ProfileStyle style) => style.AllSizes[Math.Min(chosenSize, style.AllSizes.Length - 1)];
+
+    private ProfileStyle WithSize(ProfileStyle style, ProfileSize size)
+    {
+        int at = Math.Min(chosenSize, style.AllSizes.Length - 1);
+        return style.WithSizes([.. style.AllSizes.Select((s, i) => i == at ? size : s)]);
+    }
+
+    private void ShowSizes(ProfileStyle? style)
+    {
+        ProfileSize[] all = style?.AllSizes ?? [];
+        chosenSize = Math.Min(chosenSize, Math.Max(0, all.Length - 1));
+        sizeList.Items.Clear();
+        sizeList.Items.AddRange(all.Select(s => new ListItem { Text = s.Name }));
+        sizeList.SelectedIndex = all.Length == 0 ? -1 : chosenSize;
+    }
+
     /// <inheritdoc/>
     protected override void ShowParts()
     {
@@ -97,6 +177,11 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
             Show(key, isRound && key == "width" ? "Diameter" : label, used.Contains(key));
         }
         Show("height", "Height", Chosen?.Height is not null);
+        bool hasSizes = Chosen?.Grasshopper is null;
+        Show("size", "Size", hasSizes);
+        Show("size_name", "Size name", hasSizes);
+        Show("size_buttons", "", hasSizes);
+        Show("section", "Steel section", hasSizes);
         if (Chosen?.Grasshopper is { } gh)
         {
             // The shape comes from the definition: its parameters are in the wizard.

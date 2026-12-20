@@ -132,8 +132,12 @@ impl Engine {
     /// Whether OPO can make the profile of a style in this material.
     pub fn check_style(&self, style: &ProfileStyle) -> Result<()> {
         let object = self.object(style.of);
-        let mut values = profile_values(&style.profile)?;
-        values.insert("material".into(), json!(style.material));
+        let values_of = |profile: &Profile| -> Result<Map<String, Json>> {
+            let mut values = profile_values(profile)?;
+            values.insert("material".into(), json!(style.material));
+            Ok(values)
+        };
+        let values = values_of(&style.profile)?;
         for (name, what) in [("profile_kind", "profile"), ("material", "material")] {
             let wanted = values.get(name).and_then(Json::as_str).unwrap_or_default();
             if !options(object, name).iter().any(|o| o.key == wanted) {
@@ -144,7 +148,10 @@ impl Engine {
             }
         }
         let path = json!([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]);
-        self.profiled(object, &values, path).map(|_| ())
+        for profile in style.profiles() {
+            self.profiled(object, &values_of(&profile)?, path.clone())?;
+        }
+        Ok(())
     }
 
     /// The profiles and materials for the styles of columns or beams.

@@ -13,6 +13,8 @@ use crate::model::{
 use crate::opening_style::{OPENING_STYLE, OpeningStyle};
 use crate::opo::Mirrored;
 use crate::plan::{Point, flat, unit};
+use crate::plan_cut::PlanCut;
+use crate::plan_visibility::PlanVisibility;
 use crate::styles::{DOOR_STYLE, Style, Styled};
 use crate::window::{WINDOW_STYLE, WindowStyle, starting_window_styles};
 use crate::{Error, Result, rules};
@@ -175,6 +177,13 @@ pub struct DoorSettings {
     pub aperture: f64,
     /// Whether it moves along with its level. One in a wall always moves with that wall.
     pub link_to_level: bool,
+    /// How it shows in a floor plan with its cut on.
+    pub plan_visibility: PlanVisibility,
+    /// Where a floor plan cuts it.
+    pub plan_cut: PlanCut,
+    /// The height in the model where a floor plan cuts it, when `plan_cut` says so. One that does not go through it
+    /// counts as that of the level.
+    pub plan_cut_height: f64,
 }
 
 impl Default for DoorSettings {
@@ -198,6 +207,9 @@ impl Default for DoorSettings {
             maximum_aperture: 50.0,
             aperture: 0.0,
             link_to_level: true,
+            plan_visibility: PlanVisibility::Projection,
+            plan_cut: PlanCut::Level,
+            plan_cut_height: 1.2,
         }
     }
 }
@@ -342,7 +354,10 @@ impl Door {
         }
         check_scale(self.scale)?;
         check_place_at(self.scale, &self.point)?;
-        check_place_at(self.scale, &[s.elevation, s.alignment_offset])?;
+        check_place_at(
+            self.scale,
+            &[s.elevation, s.alignment_offset, s.plan_cut_height],
+        )?;
         if let Some(h) = &self.host {
             check_place_at(self.scale, &[h.at])?;
         }

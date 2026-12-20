@@ -399,7 +399,7 @@ internal sealed class PickOnlyVisible : MouseCallback
             && SeenSpace.Of(item, look.Viewport, look.Pieces) is { Length: > 0 } pieces && VisiblePart.TouchesCut(item, pieces, pick));
     }
 
-    /// <summary>The beam or stair above the cut of a floor plan that has a line here. Rhino does not know that line, and hides the object itself.</summary>
+    /// <summary>What is above the cut of a floor plan and has a line here, such as a beam or a high window with a cut of its own. Rhino does not know that line, and hides the object itself.</summary>
     private RhinoObject? OnLineAbove(Sight look, Point at)
     {
         if (!LevelViews.IsPlan(look.Viewport) || LevelViews.Cut(look.Doc, look.Viewport) is not { } level || Models.Find(look.Doc) is not { } model)
@@ -413,8 +413,9 @@ internal sealed class PickOnlyVisible : MouseCallback
             Point2d pixel = look.Viewport.WorldToClient(p);
             return new(pixel.X, pixel.Y, 0);
         }
-        bool IsHere(Point3d[] line) => new Line(OnScreen(line[0]), OnScreen(line[^1])).DistanceTo(place, true) <= ModelAidSettings.MousePickboxRadius;
-        return lines.Above.Where(b => b.Value.Any(IsHere)).Select(b => model.Block(b.Key)).OfType<RhinoObject>()
+        bool IsHere(Point3d[] line) => line.Zip(line.Skip(1))
+            .Any(l => new Line(OnScreen(l.First), OnScreen(l.Second)).DistanceTo(place, true) <= ModelAidSettings.MousePickboxRadius);
+        return lines.AllAbove(level).Where(b => b.Lines.Any(IsHere)).Select(b => model.Block(b.Id)).OfType<RhinoObject>()
             .FirstOrDefault(b => b.IsSelectable(true, false, false, false) && Joints.IsVisible(b, look.Viewport));
     }
 

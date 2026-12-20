@@ -5,13 +5,15 @@ using Rhino.UI;
 namespace CurvaLite.UI;
 
 /// <summary>
-/// The Curva Lite page of the Document Properties: the layer that new objects of each kind go to. Each row starts with the
+/// The Curva Lite page of the Document Properties: how floor plans show what is above their cut, and the layer that new objects of each kind go to. Each row starts with the
 /// layer that the kind has today, so nothing changes until the user types another name.
 /// </summary>
 internal sealed class DocumentLayersPage(RhinoDoc doc) : OptionsDialogPage("Curva Lite")
 {
     private readonly Dictionary<ObjectKind, TextBox> boxes = [];
     private TableLayout? layout;
+
+    internal OverheadRows Overhead { get; } = new();
 
     /// <inheritdoc/>
     public override Control PageControl => layout ??= Build();
@@ -21,6 +23,7 @@ internal sealed class DocumentLayersPage(RhinoDoc doc) : OptionsDialogPage("Curv
     {
         if (active)
         {
+            Overhead.Show(doc);
             foreach ((ObjectKind kind, TextBox box) in boxes)
             {
                 box.Text = HomeLayerChoice.NameOf(doc, kind);
@@ -32,6 +35,7 @@ internal sealed class DocumentLayersPage(RhinoDoc doc) : OptionsDialogPage("Curv
     /// <inheritdoc/>
     public override bool OnApply()
     {
+        Overhead.Save(doc);
         HomeLayerChoice.Save(doc, boxes.ToDictionary(p => p.Key, p => p.Value.Text ?? ""));
         return true;
     }
@@ -46,6 +50,11 @@ internal sealed class DocumentLayersPage(RhinoDoc doc) : OptionsDialogPage("Curv
             boxes[kind] = box;
             table.Rows.Add(new TableRow(new Label { Text = kind.Words() }, box));
         }
+        foreach (TableRow row in Overhead.Rows())
+        {
+            table.Rows.Add(row);
+        }
+        Overhead.Show(doc);
         table.Rows.Add(new TableRow { ScaleHeight = true });
         return table;
     }

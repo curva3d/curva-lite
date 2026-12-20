@@ -11,6 +11,7 @@ use crate::attributes::{self, StyleAttributes};
 use crate::edit::{Edit, changed};
 use crate::model::{Alignment, Id, Model, check_place, check_place_at, check_scale, check_size};
 use crate::plan::flat;
+use crate::plan_visibility::PlanVisibility;
 use crate::railing_path::{self, SAME, Space, moved_aside};
 use crate::styles::{self, Style, Styled, check_name};
 use crate::{Error, Result};
@@ -181,6 +182,8 @@ pub struct RailingSettings {
     pub elevation: f64,
     /// Whether it moves along with its level.
     pub link_to_level: bool,
+    /// How it shows in a floor plan with its cut on.
+    pub plan_visibility: PlanVisibility,
 }
 
 impl Default for RailingSettings {
@@ -196,6 +199,7 @@ impl Default for RailingSettings {
             alignment_offset: 0.0,
             elevation: 0.0,
             link_to_level: true,
+            plan_visibility: PlanVisibility::Projection,
         }
     }
 }
