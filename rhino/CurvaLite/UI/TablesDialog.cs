@@ -39,6 +39,7 @@ internal sealed partial class TablesDialog : ValuesWindow<TableStyle>
             ButtonRow.Of(
                 ButtonRow.Button("Add", AddColumn), ButtonRow.Button("Remove", () => WithRow(RemoveColumn)),
                 ButtonRow.Button("Up", () => WithRow(i => MoveColumn(i, -1))), ButtonRow.Button("Down", () => WithRow(i => MoveColumn(i, 1)))),
+            MakeValueTab(),
             MakeLists());
     }
 
@@ -83,6 +84,7 @@ internal sealed partial class TablesDialog : ValuesWindow<TableStyle>
         {
             rows.Add(new TableColumnRow(column, ColumnsChanged));
         }
+        ShowValueLines();
         ShowLists();
         SayWhatIsUnknown();
     }

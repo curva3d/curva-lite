@@ -10,6 +10,28 @@ public sealed class TableListTests : TablesTest
     private static void InDialog(Action<TablesDialog, StyleDraft> use) => InWindow(ObjectKind.Table, draft => new TablesDialog(Doc, draft), use);
 
     [Test]
+    public void TheValueTabHasLinesForATypeAndAStyleAndKeepsThemWhenATypeIsUnticked()
+    {
+        OneAction(() => InDialog((w, draft) =>
+        {
+            w.Select("Rooms");
+            w.SelectColumn(1);
+            int before = w.ValueLines.Count;
+            w.AddValueLine();
+            Assert.That(w.ValueLines, Has.Count.EqualTo(before + 1));
+            TablesDialog.ValueLine line = w.ValueLines[^1];
+            Assert.That((line.Kind, line.Style), Is.EqualTo(("space", TablesDialog.AllStyles)));
+            line.Value = "Perimeter";
+            Assert.That(w.Columns[1].Column.ByKind["space"], Is.EqualTo("perimeter"));
+            w.ValueLines[^1].Style = "Office";
+            Assert.That(w.Columns[1].Column.ByKind, Does.ContainKey("space/Office").And.Not.ContainKey("space"));
+            w.RemoveValueLine(w.ValueLines.Count - 1);
+            Assert.That(w.Columns[1].Column.ByKind, Does.Not.ContainKey("space/Office"));
+            Assert.That(draft.Error, Is.Null);
+        }));
+    }
+
+    [Test]
     public void ATableStyleHasAFontForItsLetters()
     {
         OneAction(() => InDialog((w, draft) =>

@@ -127,7 +127,7 @@ Afterwards every guide stands on its own.
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Three buttons under the list only. Not in description |
 | A picture of the style | **missing** | The model shows the changes while the window is open. Not in description |
 | Attributes: layer and visibility | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
-| Attributes: font, text height, alignment, and the Rhino annotation style | **differs** | Ours has `Text height` only. Not in description |
+| Attributes: font, text height, alignment, and the Rhino annotation style | **differs** | Ours has the text height and a font for the labels (`TheLabelsOfAStyleTakeItsFont`, `the_labels_of_a_guide_take_the_font...`). A label is one line, so there is no alignment; the Rhino annotation style: not in description |
 | Attributes: display colour, line type and scale, print colour, print width | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Snap radius: how near an object has to be to be held | **done** | In the guide style, starting at 1 mm as before. `ConstraintsPageTests.TheSnapRadiusOfAStyleSaysHowNearAnObjectMustBe`, `the_snap_radius_of_a_style_says_how_near_an_object_must_be` |
 | View: hidden | **done** | `Shows`, `Nowhere`. `AStyleCanHideItsGuidesOrHoldOnlySomeKinds` |

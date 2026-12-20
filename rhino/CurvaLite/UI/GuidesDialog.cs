@@ -17,6 +17,9 @@ internal sealed class GuidesDialog : ValuesWindow<GuideStyle>
             [new("none", "None", []), new("rounded", "Rounded", []), new("rectangle", "Rectangle", []), new("hexagon", "Hexagon", [])],
             s => s.Label, (s, key) => s with { Label = key });
         AddLength("text_height", "Text height", s => s.TextHeight, (s, v) => s with { TextHeight = v });
+        string[] fonts = [.. Eto.Drawing.Fonts.AvailableFontFamilies.Select(f => f.Name).Order()];
+        AddChoice("font", "Font", fonts.Select(name => new ProfileChoice(name, name, [])).Prepend(new ProfileChoice("", "Default (Arial)", [])),
+            s => s.Font ?? "", (s, key) => s with { Font = key.Length == 0 ? null : key });
         AddToggle("walls", "Holds walls", s => s.Holds.Walls, (s, v) => s with { Holds = s.Holds with { Walls = v } });
         AddToggle("curtain_walls", "Holds curtain walls", s => s.Holds.CurtainWalls, (s, v) => s with { Holds = s.Holds with { CurtainWalls = v } });
         AddToggle("columns", "Holds columns", s => s.Holds.Columns, (s, v) => s with { Holds = s.Holds with { Columns = v } });

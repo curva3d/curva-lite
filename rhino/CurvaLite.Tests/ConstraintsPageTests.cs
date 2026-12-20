@@ -81,6 +81,19 @@ public sealed class ConstraintsPageTests : GuidesTest
     }
 
     [Test]
+    public void TheLabelsOfAStyleTakeItsFont()
+    {
+        Guide(0, -1, 0, 7);
+        OneAction(() => InWindow(ObjectKind.Guide, draft => new GuidesDialog(Doc, draft), (w, draft) =>
+        {
+            Assert.That(w.Values.Select(v => v.Label), Does.Contain("Font"));
+            w.Type("font", "Courier New");
+            Assert.That(draft.Error, Is.Null);
+        }));
+        Assert.That(((GuideStyle)OnRhino.Get(() => StyleStore.AllOf(Doc, ObjectKind.Guide).Single())).Font, Is.EqualTo("Courier New"));
+    }
+
+    [Test]
     public void GuidesFromCurvesAskForTheFirstLabelAndCountOnFromIt()
     {
         Guid[] lines = [Line(0, 0, 0, 4), Line(3, 0, 3, 4), Line(6, 0, 6, 4)];
