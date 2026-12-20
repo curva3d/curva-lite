@@ -12,7 +12,8 @@ namespace CurvaLite.Tests;
 /// <summary>The insert window, as docs/behaviour/25-toolbar-and-menu.md says.</summary>
 public sealed class InsertWindowTests : SlabsTest
 {
-    private static readonly ObjectKind[] Kinds = Enum.GetValues<ObjectKind>();
+    // An opening elevation is made with its own window and has no starting settings.
+    private static readonly ObjectKind[] Kinds = [.. Enum.GetValues<ObjectKind>().Where(k => k != ObjectKind.OpeningElevation)];
 
     private static JsonObject Starting(ObjectKind kind) => kind == ObjectKind.Table
         ? new JsonObject { ["style"] = StyleStore.AllOf(Doc, kind)[0].Name, ["dynamic"] = true, ["name"] = "", ["description"] = "", ["scale"] = 100.0 } : SettingField.Starting(kind);

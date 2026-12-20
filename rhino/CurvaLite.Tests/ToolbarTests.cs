@@ -238,7 +238,7 @@ public sealed class ToolbarTests : TagsTest
         Wall(4, 0, 4, 3);
         Wall(4, 3, 0, 3);
         Wall(0, 3, 0, 0);
-        OneAction(() => Press("Space", "2,1.5 _Enter"));
+        OneAction(() => Press("Space", "2,1.5 _Enter _Enter"));
         OneAction(() => Press("Tag at a point", $"_SelID {wall} 2,-2 _Enter"));
         Select(wall);
         OneAction(() => Press("Tag", "_Enter"));

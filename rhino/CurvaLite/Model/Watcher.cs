@@ -164,7 +164,7 @@ internal static class Watcher
             or Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Deleted or Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Undeleted
             && block?.Name?.StartsWith(Definitions.Prefix, StringComparison.Ordinal) != true && Models.Find(doc) is { } model)
         {
-            model.TagsFollowBlocks();
+            model.TagsFollowBlock(block?.Name);
         }
     }
 

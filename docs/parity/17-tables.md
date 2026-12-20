@@ -123,13 +123,13 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | The button shows that a filter is on | **done** | `Filters (on)`. `FiltersLeaveOutObjectsByLayerAndStyle` |
 | Click a row: its objects light up | **done** | `ARowSelectsItsObjectsAndSelectedObjectsSelectTheirRows` |
 | Double-click a row: zoom to them | **done** | `TablesPanel.cs`, `Zoom`. No test |
-| Double-click an empty place: nothing is selected | **missing** | Not in description |
+| Double-click an empty place: nothing is selected | **done** | `ClearSelection`, which the double-click calls; the double-click itself is not tested by mouse |
 | Objects selected in the model light up their rows | **done** | `ARowSelectsItsObjectsAndSelectedObjectsSelectTheirRows` |
 | Click a header to sort; again to turn it round | **done** | `AHeaderClickSortsByItAndTheNextTurnsItRound` |
 | Type name, tag, height and other values of an object in the row | **done** | `TypingInARowChangesAllItsObjectsButNotWhatIsWorkedOut` |
 | Style in the row from a list that drops down | **differs** | Ours takes typed text, for style too |
 | Worked-out values, such as area, cannot be typed | **done** | The same test; it says why |
-| Right-click a row: insert table, export, add, remove, zoom, select, unselect, clear selection, edit style | **missing** | No right-click menu. Not in description |
+| Right-click a row: insert table, export, add, remove, zoom, select, unselect, clear selection, edit style | **done** | Menu items, select, unselect, clear, and add and remove off for a dynamic table. `TableTests.TheMenuOfARow...`; the style button opening at the chosen style is not tested |
 
 ## Style settings
 
@@ -140,7 +140,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | Run the wizard again with Edit | **missing** | Not in description |
 | Duplicate, rename, and delete when nothing uses it | **done** | `a_style_change_reaches_its_tables_and_a_style_in_use_stays` |
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Not in description |
-| Attributes: layer and visibility | **missing** | Placed tables go on one layer. Not in description |
+| Attributes: layer and visibility | **done** | In the table style window with the attributes of every style. `AttributeTests` (tables included) |
 | Attributes: text style and dimension style | **missing** | Ours has `Text height (mm)` only. Not in description |
 | Attributes: colour of the lines | **done** | `Line colour` |
 | Attributes: line type, line print width, line print colour | **missing** | Not in description |
