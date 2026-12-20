@@ -59,7 +59,29 @@
     "update-spaces": { "name": "Update spaces", "tip": "Fill the rooms of spaces again", "script": "_UpdateSpaces", "icon": "space+update" },
     "update-tables": { "name": "Update tables", "tip": "Make placed tables again", "script": "_UpdateTables", "icon": "table+update" },
     "properties": { "name": "Object properties", "tip": "Properties of the selected objects", "script": "_ObjectProperties", "icon": "properties" },
-    "style-properties": { "name": "Style properties", "tip": "Style of a selected object", "script": "_StyleProperties", "icon": "properties+styles" }
+    "style-properties": { "name": "Style properties", "tip": "Style of a selected object", "script": "_StyleProperties", "icon": "properties+styles" },
+    "selcurvalite": { "name": "SelCurvaLite", "tip": "Select all Curva Lite objects", "script": "_SelCurvaLite", "icon": "select" },
+    "selsamestyle": { "name": "SelSameStyle", "tip": "Select objects of the same style as a picked one", "script": "_SelSameStyle", "icon": "select+styles" },
+    "selsamekind": { "name": "SelSameKind", "tip": "Select objects of the same kind as a picked one", "script": "_SelSameKind", "icon": "select+list" },
+    "selwalls": { "name": "SelWalls", "tip": "Select walls, or the walls that join them, or their doors or windows", "script": "_SelWalls", "icon": "wall+select" },
+    "selcurtainwalls": { "name": "SelCurtainWalls", "tip": "Select all curtain walls", "script": "_SelCurtainWalls", "icon": "curtain-wall+select" },
+    "seldoors": { "name": "SelDoors", "tip": "Select all doors", "script": "_SelDoors", "icon": "door+select" },
+    "selwindows": { "name": "SelWindows", "tip": "Select all windows", "script": "_SelWindows", "icon": "window+select" },
+    "selopenings": { "name": "SelOpenings", "tip": "Select all openings", "script": "_SelOpenings", "icon": "opening+select" },
+    "selslabs": { "name": "SelSlabs", "tip": "Select all slabs", "script": "_SelSlabs", "icon": "slab+select" },
+    "selcolumns": { "name": "SelColumns", "tip": "Select all columns", "script": "_SelColumns", "icon": "column+select" },
+    "selbeams": { "name": "SelBeams", "tip": "Select all beams", "script": "_SelBeams", "icon": "beam+select" },
+    "selstairs": { "name": "SelStairs", "tip": "Select all stairs", "script": "_SelStairs", "icon": "stair+select" },
+    "selrailings": { "name": "SelRailings", "tip": "Select all railings", "script": "_SelRailings", "icon": "railing+select" },
+    "selspaces": { "name": "SelSpaces", "tip": "Select all spaces", "script": "_SelSpaces", "icon": "space+select" },
+    "seltags": { "name": "SelTags", "tip": "Select all tags", "script": "_SelTags", "icon": "tag+select" },
+    "seltables": { "name": "SelTables", "tip": "Select all tables", "script": "_SelTables", "icon": "table+select" },
+    "selguides": { "name": "SelGuides", "tip": "Select all guides", "script": "_SelGuides", "icon": "guide+select" },
+    "selsectionlines": { "name": "SelSectionLines", "tip": "Select all section lines", "script": "_SelSectionLines", "icon": "section+select" },
+    "selopeningelevations": { "name": "SelOpeningElevations", "tip": "Select all opening elevations", "script": "_SelOpeningElevations", "icon": "sections+select" },
+    "selplandrawings": { "name": "SelPlanDrawings", "tip": "Select all plan drawings", "script": "_SelPlanDrawings", "icon": "plan-drawing+select" },
+    "selsectiondrawings": { "name": "SelSectionDrawings", "tip": "Select all section drawings", "script": "_SelSectionDrawings", "icon": "section-drawing+select" },
+    "update": { "name": "Update", "tip": "Update the selected objects, or all of them when none is selected", "script": "_Update", "icon": "update" }
   },
   "rows": {
     "wall-row": { "name": "Wall", "buttons": ["wall/wall-styles", "wall-curves"] },
@@ -82,7 +104,14 @@
     "documentation": { "name": "Documentation", "buttons": [
       "space/space-styles>space-row", "tag/tag-styles>tag-row", "section>section-row", "guide/guide-styles>guide-row", "|",
       "plan-drawing", "section-drawing", "|", "levels", "set-level-view", "sections", "tables/table-styles>table-row"] },
-    "tools": { "name": "Tools", "buttons": ["update-drawings>update-row", "|", "properties/style-properties"] }
+    "select": { "name": "Select", "buttons": [
+      "selcurvalite", "selsamestyle", "selsamekind", "|",
+      "selwalls", "selcurtainwalls", "seldoors", "selwindows", "selopenings", "|",
+      "selslabs", "selcolumns", "selbeams", "selstairs", "selrailings", "|",
+      "selspaces", "seltags", "seltables", "selguides", "selsectionlines", "|",
+      "selopeningelevations", "selplandrawings", "selsectiondrawings"
+    ] },
+    "tools": { "name": "Tools", "buttons": ["update", "|", "update-drawings>update-row", "|", "properties/style-properties", "|", "curva-lite-about", "curva-lite-help"] }
   },
   "menu": [
     { "name": "Wall", "entries": ["wall", "wall-curves", "|", "wall-styles"] },
@@ -106,7 +135,8 @@
     "levels", "set-level-view", "sections",
     "|",
     { "name": "Properties", "entries": ["properties", "style-properties"] },
-    { "name": "Update", "entries": ["update-drawings", "update-spaces", "update-tables"] },
+    { "name": "Select", "entries": ["selcurvalite", "|", "selsamestyle", "selsamekind", "|", "selwalls", "selcurtainwalls", "seldoors", "selwindows", "selopenings", "selslabs", "selcolumns", "selbeams", "selstairs", "selrailings", "selspaces", "seltags", "seltables", "selguides", "selsectionlines", "selopeningelevations", "selplandrawings", "selsectiondrawings"] },
+    { "name": "Update", "entries": ["update", "|", "update-drawings", "update-spaces", "update-tables"] },
     "|",
     "curva-lite-about", "curva-lite-help"
   ]

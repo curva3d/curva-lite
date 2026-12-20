@@ -1,5 +1,3 @@
-using CurvaLite.Core;
-using CurvaLite.Drawings;
 using Rhino;
 using Rhino.Commands;
 
@@ -14,29 +12,5 @@ public sealed class UpdateTablesCommand : Command
 
     /// <inheritdoc/>
     protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
-    {
-        PlacedTable[] wanted = [.. doc.Objects.GetSelectedObjects(false, false).Select(PlacedTable.Of).OfType<PlacedTable>()];
-        wanted = wanted.Length > 0 ? wanted : PlacedTable.All(doc);
-        if (wanted.Length == 0)
-        {
-            RhinoApp.WriteLine("There is no table in the model or on a layout.");
-            return Result.Nothing;
-        }
-        DocumentModel model = Models.For(doc);
-        int updated = 0;
-        foreach (PlacedTable placed in wanted)
-        {
-            if (model.Tables.Find(placed.Table) is null)
-            {
-                // The table was removed in the panel. What it showed stays, as a drawing does without its level.
-                RhinoApp.WriteLine("A table was removed from the panel, so it cannot be updated.");
-                continue;
-            }
-            TableBlocks.Replace(doc, placed, model.Tables.Content(model.Core, placed.Table));
-            updated++;
-        }
-        doc.Views.Redraw();
-        RhinoApp.WriteLine(updated == 1 ? "1 table updated." : $"{updated} tables updated.");
-        return updated > 0 ? Result.Success : Result.Failure;
-    });
+        Updating.Tables(doc, [.. doc.Objects.GetSelectedObjects(false, false)]));
 }

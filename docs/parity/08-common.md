@@ -18,10 +18,10 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | Fillet | none (description 22) | **missing** |
 | Add, subtract and extract solids | none (description 22) | **missing** |
 | Add and remove interferences | none (description 22) | **missing** |
-| Update | `UpdateDrawings`, `UpdateSpaces`, `UpdateTables` | **differs**: three commands, not one for what is selected |
+| Update | `UpdateDrawings`, `UpdateSpaces`, `UpdateTables` kept; one `Update` added | **done** `UpdateTests.UpdateIsOneUndoStep` |
 | Profile from curve, profile manager | none (description 24) | **missing** |
 | Document parameters | none | **missing** |
-| Select commands | none (description 24) | **missing** |
+| Select commands | none (description 24) | **partly**: see `19-not-started.md`, "Selection commands" |
 | Clashes, clash tests | none | **missing**. Not in description |
 | Help, about | none | **missing**. Not in description |
 
