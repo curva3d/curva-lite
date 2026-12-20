@@ -12,7 +12,7 @@ public sealed class SectionTests : SectionsTest
     [Test]
     public void DrawingOneIsOneStepAndItIsOnItsOwnLayer()
     {
-        OneAction(() => Type("_-SectionLine 0,0 4,0 2,3 _Enter"));
+        OneAction(() => Type("_-SectionLine 0,0 4,0 _Enter 2,3 _Enter"));
         Guid id = Ids(ObjectKind.Section).Single();
         Assert.That((Reference(id), Number(id, "depth")), Is.EqualTo(("S1", 3.0)), History);
         Assert.That(Looks(id), Is.EqualTo(new[] { 0.0, 1.0 }));
@@ -40,7 +40,7 @@ public sealed class SectionTests : SectionsTest
         Type("_-SectionLine 0,0 0,0");
         Assert.That(History, Does.Contain("too short"));
         Type("_-SectionLine 0,0 4,0 !");
-        Type("_-SectionLine 0,0 4,0 2,3 !");
+        Type("_-SectionLine 0,0 4,0 _Enter 2,3 !");
         Assert.That(State(), Is.EqualTo(before));
     }
 

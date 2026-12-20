@@ -4,7 +4,11 @@ using CurvaLite.Core;
 namespace CurvaLite;
 
 /// <summary>Where a section looks, and what limits it. The first limit is the cut.</summary>
-internal sealed record SectionView(double[] Looks, SectionLimit[] Limits);
+internal sealed record SectionView(double[] Looks, SectionLimit[] Limits)
+{
+    /// <summary>The limits of each piece of a line with jogs. Without jogs it is empty.</summary>
+    public SectionLimit[][] Pieces { get; init; } = [];
+}
 
 /// <summary>The sizes of an object that are shown, not typed, in metres. What it does not have is null.</summary>
 internal sealed record ShownSizes(double Volume, double? Thickness = null, double? Area = null, double? Length = null, double? Perimeter = null, StairFacts? Stair = null, double[]? Position = null);
@@ -144,7 +148,7 @@ internal sealed record Tracked(
         new(ObjectRecord.From(ObjectKind.Section, s.Record), s.Frame, s.Handles.Length, null, null)
         {
             SectionHandles = s.Handles,
-            SectionView = new SectionView(s.Looks, s.Limits),
+            SectionView = new SectionView(s.Looks, s.Limits) { Pieces = s.Pieces },
         };
 
     public static Tracked From(ChangedFurniture f) => new(ObjectRecord.From(ObjectRecordKind(f.Record), f.Record), f.Frame, 0, null, null)

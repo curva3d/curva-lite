@@ -284,6 +284,20 @@ A drawing (`drawing.rs`) is not part of a session and nothing in a session depen
 - Dragging the first corner, or one beside it, moves the zero of the drawing. The answer says how far (`shift`), so that
   everything else stays in its place on the sheet.
 
+### The Rhino side of styles, jogs and updating
+
+- **Styles of section lines, plans and section drawings** are lists kept by the core and stored by Rhino as document text, one
+  entry for each kind (`StyleLists`). One window (`DrawingStylesWindow`) and one command (`DrawingStylesCommand`) serve all three
+  kinds; the small window to choose a style before drawing (`StyleChoiceWindow`) is left out in a script and when there is one style.
+- **A section line draws its style** through `SectionLooks` (colour, line type, print colour and width, layer, visible), and its
+  jogs and texts have handles (`HandleKind.SectionJog`, `SectionStartText`, `SectionEndText`).
+- **A drawing's style** is applied by `DrawingLook` when the parts are given their attributes: what is seen, what is cut, title and
+  boundary. A plan drawing that was made from a curve is trimmed by that curve (`AreaTrim` with a region). The scale is applied by
+  `DrawingMaker` about the zero of the drawing; the ceiling plan is the same view mirrored in z.
+- **Update by itself** (`AutoUpdate`) marks a document as changed on any object event and, when Rhino is idle outside a command,
+  makes the drawings that ask for it again, in one undo step.
+- **A section line takes its drawings along** when it is deleted (`SectionDeleting`), in the same undo step.
+
 ## Opening elevations
 
 An opening elevation is a drawing of the kind `opening_elevation`, with the doors and windows it is of in `settings.openings`.

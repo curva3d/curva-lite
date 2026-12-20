@@ -68,7 +68,7 @@ internal sealed class CutConduit : DisplayConduit
         {
             return;
         }
-        hidesLevels = LevelViews.HiddenText(e.Viewport) is not null;
+        hidesLevels = LevelViews.HiddenText(e.Viewport) is not null || SeenSpace.IsJogged(pieces);
         around = SeenSpace.Around(pieces);
         ClipAll(e.Display);
         bool isPlan = LevelViews.IsPlan(e.Viewport);

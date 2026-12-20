@@ -8,7 +8,17 @@ internal sealed record DrawingPlane(double[] Point, double[] Keeps);
 
 /// <summary>How a drawing looks at the model. Its height is null when that depends on the model.</summary>
 internal sealed record DrawingView(
-    double[] Origin, double[] XAxis, double[] YAxis, DrawingPlane Cut, DrawingPlane? Depth, bool HasProjection, double Width, double? Height);
+    double[] Origin, double[] XAxis, double[] YAxis, DrawingPlane Cut, DrawingPlane? Depth, bool HasProjection, double Width, double? Height)
+{
+    /// <summary>The corners of the area in the model, when it comes from a curve.</summary>
+    public double[][]? Outline { get; init; }
+
+    /// <summary>Whether it looks up from the cut, as a reflected ceiling plan.</summary>
+    public bool Reflected { get; init; }
+
+    /// <summary>The pieces of a section line with jogs, each with its four planes. Without jogs it is empty.</summary>
+    public DrawingPlane[][] Pieces { get; init; } = [];
+}
 
 /// <summary>Lines of one object, in the model.</summary>
 internal sealed record ObjectLines(Guid Id, double[][][] Lines);
@@ -58,17 +68,37 @@ internal sealed record DrawingObject(Guid Id, double[] Low, double[] High, strin
 /// <summary>The changes to a drawing. Distances are in metres.</summary>
 internal static class DrawingEdits
 {
-    public static JsonObject NewPlan(Guid level, double[] a, double[] b) => new()
+    public static JsonObject NewPlan(Guid level, double[] a, double[] b, IEnumerable<double[]>? outline = null, JsonObject? settings = null)
     {
-        ["do"] = "new_plan",
-        ["level"] = level.ToString(),
-        ["corners"] = new JsonArray(Edits.Numbers(a[0], a[1]), Edits.Numbers(b[0], b[1])),
-    };
+        JsonObject edit = new()
+        {
+            ["do"] = "new_plan",
+            ["level"] = level.ToString(),
+            ["corners"] = new JsonArray(Edits.Numbers(a[0], a[1]), Edits.Numbers(b[0], b[1])),
+        };
+        if (outline is not null)
+        {
+            edit["outline"] = Edits.Flats(outline);
+        }
+        if (settings is { Count: > 0 })
+        {
+            edit["settings"] = settings.DeepClone();
+        }
+        return edit;
+    }
 
     public static JsonObject NewOpeningElevation(IEnumerable<Guid> openings) =>
         new() { ["do"] = "new_opening_elevation", ["openings"] = new JsonArray([.. openings.Select(id => JsonValue.Create(id.ToString()))]) };
 
-    public static JsonObject NewSection(Guid section) => new() { ["do"] = "new_section", ["section"] = section.ToString() };
+    public static JsonObject NewSection(Guid section, JsonObject? settings = null)
+    {
+        JsonObject edit = new() { ["do"] = "new_section", ["section"] = section.ToString() };
+        if (settings is { Count: > 0 })
+        {
+            edit["settings"] = settings.DeepClone();
+        }
+        return edit;
+    }
 
     public static JsonObject Change(string setting, JsonNode? value) =>
         new() { ["do"] = "change", ["settings"] = new JsonObject { [setting] = value?.DeepClone() } };

@@ -183,7 +183,7 @@ public abstract class RhinoTest
                 }
                 else if (known.Kind is ObjectKind.Section or ObjectKind.Guide)
                 {
-                    Assert.That(part.Geometry, Is.InstanceOf<Curve>().Or.InstanceOf<Hatch>());
+                    Assert.That(part.Geometry, Is.InstanceOf<Curve>().Or.InstanceOf<Hatch>().Or.InstanceOf<InstanceReferenceGeometry>());
                 }
                 else if (known.Kind == ObjectKind.Space)
                 {
@@ -328,7 +328,7 @@ public abstract class RhinoTest
         foreach (CurvaLite.Core.ChangedSection line in all.Sections)
         {
             InstanceObject block = blocks.First(b => b.Id == line.Record.GetProperty("id").GetGuid());
-            Shape shape = new(ObjectKind.Section, [], line.Handles.Length / line.Scale, line.Scale) { Lines = line.Lines, Texts = line.Texts };
+            Shape shape = new(ObjectKind.Section, [], line.Handles.Length / line.Scale, line.Scale) { Lines = line.Lines, Texts = line.Texts, Blocks = line.Blocks };
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(definitions.Name(shape, block.Attributes.LayerIndex)), "section line");
         }
     }
