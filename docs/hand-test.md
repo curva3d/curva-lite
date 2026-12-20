@@ -333,8 +333,11 @@ First have three doors with tags and a space. Tab Documentation, button Tables.
 | 13.17 | Styles: choose what a column shows from the list; sort with `Add`, `Up`, `Down`; tick the columns that share a row | The table follows. Without a quantity column the window asks whether to add one | yes | |
 | 13.18 | Right-click a row | Insert table, export, add and remove objects (off for a dynamic table), zoom, select, unselect, clear the selection, edit the table style at that style | yes | |
 | 13.19 | Double-click an empty place in the rows | The selection is cleared | yes | |
+| 13.20 | Table styles, `New` | Four steps with Back and Next: name, kinds of objects (boxes), columns (title and what it shows), quantity with the columns that share a row. The preview line shows the header. Cancel changes nothing | yes | |
+| 13.21 | Table styles, `Steps…` on a style | The same steps with what the style has. Finish changes the style | yes | |
+| 13.22 | In the style window tick `Border` of a column with a total, then Update tables | A heavier border around the cell with that total | yes | |
 
-Not built yet: values from parameters of your own, the new-style wizard, attributes of table styles.
+Not built yet: values per style in the column list, the page of the style with the text and dimension styles of Rhino.
 
 ## 14. Guide
 

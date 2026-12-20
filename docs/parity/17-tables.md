@@ -136,21 +136,21 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | A window with all table styles | **done** | `TableStyles`. `TheTableStylesWindowChangesColumnsSortAndRows` |
-| New style: a wizard with name, object types, fields and quantity field | **differs** | New copies the first style at once. Not in description |
-| Run the wizard again with Edit | **missing** | Not in description |
+| New style: a wizard with name, object types, fields and quantity field | **done** | Four steps with Back and Next: name, kinds in boxes, columns, quantity and the columns that share a row, with a preview line. `New` in the table styles window. `TableWizardTests.EachStepSaysWhatIsMissingAndBackKeepsWhatWasChosen`, `TheQuantityStepSharesRowsOnlyWithAQuantityColumnAndThePreviewSaysSo` |
+| Run the wizard again with Edit | **done** | The button `Steps…` goes through the steps again with what the style has. `TableWizardTests.NewAsksTheStepsAndAddsTheStyleAndStepsChangeTheChosenOne` |
 | Duplicate, rename, and delete when nothing uses it | **done** | `a_style_change_reaches_its_tables_and_a_style_in_use_stays` |
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Not in description |
 | Attributes: layer and visibility | **done** | In the table style window with the attributes of every style. `AttributeTests` (tables included) |
 | Attributes: text style and dimension style | **missing** | Ours has `Text height (mm)` only. Not in description |
 | Attributes: colour of the lines | **done** | `Line colour` |
-| Attributes: line type, line print width, line print colour | **missing** | Not in description |
+| Attributes: line type, line print width, line print colour | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Decimals follow the display precision of the document | **unsure** | Our table tests do not name it; labels of spaces do |
 
 ### Types
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Choose the object types from a list of boxes, one or more | **differs** | Ours takes typed names: `door, window`. Not in description |
+| Choose the object types from a list of boxes, one or more | **done** | In the steps of a new style. The style window still takes typed names for a style that is changed there. `TableWizardTests` |
 | Walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces | **done** | `KINDS` in `table.rs`; no single test of all |
 | Roofs, furniture, elements | **missing** | Those objects are not there yet |
 | Plain Rhino objects, by their parameters | **unsure** | The help on parameters says that they show in tables: to try in VisualARQ. Ours does not list them |
@@ -192,7 +192,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | Sum, average or count of different values, for each column | **done** | `Total`. `rooms_that_share_a_row_add_up_their_areas_and_keep_only_what_they_have_alike` |
 | Sum and average are off for text | **unsure** | Ours does not stop you. No test |
 | Text around the total, such as `Total: %<sum>%` | **done** | `Total text` |
-| Border around the cell with the total | **missing** | Not in description |
+| Border around the cell with the total | **done** | Column setting `Border`: a heavier border around that cell. `a_column_can_ask_for_a_border_around_its_total...`, `TableWizardTests.ABorderAroundATotalIsDrawnHeavier` |
 
 ## Control points and arrows
 
@@ -242,7 +242,7 @@ The file does not follow the model. Export again and write over it.
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Table > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
-| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelTables` |
+| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `SelTables`. `SelectionTests.SelTablesSelectsOnlyTables` |
 | Move, rotate, copy, delete, undo as any Rhino object | **done** | `TablePlacingTests.cs`, `ItsCornerIsItsControlPoint` |
 | Tables come back with their file | **done** | `TablesComeBackWithTheirFile` |
 

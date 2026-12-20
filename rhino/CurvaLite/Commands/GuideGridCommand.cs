@@ -42,7 +42,7 @@ public sealed class GuideGridCommand : Command
     {
         using ObjectPrompt ask = new(doc, ObjectKind.Guide, mode, [.. SettingField.Of(ObjectKind.Guide).Where(f => f.Key != "name")]);
         (DocumentModel model, PreviewConduit preview) = (ask.Model, ask.Preview);
-        if (AskCorner(doc, preview) is not { } first)
+        if (AskCorner(doc, preview, ask) is not { } first)
         {
             return Result.Cancel;
         }
@@ -64,7 +64,7 @@ public sealed class GuideGridCommand : Command
         {
             using PreviewGetPoint get = new("Other corner", preview, (p, to, _) => p.Show(To(to)));
             get.SetBasePoint(first.At, true);
-            GetResult result = AskOptions(get, out bool changed);
+            GetResult result = AskOptions(get, ask, out bool changed);
             if (changed)
             {
                 preview.Clear();
@@ -82,12 +82,12 @@ public sealed class GuideGridCommand : Command
     });
 
     /// <summary>The first corner and the height of its construction plane. The numbers and labels can be changed meanwhile.</summary>
-    private (Point3d At, double Level)? AskCorner(RhinoDoc doc, PreviewConduit preview)
+    private (Point3d At, double Level)? AskCorner(RhinoDoc doc, PreviewConduit preview, ObjectPrompt ask)
     {
         while (true)
         {
             using PreviewGetPoint get = new("First corner", preview, null);
-            GetResult result = AskOptions(get, out bool changed);
+            GetResult result = AskOptions(get, ask, out bool changed);
             if (changed)
             {
                 continue;
@@ -109,7 +109,7 @@ public sealed class GuideGridCommand : Command
     /// Asks for a point with the options of the grid on the command line. An option that is set is kept, and
     /// <paramref name="changed"/> says that the question must be asked again.
     /// </summary>
-    private GetResult AskOptions(PreviewGetPoint get, out bool changed)
+    private GetResult AskOptions(PreviewGetPoint get, ObjectPrompt ask, out bool changed)
     {
         changed = false;
         OptionInteger rowCount = new(rows, 0, Most), columnCount = new(columns, 0, Most);
@@ -117,6 +117,8 @@ public sealed class GuideGridCommand : Command
         get.AddOptionInteger("Columns", ref columnCount);
         int rowLabel = get.AddOption("FirstRow", SettingField.AsOption(firstRow));
         int columnLabel = get.AddOption("FirstColumn", SettingField.AsOption(firstColumn));
+        Dictionary<int, SettingField> style = SettingPrompt.AddOptions(
+            get, [.. SettingField.Of(ObjectKind.Guide).Where(f => f.Key == "style")], ask.Settings, ask.Model.Doc);
         GetResult result = get.Get();
         changed = rowCount.CurrentValue != rows || columnCount.CurrentValue != columns;
         (rows, columns) = (rowCount.CurrentValue, columnCount.CurrentValue);
@@ -128,6 +130,11 @@ public sealed class GuideGridCommand : Command
         else if (result == GetResult.Option && get.OptionIndex() == columnLabel)
         {
             firstColumn = AskLabel("Label of the first column", firstColumn, get);
+            changed = true;
+        }
+        else if (result == GetResult.Option && style.TryGetValue(get.OptionIndex(), out SettingField? field))
+        {
+            SettingPrompt.Change(field, ask.Settings, ask.Model.Doc, get);
             changed = true;
         }
         else if (result == GetResult.Option)

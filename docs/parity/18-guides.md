@@ -81,7 +81,7 @@ Afterwards every guide stands on its own.
 | Each guide is on its own afterwards | **done** | `AGridHasItsRowsAndColumns` |
 | Live preview of the grid | **done** | Between the two corners. `ThePanelTheWindowOfStylesAndThePreviewLookRight` |
 | How far guides run past the grid | **done** | 1 m at both ends. VisualARQ 3.2 the same, as tried |
-| Pick the style of the grid | **missing** | Ours always uses the starting style; change it afterwards. `docs/behaviour/34` |
+| Pick the style of the grid | **done** | The option `Style` at the corners of `GuideGrid`. `GuideTests.AGridCanTakeAnotherStyleForAllItsGuides` |
 
 ## Command-line options and starting values
 
@@ -126,9 +126,9 @@ Afterwards every guide stands on its own.
 | Duplicate, rename, and delete when nothing uses it | **done** | The same test |
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Three buttons under the list only. Not in description |
 | A picture of the style | **missing** | The model shows the changes while the window is open. Not in description |
-| Attributes: layer and visibility | **missing** | Guides go on the layer Guides. Not in description |
+| Attributes: layer and visibility | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Attributes: font, text height, alignment, and the Rhino annotation style | **differs** | Ours has `Text height` only. Not in description |
-| Attributes: display colour, line type and scale, print colour, print width | **missing** | Those of the layer. Not in description |
+| Attributes: display colour, line type and scale, print colour, print width | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Snap radius: how near an object has to be to be held | **done** | In the guide style, starting at 1 mm as before. `ConstraintsPageTests.TheSnapRadiusOfAStyleSaysHowNearAnObjectMustBe`, `the_snap_radius_of_a_style_says_how_near_an_object_must_be` |
 | View: hidden | **done** | `Shows`, `Nowhere`. `AStyleCanHideItsGuidesOrHoldOnlySomeKinds` |
 | View: on every visible level | **done** | `On every level`, the starting one. `GuidesLookRight` |
@@ -162,7 +162,7 @@ Afterwards every guide stands on its own.
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Guide > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
-| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelGuides` |
+| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `SelGuides`. `SelectionTests.SelGuidesSelectsOnlyGuides` |
 | Move, rotate, copy, mirror, undo as any Rhino object | **done** | `ACopyOrADraggedEndMovesNothing`, `a_copy_of_a_guide_moves_nothing_and_gets_the_next_label` |
 
 ## With other objects
