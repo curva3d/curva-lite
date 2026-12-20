@@ -6,7 +6,8 @@ namespace CurvaLite.Drawings;
 /// <summary>Keeps what is inside the area of a drawing. Everything is flat by then, in the drawing's own plane.</summary>
 /// <param name="area">The area. Its height is not limited for a section.</param>
 /// <param name="tolerance">What lies this near the edge is inside.</param>
-internal sealed class AreaTrim(BoundingBox area, double tolerance)
+/// <param name="region">The closed edge of an area that comes from a curve, or null for the rectangle.</param>
+internal sealed class AreaTrim(BoundingBox area, double tolerance, Curve? region = null)
 {
     private readonly BoundingBox inside = new(
         area.Min - new Vector3d(tolerance, tolerance, tolerance), area.Max + new Vector3d(tolerance, tolerance, tolerance));
@@ -19,10 +20,37 @@ internal sealed class AreaTrim(BoundingBox area, double tolerance)
         new(area.Corner(true, false, true), area.Corner(true, true, true)),
     ];
 
-    public bool Has(Point3d place) => inside.Contains(place);
+    public bool Has(Point3d place) => inside.Contains(place) && IsIn(place);
+
+    private bool IsIn(Point3d place) =>
+        region is null || region.Contains(place, Plane.WorldXY, tolerance) != PointContainment.Outside;
 
     /// <summary>The pieces of a curve that are inside.</summary>
     public IEnumerable<Curve> Inside(Curve curve)
+    {
+        IEnumerable<Curve> box = InBox(curve);
+        return region is null ? box : box.SelectMany(InRegion);
+    }
+
+    private IEnumerable<Curve> InRegion(Curve curve)
+    {
+        List<double> cuts = [];
+        CurveIntersections found = Intersection.CurveCurve(curve, region, tolerance, tolerance);
+        for (int i = 0; i < (found?.Count ?? 0); i++)
+        {
+            IntersectionEvent hit = found![i];
+            cuts.Add(hit.ParameterA);
+            if (hit.IsOverlap)
+            {
+                cuts.Add(hit.OverlapA.T0);
+                cuts.Add(hit.OverlapA.T1);
+            }
+        }
+        Curve[] pieces = cuts.Count == 0 ? [curve] : curve.Split(cuts) ?? [curve];
+        return pieces.Where(p => IsIn(p.PointAt(p.Domain.Mid)));
+    }
+
+    private IEnumerable<Curve> InBox(Curve curve)
     {
         BoundingBox box = curve.GetBoundingBox(true);
         if (inside.Contains(box))
@@ -51,6 +79,17 @@ internal sealed class AreaTrim(BoundingBox area, double tolerance)
 
     /// <summary>The parts of a flat face that are inside.</summary>
     public IEnumerable<Brep> Inside(Brep face)
+    {
+        IEnumerable<Brep> box = InBox(face);
+        if (region is null)
+        {
+            return box;
+        }
+        Brep[] edge = Brep.CreatePlanarBreps(region, tolerance) ?? [];
+        return edge.Length == 0 ? box : box.SelectMany(f => Brep.CreatePlanarIntersection(f, edge[0], Plane.WorldXY, tolerance) ?? []);
+    }
+
+    private IEnumerable<Brep> InBox(Brep face)
     {
         BoundingBox box = face.GetBoundingBox(true);
         if (inside.Contains(box))

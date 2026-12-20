@@ -414,3 +414,27 @@ fn a_table_with_a_description_has_the_newer_version_and_one_without_keeps_the_ol
     assert_eq!(other.model().tables.len(), 2);
     assert_eq!(other.model().tables[1].settings.description, "Windows");
 }
+
+#[test]
+fn a_column_can_ask_for_a_border_around_its_total_and_a_style_without_one_stays_as_it_was() {
+    let mut s = three_doors();
+    s.apply(&[add_table(TABLE, &json!({}))]).unwrap();
+    assert!(shown(&s).total_borders.is_empty());
+    let mut style: TableStyle = starting_table_styles()[0].clone();
+    let old = serde_json::to_value(&style).unwrap();
+    assert!(
+        old["columns"][1].get("total_border").is_none(),
+        "an older Curva Lite reads it whole"
+    );
+    style.name = "Framed".into();
+    style.columns[1].total_border = true;
+    s.apply(&[
+        edit(json!({ "do": "add_table_style", "style": style })),
+        edit(
+            json!({ "do": "change_tables", "ids": [id(TABLE)], "settings": { "style": "Framed" } }),
+        ),
+    ])
+    .unwrap();
+    let t = shown(&s);
+    assert_eq!(t.total_borders, [false, true, false, false, false]);
+}

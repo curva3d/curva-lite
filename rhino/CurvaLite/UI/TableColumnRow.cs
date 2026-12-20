@@ -67,6 +67,12 @@ internal sealed class TableColumnRow(TableColumn column, Action changed)
         set => Set(column with { Total = value as string ?? column.Total });
     }
 
+    public bool TotalBorder
+    {
+        get => column.TotalBorder;
+        set => Set(column with { TotalBorder = value });
+    }
+
     public string TotalText
     {
         get => column.TotalText;

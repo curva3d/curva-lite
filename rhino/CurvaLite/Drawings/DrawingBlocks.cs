@@ -75,7 +75,9 @@ internal static class DrawingBlocks
     private static int Define(RhinoDoc doc, JsonElement record, IEnumerable<DrawnPart> lines, int layer)
     {
         double unit = Units.Of(doc).Scale;
-        DrawnPart[] parts = [.. lines, .. Around(doc, [.. lines], record, unit)];
+        DrawingLook? look = DrawingLook.Of(record);
+        DrawnPart[] parts = [.. lines, .. Around(doc, [.. lines], record, unit, look)];
+        parts = [.. parts.Where(p => look?.Shows(p.Kind) ?? true)];
         if (parts.Length == 0)
         {
             // Nothing is seen and the title is empty. A point keeps the drawing visible.
@@ -83,32 +85,38 @@ internal static class DrawingBlocks
         }
         string name = Definitions.DrawingName();
         int made = Definitions.Add(
-            doc, name, parts.Select(p => p.Geometry), [.. parts.Select(p => Attributes(doc, p, layer))]);
+            doc, name, parts.Select(p => p.Geometry), [.. parts.Select(p => Attributes(doc, p, layer, look))]);
         return made >= 0 ? made : throw new CoreException("Rhino could not make a block for the drawing.");
     }
 
     /// <summary>The edge of the area, and the title under it.</summary>
-    private static IEnumerable<DrawnPart> Around(RhinoDoc doc, DrawnPart[] lines, JsonElement record, double unit)
+    private static IEnumerable<DrawnPart> Around(RhinoDoc doc, DrawnPart[] lines, JsonElement record, double unit, DrawingLook? look)
     {
         JsonElement settings = record.GetProperty("settings");
-        double bottom = 0;
+        double scale = settings.TryGetProperty("scale", out JsonElement sized) ? sized.GetDouble() : 1;
+        double bottom = 0, left = 0, right = 0;
         if (record.GetProperty("area") is { ValueKind: JsonValueKind.Array } area)
         {
-            (double width, double height) = DrawingRecord.Size(area, unit);
+            (double width, double height) = DrawingRecord.Size(area, unit * scale);
+            right = width;
             if (settings.GetProperty("show_boundary").GetBoolean())
             {
-                Rectangle3d edge = new(Plane.WorldXY, width, height);
-                yield return new DrawnPart(PartKind.Boundary, edge.ToNurbsCurve());
+                yield return new DrawnPart(PartKind.Boundary, Edge(record, area, unit * scale, width, height));
             }
         }
         else if (lines.Length > 0)
         {
             bottom = lines.Min(p => p.Geometry.GetBoundingBox(true).Min.Y);
+            left = lines.Min(p => p.Geometry.GetBoundingBox(true).Min.X);
+            right = lines.Max(p => p.Geometry.GetBoundingBox(true).Max.X);
         }
         if (settings.GetProperty("title").GetString()?.Trim() is { Length: > 0 } title)
         {
-            Plane under = new(new Point3d(0, bottom - (TitleHeight * unit), 0), Vector3d.ZAxis);
-            TextEntity text = LevelText.Make(title, under, TitleHeight * unit, TextJustification.TopLeft);
+            double height = (look?.TextHeight ?? TitleHeight) * unit;
+            double alignment = look?.Alignment ?? 0;
+            Plane under = new(new Point3d(left + ((right - left) * alignment), bottom - height, 0), Vector3d.ZAxis);
+            TextJustification justify = alignment switch { 0 => TextJustification.TopLeft, 1 => TextJustification.TopRight, _ => TextJustification.TopCenter };
+            TextEntity text = LevelText.Make(title, under, height, justify);
             foreach (GeometryBase letter in FilledText.Of(doc, text))
             {
                 yield return new DrawnPart(PartKind.Title, letter);
@@ -116,11 +124,24 @@ internal static class DrawingBlocks
         }
     }
 
+    /// <summary>The edge of the area: a rectangle, or the curve that the area came from.</summary>
+    private static Curve Edge(JsonElement record, JsonElement area, double unit, double width, double height)
+    {
+        if (record.TryGetProperty("outline", out JsonElement outline) && outline.ValueKind == JsonValueKind.Array && outline.GetArrayLength() > 2)
+        {
+            (double x, double y) = (area[0][0].GetDouble(), area[0][1].GetDouble());
+            List<Point3d> points = [.. outline.EnumerateArray().Select(p => new Point3d((p[0].GetDouble() - x) * unit, (p[1].GetDouble() - y) * unit, 0))];
+            points.Add(points[0]);
+            return new PolylineCurve(points);
+        }
+        return new Rectangle3d(Plane.WorldXY, width, height).ToNurbsCurve();
+    }
+
     /// <summary>
     /// Parts have the colour of the drawing, but their own weight. They are on its layer, because Rhino hides a block
     /// when the layer of its parts is off.
     /// </summary>
-    private static ObjectAttributes Attributes(RhinoDoc doc, DrawnPart part, int layer)
+    private static ObjectAttributes Attributes(RhinoDoc doc, DrawnPart part, int layer, DrawingLook? look)
     {
         PartKind kind = part.Kind;
         Color? own = part.Colour ?? (kind == PartKind.Fill ? Grey : null);
@@ -147,6 +168,7 @@ internal static class DrawingBlocks
         {
             (made.LinetypeSource, made.LinetypeIndex) = (ObjectLinetypeSource.LinetypeFromObject, index);
         }
+        look?.Apply(doc, made, kind);
         if (kind is PartKind.Above or PartKind.StepsAbove or PartKind.OutlineAbove)
         {
             LookAbove(doc, made);

@@ -185,7 +185,7 @@ public sealed class ToolbarTests : TagsTest
     [TestCase("Slab from two corners", "0,0 4,3 _Enter", "Slab")]
     [TestCase("Slab from three points", "0,0 4,0 4,3 _Enter", "Slab")]
     [TestCase("Guide", "0,0 4,0 _Enter", "Guide")]
-    [TestCase("Section line", "0,0 4,0 2,3 _Enter", "Section")]
+    [TestCase("Section line", "0,0 4,0 _Enter 2,3 _Enter", "Section")]
     public void AButtonMakesItsObjectFromPoints(string button, string answers, string kind)
     {
         OneAction(() => Press(button, answers));

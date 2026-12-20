@@ -74,6 +74,35 @@ internal abstract class StylesWindow : Dialog<bool>
         }
     }
 
+    /// <summary>Whether a style is made and changed in steps, with a wizard.</summary>
+    protected virtual bool HasSteps => false;
+
+    /// <summary>The wizard: the style that it made from the one that is changed, or from nothing, or null when it was cancelled.</summary>
+    protected virtual IStyle? Steps(IStyle? existing) => null;
+
+    /// <summary>The New button: the steps where the kind has them, else a copy of the first style.</summary>
+    internal void NewStyle()
+    {
+        if (!HasSteps)
+        {
+            New();
+        }
+        else if (Steps(null) is { } made)
+        {
+            Add(made);
+        }
+    }
+
+    /// <summary>Go through the steps again with the chosen style.</summary>
+    internal void EditSteps()
+    {
+        if (HasSteps && Current is { } style && Steps(style) is { } made)
+        {
+            TryChange(style, made);
+            ShowList(Draft.Styles.ToList().FindIndex(s => s.Name == made.Name));
+        }
+    }
+
     /// <summary>The first style of a kind that starts without any, or null when there is nothing to make it from.</summary>
     protected virtual IStyle? Blank() => null;
 
@@ -84,7 +113,9 @@ internal abstract class StylesWindow : Dialog<bool>
     {
         if (!Gh.GhStyleDialogs.Supports(Draft.Kind))
         {
-            return ButtonRow.Button("New", New);
+            return HasSteps
+                ? ButtonRow.Of(ButtonRow.Button("New", NewStyle), ButtonRow.Button("Steps…", EditSteps, "Go through the steps again with the chosen style"))
+                : ButtonRow.Button("New", New);
         }
         ContextMenu menu = new();
         menu.Items.Add(new ButtonMenuItem(( _, _) => New()) { Text = "Object style" });

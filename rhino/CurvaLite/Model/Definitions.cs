@@ -28,6 +28,12 @@ internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, do
     /// </summary>
     public double[][][] Lines { get; init; } = [];
 
+    /// <summary>Closed outlines that are filled: the arrows of a section line.</summary>
+    public double[][][] Fills { get; init; } = [];
+
+    /// <summary>The blocks that stand at the ends of a section line, when its style has block arrows.</summary>
+    public SectionBlock[] Blocks { get; init; } = [];
+
     /// <summary>The reference at the ends of a section line.</summary>
     public SectionText[] Texts { get; init; } = [];
 
@@ -160,6 +166,16 @@ internal sealed class Definitions(RhinoDoc doc)
         else if (shape.Parts.Count == 0)
         {
             content.Append(shape.Length.ToString("R", CultureInfo.InvariantCulture));
+        }
+        foreach (SectionBlock block in shape.Blocks)
+        {
+            // The block shows when it is in the document, and a triangle when it is not.
+            content.Append("block").Append(block.Name).Append(JsonSerializer.Serialize(block.At)).Append(JsonSerializer.Serialize(block.Up))
+                .Append(block.Scale).Append(block.Mirrored).Append(doc.InstanceDefinitions.Find(block.Name)?.Id);
+        }
+        if (shape.Fills.Length > 0)
+        {
+            content.Append("fills").Append(JsonSerializer.Serialize(shape.Fills));
         }
         if (shape.Texts.Length > 0)
         {
@@ -473,15 +489,29 @@ internal sealed class Definitions(RhinoDoc doc)
                 return ([], [], e.Message, null);
             }
         }
+        SectionBlock[] placed = [.. shape.Blocks.Where(b => doc.InstanceDefinitions.Find(b.Name) is { IsDeleted: false })];
         foreach ((string name, GeometryBase geometry) in forPreview && shape.ReadyPreview.Count > 0 ? shape.ReadyPreview : shape.Ready)
         {
             solids.Add(geometry);
             names.Add(name);
         }
-        foreach (double[][] line in shape.Lines)
+        foreach (double[][] line in shape.Lines.Where(l => !placed.Any(b => IsTriangleOf(l, b))))
         {
             solids.Add(new PolylineCurve(line.Select(p => new Point3d(p[0], p[1], p[2]) * scale)));
             names.Add(shape.Kind switch { ObjectKind.Wall or ObjectKind.Slab => LayerName, ObjectKind.Section or ObjectKind.Guide => "Line", _ => "Outline" });
+        }
+        foreach (SectionBlock block in placed)
+        {
+            solids.Add(new InstanceReferenceGeometry(doc.InstanceDefinitions.Find(block.Name).Id, Placement(block, scale)));
+            names.Add("Block");
+        }
+        foreach (double[][] fill in shape.Fills)
+        {
+            if (Brep.CreatePlanarBreps(new PolylineCurve(fill.Select(p => new Point3d(p[0], p[1], p[2]) * scale)), 0.0001) is { Length: > 0 } faces)
+            {
+                solids.Add(faces[0]);
+                names.Add("Fill");
+            }
         }
         if (solids.Count == 0 && shape is { Space: null, Tag: null, IsFromBlocks: false })
         {
@@ -491,6 +521,19 @@ internal sealed class Definitions(RhinoDoc doc)
             names.Add("Line");
         }
         return (solids, names, null, volume);
+    }
+
+    /// <summary>Whether a line is the triangle that stands in for a block of this mark.</summary>
+    private static bool IsTriangleOf(double[][] line, SectionBlock block) =>
+        line.Length == 4 && line[0].SequenceEqual(line[3]) && line.All(p => Math.Abs(p[0] - block.At[0]) <= block.Scale * 0.75 && Math.Abs(p[1] - block.At[1]) <= block.Scale * 0.75);
+
+    /// <summary>Where a block of a section line stands: its base point at the place, its top towards where the line says.</summary>
+    private static Transform Placement(SectionBlock block, double scale)
+    {
+        Vector3d up = new(block.Up[0], block.Up[1], 0);
+        Transform turn = Transform.Rotation(Vector3d.YAxis, up.IsTiny() ? Vector3d.YAxis : up, Point3d.Origin);
+        Transform mirror = block.Mirrored ? Transform.Mirror(Plane.WorldYZ) : Transform.Identity;
+        return Transform.Translation(new Vector3d(block.At[0], block.At[1], block.At[2]) * scale) * turn * mirror * Transform.Scale(Point3d.Origin, block.Scale * scale);
     }
 
     private static TextEntity Text(SectionText text, double scale)

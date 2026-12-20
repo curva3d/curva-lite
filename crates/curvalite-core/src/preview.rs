@@ -63,6 +63,7 @@ pub fn base_lines(body: &Body) -> Vec<Line> {
         Body::Extrusion { outer, holes, .. } => {
             std::iter::once(outer).chain(holes).map(loop_line).collect()
         }
+        Body::Revolution { .. } => Vec::new(),
         Body::Union { of } => of.iter().flat_map(base_lines).collect(),
         Body::Difference { from, minus } => {
             let cut = minus.iter().flat_map(base_lines);
@@ -75,6 +76,7 @@ pub fn base_lines(body: &Body) -> Vec<Line> {
 pub(crate) fn outlines(body: &Body) -> Vec<Line> {
     match body {
         Body::Extrusion { outer, .. } => vec![closed_line(outer, SMOOTH)],
+        Body::Revolution { .. } => Vec::new(),
         Body::Union { of } => of.iter().flat_map(outlines).collect(),
         Body::Difference { from, .. } => outlines(from),
     }
@@ -103,6 +105,7 @@ pub fn solid_lines(body: &Body, edges: &mut Vec<Line>, cuts: &mut Vec<Line>) {
                 edges.extend(corners.filter_map(|c| c.points.first().map(|p| vec![*p, up(p)])));
             }
         }
+        Body::Revolution { .. } => {}
         Body::Union { of } => of.iter().for_each(|b| solid_lines(b, edges, cuts)),
         Body::Difference { from, minus } => {
             solid_lines(from, edges, cuts);
@@ -123,6 +126,7 @@ pub fn volume(body: &Body) -> f64 {
             let size = |l: &Loop| triple(&closed_line(l, FINE), *direction).abs();
             size(outer) - holes.iter().map(size).sum::<f64>()
         }
+        Body::Revolution { .. } => body.volume(),
         Body::Union { of } => of.iter().map(volume).sum(),
         Body::Difference { from, minus } => volume(from) - minus.iter().map(volume).sum::<f64>(),
     }

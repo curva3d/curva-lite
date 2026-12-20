@@ -54,6 +54,11 @@ internal enum HandleKind
     SectionEnd,
     SectionDepth,
 
+    /// <summary>A point where a section line steps aside, and the places of its texts.</summary>
+    SectionJog,
+    SectionStartText,
+    SectionEndText,
+
     /// <summary>On the arrow of a section line. A press on it turns the viewing direction around.</summary>
     SectionTurn,
 
@@ -110,7 +115,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
     public string Name => Kind switch
     {
         HandleKind.SlabCorner or HandleKind.SpaceCorner => $"{RingName}Corner{Corner.Number + 1}",
-        HandleKind.StairPoint or HandleKind.RailingPoint or HandleKind.SolidPoint => OfPath.Name,
+        HandleKind.StairPoint or HandleKind.RailingPoint or HandleKind.SolidPoint or HandleKind.SectionJog => OfPath.Name,
         _ => Kind.ToString(),
     };
 
@@ -180,6 +185,9 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
                 new(id, HandleKind.SectionEnd, units.Point(l.End), Vector3d.Zero),
                 new(id, HandleKind.SectionDepth, units.Point(l.Depth), new Vector3d(looks[0], looks[1], 0)),
                 new(id, HandleKind.SectionTurn, units.Point(l.Turn), Vector3d.Zero),
+                .. l.Jogs.Select((p, i) => new Handle(id, HandleKind.SectionJog, units.Point(p), Vector3d.Zero) { OfPath = (i, $"Jog{i + 1}") }),
+                .. l.StartText is { } st ? (Handle[])[new(id, HandleKind.SectionStartText, units.Point(st), Vector3d.Zero)] : [],
+                .. l.EndText is { } et ? (Handle[])[new(id, HandleKind.SectionEndText, units.Point(et), Vector3d.Zero)] : [],
             ];
         }
         if (item.GuideHandles is { } g)
@@ -294,6 +302,9 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         HandleKind.SectionEnd => Edits.MoveSectionEnd(Id, "end", to),
         HandleKind.SectionDepth => Edits.MoveSectionDepth(Id, to),
         HandleKind.SectionTurn => Edits.ReverseSections([Id]),
+        HandleKind.SectionJog => SectionEdits.MoveJog(Id, OfPath.Number, to),
+        HandleKind.SectionStartText => SectionEdits.MoveText(Id, "start", to),
+        HandleKind.SectionEndText => SectionEdits.MoveText(Id, "end", to),
         HandleKind.GuideStart => GuideEdits.MoveEnd(Id, "start", to),
         HandleKind.GuideEnd => GuideEdits.MoveEnd(Id, "end", to),
         HandleKind.GuideTop => GuideEdits.MoveTop(Id, to[2]),

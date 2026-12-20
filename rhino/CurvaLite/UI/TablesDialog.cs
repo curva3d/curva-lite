@@ -39,6 +39,20 @@ internal sealed partial class TablesDialog : ValuesWindow<TableStyle>
             MakeLists());
     }
 
+    /// <summary>How tests answer the steps instead of showing them.</summary>
+    internal static Func<TableWizard, TableStyle?>? ShowSteps { get; set; }
+
+    /// <inheritdoc/>
+    protected override bool HasSteps => true;
+
+    /// <inheritdoc/>
+    protected override IStyle? Steps(IStyle? existing)
+    {
+        string[] others = [.. Draft.Styles.Select(s => s.Name).Where(n => n != existing?.Name)];
+        using TableWizard wizard = new(others, existing as TableStyle);
+        return ShowSteps is { } test ? test(wizard) : wizard.ShowModal(this);
+    }
+
     /// <summary>The columns that are shown, for tests.</summary>
     internal IReadOnlyList<TableColumnRow> Columns => rows;
 
@@ -154,6 +168,7 @@ internal sealed partial class TablesDialog : ValuesWindow<TableStyle>
         grid.Columns.Add(Column(
             "Total", new ComboBoxCell { DataStore = TableColumnRow.Totals, Binding = Binding.Property((TableColumnRow r) => r.Total) }, 70));
         grid.Columns.Add(Column("Total text", Text(r => r.TotalText), 140));
+        grid.Columns.Add(Column("Border", Check(r => r.TotalBorder), 50));
     }
 
     private void WithRow(Action<int> action)

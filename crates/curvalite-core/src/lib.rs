@@ -54,6 +54,7 @@ pub mod level_add;
 pub mod level_bands;
 pub mod level_view;
 pub mod levels;
+mod meetings;
 pub mod member;
 mod member_size;
 pub mod member_view;

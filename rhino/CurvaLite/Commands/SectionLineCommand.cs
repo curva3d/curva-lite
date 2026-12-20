@@ -10,20 +10,23 @@ using Rhino.Input.Custom;
 
 namespace CurvaLite.Commands;
 
-/// <summary>Draws a section line: its two ends, the side and depth to look at, and its reference.</summary>
+/// <summary>
+/// Draws a section line: its style, two or more points (the ones between are jogs), the side and depth to look at, and its
+/// reference.
+/// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a07")]
 public sealed class SectionLineCommand : Command
 {
     /// <inheritdoc/>
     public override string EnglishName => "SectionLine";
 
-    /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    /// <summary>Draw section lines. A script does not open windows: everything is asked on the command line.</summary>
+    internal static Result Run(RhinoDoc doc, RunMode mode)
     {
         try
         {
             using ObjectPrompt ask = new(doc, ObjectKind.Section, mode);
-            return Draw(ask);
+            return Draw(ask, mode == RunMode.Interactive);
         }
         catch (CoreException e)
         {
@@ -32,42 +35,103 @@ public sealed class SectionLineCommand : Command
         }
     }
 
-    private static Result Draw(ObjectPrompt ask)
+    /// <inheritdoc/>
+    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => Run(doc, mode);
+
+    private static Result Draw(ObjectPrompt ask, bool isInteractive)
     {
         (DocumentModel model, PreviewConduit preview, JsonObject settings) = (ask.Model, ask.Preview, ask.Settings);
         Units units = model.Units;
         Guid id = Guid.NewGuid();
-        if (Ask(model.Doc, "Start of section line", null, preview, null) is not { } start)
+        string styleName = StyleLists.Names(model.Doc, StylesOf.Section)[0];
+        if (StyleChoiceWindow.Ask(model.Doc, StylesOf.Section, styleName, isInteractive) is not { } chosen)
         {
             return Result.Cancel;
         }
-        // It is drawn at the height of the construction plane.
-        settings["elevation"] = start.Level / units.Scale;
-        JsonObject Made(Point3d end, Point3d? towards) =>
-            Edits.AddSection(id, units.Metres(start.At), units.Metres(end), towards is { } to ? units.Metres(to) : null, settings);
-        if (Ask(model.Doc, "End of section line", start.At, preview, to => preview.Show(Made(to, null), id)) is not { } second)
+        styleName = chosen;
+        // The window of the style may be chosen again on the command line.
+        JsonNode Style() => StyleLists.Find(model.Doc, StylesOf.Section, styleName);
+        List<Point3d> points = [];
+        double level = 0;
+        JsonObject Made(Point3d? cursor, Point3d? towards)
         {
-            return Result.Cancel;
+            IEnumerable<Point3d> all = cursor is { } c ? points.Append(c) : points;
+            // It is drawn at the height of the construction plane.
+            settings["elevation"] = level / units.Scale;
+            return SectionEdits.Add(id, [.. all.Select(p => units.Metres(p))], towards is { } to ? units.Metres(to) : null, settings, Style());
         }
-        Point3d end = second.At;
-        Vector3d along = new(end.X - start.At.X, end.Y - start.At.Y, 0);
+        while (true)
+        {
+            string prompt = points.Count == 0 ? "Start of section line" : points.Count == 1 ? "Next point of section line"
+                : "Next point of section line, Enter ends";
+            Point3d? from = points.Count > 0 ? points[^1] : null;
+            using PreviewGetPoint get = new(prompt, preview, (_, to, _) =>
+            {
+                if (points.Count > 0)
+                {
+                    preview.Show(Made(to, null), id);
+                }
+            });
+            if (from is { } last)
+            {
+                get.SetBasePoint(last, true);
+            }
+            get.AcceptNothing(points.Count >= 2);
+            get.AddOption("Style");
+            GetResult result = get.Get();
+            preview.Clear();
+            if (result == GetResult.Nothing)
+            {
+                break;
+            }
+            if (result == GetResult.Option)
+            {
+                styleName = AskStyle(model.Doc, styleName);
+                continue;
+            }
+            if (result != GetResult.Point)
+            {
+                return Result.Cancel;
+            }
+            if (points.Count == 0)
+            {
+                level = get.PlaneHeight(model.Doc);
+            }
+            if (points.Count > 0 && get.Point().DistanceTo(points[^1]) < 1e-9)
+            {
+                if (points.Count == 1)
+                {
+                    RhinoApp.WriteLine("The section line is too short.");
+                    return Result.Failure;
+                }
+                continue;
+            }
+            points.Add(get.Point());
+        }
+        Vector3d along = points[1] - points[0];
+        along.Z = 0;
         if (!along.Unitize())
         {
             RhinoApp.WriteLine("The section line is too short.");
             return Result.Failure;
         }
-        Point3d middle = new((start.At.X + end.X) / 2, (start.At.Y + end.Y) / 2, start.Level);
+        Point3d middle = new((points[0].X + points[1].X) / 2, (points[0].Y + points[1].Y) / 2, level);
         void ShowDepth(Point3d to)
         {
-            preview.Show(Made(end, to));
+            preview.Show(Made(null, to));
             preview.Measure(middle, to);
         }
         Line across = new(middle, new Vector3d(-along.Y, along.X, 0));
-        if (Ask(model.Doc, "Side to look to, as far as you want to see", middle, preview, ShowDepth, across) is not { } side)
+        using PreviewGetPoint side = new("Side to look to, as far as you want to see", preview, (_, to, _) => ShowDepth(to));
+        side.SetBasePoint(middle, true);
+        side.Constrain(across);
+        if (side.Get() != GetResult.Point)
         {
+            preview.Clear();
             return Result.Cancel;
         }
-        JsonObject made = Made(end, side.At);
+        preview.Clear();
+        JsonObject made = Made(null, side.Point());
         preview.Show(made, id);
         if (preview.Error is { } error)
         {
@@ -80,7 +144,7 @@ public sealed class SectionLineCommand : Command
             return Result.Cancel;
         }
         // The window may have changed during that question too.
-        made = Made(end, side.At);
+        made = Made(null, side.Point());
         made["settings"]!["reference"] = reference == offered ? Typed(settings) ?? offered : reference;
         preview.Clear();
         model.Edit(made);
@@ -88,28 +152,34 @@ public sealed class SectionLineCommand : Command
         return Result.Success;
     }
 
-    /// <summary>Ask for a point. The answer also has the height of its construction plane.</summary>
-    /// <param name="doc">The document.</param>
-    /// <param name="prompt">What to ask.</param>
-    /// <param name="from">The point before it.</param>
-    /// <param name="preview">Where to draw.</param>
-    /// <param name="show">Draws the section line for a point, when there is one already.</param>
-    /// <param name="on">A line to stay on.</param>
-    private static (Point3d At, double Level)? Ask(
-        RhinoDoc doc, string prompt, Point3d? from, PreviewConduit preview, Action<Point3d>? show, Line? on = null)
+    /// <summary>Choose a style on the command line, by its name.</summary>
+    private static string AskStyle(RhinoDoc doc, string current)
     {
-        using PreviewGetPoint get = new(prompt, preview, (_, to, _) => show?.Invoke(to));
-        if (from is { } start)
+        string[] names = StyleLists.Names(doc, StylesOf.Section);
+        using GetString get = new();
+        get.SetCommandPrompt("Style");
+        get.SetDefaultString(current);
+        get.AcceptNothing(true);
+        foreach (string name in names.Select(SettingField.AsOption).Distinct().Where(CommandLineOption.IsValidOptionName))
         {
-            get.SetBasePoint(start, true);
+            get.AddOption(name);
         }
-        if (on is { } line)
+        string? typed = get.Get() switch
         {
-            get.Constrain(line);
+            GetResult.String => get.StringResult(),
+            GetResult.Option => get.Option().EnglishName,
+            _ => null,
+        };
+        if (typed is null)
+        {
+            return current;
         }
-        GetResult result = get.Get();
-        preview.Clear();
-        return result == GetResult.Point ? (get.Point(), get.PlaneHeight(doc)) : null;
+        string? found = names.FirstOrDefault(n => SettingField.Means(typed, n));
+        if (found is null)
+        {
+            RhinoApp.WriteLine($"There is no style “{typed}”.");
+        }
+        return found ?? current;
     }
 
     /// <summary>The reference that the user typed in the window, or null.</summary>

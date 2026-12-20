@@ -11,8 +11,9 @@ namespace CurvaLite.Core;
 /// <param name="Comma">Whether numbers have a decimal comma.</param>
 /// <param name="Total">What the last row shows: <c>none</c>, <c>sum</c>, <c>average</c> or <c>count</c>.</param>
 /// <param name="TotalText">A text around the total, such as <c>Total: %&lt;sum&gt;%</c>.</param>
+/// <param name="TotalBorder">Whether the cell with the total has a heavier border.</param>
 internal sealed record TableColumn(
-    string Title, string Value, Dictionary<string, string> ByKind, bool Unit, bool Comma, string Total, string TotalText);
+    string Title, string Value, Dictionary<string, string> ByKind, bool Unit, bool Comma, string Total, string TotalText, bool TotalBorder = false);
 
 /// <summary>A column to sort by, from 0.</summary>
 internal sealed record SortKey(int Column, bool Descending);
@@ -63,6 +64,9 @@ internal sealed record ShownRow(Guid[] Ids, string[] Cells, string?[] Keys);
 /// <param name="TextHeight">The height of the letters on paper, in millimetres.</param>
 internal sealed record TableContent(string Name, string[] Titles, ShownRow[] Rows, string[]? Total, double TextHeight, string LineColour)
 {
+    /// <summary>For each column, whether the cell with its total has a heavier border. Null when no column has one.</summary>
+    public bool[]? TotalBorders { get; init; }
+
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
 }

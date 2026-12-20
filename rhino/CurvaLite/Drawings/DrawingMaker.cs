@@ -16,7 +16,7 @@ internal sealed record MadeDrawing(JsonElement Record, DrawnPart[] Parts, Vector
 internal static class DrawingMaker
 {
     /// <summary>The settings that only concern what is around the lines.</summary>
-    private static readonly string[] Outside = ["title", "name", "description", "show_boundary"];
+    private static readonly string[] Outside = ["title", "name", "description", "show_boundary", "auto_update"];
 
     private static bool isMaking;
 
@@ -46,7 +46,7 @@ internal static class DrawingMaker
         try
         {
             DrawingObject[] objects = DrawingSources.Of(doc);
-            List<(DrawingPlan Plan, Linework? Lines, DrawnPart[]? Parts)> jobs = [];
+            List<(DrawingPlan Plan, Func<CancellationToken, DrawnPart[]?>? Lines, DrawnPart[]? Parts)> jobs = [];
             foreach ((PlacedDrawing? old, JsonObject? edit) in wanted)
             {
                 DrawingPlan plan = Ask(doc, old, edit, objects, true);
@@ -60,18 +60,19 @@ internal static class DrawingMaker
                 {
                     throw new CoreException(plan.Lost ?? "The drawing cannot be made.");
                 }
-                jobs.Add((plan, new Linework(doc, view, content), null));
+                jobs.Add((plan, view.Pieces.Length > 1 ? new PiecesLinework(doc, view, content).Make : new Linework(doc, view, content).Make, null));
             }
             double unit = Units.Of(doc).Scale;
             List<MadeDrawing> made = [];
-            foreach ((DrawingPlan plan, Linework? lines, DrawnPart[]? ready) in jobs)
+            foreach ((DrawingPlan plan, Func<CancellationToken, DrawnPart[]?>? lines, DrawnPart[]? ready) in jobs)
             {
-                if ((ready ?? Run(doc, lines!.Make)) is not { } parts)
+                if ((ready ?? Run(doc, lines!)) is not { } parts)
                 {
                     RhinoApp.WriteLine("Stopped. Nothing has changed.");
                     return null;
                 }
-                made.Add(new MadeDrawing(plan.Drawing, parts, new Vector3d(plan.Shift[0], plan.Shift[1], 0) * unit));
+                double scale = plan.Drawing.GetProperty("settings").TryGetProperty("scale", out JsonElement sized) ? sized.GetDouble() : 1;
+                made.Add(new MadeDrawing(plan.Drawing, Scaled(parts, scale), new Vector3d(plan.Shift[0], plan.Shift[1], 0) * unit * scale));
             }
             return [.. made];
         }
@@ -79,6 +80,22 @@ internal static class DrawingMaker
         {
             isMaking = false;
         }
+    }
+
+    /// <summary>The parts shown this many times larger about the zero of the drawing.</summary>
+    private static DrawnPart[] Scaled(DrawnPart[] parts, double scale)
+    {
+        if (scale == 1)
+        {
+            return parts;
+        }
+        Transform larger = Transform.Scale(Point3d.Origin, scale);
+        foreach (DrawnPart part in parts)
+        {
+            part.Geometry.Transform(larger);
+            (part.Geometry as Hatch)?.ScalePattern(larger);
+        }
+        return parts;
     }
 
     /// <summary>Write a drawing that was made again in the place of the old one.</summary>

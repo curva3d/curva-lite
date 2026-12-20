@@ -385,22 +385,79 @@ pub fn clean(walls: &[WallLine]) -> Vec<CleanLine> {
     lines
 }
 
+/// How far the tip of a corner of this wall can reach past the end of its middle line. Two walls
+/// that meet at a sharp angle make a mitre whose tip goes a long way (a wall of half
+/// thickness `h` at an angle of 26° with another one reaches over 4 `h`), and a wall that is
+/// beside that tip is in its way although it does not touch either of the two. The tip never
+/// goes past the length of a wall.
+fn tips(walls: &[WallLine], lines: &[CleanLine], nearby: &Nearby) -> Vec<f64> {
+    let widest = walls.iter().map(|w| w.thickness).fold(0.0, f64::max);
+    let reach = lines.iter().map(|l| l.reach).fold(0.0, f64::max);
+    (0..walls.len())
+        .map(|i| {
+            let (w, l) = (&walls[i], &lines[i]);
+            let most = (w.thickness + widest) / 2.0 + l.reach + reach + MEET;
+            let mut tip: f64 = 0.0;
+            for j in nearby.find(l.ends, most).into_iter().filter(|&j| j != i) {
+                let (o, m) = (&walls[j], &lines[j]);
+                if !rules::join_in_height(w.heights, o.heights) {
+                    continue;
+                }
+                let touch = (w.thickness + o.thickness) / 2.0 + l.reach + m.reach + MEET;
+                let ends = l
+                    .ends
+                    .iter()
+                    .flat_map(|&a| m.ends.iter().map(move |&b| crate::plan::distance(a, b)));
+                if ends.fold(f64::MAX, f64::min) > touch {
+                    continue;
+                }
+                let (d, e) = (unit(l.ends), unit(m.ends));
+                let sin = (d[0] * e[1] - d[1] * e[0]).abs();
+                if sin < 1e-9 {
+                    continue;
+                }
+                // The tip lies at about half the sum of the thicknesses over the sine; twice that is safe.
+                let bound = (w.thickness + o.thickness) / sin;
+                tip = tip.max(bound.min(w.length));
+            }
+            tip
+        })
+        .collect()
+}
+
+fn unit(line: [Point; 2]) -> Point {
+    let (dx, dy) = (line[1][0] - line[0][0], line[1][1] - line[0][1]);
+    let length = dx.hypot(dy);
+    if length == 0.0 {
+        [1.0, 0.0]
+    } else {
+        [dx / length, dy / length]
+    }
+}
+
 /// For each wall, the walls that may touch it and overlap it in height, itself included, in
-/// order.
+/// order. A wall is near also when it lies in the way of the tip of a sharp corner.
 pub fn neighbours(walls: &[WallLine], lines: &[CleanLine]) -> Vec<Vec<usize>> {
     let nearby = Nearby::new(lines.iter().map(|l| l.ends));
     let widest = walls.iter().map(|w| w.thickness).fold(0.0, f64::max);
     let reach = lines.iter().map(|l| l.reach).fold(0.0, f64::max);
+    let tip = tips(walls, lines, &nearby);
+    let longest = tip.iter().copied().fold(0.0, f64::max);
     walls
         .iter()
         .zip(lines)
         .enumerate()
         .map(|(i, (w, l))| {
-            let most = (w.thickness + widest) / 2.0 + l.reach + reach + MEET;
+            let most = (w.thickness + widest) / 2.0 + l.reach + reach + tip[i] + longest + MEET;
             let mut near = nearby.find(l.ends, most);
             near.retain(|&j| {
                 let o = &walls[j];
-                let touch = (w.thickness + o.thickness) / 2.0 + l.reach + lines[j].reach + MEET;
+                let touch = (w.thickness + o.thickness) / 2.0
+                    + l.reach
+                    + lines[j].reach
+                    + tip[i]
+                    + tip[j]
+                    + MEET;
                 j == i
                     || rules::join_in_height(w.heights, o.heights)
                         && crate::plan::segment_distance(l.ends, lines[j].ends) <= touch
