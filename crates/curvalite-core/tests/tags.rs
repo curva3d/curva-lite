@@ -685,9 +685,40 @@ fn a_tag_can_be_framed_by_a_block_of_the_file() {
     assert_eq!(json!(drawn.frame), "block");
     assert_eq!(drawn.block.as_deref(), Some("Frame A"));
 
-    let no_name = json!({ "name": "Nameless", "text": "%<tag>%", "text_height": 0.2, "frame": "block" });
+    let no_name =
+        json!({ "name": "Nameless", "text": "%<tag>%", "text_height": 0.2, "frame": "block" });
     let err = s
         .apply(&[edit(json!({ "do": "add_tag_style", "style": no_name }))])
         .unwrap_err();
     assert!(err.to_string().contains("block"), "{err}");
+}
+
+/// A tag style can name a font and line up its lines at the left or the right. Without them it is as before.
+#[test]
+fn a_tag_style_has_a_font_and_an_alignment() {
+    let mut s = tagged();
+    let before = seen(&s, TAG).drawn;
+    assert_eq!(
+        (before.font.clone(), json!(before.alignment)),
+        (None, json!("centre"))
+    );
+    let styled = json!({
+        "name": "Left", "text": "%<tag>%", "text_height": 0.2, "frame": "none", "font": "Courier New", "alignment": "left"
+    });
+    s.apply(&[edit(json!({ "do": "add_tag_style", "style": styled }))])
+        .unwrap();
+    s.apply(&[change(&json!({ "style": "Left" }))]).unwrap();
+    let drawn = seen(&s, TAG).drawn;
+    assert_eq!(drawn.font.as_deref(), Some("Courier New"));
+    assert_eq!(json!(drawn.alignment), "left");
+    // What is not chosen is not saved, so that older files and older versions read the style as they did.
+    let plain = json!({ "name": "Plain", "text": "%<tag>%", "text_height": 0.2, "frame": "none" });
+    let style: curvalite_core::tag::TagStyle = serde_json::from_value(plain).unwrap();
+    let saved = json!(style);
+    assert!(
+        saved.get("font").is_none() && saved.get("alignment").is_none(),
+        "{saved}"
+    );
+    let bad = json!({ "name": "Bad", "text": "x", "text_height": 0.2, "frame": "none", "alignment": "up" });
+    assert!(serde_json::from_value::<curvalite_core::tag::TagStyle>(bad).is_err());
 }

@@ -18,7 +18,7 @@ internal sealed record TagShape(GeometryBase[] Frame, GeometryBase[] Letters)
 
     public static TagShape Make(RhinoDoc doc, DrawnTag tag, double scale)
     {
-        GeometryBase[] letters = FilledText.Of(doc, tag.Texts, scale);
+        GeometryBase[] letters = FilledText.Of(doc, tag.Texts, scale, tag.Font, tag.Alignment);
         double height = tag.Height * scale;
         BoundingBox box = BoundingBox.Empty;
         foreach (GeometryBase letter in letters)
@@ -35,7 +35,7 @@ internal sealed record TagShape(GeometryBase[] Frame, GeometryBase[] Letters)
     }
 
     /// <summary>
-    /// The lines and hatches of a block of the file, with its base point at the middle of the text. It keeps the size it was
+    /// The lines and hatches of a block of the file, with its base point at the middle of the text. Text in it becomes letters. It keeps the size it was
     /// drawn at, and solids are left out. A block that the file no longer has leaves no frame.
     /// </summary>
     private static GeometryBase[] OfBlock(RhinoDoc doc, string? name)
@@ -45,12 +45,17 @@ internal sealed record TagShape(GeometryBase[] Frame, GeometryBase[] Letters)
         {
             return [];
         }
-        // The block is taken as it is drawn, with its base point at the origin: the text is centred there. Its base point is
-        // not read yet, which the hand test must check with a block that has another base point.
+        // Rhino keeps the geometry of a block with its base point at the origin, so the text is centred where the block was
+        // drawn around its base point. A text of the block becomes filled letters, as the text of the tag does.
         return [.. definition.GetObjects()
             .Select(o => o.Geometry)
-            .Where(g => g is Curve or Hatch)
-            .Select(g => g.Duplicate())];
+            .SelectMany(g => g switch
+            {
+                Curve or Hatch => new[] { g.Duplicate() },
+                TextEntity text => FilledText.Of(doc, (TextEntity)text.Duplicate()),
+                _ => Array.Empty<GeometryBase>(),
+            })
+            .Where(g => g is Curve or Hatch)];
     }
 
     /// <param name="frame">Which frame.</param>

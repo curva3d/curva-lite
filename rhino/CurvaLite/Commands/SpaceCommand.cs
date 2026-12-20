@@ -50,6 +50,11 @@ public sealed class SpaceCommand : Command
             {
                 return answer.Option;
             }
+            // A click that cannot make a room is refused before the name is asked.
+            if (!ask.IsPossible(In(point, answer.Level)))
+            {
+                continue;
+            }
             AskName(ask);
             if (ask.Make(In(point, answer.Level)) && ask.Model.Get(id) is { Space.Rings.Length: 0 })
             {

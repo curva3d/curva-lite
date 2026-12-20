@@ -9,9 +9,14 @@ use crate::placeholder::fill;
 use crate::preview::Line;
 use crate::rebuild::Frame;
 use crate::session::{Changes, PreviewObject, Session, State};
-use crate::tag::{Tag, TagFrame};
+use crate::tag::{Tag, TagAlignment, TagFrame};
 use crate::tag_follow::Place;
 use crate::tag_values::Values;
+
+/// The start, left out of what is saved and stamped so that drawings of earlier versions stay up to date.
+fn is_centre(alignment: &TagAlignment) -> bool {
+    *alignment == TagAlignment::Centre
+}
 
 /// What is drawn of a tag, in its frame.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -21,7 +26,14 @@ pub struct DrawnTag {
     /// What is around them.
     pub frame: TagFrame,
     /// The block that is drawn around them when the frame is a block, or none when the file has no such block.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub block: Option<String>,
+    /// The font of the letters, or none for the file's own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
+    /// How the lines lie against each other.
+    #[serde(skip_serializing_if = "is_centre")]
+    pub alignment: TagAlignment,
     /// The height of its letters, also when it shows none.
     pub height: f64,
 }
@@ -75,6 +87,8 @@ fn look(tag: &Tag, state: &State) -> ChangedTag {
             texts: label::lines(texts, [0.0, 0.0], height),
             frame: tag.style.frame,
             block: tag.style.block.clone(),
+            font: tag.style.font.clone(),
+            alignment: tag.style.alignment,
             height,
         },
         base: place.map_or(tag.point[2], |p| p.base),

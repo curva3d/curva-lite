@@ -11,14 +11,22 @@ internal sealed class TagsDialog : ValuesWindow<TagStyle>
     {
         AddText("text", "Text", s => s.Text, (s, v) => s with { Text = v }, ValueCodes.OfObjects, (text, code) => $"{text}{ValueCodes.InText(code)}");
         AddLength("text_height", "Text height", s => s.TextHeight, (s, v) => s with { TextHeight = v });
+        string[] fonts = [.. Eto.Drawing.Fonts.AvailableFontFamilies.Select(f => f.Name).Order()];
+        AddChoice("font", "Font", fonts.Select(name => new ProfileChoice(name, name, [])).Prepend(new ProfileChoice("", "Default (Arial)", [])),
+            s => s.Font ?? "", (s, key) => s with { Font = key.Length == 0 ? null : key });
+        AddChoice("alignment", "Alignment of lines",
+            [new("left", "Left", []), new("centre", "Centre", []), new("right", "Right", [])], s => s.Alignment, (s, key) => s with { Alignment = key });
         // The blocks of the file are the choices of a frame from a block, which is only there when the file has one.
-        string[] blocks = [.. doc.InstanceDefinitions.Where(d => !d.IsDeleted).Select(d => d.Name)];
+        // The blocks of the user, and not those that Curva Lite makes for its own objects.
+        string[] blocks = [.. doc.InstanceDefinitions.Where(d => !d.IsDeleted && !Definitions.IsOurs(d)).Select(d => d.Name)];
         List<ProfileChoice> frames = [new("none", "None", []), new("rounded", "Rounded", []), new("rectangle", "Rectangle", []), new("hexagon", "Hexagon", [])];
         if (blocks.Length > 0)
         {
             frames.Add(new("block", "From block", []));
         }
-        AddChoice("frame", "Frame", frames, s => s.Frame, (s, key) => s with { Frame = key });
+        // A frame from a block needs a block, so the first one is taken until the user chooses.
+        AddChoice("frame", "Frame", frames, s => s.Frame,
+            (s, key) => s with { Frame = key, Block = key == "block" ? s.Block ?? blocks[0] : s.Block });
         if (blocks.Length > 0)
         {
             AddChoice("block", "Block", blocks.Select(name => new ProfileChoice(name, name, [])), s => s.Block, (s, name) => s with { Block = name });

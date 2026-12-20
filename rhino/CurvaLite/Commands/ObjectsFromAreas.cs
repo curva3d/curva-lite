@@ -22,6 +22,11 @@ internal sealed class ObjectsFromAreas(ObjectPrompt ask, ObjectKind kind, bool i
     {
         if (kind == ObjectKind.Space)
         {
+            // What was selected before the command is used at once, with one name for all of it.
+            if (ask.Before.Has(isSurfaces ? ObjectType.Surface : ObjectType.Curve))
+            {
+                Run();
+            }
             while (RunOneSpace())
             {
             }
@@ -54,7 +59,7 @@ internal sealed class ObjectsFromAreas(ObjectPrompt ask, ObjectKind kind, bool i
     private bool RunOneSpace()
     {
         string prompt = isSurfaces ? "Select a level surface for a space" : "Select a closed curve for a space";
-        Guid? picked = ObjectPicking.One(doc, prompt, item => Accepts(item.Geometry));
+        Guid? picked = ObjectPicking.One(doc, prompt, item => Accepts(item.Geometry), isSurfaces ? ObjectType.Surface : ObjectType.Curve);
         if (picked is not { } id || doc.Objects.FindId(id)?.Geometry is not { } shape)
         {
             return false;
@@ -72,12 +77,14 @@ internal sealed class ObjectsFromAreas(ObjectPrompt ask, ObjectKind kind, bool i
     /// <summary>Name each space that was read, then make them and say what was refused.</summary>
     private void Make()
     {
-        // Each space that is picked gets its own name, as in VisualARQ; Enter keeps the one that is offered.
-        if (kind == ObjectKind.Space)
+        // A space picked on its own gets its name, as in VisualARQ. Several selected before the command share one. Enter keeps
+        // the name that is offered.
+        if (kind == ObjectKind.Space && made.Count > 0)
         {
+            string name = SpaceCommand.AskName(ask);
             foreach (JsonObject space in made)
             {
-                space["settings"]!["name"] = SpaceCommand.AskName(ask);
+                space["settings"]!["name"] = name;
             }
         }
         if (made.Count > 0)

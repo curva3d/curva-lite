@@ -315,7 +315,7 @@ public sealed class InsertWindowTests : SlabsTest
     [TestCase("_Beam", "Curves", "Select curves for beams")]
     [TestCase("_Railing", "Curves", "Select curves for railings")]
     [TestCase("_Guide", "Curves", "Select curves for guides")]
-    [TestCase("_Space", "Surfaces", "Select level surfaces for spaces")]
+    [TestCase("_Space", "Surfaces", "Select a level surface for a space")]
     [TestCase("_Tag", "One by one", "Select an object to tag")]
     public void EveryObjectWithMoreWaysOffersThem(string command, string way, string prompt)
     {

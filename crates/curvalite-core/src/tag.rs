@@ -37,6 +37,19 @@ pub enum TagFrame {
     Block,
 }
 
+/// How the lines of a text lie against each other: their left ends, their middles or their right ends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TagAlignment {
+    /// Left ends under each other.
+    Left,
+    /// Middles under each other.
+    #[default]
+    Centre,
+    /// Right ends under each other.
+    Right,
+}
+
 /// A tag style.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TagStyle {
@@ -51,6 +64,16 @@ pub struct TagStyle {
     /// The block that frames the text when `frame` is `block`. A block that the file no longer has leaves no frame.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub block: Option<String>,
+    /// The font of the letters, or none for the file's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
+    /// How the lines of the text lie against each other.
+    #[serde(default, skip_serializing_if = "is_centre")]
+    pub alignment: TagAlignment,
+}
+
+fn is_centre(alignment: &TagAlignment) -> bool {
+    *alignment == TagAlignment::Centre
 }
 
 static STARTING: LazyLock<[TagStyle; 1]> = LazyLock::new(|| {
@@ -60,6 +83,8 @@ static STARTING: LazyLock<[TagStyle; 1]> = LazyLock::new(|| {
         text_height: 0.15,
         frame: TagFrame::Rounded,
         block: None,
+        font: None,
+        alignment: TagAlignment::Centre,
     }]
 });
 
@@ -91,8 +116,12 @@ impl Style for TagStyle {
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
         check_size("The text height", Some(self.text_height))?;
-        if self.frame == TagFrame::Block && self.block.as_deref().is_none_or(|b| b.trim().is_empty()) {
-            return Err(Error::new("A tag with a block frame needs the block that frames it."));
+        if self.frame == TagFrame::Block
+            && self.block.as_deref().is_none_or(|b| b.trim().is_empty())
+        {
+            return Err(Error::new(
+                "A tag with a block frame needs the block that frames it.",
+            ));
         }
         check_place(&[self.text_height * 100.0])
     }

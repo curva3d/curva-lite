@@ -35,7 +35,7 @@ Steps in VisualARQ:
 |---|---|---|
 | Pick the style first, in the panel | **done** | `Tag` opens the panel. `ThePanelTheWindowOfStylesAndThePreviewLookRight` |
 | Select several objects; each gets a tag | **done** | Prompt "Select objects to tag. Press Enter when done". `SelectedObjectsEachGetATagBesideThem` |
-| Objects selected before the command are taken at once | **differs** | Ours keeps them, but still asks for more objects and waits for Enter. Not in description |
+| Objects selected before the command are taken at once | **done** | `_-Tag` tags them and ends without Enter. `TagFrameTests.SelectedObjectsAreTaggedAtOnceWithoutEnter` |
 | Tags do not lie on each other | **done** | `ANewTagKeepsClearOfTheTagsOfOtherObjects`. The help does not say it |
 | The automatic distance | **unsure** | Ours lies clear of the object. VisualARQ: to try in VisualARQ |
 | Preview of the tags while selecting | **done** | `ThePanelTheWindowOfStylesAndThePreviewLookRight` |
@@ -118,12 +118,13 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Three buttons under the list only. Not in description |
 | A picture of the style | **missing** | The model shows the changes while the window is open. Not in description |
 | Attributes: layer and visibility | **missing** | Tags go on the layer Tags. Not in description |
-| Attributes: font, text height, alignment, and the Rhino annotation style | **differs** | Ours has `Text height` only. Not in description |
+| Attributes: font, text height, alignment | **done** | Font from a list of the fonts of the computer, text height, and the alignment of the lines (left, centre, right). `TagTextStyleTests.AFontChangesTheLetters`, `TheLinesLieAtTheirLeftEndsTheirMiddlesOrTheirRightEnds`, `TheStyleWindowHasTheFontAndTheAlignment` |
+| Attributes: the Rhino annotation style | **missing** | Not in description |
 | Attributes: model scale of the text | **differs** | Ours keeps its size in the model; on a layout it keeps that size too: `ATagKeepsItsSizeOnALayout`. A scale to type: not in description |
 | Attributes: display colour, line type and scale, print colour, print width | **missing** | Those of the layer. Not in description |
 | Frame: rounded, rectangle or hexagon | **done** | `TheFrameGoesAroundTheText` |
 | Frame: none | **done** | Ours only. The help does not name it |
-| Frame: from your own block | **missing** | In the description under Later |
+| Frame: from your own block | **done** | `From block` and a list of the blocks of the file, only when the file has one. The block keeps its size and has its base point at the middle of the text; lines, hatches and text count, solids are left out; a block that is gone leaves no frame. `TagFrameTests.ABlockFramesTheTextWithItsBasePointAtTheMiddleOfTheText`, `TheBlockTurnsWithTheTagAndSolidsAreLeftOut`, `TextAndHatchesOfTheBlockAreDrawnToo`, `ABlockThatIsGoneLeavesNoFrameAndTheStyleNeedsABlock`, `TheStyleWindowOffersBlocksOnlyWhenTheFileHasOne`, `ATagInABlockLooksRight`. Changing the block in Rhino does not change the tags until they are made again: missing |
 | Contents: text with values in it | **done** | `Text`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Parameters tab: your own fields, with values by style | **missing** | Not in description |
 | Ready styles: one for doors and windows | **unsure** | Ours has one that shows the Tag field. What VisualARQ has for other objects: to try in VisualARQ |

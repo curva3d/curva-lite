@@ -456,7 +456,10 @@ mod tests {
         let mut unknown = good.clone();
         unknown.columns[0].value = "colour".into();
         let message = unknown.check().unwrap_err().to_string();
-        assert!(message.contains("colour") && message.contains(&unknown.columns[0].title), "{message}");
+        assert!(
+            message.contains("colour") && message.contains(&unknown.columns[0].title),
+            "{message}"
+        );
         bad.push(unknown);
         let mut no_count = good.clone();
         no_count.columns.remove(1);
