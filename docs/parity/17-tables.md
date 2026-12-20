@@ -136,7 +136,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | A window with all table styles | **done** | `TableStyles`. `TheTableStylesWindowChangesColumnsSortAndRows` |
-| New style: a wizard with name, object types, fields and quantity field | **differs** | New copies the first style at once. Not in description |
+| New style: a wizard with name, object types, fields and quantity field | **done** | Four steps with Back and Next: name, kinds in boxes, columns, quantity and the columns that share a row, with a preview line. `New` in the table styles window. `TableWizardTests.EachStepSaysWhatIsMissingAndBackKeepsWhatWasChosen`, `TheQuantityStepSharesRowsOnlyWithAQuantityColumnAndThePreviewSaysSo` |
 | Run the wizard again with Edit | **done** | The button `Steps…` goes through the steps again with what the style has. `TableWizardTests.NewAsksTheStepsAndAddsTheStyleAndStepsChangeTheChosenOne` |
 | Duplicate, rename, and delete when nothing uses it | **done** | `a_style_change_reaches_its_tables_and_a_style_in_use_stays` |
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Not in description |
@@ -150,7 +150,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Choose the object types from a list of boxes, one or more | **differs** | Ours takes typed names: `door, window`. Not in description |
+| Choose the object types from a list of boxes, one or more | **done** | In the steps of a new style. The style window still takes typed names for a style that is changed there. `TableWizardTests` |
 | Walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces | **done** | `KINDS` in `table.rs`; no single test of all |
 | Roofs, furniture, elements | **missing** | Those objects are not there yet |
 | Plain Rhino objects, by their parameters | **unsure** | The help on parameters says that they show in tables: to try in VisualARQ. Ours does not list them |
