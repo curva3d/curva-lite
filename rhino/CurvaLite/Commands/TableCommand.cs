@@ -37,13 +37,31 @@ public sealed class TableCommand : Command
         Guid? existing = Next;
         Next = null;
         RhinoPageView? layout = doc.Views.ActiveView is RhinoPageView { PageIsActive: true } page ? page : null;
-        JsonObject settings = new() { ["style"] = model.StylesOf(ObjectKind.Table).Styles[0].Name, ["dynamic"] = true, [Scale] = layout is null ? 100.0 : 1.0 };
+        // What the user chose for the last table is offered again, as in VisualARQ.
+        JsonObject last = model.Last.For(ObjectKind.Table);
+        string[] styles = [.. model.StylesOf(ObjectKind.Table).Styles.Select(s => s.Name)];
+        string lastStyle = last["style"]?.GetValue<string>() ?? "";
+        JsonObject settings = new()
+        {
+            ["style"] = styles.Contains(lastStyle) ? lastStyle : styles[0],
+            ["dynamic"] = last["dynamic"]?.GetValue<bool>() ?? true,
+            [Scale] = layout is null ? last[Scale]?.GetValue<double>() ?? 100.0 : 1.0,
+        };
         IReadOnlyList<SettingField> fields = [.. SettingField.Of(ObjectKind.Table).Where(f => layout is null || f.Key != Scale)];
         using InsertWindow? window = InsertWindow.Open(doc, ObjectKind.Table, settings, mode == RunMode.Interactive && existing is null, fields);
         Point3d? corner = Corner(model, existing, settings, window, layout is not null);
         if (corner is not { } at)
         {
             return Result.Cancel;
+        }
+        if (existing is null)
+        {
+            JsonObject keep = new() { ["style"] = settings["style"]!.DeepClone(), ["dynamic"] = settings["dynamic"]!.DeepClone() };
+            if (layout is null)
+            {
+                keep[Scale] = settings[Scale]!.DeepClone();
+            }
+            model.Last.Keep(ObjectKind.Table, keep);
         }
         Guid table = existing ?? Guid.NewGuid();
         if (existing is null)

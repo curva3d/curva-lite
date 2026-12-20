@@ -12,7 +12,7 @@ namespace CurvaLite.UI;
 /// The window with the table styles: the kinds of objects, the columns, how rows are sorted and shared, and how the table
 /// looks. Columns are named by their title where the others refer to them.
 /// </summary>
-internal sealed class TablesDialog : ValuesWindow<TableStyle>
+internal sealed partial class TablesDialog : ValuesWindow<TableStyle>
 {
     private readonly GridView grid = new() { Size = new Size(560, 180), AllowMultipleSelection = false };
     private readonly ObservableCollection<TableColumnRow> rows = [];
@@ -30,12 +30,13 @@ internal sealed class TablesDialog : ValuesWindow<TableStyle>
         MakeGrid();
         Fill(
             Table(),
-            new Label { Text = "Columns. A value such as “width; space: area” shows the area of spaces and the width of all else." },
+            new Label { Text = "Columns. Choose what each shows from the list. Other kinds show something else, such as “space: area”." },
             new TableRow(grid) { ScaleHeight = true },
             CodeList("Value of the selected column...", ValueCodes.OfColumns, code => WithRow(i => ChooseValue(i, code))),
             ButtonRow.Of(
                 ButtonRow.Button("Add", AddColumn), ButtonRow.Button("Remove", () => WithRow(RemoveColumn)),
-                ButtonRow.Button("Up", () => WithRow(i => MoveColumn(i, -1))), ButtonRow.Button("Down", () => WithRow(i => MoveColumn(i, 1)))));
+                ButtonRow.Button("Up", () => WithRow(i => MoveColumn(i, -1))), ButtonRow.Button("Down", () => WithRow(i => MoveColumn(i, 1)))),
+            MakeLists());
     }
 
     /// <summary>The columns that are shown, for tests.</summary>
@@ -65,6 +66,7 @@ internal sealed class TablesDialog : ValuesWindow<TableStyle>
         {
             rows.Add(new TableColumnRow(column, ColumnsChanged));
         }
+        ShowLists();
         SayWhatIsUnknown();
     }
 
@@ -142,7 +144,11 @@ internal sealed class TablesDialog : ValuesWindow<TableStyle>
         CheckBoxCell Check(System.Linq.Expressions.Expression<Func<TableColumnRow, bool>> value) =>
             new() { Binding = Binding.Property(value).Convert(v => (bool?)v, v => v == true) };
         grid.Columns.Add(Column("Title", Text(r => r.Title), 100));
-        grid.Columns.Add(Column("Value", Text(r => r.Value), 140));
+        grid.Columns.Add(Column(
+            "Shows",
+            new ComboBoxCell { DataStore = ValueCodes.OfColumns.Select(c => c.Name).ToArray(), Binding = Binding.Property((TableColumnRow r) => r.ShowsCell) },
+            140));
+        grid.Columns.Add(Column("Other kinds", Text(r => r.Others), 140));
         grid.Columns.Add(Column("Unit", Check(r => r.Unit), 40));
         grid.Columns.Add(Column("Comma", Check(r => r.Comma), 50));
         grid.Columns.Add(Column(

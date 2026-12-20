@@ -37,6 +37,13 @@ internal static partial class ValueCodes
     /// <summary>A value inside the text of a label.</summary>
     public static string InText(string code) => $"%<{code}>%";
 
+    /// <summary>The plain name of a value for a list, or the code itself when it has none.</summary>
+    public static string NameOf(string code) => Array.Find(OfColumns, c => c.Code == code).Name ?? code;
+
+    /// <summary>The code of a value that was chosen by its plain name. What is no name is taken as a code.</summary>
+    public static string CodeOf(string name) =>
+        Array.Find(OfColumns, c => c.Name.Equals(name.Trim(), StringComparison.CurrentCultureIgnoreCase)).Code ?? name.Trim();
+
     /// <summary>Whether a column with this code can show something.</summary>
     public static bool IsKnown(string code) => Array.Exists(OfColumns, c => c.Code == code) || OfLayer().IsMatch(code);
 

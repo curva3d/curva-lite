@@ -245,13 +245,24 @@ public sealed class TablesPanel : Panel
 
     private void ChooseFilters() => WithChosen((model, table) =>
     {
-        using TableFilters dialog = new(model.Doc, table.Settings, StyleNames(model));
-        if (dialog.ShowModal(this) is { } settings)
+        TableSettings shown = table.Settings;
+        using TableFilters dialog = new(model.Doc, table.Settings, StyleNames(model), settings =>
         {
-            model.EditAsAction("Table filters", TableEdits.Change([table.Id], "levels", Edits.Json(settings.Levels)),
-                TableEdits.Change([table.Id], "styles", Edits.Json(settings.Styles)), TableEdits.Change([table.Id], "layers", Edits.Json(settings.Layers)));
+            SetFilters(model, table, settings);
+            shown = settings;
+        });
+        if (dialog.ShowModal(this) is { } chosen && !SameFilters(chosen, shown))
+        {
+            SetFilters(model, table, chosen);
         }
     });
+
+    private static bool SameFilters(TableSettings a, TableSettings b) =>
+        a.Levels.SequenceEqual(b.Levels) && a.Styles.SequenceEqual(b.Styles) && a.Layers.SequenceEqual(b.Layers);
+
+    internal static void SetFilters(DocumentModel model, Table table, TableSettings settings) => model.EditAsAction("Table filters",
+        TableEdits.Change([table.Id], "levels", Edits.Json(settings.Levels)),
+        TableEdits.Change([table.Id], "styles", Edits.Json(settings.Styles)), TableEdits.Change([table.Id], "layers", Edits.Json(settings.Layers)));
 
     /// <summary>The styles that objects in the model have, to leave some out.</summary>
     private static string[] StyleNames(DocumentModel model) => [.. model.Objects.Values
