@@ -79,7 +79,7 @@ Lines in the help that are the same for each one: a button on Select, a menu lin
 | `SelCurvaLite` | Every Curva Lite object in the model, of every kind | `vaSelAll` |
 
 - It does not select plain Rhino objects.
-- Tags, tables and guides are included **(to confirm)**: the help says "VisualARQ objects" and does not list them.
+- Tags, tables and guides are included **(to confirm)**: the help says "VisualARQ objects" and does not list them. As tried in VisualARQ 3.2, `vaSelAll` took a table, a section line and a section view drawing along with the walls, and left a plain Rhino line out. Tags and guides were not tried.
 
 ### Walls: options
 
@@ -213,9 +213,9 @@ Opens a small window. It shows:
 | Line | Shows |
 |---|---|
 | Version | `0.1.0` now. The version is only raised by the owner. |
-| Rhino version | The version of Rhino in use **(to confirm)** |
+| Rhino version | The version of Rhino in use. Our choice: VisualARQ 3.2's About does not show it, as tried. |
 
-- VisualARQ's About shows licence, user name, organisation and serial number. Curva Lite has none of these yet. Leave them out **(to confirm with the owner)**.
+- VisualARQ's About shows licence, user name, organisation and serial number. As tried in VisualARQ 3.2: a window with no title text that shows the version with its build date, the kind of licence, the serial number, the maker's copyright and a link to third-party licences. Curva Lite has none of these yet. Leave them out **(to confirm with the owner)**. A link to the licences of the parts we use is worth having too.
 - The window closes with OK or Esc.
 - No undo step.
 
