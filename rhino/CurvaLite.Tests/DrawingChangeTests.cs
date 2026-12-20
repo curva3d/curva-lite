@@ -177,7 +177,7 @@ public sealed class DrawingChangeTests : DrawingsTest
         Assert.That((Note(plan), Note(drawn)), Is.EqualTo((Current, Current)));
         OnRhino.Do(() => Doc.Objects.Delete(section, true));
         Assert.That(Note(drawn), Does.Contain("section line of drawing “S1 - S1'”"));
-        OneAction(() => Set(plan, "show_boundary", "Yes"));
+        OneAction(() => Set(plan, "show_boundary", "No"));
     }
 
     /// <summary>The file is read by itself, as another program would: only ordinary things are in the block.</summary>
