@@ -47,7 +47,7 @@ These are in `00-toolbar-and-menu.md` and `08-common.md`. Each has a row in its 
 Answers: `08-common.md` lines 48 to 51 (the window, the list, the preview, the tabs); `00-toolbar-and-menu.md` line 172 and the menu row "Properties" (line 237), which say the command opens Rhino's panel. In Curva Lite both open Rhino's Properties panel today. This dialog is a second, separate window, and it is not built yet.
 
 - **Command:** `ObjectProperties`. VisualARQ's command is `vaProperties`. Menu: VisualARQ > Properties > Object Properties. It has a button on the Tools toolbar, left click. Shortcut: select an object, then double-click. **(to confirm)** whether a double click opens this dialog or the panel in Curva Lite. The help gives the shortcut for VisualARQ only.
-- **Starting point:** select a VisualARQ object, then run the command. The dialog opens with the selection in its list. If nothing is selected, the list is empty and the command asks for objects **(to confirm)**.
+- **Starting point:** select a VisualARQ object, then run the command. The dialog opens with the selection in its list. If nothing is selected, the command first asks for objects on the command line, as tried in VisualARQ 3.2, and the dialog opens after they are picked.
 - **Purpose:** it edits the properties of the selected objects, whatever their style. It does not depend on the style of each object.
 
 ### Layout
@@ -161,7 +161,7 @@ Answers: `08-common.md` lines 145 and 146 (what is above the cut; a layer for ea
 - **What it sets:** the look of the objects that show above the cut plane, when they are inside a level and their plan visibility is Projection with Overhead. The help calls these the overhead display attributes.
 - **What it changes:** only the lines of those objects in plan, sections and drawings, as seen from above. The object in the model does not change.
 - **Which objects use it:** every object in the file whose plan visibility is Projection with Overhead. The setting is one for the whole file, so it serves all of them at once.
-- **Which attributes:** colour, line type, print colour and print width **(to confirm)**. The full list of attribute kinds is in `31`, "The attributes".
+- **Which attributes:** colour, line type, print colour and print width, as seen in VisualARQ 3.2 on its page of Document Properties. Each starts as `By Object`. The full list of attribute kinds is in `31`, "The attributes".
 - **Starting value:** in a new model of VisualARQ 3.2, the lines are thin, black and continuous, in the view and in the drawing (tried). Curva Lite starts dashed, as `31` says. That is our choice and the owner may change it.
 - **Refusal:** none known **(to confirm)**.
 

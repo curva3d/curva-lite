@@ -34,8 +34,8 @@ does not call them ours:
 
 In the right-click menu:
 
-- **A building:** a new one with the same levels and settings, at the same elevation **(to confirm)**. Its name gets a
-  number.
+- **A building:** a new one with the same levels and sub-levels, under the same names, and at the same elevation, as tried in
+  VisualARQ 3.2. Its name gets `- Copy 01`, so `Building 01` gives `Building 01 - Copy 01`.
 - **A level:** a new one at the same elevation, as tried in VisualARQ 3.2, with the same cut plane height, offsets and Linked
   switch **(to confirm)**. Its name gets a number too. VisualARQ adds `- Copy 01`.
 

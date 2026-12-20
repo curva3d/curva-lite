@@ -81,6 +81,8 @@
     "ifc-export-selected": { "name": "Export selected to IFC", "tip": "Write the selected objects to an IFC file", "script": "_ExportSelectedToIFC", "icon": "wall+outline" },
     "ifc-export-options": { "name": "IFC export options", "tip": "Level and project name for IFC files", "script": "_IfcExportOptions", "icon": "properties+custom" },
     "export-dwg": { "name": "Export to DWG", "tip": "Write each layout to a DWG file with flat lines at true size", "script": "_ExportToDWG", "icon": "plan-drawing+export" },
+    "profile-from-curve": { "name": "Profile from curve", "tip": "Make a profile from a flat closed curve, for columns and beams", "script": "_ProfileFromCurve", "icon": "column+outline" },
+    "profiles": { "name": "Profiles", "tip": "Own profiles: rename, give them another curve, or delete one that nothing uses", "script": "_Profiles", "icon": "column+list" },
     "table-styles": { "name": "Table styles", "tip": "Table styles", "script": "_TableStyles", "icon": "table+styles" },
     "update-drawings": { "name": "Update drawings", "tip": "Make plan and section drawings again", "script": "_UpdateDrawings", "icon": "plan-drawing+update" },
     "update-spaces": { "name": "Update spaces", "tip": "Fill the rooms of spaces again", "script": "_UpdateSpaces", "icon": "space+update" },
@@ -181,7 +183,7 @@
       "selfurniture", "selelements", "selannotations", "|",
       "selopeningelevations", "selplandrawings", "selsectiondrawings"
     ] },
-    "tools": { "name": "Tools", "buttons": ["flip", "split", "fillet", "|", "solids-add>solid-row", "|", "update", "|", "update-drawings>update-row", "|", "properties/style-properties", "fields", "|", "styles-import", "styles-export", "styles-template", "styles-scale", "|", "curva-lite-about", "curva-lite-help", "|", "clashes", "clash-tests", "|", "ifc-export>ifc-row", "export-dwg"] }
+    "tools": { "name": "Tools", "buttons": ["flip", "split", "fillet", "|", "solids-add>solid-row", "|", "update", "|", "update-drawings>update-row", "|", "properties/style-properties", "fields", "|", "styles-import", "styles-export", "styles-template", "styles-scale", "|", "profile-from-curve", "profiles", "|", "curva-lite-about", "curva-lite-help", "|", "clashes", "clash-tests", "|", "ifc-export>ifc-row", "export-dwg"] }
   },
   "menu": [
     { "name": "Wall", "entries": ["wall", "wall-curves", "|", "wall-set-path", "wall-extend", "wall-unextend", "|", "wall-styles"] },
@@ -212,7 +214,7 @@
     { "name": "Edit tools", "entries": ["flip", "split", "fillet"] },
     { "name": "Solids", "entries": ["solids-add", "solids-subtract", "solids-extract", "|", "interferences-add", "interferences-remove", "|", "wall-from-solid", "wall-custom-solid"] },
     { "name": "Properties", "entries": ["properties", "style-properties", "|", "fields"] },
-    { "name": "Styles", "entries": ["styles-import", "styles-export", "|", "styles-template", "styles-scale"] },
+    { "name": "Styles", "entries": ["styles-import", "styles-export", "|", "styles-template", "styles-scale", "|", "profile-from-curve", "profiles"] },
     { "name": "Select", "entries": ["selcurvalite", "|", "selsamestyle", "selsamekind", "|", "selwalls", "selcurtainwalls", "seldoors", "selwindows", "selopenings", "selslabs", "selcolumns", "selbeams", "selstairs", "selrailings", "selspaces", "seltags", "seltables", "selguides", "selsectionlines", "selfurniture", "selelements", "selannotations", "selopeningelevations", "selplandrawings", "selsectiondrawings"] },
     { "name": "Update", "entries": ["update", "|", "update-drawings", "update-spaces", "update-tables"] },
     { "name": "Clashes", "entries": ["clashes", "clash-tests"] },

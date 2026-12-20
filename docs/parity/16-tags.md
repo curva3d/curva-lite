@@ -115,7 +115,7 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 | New style | **done** | Adds one at once, as VisualARQ does. `StylesAreMadeRenamedAndDeleted` in `TagStyleTests.cs` |
 | Duplicate, rename, and delete when nothing uses it | **done** | The same test |
 | A change to a style changes every tag that has it | **done** | `EveryValueOfAStyleCanBeChangedInItsWindow` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Three buttons under the list only. Not in description |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
 | A picture of the style | **missing** | The model shows the changes while the window is open. Not in description |
 | Attributes: layer and visibility | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Attributes: font, text height, alignment | **done** | Font from a list of the fonts of the computer, text height, and the alignment of the lines (left, centre, right). `TagTextStyleTests.AFontChangesTheLetters`, `TheLinesLieAtTheirLeftEndsTheirMiddlesOrTheirRightEnds`, `TheStyleWindowHasTheFontAndTheAlignment` |

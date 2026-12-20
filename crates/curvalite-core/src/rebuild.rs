@@ -339,8 +339,9 @@ fn build_member(engine: &Engine, member: &Member, old: Option<&BuiltMember>) -> 
         profile,
         alignment: s.alignment,
         offset: [size(s.horizontal_offset), size(s.vertical_offset)],
-        mirrored: s.mirrored && !profile.kind.is_symmetrical(),
+        mirrored: s.mirrored && member.style.own.is_none() && !profile.kind.is_symmetrical(),
         length: size(member.length()),
+        own: member.style.own.clone(),
     };
     let shape = match old.filter(|o| o.plan == plan) {
         _ if member.style.grasshopper.is_some() => {

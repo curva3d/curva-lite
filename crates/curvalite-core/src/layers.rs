@@ -75,6 +75,8 @@ fn body_edges(body: &Body, out: &mut Vec<Segment>) {
                 .chain(holes)
                 .for_each(|l| loop_edges(l, out));
         }
+        // A turned solid has no flat layers.
+        Body::Revolution { .. } => {}
         Body::Union { of } => {
             // Where two parts of a wall touch, the seam between them is no edge of the wall.
             let parts: Vec<Vec<Segment>> = of

@@ -139,7 +139,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | New style: a wizard with name, object types, fields and quantity field | **done** | Four steps with Back and Next: name, kinds in boxes, columns, quantity and the columns that share a row, with a preview line. `New` in the table styles window. `TableWizardTests.EachStepSaysWhatIsMissingAndBackKeepsWhatWasChosen`, `TheQuantityStepSharesRowsOnlyWithAQuantityColumnAndThePreviewSaysSo` |
 | Run the wizard again with Edit | **done** | The button `Steps…` goes through the steps again with what the style has. `TableWizardTests.NewAsksTheStepsAndAddsTheStyleAndStepsChangeTheChosenOne` |
 | Duplicate, rename, and delete when nothing uses it | **done** | `a_style_change_reaches_its_tables_and_a_style_in_use_stays` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Not in description |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
 | Attributes: layer and visibility | **done** | In the table style window with the attributes of every style. `AttributeTests` (tables included) |
 | Attributes: text style and dimension style | **missing** | Ours has `Text height (mm)` only. Not in description |
 | Attributes: colour of the lines | **done** | `Line colour` |

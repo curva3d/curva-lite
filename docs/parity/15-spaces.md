@@ -118,7 +118,7 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 | New style | **done** | Adds one at once, as VisualARQ does. `StylesAreMadeRenamedAndDeleted` in `SpaceStyleTests.cs` |
 | Duplicate, rename, and delete when nothing uses it | **done** | The same test |
 | A change to a style changes every space that has it | **done** | `styles_change_how_spaces_look` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Three buttons under the list only. Not in description |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
 | A picture of the style in plan or 3D | **missing** | The model shows the changes while the window is open. Not in description |
 | Attributes: layer and visibility | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Attributes: text font, text height, alignment, and the Rhino annotation style | **differs** | Ours has `Text height` only. Not in description |

@@ -556,6 +556,22 @@ Not tried by hand yet (branch `agents/levels`, docs/behaviour 36, docs/parity 05
 | L11 | Make a new level, turn Linked off, change its elevation | Walls on that level stay. A new level has Linked on | yes | |
 | L12 | Select three levels with Ctrl, click the visible switch of one. Then Linked, then Delete | All three change together. Each is one undo step | yes | |
 | L13 | Press From zero off, then on again | At the start it is on and the list shows elevations from zero in the model. Off shows them from the building. Nothing moves, and a typed elevation is read as shown. The choice is still there after saving and opening | yes | |
+## 20. Own profiles and the right-click menu of style windows
+
+Draw an L-shaped closed curve in the Top view, 0.3 m wide, 0.4 m deep and 0.1 m thick. A wall with a window in it.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 20.1 | Select the curve, `ProfileFromCurve`, type `L` | A message that the profile is made and that doors, windows and railing parts cannot use it. One undo step | yes | |
+| 20.2 | The same again with `L` | It asks whether to replace the profile | no | |
+| 20.3 | `ColumnStyles`, choose Own profile `L` | The width and depth become 0.3 and 0.4. The picture shows an L | yes | |
+| 20.4 | Place a column of that style; then a beam of a beam style with `L` | An L-shaped column and an L-shaped beam, with the volume of 0.06 m2 times the length | yes | |
+| 20.5 | `Profiles`: rename `L` to `Ell` | The styles and columns that used it follow | yes | |
+| 20.6 | `Profiles`: delete `Ell` while a style uses it | Refused with a message. Free ones can be deleted | yes | |
+| 20.7 | Export column styles, import them in a new file | The profile comes along and the columns look the same | yes | |
+| 20.8 | `DoorStyles` and `OpeningStyles`: choose a block for the model and one for plans; place a door | The door shows as the block, the hole stays in the wall; plans show the plan block; delete the block: the plain door comes back | yes | |
+| 20.9 | Select the window, `OpeningArray`, and follow its prompts | Copies in the wall, one undo step | yes | |
+| 20.10 | Right click the list of any styles window (walls, doors, windows, slabs, columns, tags, tables and so on) | A menu with New, Duplicate, Rename and Delete that do what the buttons do | yes | |
 
 ## All together
 

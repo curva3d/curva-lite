@@ -341,7 +341,7 @@ Each step's start value is not given **(to confirm)**. The door and window tests
 
 ### Frame (`02-doors.md` lines 152–154; `03-windows.md` line 150)
 
-- **Width and depth:** the size of the frame profile.
+- **Width and depth:** the size of the frame profile. They start at 50 and 100 mm in the first door and window styles, as tried in VisualARQ 3.2.
 - **Depth follows the wall:** the frame depth takes the thickness of the host. The start value is on **(to confirm)**. When the object stands free, the depth is 200 mm (help).
 - **Delete the frame:** a style can have only one frame. The frame can be deleted; the help does not say what happens to the door then **(to confirm)**.
 - **Several objects:** a style change changes all objects of the style, in one undo step.
@@ -349,7 +349,7 @@ Each step's start value is not given **(to confirm)**. The door and window tests
 ### Stop (`02-doors.md` line 158)
 
 - The door style can have one stop.
-- **Width and depth** of the stop profile.
+- **Width and depth** of the stop profile. They start at 20 and 30 mm in the first door and window styles, as tried.
 - **Add or delete:** a stop is added with New > Stop, and deleted with Delete. Only one.
 
 ### Leaves (`02-doors.md` lines 163, 165, 166; `03-windows.md` line 161)
@@ -361,7 +361,7 @@ Each step's start value is not given **(to confirm)**. The door and window tests
   - `Size (%)`: a share of the total width.
   - `Width`: a fixed width.
   - `Thickness`: the depth of the leaf. It does not depend on the width choice (help).
-- **Start value:** `Auto` **(to confirm)**; the help gives no start value.
+- **Start value:** `Auto`, as tried in VisualARQ 3.2 on the leaf of the first door style and of the first window style. The other two boxes then show 100% and 800 mm, greyed. The leaf thickness starts at 50 mm.
 
 ### Handles (`02-doors.md` lines 170–173; `03-windows.md` line 169)
 
@@ -370,14 +370,14 @@ Each step's start value is not given **(to confirm)**. The door and window tests
 - **Plate (escutcheon):** `Rectangle`, `Circle` or `Square`. The plate cannot be resized. For a rectangle, its orientation is `Vertical` or `Horizontal` (help).
 - **Height:** `Top` (measured from the inside edge of the frame), `Middle` or `Bottom`, with a `Vertical offset`.
 - **Across:** `Edge` (from the inside edge of the frame, on the opening side) or `Middle`, with a `Horizontal offset`.
-- **Start values:** not in the help **(to confirm)**.
+- **Start values**, as tried in VisualARQ 3.2: the first door style has one handle under its leaf. It starts as `Lever` with a `Rectangle` plate, set `Vertical`, on the `Interior` side, at `Bottom` with a vertical offset of 900 mm, and at the `Edge` with a horizontal offset of 25 mm. The first window style has one handle too, with the same values except the height: `Middle`, with an offset of 0.
 - **Handles are not drawn yet** in the code for windows (`windows.rs handles_are_not_drawn_yet`). The behaviour is here so the code can follow it.
 
 ### Glass (window only; `03-windows.md` line 174)
 
 - Each window leaf has a glass by default (help). A glass is taken out with a right-click on the glass > Delete.
 - A leaf with no glass gets one with a right-click on the leaf > New > Glass.
-- **Glass frame:** a frame that holds the glass. Its width is set. Its thickness is the leaf's thickness (help). The frame can be taken away from the glass.
+- **Glass frame:** a frame that holds the glass. Its width is set. Its thickness is the leaf's thickness (help). The frame can be taken away from the glass. As tried in VisualARQ 3.2, the first window style has a glass under its leaf, next to the handle. Its Geometry tab starts at 50 mm (the frame) and 4 mm (the glass). A third tab, Muntins, starts with a size of 20 mm and two counts at 0, so no muntins.
 - **Leave out the glass or its frame:** as above. This is the rule in the help.
 - **Door glass:** a new door leaf has none. Glass for doors waits on OPO and is not described here.
 
@@ -527,7 +527,7 @@ Answers: `04-openings.md` line 131.
 Answers: `05-levels.md` line 16; `00-toolbar-and-menu.md` line 277 (the viewport title menu).
 
 - **Command:** `SetView`. Typed on the command line: `SetView`, then `Level` or `Model`. The help says it works in any view (help: `vaSetView > Level` and `vaSetView > Model`).
-- **Level:** changes the view to Top, turns on the cut plane of the chosen building and level. This is the same as the Set floor plan button (see below). Ask for the level by name from a list **(to confirm)** how the level is picked.
+- **Level:** changes the view to Top, turns on the cut plane of the chosen building and level. This is the same as the Set floor plan button (see below). In VisualARQ 3.2 the command first offers Level, Section and Model on the command line. Level then asks for a building, with the buildings as options on the command line, as tried once. The level is asked next the same way **(to confirm)**: the try was stopped there.
 - **Model:** sets the view back to the model: the cut plane goes off and the view shows the model as usual **(to confirm)** whether the view also changes to Perspective or stays as it is.
 - **Undo:** one step. The view change itself is not in the model; undo may not apply **(to confirm)**.
 - **Refusal:** no building or level in the model: message **(to confirm)**.
@@ -547,8 +547,8 @@ Answers: `05-levels.md` lines 48, 49 (several levels, all of it and numbering).
 
 - **Command:** right-click on the building in the Level manager > Add Levels... (help).
 - **Window: Add Multiple Levels.** Fields, in order:
-  1. `Number of levels`.
-  2. `Name format`: text with a place for the number, written as `%<startNumber>%` in the help. Tried: the name is "Level" with the number after it. Exact text of the start value **(to confirm)**.
+  1. `Number of levels`. Starts at 1, as tried in VisualARQ 3.2.
+  2. `Name format`: text with a place for the number. It starts as `Level %<number>%`, as tried in VisualARQ 3.2 (the help writes the place as `%<startNumber>%`).
   3. `Start number`. Tried: `00`.
   4. `Height`. Tried: 3000 mm.
   5. `Cut Plane` (elevation). Tried: 1400 mm.
@@ -580,7 +580,7 @@ Answers: `05-levels.md` lines 57, 58, 64 (sub-level, several sub-levels), and th
 
 Answers: `05-levels.md` lines 62, 63, 64.
 
-- **Building:** right-click the building > Duplicate. The new building has the same number of levels and the same settings (help). Its name is a copy of the first name **(to confirm)** the exact pattern.
+- **Building:** right-click the building > Duplicate. The new building has the same levels and sub-levels, with the same names and settings, at the same elevation. It is named after the first with `- Copy 01` added, as tried in VisualARQ 3.2: `Building 01 - Copy 01`.
 - **Level:** right-click the level > Duplicate. The new level has the same settings (help). Tried: it keeps its elevation and is named "... - Copy 01".
 - **Sub-level:** right-click the sub-level > Duplicate. The same settings, a copy.
 - **Undo:** one step.
@@ -591,8 +591,8 @@ Answers: `05-levels.md` lines 35 (the level's right-click menu), 123–126 (buil
 
 Tried, in VisualARQ 3.2, and in the help:
 
-- **Building menu:** Show all; Isolate; Show building; Set boundary; Extract boundary; Remove boundary; Duplicate; Add Level; Add Levels...; Delete.
-- **Level menu:** Show all; Isolate; Duplicate; Add Sub-level; Add Sub-levels...; Delete.
+- **Building menu**, as tried in VisualARQ 3.2: Show all; Show building boundaries; Show building; Isolate; Set boundary; Extract boundary; Remove boundary; Duplicate; Add level; Add levels...; Delete. Items that cannot be used now are greyed, not left out: with no boundary, Isolate, Extract and Remove are grey.
+- **Level menu**, as tried: Show all; Show building boundaries; Isolate; Duplicate; Add sub-level; Add sub-levels...; Delete.
 - **Sub-level menu:** Duplicate; Add Sub-level; Delete.
 - **Environment menu:** Show all (help: "general" items apply to Environment, Building, Level, Sub-level).
 
@@ -602,7 +602,7 @@ Each item:
 - **Isolate (building):** turns the building visible, hides the Environment and the other buildings. Only when the building has a boundary (help).
 - **Show building:** turns the building visible. Nothing else changes.
 - **Isolate (level):** turns the level visible, hides the other levels and buildings. The construction plane moves to the isolated level (help).
-- **Add Level:** a new level, 3 m above the last level (tried).
+- **Add Level:** a new level, 3 m above the last level (tried). On a building with no level left, it makes `Level 00` at the building's elevation, with a cut plane of 1400 mm and a top offset of -350 mm, as tried in VisualARQ 3.2.
 - **Delete:** deletes the building (and its levels) or the level (and its sub-levels). Objects stay in place (help).
 - **Several at once:** for a menu item that works on a building, one building at a time. The show and hide switch work on several (see "Visible switch").
 - **Undo:** one step for each.
@@ -684,7 +684,7 @@ Answers: `05-levels.md` lines 108 (align floor plan), 109 (set floor plan), 110 
   - changes the display to `Hidden`,
   - zooms the view to fit the building boundary, or all objects if there is no boundary,
   - turns off any dynamic section that the section manager had on (help).
-  - Tried: ours makes a top view with the cut and zooms to the model. It does not change the display. **(to confirm)** whether a live section goes off; not tried.
+  - Tried: ours makes a top view with the cut and zooms to the model. It does not change the display. VisualARQ 3.2 does: Set Floor Plan turned a wireframe Top view into Hidden, as tried. Whether a live section goes off was not tried **(to confirm)**.
 - **Insert floor plan:** a button runs `PlanDrawing` for the selected level (help: "Insert Floor Plan View"). The plan is put in model space.
 - **Undo:** one step (for the change to the view, undo may not apply; **(to confirm)**).
 
@@ -739,7 +739,7 @@ Answers: `05-levels.md` lines 160, 161, 162.
 Answers: `05-levels.md` line 162; `00-toolbar-and-menu.md`, viewport title.
 
 - When a level's cut plane is on in a Top view, the viewport takes the name of that level (help).
-- Ours is called Top (parity). This is a difference to fix. The code should name the view after the level.
+- Ours is called Top (parity). This is a difference to fix. The code should name the view after the level. As tried in VisualARQ 3.2, Set Floor Plan gave the view the name `Top - Level 00`: the name of the view, a dash, and the name of the level.
 - **(to confirm)** whether a view named after a level changes when the level is renamed.
 
 ## Sections: section line menu items (add jog, remove jog, reverse)
@@ -812,7 +812,7 @@ One of seven (help):
 
 - **Size:** starts at 500 in the file's units (tried).
 - **Offset:** starts at 500 in the file's units (tried). The offset counts for the triangle, the arrow and the ribbons (parity).
-- **Filled:** on or off. Starts off **(to confirm)**.
+- **Filled:** on or off. Starts off, as tried in VisualARQ 3.2 with the style `Default`, whose mark starts as Triangular. Mirrored is greyed out unless the mark is a block.
 - **Mirrored:** only for a block-made mark (help).
 
 ### Start and end text
@@ -927,7 +927,7 @@ Answers: `06-sections-and-drawings.md` lines 142, 144, 226–230.
 - **Command:** `SectionViewStyles`. Menu: VisualARQ > 2D Views > Section View Styles.
 - **List:** new, duplicate, rename, delete. Delete only when no section view uses it (help).
 - **Attributes, view overrides and parameters:** as described above.
-- **Start style:** **(to confirm)**. The help does not name one.
+- **Start style:** a new model of VisualARQ 3.2 has one section view style, `Default`, as tried. All its view overrides start as `No override`.
 
 ## Plan view: drawing
 

@@ -17,6 +17,8 @@ internal sealed class DoorsDialog : HoleStylesDialog<DoorStyle>
         AddLength("leaf_thickness", "Leaf thickness", s => s.LeafThickness, (s, v) => s with { LeafThickness = v });
         AddToggle("handle", "Handle", s => s.Handle, (s, v) => s with { Handle = v });
         AddLength("handle_height", "Handle height", s => s.HandleHeight, (s, v) => s with { HandleHeight = v });
+        AddChoice("model_block", "Block for the model", BlockLibrary.Choices(doc), s => s.Blocks?.Model ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, true, key) });
+        AddChoice("plan_block", "Block for plans", BlockLibrary.Choices(doc), s => s.Blocks?.Plan ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, false, key) });
         Fill(Table(), new TableRow { ScaleHeight = true });
     }
 

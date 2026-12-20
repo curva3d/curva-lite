@@ -6,6 +6,7 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 
 use crate::attributes::{self, StyleAttributes};
+use crate::block_source::BlockSource;
 use crate::hole::{DEFAULT_SIZE, GoesInto, NamedSize, check_sizes};
 use crate::model::{Door, check_size};
 use crate::styles::{DOOR_STYLE, Style, check_name};
@@ -33,6 +34,9 @@ pub struct DoorStyle {
     pub handle: bool,
     /// Height of the handle above the floor.
     pub handle_height: f64,
+    /// Blocks that draw it instead of its parts.
+    #[serde(default, skip_serializing_if = "BlockSource::is_empty")]
+    pub blocks: BlockSource,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
@@ -50,6 +54,7 @@ fn hinged() -> DoorStyle {
         leaf_thickness: 0.04,
         handle: false,
         handle_height: 1.0,
+        blocks: BlockSource::default(),
         attributes: StyleAttributes::default(),
     }
 }
@@ -82,6 +87,10 @@ impl Style for DoorStyle {
         self.name = name;
     }
 
+    fn has_blocks(&self) -> bool {
+        !self.blocks.is_empty()
+    }
+
     fn attributes(&self) -> &StyleAttributes {
         &self.attributes
     }
@@ -101,6 +110,7 @@ impl Style for DoorStyle {
         if self.stop_width < 0.0 || !self.stop_width.is_finite() {
             return Err(Error::new("The stop width cannot be less than zero."));
         }
+        self.blocks.check()?;
         check_size("The handle height", Some(self.handle_height))
     }
 }
@@ -112,6 +122,7 @@ impl DoorStyle {
             name: String::new(),
             sizes: Vec::new(),
             goes_into: GoesInto::default(),
+            blocks: BlockSource::default(),
             attributes: StyleAttributes::default(),
             ..self.clone()
         }
