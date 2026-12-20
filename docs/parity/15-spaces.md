@@ -120,10 +120,10 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 | A change to a style changes every space that has it | **done** | `styles_change_how_spaces_look` |
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Three buttons under the list only. Not in description |
 | A picture of the style in plan or 3D | **missing** | The model shows the changes while the window is open. Not in description |
-| Attributes: layer and visibility | **missing** | Spaces go on the layer Spaces. Not in description |
+| Attributes: layer and visibility | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Attributes: text font, text height, alignment, and the Rhino annotation style | **differs** | Ours has `Text height` only. Not in description |
 | Attributes: model scale of the text | **missing** | Not in description |
-| Attributes: display colour, line type and scale, print colour, print width | **missing** | Those of the layer. Not in description |
+| Attributes: display colour, line type and scale, print colour, print width | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Attributes: hatch pattern, its turn, scale and colour | **done** | `Hatch`, `Hatch scale`, `Hatch turn`, `Hatch colour`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | General: show the outline in plan view | **done** | `Outline in plan`. `AFloorPlanShowsOnlyTheSpacesOfItsLevelAndTheOutlineWhereTheStyleSays` |
 | General: show the outline in 3D views | **done** | `Outline in other views`. The same test |
@@ -190,7 +190,7 @@ Steps in VisualARQ: run Element set (or Element unset); select the objects; Ente
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Space > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
-| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelSpaces` |
+| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `SelSpaces`. `SelectionTests.SelSpacesSelectsOnlySpaces` |
 | Move, rotate, copy, mirror, undo as any Rhino object | **done** | `MovingARoomWithItsSpace`, `RotatingARoomWithItsSpace`, `MirroringARoomWithItsSpace` |
 
 ## With other objects
