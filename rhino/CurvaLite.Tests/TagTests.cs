@@ -205,6 +205,15 @@ public sealed class TagTests : TagsTest
         Make("_-Stair 30,0 35,0 _Enter _Enter", ObjectKind.Stair);
         Make("_-Railing 40,0 44,0 _Enter _Enter", ObjectKind.Railing);
         Make("_-CurtainWall 50,0 54,0 _Enter _Enter", ObjectKind.CurtainWall);
+        // Furniture, elements and annotations come from a block, which the first command takes for the style.
+        OnRhino.Do(() =>
+        {
+            Box box = new(Plane.WorldXY, new Interval(0, 0.5), new Interval(0, 0.5), new Interval(0, 0.9));
+            Doc.InstanceDefinitions.Add("Chair", "", Point3d.Origin, [box.ToBrep()]);
+        });
+        Make("_-Furniture Chair 60,0 _Enter _Enter", ObjectKind.Furniture);
+        Make("_-Element Chair 64,0 _Enter _Enter", ObjectKind.Element);
+        Make("_-Annotation Chair 68,0 _Enter _Enter", ObjectKind.Annotation);
         Space(2, 2);
         Line(-1, 2, 7, 2, 7, 5, "A");
         Edit(Edits.AddStyle(TagStyleNamed(Starting) with { Name = "With name", Text = "%<style.name>%|" }, ObjectKind.Tag));

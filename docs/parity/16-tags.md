@@ -142,11 +142,11 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 |---|---|---|
 | Open the properties: button or menu, then pick the object | **done** | `ObjectProperties` opens Rhino's Properties panel. `PropertiesTests.WithoutASelectionTheCommandsAskForAnObject` |
 | Open the properties: double-click the object | **done** | Opens Rhino's Properties panel. `PropertiesTests.ADoubleClickShowsTheProperties` |
-| Open the properties: long right-click, Tag > Properties | **missing** | Our code adds nothing to the right-click menu. Description 25 has it |
+| Open the properties: long right-click, Tag > Properties | **differs** | Rhino closes its right-click menu for objects to plug-ins, so there is none to add to. The same is reached with the double-click (Properties panel), Alt, Shift or Ctrl with a double-click (style), the toolbar buttons Object properties and Style properties, the `Sel...` commands, and the Properties panel pages. |
 | Open its style: button or menu, then pick the object | **done** | `StyleProperties`. `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` |
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
-| Open its style: long right-click, Tag > Style Properties | **missing** | Not in description |
-| Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
+| Open its style: long right-click, Tag > Style Properties | **differs** | Rhino closes its right-click menu for objects to plug-ins, so there is none to add to. The same is reached with the double-click (Properties panel), Alt, Shift or Ctrl with a double-click (style), the toolbar buttons Object properties and Style properties, the `Sel...` commands, and the Properties panel pages. |
+| Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **differs** | Rhino closes its right-click menu for objects to plug-ins, so there is none to add to. The same is reached with the double-click (Properties panel), Alt, Shift or Ctrl with a double-click (style), the toolbar buttons Object properties and Style properties, the `Sel...` commands, and the Properties panel pages. |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `SelTags`. `SelectionTests.SelTagsSelectsOnlyTags` |
 | Move the object: its tag moves along and keeps its distance | **done** | `ATagFollowsItsObjectAndAFixedOneStays` |
 | Delete a tag alone | **done** | As any Rhino object. `ATagGoesWithItsObjectAndComesBack` covers the object |
@@ -160,7 +160,7 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 |---|---|---|
 | Tags on every kind of VisualARQ object | **done** | `EveryKindOfObjectCanHaveATag`. Not for guides, which have labels |
 | Tags on plain Rhino objects, with their own parameters | **unsure** | The help names only VisualARQ objects. Ours does not take them. To try in VisualARQ |
-| Tags on furniture, elements, roofs, annotations | **missing** | Those objects are not there yet, see `19-not-started.md` |
+| Tags on furniture, elements, roofs, annotations | **differs** | Furniture, elements and annotations can have a tag: `TagTests.EveryKindOfObjectCanHaveATag`, `a_tag_and_a_table_know_furniture`. Roofs are not there yet, see `14-roofs.md` |
 | Several tags on one object | **done** | `more_tags_of_one_object_do_not_lie_on_each_other` |
 
 ## In plans, sections and drawings

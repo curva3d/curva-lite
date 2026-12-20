@@ -10,6 +10,20 @@ public sealed class TableListTests : TablesTest
     private static void InDialog(Action<TablesDialog, StyleDraft> use) => InWindow(ObjectKind.Table, draft => new TablesDialog(Doc, draft), use);
 
     [Test]
+    public void ATableStyleHasAFontForItsLetters()
+    {
+        OneAction(() => InDialog((w, draft) =>
+        {
+            w.Select("Rooms");
+            Assert.That(w.Values.Select(v => v.Label), Does.Contain("Font"));
+            w.Type("font", "Courier New");
+            Assert.That(draft.Error, Is.Null);
+        }));
+        TableStyle rooms = (TableStyle)OnRhino.Get(() => StyleStore.AllOf(Doc, ObjectKind.Table).Single(s => s.Name == "Rooms"));
+        Assert.That(rooms.Font, Is.EqualTo("Courier New"));
+    }
+
+    [Test]
     public void ColumnsShowAValueChosenByItsPlainName()
     {
         OneAction(() => InDialog((w, draft) =>
@@ -22,6 +36,9 @@ public sealed class TableListTests : TablesTest
             w.Columns[^1].Others = "window: width; wall: length";
             Assert.That(w.Columns[^1].Column.ByKind, Is.EquivalentTo(new Dictionary<string, string> { ["window"] = "width", ["wall"] = "length" }));
             Assert.That(w.Columns[^1].Column.Value, Is.EqualTo("perimeter"), "the value for the other kinds stays");
+            w.Columns[^1].Others = "window: width; window/Big Window: height";
+            Assert.That(w.Columns[^1].Column.ByKind, Is.EquivalentTo(new Dictionary<string, string> { ["window"] = "width", ["window/Big Window"] = "height" }), "a line for one style");
+            w.Columns[^1].Others = "window: width; wall: length";
             Assert.That(draft.Error, Is.Null);
             w.Columns[^1].Shows = "Something that is not there";
             Assert.That(draft.Error, Does.Contain("Something that is not there"));
