@@ -1415,6 +1415,20 @@ at some height. It could not be repeated in two more runs. See the report of 20 
   another ID, because Rhino registers plug-ins by ID for every profile. The script takes the registrations of
   the tests away as soon as they appear.
 
+## Styles from Grasshopper files
+
+`docs/behaviour/42-grasshopper-styles.md` says what the user sees. How it is built:
+
+1. **The file is in the style.** `ProfileStyle.grasshopper` (`grasshopper.rs`) holds the `.gh` as base64, with the inputs, pieces and number outputs that the wizard read. Each record of a column or beam carries its style (as for every kind), so the file travels with the object, and a record that is copied to another file brings its style along. This costs one copy of the file in each record: base64 is a third larger than the file, so ten columns of a definition of 30 KB hold about 400 KB of records. To keep the file once for the whole document, records would have to name their style instead of holding it. That is a change to every kind, so it was not done here. The shape is an ordinary block, so it stays without a definition that can run, and without Curva Lite.
+2. **The core keeps the data, Rhino makes the shape.** Input values live in the style (`value`) and in the object (`Member.values`, set by `set_member_values`). `Member::run` works out each input's value from `editable` and gives it a `key`. The answer has `grasshopper` and no `solid`.
+3. **Running.** `rhino/CurvaLite/Grasshopper/` is the only code that names Grasshopper's types, in classes that are only entered when a style needs it (the package `Grasshopper` is referenced with `ExcludeAssets="runtime"`). `GhRunner` runs a definition once for each `key` and keeps the result, so a hundred equal columns run it once.
+4. **Scripts.** A definition can hold C# or Python. Opening a file runs nothing and asks nothing: blocks keep their shapes (`FindOutdated` skips them). Before the first run in a file, `GhTrust` asks once, in words that say a script runs on this PC. The answer belongs to the SHA-256 of the definition, not to a path or a document: another definition, or a changed one, asks again. A yes is kept in the plug-in settings, a no for the session, and neither is ever in the file, so a sender cannot grant it. `GhRunner.Run` refuses a definition that was not allowed, so not even a preview runs before.
+5. **Failing.** A run that throws, passes 60 seconds, is stopped with Esc (only while a window of Rhino is the one in front, so keys in another program do not count), or gives no geometry leaves the block as it was (a new object gets a line) and says why in the command line.
+6. **Code that makes shapes** is `GhShapes` (geometry to `Shape.Ready` parts). A style from a block, made by another part, can fill `Shape.Ready` the same way.
+7. **Versions.** A column whose style is from Grasshopper has version 2, and the list of column styles version 2 (`Style::is_extended`); these are the versions that everything new since 0.1.0 shares. Columns of other styles are written as before.
+8. **Beams** share ProfileStyle. A beam style's definition is made with its start at the origin and the beam along the x axis. An input called Length gets the length of each beam in the document's unit (Member::run), so nobody else can change it, and beams of one length share one run.
+9. **Value lists** are inputs of kind list: the value is the number of the chosen item, the style keeps the item names, and the properties show a drop-down.
+
 ## Styles between files, templates and units
 
 - **One list of kinds.** `style_kinds.rs` is the one list of the kinds of styles in the core: for each kind its name in a file, its list in the

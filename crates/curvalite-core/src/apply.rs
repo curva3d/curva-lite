@@ -74,6 +74,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::ChangeProfileStyle { .. }
         | Edit::DeleteProfileStyle { .. }
         | Edit::ChangeMembers { .. }
+        | Edit::SetMemberValues { .. }
         | Edit::MoveMemberEnd { .. }
         | Edit::StretchMember { .. } => member::apply(model, edit)?,
         Edit::AddStair { .. }

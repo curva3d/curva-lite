@@ -19,6 +19,11 @@ public sealed class CurvaLitePlugIn : PlugIn
     private readonly PickOnlyVisible pick = new();
     private readonly DoubleClicks doubleClicks = new();
 
+    public CurvaLitePlugIn() => Instance = this;
+
+    /// <summary>The loaded plug-in, for what is kept in its settings.</summary>
+    internal static CurvaLitePlugIn? Instance { get; private set; }
+
     /// <inheritdoc/>
     public override PlugInLoadTime LoadTime => PlugInLoadTime.AtStartup;
 

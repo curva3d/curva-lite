@@ -80,7 +80,7 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A style made by Grasshopper, with an insertion point picked from its inputs | **missing** | Not in description |
+| A style made by Grasshopper, with an insertion point picked from its inputs | **differs** | Origin of the file only. `docs/parity/20-grasshopper-styles.md` |
 
 ## Command-line options and starting values
 
@@ -153,7 +153,7 @@ The help names no options for this command. It says that all settings are in the
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Three buttons under the list only. Not in description |
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **missing** | The model shows the changes while the window is open. Not in description |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
-| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Not in description |
+| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **done** | `GrasshopperStyle`. `docs/parity/20-grasshopper-styles.md` |
 | Parameters tab: your own fields, with values by style | **missing** | Not in description |
 | Attributes by style and by part: layer and visibility | **missing** | Each kind goes on one layer. Not in description |
 | Attributes: render material | **differs** | A style has a material by name, kept as data. It does not change how the column renders |

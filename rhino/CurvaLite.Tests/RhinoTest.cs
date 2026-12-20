@@ -209,6 +209,11 @@ public abstract class RhinoTest
                 {
                     Assert.That(part.Geometry, Is.InstanceOf<Curve>().With.Property("IsClosed").True);
                 }
+                else if (known.GhKey is not null)
+                {
+                    // What a Grasshopper definition made: solids, meshes and curves.
+                    Assert.That(part.Geometry, Is.InstanceOf<Brep>().Or.InstanceOf<Mesh>().Or.InstanceOf<Curve>());
+                }
                 else
                 {
                     Assert.That(part.Geometry, Is.InstanceOf<Brep>().With.Property("IsSolid").True);
@@ -276,6 +281,11 @@ public abstract class RhinoTest
         }
         foreach (CurvaLite.Core.ChangedMember member in all.Members)
         {
+            if (member.Grasshopper is not null)
+            {
+                // Its name holds the key of the run; the tests of Grasshopper styles look at that.
+                continue;
+            }
             InstanceObject block = blocks.First(b => b.Id == member.Record.GetProperty("id").GetGuid());
             string name = definitions.Name(BlockWriter.ShapeOf(member), block.Attributes.LayerIndex);
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "column or beam");

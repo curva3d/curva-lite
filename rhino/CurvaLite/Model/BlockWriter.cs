@@ -64,7 +64,20 @@ internal sealed class BlockWriter(DocumentModel model)
     /// Objects of a file that was opened whose block shows another shape than the core makes: an older version, or the one
     /// of OPO in it, made it in another way.
     /// </summary>
-    public IEnumerable<Guid> FindOutdated(Changes all) => ToWrite(all)
+    public IEnumerable<Guid> FindOutdated(Changes all)
+    {
+        dryRun = true;
+        try
+        {
+            return [.. Outdated(all)];
+        }
+        finally
+        {
+            dryRun = false;
+        }
+    }
+
+    private IEnumerable<Guid> Outdated(Changes all) => ToWrite(all)
         .Where(i => i.Shape is { } shape && Definitions.IsOurs(i.Block?.InstanceDefinition)
             && i.Block!.InstanceDefinition.Name != definitions.Name(shape, i.Layer))
         .Select(i => i.Id);
@@ -117,8 +130,15 @@ internal sealed class BlockWriter(DocumentModel model)
         return new(ObjectKind.Slab, parts, 0, s.Scale) { Lines = s.LayerLines, Looks = s.Looks, Carried = CarriedSolids.Of(s.Record, s.Frame) };
     }
 
+    /// <summary>Whether definitions may not run now: the file is only being looked at, and a file from somebody else runs nothing.</summary>
+    private bool dryRun;
+
     private Target ToWrite(ChangedMember m)
     {
+        if (m.Grasshopper is not null)
+        {
+            return ToWrite(Tracked.From(m), m.ShapeChanged && !dryRun ? Gh.GhShapes.Make(model, m, Gh.GhShapes.StyleOf(m)) : null);
+        }
         bool made = (m.ShapeChanged || CarriedSolids.HasCutters(m.Record)) && m.Solid.ValueKind == JsonValueKind.Object;
         return ToWrite(Tracked.From(m), made ? ShapeOf(m) : null);
     }

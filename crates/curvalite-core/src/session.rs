@@ -537,7 +537,12 @@ fn refuse_unmade(before: &State, after: &State) -> Result<()> {
         refuse(slab.shape.as_ref(), old.slabs.get(id) != new.slabs.get(id))?;
     }
     for (id, member) in &after.built.members {
-        let is_changed = old.members.get(id) != new.members.get(id);
+        // Rhino makes the shape of a Grasshopper style, and keeps the last one when that fails.
+        let made_by_rhino = new
+            .members
+            .get(id)
+            .is_some_and(|m| m.style.grasshopper.is_some());
+        let is_changed = old.members.get(id) != new.members.get(id) && !made_by_rhino;
         refuse(member.shape.as_ref(), is_changed)?;
     }
     for (id, stair) in &after.built.stairs {

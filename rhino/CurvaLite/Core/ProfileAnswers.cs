@@ -38,6 +38,10 @@ internal sealed record ProfileStyle(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StyleAttributes? Attributes { get; init; }
 
+    /// <summary>The definition that makes the shape, for a style made from a Grasshopper file.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Gh.GhStyle? Grasshopper { get; init; }
+
     public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }
 
@@ -66,4 +70,7 @@ internal sealed record ChangedMember(
 {
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+
+    /// <summary>How to run its Grasshopper definition, when Rhino makes its shape. The solid is empty then.</summary>
+    public Gh.GhRun? Grasshopper { get; init; }
 }

@@ -5,6 +5,7 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 
 use crate::attributes::{self, StyleAttributes};
+use crate::grasshopper::GrasshopperStyle;
 use crate::model::check_size;
 use crate::styles::{Style, check_name};
 use crate::{Error, Result};
@@ -107,6 +108,9 @@ pub struct ProfileStyle {
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
+    /// The definition that makes the shape, for a style made from a Grasshopper file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grasshopper: Option<GrasshopperStyle>,
 }
 
 /// A concrete rectangle with the thicknesses that OPO starts with.
@@ -126,6 +130,7 @@ fn concrete(of: MemberKind, name: &str, size: [f64; 2], wall: f64) -> ProfileSty
         height: None,
         section: None,
         attributes: StyleAttributes::default(),
+        grasshopper: None,
     }
 }
 
@@ -182,6 +187,10 @@ impl Style for ProfileStyle {
         self.name = name;
     }
 
+    fn needs_newest(&self) -> bool {
+        self.grasshopper.is_some()
+    }
+
     fn attributes(&self) -> &StyleAttributes {
         &self.attributes
     }
@@ -194,6 +203,18 @@ impl Style for ProfileStyle {
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
         attributes::check(self)?;
+        if let Some(gh) = &self.grasshopper {
+            gh.check()?;
+            if self.of == MemberKind::Beam
+                && gh
+                    .input(crate::grasshopper::BEAM_LENGTH)
+                    .is_some_and(|i| i.editable != crate::grasshopper::EditableBy::Definition)
+            {
+                return Err(Error::new(
+                    "The input Length of a beam style gets the length of each beam, so nobody else can change it.",
+                ));
+            }
+        }
         let p = &self.profile;
         check_size("The profile's width", Some(p.width))?;
         check_size("The profile's depth", Some(p.depth))?;

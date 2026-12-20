@@ -42,6 +42,15 @@ internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, do
 
     /// <summary>How its parts look, by name, and without a name the rest. Null when all look as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+
+    /// <summary>Geometry that Rhino made already, in the document's unit: from a Grasshopper definition, for the block.</summary>
+    public IReadOnlyList<(string Name, GeometryBase Geometry)> Ready { get; init; } = [];
+
+    /// <summary>The same for the preview. Without Ready, it is the same geometry.</summary>
+    public IReadOnlyList<(string Name, GeometryBase Geometry)> ReadyPreview { get; init; } = [];
+
+    /// <summary>What Ready was made from, so that equal ones share a definition.</summary>
+    public string? ReadyKey { get; init; }
 }
 
 /// <summary>
@@ -144,6 +153,10 @@ internal sealed class Definitions(RhinoDoc doc)
         {
             content.Append("labels").Append(JsonSerializer.Serialize(shape.Labels));
         }
+        if (shape.ReadyKey is { } ready)
+        {
+            content.Append("grasshopper").Append(ready);
+        }
         content.Append(looks.Key(shape, layer));
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(content.ToString()));
         return $"{shape.Kind.Words()}{Mark}{Convert.ToHexString(hash, 0, 8)}";
@@ -181,7 +194,7 @@ internal sealed class Definitions(RhinoDoc doc)
     /// <summary>The parts of a shape with their looks, without adding them to the document. None when Rhino could not build it.</summary>
     public (GeometryBase Part, ObjectAttributes Look)[] Parts(Shape shape, int layer)
     {
-        (List<GeometryBase> solids, List<string> names, _, _) = Make(shape, MeshingParameters.DocumentCurrentSetting(doc));
+        (List<GeometryBase> solids, List<string> names, _, _) = Make(shape, MeshingParameters.DocumentCurrentSetting(doc), true);
         ObjectAttributes[] attributes = solids.Count == 0 && shape is { Space: null, Tag: null } ? [] : Finish(("", shape, layer), solids, names);
         return [.. solids.Zip(attributes)];
     }
@@ -329,7 +342,7 @@ internal sealed class Definitions(RhinoDoc doc)
         }
     }
 
-    private (List<GeometryBase> Solids, List<string> Names, string? Error, double? Volume) Make(Shape shape, MeshingParameters meshes)
+    private (List<GeometryBase> Solids, List<string> Names, string? Error, double? Volume) Make(Shape shape, MeshingParameters meshes, bool forPreview = false)
     {
         List<GeometryBase> solids = [];
         List<string> names = [];
@@ -372,6 +385,11 @@ internal sealed class Definitions(RhinoDoc doc)
             {
                 return ([], [], e.Message, null);
             }
+        }
+        foreach ((string name, GeometryBase geometry) in forPreview && shape.ReadyPreview.Count > 0 ? shape.ReadyPreview : shape.Ready)
+        {
+            solids.Add(geometry);
+            names.Add(name);
         }
         foreach (double[][] line in shape.Lines)
         {

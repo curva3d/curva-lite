@@ -32,6 +32,7 @@ pub mod fields;
 mod fillet;
 mod flip;
 mod follow;
+pub mod grasshopper;
 pub mod guide;
 pub mod guide_curve;
 pub mod guide_edit;

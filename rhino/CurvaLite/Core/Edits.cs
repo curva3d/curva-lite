@@ -126,6 +126,10 @@ internal static class Edits
         "add_member", id, ("kind", kind == ObjectKind.Column ? "column" : "beam"), ("start", Numbers(start)),
         ("end", end is null ? null : Numbers(end)), ("settings", settings.DeepClone()));
 
+    /// <summary>Give columns values of their own for their Grasshopper style. A null takes one back to the style's.</summary>
+    public static JsonObject SetMemberValues(IEnumerable<Guid> ids, JsonObject values) =>
+        new() { ["do"] = "set_member_values", ["ids"] = Ids(ids), ["values"] = values.DeepClone() };
+
     /// <summary>Move an end of a beam, or a column by its point.</summary>
     public static JsonObject MoveMemberEnd(Guid id, string end, double[] to) =>
         Make("move_member_end", id, ("end", end), ("to", Numbers(to)));

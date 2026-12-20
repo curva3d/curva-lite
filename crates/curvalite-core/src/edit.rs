@@ -354,6 +354,13 @@ pub enum Edit {
         /// The settings to change.
         settings: Map<String, Json>,
     },
+    /// Give columns values of their own for the inputs of their Grasshopper style. A null takes one back to the style's.
+    SetMemberValues {
+        /// The columns.
+        ids: Vec<Id>,
+        /// The input names with their values.
+        values: Map<String, Json>,
+    },
     /// Drag an end of a beam, or a column by its point.
     MoveMemberEnd {
         /// The column or beam.

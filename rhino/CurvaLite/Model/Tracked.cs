@@ -41,6 +41,9 @@ internal sealed record Tracked(
     /// <summary>The bottom and top of a column, or the ends of the line of a beam, in metres.</summary>
     public double[][]? MemberEnds { get; init; }
 
+    /// <summary>The key of the run of its Grasshopper definition, or null.</summary>
+    public string? GhKey { get; init; }
+
     /// <summary>Where a stair starts, turns and ends, or the points of the path of a railing, in metres.</summary>
     public double[][]? PathPoints { get; init; }
 
@@ -87,6 +90,7 @@ internal sealed record Tracked(
     public static Tracked From(ChangedMember m) => new(ObjectRecord.FromMember(m.Record), m.Frame, m.Length, null, null)
     {
         MemberEnds = m.Ends,
+        GhKey = m.Grasshopper?.Key,
         Sizes = new ShownSizes(m.Volume, Length: m.Length),
     };
 
