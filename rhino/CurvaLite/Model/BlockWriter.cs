@@ -220,7 +220,10 @@ internal sealed class BlockWriter(DocumentModel model)
     { Lines = d.Outline, Looks = d.Looks, Carried = CarriedSolids.Of(d.Record, d.Frame) };
 
     private Target ToWrite(ChangedSection s) => ToWrite(Tracked.From(s), s.ShapeChanged
-        ? new Shape(ObjectKind.Section, [], s.Handles.Length / s.Scale, s.Scale) { Lines = s.Lines, Texts = s.Texts } : null);
+        ? new Shape(ObjectKind.Section, [], s.Handles.Length / s.Scale, s.Scale)
+        {
+            Lines = s.Lines, Texts = s.Texts, Fills = s.Fills, Blocks = s.Blocks, Looks = SectionLooks.Of(s.Style),
+        } : null);
 
     private Target ToWrite(ChangedFurniture f) => ToWrite(Tracked.From(f), f.ShapeChanged ? ShapeOf(f) : null);
 

@@ -107,6 +107,13 @@ internal sealed record SlabLayer(string Name, double Thickness, bool IsOwn);
 /// <summary>The points a user drags on a section line, in metres.</summary>
 internal sealed record SectionHandles(double[] Start, double[] End, double[] Depth, double[] Turn)
 {
+    /// <summary>The points where the line steps aside, and where the texts at its ends stand. Older answers have none.</summary>
+    public double[][] Jogs { get; init; } = [];
+
+    public double[]? StartText { get; init; }
+
+    public double[]? EndText { get; init; }
+
     public double Length => Math.Sqrt(Math.Pow(End[0] - Start[0], 2) + Math.Pow(End[1] - Start[1], 2));
 }
 
@@ -121,7 +128,22 @@ internal sealed record SectionText(string Text, double[] At, double Height, bool
 /// </summary>
 internal sealed record ChangedSection(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, double[][][] Lines, SectionText[] Texts,
-    SectionHandles Handles, double[] Looks, SectionLimit[] Limits);
+    SectionHandles Handles, double[] Looks, SectionLimit[] Limits)
+{
+    /// <summary>Closed outlines in the frame that are filled, and the blocks that stand at the ends.</summary>
+    public double[][][] Fills { get; init; } = [];
+
+    public SectionBlock[] Blocks { get; init; } = [];
+
+    /// <summary>Its style, whole. Older answers have none.</summary>
+    public JsonElement Style { get; init; }
+
+    /// <summary>The limits of each piece of a line with jogs, the first piece first. Without jogs it is empty.</summary>
+    public SectionLimit[][] Pieces { get; init; } = [];
+}
+
+/// <summary>A block that stands at an end of a section line, in its frame.</summary>
+internal sealed record SectionBlock(string Name, double[] At, double[] Up, double Scale, bool Mirrored);
 
 /// <summary>The section lines by reference, and the reference for a new one.</summary>
 internal sealed record SectionList(Guid[] Order, string Next);

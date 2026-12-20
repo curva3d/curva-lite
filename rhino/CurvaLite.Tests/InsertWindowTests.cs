@@ -286,7 +286,7 @@ public sealed class InsertWindowTests : SlabsTest
     [Test]
     public void WhatIsTypedInTheWindowAtTheLastQuestionCounts()
     {
-        Wait("_SectionLine 0,0 4,0 2,3");
+        Wait("_SectionLine 0,0 4,0 _Enter 2,3");
         OnRhino.Now(() =>
         {
             SettingField field = SettingField.Of(ObjectKind.Section).Single(f => f.Key == "reference");

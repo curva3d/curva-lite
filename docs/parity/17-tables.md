@@ -162,7 +162,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | Add and delete columns, and change their order | **done** | Buttons `Add`, `Remove`, `Up`, `Down`. `TheTableStylesWindowChangesColumnsSortAndRows` |
 | Title of a column | **done** | `Title` |
 | Value from a list, for each object type | **done** | `Shows` is a list of plain names, and `Other kinds` is typed. `TableListTests.ColumnsShowAValueChosenByItsPlainName` |
-| Value from one style only, or from a Grasshopper style | **differs** | A column can take another value for one style, written `window/Style name: height` in the column's Others cell. `a_column_can_show_another_value_for_one_style...`, `TableListTests.ColumnsShowAValueChosenByItsPlainName`. A style from Grasshopper: waits on OPO |
+| Value from one style only, or from a Grasshopper style | **differs** | A column can take another value for one style, written `window/Style name: height` in the Others cell of the column. `a_column_can_show_another_value_for_one_style...`, `TableListTests.ColumnsShowAValueChosenByItsPlainName`. A style from Grasshopper: waits on OPO |
 | Value from your own parameters, of object, style or document | **done** (`FieldTests.ATypedValueInATableRowBecomesTheObjectsOwnValue`; typing too) | In the description under Later |
 | Quantity column, how many objects share a row | **done** | Value `quantity`. `a_door_table_has_a_row_for_each_mark_with_how_many_there_are` |
 | Show the unit or not, for each column | **done** | `Unit` |

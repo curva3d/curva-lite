@@ -363,6 +363,29 @@ Tab Documentation, button Guide.
 
 Not built yet: nothing that the description names for guides, but their own fonts and colours.
 
+## 15. Section lines and drawings
+
+Tab Documentation, buttons Section line, Plan drawing and Section drawing. Right-click a button for its styles.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| 15.1 | Click Section line. In the window choose a style. Click three or four points, then Enter, then the side and the depth | A line with a jog at each inner point. The arrows and texts look as the style says | yes | |
+| 15.2 | Select the line. Click Add jog and click a point on the line; Enter. Then Remove jog and click near a jog | A jog more, then one less. Each click is its own undo step | yes | |
+| 15.3 | Drag a jog point, then the text at either end | The line follows; the text stays where it was dragged | yes | |
+| 15.4 | Right-click Section line. New style, a colour, a line type, an arrow, a text height. Close with OK | A new style in the list. A line drawn with it has these looks | yes | |
+| 15.5 | Select a line and change Style in its properties | The line takes the looks of that style. Undo returns it | yes | |
+| 15.6 | Delete a style that is used, or the first one | It stays, and a message says why | no | |
+| 15.7 | Click Plan drawing, choose the option Points, click four or more points, then Enter, then a place | A drawing of the area inside the edge only. The edge is a polygon | yes | |
+| 15.8 | Plan drawing, option Plan type = Ceiling, Scale 2 | The drawing looks up and is twice as large | yes | |
+| 15.9 | Plan drawing, option From curve, pick a closed curve | The drawing follows the curve | yes | |
+| 15.10 | Right-click Plan drawing and Section drawing. New style: change colour of what is seen, print width of what is cut | New drawings made with the style show it. Old ones do not change before Update drawings | yes | |
+| 15.11 | In the properties of a drawing change Style, Scale, Plan type, Update by itself | The drawing is made again. With Update by itself on, moving a wall makes it again once the command ends | yes | |
+| 15.12 | Delete a section line that has two drawings | The drawings go too, the command line says "2 drawings", one Undo brings all three back | no | |
+| 15.13 | Section drawing of a line with jogs, and a live section of it (Sections panel, Live) | Pieces side by side; in the live section each piece cuts along itself | yes | |
+| 15.14 | Right-click Section line, a style with arrow Block and the name of a block of the file | The block stands at both ends; without the block a triangle | yes | |
+| 15.15 | Sections panel: select a line, Add jog, click, Enter; Remove jog | Jogs come and go. The right-click menu of an object cannot be added to by a plug-in | yes | |
+
+Not built yet: a block arrow does not follow its block when the block is changed later.
 ## 15. Furniture, element and annotation
 
 Tab Objects, buttons Furniture and Element; tab Documentation, button Annotation. Make a block first in a new file: a box 500 x 500 x 900 mm with its base point at one corner, named `Chair`, and a rectangle of 500 x 500 mm named `Chair plan`.

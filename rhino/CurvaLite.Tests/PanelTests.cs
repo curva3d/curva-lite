@@ -159,7 +159,7 @@ public sealed class PanelTests : RhinoTest
         SettingField.Of(ObjectKind.Opening).Select(f => f.Key),
         Is.EqualTo(new[]
         {
-            "name", "description", "tag", "width", "height", "cut_depth", "alignment", "alignment_offset",
+            "name", "description", "tag", "style", "width", "height", "cut_depth", "alignment", "alignment_offset",
             "horizontal_alignment", "vertical_alignment", "elevation", "link_to_level",
         })));
 

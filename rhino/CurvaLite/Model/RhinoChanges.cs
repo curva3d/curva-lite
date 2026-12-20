@@ -139,6 +139,10 @@ internal sealed class RhinoChanges(DocumentModel model)
         {
             // Exploding takes a wall or door away too: what it leaves are ordinary solids.
             edits.Add(Edits.Delete(gone));
+            if (command?.Equals("Explode", StringComparison.OrdinalIgnoreCase) != true)
+            {
+                Drawings.SectionDeleting.DeleteDrawingsOf(Doc, [.. gone.Where(id => model.Get(id) is { Kind: ObjectKind.Section })]);
+            }
         }
         Guid[] rejected = [.. groups.Rejected];
         Guid[] unwanted = [.. rejected.Where(id => model.Get(id) is null)];

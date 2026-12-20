@@ -43,6 +43,7 @@ public sealed class CurvaLitePlugIn : PlugIn
         Watcher.Start();
         ClashService.Start();
         Handles.Start();
+        Drawings.AutoUpdate.Start();
         new CutConduit().Enabled = true;
         new LevelMarks().Enabled = true;
         new ScaleSymbol().Enabled = true;
