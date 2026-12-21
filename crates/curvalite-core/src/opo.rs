@@ -27,7 +27,7 @@ use crate::opo_window::WindowPlan;
 use crate::plan::Point;
 use crate::preview::{Line, base_lines, solid_lines};
 use crate::slab::SlabAlignment;
-use crate::styles::LayerKind;
+use crate::styles::{LayerKind, Wrap};
 use crate::tidy::tidy;
 use crate::{Error, Result};
 
@@ -79,6 +79,8 @@ pub struct WallPlan {
     pub line: [Point; 2],
     /// The layers of its style, from left to right. Their names do not change its shape.
     pub layers: Vec<(f64, LayerKind)>,
+    /// How each of its layers wraps, in the same order. Empty: none of them.
+    pub wraps: Vec<Wrap>,
     /// How much higher its bottom is than that of the wall whose shape is asked for.
     pub bottom: f64,
     /// The height.
@@ -232,19 +234,25 @@ pub fn slab_material(kind: LayerKind) -> &'static str {
 /// Layers as OPO reads them.
 fn layer_values(
     layers: &[(f64, LayerKind)],
+    wraps: &[Wrap],
     scale: f64,
     material: fn(LayerKind) -> &'static str,
 ) -> Json {
-    let layer = |&(thickness, kind): &(f64, LayerKind)| {
+    let layer = |(i, &(thickness, kind)): (usize, &(f64, LayerKind))| {
         let is_core = kind == LayerKind::Core;
-        json!({
+        let mut value = json!({
             "material": material(kind),
             "thickness": thickness * scale,
             "function": if is_core { "structure" } else { "finish" },
             "core": is_core
-        })
+        });
+        // Only what is set is said, so a wall without wrapping gives OPO the same layers as before.
+        if let Some(wrap) = wraps.get(i).filter(|w| !w.is_none()) {
+            value["wrap"] = json!(wrap.key());
+        }
+        value
     };
-    layers.iter().map(layer).collect()
+    layers.iter().enumerate().map(layer).collect()
 }
 
 /// What decides the shape of a door, an opening or a window.
@@ -447,7 +455,7 @@ impl Engine {
         let mut values = map([
             (
                 "layers",
-                layer_values(&wall.layers, wall.scale, wall_material),
+                layer_values(&wall.layers, &wall.wraps, wall.scale, wall_material),
             ),
             ("location_line", json!("wall_centre")),
             ("top_mode", json!("unconnected")),
@@ -471,7 +479,10 @@ impl Engine {
             SlabAlignment::Bottom => "bottom",
         };
         let values = map([
-            ("layers", layer_values(&slab.layers, 1.0, slab_material)),
+            (
+                "layers",
+                layer_values(&slab.layers, &[], 1.0, slab_material),
+            ),
             ("reference", json!(reference)),
             ("elevation_offset", json!(0.0)),
         ]);

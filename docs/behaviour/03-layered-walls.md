@@ -11,8 +11,7 @@ drawn where it is cut. The owner is asked which of the two Curva Lite follows. U
 
 - Build: styles, and the wall's thickness from its style.
 - Build: the layers as lines in plan, as OPO gives them, on top of the one solid.
-- Wait: separate solids for layers, and wrapping round ends and openings. The style does not offer wrapping
-  yet.
+- Separate solids for layers, and wrapping round ends and openings: built, see "Ends and openings" below.
 - Core to core at T joints and crossings: OPO has it since opo-rs 89. It comes with the newer engine, so it does not
   wait on OPO.
 
@@ -48,8 +47,9 @@ from VisualARQ.
 
 - A layer that wraps round ends covers the ends of the layers inside it. With wrapping layers of 10 and
   15 mm, the core stops 25 mm before the end of the wall.
-- The layers of VisualARQ's first style start as `Exterior` for wrapping, both at ends and at openings, as tried in
-  VisualARQ 3.2. Wrapping waits on opo issue 66, so our styles do not wrap yet.
+- VisualARQ's first style starts as `Exterior` for wrapping, both at ends and at openings, as tried in VisualARQ 3.2.
+  Ours: each layer of a style says where it wraps (`none`, `openings`, `ends`, `both`); our starting styles do not wrap.
+  OPO draws what wraps round the ends; we draw the strips round openings (`wrap_openings.rs`, only for holes with straight sides).
 - Round openings it is the same on all four sides of the hole: the core is cut back by 25 mm, and the
   wrapping layers line the hole.
 - The size of the hole and the length of the wall do not change.

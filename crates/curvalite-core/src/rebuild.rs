@@ -544,6 +544,7 @@ pub(crate) fn wall_plan(
             .rev()
             .map(|l| (l.thickness, l.kind))
             .collect(),
+        wraps: wall.style()?.layers.iter().rev().map(|l| l.wrap).collect(),
         height: round(wall.height()? / size),
         scale: ratio(wall.scale, size),
         id: Some(wall.id),
@@ -695,6 +696,7 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
         })
         .collect();
     if !minus.is_empty() {
+        crate::wrap_openings::wrap_openings(&mut shape.parts, &input.walls[input.which], &minus);
         shape.layer_lines = without_openings(shape.layer_lines, &minus);
         let cut = |from: Body| Body::Difference {
             from: Box::new(from),

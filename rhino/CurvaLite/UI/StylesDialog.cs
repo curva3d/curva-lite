@@ -118,6 +118,8 @@ internal sealed class StylesDialog : StylesWindow
         grid.Columns.Add(Column("Thickness", new TextBoxCell { Binding = Binding.Property((LayerRow r) => r.Thickness) }, 100));
         grid.Columns.Add(Column(
             "Kind", new ComboBoxCell { DataStore = LayerRow.Kinds, Binding = Binding.Property((LayerRow r) => r.Kind) }, 90));
+        grid.Columns.Add(Column(
+            "Wraps", new ComboBoxCell { DataStore = LayerRow.Wraps, Binding = Binding.Property((LayerRow r) => r.Wrap) }, 90));
     }
 
     private void WithRow(Action<int> action)

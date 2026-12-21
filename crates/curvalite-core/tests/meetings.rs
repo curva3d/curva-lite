@@ -16,6 +16,7 @@ fn wall(a: [f64; 2], b: [f64; 2], layers: &[(f64, curvalite_core::styles::LayerK
         height: 2.5,
         scale: 1.0,
         id: None,
+        wraps: Vec::new(),
         meets: Vec::new(),
     }
 }
@@ -184,4 +185,45 @@ fn the_choice_stays_in_the_saved_wall_and_when_the_walls_are_moved_apart_and_bac
     .unwrap();
     let (a, _, shared) = areas(&s);
     assert!(shared < 1e-6 && (a - 5.15 * 0.3).abs() < 1e-3, "{a}");
+}
+
+#[test]
+// A butt of three walls can leave a little in common at a sharp corner; here we look only at who runs through.
+fn the_sort_order_of_three_walls_goes_through_their_orders() {
+    let mut triples = Vec::new();
+    for order in 1..=6u32 {
+        let mut s = session();
+        s.apply(&[
+            add_wall(1, [0.0, 0.0], [5.0, 0.0]),
+            add_wall(2, [0.0, 0.0], [0.0, 4.0]),
+            add_wall(3, [0.0, 0.0], [-3.0, -3.0]),
+        ])
+        .unwrap();
+        let settings = serde_json::json!({"joints": [
+            {"walls": [id(1), id(2), id(3)], "kind": "butt", "order": order}]});
+        s.apply(&[curvalite_core::Edit::ChangeWalls {
+            ids: vec![id(1), id(2), id(3)],
+            settings: settings.as_object().unwrap().clone(),
+        }])
+        .unwrap();
+        let all = everything(&s).walls;
+        let plans: Vec<_> = (1..=3u128)
+            .map(|n| plan_at(all.iter().find(|w| w.record.id == id(n)).unwrap(), 1.0))
+            .collect();
+        for (i, j) in [(0, 1), (0, 2), (1, 2)] {
+            let shared = plans[i].intersection(&plans[j]).unsigned_area();
+            if shared > 1e-6 {
+                eprintln!("order {order}: walls {i} and {j} share {shared}");
+            }
+        }
+        triples.push(
+            plans
+                .iter()
+                .map(|p| (p.unsigned_area() * 1000.0).round() as i64)
+                .collect::<Vec<_>>(),
+        );
+    }
+    triples.sort();
+    triples.dedup();
+    assert!(triples.len() >= 3, "{triples:?}");
 }

@@ -121,6 +121,7 @@ mod wall_layer;
 mod wall_view;
 pub mod window;
 pub mod window_handle;
+mod wrap_openings;
 
 pub use curtain_wall::{CurtainWall, CurtainWallSettings};
 pub use drawing::{Drawing, DrawingEdit, DrawingSettings};

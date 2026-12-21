@@ -87,6 +87,7 @@ fn the_engine_alone_keeps_the_three_walls_apart() {
         height,
         scale: 1.0,
         id: None,
+        wraps: Vec::new(),
         meets: Vec::new(),
     };
     let plans = vec![

@@ -202,7 +202,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 
 - The hole in a wall — **done**
 - The hole in a curtain wall, slab or roof — **missing**
-- Layers of the wall that wrap around the hole — **waits on OPO** (opo 66, `layers.rs gap_nothing_wraps_round_an_opening`)
+- Layers of the wall that wrap around the hole — **differs** (`wraps.rs a_layer_that_wraps_at_openings_lines_the_hole`): only for a hole with straight sides; others are cut as before.
 
 ## In plans, sections and drawings
 
