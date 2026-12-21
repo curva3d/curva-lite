@@ -274,6 +274,7 @@ fn own_shape(
             .collect(),
         direction,
     };
+    // The outline of the user is pushed out like any other that has straight sides.
     let coating = match plan.coating.filter(|_| is_column) {
         Some(thickness) => Some(coating_of(&solid, thickness)?),
         None => None,

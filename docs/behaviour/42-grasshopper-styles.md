@@ -82,7 +82,7 @@ The wizard has four steps. Next and Back move between them. Cancel closes it and
 | Definition units | A unit list, as in the rest of Curva Lite | As tried in VisualARQ 3.2: a list of all Rhino units (26 lines) plus "Custom units" with a name and units per meter, off unless chosen. In a millimetre model it started at Millimeters, so it may be the document unit; a model in other units was not tried. Our first version: the document unit only. |
 | Insert point | A point parameter from the file, or None | None |
 
-- None: the origin of the Grasshopper file is the base point of the column.
+- None: the origin of the Grasshopper file is the base point of the column. As tried in VisualARQ 3.2: a box centred on the file's origin was drawn centred on the column's insert point, half of it below the level.
 - A point parameter from the file: the column is placed at that point. Its values are read from the file as they are.
 - The list of points has only the points of the file that are inputs **(to confirm)**. As tried in VisualARQ 3.2, the step is called Configuration, and its "Linked properties" part has the Insert Point list. With a file that has no point input, the list has only `<none>`.
 
@@ -140,7 +140,7 @@ Group of several rows:
 
 Our first version: inputs of number slider, boolean toggle, number and integer; outputs of number. Geometry rows are not needed, since the Insert point is None.
 
-Finish: Finish button. The style appears at the end of the column style list. As tried in VisualARQ 3.2 it appears there at once, with a Parameters tab beside Attributes. Wizard steps: 1 file, 2 Configuration, 3 Geometry, 4 Parameters, and Finish takes the place of Next on step 4. The style window, closed with OK after the wizard, made one undo step.
+Finish: Finish button. The style appears at the end of the column style list. VisualARQ 3.2 sorts the list by name instead: "Box GH" came before "Default", as tried.
 
 ## 4. Edit a Grasshopper style
 
@@ -164,7 +164,7 @@ Finish: Finish button. The style appears at the end of the column style list. As
 
 - Changing a value in the properties of an object changes that object only, and redraws it.
 - Changing a value in the style changes all objects of the style, and redraws them.
-- One change is one undo step **(to confirm in VisualARQ)**.
+- One change is one undo step, as tried in VisualARQ 3.2: changing the style of a column to the Grasshopper style in its properties was one undo step, and so was the style window closed with OK.
 - Read-only outputs cannot be changed. Trying to type in one: it stays as it is, with no message **(to confirm)**.
 
 Parameters in tables and tags come later.
@@ -180,7 +180,7 @@ Parameters in tables and tags come later.
 
 - Several columns of the same style share the file. Each has its own values where Editable by is Object.
 - Changing the style changes all of them.
-- Copy and move of a column keep its values **(to confirm)**.
+- Copy and move of a column keep its values **(to confirm)**. As tried in VisualARQ 3.2, a copy of a column of the Grasshopper style kept the style and the same shape. Values set per object were not tried, since the inputs started as editable by the style.
 
 ## 9. Not in the first version
 
@@ -197,6 +197,6 @@ Parameters in tables and tags come later.
 - Starting values of Editable by, Visibility and the ticks for Model and Preview **(to confirm in VisualARQ)**.
 - Whether Definition units is a list or the document unit only **(to confirm in VisualARQ)**.
 - The exact messages of the wizard **(to confirm in VisualARQ)**.
-- Whether one wizard change is one undo step **(to confirm in VisualARQ)**.
+- Whether one wizard change is one undo step: settled, one step (see section 6).
 - Whether a copy of an object keeps its own values **(to confirm)**.
 - Whether Rhino needs Grasshopper installed for the wizard **(to confirm)**.

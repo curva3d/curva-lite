@@ -257,7 +257,7 @@ the old profile.
 | In plan drawings | **done** | `APlanDrawingShowsAColumnInAWallAndABeamAbove`, `APlanDrawingShowsTheInsideOfARoomBetweenColumns` |
 | In sections and section drawings | **done** | `ASectionShowsColumnsAndBeams` |
 | Insert mark, only in plan | **missing** | See the panel |
-| Coating drawn as its own ring | **unsure** | A solid of its own with layer, material and section style (`CoatingTests.TheCoatingHasLooksOfItsOwnAndCanBeHidden`). The plan ring with two lines is not tested |
+| Coating drawn as its own ring | **done** | `CoatingTests.InAPlanTheCoatingIsARingWithItsOwnSectionStyle`, `TheCoatingHasLooksOfItsOwnAndCanBeHidden`; an I profile: `AColumnOfIProfileTakesACoatingToo` |
 | A file opens without the plug-in, as blocks | **done** | `WithoutCurvaLiteTheyAreOrdinaryBlocks` |
 
 ## Missing, in order of importance for an architect
