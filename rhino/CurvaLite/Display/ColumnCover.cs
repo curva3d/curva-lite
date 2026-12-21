@@ -22,6 +22,9 @@ internal sealed class ColumnCover(IEnumerable<Curve> outlines, double tolerance)
     /// <summary>How much further from an outline a point counts as on it, as a multiple of the tolerance.</summary>
     private const double Loose = 10;
 
+    /// <summary>The largest angle between an outline and a piece that runs along it, in radians.</summary>
+    private const double Along = 0.35;
+
     /// <summary>Into how many parts a bent piece is tried.</summary>
     private const int ChunkCount = 24;
 
@@ -110,9 +113,12 @@ internal sealed class ColumnCover(IEnumerable<Curve> outlines, double tolerance)
     /// </summary>
     private bool IsOn(Curve piece, double f, Curve[] near)
     {
-        Point3d at = piece.PointAt(piece.Domain.ParameterAt(f));
-        // A round column is a polyline here, and the wall that it cuts has the true circle: they differ by a little.
-        return near.Any(o => o.Contains(at, Plane.WorldXY, tolerance * Loose) != PointContainment.Outside);
+        double t = piece.Domain.ParameterAt(f);
+        Point3d at = piece.PointAt(t);
+        // A round column is a polyline here, and the wall that it cuts has the true circle: they differ by a little. That counts
+        // only for what runs along the column, or the face of a wall would end short of it.
+        return near.Any(o => o.Contains(at, Plane.WorldXY, tolerance) != PointContainment.Outside
+            || (o.ClosestPoint(at, out double there, tolerance * Loose) && o.TangentAt(there).IsParallelTo(piece.TangentAt(t), Along) != 0));
     }
 
     /// <summary>The same for lines that are drawn in a view.</summary>

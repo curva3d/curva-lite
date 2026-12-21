@@ -63,7 +63,7 @@ public sealed class CutTests : MembersTest
         string[] records = [Record(first).Text, Record(second).Text];
         AssertVolume(second, whole);
         Select(second);
-        OneAction(() => Type("_Move 10,0 8,0"));
+        OneAction(() => Type("_Move 10,0 2,0"));
         // The moved slab comes after the one it lies over, and loses the 2 m that they share.
         AssertVolume(first, whole);
         Assert.That(Volume(second), Is.LessThan(whole - 0.01), "the moved slab is cut");
