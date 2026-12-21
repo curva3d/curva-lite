@@ -35,11 +35,19 @@ internal static class LevelStore
 
     /// <summary>Change the list, and what moves along with it, as one undo step.</summary>
     /// <exception cref="CoreException">The change is not possible. Nothing has changed.</exception>
-    public static void Edit(RhinoDoc doc, JsonObject edit)
+    public static void Edit(RhinoDoc doc, JsonObject edit) => Edit(doc, [edit]);
+
+    /// <summary>Several changes one after the other, as one undo step. When one is not possible, nothing changes.</summary>
+    /// <exception cref="CoreException">A change is not possible. Nothing has changed.</exception>
+    public static void Edit(RhinoDoc doc, IEnumerable<JsonObject> edits)
     {
         FileLevels before = Of(doc);
         double unit = Units.Of(doc).Scale;
-        FileLevels after = CoreSession.Levels(Edits.Json(before.List), edit, unit, unit);
+        FileLevels after = before;
+        foreach (JsonObject edit in edits)
+        {
+            after = CoreSession.Levels(Edits.Json(after.List), edit, unit, unit);
+        }
         string text = Text(after);
         if (text == Text(before))
         {

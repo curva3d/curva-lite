@@ -14,10 +14,10 @@ internal static class SolidsOnShape
     /// <param name="own">The solid it took.</param>
     /// <param name="carried">What the wall carries.</param>
     /// <param name="body">The core's shape of the wall, from which only the openings are used.</param>
-    /// <param name="scale">How much larger the document is than the core's metres.</param>
-    public static List<Brep> OwnWall(CarriedSolid own, CarriedSolids carried, JsonElement body, double scale, double unit)
+    /// <param name="scale">How much larger the document is than the core's metres, for the object: its solids are written in the same unit as its parts.</param>
+    public static List<Brep> OwnWall(CarriedSolid own, CarriedSolids carried, JsonElement body, double scale)
     {
-        List<Brep> solids = SolidBlob.Decode(own.Solid, new Units(unit));
+        List<Brep> solids = SolidBlob.Decode(own.Solid, new Units(scale));
         if (carried.Stretch is [double along, double up])
         {
             Transform stretch = Transform.Identity;
@@ -31,9 +31,9 @@ internal static class SolidsOnShape
     /// <summary>The solids of an object after its added, subtracted and cutting solids are on them.</summary>
     /// <exception cref="InvalidOperationException">Rhino could not combine them.</exception>
     public static List<(string Name, Brep Solid)> Apply(
-        CarriedSolids carried, List<(string Name, Brep Solid)> parts, double scale, double tolerance)
+        CarriedSolids carried, List<(string Name, Brep Solid)> parts, double unit, double scale, double tolerance)
     {
-        Units units = new(scale);
+        Units units = new(unit), local = new(scale);
         Transform inFrame = FromModel(carried.Frame, units);
         foreach (CarriedSolid item in carried.Items.OrderBy(i => i.Way == CarriedSolids.Interfere))
         {
@@ -41,7 +41,7 @@ internal static class SolidsOnShape
             {
                 continue;
             }
-            List<Brep> solids = SolidBlob.Decode(item.Solid, units);
+            List<Brep> solids = SolidBlob.Decode(item.Solid, item.Way == CarriedSolids.Interfere ? units : local);
             if (item.Way == CarriedSolids.Interfere)
             {
                 solids.ForEach(s => s.Transform(inFrame));

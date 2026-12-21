@@ -15,6 +15,10 @@ public sealed class AboutHelpTests : RhinoTest
     }
 
     [Test]
+    public void ThePlugInShowsTheCurvaLogo() =>
+        Assert.That(typeof(CurvaLitePlugIn).Assembly.GetManifestResourceNames(), Does.Contain("CurvaLite.Curva.ico"));
+
+    [Test]
     public void HelpPrintsTheAddressOfTheReadme()
     {
         Type("-CurvaLiteHelp");

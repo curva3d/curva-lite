@@ -79,6 +79,14 @@ internal sealed class TableColumnRow(TableColumn column, Action changed)
         set => Set(column with { TotalText = value });
     }
 
+    /// <summary>The key of a line: the kind, and after a slash the style, which keeps its letters.</summary>
+    private static string KindKey(string text)
+    {
+        string[] pieces = text.Split('/', 2);
+        string kind = pieces[0].Trim().ToLowerInvariant().Replace(' ', '_');
+        return pieces.Length == 1 ? kind : $"{kind}/{pieces[1].Trim()}";
+    }
+
     /// <summary>A column with the value as it was typed.</summary>
     public static TableColumn Read(TableColumn column, string text)
     {
@@ -94,7 +102,7 @@ internal sealed class TableColumnRow(TableColumn column, Action changed)
             }
             else
             {
-                byKind[part[..colon].Trim().ToLowerInvariant().Replace(' ', '_')] = part[(colon + 1)..].Trim();
+                byKind[KindKey(part[..colon])] = part[(colon + 1)..].Trim();
             }
         }
         return column with { Value = first, ByKind = byKind };

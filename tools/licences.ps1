@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (-not $Output) { $Output = "$root\target\THIRD-PARTY-LICENCES.txt" }
 $env:Path += ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
-$target = 'x86_64-pc-windows-msvc'
+$targets = 'x86_64-pc-windows-msvc', 'aarch64-apple-darwin', 'x86_64-apple-darwin'
 $aboutVersion = '0.9.3'
 $line = '=' * 80
 
@@ -43,13 +43,17 @@ function ConvertFrom-Html([string]$html) {
     [Net.WebUtility]::HtmlDecode(($html -replace '<[^>]+>', ''))
 }
 
-# Rust's standard library is in the DLL too, but Cargo does not know that. The compiler comes with a page
+# Rust's standard library is in the core too, but Cargo does not know that. The compiler comes with a page
 # about it. That page also has the libraries of other systems and tools: only those that stand beside the
-# compiled standard library for Windows count.
+# compiled standard library for Windows or Mac count.
 function Get-StandardLibrary([string[]]$accepted) {
     $sysroot = rustc --print sysroot
     $html = [IO.File]::ReadAllText("$sysroot\share\doc\rust\COPYRIGHT-library.html")
-    $compiled = Get-ChildItem "$sysroot\lib\rustlib\$target\lib\lib*.rlib" | ForEach-Object { $_.Name -replace '^lib(.+)-[0-9a-f]+\.rlib$', '$1' }
+    $compiled = foreach ($target in $targets) {
+        $files = Get-ChildItem "$sysroot\lib\rustlib\$target\lib\lib*.rlib" -ErrorAction Ignore
+        if (-not $files) { throw "Rust has no $target yet. Run: rustup target add $target" }
+        $files | ForEach-Object { $_.Name -replace '^lib(.+)-[0-9a-f]+\.rlib$', '$1' }
+    }
     $start = $html.IndexOf('<h2 id="in-tree-files">')
     $end = $html.IndexOf('<h2 id="out-of-tree-dependencies">')
     if ($start -lt 0 -or $end -lt 0 -or -not $compiled) { throw 'The licence page of the Rust compiler has changed.' }
@@ -109,13 +113,13 @@ $format = '{0,-28} {1,-12} {2}'
 $parts = @(
     "Curva Lite contains the libraries below. Curva Lite itself is licensed under GPL-3.0-or-later: see`nLICENSE.txt and RHINO-EXCEPTION.md. The objects in the opo folder have their own licences beside them."
     "Where a library gives a choice of licences, the text below is of the one that Curva Lite uses."
-    "$line`nRUST LIBRARIES IN curvalite.dll`nA few of these only work while it is built, such as serde_derive and syn.`n$line"
+    "$line`nRUST LIBRARIES IN THE CORE (curvalite.dll, libcurvalite.dylib)`nSome are only in the one for Windows or the one for Mac. A few of these only work while it is built, such as serde_derive and syn.`n$line"
     (($packages.Values | Sort-Object Name, Version | ForEach-Object { $format -f $_.Name, $_.Version, $_.Licence }) -join "`n")
-    "$line`nRUST STANDARD LIBRARY IN curvalite.dll`n$($standard.Version)`n$line"
+    "$line`nRUST STANDARD LIBRARY IN THE CORE`n$($standard.Version)`n$line"
     (@($format -f 'std, core, alloc', '', 'MIT OR Apache-2.0, with the parts named further below') + @($standard.Libraries | ForEach-Object { $format -f $_.Name, $_.Version, $_.Licence }) -join "`n")
     "$line`n.NET LIBRARIES`n$line"
     'None. Curva Lite uses RhinoCommon and Eto, which are part of Rhino and are not in this package.'
-    "$line`nDATA IN curvalite.dll`n$line"
+    "$line`nDATA IN THE CORE`n$line"
     $steelData
 )
 foreach ($text in $texts.Keys) { $parts += "$line`n$($texts[$text].Id)`nUsed by: $($texts[$text].Users -join ', ')`n$line"; $parts += $text }

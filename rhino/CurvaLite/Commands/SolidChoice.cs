@@ -22,7 +22,7 @@ internal static class SolidChoice
     public static Guid[]? Pick(DocumentModel model, Tracked host, CarriedSolid[] all)
     {
         Transform place = model.Units.Place(host.Frame);
-        (Guid Id, Mesh[] Meshes)[] shown = [.. all.Select(s => (s.Id, Meshes: Meshes(s, model, place)))];
+        (Guid Id, Mesh[] Meshes)[] shown = [.. all.Select(s => (s.Id, Meshes: Meshes(s, model, place, host.Record.Id)))];
         for (int i = 0; i < all.Length; i++)
         {
             RhinoApp.WriteLine($"{i + 1}: {(all[i].Way == CarriedSolids.Add ? "added" : "subtracted")}, {all[i].Volume:0.###} m³");
@@ -60,9 +60,9 @@ internal static class SolidChoice
         }
     }
 
-    private static Mesh[] Meshes(CarriedSolid solid, DocumentModel model, Transform place) =>
+    private static Mesh[] Meshes(CarriedSolid solid, DocumentModel model, Transform place, Guid host) =>
     [
-        .. SolidBlob.Decode(solid.Solid, model.Units).SelectMany(b =>
+        .. SolidBlob.Decode(solid.Solid, model.UnitsOf(host)).SelectMany(b =>
         {
             b.Transform(place);
             return Mesh.CreateFromBrep(b, MeshingParameters.FastRenderMesh) ?? [];

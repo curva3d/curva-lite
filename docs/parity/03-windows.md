@@ -60,7 +60,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | Elevation | 1000 mm, from the base of the wall (tried) | 1000 mm | **done** (`WindowTests.TheFirstOneStartsAtOneMetreAndTheNextKeepsTheTypedElevation`, `GoingOnTests.NewObjectsStartWithTheseSizes`) |
 | Maximum aperture | 50% (tried) | no setting | **missing** |
 | Aperture | 0% (tried) | no setting | **missing** |
-| Plan cut elevation | By level; also at the middle (tried) | none | **missing** |
+| Plan cut elevation | By level; also at the middle (tried) | none | **done** (`plan_cuts.rs`) |
 | Isocurves, plan visibility | not in the insert panel (tried) | none | isocurves **done** as an attribute of the style (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`); plan visibility: see its own lines |
 | Last used values come back for the next command | yes | yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |
 
@@ -84,8 +84,8 @@ Tests: `WindowTests.ThePanelChangesWindows`.
 ### Display
 
 - Isocurves — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
-- Plan visibility: hidden, projection, projection with what is overhead — **missing**. Starts as projection (tried). Description 31
-- Plan cut elevation: at the cut of the level, at the middle of the window, or a height. With it a high window shows in plan — **missing**. Not in description
+- Plan visibility: hidden, projection, projection with what is overhead — **done** (`plan_visibility.rs`). Starts as projection (tried). Description 31
+- Plan cut elevation: at the cut of the level, at the middle of the window, or a height. With it a high window shows in plan — **done** (`plan_cuts.rs`). Not in description
 
 ### Geometry
 
@@ -105,7 +105,7 @@ Tests: `WindowTests.ThePanelChangesWindows`.
 ### Opening
 
 - Opening side — **done** (`DoorSideTests`, `windows.rs a_leaf_opens_to_the_side_the_user_chose_with_its_hinges_where_they_are`)
-- Maximum aperture — **missing**
+- Maximum aperture — **waits on OPO** (library 133: no value for it in window-casement; request text in target\opo-request-doors.md)
 - Aperture — **waits on OPO** (library 133): no leaf that is open in 3D. In plan it could be there without it
 
 ### Other pages
@@ -196,13 +196,13 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 - Flip — **done** (core `edit_tools.rs`)
 - Opening array — **done** (`HoleStyleTests.OpeningArrayCopiesAlongTheWallInOneUndoStep`)
 - Add, subtract and extract solids; interferences — **missing**
-- Select all windows, same style — **missing**
+- Select all windows, same style — **done** (`SelectionTests.SelWindowsSelectsOnlyWindows`)
 
 ## With other objects
 
 - The hole in a wall — **done**
 - The hole in a curtain wall, slab or roof — **missing**
-- Layers of the wall that wrap around the hole — **waits on OPO** (opo 66, `layers.rs gap_nothing_wraps_round_an_opening`)
+- Layers of the wall that wrap around the hole — **differs** (`wraps.rs a_layer_that_wraps_at_openings_lines_the_hole`): only for a hole with straight sides; others are cut as before.
 
 ## In plans, sections and drawings
 
@@ -216,7 +216,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 ## Missing, in order of importance for an architect
 
 1. Sliding and awning windows, then hung ones (library 148).
-2. Plan cut elevation and plan visibility, so that high windows show in plan.
+2. Plan cut elevation and plan visibility, so that high windows show in plan. Done.
 3. Named sizes in one style, and the list in the panel.
 4. Leaves of unequal width, and more than three (library 151).
 5. Windows in curtain walls and roofs.

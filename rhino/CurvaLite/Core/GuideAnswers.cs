@@ -17,8 +17,9 @@ internal sealed record GuideHolds(bool Walls, bool CurtainWalls, bool Columns, b
 /// <param name="Shows">Where its guides show: <c>nowhere</c>, <c>every_level</c> or <c>current_plane</c>.</param>
 /// <param name="InFront">Whether its guides are drawn over the objects in front of them.</param>
 /// <param name="SnapRadius">How near to a guide an object has to be to lie on it, in metres.</param>
+/// <param name="Font">The font of its labels, or null for Arial.</param>
 internal sealed record GuideStyle(
-    string Name, string TextDirection, string TextPlace, string Label, double TextHeight, GuideHolds Holds, string Shows, bool InFront, double SnapRadius = 0.001) : IStyle
+    string Name, string TextDirection, string TextPlace, string Label, double TextHeight, GuideHolds Holds, string Shows, bool InFront, double SnapRadius = 0.001, string? Font = null) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
 

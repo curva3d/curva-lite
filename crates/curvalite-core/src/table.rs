@@ -116,9 +116,23 @@ pub struct TableStyle {
     pub text_height: f64,
     /// The colour of its lines, as `#rrggbb`.
     pub line_colour: String,
+    /// The font of its letters, or none for the file's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
+}
+
+impl TableColumn {
+    /// The value for an object of a kind and a style: the line of its style wins over the line of the kind, and that over
+    /// the line for all.
+    pub fn value_for(&self, kind: &str, style: &str) -> &str {
+        self.by_kind
+            .get(&format!("{kind}/{style}"))
+            .or_else(|| self.by_kind.get(kind))
+            .unwrap_or(&self.value)
+    }
 }
 
 fn column(title: &str, value: &str, unit: bool) -> TableColumn {
@@ -158,6 +172,7 @@ fn openings(name: &str, kind: &str) -> TableStyle {
         group: vec![0, 2, 3, 4],
         text_height: 2.5,
         line_colour: "#000000".into(),
+        font: None,
         attributes: StyleAttributes::default(),
     }
 }
@@ -184,6 +199,7 @@ static STARTING: LazyLock<[TableStyle; 3]> = LazyLock::new(|| {
         group: Vec::new(),
         text_height: 2.5,
         line_colour: "#000000".into(),
+        font: None,
         attributes: StyleAttributes::default(),
     };
     [
@@ -204,7 +220,11 @@ impl Style for TableStyle {
     const HAS_BODY: bool = false;
 
     fn needs_newest(&self) -> bool {
-        self.columns.iter().any(|c| c.total_border)
+        self.font.is_some()
+            || self
+                .columns
+                .iter()
+                .any(|c| c.total_border || c.by_kind.keys().any(|k| k.contains('/')))
     }
     const PART: &'static str = "columns";
 

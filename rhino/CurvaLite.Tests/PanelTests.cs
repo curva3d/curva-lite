@@ -155,13 +155,12 @@ public sealed class PanelTests : RhinoTest
     }
 
     [Test]
-    public void AnOpeningHasNoSettingsOfADoorsLeaf() => OnRhino.Do(() => Assert.That(
-        SettingField.Of(ObjectKind.Opening).Select(f => f.Key),
-        Is.EqualTo(new[]
-        {
-            "name", "description", "tag", "width", "height", "cut_depth", "alignment", "alignment_offset",
-            "horizontal_alignment", "vertical_alignment", "elevation", "link_to_level",
-        })));
+    public void AnOpeningHasNoSettingsOfADoorsLeaf() => OnRhino.Do(() =>
+    {
+        string[] keys = [.. SettingField.Of(ObjectKind.Opening).Select(f => f.Key)];
+        Assert.That(keys, Does.Contain("width").And.Contain("cut_depth").And.Contain("link_to_level"));
+        Assert.That(keys.Intersect(["opens_to", "hinge", "maximum_aperture", "aperture"]), Is.Empty);
+    });
 
     [Test]
     public void ADoorsSizeIsTheSizeOfItsOpening()

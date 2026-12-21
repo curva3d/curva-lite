@@ -38,7 +38,7 @@ public sealed class WindowStyleTests : WindowsTest
         WindowStyle made = Starting(OneLeaf);
         // Lists in two records are only equal when they are the same list.
         WindowStyle expected = new(
-            OneLeaf, 2, 1.2, ["side_start", "fixed", "side_end"], 0.06, 0.09, "aluminium", 0.05, 0.08, 0.03, 1, 1, 0.02, false, true, 0.1);
+            OneLeaf, 2, 1.2, ["side_start", "fixed", "side_end"], 0.06, 0.09, "aluminium", 0.05, 0.08, 0.03, 1, 1, 0.02, false, true, 0.1, Handle: true, HandlePlate: "rectangle");
         Assert.That(Edits.Json(made).ToJsonString(), Is.EqualTo(Edits.Json(expected).ToJsonString()));
         AssertVolume(wall, (6 * 0.3 * 2.7) - ((2 + 0.8) * 1.2 * 0.3));
         AssertFrame(own, 0.6, 1.4, 0.9, 2.1);

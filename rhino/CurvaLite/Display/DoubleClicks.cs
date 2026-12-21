@@ -25,7 +25,7 @@ internal sealed class DoubleClicks : MouseCallback
             return;
         }
         e.Cancel = true;
-        bool isStyle = e.ShiftKeyDown || e.CtrlKeyDown || Forms.Keyboard.Modifiers.HasFlag(Forms.Keys.Alt);
+        bool isStyle = e.ShiftKeyDown || e.IsCtrlDown() || Forms.Keyboard.Modifiers.HasFlag(Forms.Keys.Alt);
         Forms.Application.Instance.AsyncInvoke(() => Guard.Run(() => Show(doc, item, isStyle)));
     }
 

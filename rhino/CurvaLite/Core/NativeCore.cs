@@ -8,7 +8,7 @@ namespace CurvaLite.Core;
 /// <summary>An error from the core: a sentence for the user.</summary>
 public sealed class CoreException(string message) : Exception(message);
 
-/// <summary>The two functions of curvalite.dll.</summary>
+/// <summary>The two functions of the core: curvalite.dll, and libcurvalite.dylib on a Mac.</summary>
 internal static class NativeCore
 {
     private const string Library = "curvalite";
@@ -26,7 +26,10 @@ internal static class NativeCore
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     private static extern void curvalite_free(Text text);
 
-    /// <summary>The folder with the plug-in, curvalite.dll and opo.</summary>
+    /// <summary>The file of the core. The one for Mac works on both of its processors.</summary>
+    public static string FileName { get; } = OperatingSystem.IsMacOS() ? "libcurvalite.dylib" : "curvalite.dll";
+
+    /// <summary>The folder with the plug-in, the core and opo.</summary>
     public static string Folder { get; } =
         Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? AppContext.BaseDirectory;
 
@@ -34,7 +37,7 @@ internal static class NativeCore
     {
         // Rhino does not look for native libraries in a plug-in's own folder.
         NativeLibrary.SetDllImportResolver(Assembly.GetExecutingAssembly(), (name, _, _) =>
-            name == Library ? NativeLibrary.Load(Path.Combine(Folder, "curvalite.dll")) : IntPtr.Zero);
+            name == Library ? NativeLibrary.Load(Path.Combine(Folder, FileName)) : IntPtr.Zero);
     }
 
     /// <summary>Send a request and give back its <c>ok</c> value.</summary>

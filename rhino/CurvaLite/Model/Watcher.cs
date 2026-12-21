@@ -168,7 +168,7 @@ internal static class Watcher
         InstanceDefinition? block = doc is not null && index >= 0 && index < doc.InstanceDefinitions.Count ? doc.InstanceDefinitions[index] : null;
         if (e.EventType is Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Added or Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Modified
             or Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Deleted or Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Undeleted
-            && block?.Name?.StartsWith(Definitions.Prefix, StringComparison.Ordinal) != true && Models.Find(doc) is { } model)
+            && !Definitions.IsOurName(block?.Name) && Models.Find(doc) is { } model)
         {
             model.TagsFollowBlock(block?.Name);
             model.SectionsFollowBlock(block?.Name);

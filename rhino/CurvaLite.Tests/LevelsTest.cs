@@ -73,7 +73,7 @@ public abstract class LevelsTest : RhinoTest
         picture.Save(file);
     }
 
-    private protected static RhinoView View(string name) => Doc.Views.First(v => v.ActiveViewport.Name == name);
+    private protected static RhinoView View(string name) => Doc.Views.First(v => v.ActiveViewport.Name == name || v.ActiveViewport.Name.StartsWith(name + " - ", StringComparison.Ordinal));
 
     private protected static void Activate(string view) => OnRhino.Do(() => Doc.Views.ActiveView = View(view));
 

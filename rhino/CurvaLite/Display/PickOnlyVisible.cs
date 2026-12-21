@@ -51,7 +51,7 @@ internal sealed class PickOnlyVisible : MouseCallback
         if (!Command.InCommand() && (OnCut(look, e.ViewportPoint) ?? OnLineAbove(look, e.ViewportPoint)) is { } item)
         {
             e.Cancel = true;
-            Select(look.Doc, item, e.ShiftKeyDown, e.CtrlKeyDown);
+            Select(look.Doc, item, e.ShiftKeyDown, e.IsCtrlDown());
             return;
         }
         faces = IsShaded(look) && RayAt(look.Viewport, e.ViewportPoint.X, e.ViewportPoint.Y) is { } ray
@@ -229,7 +229,7 @@ internal sealed class PickOnlyVisible : MouseCallback
             if (!Command.InCommand())
             {
                 e.Cancel = true;
-                Select(look.Doc, found.Visible[0], e.ShiftKeyDown, e.CtrlKeyDown);
+                Select(look.Doc, found.Visible[0], e.ShiftKeyDown, e.IsCtrlDown());
                 return true;
             }
         }
@@ -252,7 +252,7 @@ internal sealed class PickOnlyVisible : MouseCallback
         }
         else
         {
-            Select(look.Doc, item, e.ShiftKeyDown, e.CtrlKeyDown);
+            Select(look.Doc, item, e.ShiftKeyDown, e.IsCtrlDown());
         }
     }
 

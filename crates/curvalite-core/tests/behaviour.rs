@@ -398,11 +398,12 @@ fn doors_stand_free_and_turn() {
     let c = s.apply(&[turn]).unwrap();
     assert_eq!(c.doors[0].frame.x_axis, [0.0, 1.0]);
     assert!(!c.doors[0].parts.is_empty());
+    // The first door style has a lever, so its hardware is drawn.
     assert!(
         c.doors[0]
             .parts
             .iter()
-            .all(|p| p.part.as_deref() != Some("Hardware"))
+            .any(|p| p.part.as_deref() == Some("Hardware"))
     );
 }
 

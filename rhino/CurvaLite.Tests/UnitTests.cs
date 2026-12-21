@@ -96,6 +96,26 @@ public sealed class UnitTests : RhinoTest
         Assert.That(Metres(wall), Is.EqualTo(9).Within(1e-9));
     }
 
+    /// <summary>A solid added to a wall in a metre file has the same numbers after the unit changed, with or without scaling, and when the wall is edited.</summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ASolidOfAWallKeepsItsSizeWhenTheUnitChangesAndTheWallIsEdited(bool scale)
+    {
+        Guid wall = Wall(0, 0, 4, 0);
+        Guid box = OnRhino.Get(() => Doc.Objects.AddBrep(Brep.CreateFromBox(new BoundingBox(1, -1, 0, 2, 1, 3))));
+        OneAction(() => Type($"_-AddSolids _SelID {wall} _Enter _SelID {box} _Enter"));
+        AssertBox(wall, new Point3d(0, -1, 0), new Point3d(4, 1, 3));
+        ChangeUnit(UnitSystem.Millimeters, scale);
+        double f = scale ? 1000 : 1;
+        AssertBox(wall, new Point3d(0, -1 * f, 0), new Point3d(4 * f, 1 * f, 3 * f));
+        Select(wall);
+        OneAction(() => Type($"_Move 0,0 0,{0.5 * f}"));
+        AssertBox(wall, new Point3d(0, -0.5 * f, 0), new Point3d(4 * f, 1.5 * f, 3 * f));
+        // A change of the shape of the wall makes it again, with the solid in it.
+        OneAction(() => PanelTests.Change(ObjectKind.Wall, [wall], "height", (4 * f).ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        AssertBox(wall, new Point3d(0, -0.5 * f, 0), new Point3d(4 * f, 1.5 * f, 4 * f));
+    }
+
     [Test]
     public void WhatKeptItsNumbersCanStillBeEdited()
     {

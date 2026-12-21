@@ -28,7 +28,7 @@ internal static class MirroredSolids
             Transform turned = inverse * move * model.Units.Place(old);
             foreach (CarriedSolid solid in carried.Items.Where(i => i.Way is CarriedSolids.Add or CarriedSolids.Subtract or CarriedSolids.Base))
             {
-                List<Brep> parts = SolidBlob.Decode(solid.Solid, model.Units);
+                List<Brep> parts = SolidBlob.Decode(solid.Solid, model.UnitsOf(id));
                 parts.ForEach(p =>
                 {
                     p.Transform(turned);
@@ -37,7 +37,7 @@ internal static class MirroredSolids
                         p.Flip();
                     }
                 });
-                replaced.Add((id, solid.Id, SolidBlob.Encode(parts, model.Units), solid.Volume));
+                replaced.Add((id, solid.Id, SolidBlob.Encode(parts, model.UnitsOf(id)), solid.Volume));
             }
         }
         return replaced.Count == 0 ? [] : [SolidEdits.Replace(replaced)];

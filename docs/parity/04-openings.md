@@ -58,7 +58,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | Horizontal alignment | Center | Centre | **done** |
 | Vertical alignment | Bottom | Bottom | **done** |
 | Elevation | 0, from the base of the wall | same | **done** |
-| Plan cut elevation | By level; also at the middle (tried) | none | **missing** |
+| Plan cut elevation | By level; also at the middle (tried) | none | **done** (`plan_cuts.rs`) |
 | Isocurves, plan visibility | not in the insert panel (tried) | none | isocurves **done** as an attribute of the style (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`); plan visibility: see its own lines |
 | Last used values come back | yes | yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |
 
@@ -77,8 +77,8 @@ Tests: `PanelTests.EveryOpeningSettingCanBeChanged`, `PanelTests.AnOpeningHasNoS
 - Name, description, tag — **done**
 - Style — **missing**
 - Isocurves — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
-- Plan visibility — **missing**. Starts as projection (tried). Description 31
-- Plan cut elevation: at the cut of the level, at the middle, or a height — **missing**. Not in description
+- Plan visibility — **done** (`plan_visibility.rs`). Starts as projection (tried). Description 31
+- Plan cut elevation: at the cut of the level, at the middle, or a height — **done** (`plan_cuts.rs`). Not in description
 - Volume and area, shown — **missing**. Not in description
 - Profile: sizes of the style, or "Other" — **missing**. Ours has width and height
 - Cut depth — **done** (`OpeningTests.ACutDepthLeavesTheRestOfTheWall`)
@@ -135,7 +135,7 @@ Nothing here exists. Description 02 names only a frame that comes later, so the 
 - The hole in a wall; overlapping holes count once — **done** (`OpeningTests.WhereHolesOverlapOrTouchTheWallLosesTheirAreaOnce`)
 - The hole in a curtain wall — **missing**
 - An opening without a frame away from a wall cannot be seen or selected in VisualARQ — **differs**: ours shows its outline (better, and wanted by description 02)
-- Layers of the wall that wrap around the hole — **waits on OPO** (opo 66, `layers.rs gap_nothing_wraps_round_an_opening`)
+- Layers of the wall that wrap around the hole — **differs** (`wraps.rs a_layer_that_wraps_at_openings_lines_the_hole`): only for a hole with straight sides; others are cut as before.
 
 ## In plans, sections and drawings
 
@@ -147,6 +147,6 @@ Nothing here exists. Description 02 names only a frame that comes later, so the 
 1. Opening array, also for doors and windows.
 2. Opening styles with a frame that follows the wall.
 3. Other shapes, and openings from curves.
-4. Plan visibility and plan cut elevation, for niches and high openings.
+4. Plan visibility and plan cut elevation, for niches and high openings. Done.
 5. Openings in curtain walls.
 6. Named sizes.

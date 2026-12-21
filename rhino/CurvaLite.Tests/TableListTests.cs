@@ -10,6 +10,63 @@ public sealed class TableListTests : TablesTest
     private static void InDialog(Action<TablesDialog, StyleDraft> use) => InWindow(ObjectKind.Table, draft => new TablesDialog(Doc, draft), use);
 
     [Test]
+    public void TheValueTabHasLinesForATypeAndAStyleAndKeepsThemWhenATypeIsUnticked()
+    {
+        OneAction(() => InDialog((w, draft) =>
+        {
+            w.Select("Rooms");
+            w.SelectColumn(1);
+            int before = w.ValueLines.Count;
+            w.AddValueLine();
+            Assert.That(w.ValueLines, Has.Count.EqualTo(before + 1));
+            TablesDialog.ValueLine line = w.ValueLines[^1];
+            Assert.That((line.Kind, line.Style), Is.EqualTo(("space", TablesDialog.AllStyles)));
+            line.Value = "Perimeter";
+            Assert.That(w.SelectedByKind["space"], Is.EqualTo("perimeter"));
+            w.ValueLines[^1].Style = "Office";
+            Assert.That(w.ValueLines, Has.Count.EqualTo(before + 1), "the grid keeps its lines while a cell is edited");
+            Assert.That(w.SelectedByKind, Does.ContainKey("space/Office").And.Not.ContainKey("space"));
+            w.AddValueLine();
+            w.ValueLines.First(l => l.Style == TablesDialog.AllStyles).Value = "Width";
+            Assert.That(w.SelectedByKind, Does.ContainKey("space/Office").And.ContainKey("space"));
+            w.RemoveValueLine(w.ValueLines.ToList().FindIndex(l => l.Style == "Office"));
+            Assert.That(w.SelectedByKind, Does.Not.ContainKey("space/Office").And.ContainKey("space"));
+            Assert.That(w.SelectedByKind["space"], Is.EqualTo("width"));
+            Assert.That(draft.Error, Is.Null);
+        }));
+    }
+
+    [Test]
+    public void TheStylesOfTheListAreSortedByNameAndANewOneIsChosen()
+    {
+        OneAction(() => InDialog((w, draft) =>
+        {
+            w.Select("Rooms");
+            w.Duplicate();
+            string[] listed = [.. w.ListedNames];
+            Assert.That(listed, Is.EqualTo(listed.OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase)));
+            Assert.That(listed, Does.Contain("Rooms copy"));
+            Assert.That(w.Chosen!.Name, Is.EqualTo("Rooms copy"));
+            w.Select("Rooms");
+            Assert.That(w.Chosen!.Name, Is.EqualTo("Rooms"));
+        }));
+    }
+
+    [Test]
+    public void ATableStyleHasAFontForItsLetters()
+    {
+        OneAction(() => InDialog((w, draft) =>
+        {
+            w.Select("Rooms");
+            Assert.That(w.Values.Select(v => v.Label), Does.Contain("Font"));
+            w.Type("font", "Courier New");
+            Assert.That(draft.Error, Is.Null);
+        }));
+        TableStyle rooms = (TableStyle)OnRhino.Get(() => StyleStore.AllOf(Doc, ObjectKind.Table).Single(s => s.Name == "Rooms"));
+        Assert.That(rooms.Font, Is.EqualTo("Courier New"));
+    }
+
+    [Test]
     public void ColumnsShowAValueChosenByItsPlainName()
     {
         OneAction(() => InDialog((w, draft) =>
@@ -22,6 +79,9 @@ public sealed class TableListTests : TablesTest
             w.Columns[^1].Others = "window: width; wall: length";
             Assert.That(w.Columns[^1].Column.ByKind, Is.EquivalentTo(new Dictionary<string, string> { ["window"] = "width", ["wall"] = "length" }));
             Assert.That(w.Columns[^1].Column.Value, Is.EqualTo("perimeter"), "the value for the other kinds stays");
+            w.Columns[^1].Others = "window: width; window/Big Window: height";
+            Assert.That(w.Columns[^1].Column.ByKind, Is.EquivalentTo(new Dictionary<string, string> { ["window"] = "width", ["window/Big Window"] = "height" }), "a line for one style");
+            w.Columns[^1].Others = "window: width; wall: length";
             Assert.That(draft.Error, Is.Null);
             w.Columns[^1].Shows = "Something that is not there";
             Assert.That(draft.Error, Does.Contain("Something that is not there"));
