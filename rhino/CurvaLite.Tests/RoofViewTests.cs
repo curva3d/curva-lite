@@ -14,6 +14,13 @@ public sealed class RoofViewTests : SpacesTest
     private Guid Roof(double x1, double y1, double x2, double y2, string options = "") =>
         Make($"_-Roof {options} {Text(x1)},{Text(y1)} {Text(x2)},{Text(y2)} _Enter", ObjectKind.Roof);
 
+    private static StylesWindow WindowOf(ObjectKind kind, StyleDraft draft) => kind switch
+    {
+        ObjectKind.Door => new DoorsDialog(Doc, draft),
+        ObjectKind.Railing => new RailingsDialog(Doc, draft),
+        _ => new StylesDialog(Doc, draft),
+    };
+
     [Test]
     public void ARoofAboveTheCutShowsItsOutlineInAPlanUntilItIsProjection()
     {
@@ -95,12 +102,12 @@ public sealed class RoofViewTests : SpacesTest
         });
         Picture(window, "roof-panel.png");
         // The styles window of each kind with layers, so that the roof's can be compared with the others.
-        foreach (ObjectKind kind in new[] { ObjectKind.Roof, ObjectKind.Slab, ObjectKind.Wall })
+        foreach (ObjectKind kind in new[] { ObjectKind.Roof, ObjectKind.Slab, ObjectKind.Wall, ObjectKind.Door, ObjectKind.Railing })
         {
             OnRhino.Do(() =>
             {
                 using PreviewConduit preview = new(Doc);
-                StylesDialog dialog = new(Doc, new StyleDraft(Models.For(Doc), preview, kind));
+                StylesWindow dialog = WindowOf(kind, new StyleDraft(Models.For(Doc), preview, kind));
                 Control content = dialog.Content;
                 dialog.Content = null;
                 window = new Form { Content = content, ClientSize = new Eto.Drawing.Size(800, 640), ShowActivated = false, Title = dialog.Title };

@@ -211,7 +211,7 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 | The plan shows the roof cut at the level's cut height | **done** | `RoofViewTests.APlanCutsASlopingRoofAtTheCutHeightOfItsLevel` (Rhino run on 21 December: passed) |
 | Roofs above the cut, as overhead lines, by plan visibility | **done** | `RoofViewTests.ARoofAboveTheCutShowsItsOutlineInAPlanUntilItIsProjection` |
 | Ridges, hips and valleys seen from above | **missing** | The solid's edges are what shows |
-| Sections show the layers, filled where they are cut | **unsure** | Cut face: `RoofViewTests.ALiveSectionCutsARoofIntoOneFace` passed. Lines between layers along the slopes: core `a_section_shows_the_lines_between_the_layers_of_a_roof_along_its_slope` passed. In Rhino the live section first drew them upright (found by `ASectionAcrossTheRidge...`); `CutFaces.Inside` is changed, not run again |
+| Sections show the layers, filled where they are cut | **done** | `RoofViewTests.ALiveSectionCutsARoofIntoOneFace` and `ASectionAcrossTheRidgeDrawsTheLinesBetweenTheLayersAlongTheSlopes` (Rhino run on 21 December: passed); core `a_section_shows_the_lines_between_the_layers_of_a_roof_along_its_slope` |
 
 ## Missing, in order of importance for an architect
 
