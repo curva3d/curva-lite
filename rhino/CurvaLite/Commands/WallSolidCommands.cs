@@ -94,7 +94,7 @@ public sealed class WallSetCustomSolidCommand : Command
             return Result.Cancel;
         }
         double length = known.Length, height = handles.Top[2] - handles.Start[2];
-        string blob = SolidPicking.InFrame(solid, known.Frame, model.Units);
+        string blob = SolidPicking.InFrame(solid, known.Frame, model.Units, model.UnitsOf(wall));
         model.Edit(SolidEdits.Attach([SolidEdits.Item(
             wall, Guid.NewGuid(), CarriedSolids.Base, blob, SolidsOnShape.Volume([solid], model.Units.Scale), size: [length, height])]));
         doc.Objects.Delete(solids[0], true);
