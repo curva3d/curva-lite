@@ -105,10 +105,11 @@ internal static class TableBlocks
 
     private static Layout Measure(RhinoDoc doc, TableContent content, double millimetre)
     {
-        double height = content.TextHeight * millimetre;
+        AnnotationLook? noted = AnnotationLook.Of(doc, content.AnnotationStyle);
+        double height = (noted is null ? content.TextHeight : noted.Height * 1000) * millimetre;
         string[][] lines = [content.Titles, .. content.Rows.Select(r => r.Cells), .. content.Total is { } total ? [total] : Array.Empty<string[]>()];
         int columns = content.Titles.Length;
-        GeometryBase[][][] letters = [.. lines.Select(line => line.Select(text => Letters(doc, text, height, content.Font)).ToArray())];
+        GeometryBase[][][] letters = [.. lines.Select(line => line.Select(text => Letters(doc, text, height, noted?.Font ?? content.Font)).ToArray())];
         double[] widths = [.. Enumerable.Range(0, columns).Select(c => letters.Max(line => c < line.Length ? Width(line[c]) : 0) + (2 * Margin * height))];
         double rowHeight = height * 2;
         double[] lefts = [0, .. widths.Select((_, i) => widths.Take(i + 1).Sum())];

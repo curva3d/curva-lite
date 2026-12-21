@@ -559,3 +559,42 @@ fn the_labels_of_a_guide_take_the_font_of_its_style_and_a_style_without_one_stay
         Some("Courier New")
     );
 }
+
+#[test]
+fn furniture_elements_and_annotations_on_a_guide_move_with_it_and_a_style_can_let_them_go() {
+    let style = |of: &str, name: &str, z: f64| {
+        edit(json!({ "do": "add_furniture_style", "style": {
+            "of": of, "name": name, "size": [1.0, 1.0, z],
+            "blocks": if of == "annotation" { json!({ "plan": "P" }) } else { json!({ "model": "B" }) } } }))
+    };
+    let item = |n: u128, kind: &str, name: &str| {
+        edit(
+            json!({ "do": "add_furniture", "id": id(n), "kind": kind, "point": [X, n as f64, 0.0],
+            "settings": { "style": name } }),
+        )
+    };
+    let edits = [
+        style("furniture", "F", 1.0),
+        style("element", "E", 1.0),
+        style("annotation", "A", 0.0),
+        item(1, "furniture", "F"),
+        item(2, "element", "E"),
+        item(3, "annotation", "A"),
+    ];
+    let mut s = with_guide(&edits);
+    shift(&mut s);
+    for n in 1..=3 {
+        assert!(
+            (s.model().furniture[&id(n)].point[0] - 7.0).abs() < 1e-9,
+            "{n}"
+        );
+    }
+    s.apply(&[change_style(
+        &json!({ "holds": { "furniture": false, "annotations": false } }),
+    )])
+    .unwrap();
+    shift(&mut s);
+    assert!((s.model().furniture[&id(1)].point[0] - 7.0).abs() < 1e-9);
+    assert!((s.model().furniture[&id(2)].point[0] - 9.0).abs() < 1e-9);
+    assert!((s.model().furniture[&id(3)].point[0] - 7.0).abs() < 1e-9);
+}

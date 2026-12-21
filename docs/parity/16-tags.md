@@ -115,11 +115,11 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 | New style | **done** | Adds one at once, as VisualARQ does. `StylesAreMadeRenamedAndDeleted` in `TagStyleTests.cs` |
 | Duplicate, rename, and delete when nothing uses it | **done** | The same test |
 | A change to a style changes every tag that has it | **done** | `EveryValueOfAStyleCanBeChangedInItsWindow` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
-| A picture of the style | **missing** | The model shows the changes while the window is open. Not in description |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **done** | Right-click menu: `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. The buttons are at the top, above the list, in the one window that every kind uses: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle` |
+| A picture of the style | **differs** | The window draws the style on an example, in plan and in 3D, from the shape that the core makes, as the insert window does: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`. It does not turn, zoom or let parts be clicked |
 | Attributes: layer and visibility | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Attributes: font, text height, alignment | **done** | Font from a list of the fonts of the computer, text height, and the alignment of the lines (left, centre, right). `TagTextStyleTests.AFontChangesTheLetters`, `TheLinesLieAtTheirLeftEndsTheirMiddlesOrTheirRightEnds`, `TheStyleWindowHasTheFontAndTheAlignment` |
-| Attributes: the Rhino annotation style | **missing** | Not in description |
+| Attributes: the Rhino annotation style | **done** | The style names one and the tag takes its font and the height of its letters: `CommonGapsTests.ATagTakesTheFontAndTheHeightOfARhinoAnnotationStyle`, `tags.rs a_tag_style_can_name_a_rhino_annotation_style` |
 | Attributes: model scale of the text | **differs** | Ours keeps its size in the model; on a layout it keeps that size too: `ATagKeepsItsSizeOnALayout`. A scale to type: not in description |
 | Attributes: display colour, line type and scale, print colour, print width | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Frame: rounded, rectangle or hexagon | **done** | `TheFrameGoesAroundTheText` |
@@ -183,4 +183,4 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 6. The right-click menu to reach the settings, and selecting all tags.
 7. Tags for roofs, furniture and elements, once these exist.
 
-Lines: 55 done, 3 differ, 15 missing, 0 wait on OPO, 10 unsure.
+Lines: 57 done, 4 differ, 13 missing, 0 wait on OPO, 10 unsure.

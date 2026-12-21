@@ -377,6 +377,7 @@ pub(crate) fn drawn(
             frame: style.frame,
             block: style.block.clone(),
             font: style.font.clone(),
+            annotation_style: None,
             alignment: style.alignment,
             height: style.text_height,
         },

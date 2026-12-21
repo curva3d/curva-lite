@@ -172,7 +172,7 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - New — **differs**: a copy of the first style. VisualARQ asks in steps for the name, number of layers, the layers and the height. Not in description
 - New from a Grasshopper definition — **missing**: not in the first version, which has columns and beams only (`docs/behaviour/42`)
 - Open it from a wall — **differs**: the command and a double click with Alt, Shift or Ctrl do it (`PropertiesTests.Styled`). The right-click menu does not
-- Preview in plan and 3D in the window, where a layer can be clicked — **missing**. Ours previews on the walls in the model (`StyleTests.ThePreviewShowsTheLayers`)
+- Preview in plan and 3D in the window, where a layer can be clicked — **differs**: the window draws the style on an example in plan and in 3D (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`), and also previews on the walls in the model (`StyleTests.ThePreviewShowsTheLayers`). A layer cannot be clicked
 - Changes go to all walls of the style, in one step — **done** (`StyleTests.ChangingAStyleChangesItsWallsInOneStep`)
 
 ### The style

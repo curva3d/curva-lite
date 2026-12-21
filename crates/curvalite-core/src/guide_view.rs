@@ -107,6 +107,7 @@ impl Guide {
             frame: self.style.label,
             block: None,
             font: self.style.font.clone(),
+            annotation_style: None,
             alignment: TagAlignment::Centre,
             height,
         };
