@@ -170,17 +170,17 @@ supports can be added and deleted.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Type 1, a fixed number of columns and rows | **waits on OPO** | Library issue 140 |
-| Type 1: keep the number when the wall is extended to a surface | **unsure** | Extend to a slab or surface exists (`ReachTests.ACurtainWallReachesASlabAndLetsGo`). Not tried whether the number of cells stays |
+| Type 1: keep the number when the wall is extended to a surface | **waits on OPO** | Type 1 itself waits (library issue 140). Ours keeps the size of the cells and gets more of them when a wall is made longer or higher: `a_wall_made_longer_or_higher_keeps_the_size_of_its_cells_and_gets_more_of_them` |
 | Type 2, a fixed width of the cells | **differs** | `Width of cells, about`: ours makes equal cells near the width. Exact cells: library issue 140. `the_cells_are_as_near_to_their_width_as_they_can_be` |
 | Type 2, a fixed height of the cells | **differs** | `Storey height`. Exact, and what is left is a lower storey at the top. `what_is_left_over_is_a_lower_storey_at_the_top` |
 | Type 2: switch the width or the height off, for one cell in that direction | **waits on OPO** | Library issue 140 |
 | Type 2: last cell of a row stretched to fit, or cut | **waits on OPO** | Library issue 140 |
 | Type 2: last cell of a column stretched to fit, or cut | **differs** | Always a smaller one. Library issue 140 |
 | Type 2: grid counted from the start, the middle or the end | **waits on OPO** | Library issue 140 |
-| Type 3, split into parts one above the other | **missing** | In the description under Later. Ours can only set one spandrel: `Spandrel height` |
-| Type 4, split into parts side by side | **missing** | The same |
-| Types 3 and 4: add parts, each with its own division, again and again | **missing** | The same |
-| Types 3 and 4: size of a part as a percentage or as a length | **missing** | Not in description |
+| Type 3, split into parts one above the other | **done** | Style row `Split into parts`, `Parts one above the other`. Each part is at least 2400 mm high, the storey that OPO makes. `a_split_wall_has_a_grid_in_each_part`, `a_part_one_above_the_other_is_at_least_a_storey_high`, `CurtainWallStyleTests.ASplitStyleGivesEachPartCellsOfItsOwn` |
+| Type 4, split into parts side by side | **done** | `Parts side by side`. `a_split_wall_has_a_grid_in_each_part` |
+| Types 3 and 4: add parts, each with its own division, again and again | **done** | Row `Parts`, typed as `size, cell; size, cell; rest, cell`, as many as you type. `a_split_wall_has_a_grid_in_each_part` |
+| Types 3 and 4: size of a part as a percentage or as a length | **done** | `40%` or `1.5 m`. The last part is what is left. `parts_that_do_not_fit_or_are_not_two_are_refused` |
 | Type 5, one panel without division | **waits on OPO** | Library issue 140 |
 
 ### Infill: what is in a cell
@@ -189,7 +189,7 @@ supports can be added and deleted.
 |---|---|---|
 | One panel | **done** | Glass. `it_fills_its_length_and_height_with_equal_cells` |
 | Empty cell | **waits on OPO** | Library issue 140 |
-| Another curtain wall style inside a cell | **missing** | In the description under Later |
+| Another curtain wall style inside a cell | **waits on OPO** | OPO makes one grid; its `overrides` change a cell's panel, not its frame. Request in `opo-missing-2.md` |
 | Panel thickness | **done** | `Glass thickness`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Panel thickness 0, drawn as one surface | **waits on OPO** | The panel thickness is `glass_thickness`, at least 6 mm in OPO, and OPO has no panel as a surface. Request: `target/opo-request-panel.md`. Ours refuses with the limits |
 | Gap between panels | **waits on OPO** | Library issue 140 |
@@ -217,10 +217,10 @@ supports can be added and deleted.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Supports, any number, upright or level | **missing** | In the description under Later |
-| Where they stand: at the start, at the end, in between | **missing** | Not in description |
-| Distance from the panels, along and across | **missing** | Not in description |
-| Profile, its sizes and its turn | **missing** | Not in description |
+| Supports, any number, upright or level | **waits on OPO** | The curtain wall objects of OPO have no supports. Request in `opo-missing-2.md` |
+| Where they stand: at the start, at the end, in between | **waits on OPO** | The same |
+| Distance from the panels, along and across | **waits on OPO** | The same |
+| Profile, its sizes and its turn | **waits on OPO** | The same |
 
 ### Ours only
 
@@ -304,13 +304,13 @@ object also ends the link.
 
 1. A fixed number of columns and rows, and exact cells with a chosen starting side (waits on OPO, library issue 140).
 2. Curved curtain walls (waits on OPO, issue 65).
-3. Cells divided again into parts of their own size (types 3 and 4), and another style inside a cell. Not built.
+3. Parts of different cell sizes, one above the other or side by side, are done. Another style inside a cell waits on OPO (`opo-missing-2.md`).
 4. Curtain walls from leaning surfaces and other outlines, and the top point that leans (wait on OPO).
-5. Supports behind the panels. Not built.
+5. Supports behind the panels wait on OPO (`opo-missing-2.md`).
 6. Other panel materials. Empty cells, and leaving out the frame or mullions, wait on OPO, library issue 140.
 7. A frame with its own profile, and a mitre where two meet (wait on OPO, library issue 140).
 8. Only the covered part extends (waits on OPO, no open issue), and a sloped top (opo issue 67).
 9. A picture and a tree of the parts in the style window, and a Grasshopper style for curtain walls. Not built.
 10. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
 
-Lines: 87 done, 19 differ, 14 missing, 24 wait on OPO, 3 unsure.
+Lines: 91 done, 19 differ, 5 missing, 30 wait on OPO, 2 unsure.

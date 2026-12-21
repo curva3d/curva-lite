@@ -607,3 +607,24 @@ fn the_thickness_of_a_panel_has_limits_and_the_old_styles_do_not_save_it() {
     let text = json!(session().model().railing_styles[0]).to_string();
     assert!(!text.contains("panel_thickness"), "{text}");
 }
+
+#[test]
+fn the_opening_under_the_top_rail_is_what_opo_leaves() {
+    // OPO leaves one bar's pitch more than the gap under the top rail (the gap is 100 mm here), so
+    // the opening there is larger than the gap that was set. Balusters reach the rail.
+    let opening = |name: &str| {
+        let s = made(&[railing(1, &straight(3.0), &json!({ "style": name }))]);
+        let r = shape(&s, 1);
+        let top = parts(&r, "Infill")
+            .iter()
+            .map(|b| b[1][2])
+            .fold(f64::MIN, f64::max);
+        let under = parts(&r, "Top rail")
+            .iter()
+            .map(|b| b[0][2])
+            .fold(f64::MAX, f64::min);
+        under - top
+    };
+    assert!(opening("Balusters").abs() < 1e-6);
+    assert!((opening("Horizontal bars") - 0.188).abs() < 1e-6);
+}

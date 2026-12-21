@@ -1,3 +1,4 @@
+using System.Globalization;
 using CurvaLite.Core;
 using Eto.Forms;
 using Rhino;
@@ -7,12 +8,15 @@ namespace CurvaLite.UI;
 /// <summary>The window with the curtain wall styles.</summary>
 internal sealed class CurtainWallsDialog : ValuesWindow<CurtainWallStyle>
 {
+    private readonly RhinoDoc doc;
+
     private static readonly ProfileChoice[] Members =
         [new(CurtainWallStyle.Mullions, "Mullions", []), new(CurtainWallStyle.Transoms, "Transoms", [])];
 
     public CurtainWallsDialog(RhinoDoc doc, StyleDraft draft)
         : base(doc, draft)
     {
+        this.doc = doc;
         AddLength("height", "Height", s => s.Height, (s, v) => s with { Height = v });
         AddLength("cell_width", "Width of cells, about", s => s.CellWidth, (s, v) => s with { CellWidth = v });
         AddLength("storey_height", "Storey height", s => s.StoreyHeight, (s, v) => s with { StoreyHeight = v });
@@ -27,7 +31,58 @@ internal sealed class CurtainWallsDialog : ValuesWindow<CurtainWallStyle>
         AddLength("cap_depth", "Cap depth", s => s.CapDepth, (s, v) => s with { CapDepth = v });
         AddLength("glass_thickness", "Glass thickness", s => s.GlassThickness, (s, v) => s with { GlassThickness = v });
         AddLength("glass_gap", "Gap behind glass", s => s.GlassGap, (s, v) => s with { GlassGap = v });
+        AddChoice("split", "Split into parts", Splits, s => s.Split is null ? "none" : s.Split.Stacked ? "stacked" : "beside", (s, key) => s with { Split = Resplit(s, key) });
+        AddText("parts", "Parts, size and cell each", PartsText, WriteParts);
         Fill(Table(), new TableRow { ScaleHeight = true });
+    }
+
+    private static readonly ProfileChoice[] Splits =
+    [
+        new("none", "No split", []), new("stacked", "Parts one above the other", []), new("beside", "Parts side by side", []),
+    ];
+
+    /// <summary>The split when the user chooses how to split: two parts with the cells of the style, the first one a half.</summary>
+    private static CurtainWallSplit? Resplit(CurtainWallStyle s, string key) => key == "none"
+        ? null
+        : new CurtainWallSplit(key == "stacked", s.Split?.Parts ?? [new(new(50, null), s.CellWidth), new(new(50, null), s.CellWidth)]);
+
+    private string PartsText(CurtainWallStyle s) => s.Split is null ? "" : string.Join(
+        "; ", s.Split.Parts.Select((p, i) =>
+            $"{(i == s.Split.Parts.Length - 1 ? "rest" : p.Size.Percent is { } percent ? $"{percent.ToString("0.##", CultureInfo.CurrentCulture)}%" : SettingField.ShowExactly(p.Size.Length ?? 0, doc))}, {SettingField.ShowExactly(p.CellWidth, doc)}"));
+
+    /// <summary>Parts as typed: "40%, 1.5 m; 3 m, 2 m; rest, 1 m". What cannot be read leaves the parts as they are.</summary>
+    private CurtainWallStyle WriteParts(CurtainWallStyle s, string text)
+    {
+        if (s.Split is null)
+        {
+            return s;
+        }
+        List<CurtainWallPart> parts = [];
+        foreach (string one in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            string[] both = one.Split(',', StringSplitOptions.TrimEntries);
+            if (both.Length != 2 || !SettingField.ReadLength(both[1], doc, out double cell))
+            {
+                return s;
+            }
+            if (both[0].Equals("rest", StringComparison.OrdinalIgnoreCase))
+            {
+                parts.Add(new(new(50, null), cell));
+            }
+            else if (both[0].EndsWith('%') && double.TryParse(both[0].TrimEnd('%', ' '), NumberStyles.Float, CultureInfo.CurrentCulture, out double percent))
+            {
+                parts.Add(new(new(percent, null), cell));
+            }
+            else if (SettingField.ReadLength(both[0], doc, out double length))
+            {
+                parts.Add(new(new(null, length), cell));
+            }
+            else
+            {
+                return s;
+            }
+        }
+        return s with { Split = s.Split with { Parts = [.. parts] } };
     }
 
     /// <inheritdoc/>

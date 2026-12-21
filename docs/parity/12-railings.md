@@ -209,7 +209,7 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Infill of horizontal bars | **done** | `BarsRunAlongThePath`. VisualARQ does it with more rails |
-| The opening under the top rail stays within the gap you set | **unsure** | The pinned OPO railing has a fit for the infill; our test of the gap was not measured again |
+| The opening under the top rail stays within the gap you set | **differs** | OPO leaves one pitch more than the gap under the top rail of bars: 188 mm for a gap of 100 mm. Balusters reach the rail. `the_opening_under_the_top_rail_is_what_opo_leaves`. Request in `opo-missing-2.md` |
 | Infill of glass or mesh | **done** | Infill choices Glass panel and Mesh panel, with a panel thickness. `RailingStyleTests.APanelOfGlassOrMeshTakesTheThicknessInsteadOfTheGapAndTheDiameter`, core `a_panel_of_glass_or_mesh_fills_the_space_between_the_posts` |
 
 ## Control points and arrows
@@ -267,4 +267,4 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 7. A picture and a tree of the parts in the style window, and a Grasshopper style for railings. Not built.
 8. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
 
-Lines: 79 done, 15 differ, 5 missing, 28 wait on OPO, 9 unsure.
+Lines: 79 done, 16 differ, 5 missing, 28 wait on OPO, 8 unsure.

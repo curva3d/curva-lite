@@ -131,8 +131,8 @@ tread is measured on the middle of the steps.
 | Riser, shown: height divided by steps | **done** | `ThePanelChangesThemAndShowsWhatFollows` |
 | Pass slope rule, on or off for this stair | **done** | Tried: VisualARQ 3.2 has the switch in the style only, and so do we. Ours also asks Yes or No whether to go on, when a stair that is drawn breaks the rule; a script goes on. `StairCommand`, not tested by hand `the_panel_hears_about_steps_that_are_not_comfortable` |
 | First step number in plan; starts at 1 | **done** | `the_first_step_number_is_one_unless_it_is_set_and_can_be_zero_or_negative` |
-| Slab thickness at the top, to meet the floor there | **missing** | Not in description |
-| Slab thickness at the bottom, to meet the floor there | **missing** | Not in description |
+| Slab thickness at the top, to meet the floor there | **waits on OPO** | OPO's stair has one waist thickness. Request in `opo-missing-2.md` |
+| Slab thickness at the bottom, to meet the floor there | **waits on OPO** | The same |
 | Landing thickness | **waits on OPO** | Ours is thicker than the slab by a riser and the slope: 384 mm for a 150 mm slab. Library issue 138, point 1. The help names no such setting |
 | Isocurve density | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
 | Show isocurves, on or off | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
@@ -185,7 +185,7 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 | Show the step numbers in plan | **done** | `Step numbers in plans`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Comfort rule (two risers and one tread), on or off | **done** | `Comfort rule`. `the_panel_hears_about_steps_that_are_not_comfortable` |
 | Comfort rule: type the lowest and highest sum; starts at 540 and 700 mm | **done** | `the_comfort_rule_starts_on_and_its_limits_can_be_typed_in_the_style`, `the_lowest_sum_has_to_be_smaller_than_the_highest`. Ours starts with the rule on (VisualARQ off), so that files of earlier versions open unchanged |
-| Material, layer, colours and fill for the slab, treads and risers apart | **missing** | Not in description |
+| Material, layer, colours and fill for the slab, treads and risers apart | **waits on OPO** | OPO makes the stair as one solid, so there are no parts to give a look. Request in `opo-missing-2.md` |
 | Start values of a style: slab, nosing, boards | **differs** | Ours: slab 150 mm, and stays so. VisualARQ 3.2, tried once: treads 25 mm, nosing 50 mm, risers 25 mm, arrow and step numbers on, balanced steps off with a radius of 200 mm |
 
 ## Control points and arrows
@@ -265,12 +265,12 @@ curve appears at the top of the stair, to cut a slab with by hand.
 1. Spiral stairs (waits on OPO, library issue 146).
 2. Balanced stairs. Simple winders could be our work; steps of equal depth wait on OPO, library issue 146.
 3. Stairs without a slab, with tread and riser boards and a nosing (waits on OPO, library issue 138).
-4. Slab thickness at the top and the bottom, so that the stair meets the floors. Not built.
+4. Slab thickness at the top and the bottom, so that the stair meets the floors (waits on OPO, `opo-missing-2.md`).
 5. A landing in a straight flight (waits on OPO, library issue 138).
 6. A landing changed into steps, and curved landings (wait on OPO, library issues 146 and 150).
-7. Material, layer, colour and fill for the slab, treads and risers apart. Not built; one body in OPO.
+7. Material, layer, colour and fill for the slab, treads and risers apart (waits on OPO: one body, `opo-missing-2.md`).
 8. A picture and a tree of the parts in the style window, and a Grasshopper style for stairs. Not built.
 9. A column extended to a stair. Not built.
 10. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
 
-Lines: 83 done, 12 differ, 8 missing, 24 wait on OPO, 11 unsure.
+Lines: 83 done, 12 differ, 5 missing, 27 wait on OPO, 11 unsure.
