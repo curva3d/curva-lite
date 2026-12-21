@@ -41,7 +41,11 @@ public sealed partial class LevelsPanel
     }
 
     /// <summary>Switch hiding in all views on or off.</summary>
-    internal void ToggleAllViews() => WithView((doc, view) => LevelStates.SetForAllViews(doc, allViews.Checked == true, view));
+    internal void ToggleAllViews() => WithView((doc, view) =>
+    {
+        LevelStates.SetForAllViews(doc, !LevelStates.IsForAllViews(doc), view);
+        ShowAllViews();
+    });
 
     private void ShowAllViews() => allViews.Checked = Doc is { } doc && LevelStates.IsForAllViews(doc);
 

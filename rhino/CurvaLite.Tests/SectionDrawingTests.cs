@@ -120,7 +120,7 @@ public sealed class SectionDrawingTests : DrawingsTest
         Type("_Move 0,0 0,0.2");
         Assert.That(Note(drawn), Does.Contain("Out of date"));
         Select(line, drawn);
-        OneAction(() => Type("_UpdateDrawings"));
+        Type("_UpdateDrawings");
         Assert.That(Note(drawn), Does.Not.Contain("Out of date"));
         Assert.That(History, Does.Contain("1 drawing updated"), "once, although the drawing is selected too");
         Guid alone = Line(0, 5, 5, 5, 2, 4);

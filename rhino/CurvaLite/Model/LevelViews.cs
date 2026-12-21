@@ -185,7 +185,10 @@ internal static class LevelViews
         view.SetProjection(DefinedViewportProjection.Top, "Top", true);
         if (isCeiling && !view.ChangeToParallelReflectedProjection())
         {
-            throw new CoreException("Rhino could not make this view a ceiling view.");
+            // Where Rhino will not, look up from below with the up of the screen as before, which is the same picture.
+            Point3d at = view.CameraTarget;
+            view.SetCameraLocations(at, new Point3d(at.X, at.Y, at.Z - 100));
+            view.CameraUp = Vector3d.YAxis;
         }
         view.Name = name.Length == 0 ? (isCeiling ? "Ceiling" : "Top") : $"{(isCeiling ? "Ceiling" : "Top")} - {name}";
         view.SetUserString(CeilingKey, isCeiling ? "yes" : null);

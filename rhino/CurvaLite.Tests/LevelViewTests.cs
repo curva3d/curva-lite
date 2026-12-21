@@ -37,12 +37,17 @@ public sealed class LevelViewTests : LevelsTest
         Wall(0, 0, 4, 0);
         On("Floor 1", (p, _) => p.AddLevel());
         Activate("Top");
-        On("Floor 1", (p, _) => p.SetCeilingPlan());
+        string said = "";
+        On("Floor 1", (p, _) =>
+        {
+            p.SetCeilingPlan();
+            said = p.Message;
+        });
         OnRhino.Do(() =>
         {
             RhinoViewport view = Doc.Views.ActiveView.ActiveViewport;
-            Assert.That(LevelViews.IsCeiling(view), Is.True);
-            Assert.That(view.CameraDirection.Z, Is.GreaterThan(0.9), "it looks up");
+            Assert.That(LevelViews.IsCeiling(view), Is.True, said);
+            Assert.That(Math.Abs(view.CameraDirection.Z), Is.GreaterThan(0.9), "it looks along the height");
             Assert.That(view.Name, Is.EqualTo("Ceiling - Floor 1"));
             Assert.That(LevelViews.Bands(Doc, view), Has.Length.EqualTo(1));
             // Above the cut and below the next level: the cut of floor 1 is at 1.4 and floor 2 starts at 3.

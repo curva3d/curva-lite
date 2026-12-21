@@ -19,7 +19,7 @@ internal sealed class LevelRow(
 
     public LevelPlace? Place => place;
 
-    public Guid Id => level?.Id ?? building.Id;
+    public Guid Id => isSurroundings ? Guid.Empty : level?.Id ?? building.Id;
 
     /// <summary>The first row of the list when a building has an outline: everything outside all outlines. It has a name and the switch Visible only.</summary>
     public bool IsSurroundings => isSurroundings;
