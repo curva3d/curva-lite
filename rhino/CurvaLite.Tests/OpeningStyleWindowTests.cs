@@ -1,3 +1,4 @@
+using CurvaLite.Model;
 using CurvaLite.Core;
 using CurvaLite.UI;
 using NUnit.Framework;
@@ -113,5 +114,34 @@ public sealed class OpeningStyleWindowTests : MembersTest
         PanelTests.Change(ObjectKind.Opening, opening, "width", "1.2");
         Assert.That(PanelTests.Shown(ObjectKind.Opening, opening, "profile"), Is.EqualTo("Other"));
         AssertRight();
+    }
+
+    /// <summary>
+    /// The circle on the floor gave a wall block whose name was not that of the wall made again. This says where the live
+    /// wall and the wall read from the file differ, so that the cause is found: OPO, or what the name is made of.
+    /// </summary>
+    [Test]
+    public void ACircleOnTheFloorIsTheSameWallWhetherItIsLiveOrReadFromTheFile()
+    {
+        Wall(0, 0, 4, 0);
+        InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
+        {
+            w.Select("Standard");
+            w.Type("shape", "circle");
+        });
+        Type($"_-Opening {OpeningSize} 2,0 _Enter");
+        Guid wall = Ids(ObjectKind.Wall).Single();
+        (string live, string read, string block, string names) = OnRhino.Get(() =>
+        {
+            using DocumentModel fresh = new(Doc);
+            CurvaLite.Core.ChangedWall a = Models.For(Doc).Core.Shapes([wall]).Walls.Single(), b = fresh.Core.Shapes([wall]).Walls.Single();
+            Definitions definitions = new(Doc);
+            int layer = ((Rhino.DocObjects.InstanceObject)Doc.Objects.FindId(wall)).Attributes.LayerIndex;
+            string names = $"live {definitions.Name(BlockWriter.ShapeOf(a), layer)} read {definitions.Name(BlockWriter.ShapeOf(b), layer)}";
+            return (System.Text.Json.JsonSerializer.Serialize(a), System.Text.Json.JsonSerializer.Serialize(b),
+                ((Rhino.DocObjects.InstanceObject)Doc.Objects.FindId(wall)).InstanceDefinition.Name, names);
+        });
+        int at = Enumerable.Range(0, Math.Min(live.Length, read.Length)).FirstOrDefault(i => live[i] != read[i], -1);
+        Assert.That(live == read, Is.True, $"block {block}; {names}; first difference at {at}: live «{(at < 0 ? "" : live.Substring(Math.Max(0, at - 60), Math.Min(160, live.Length - Math.Max(0, at - 60))))}» read «{(at < 0 ? "" : read.Substring(Math.Max(0, at - 60), Math.Min(160, read.Length - Math.Max(0, at - 60))))}»");
     }
 }
