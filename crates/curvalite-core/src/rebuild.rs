@@ -331,19 +331,12 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
     };
     walls.par_extend(changed.into_par_iter().map(make));
     let slabs = model.slabs.par_iter();
-<<<<<<< HEAD
     let roofs = model.roofs.par_iter();
     let roofs = roofs.map(|(id, r)| (*id, build_roof(engine, r, old.roofs.get(id))));
-    let slabs = slabs.map(|(id, s)| (*id, build_slab(engine, model, s, old.slabs.get(id))));
-    let members = model.members.par_iter();
-    let members = members.map(|(id, m)| (*id, build_member(engine, m, old.members.get(id))));
-    let members = members.collect();
-=======
     let slabs = slabs.map(|(id, s)| {
         let near = slab_near.get(id).cloned().unwrap_or_default();
         (*id, build_slab(engine, model, s, old.slabs.get(id), near))
     });
->>>>>>> agents/cuts
     joints.extend(beam_joints(model, &members));
     let stairs = model.stairs.par_iter();
     let stairs = stairs.map(|(id, s)| (*id, build_stair(engine, s, old.stairs.get(id))));
