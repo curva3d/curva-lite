@@ -37,7 +37,9 @@ public sealed class PlanDrawingTests : DrawingsTest
         Assert.That(IsFilled(plan, 7, 5), "the column is cut");
         Assert.That(HasLine(plan, PartKind.Beyond, 2.75, 6), "the table is seen");
         Assert.That(IsFilled(plan, 2.75, 6.5), Is.False, "and not cut");
-        Assert.That(Parts(plan, PartKind.Beyond), Has.Length.EqualTo(1), "nothing is drawn twice");
+        // The handles of the doors lie under the cut too.
+        BoundingBox side = new(2.7, 5.99, -1, 2.8, 6.01, 1);
+        Assert.That(Parts(plan, PartKind.Beyond).Count(p => BoundingBox.Intersection(p.GetBoundingBox(true), side).IsValid), Is.EqualTo(1), "nothing is drawn twice");
         Assert.That(Says(plan, PartKind.Title, LevelName(GroundFloor), 0.25), "the title");
         Assert.That(Parts(plan, PartKind.Boundary), Has.Length.EqualTo(1), "a new plan shows its border");
         Assert.That(Reach(plan).Diagonal.Z, Is.LessThan(1e-6), "it is flat");

@@ -52,7 +52,7 @@ public sealed class PlanCutTests : WindowsTest
         Guid low = Plan(-1, -1, 5, 2, 30, 0);
         int Cuts(double from, double to) => Parts(low, PartKind.Cut).Count(c => c.GetBoundingBox(true) is var b && b.Min.X > from && b.Max.X < to);
         Assert.That(Cuts(2.3, 3.7), Is.GreaterThan(0), "its frame is cut");
-        Assert.That(Cuts(2.3, 3.7), Is.EqualTo(Cuts(1.1, 2.5)), "like that of a window at the usual height");
+        Assert.That(Cuts(2.3, 3.7), Is.EqualTo(Cuts(1.1, 2.5) + 2), "like that of a window at the usual height, and the handle in the middle with its plate");
         Assert.That(OnRhino.Get(() => Doc.Objects.FindId(lowCut)), Is.Not.Null);
     }
 

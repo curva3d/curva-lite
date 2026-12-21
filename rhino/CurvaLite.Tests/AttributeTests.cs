@@ -396,7 +396,7 @@ public sealed class AttributeTests : GuidesTest
             InWindow(kind, draft => new WindowsDialog(Doc, draft), (w, _) =>
             {
                 w.Select(style);
-                foreach ((string key, string value) in new[] { ("bar_rows", "1"), ("interior_sill", "Yes"), ("exterior_sill", "Yes"), ("handle", "Yes") })
+                foreach ((string key, string value) in new[] { ("leaf_depth", "100 mm"), ("glass_thickness", "24 mm"), ("bar_rows", "1"), ("interior_sill", "Yes"), ("exterior_sill", "Yes"), ("handle", "Yes") })
                 {
                     w.Type(key, value);
                 }

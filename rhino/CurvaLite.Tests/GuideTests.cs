@@ -1,3 +1,4 @@
+using CurvaLite.Commands;
 using CurvaLite.Core;
 using CurvaLite.Display;
 using CurvaLite.UI;
@@ -26,6 +27,7 @@ public sealed class GuideTests : GuidesTest
     [Test]
     public void AGridHasItsRowsAndColumns()
     {
+        OnRhino.Do(GuideGridCommand.Instance.ResetOptions);
         OneAction(() => Type("_-GuideGrid _Rows=2 _Columns=3 0,0 10,8"));
         Guid[] grid = Ids(ObjectKind.Guide);
         Assert.That(grid.Select(GuideLabelOf), Is.EquivalentTo(new[] { "A", "B", "C", "1", "2" }));
