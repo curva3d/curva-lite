@@ -336,6 +336,10 @@ First have three doors with tags and a space. Tab Documentation, button Tables.
 | 13.20 | Table styles, `New` | Four steps with Back and Next: name, kinds of objects (boxes), columns (title and what it shows), quantity with the columns that share a row. The preview line shows the header. Cancel changes nothing | yes | |
 | 13.21 | Table styles, `Steps…` on a style | The same steps with what the style has. Finish changes the style | yes | |
 | 13.22 | In the style window tick `Border` of a column with a total, then Update tables | A heavier border around the cell with that total | yes | |
+| 13.23 | Table styles, choose a `Font`, then Update tables | The letters of the table take that font | yes | |
+| 13.24 | Table styles, type `door/Style name: height` in the Others cell of a column, then Update tables | Doors of that style show their height there, other doors show what the column says | yes | |
+| 13.25 | Table styles, select a column and use Add under "Value of the selected column", then choose a type, a style and a value | The line shows in the list; Update tables shows that value for objects of that style | yes | |
+| 13.26 | Guide styles, choose a Font, then Update | The labels of the guides take that font | yes | |
 
 Not built yet: values per style in the column list, the page of the style with the text and dimension styles of Rhino.
 
