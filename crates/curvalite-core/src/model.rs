@@ -476,6 +476,21 @@ impl Model {
         set!(spaces, space);
         set!(tags, tag);
         set!(guides, guide);
+        // What Curva Lite 0.1.0 does not know needs a version after the one that it reads, so that it refuses the record
+        // and does not show it wrong or drop it at its next edit.
+        for guide in self.guides.values_mut().filter(|g| !g.path.is_empty()) {
+            guide.version = guide.version.max(guide::VERSION);
+        }
+        for wall in self
+            .curtain_walls
+            .values_mut()
+            .filter(|w| !w.cell_materials.is_empty())
+        {
+            wall.version = wall.version.max(curtain_wall::VERSION);
+        }
+        for stair in self.stairs.values_mut().filter(|s| s.needs_newest()) {
+            stair.version = stair.version.max(stair::VERSION);
+        }
         // One that reaches a slab needs the newest version, as an older one would build it at its old height.
         for member in self
             .members
