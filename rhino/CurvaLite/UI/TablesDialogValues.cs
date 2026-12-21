@@ -129,7 +129,7 @@ internal sealed partial class TablesDialog
         valueKinds.DataStore = style.Kinds;
         valueStyles.DataStore = style.Kinds.SelectMany(StylesOf).Distinct().ToArray();
         // A type that is not ticked leaves the lines, and they come back with a tick.
-        foreach ((string key, string code) in column.ByKind.Where(p => style.Kinds.Contains(p.Key.Split('/', 2)[0])))
+        foreach ((string key, string code) in column.ByKind.Where(p => style.Kinds.Contains(p.Key.Split('/', 2)[0])).OrderBy(p => p.Key, StringComparer.Ordinal))
         {
             string[] parts = key.Split('/', 2);
             ValueLine line = new(ValueLineChanged);
