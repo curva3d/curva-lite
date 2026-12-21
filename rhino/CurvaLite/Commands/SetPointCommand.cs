@@ -64,6 +64,7 @@ public abstract class SetPointCommand : Command
         {
             ObjectKind.Column or ObjectKind.Beam => Edits.MoveMemberEnd(id, name, to),
             ObjectKind.CurtainWall => Edits.MoveWallEnd(id, name, to, ObjectKind.CurtainWall),
+            ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation => Edits.Change(Kind, [id], "position", new System.Text.Json.Nodes.JsonArray(to[0], to[1], to[2])),
             ObjectKind.Railing when item?.PathPoints is { Length: > 1 } points => Edits.MoveRailingPoint(id, isEnd ? points.Length - 1 : 0, to),
             _ => null,
         };
@@ -110,4 +111,40 @@ public sealed class CurtainWallSetPointCommand : SetPointCommand
     public override string EnglishName => "CurtainWallSetPoint";
 
     private protected override ObjectKind Kind => ObjectKind.CurtainWall;
+}
+
+/// <summary>Gives a piece of furniture another position.</summary>
+[System.Runtime.InteropServices.Guid("e4f1b6a2-7c53-4d98-a1e0-52b9c3d7f801")]
+public sealed class FurnitureSetPointCommand : SetPointCommand
+{
+    /// <inheritdoc/>
+    public override string EnglishName => "FurnitureSetPoint";
+
+    private protected override ObjectKind Kind => ObjectKind.Furniture;
+
+    private protected override bool HasEnds => false;
+}
+
+/// <summary>Gives an element another position.</summary>
+[System.Runtime.InteropServices.Guid("0b7d9c35-18ea-4f6b-8d24-7e61a9f3c502")]
+public sealed class ElementSetPointCommand : SetPointCommand
+{
+    /// <inheritdoc/>
+    public override string EnglishName => "ElementSetPoint";
+
+    private protected override ObjectKind Kind => ObjectKind.Element;
+
+    private protected override bool HasEnds => false;
+}
+
+/// <summary>Gives an annotation another position.</summary>
+[System.Runtime.InteropServices.Guid("9a2e4d70-c3b8-45f1-b6a7-3d80e5c1f203")]
+public sealed class AnnotationSetPointCommand : SetPointCommand
+{
+    /// <inheritdoc/>
+    public override string EnglishName => "AnnotationSetPoint";
+
+    private protected override ObjectKind Kind => ObjectKind.Annotation;
+
+    private protected override bool HasEnds => false;
 }

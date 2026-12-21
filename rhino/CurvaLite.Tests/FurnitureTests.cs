@@ -75,6 +75,47 @@ public sealed class FurnitureTests : MembersTest
     }
 
     [Test]
+    public void ThePositionOfFurnitureAnElementAndAnAnnotationCanBePickedAgain()
+    {
+        AddStyle(ObjectKind.Furniture, "Chair", "Chair", null);
+        AddStyle(ObjectKind.Element, "Tree", "Chair", null);
+        AddStyle(ObjectKind.Annotation, "North", null, "North");
+        Guid chair = Furniture(0, 0);
+        OneAction(() => Type($"_-FurnitureSetPoint _SelID {chair} 5,6,0"));
+        AssertBox(chair, new(5, 6, 0), new(5.5, 6.5, 0.9));
+        Guid element = Make("_-Element 2,2 _Enter _Enter", ObjectKind.Element);
+        OneAction(() => Type($"_-ElementSetPoint _SelID {element} 7,8,0"));
+        AssertBox(element, new(7, 8, 0), new(7.5, 8.5, 0.9));
+        Guid note = Make("_-Annotation 4,4 _Enter _Enter", ObjectKind.Annotation);
+        OneAction(() => Type($"_-AnnotationSetPoint _SelID {note} 9,9,0"));
+        Assert.That(Box(note).Min.X, Is.EqualTo(9).Within(1e-5));
+    }
+
+    [Test]
+    public void TheSelectCommandsOfFurnitureElementsAndAnnotationsTakeOnlyTheirOwnKind()
+    {
+        AddStyle(ObjectKind.Furniture, "Chair", "Chair", null);
+        AddStyle(ObjectKind.Element, "Tree", "Chair", null);
+        AddStyle(ObjectKind.Annotation, "North", null, "North");
+        Guid chair = Furniture(0, 0);
+        Guid element = Make("_-Element 2,2 _Enter _Enter", ObjectKind.Element);
+        Guid note = Make("_-Annotation 4,4 _Enter _Enter", ObjectKind.Annotation);
+        foreach ((string command, string said, Guid wanted, Guid[] others) in new[]
+        {
+            ("_-SelFurniture", "1 furniture selected.", chair, new[] { element, note }),
+            ("_-SelElements", "1 element selected.", element, new[] { chair, note }),
+            ("_-SelAnnotations", "1 annotation selected.", note, new[] { chair, element }),
+        })
+        {
+            OnRhino.Do(() => Doc.Objects.UnselectAll());
+            Type(command);
+            Assert.That(History, Does.Contain(said), History);
+            Assert.That(OnRhino.Get(() => Doc.Objects.FindId(wanted).IsSelected(false) > 0), Is.True, command);
+            Assert.That(others.Any(o => OnRhino.Get(() => Doc.Objects.FindId(o).IsSelected(false) > 0)), Is.False, command);
+        }
+    }
+
+    [Test]
     public void AnAnnotationShowsItsBlockForPlansInEveryView()
     {
         AddStyle(ObjectKind.Annotation, "North", null, "North");
