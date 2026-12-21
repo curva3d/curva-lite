@@ -14,6 +14,8 @@ use crate::opening_style::OpeningStyle;
 use crate::plan::unit;
 use crate::profile::ProfileStyle;
 use crate::railing::{Railing, RailingStyle};
+use crate::roof::Roof;
+use crate::roof_style::RoofStyle;
 use crate::section::Section;
 use crate::slab::Slab;
 use crate::space::{Space, SpaceStyle};
@@ -35,6 +37,8 @@ pub struct Saved {
     pub sections: Vec<Section>,
     /// Slabs to add or replace.
     pub slabs: Vec<Slab>,
+    /// Roofs to add or replace.
+    pub roofs: Vec<Roof>,
     /// Columns and beams to add or replace.
     pub members: Vec<Member>,
     /// Stairs to add or replace.
@@ -55,6 +59,8 @@ pub struct Saved {
     pub styles: Option<StyleList>,
     /// The same for the slab styles.
     pub slab_styles: Option<StyleList<SlabStyle>>,
+    /// The same for the roof styles.
+    pub roof_styles: Option<StyleList<RoofStyle>>,
     /// The same for the column styles.
     pub column_styles: Option<StyleList<ProfileStyle>>,
     /// The same for the beam styles.
@@ -139,6 +145,7 @@ impl Saved {
             walls,
             doors,
             slabs,
+            roofs,
             members,
             stairs,
             railings,
@@ -157,6 +164,7 @@ impl Saved {
             (door.id, door)
         }));
         slabs.extend(self.slabs.iter().map(|s| (s.id, s.clone())));
+        roofs.extend(self.roofs.iter().map(|r| (r.id, r.clone())));
         members.extend(self.members.iter().map(|m| (m.id, m.clone())));
         stairs.extend(self.stairs.iter().map(|s| (s.id, s.clone().updated())));
         railings.extend(self.railings.iter().map(|r| (r.id, r.clone())));
@@ -168,6 +176,7 @@ impl Saved {
         furniture.extend(self.furniture.iter().map(|f| (f.id, f.clone())));
         put_back(&mut model.styles, self.styles.as_ref())?;
         put_back(&mut model.slab_styles, self.slab_styles.as_ref())?;
+        put_back(&mut model.roof_styles, self.roof_styles.as_ref())?;
         put_back(&mut model.column_styles, self.column_styles.as_ref())?;
         put_back(&mut model.beam_styles, self.beam_styles.as_ref())?;
         put_back(&mut model.window_styles, self.window_styles.as_ref())?;

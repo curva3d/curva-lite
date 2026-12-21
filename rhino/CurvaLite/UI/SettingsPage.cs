@@ -27,12 +27,15 @@ internal sealed class SettingsPage : ObjectPropertiesPage
     public SettingsPage(ObjectKind kind)
     {
         this.kind = kind;
-        if (kind is ObjectKind.Slab or ObjectKind.Wall)
+        if (kind is ObjectKind.Slab or ObjectKind.Wall or ObjectKind.Roof)
         {
             layers = new SlabLayers();
-            layers.Changed += (layer, thickness) => Change("thickness of a layer", _ => kind == ObjectKind.Wall
-                ? ToolEdits.SetWallLayer(ids, layer, thickness)
-                : Edits.SetSlabLayer(ids, layer, thickness));
+            layers.Changed += (layer, thickness) => Change("thickness of a layer", _ => kind switch
+            {
+                ObjectKind.Wall => ToolEdits.SetWallLayer(ids, layer, thickness),
+                ObjectKind.Roof => Edits.SetRoofLayer(ids, layer, thickness),
+                _ => Edits.SetSlabLayer(ids, layer, thickness),
+            });
             layersPart = new Fold("Layers", layers);
         }
         else if (kind is ObjectKind.Column or ObjectKind.Beam)

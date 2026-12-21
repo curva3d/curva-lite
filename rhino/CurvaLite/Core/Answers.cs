@@ -101,6 +101,22 @@ internal sealed record ChangedSlab(
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
 }
 
+/// <summary>
+/// A roof that changed. It is <c>Scale</c> times larger than its solid says; the other sizes are real ones. The area is seen from above,
+/// the thickness is square to a slope, and <c>SlopeAreas</c> has the area of each slope. The corners are those of its boundary.
+/// </summary>
+internal sealed record ChangedRoof(
+    JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, double[][][] LayerLines,
+    string Material, double Thickness, double Area, double[] SlopeAreas, double RidgeLength, double Slope, double Volume,
+    double[][][] Corners, SlabLayer[] Layers)
+{
+    /// <summary>A solid for each layer and slope, when the layers look different.</summary>
+    public SolidPart[] Parts { get; init; } = [];
+
+    /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
+    public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+}
+
 /// <summary>A layer of one slab: how thick it is there, and whether that is not the thickness of the style.</summary>
 internal sealed record SlabLayer(string Name, double Thickness, bool IsOwn);
 
@@ -165,11 +181,18 @@ internal sealed record Changes(
     FurnitureStyleList? AnnotationStyles, ElevationStyleList? OpeningElevationStyles, OwnProfileList? OwnProfileStyles, TableList? Tables, Problem[] Problems, int Untouched,
     System.Text.Json.Nodes.JsonNode? DocumentFields = null)
 {
+    /// <summary>Roofs that are new or changed.</summary>
+    public ChangedRoof[] Roofs { get; init; } = [];
+
+    /// <summary>All roof styles, when one of them changed and after loading.</summary>
+    public StyleList? RoofStyles { get; init; }
+
     /// <summary>The styles of a kind of object, or null when none changed.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch
     {
         ObjectKind.Table => TableStyles,
         ObjectKind.Slab => SlabStyles,
+        ObjectKind.Roof => RoofStyles,
         ObjectKind.Column => ColumnStyles,
         ObjectKind.Beam => BeamStyles,
         ObjectKind.Window => WindowStyles,
@@ -208,11 +231,15 @@ internal sealed record Preview(
     GuideStyleList? GuideStyles, FurnitureStyleList? FurnitureStyles, FurnitureStyleList? ElementStyles,
     FurnitureStyleList? AnnotationStyles, ElevationStyleList? OpeningElevationStyles, OwnProfileList? OwnProfileStyles, Guid[] Removed)
 {
+    /// <summary>All roof styles, when one of them would change.</summary>
+    public StyleList? RoofStyles { get; init; }
+
     /// <summary>The styles of a kind of object, or null when none would change.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch
     {
         ObjectKind.Table => TableStyles,
         ObjectKind.Slab => SlabStyles,
+        ObjectKind.Roof => RoofStyles,
         ObjectKind.Column => ColumnStyles,
         ObjectKind.Beam => BeamStyles,
         ObjectKind.Window => WindowStyles,

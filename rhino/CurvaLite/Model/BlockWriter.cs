@@ -95,7 +95,7 @@ internal sealed class BlockWriter(DocumentModel model)
     public void DeleteUnused() => definitions.DeleteUnused(replaced);
 
     private IEnumerable<Target> ToWrite(Changes changes) => changes.Walls.Select(ToWrite).Concat(changes.Doors.Select(ToWrite))
-        .Concat(changes.Slabs.Select(ToWrite)).Concat(changes.Members.Select(ToWrite)).Concat(changes.Stairs.Select(ToWrite))
+        .Concat(changes.Slabs.Select(ToWrite)).Concat(changes.Roofs.Select(ToWrite)).Concat(changes.Members.Select(ToWrite)).Concat(changes.Stairs.Select(ToWrite))
         .Concat(changes.Railings.Select(ToWrite)).Concat(changes.CurtainWalls.Select(ToWrite)).Concat(changes.Spaces.Select(ToWrite))
         .Concat(changes.Tags.Select(ToWrite)).Concat(changes.Sections.Select(ToWrite))
         .Concat(changes.Guides.Select(ToWrite)).Concat(changes.Furniture.Select(ToWrite));
@@ -128,6 +128,20 @@ internal sealed class BlockWriter(DocumentModel model)
         JsonElement[] pieces = s.Solid.GetProperty("kind").GetString() == "union" ? [.. s.Solid.GetProperty("of").EnumerateArray()] : [s.Solid];
         ShapePart[] parts = s.Parts.Length > 0 ? Parts(s.Parts) : [.. pieces.Select(p => new ShapePart("Slab", p))];
         return new(ObjectKind.Slab, parts, 0, s.Scale) { Lines = s.LayerLines, Looks = s.Looks, Carried = CarriedSolids.Of(s.Record, s.Frame) };
+    }
+
+    private Target ToWrite(ChangedRoof r)
+    {
+        bool made = (r.ShapeChanged || CarriedSolids.HasCutters(r.Record)) && r.Solid.ValueKind == JsonValueKind.Object;
+        return ToWrite(Tracked.From(r), made ? ShapeOf(r) : null);
+    }
+
+    /// <summary>The shape of a roof that could be made: one part for each slope, or for each layer of each slope.</summary>
+    internal static Shape ShapeOf(ChangedRoof r)
+    {
+        JsonElement[] slopes = r.Solid.GetProperty("kind").GetString() == "union" ? [.. r.Solid.GetProperty("of").EnumerateArray()] : [r.Solid];
+        ShapePart[] parts = r.Parts.Length > 0 ? Parts(r.Parts) : [.. slopes.Select(p => new ShapePart("Roof", p))];
+        return new(ObjectKind.Roof, parts, 0, r.Scale) { Lines = r.LayerLines, Looks = r.Looks };
     }
 
     /// <summary>Whether definitions may not run now: the file is only being looked at, and a file from somebody else runs nothing.</summary>

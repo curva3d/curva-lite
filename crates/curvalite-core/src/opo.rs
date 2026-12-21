@@ -42,6 +42,7 @@ const WINDOW: &str = "library/objects/window-casement";
 const STAIR: &str = "library/objects/stair-walkline";
 const RAILING: &str = "library/objects/railing-guard";
 const CURTAIN_WALL: &str = "library/objects/curtain-wall-stick";
+const ROOF: &str = "library/objects/roof-pitched";
 
 /// Parts of doors and windows that are not drawn yet: handles come in a later step.
 pub(crate) const HIDDEN_PART: &str = "Hardware";
@@ -68,6 +69,7 @@ pub struct Engine {
     pub(crate) stair: Object,
     pub(crate) railing: Object,
     pub(crate) curtain_wall: Object,
+    pub(crate) roof: Object,
     pub(crate) curtain_wall_sides: Mutex<Vec<(CurtainWallStyle, [f64; 2])>>,
     doors: Mutex<HashMap<DoorKey, Arc<DoorShape>>>,
 }
@@ -215,7 +217,7 @@ pub fn slab_material(kind: LayerKind) -> &'static str {
 }
 
 /// Layers as OPO reads them.
-fn layer_values(
+pub(crate) fn layer_values(
     layers: &[(f64, LayerKind)],
     scale: f64,
     material: fn(LayerKind) -> &'static str,
@@ -334,6 +336,7 @@ impl Engine {
         let (column, beam) = (load(COLUMN)?, load(BEAM)?);
         let (window, stair) = (load(WINDOW)?, load(STAIR)?);
         let (railing, curtain_wall) = (load(RAILING)?, load(CURTAIN_WALL)?);
+        let roof = load(ROOF)?;
         Ok(Engine {
             library,
             wall,
@@ -346,6 +349,7 @@ impl Engine {
             stair,
             railing,
             curtain_wall,
+            roof,
             curtain_wall_sides: Mutex::new(Vec::new()),
             doors: Mutex::new(HashMap::new()),
         })

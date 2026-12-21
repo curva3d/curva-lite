@@ -949,6 +949,9 @@ pub enum Edit {
     /// An edit of door and opening styles and arrays of openings.
     #[serde(untagged)]
     Hole(HoleEdit),
+    /// An edit of roofs and roof styles. Its own `do` says which.
+    #[serde(untagged)]
+    Roof(crate::roof_edit::RoofEdit),
     /// An edit of own fields. Its own `do` says which, so it is untagged like guides.
     #[serde(untagged)]
     Field(crate::field_edit::FieldEdit),

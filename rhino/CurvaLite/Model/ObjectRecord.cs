@@ -17,6 +17,9 @@ internal enum ObjectKind
     /// <summary>To the core it is a door with a style of its own.</summary>
     Window,
     Slab,
+
+    /// <summary>A shed, gable or hip roof over a rectangle: sloping layers like those of a slab.</summary>
+    Roof,
     Column,
     Beam,
     Stair,
@@ -60,7 +63,7 @@ internal enum ObjectKind
 internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
 {
     /// <summary>All kinds together, for a message.</summary>
-    public const string Everything = "walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces, tags, section lines, guides, furniture, elements and annotations";
+    public const string Everything = "walls, doors, openings, windows, slabs, roofs, columns, beams, stairs, railings, curtain walls, spaces, tags, section lines, guides, furniture, elements and annotations";
 
     private const string UnitKey = "CurvaLiteUnit";
 

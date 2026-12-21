@@ -22,7 +22,8 @@ internal sealed class StylesDialog : StylesWindow
         Fill(
             new Label
             {
-                Text = draft.Kind == ObjectKind.Slab ? "The first layer is at the top of the slab."
+                Text = draft.Kind == ObjectKind.Roof ? "The first layer is at the top of the roof. Layers are measured square to the slopes."
+                    : draft.Kind == ObjectKind.Slab ? "The first layer is at the top of the slab."
                     : "The first layer is on the right of a wall, seen from its start to its end.",
             },
             End("Inside"),

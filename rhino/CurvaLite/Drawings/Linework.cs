@@ -154,7 +154,7 @@ internal sealed class Linework
         foreach (RhinoObject item in content.Shown.Select(doc.Objects.FindId).Where(o => o is not null))
         {
             // The lines around the sides of a slab lie under its edges in a plan.
-            bool isPlanOfSlab = IsPlan && kinds[item.Id] == ObjectKind.Slab;
+            bool isPlanOfSlab = IsPlan && kinds[item.Id] is ObjectKind.Slab or ObjectKind.Roof;
             // A step whose top is in the cut belongs to the lower part of a stair, so it has to be clear of the cut.
             Transform place = IsPlan && kinds[item.Id] == ObjectKind.Stair ? Transform.Translation(0, 0, -5 * tolerance) * seen : seen;
             if (shifted.TryGetValue(item.Id, out PlacedCut? moved))
@@ -174,7 +174,7 @@ internal sealed class Linework
         }
         foreach (ObjectLines of in content.Lines)
         {
-            Add(of, kinds.GetValueOrDefault(of.Id) is ObjectKind.Wall or ObjectKind.Slab ? PartKind.Layer : PartKind.Symbol);
+            Add(of, kinds.GetValueOrDefault(of.Id) is ObjectKind.Wall or ObjectKind.Slab or ObjectKind.Roof ? PartKind.Layer : PartKind.Symbol);
         }
         foreach (ObjectLines of in content.Overhead)
         {

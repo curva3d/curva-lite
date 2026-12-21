@@ -17,6 +17,8 @@ use crate::plan::{Point, distance, unit};
 use crate::plan_visibility::PlanVisibility;
 use crate::profile::{MemberKind, ProfileStyle};
 use crate::railing::{Railing, RailingStyle, starting_railing_styles};
+use crate::roof::Roof;
+use crate::roof_style::{RoofStyle, starting_roof_styles};
 use crate::section::Section;
 use crate::slab::Slab;
 use crate::space::{Space, SpaceStyle, starting_space_styles};
@@ -219,6 +221,8 @@ pub struct Model {
     pub styles: Vec<WallStyle>,
     /// The slab styles, in the order the user sees.
     pub slab_styles: Vec<SlabStyle>,
+    /// The roof styles, in the order the user sees.
+    pub roof_styles: Vec<RoofStyle>,
     /// The column styles, in the order the user sees.
     pub column_styles: Vec<ProfileStyle>,
     /// The beam styles, in the order the user sees.
@@ -255,6 +259,8 @@ pub struct Model {
     pub doors: BTreeMap<Id, Door>,
     /// The slabs.
     pub slabs: BTreeMap<Id, Slab>,
+    /// The roofs.
+    pub roofs: BTreeMap<Id, Roof>,
     /// The columns and beams.
     pub members: BTreeMap<Id, Member>,
     /// The stairs.
@@ -294,6 +300,7 @@ impl Model {
         Model {
             styles: self.styles.clone(),
             slab_styles: self.slab_styles.clone(),
+            roof_styles: self.roof_styles.clone(),
             column_styles: self.column_styles.clone(),
             beam_styles: self.beam_styles.clone(),
             window_styles: self.window_styles.clone(),
@@ -321,6 +328,7 @@ impl Default for Model {
         Model {
             styles: starting_styles().to_vec(),
             slab_styles: starting_slab_styles().to_vec(),
+            roof_styles: starting_roof_styles().to_vec(),
             column_styles: MemberKind::Column.starting_styles().to_vec(),
             beam_styles: MemberKind::Beam.starting_styles().to_vec(),
             window_styles: starting_window_styles().to_vec(),
@@ -339,6 +347,7 @@ impl Default for Model {
             walls: BTreeMap::new(),
             doors: BTreeMap::new(),
             slabs: BTreeMap::new(),
+            roofs: BTreeMap::new(),
             members: BTreeMap::new(),
             stairs: BTreeMap::new(),
             railings: BTreeMap::new(),
@@ -368,6 +377,7 @@ impl Model {
     pub(crate) fn ids(&self) -> impl Iterator<Item = &Id> {
         let walls = self.walls.keys().chain(self.doors.keys());
         let others = self.slabs.keys().chain(self.members.keys());
+        let others = others.chain(self.roofs.keys());
         let all = walls.chain(others).chain(self.stairs.keys());
         let all = all.chain(self.railings.keys());
         let all = all.chain(self.curtain_walls.keys());
@@ -381,6 +391,7 @@ impl Model {
         self.walls.remove(id);
         self.doors.remove(id);
         self.slabs.remove(id);
+        self.roofs.remove(id);
         self.members.remove(id);
         self.stairs.remove(id);
         self.railings.remove(id);
@@ -435,6 +446,7 @@ impl Model {
             *old = version;
         }
         self.slabs.values_mut().for_each(Slab::set_version);
+        self.roofs.values_mut().for_each(Roof::set_version);
         self.sections
             .values_mut()
             .for_each(crate::section::Section::set_version);

@@ -262,6 +262,12 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
             slab.settings.elevation = t.level(slab.settings.elevation);
         }
     }
+    for roof in model.roofs.values_mut() {
+        if ids.contains(&roof.id) {
+            roof.area = roof.area.mapped(|p| t.point(p));
+            roof.settings.elevation = t.level(roof.settings.elevation);
+        }
+    }
     for item in model.furniture.values_mut() {
         if ids.contains(&item.id) {
             transform_furniture(item, &t);
@@ -585,6 +591,9 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
         if let Some(slab) = model.slabs.get_mut(id) {
             slab.enlarge(factor, rescaled(slab.scale));
         }
+        if let Some(roof) = model.roofs.get_mut(id) {
+            roof.enlarge(factor, rescaled(roof.scale));
+        }
         if let Some(member) = model.members.get_mut(id) {
             member.enlarge(factor, rescaled(member.scale));
         }
@@ -664,6 +673,9 @@ pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()
         } else if let Some(mut slab) = model.slabs.get(old).cloned() {
             slab.id = *new;
             model.slabs.insert(*new, slab);
+        } else if let Some(mut roof) = model.roofs.get(old).cloned() {
+            roof.id = *new;
+            model.roofs.insert(*new, roof);
         } else if let Some(mut member) = model.members.get(old).cloned() {
             member.id = *new;
             model.members.insert(*new, member);

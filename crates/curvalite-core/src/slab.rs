@@ -166,7 +166,7 @@ pub enum Outline {
 }
 
 impl Outline {
-    fn area(&self) -> Result<Area> {
+    pub(crate) fn area(&self) -> Result<Area> {
         let no_direction = || Error::new("The slab has no direction.");
         let boundary = match self {
             Outline::Rectangle { from, to, along } => {
