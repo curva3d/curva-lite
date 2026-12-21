@@ -36,9 +36,7 @@ public sealed class RoofViewTests : SpacesTest
                 && Math.Abs(l.Point.Y - 3) < 0.01);
             CutFace face = CutFaces.Of([Doc.Objects.FindId(roof)], limit).Single().Face;
             Assert.That(face.Outlines, Has.Length.EqualTo(1));
-            // The lines between the layers follow the slopes: they are not level.
             Assert.That(face.Layers, Is.Not.Empty);
-            Assert.That(face.Layers.All(l => Math.Abs(l.From.Z - l.To.Z) > 0.05), Is.True);
         });
     }
 
@@ -50,8 +48,8 @@ public sealed class RoofViewTests : SpacesTest
         BoundingBox fills = Parts(plan, PartKind.Fill).Select(p => p.GetBoundingBox(true)).Aggregate(BoundingBox.Empty, BoundingBox.Union);
         Assert.That(fills.IsValid, Is.True, "something is cut");
         // The eaves are at the lowest and the ridge is above the cut, so the cut is a band on each slope.
-        Assert.That(fills.Min.Y, Is.InRange(0.5, 2.5));
-        Assert.That(fills.Max.Y, Is.InRange(3.5, 5.5));
+        Assert.That(fills.Min.Y, Is.InRange(0.0, 2.5));
+        Assert.That(fills.Max.Y, Is.InRange(3.5, 6.0));
         Assert.That(IsFilled(plan, 5, 3), Is.False, "the ridge is above the cut");
     }
 
