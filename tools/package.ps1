@@ -20,6 +20,7 @@ Copy-Item "$built\CurvaLite.rhp", "$built\CurvaLite.rui", "$built\CurvaLite.deps
 Copy-Item "$root\opo" $stage -Recurse
 Copy-Item "$root\LICENSE" "$stage\LICENSE.txt"
 Copy-Item "$root\RHINO-EXCEPTION.md" $stage
+Copy-Item "$root\rhino\CurvaLite\icon.png" $stage
 & "$PSScriptRoot\licences.ps1" "$stage\THIRD-PARTY-LICENCES.txt" | Out-Host
 # The licence list says that no other library is in the package.
 $extra = Get-ChildItem $stage -Recurse -Include *.dll, *.exe, *.rhp | Where-Object Name -notin 'CurvaLite.rhp', 'curvalite.dll'
@@ -31,6 +32,7 @@ authors:
 - Curva Lite contributors
 description: Architecture tools for Rhino. This early version draws walls, curtain walls, slabs, doors, windows, columns, beams, stairs, railings and spaces, with tags, guides, tables, plans and sections.
 url: https://github.com/curva3d/curva-lite
+icon: icon.png
 keywords:
 - architecture
 - wall

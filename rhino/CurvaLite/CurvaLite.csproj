@@ -12,6 +12,10 @@
     <PackageReference Include="Grasshopper" Version="$(RhinoVersion)" ExcludeAssets="runtime" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The Curva logo, from packaging/icons of github.com/curva3d/curva: for the list of plug-ins, and for the package. -->
+    <EmbeddedResource Include="Curva.ico" LogicalName="CurvaLite.Curva.ico" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="CurvaLite.Tests" />
   </ItemGroup>
   <ItemGroup>

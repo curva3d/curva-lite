@@ -67,9 +67,11 @@
     "opening-elevation": { "name": "Opening elevation", "tip": "Make drawings of the selected doors and windows seen from the front", "script": "_OpeningElevation", "icon": "opening-elevation" },
     "opening-elevation-styles": { "name": "Opening elevation styles", "tip": "Opening elevation styles", "script": "_OpeningElevationStyles", "icon": "opening-elevation+styles" },
     "levels": { "name": "Levels", "tip": "Buildings and levels", "script": "_Levels", "icon": "levels" },
+    "building-boundary": { "name": "Building boundary", "tip": "Set the outline of a building from two corners or a closed curve, so that a view can show the building alone", "script": "_BuildingBoundary", "icon": "boundary" },
     "set-level-view": { "name": "Set level view", "tip": "Floor plan of a level, or back to the model", "script": "_SetLevelView", "icon": "set-level-view" },
     "curva-lite-about": { "name": "About Curva Lite", "tip": "Version and licence of Curva Lite", "script": "_CurvaLiteAbout", "icon": "about" },
     "curva-lite-help": { "name": "Curva Lite help", "tip": "Help of Curva Lite", "script": "_CurvaLiteHelp", "icon": "help" },
+    "curva-lite-toolbar": { "name": "Show the Curva Lite toolbar", "tip": "Bring the toolbar of Curva Lite back", "script": "_CurvaLiteToolbar", "icon": "show-toolbar" },
     "clashes": { "name": "Clashes", "tip": "Clash tests and the clashes they find", "script": "_Clashes", "icon": "clashes" },
     "clash-tests": { "name": "Clash tests", "tip": "Make and change clash tests", "script": "_ClashTests", "icon": "clash-tests" },
     "sections": { "name": "Sections", "tip": "List of section lines", "script": "_Sections", "icon": "sections" },
@@ -177,7 +179,7 @@
       "furniture/furniture-styles", "element/element-styles"] },
     "documentation": { "name": "Documentation", "buttons": [
       "space/space-styles>space-row", "tag/tag-styles>tag-row", "section/section-styles>section-row", "guide/guide-styles>guide-row", "annotation/annotation-styles", "|",
-      "plan-drawing/plan-view-styles", "section-drawing/section-view-styles", "opening-elevation/opening-elevation-styles", "|", "levels", "set-level-view", "sections", "tables/table-styles>table-row"] },
+      "plan-drawing/plan-view-styles", "section-drawing/section-view-styles", "opening-elevation/opening-elevation-styles", "|", "levels", "building-boundary", "set-level-view", "sections", "tables/table-styles>table-row"] },
     "select": { "name": "Select", "buttons": [
       "selcurvalite", "selsamestyle", "selsamekind", "|",
       "selwalls", "selcurtainwalls", "seldoors", "selwindows", "selopenings", "|",
@@ -186,7 +188,7 @@
       "selfurniture", "selelements", "selannotations", "|",
       "selopeningelevations", "selplandrawings", "selsectiondrawings"
     ] },
-    "tools": { "name": "Tools", "buttons": ["flip", "split", "fillet", "|", "solids-add>solid-row", "|", "update", "|", "update-drawings>update-row", "|", "properties/style-properties", "fields", "|", "styles-import", "styles-export", "styles-template", "styles-scale", "|", "profile-from-curve", "profiles", "|", "curva-lite-about", "curva-lite-help", "|", "clashes", "clash-tests", "|", "ifc-export>ifc-row", "export-dwg"] }
+    "tools": { "name": "Tools", "buttons": ["flip", "split", "fillet", "|", "solids-add>solid-row", "|", "update", "|", "update-drawings>update-row", "|", "properties/style-properties", "fields", "|", "styles-import", "styles-export", "styles-template", "styles-scale", "|", "profile-from-curve", "profiles", "|", "curva-lite-about", "curva-lite-help", "curva-lite-toolbar", "|", "clashes", "clash-tests", "|", "ifc-export>ifc-row", "export-dwg"] }
   },
   "menu": [
     { "name": "Wall", "entries": ["wall", "wall-curves", "|", "wall-set-path", "wall-extend", "wall-unextend", "|", "wall-styles"] },
@@ -212,7 +214,7 @@
     { "name": "Table", "entries": ["table", "tables", "table-export", "|", "table-styles"] },
     { "name": "Export to IFC", "entries": ["ifc-export", "ifc-export-selected", "|", "ifc-export-options"] },
     "|",
-    "levels", "set-level-view", "sections",
+    "levels", "building-boundary", "set-level-view", "sections",
     "|",
     { "name": "Edit tools", "entries": ["flip", "split", "fillet"] },
     { "name": "Solids", "entries": ["solids-add", "solids-subtract", "solids-extract", "|", "interferences-add", "interferences-remove", "|", "wall-from-solid", "wall-custom-solid"] },
@@ -223,6 +225,6 @@
     { "name": "Clashes", "entries": ["clashes", "clash-tests"] },
     "export-dwg",
     "|",
-    "curva-lite-about", "curva-lite-help"
+    "curva-lite-about", "curva-lite-help", "curva-lite-toolbar"
   ]
 }

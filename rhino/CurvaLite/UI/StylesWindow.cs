@@ -64,7 +64,18 @@ internal abstract class StylesWindow : Dialog<bool>
     protected bool IsLoading { get; private set; }
 
     /// <summary>The style that is shown.</summary>
-    protected IStyle? Current => list.SelectedIndex >= 0 && list.SelectedIndex < Draft.Styles.Count ? Draft.Styles[list.SelectedIndex] : null;
+    /// <summary>The names that the list shows, in order, for tests.</summary>
+    internal IReadOnlyList<string> ListedNames => [.. list.Items.Select(i => i.Text)];
+
+    /// <summary>The styles as the list shows them: by name.</summary>
+    private IStyle[] Sorted() => [.. Draft.Styles.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)];
+
+    /// <summary>Where the style that was made first is in the list.</summary>
+    private int FirstIndex() => Draft.Styles.Count == 0 ? 0 : Math.Max(0, SortedIndex(Draft.Styles[0].Name));
+
+    private int SortedIndex(string name) => Array.FindIndex(Sorted(), s => s.Name == name);
+
+    protected IStyle? Current => list.SelectedIndex >= 0 && list.SelectedIndex < Draft.Styles.Count ? Sorted()[list.SelectedIndex] : null;
 
     internal void New()
     {
@@ -102,7 +113,7 @@ internal abstract class StylesWindow : Dialog<bool>
         if (HasSteps && Current is { } style && Steps(style) is { } made)
         {
             TryChange(style, made);
-            ShowList(Draft.Styles.ToList().FindIndex(s => s.Name == made.Name));
+            ShowList(SortedIndex(made.Name));
         }
     }
 
@@ -176,7 +187,7 @@ internal abstract class StylesWindow : Dialog<bool>
         if (Gh.GhStyleDialogs.Run(Draft.Doc, Draft.Kind, Draft.Styles.Select(s => s.Name), old, this) is { } style)
         {
             TryChange(old, style);
-            ShowList(Draft.Styles.ToList().FindIndex(s => s.Name == style.Name));
+            ShowList(SortedIndex(style.Name));
         }
     }
 
@@ -204,13 +215,15 @@ internal abstract class StylesWindow : Dialog<bool>
         if (!IsLoading && Current is { } style && name.Text.Trim() != style.Name)
         {
             TryChange(style, style.Named(name.Text));
-            ShowList(list.SelectedIndex);
+            // A refused name leaves the style where it is; a renamed one moves to its place in the list.
+            int place = SortedIndex(style.Name);
+            ShowList(Math.Max(0, place >= 0 ? place : SortedIndex(name.Text.Trim())));
         }
     }
 
     internal void Select(string style, string? newName = null)
     {
-        list.SelectedIndex = Draft.Styles.ToList().FindIndex(s => s.Name == style);
+        list.SelectedIndex = SortedIndex(style);
         name.Text = newName ?? style;
     }
 
@@ -251,7 +264,7 @@ internal abstract class StylesWindow : Dialog<bool>
             new TableRow(new TableCell(left), new TableCell(right, true)) { ScaleHeight = true },
             new TableRow(new TableCell(), new TableCell(ButtonRow.Of(null, ok, AbortButton))))
         { Spacing = new Size(12, 8) };
-        ShowList(0);
+        ShowList(FirstIndex());
     }
 
     /// <summary>Take styles from a file or write them to one.</summary>
@@ -264,7 +277,7 @@ internal abstract class StylesWindow : Dialog<bool>
         }
         if (import)
         {
-            ShowList(0);
+            ShowList(FirstIndex());
         }
     }
 
@@ -290,7 +303,7 @@ internal abstract class StylesWindow : Dialog<bool>
     private void Add(IStyle style)
     {
         Try(Edits.AddStyle(style, Draft.Kind));
-        ShowList(Draft.Styles.Count - 1);
+        ShowList(Math.Max(0, SortedIndex(style.Name)));
     }
 
     /// <summary>Tell the user something about the style that is shown.</summary>
@@ -307,7 +320,7 @@ internal abstract class StylesWindow : Dialog<bool>
     {
         IsLoading = true;
         list.Items.Clear();
-        list.Items.AddRange(Draft.Styles.Select(s => new ListItem { Text = s.Name }));
+        list.Items.AddRange(Sorted().Select(s => new ListItem { Text = s.Name }));
         list.SelectedIndex = selected;
         IsLoading = false;
         ShowStyle();

@@ -537,3 +537,25 @@ fn the_snap_radius_of_a_style_says_how_near_an_object_must_be() {
     })).unwrap();
     assert!(json!(plain).get("snap_radius").is_none());
 }
+
+#[test]
+fn the_labels_of_a_guide_take_the_font_of_its_style_and_a_style_without_one_stays_as_it_was() {
+    let mut s = with_guide(&[]);
+    let mut style = s.model().guide_styles[0].clone();
+    let old = serde_json::to_value(&style).unwrap();
+    assert!(
+        old.get("font").is_none(),
+        "an older Curva Lite reads it whole"
+    );
+    let shape = |s: &Session| s.shapes(&[id(GUIDE)]).unwrap().guides.remove(0);
+    assert_eq!(shape(&s).labels[0].drawn.font, None);
+    style.font = Some("Courier New".into());
+    s.apply(&[edit(
+        json!({ "do": "change_guide_style", "name": "Guide", "style": style }),
+    )])
+    .unwrap();
+    assert_eq!(
+        shape(&s).labels[0].drawn.font.as_deref(),
+        Some("Courier New")
+    );
+}

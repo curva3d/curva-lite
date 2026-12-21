@@ -190,7 +190,7 @@ internal sealed class TableWizard : Dialog<TableStyle?>
             : [];
         // A sort by a column that the style no longer has is left out.
         SortKey[] sort = [.. (old?.Sort ?? []).Where(k => k.Column < all.Length)];
-        return new TableStyle(Name, [.. kinds.Order()], all, sort, group, old?.TextHeight ?? 2.5, old?.LineColour ?? "#000000")
+        return new TableStyle(Name, [.. kinds.Order()], all, sort, group, old?.TextHeight ?? 2.5, old?.LineColour ?? "#000000", old?.Font)
         {
             Attributes = old?.Attributes,
         };

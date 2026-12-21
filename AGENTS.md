@@ -19,6 +19,9 @@ The owner is an architect and expert Rhino user, not a programmer.
   that is the owner's to make. Then hold only that piece and carry on with everything that does not depend
   on it. Pick the held piece up again once the owner replies. When a feature is finished, start the next one
   in `docs/plan.md` without waiting for a go-ahead or for feedback.
+- **Everything works on Mac too** (owner's rule, 21 December 2026). Rhino 8 for Mac gets the same functions as Windows. Use only
+  what both have: RhinoCommon, Eto and .NET itself. Code that calls Windows needs a Mac way beside it in the same change. Say what
+  was not tried on a Mac.
 
 ## Clean room
 

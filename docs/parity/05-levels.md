@@ -45,8 +45,8 @@ in a new file. "Needs the mouse" means it could not be tried by script.
    - direction: up or down, and the starting elevation.
 3. Check the list in the preview. OK.
 
-- All of it — **missing**. Tried: it starts with number 1, name "Level" with the number, start number 00, elevation 0 also when there are levels, height 3000, cut plane 1400, top offset -350, bottom offset -50, direction up
-- Numbers in use are skipped. Down: with 00 free the names are 00, -01, -02 (tried once); with 00 in use -01, -02, -03 — **missing**
+- All of it — **done** (`SeveralLevelsTests.SeveralLevelsComeInOneStepAndTheNumberOfALevelThatIsThereIsSkipped`, `TheWindowShowsWhatItWouldMakeAndRedForAnElevationThatIsTaken`; `-Levels AddLevels` has every option). Tried: it starts with number 1, name "Level" with the number, start number 00, elevation 0 also when there are levels, height 3000, cut plane 1400, top offset -350, bottom offset -50, direction up
+- Numbers in use are skipped. Down: with 00 free the names are 00, -01, -02 (tried once); with 00 in use -01, -02, -03 — **done** (`more_levels.rs`, and the first test above)
 
 ### New sub-level
 
@@ -54,13 +54,13 @@ in a new file. "Needs the mouse" means it could not be tried by script.
 2. Press New sub-level, or use the right-click menu.
 3. It stands 1 m above its level, with its cut plane at 1 m (tried 4 times; the help says 10 cm), no offsets, and the link switch of its level.
 
-- Sub-levels — **missing**. Listed under "Later"
+- Sub-levels — **done** (`SeveralLevelsTests.ASubLevelStartsOneMetreAboveItsLevelAndCountsNoOffsets`)
 - Several sub-levels at once, with the same window — **missing**. Not in description
 
 ### Duplicate
 
-- A building with its levels — **missing**. Not in description
-- A level with its settings — **missing**. Tried: it keeps its elevation and is named "... - Copy 01"
+- A building with its levels — **done** (same test)
+- A level with its settings — **done** (`SeveralLevelsTests.ALevelAndABuildingCanBeCopied`). Tried: it keeps its elevation and is named "... - Copy 01"
 - A sub-level — **missing**. Not in description
 
 ### Starting values
@@ -71,7 +71,7 @@ in a new file. "Needs the mouse" means it could not be tried by script.
 | Height of a new level | 3 m | 3 m | **done** |
 | Cut plane height | 1.4 m (tried) | 1.4 m | **done** |
 | Objects follow the level | off, also for the level that comes with a building (tried with 4 buildings in 2 files) | on | **differs** |
-| Top and bottom offset | -350 and -50 mm for a new level (tried) | none | **missing** |
+| Top and bottom offset | -350 and -50 mm for a new level (tried) | -0.35 and -0.05 m | **done** (`SeveralLevelsTests.TheOffsetsAreColumnsOfTheList`) |
 
 ## The list
 
@@ -81,7 +81,7 @@ in a new file. "Needs the mouse" means it could not be tried by script.
 - Elevation of a building takes its levels along — **done** (`levels.rs a_building_takes_its_levels_along`)
 - Height of a level moves the ones above; none for the top level — **done** (`levels.rs a_height_moves_the_levels_above`)
 - Cut plane height — **done** (`LevelTests.ACutFollowsItsLevel`)
-- Top offset: how far the upper limit moves when levels are hidden; negative is down (tried) — **missing**. Listed under "Later"
+- Top offset: how far the upper limit moves when levels are hidden; negative is down (tried) — **done** (`HiddenLevelTests`, `TheOffsetsAreColumnsOfTheList`)
 - Bottom offset — **missing**. Listed under "Later". Tried: the offsets do not change which level an object belongs to
 - A row for the surroundings of the buildings, which can be hidden — **missing**. Not in description
 - Delete a level or building; objects stay — **done** (`follow.rs adding_deleting_and_renaming_move_nothing`). Tried: VisualARQ asks first for a building, not for a level, and the sub-levels go along
@@ -95,7 +95,7 @@ in a new file. "Needs the mouse" means it could not be tried by script.
 - Set the construction plane to it, with its own button — **differs**: ours has only the double click
 - Double click: current level, turned on, and the levels above it in that building shown — **done** (`level_view.rs making_a_level_current_shows_it_and_those_above_it`)
 - Visible on or off, in the active view only — **done** (`HiddenLevelTests.ALevelIsHiddenInOneViewAndOnlyThere`)
-- Several levels selected and hidden at once — **missing**: one row can be selected, so one switch at a time
+- Several levels selected and hidden at once — **done** (`SeveralLevelsTests.ASwitchOfOneOfSeveralSelectedRowsIsSetForAllInOneStep`, for linked; visible uses the same path)
 - Hiding the current level moves the plane to the level below — **done** (`level_view.rs hiding_the_current_level_makes_the_one_below_current`)
 - Its plan shown as a faint reference on the construction plane of the view, in the color of locked objects — **missing**. Not in description
 - Objects follow it or not — **done** (`FollowLevelTests.BothSwitchesMustBeOn`)
@@ -106,13 +106,13 @@ in a new file. "Needs the mouse" means it could not be tried by script.
 - Cut plane on or off — **done** (`LevelTests.ACutIsOnlyInOneViewAndIsNoObject`)
 - With the cut on from above, objects show as a 2D plan — **done** (`LevelTests.APlanShowsTheLayersAndTheSwing`)
 - Align floor plan: top view with the cut on, nothing else changes — **missing** as a button of its own. Not in description
-- Set floor plan: top view, cut on, hidden-line display, zoom to the building, live section off — **differs**: ours makes a top view with the cut and zooms to the model (`LevelTests.AFloorPlanIsATopViewWithTheCut`). It does not change the display mode. Whether it turns a live section off: not tried
+- Set floor plan: top view, cut on, hidden-line display, zoom to the building, live section off — **differs**: ours makes a top view with the cut and zooms to the model (`LevelTests.AFloorPlanIsATopViewWithTheCut`). It does not change the display mode: this Rhino 8 has no mode named Hidden (its modes are Wireframe, Shaded, Rendered, Ghosted, X-Ray, Technical, Artistic, Pen, Monochrome, Arctic, Raytraced), and the plan name "Top - <level>" is done. Whether it turns a live section off: not tried
 - Insert the plan of this level as a drawing, from the panel — **missing** in the panel. `PlanDrawing` does it. Not in description
 - Align ceiling plan: view from below as in a mirror, cut on — **missing**. Listed under "Later", without the parts
 - Set ceiling plan: the same with display mode and zoom — **missing**
 - Insert a ceiling plan as a drawing — **missing**
 - One switch that keeps the levels the same in all views — **missing**. Not in description
-- Elevations measured from the building or from zero — **missing**: ours are from the building. Tried: the list starts from zero, and the marks always show the height from the building. Not in description
+- Elevations measured from the building or from zero — **done** (`SeveralLevelsTests.ElevationsStartFromZeroAndTheChoiceIsKeptInTheFile`; the marks are built elsewhere): Tried: the list starts from zero, and the marks always show the height from the building. Not in description
 - Level states: save, load and delete what is hidden under a name — **missing**. Listed under "Later"
 
 ### Right-click menu of the list
@@ -130,7 +130,7 @@ Tried. On a building: show all, show building boundaries, show building, isolate
 1. Press the boundary button of a building.
 2. Pick two opposite corners of a rectangle; or choose `FromCurves` and pick a closed curve with straight edges, no inner corners and at most 8 edges; or choose `None` to remove it.
 
-- A rectangle — **missing**
+- A rectangle — **done** (`SeveralLevelsTests.ABuildingCanBeShownAloneWithItsBoundary`, `AnOutlineThatIsNotConvexIsRefusedAndNothingChanges`)
 - From a curve — **missing**
 - Remove it — **missing**
 - Extract it as a curve in the model — **missing**. Not in description

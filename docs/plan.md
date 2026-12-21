@@ -11,7 +11,7 @@ Approved by the owner on 13 December 2026.
 |---|---|---|
 | 1 | The core is Rust, with a thin C# layer for Rhino. | Rhino's supported plug-in routes are .NET and C++, so 100% Rust is not practical. |
 | 2 | OPO is used under the surface from the first wall. | Otherwise the objects would be built twice. |
-| 3 | Rhino 8 and 9 on Windows first, Mac later. | VisualARQ on Windows is the reference. |
+| 3 | Rhino 8 on Windows and Mac, Rhino 9 later. | The owner made Mac a rule on 21 December 2026. VisualARQ on Windows is the reference. |
 | 4 | Commands have plain names such as `Wall` and `Door`. Where Rhino already has the name, a second word is added, such as `FloorSlab`. | Easy to remember. Rhino 8 and 9 already have `Slab`, `Section`, `Split`, `Fillet`, `Flip` and `Properties`. |
 | 5 | VisualARQ objects are not opened as editable objects. They come in as plain geometry or through IFC. | Their saved data is private to VisualARQ. |
 | 6 | Without the plug-in, each object opens as a normal Rhino block. | Files can be sent to anyone. VisualARQ works the same way. |
