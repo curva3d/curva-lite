@@ -106,7 +106,7 @@ public sealed class DoorBlockTests : MembersTest
         Guid wall = Wall(0, 0, 6, 0);
         Guid opening = Make($"_-Opening {OpeningSize} 3,0 _Enter", ObjectKind.Opening);
         double with = Volume(wall);
-        OneAction(() => Use(ObjectKind.Opening, "Chair", null));
+        Use(ObjectKind.Opening, "Chair", null);
         Assert.That(Volume(wall), Is.EqualTo(with).Within(1e-6));
         Assert.That(Tracked(opening).Blocks!.Model, Is.EqualTo("Chair"));
         Assert.That(Box(opening).Max.Z, Is.EqualTo(0.9).Within(1e-6));
