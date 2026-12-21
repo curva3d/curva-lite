@@ -128,7 +128,7 @@ the baluster; draw the railing as in way 1 or 2.
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `ARailingGoesAlongWithItsLevel` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
 | Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **partly** (`field_kinds.rs`; style tab tried only for wall styles) | Not in description |
-| IFC export, as the right IFC type by itself | **unsure** | Curva Lite has `ExportToIFC` (`IfcExportTests`: walls and doors); a railing is not tested |
+| IFC export, as the right IFC type by itself | **waits on OPO** | OPO's writer takes only walls and what is in them (opo-rs issue 118). `ExportToIFC` leaves the object out and says so: `ifc.rs: each_kind_that_is_not_written_is_named_in_the_message` |
 
 ## Style settings
 
@@ -147,7 +147,7 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **missing** | The model shows the changes while the window is open. Not in description |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
 | Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Not in description |
-| Parameters tab: your own fields, with values by style | **unsure** | The fields are the same code for all kinds (`FieldTests`, tried on walls); no test with a railing |
+| Parameters tab: your own fields, with values by style | **done** | `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne` (style value, then the value of one object goes first) |
 | Attributes by style and by part: layer and visibility | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (layer and visibility, by style and by part) |
 | Attributes: render material | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (render material) |
 | Attributes: display colour, line type and scale, print colour, print width | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` |
@@ -272,4 +272,4 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 12. The right-click menu to reach the settings, and selecting all railings.
 13. Grasshopper styles, parameters and IFC export.
 
-Lines: 75 done, 11 differ, 13 missing, 27 wait on OPO, 10 unsure.
+Lines: 78 done, 11 differ, 10 missing, 28 wait on OPO, 8 unsure.

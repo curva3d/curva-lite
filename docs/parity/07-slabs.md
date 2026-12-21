@@ -127,7 +127,7 @@ Tests: `SlabTests.ThePanelChangesSlabsAndShowsTheirSizes`.
 - Link to levels — **done** (`SlabSharingTests.ASlabGoesAlongWithItsLevelWhenBothAreLinked`)
 - Link to guides — **differs**: our switch is the other way round, `Let go from guides` on a page of its own (`GuideTests.WhatWasLetGoStays`, `guides.rs a_slab_with_an_edge_or_a_corner_on_a_guide_is_stretched`)
 - Own parameters — **done** (`field_kinds.rs`)
-- IFC tag — **missing** (`docs/behaviour/33-export.md`). The kind would be a slab by default
+- IFC tag — **waits on OPO**: OPO's writer takes only walls and what is in them (opo-rs issue 118). `ExportToIFC` leaves the slab out and says so (`ifc.rs: each_kind_that_is_not_written_is_named_in_the_message`)
 - Section style for this one object — **missing**. Rhino's own setting is on the block: **unsure** whether our cut follows it
 - Several slabs together in one step — **done** (the shared page; tested for walls in `PanelTests.SeveralWallsChangeTogetherInOneStep`)
 
@@ -148,7 +148,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 
 - Total thickness, shown — **done**
 - Attributes: layer, visible or not, render material, color, linetype and its scale, print color and width, section style; each by object, parent or layer — **missing**. Not in description
-- Own parameters with values for the style — **missing**. Not in description
+- Own parameters with values for the style — **done** (`AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne`)
 
 ### Each layer
 
