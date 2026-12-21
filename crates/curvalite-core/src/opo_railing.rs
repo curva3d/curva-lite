@@ -82,7 +82,11 @@ impl Engine {
         size("post_spacing", "The distance between posts", s.post_spacing)?;
         size("post_size", "The size of a post", s.post_size)?;
         if matches!(s.infill, Infill::Glass | Infill::Mesh) {
-            size("panel_thickness", "The thickness of the panel", s.panel_thickness)?;
+            size(
+                "panel_thickness",
+                "The thickness of the panel",
+                s.panel_thickness,
+            )?;
         } else {
             size("clear_gap", "The gap", s.clear_gap)?;
             let what = "The diameter of the infill";

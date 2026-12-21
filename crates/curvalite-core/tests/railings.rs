@@ -43,7 +43,10 @@ fn style(name: &str, values: &Json) -> Json {
     let mut style = json!(session().model().railing_styles[0]);
     style["name"] = json!(name);
     for (key, value) in values.as_object().unwrap() {
-        assert!(style.get(key).is_some() || key == "panel_thickness", "{key}");
+        assert!(
+            style.get(key).is_some() || key == "panel_thickness",
+            "{key}"
+        );
         style[key] = value.clone();
     }
     style
@@ -595,7 +598,10 @@ fn a_panel_of_glass_or_mesh_fills_the_space_between_the_posts() {
 #[test]
 fn the_thickness_of_a_panel_has_limits_and_the_old_styles_do_not_save_it() {
     let mut s = session();
-    let bad = style("Thin", &json!({ "infill": "glass", "panel_thickness": 0.0 }));
+    let bad = style(
+        "Thin",
+        &json!({ "infill": "glass", "panel_thickness": 0.0 }),
+    );
     let e = edit(json!({ "do": "add_railing_style", "style": bad }));
     assert!(s.apply(&[e]).is_err());
     let text = json!(session().model().railing_styles[0]).to_string();
