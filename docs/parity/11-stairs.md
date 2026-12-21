@@ -165,13 +165,8 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 | Delete a style, only when nothing uses it | **done** | Button Delete, which says why not. `StylesAreMadeRenamedAndDeleted` in `StairStyleTests.cs` |
 | Rename a style | **done** | Type in Name. `TheWindowMakesRenamesChangesAndDeletesStyles` |
 | A change to a style changes every object that has it | **done** | OK makes one undo step. `ChangingAStyleChangesItsWallsInOneStep` |
-<<<<<<< HEAD
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **done** | Right-click menu: `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. The buttons are at the top, above the list, in the one window that every kind uses: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle` |
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **differs** | The window draws the style on an example, in plan and in 3D, from the shape that the core makes, as the insert window does: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`. It does not turn, zoom or let parts be clicked |
-=======
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **differs** | The right-click menu is **done**. The buttons are under the list, not at the top |
-| A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **missing** | The model shows the changes while the window is open. Not in description |
->>>>>>> agents/curtain-stairs
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
 | Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Only column and beam styles. `docs/parity/20-grasshopper-styles.md` |
 | Parameters tab: your own fields, with values by style | **done** | `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne` (style value, then the value of one object goes first) |
@@ -278,8 +273,4 @@ curve appears at the top of the stair, to cut a slab with by hand.
 9. A column extended to a stair. Not built.
 10. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
 
-<<<<<<< HEAD
-Lines: 84 done, 9 differ, 14 missing, 21 wait on OPO, 10 unsure.
-=======
-Lines: 83 done, 12 differ, 5 missing, 27 wait on OPO, 11 unsure.
->>>>>>> agents/curtain-stairs
+Lines: 84 done, 12 differ, 4 missing, 27 wait on OPO, 11 unsure.

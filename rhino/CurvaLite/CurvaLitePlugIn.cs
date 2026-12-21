@@ -49,6 +49,7 @@ public sealed class CurvaLitePlugIn : PlugIn
         new LevelMarks().Enabled = true;
         new ScaleSymbol().Enabled = true;
         new SpaceOutlines().Enabled = true;
+        new BuildingOutlines().Enabled = true;
         new HiddenTags().Enabled = true;
         new PlanBlocks().Enabled = true;
         new InsertMarks().Enabled = true;

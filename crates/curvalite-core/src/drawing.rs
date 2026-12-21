@@ -25,6 +25,8 @@ use crate::{Error, Result, Session};
 
 /// The newest version of a saved drawing that can be read.
 const VERSION: u32 = 2;
+/// The version of a drawing with what the published 0.1.2 does not know: it refuses it and drops nothing.
+const LATEST: u32 = VERSION + 1;
 
 /// The smallest side of an area.
 const SMALLEST: f64 = 0.01;
@@ -336,7 +338,7 @@ pub struct DrawingPlan {
 impl Drawing {
     /// Check that its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > VERSION {
+        if self.version > LATEST {
             return Err(Error::new(
                 "This drawing was made by a newer version of Curva Lite. Update Curva Lite to \
                  change it.",
@@ -378,10 +380,11 @@ impl Drawing {
         let own = self.settings.scale != 1.0
             || !self.settings.show_projection
             || self.settings.drawing_style.is_some()
-            || self.settings.tolerance.is_some()
-            || self.settings.angle_tolerance.is_some()
             || self.settings.auto_update;
-        if self.outline.is_some() || is_ceiling || own {
+        let tolerant = self.settings.tolerance.is_some() || self.settings.angle_tolerance.is_some();
+        if tolerant {
+            LATEST
+        } else if self.outline.is_some() || is_ceiling || own {
             VERSION
         } else {
             1

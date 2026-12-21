@@ -178,7 +178,15 @@ pub(crate) fn bands(view: &LevelView, list: &LevelList) -> Vec<Band> {
 fn cut_off(hidden: &mut Heights, view: &LevelView, list: &LevelList) {
     let places = list.places();
     if let Some(cut) = view.cut.and_then(|c| places.iter().find(|p| p.id == c)) {
-        hidden.add(cut.cut_z, f64::INFINITY);
+        if view.ceiling {
+            // From below the cut to the floor of the next level, only what is between stays.
+            hidden.add(f64::NEG_INFINITY, cut.cut_z);
+            if let Some(height) = cut.height {
+                hidden.add(cut.z + height, f64::INFINITY);
+            }
+        } else {
+            hidden.add(cut.cut_z, f64::INFINITY);
+        }
     }
 }
 

@@ -21,18 +21,23 @@ internal static class OurToolbar
         {
             return;
         }
+        ShowSoon(() => settings.SetString(Seen, AboutFacts.Version), () => { });
+    }
+
+    /// <summary>
+    /// Show the toolbar as soon as Rhino is idle. Not from inside a command: after some commands that were cancelled, Rhino no longer
+    /// passes the name of the toolbar on to a script that a command runs.
+    /// </summary>
+    /// <param name="shown">What to do when the toolbar is there.</param>
+    /// <param name="failed">What to do when its file could not be opened.</param>
+    public static void ShowSoon(Action shown, Action failed)
+    {
         RhinoApp.Idle += First;
 
         void First(object? sender, EventArgs e)
         {
             RhinoApp.Idle -= First;
-            Guard.Run(() =>
-            {
-                if (Show())
-                {
-                    settings.SetString(Seen, AboutFacts.Version);
-                }
-            });
+            Guard.Run(() => (Show() ? shown : failed)());
         }
     }
 
@@ -41,7 +46,7 @@ internal static class OurToolbar
     /// closed. In Rhino 8 a toolbar file always says that it has no groups, so a script of Rhino itself shows the toolbar.
     /// </summary>
     /// <returns>Whether the toolbar file is open now.</returns>
-    public static bool Show()
+    private static bool Show()
     {
         if (!Open())
         {

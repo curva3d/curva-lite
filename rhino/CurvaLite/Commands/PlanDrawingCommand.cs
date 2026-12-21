@@ -20,6 +20,9 @@ public sealed class PlanDrawingCommand : Command
     /// <inheritdoc/>
     public override string EnglishName => "PlanDrawing";
 
+    /// <summary>The levels panel sets this before it starts the command, so that a ceiling plan is the first choice. The command takes it once.</summary>
+    internal static bool StartAsCeiling { get; set; }
+
     /// <inheritdoc/>
     protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
@@ -28,6 +31,11 @@ public sealed class PlanDrawingCommand : Command
         Guid level = (doc.Views.ActiveView is { } view ? LevelViews.Current(doc, view.ActiveViewport)?.Id : null)
             ?? Guid.Parse(levels[0].Value);
         DrawingOptions options = new(doc, StylesOf.Plan);
+        if (StartAsCeiling)
+        {
+            options.StartAsCeiling();
+            StartAsCeiling = false;
+        }
         if (!options.AskWindow(mode == RunMode.Interactive))
         {
             return Result.Cancel;

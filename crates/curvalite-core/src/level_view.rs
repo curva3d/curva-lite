@@ -26,6 +26,9 @@ pub struct LevelView {
     /// Whether the area outside every boundary is hidden.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub environment_hidden: bool,
+    /// Whether the view looks up at a ceiling, so that its cut keeps what is above it, up to the next level.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ceiling: bool,
 }
 
 /// A change to what a view shows.
