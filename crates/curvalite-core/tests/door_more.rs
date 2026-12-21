@@ -20,7 +20,10 @@ fn drawn(kind: &str, extra: Json) -> Session {
     if kind == "window" {
         settings = json!({ "style": "One leaf", "width": null, "height": null, "elevation": 0.9 });
     }
-    settings.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+    settings
+        .as_object_mut()
+        .unwrap()
+        .extend(extra.as_object().unwrap().clone());
     s.apply(&[
         add_wall(1, [0.0, 0.0], [4.0, 0.0]),
         edit(json!({ "do": "add_door", "id": id(2), "kind": kind, "at": [2.0, 0.0, 0.0], "settings": settings })),
@@ -35,20 +38,36 @@ fn shown(s: &Session) -> ChangedDoor {
 
 fn set_door_style(s: &mut Session, values: Json) {
     let mut style = json!(s.model().door_styles[0]);
-    style.as_object_mut().unwrap().extend(values.as_object().unwrap().clone());
+    style
+        .as_object_mut()
+        .unwrap()
+        .extend(values.as_object().unwrap().clone());
     let name = s.model().door_styles[0].name.clone();
-    s.apply(&[edit(json!({ "do": "change_door_style", "name": name, "style": style }))]).unwrap();
+    s.apply(&[edit(
+        json!({ "do": "change_door_style", "name": name, "style": style }),
+    )])
+    .unwrap();
 }
 
 fn set_window_style(s: &mut Session, values: Json) {
     let mut style = json!(s.model().window_styles[0]);
-    style.as_object_mut().unwrap().extend(values.as_object().unwrap().clone());
+    style
+        .as_object_mut()
+        .unwrap()
+        .extend(values.as_object().unwrap().clone());
     let name = s.model().window_styles[0].name.clone();
-    s.apply(&[edit(json!({ "do": "change_window_style", "name": name, "style": style }))]).unwrap();
+    s.apply(&[edit(
+        json!({ "do": "change_window_style", "name": name, "style": style }),
+    )])
+    .unwrap();
 }
 
 fn part_boxes(d: &ChangedDoor, name: &str) -> Vec<[[f64; 3]; 2]> {
-    d.parts.iter().filter(|p| p.part.as_deref() == Some(name)).filter_map(|p| bounds(&p.body)).collect()
+    d.parts
+        .iter()
+        .filter(|p| p.part.as_deref() == Some(name))
+        .filter_map(|p| bounds(&p.body))
+        .collect()
 }
 
 #[test]
@@ -57,27 +76,45 @@ fn a_leaf_that_a_style_turns_round_opens_to_the_other_side() {
         let mut s = drawn("door", json!({ "aperture": 0 }));
         set_door_style(&mut s, json!({ "invert_opening": invert }));
         let leaf = part_boxes(&shown(&s), "Leaf");
-        let (low, high) = leaf.iter().fold((f64::MAX, f64::MIN), |(l, h), b| (l.min(b[0][1]), h.max(b[1][1])));
+        let (low, high) = leaf.iter().fold((f64::MAX, f64::MIN), |(l, h), b| {
+            (l.min(b[0][1]), h.max(b[1][1]))
+        });
         (low + high) / 2.0
     };
     let (plain, turned) = (side(false), side(true));
-    assert!(plain * turned < 0.0 || (plain - turned).abs() > 0.02, "{plain} {turned}");
+    assert!(
+        plain * turned < 0.0 || (plain - turned).abs() > 0.02,
+        "{plain} {turned}"
+    );
 }
 
 #[test]
 fn the_handle_of_a_window_can_be_counted_from_its_middle_or_its_top() {
     let height = |from: &str, offset: f64| {
         let mut s = drawn("window", json!({}));
-        set_window_style(&mut s, json!({ "handle": true, "handle_from": from, "handle_height": offset }));
+        set_window_style(
+            &mut s,
+            json!({ "handle": true, "handle_from": from, "handle_height": offset }),
+        );
         let boxes = part_boxes(&shown(&s), "Hardware");
         assert!(!boxes.is_empty(), "{from}");
         boxes.iter().map(|b| (b[0][2] + b[1][2]) / 2.0).sum::<f64>() / boxes.len() as f64
     };
-    let (bottom, middle, top) = (height("bottom", 0.0), height("middle", 0.0), height("top", 0.1));
-    assert!((middle - bottom).abs() < 0.05, "no height is the middle: {bottom} {middle}");
+    let (bottom, middle, top) = (
+        height("bottom", 0.0),
+        height("middle", 0.0),
+        height("top", 0.1),
+    );
+    assert!(
+        (middle - bottom).abs() < 0.05,
+        "no height is the middle: {bottom} {middle}"
+    );
     assert!(top > middle + 0.1, "{top} {middle}");
     assert!(height("top", 0.3) < top - 0.1, "more from the top is lower");
-    assert!(height("middle", 0.2) > middle + 0.1, "more from the middle is higher");
+    assert!(
+        height("middle", 0.2) > middle + 0.1,
+        "more from the middle is higher"
+    );
 }
 
 #[test]
@@ -86,8 +123,18 @@ fn the_round_plate_and_the_new_handle_heights_need_the_version_after_that_of_0_1
     let before = door(&s, 2).version;
     set_door_style(&mut s, json!({ "handle_plate": "round" }));
     assert_eq!(door(&s, 2).version, VERSION, "a round plate");
-    set_door_style(&mut s, json!({ "handle_plate": "none", "handle_from": "top", "handle_height": 0.1 }));
+    set_door_style(
+        &mut s,
+        json!({ "handle_plate": "none", "handle_from": "top", "handle_height": 0.1 }),
+    );
     assert_eq!(door(&s, 2).version, VERSION, "a handle from the top");
-    set_door_style(&mut s, json!({ "handle_plate": "rectangle", "handle_from": "floor", "handle_height": 0.9 }));
-    assert_eq!(door(&s, 2).version, before, "the starting values are for 0.1.2 too");
+    set_door_style(
+        &mut s,
+        json!({ "handle_plate": "rectangle", "handle_from": "floor", "handle_height": 0.9 }),
+    );
+    assert_eq!(
+        door(&s, 2).version,
+        before,
+        "the starting values are for 0.1.2 too"
+    );
 }

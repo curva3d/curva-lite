@@ -5,11 +5,11 @@ use opo_model::Lod;
 use serde::Serialize;
 use serde_json::{Map, Value as Json, json};
 
+use crate::door_handle::HandleFrom;
 use crate::hole::{self, Shape};
 use crate::model::Side;
 use crate::opo::{DoorShape, Engine, HIDDEN_PART, check, check_limits, map};
 use crate::opo_profile::{Choice, options};
-use crate::door_handle::HandleFrom;
 use crate::window::{Leaf, WindowStyle};
 use crate::window_handle;
 use crate::{Error, Result};
