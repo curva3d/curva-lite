@@ -50,9 +50,9 @@ public sealed class LevelViewTests : LevelsTest
             Assert.That(Math.Abs(view.CameraDirection.Z), Is.GreaterThan(0.9), "it looks along the height");
             Assert.That(view.Name, Is.EqualTo("Ceiling - Floor 1"));
             Assert.That(LevelViews.Bands(Doc, view), Has.Length.EqualTo(1));
-            // Above the cut and below the next level: the cut of floor 1 is at 1.4 and floor 2 starts at 3.
+            // From the cut of floor 1, at 1.4, upwards without an end: the floors above are not hidden.
             Assert.That(LevelViews.Bands(Doc, view)![0].Low, Is.EqualTo(1.4 * Units.Of(Doc).Scale).Within(1e-6));
-            Assert.That(LevelViews.Bands(Doc, view)![0].High, Is.EqualTo(3 * Units.Of(Doc).Scale).Within(1e-6));
+            Assert.That(LevelViews.Bands(Doc, view)![0].High, Is.Null);
         });
         On("Floor 1", (p, _) => p.ShowAll());
         OnRhino.Do(() =>
@@ -159,20 +159,66 @@ public sealed class LevelViewTests : LevelsTest
     }
 
     [Test]
-    public void OutlinesStartOffAndShowForTheSelectedBuildingOrForAllWhenSwitchedOn()
+    public void OutlinesStartOnAndShowForTheSelectedBuildingAloneWhenSwitchedOff()
     {
         Guid building = OnRhino.Get(() => LevelStore.Of(Doc).List.Buildings[0].Id);
         OnRhino.Do(() => LevelActions.SetBoundary(Doc, building, [new(0, 0, 0), new(5, 0, 0), new(5, 5, 0), new(0, 5, 0)]));
         OnRhino.Do(() =>
         {
-            Assert.That(BuildingOutlines.ShowsAll(Doc), Is.False);
+            Assert.That(BuildingOutlines.ShowsAll(Doc));
             BuildingOutlines.Chosen = null;
+            Assert.That(BuildingOutlines.Lines(Doc).Single(), Has.Length.EqualTo(5));
+            BuildingOutlines.ShowAll(Doc, false);
             Assert.That(BuildingOutlines.Lines(Doc), Is.Empty);
             BuildingOutlines.Chosen = building;
             Assert.That(BuildingOutlines.Lines(Doc).Single(), Has.Length.EqualTo(5));
             BuildingOutlines.Chosen = null;
             BuildingOutlines.ShowAll(Doc, true);
-            Assert.That(BuildingOutlines.Lines(Doc), Has.Exactly(1).Items);
         });
+    }
+
+    [Test]
+    public void TheSwitchOfARowIsForThatRowAndALevelThenCoversUpToItsFirstSubLevel()
+    {
+        On("Floor 1", (p, _) => p.AddSubLevel());
+        Activate("Top");
+        Guid sub = OnRhino.Get(() => LevelStore.Of(Doc).List.Buildings[0].Levels.First(l => l.Parent is not null).Id);
+        Guid ground = Floor();
+        OnRhino.Do(() => LevelViews.Edit(Doc, View("Top").ActiveViewport, ViewEdits.Hide(ground)));
+        Assert.That(Hides("Top", ground));
+        Assert.That(Hides("Top", sub), Is.False, "the sub-level keeps its own switch");
+    }
+
+    [Test]
+    public void TheReferencePlanOfALevelShowsWhatItsCutPlaneCutsAndTakesItsSubLevelsAlong()
+    {
+        OnRhino.Do(() => Doc.Objects.AddBox(new Box(new BoundingBox(1, 1, 0, 2, 2, 1))));
+        On("Floor 1", (p, _) => p.AddSubLevel());
+        Activate("Top");
+        Guid ground = Floor();
+        Guid sub = OnRhino.Get(() => LevelStore.Of(Doc).List.Buildings[0].Levels.First(l => l.Parent is not null).Id);
+        Assert.That(OnRhino.Get(() => ReferencePlans.Of(View("Top").ActiveViewport)), Is.Empty, "off at the start");
+        On("Floor 1", (p, _) => p.ToggleReference());
+        Assert.That(OnRhino.Get(() => ReferencePlans.Of(View("Top").ActiveViewport)), Is.EquivalentTo(new[] { ground, sub }));
+        double scale = OnRhino.Get(() => Units.Of(Doc).Scale);
+        OnRhino.Do(() =>
+        {
+            Polyline[] cut = ReferencePlans.Cut(Doc, ground, 0.5 * scale);
+            Assert.That(cut, Has.Length.EqualTo(1), "the box is cut once");
+            Assert.That(ReferencePlans.Cut(Doc, ground, 5 * scale), Is.Empty);
+        });
+        On("Floor 1", (p, _) => p.ToggleReference());
+        Assert.That(OnRhino.Get(() => ReferencePlans.Of(View("Top").ActiveViewport)), Is.Empty);
+    }
+
+    [Test]
+    public void AnOutlineFromACurveIsACopyAndDoesNotFollowItsCurve()
+    {
+        Guid building = OnRhino.Get(() => LevelStore.Of(Doc).List.Buildings[0].Id);
+        Guid curve = OnRhino.Get(() => Doc.Objects.AddPolyline(new Polyline([new(0, 0, 0), new(5, 0, 0), new(5, 5, 0), new(0, 5, 0), new(0, 0, 0)])));
+        OnRhino.Do(() => LevelActions.SetFromCurve(Doc, building, ((Rhino.DocObjects.CurveObject)Doc.Objects.FindId(curve)).CurveGeometry));
+        Assert.That(OnRhino.Get(() => LevelStore.Of(Doc).List.Buildings[0].Boundary!.Length), Is.EqualTo(4));
+        OnRhino.Do(() => Doc.Objects.Transform(curve, Transform.Translation(10, 0, 0), true));
+        Assert.That(OnRhino.Get(() => LevelStore.Of(Doc).List.Buildings[0].Boundary![0][0]), Is.EqualTo(0).Within(1e-9));
     }
 }

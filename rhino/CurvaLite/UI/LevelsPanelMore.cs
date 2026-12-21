@@ -180,6 +180,7 @@ public sealed partial class LevelsPanel
                     break;
                 case { Level: not null }:
                     Entry("Isolate", Isolate);
+                    Entry("Reference plan", ToggleReference);
                     Entry("Align floor plan", AlignFloorPlan);
                     Entry("Set floor plan", SetFloorPlan);
                     Entry("Align ceiling plan", AlignCeilingPlan);

@@ -40,6 +40,18 @@ public sealed partial class LevelsPanel
         RhinoApp.RunScript("_-PlanDrawing", false);
     }
 
+    /// <summary>
+    /// Show or hide the reference plan of the selected level in the active view. Its sub-levels are set with it. Several can be on.
+    /// With the switch for all views on, the other views follow.
+    /// </summary>
+    internal void ToggleReference() => WithLevel((doc, view, level) =>
+    {
+        Guid[] set = [level.Id, .. LevelActions.SubLevels(doc, level.Id)];
+        ReferencePlans.Set(view, set, !ReferencePlans.Of(view).Contains(level.Id));
+        LevelViews.Spread(doc, view);
+        doc.Views.Redraw();
+    });
+
     /// <summary>Switch hiding in all views on or off.</summary>
     internal void ToggleAllViews() => WithView((doc, view) =>
     {
@@ -116,6 +128,9 @@ internal sealed class LevelStatesDialog : Dialog
     {
         LevelState made = doc.Views.ActiveView is { } view ? LevelStates.New(doc, view.ActiveViewport) : new LevelState("", [], false);
         Fill(made.Name);
+        // The name is open for typing at once.
+        name.Focus();
+        name.SelectAll();
     }
 
     internal void LoadChosen()
