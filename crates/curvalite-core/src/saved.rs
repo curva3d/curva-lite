@@ -113,6 +113,7 @@ impl Saved {
         all.extend(self.walls.iter_mut().map(|o| &mut o.fields));
         all.extend(self.doors.iter_mut().map(|o| &mut o.fields));
         all.extend(self.slabs.iter_mut().map(|o| &mut o.fields));
+        all.extend(self.roofs.iter_mut().map(|o| &mut o.fields));
         all.extend(self.members.iter_mut().map(|o| &mut o.fields));
         all.extend(self.stairs.iter_mut().map(|o| &mut o.fields));
         all.extend(self.railings.iter_mut().map(|o| &mut o.fields));

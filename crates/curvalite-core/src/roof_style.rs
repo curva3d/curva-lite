@@ -34,6 +34,7 @@ static STARTING_ROOFS: LazyLock<[RoofStyle; 2]> = LazyLock::new(|| {
                 thickness,
                 kind,
                 attributes: Attributes::new(),
+                wrap: Default::default(),
             })
             .collect(),
         attributes: StyleAttributes::default(),

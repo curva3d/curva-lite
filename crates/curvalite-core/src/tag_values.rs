@@ -63,6 +63,19 @@ impl Values {
                 ..common!(slab.settings)
             };
         }
+        if let Some(roof) = model.roofs.get(id) {
+            // Seen from above, like a slab: the area of the slopes is a value of its own in a table.
+            let shape = built
+                .roofs
+                .get(id)
+                .and_then(|r| r.shape.as_ref().as_ref().ok());
+            let k = roof.scale;
+            return Values {
+                area: shape.map(|s| s.plan_area * k * k),
+                volume: shape.map(|s| crate::preview::volume(&s.solid) * k * k * k),
+                ..common!(roof.settings)
+            };
+        }
         if let Some(member) = model.members.get(id) {
             let shape = built.members.get(id).map(|m| m.shape.as_ref());
             let area = shape.and_then(|s| Some(s.as_ref().ok()?.area * member.scale.powi(2)));

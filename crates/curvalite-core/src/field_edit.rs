@@ -73,6 +73,7 @@ fn all_values_mut(model: &mut Model) -> Vec<&mut ObjectValues> {
     all.extend(model.walls.values_mut().map(|o| &mut o.fields));
     all.extend(model.doors.values_mut().map(|o| &mut o.fields));
     all.extend(model.slabs.values_mut().map(|o| &mut o.fields));
+    all.extend(model.roofs.values_mut().map(|o| &mut o.fields));
     all.extend(model.members.values_mut().map(|o| &mut o.fields));
     all.extend(model.stairs.values_mut().map(|o| &mut o.fields));
     all.extend(model.railings.values_mut().map(|o| &mut o.fields));
@@ -96,6 +97,7 @@ pub(crate) fn values_mut(model: &mut Model, id: Id) -> Option<&mut ObjectValues>
         walls,
         doors,
         slabs,
+        roofs,
         members,
         stairs,
         railings,

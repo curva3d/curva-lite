@@ -25,12 +25,13 @@ pub const DOOR_TABLE: &str = "Doors";
 pub const QUANTITY: &str = "quantity";
 
 /// The kinds of objects that a table can list.
-pub const KINDS: [&str; 15] = [
+pub const KINDS: [&str; 16] = [
     "wall",
     "door",
     "opening",
     "window",
     "slab",
+    "roof",
     "column",
     "beam",
     "stair",

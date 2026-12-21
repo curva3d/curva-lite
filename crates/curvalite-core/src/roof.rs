@@ -107,6 +107,9 @@ fn one() -> f64 {
 /// A roof as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Roof {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     #[serde(default = "version")]
     pub version: u32,
@@ -344,6 +347,7 @@ pub(crate) fn add(
         settings: settings.clone(),
         style: styles::find(&model.roof_styles, &settings.style)?.clone(),
         own_thickness: Vec::new(),
+        fields: Default::default(),
     };
     model.roofs.insert(id, roof);
     Ok(())

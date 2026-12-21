@@ -77,7 +77,10 @@ impl Engine {
             RidgeAlong::Across => "y",
         };
         let mut values = map([
-            ("layers", layer_values(&roof.layers, 1.0, slab_material)),
+            (
+                "layers",
+                layer_values(&roof.layers, &[], 1.0, slab_material),
+            ),
             ("reference", json!(reference)),
             ("elevation_offset", json!(0.0)),
             ("form", json!(form)),

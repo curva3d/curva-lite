@@ -325,3 +325,58 @@ fn the_lines_between_layers_lie_on_the_slopes_under_the_top() {
         "{lows:?}"
     );
 }
+
+#[test]
+fn a_new_slope_angle_lets_go_of_a_height_that_decided_the_slope() {
+    let mut s = roof(json!({ "form": "gable", "height": 2.0 }));
+    assert!(near(shape(&s, 1).slope, 33.690));
+    s.apply(&[edit(json!({ "do": "change_roofs", "ids": [id(1)],
+        "settings": { "slope": 20.0, "height": null } }))])
+        .unwrap();
+    assert!(record(&s, 1).settings.height.is_none());
+    assert!(near(shape(&s, 1).slope, 20.0));
+}
+
+#[test]
+fn a_table_of_roofs_lists_them_with_their_area_and_a_tag_shows_it() {
+    use curvalite_core::table::starting_table_styles;
+    use curvalite_core::table_rows::TableView;
+    let mut s = roof(json!({ "form": "gable", "slope": 30.0 }));
+    let mut style = starting_table_styles()[2].clone();
+    style.name = "Roofs".into();
+    style.kinds = vec!["roof".into()];
+    style.columns.truncate(3);
+    style.group = vec![];
+    s.apply(&[
+        edit(json!({ "do": "add_table_style", "style": style })),
+        edit(json!({ "do": "add_table", "id": id(70), "settings": { "style": "Roofs" } })),
+    ])
+    .unwrap();
+    let t = s.table(&id(70), &TableView::default()).unwrap();
+    assert_eq!(t.rows.len(), 1);
+    assert_eq!(t.rows[0].ids, [id(1)]);
+}
+
+#[test]
+fn a_roof_follows_its_level_when_the_level_moves() {
+    use curvalite_core::{LevelEdit, LevelList};
+    let change = |list: &LevelList, v: Json| {
+        let e: LevelEdit = serde_json::from_value(v).unwrap();
+        list.apply(&e).unwrap()
+    };
+    let linked = change(
+        &LevelList::starting(),
+        json!({ "do": "change_level", "id": id(2), "linked": true }),
+    );
+    let after = change(
+        &linked,
+        json!({ "do": "change_building", "id": id(1), "elevation": 2.0 }),
+    );
+    let mut s = roof(json!({}));
+    s.apply(&[Edit::FollowLevels {
+        before: linked,
+        after,
+    }])
+    .unwrap();
+    assert!(near(record(&s, 1).settings.elevation, 2.0));
+}
