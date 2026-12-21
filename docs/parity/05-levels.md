@@ -97,9 +97,9 @@ in a new file. "Needs the mouse" means it could not be tried by script.
 - Visible on or off, in the active view only — **done** (`HiddenLevelTests.ALevelIsHiddenInOneViewAndOnlyThere`)
 - Several levels selected and hidden at once — **done** (`SeveralLevelsTests.ASwitchOfOneOfSeveralSelectedRowsIsSetForAllInOneStep`, for linked; visible uses the same path)
 - Hiding the current level moves the plane to the level below — **done** (`level_view.rs hiding_the_current_level_makes_the_one_below_current`)
-- Its plan shown as a faint reference on the construction plane of the view, in the color of locked objects — **missing**. Not in description
+- Its plan shown as a faint reference on the construction plane of the view, in the color of locked objects — **done** except snapping: button Reference plan and menu entry; the level and its sub-levels go together, several can be on, kept per view and following the all-views switch (test: LevelViewTests.TheReferencePlanOfALevel...). Snapping to it: **missing**
 - Objects follow it or not — **done** (`FollowLevelTests.BothSwitchesMustBeOn`)
-- A click on the switch of a level also sets its sub-levels (tried) — **missing**, as there are no sub-levels
+- A click on the switch of a level also sets its sub-levels (tried) — **differs**: the Visible switch is per row only, as the new description says (test: more_levels.rs a_hidden_sub_level_hides_only_its_part); the Linked switch sets the sub-levels
 
 ### For the view
 
@@ -131,9 +131,9 @@ Tried. On a building: show all, show building boundaries, show building, isolate
 2. Pick two opposite corners of a rectangle; or choose `FromCurves` and pick a closed curve with straight edges, no inner corners and at most 8 edges; or choose `None` to remove it.
 
 - A rectangle — **done** (`SeveralLevelsTests.ABuildingCanBeShownAloneWithItsBoundary`, `AnOutlineThatIsNotConvexIsRefusedAndNothingChanges`)
-- From a curve — **missing**
-- Remove it — **missing**
-- Extract it as a curve in the model — **missing**. Not in description
+- From a curve — **done**: `BuildingBoundary` FromCurve makes a copy that does not follow the curve (test: LevelViewTests.AnOutlineFromACurve...)
+- Remove it — **done**: menu entry and `BuildingBoundary` None
+- Extract it as a curve in the model — **done**: menu entry and `BuildingBoundary` Extract
 - It shows dotted on the ground while the building is selected — **done**: dotted line at the elevation of the building; menu entry Show outlines (off at start) shows all (test: LevelViewTests.OutlinesStartOff...). Not in description
 - With it, hiding a level or building works only inside it — **missing**. Listed under "Later"
 
@@ -157,8 +157,8 @@ Tried. On a building: show all, show building boundaries, show building, isolate
 
 ## In plans, sections and drawings
 
-- Marks with name and elevation in front and side views, the current one highlighted — **missing**. Tried in Front and Right: a triangle with the elevation above it and the name below, at the right edge, with a dashed line across the view, always the same size on the screen. None in Top and Perspective. Printing was not tried
-- Those marks on or off in the options — **missing**. They start on; the switch was not found (tried). Not in description
+- Marks with name and elevation in front and side views, the current one highlighted — **done**: the current level of the active view is highlighted in all side views. Tried in Front and Right: a triangle with the elevation above it and the name below, at the right edge, with a dashed line across the view, always the same size on the screen. None in Top and Perspective. Printing was not tried
+- Those marks on or off in the options — **done**: Options page switch, on at the start. They start on; the switch was not found (tried). Not in description
 - The name of the level as the name of the view — **differs**: ours is called Top (`LevelViews.MakePlan`). Not in description
 - Levels as a choice for plan drawings — **done** (`TypedOptionTests.APlanDrawingReadsItsLevel`)
 
