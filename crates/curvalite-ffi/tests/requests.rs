@@ -146,7 +146,8 @@ fn windows_are_drawn_changed_saved_and_read_back() {
     ]}));
     let record = &c["doors"][0]["record"];
     assert_eq!(record["kind"], "window");
-    assert_eq!(record["version"], 5);
+    // The starting window has a handle, which an older Curva Lite would leave out.
+    assert_eq!(record["version"], 7);
     assert_eq!(record["settings"]["width"], Value::Null);
     assert!(record["settings"].get("aperture").is_none());
     assert_eq!(

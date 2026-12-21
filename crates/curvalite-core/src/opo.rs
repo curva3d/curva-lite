@@ -572,6 +572,11 @@ impl Engine {
             parts.retain(|p| p.part.as_deref() != Some(HIDDEN_PART));
         }
         let swing = made.plan_symbols(Lod::Low)?;
+        let parts = if plan.handle {
+            crate::door_handle::made(parts, &plan)
+        } else {
+            parts
+        };
         Ok(DoorShape {
             parts,
             opening: made.void()?,
@@ -749,6 +754,12 @@ fn door_plan_values(plan: &DoorStyle) -> Map<String, Json> {
         ("leaf_thickness", json!(plan.leaf_thickness)),
         ("handle_height", json!(plan.handle_height)),
     ]);
+    if let Some(depth) = plan.stop_depth {
+        values.insert("stop_depth".into(), json!(depth));
+    }
+    if let Some(set) = crate::door_handle::backset(plan) {
+        values.insert("backset".into(), json!(set));
+    }
     if let Some(depth) = plan.frame_depth {
         values.extend(map([
             ("frame_type", json!("block")),

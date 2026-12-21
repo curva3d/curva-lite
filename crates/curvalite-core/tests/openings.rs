@@ -357,6 +357,7 @@ fn the_record_has_only_what_an_opening_has() {
 #[test]
 fn a_model_with_an_opening_needs_a_newer_version() {
     let mut s = session();
+    older_door_style(&mut s);
     s.apply(&[
         add_wall(WALL, [0.0, 0.0], [4.0, 0.0]),
         add_wall(2, [0.0, 5.0], [4.0, 5.0]),

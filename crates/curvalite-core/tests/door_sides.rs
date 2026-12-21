@@ -23,6 +23,7 @@ fn set(n: u128, settings: serde_json::Value) -> Edit {
 /// A wall along x with a door in it at 2 m.
 fn with_door((opens_to, hinge): (Side, End)) -> Session {
     let mut s = session();
+    older_door_style(&mut s);
     let wall = add_wall(1, [0.0, 0.0], [4.0, 0.0]);
     let sides = set(2, json!({ "opens_to": opens_to, "hinge": hinge }));
     s.apply(&[wall, add_door(2, [2.0, 0.0]), sides]).unwrap();
