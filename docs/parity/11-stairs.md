@@ -18,11 +18,11 @@ Curva Lite has toolbars and a menu since commit f07e087. Buttons and entries exi
 | Command to draw a stair | **done** | `Stair`. `OneFlightHasTheFewestComfortableStepsOnItsOwnLayer` |
 | Button Stair on the Objects toolbar, left click | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | The same button, right click: Stair Styles | **done** | `ToolbarTests.TheRightClickIsForStylesAndTheTooltipNamesBothClicks` |
-| Toolbar Stairs of its own: Stair, Stair Styles, Spiral Stair, Clearance Contour | **differs** | Without Spiral Stair and Clearance Contour. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
-| Menu Stair: Stair, Spiral Stair, Clearance Contour, Stair Styles | **differs** | Without Spiral Stair and Clearance Contour. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| Toolbar Stairs of its own: Stair, Stair Styles, Spiral Stair, Clearance Contour | **differs** | Without Spiral Stair; with Clearance Contour. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| Menu Stair: Stair, Spiral Stair, Clearance Contour, Stair Styles | **differs** | Without Spiral Stair; with Clearance Contour. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Command for stair styles | **done** | `StairStyles`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Button Spiral Stair | **missing** | In the description under Later |
-| Button and command Clearance Contour | **missing** | `docs/behaviour/34` |
+| Button and command Clearance Contour: free height and slab thickness are typed; closed curves at the top of the stair | **done** | `the_clearance_contour_is_the_hole_that_a_stair_needs`, `StairExtrasTests.TheClearanceContourIsAClosedCurveAtTheTopOfTheStair`. No starting values: to try in VisualARQ |
 | Command to cut the hole for a stair in a slab | **done** | `SlabSubtractStair`. `ASlabGetsAHoleWithTwoMetresFree` |
 | Its button on the Slabs toolbar, and menu Slab > Subtract Stair Clearance | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 
@@ -76,7 +76,7 @@ tread is measured on the middle of the steps.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Type Balanced: no landing at a turn, the steps turn with it | **missing** | OPO has simple winders now: `corners`, `winders`. Steps of equal depth on the middle line: library issue 146. `docs/behaviour/34` |
+| Type Balanced: no landing at a turn, the steps turn with it | **waits on OPO** | Tried: with the pinned OPO, an object with `corners=winders` fails ("winder_soffits has no exact geometry yet", the loft step), so nothing was built. OPO has simple winders now: `corners`, `winders`. Steps of equal depth on the middle line: library issue 146. `docs/behaviour/34` |
 
 ### 4. From a Grasshopper definition
 
@@ -95,7 +95,7 @@ tread is measured on the middle of the steps.
 | Start alignment | **done** | Centre, as tried in VisualARQ 3.2 |
 | Start step count | **done** | 15, as tried in VisualARQ 3.2 for 3 m. `ANewStairStartsWithFifteenSteps`. With risers above 300 mm ours takes more steps, and below 50 mm fewer: `a_new_stair_is_never_refused_for_its_height`. Such heights: to try in VisualARQ |
 | Start tread | **done** | 250 mm, as tried in VisualARQ 3.2. `ANewStairStartsWithFifteenSteps` |
-| First step number | **missing** | VisualARQ starts at 1, as tried, and lets you change it. Ours always starts at 1 |
+| First step number | **done** | Starts at 1; zero and negative numbers work. `the_first_step_number_is_one_unless_it_is_set_and_can_be_zero_or_negative`, `StairExtrasTests` |
 | Free height when cutting a slab | **done** | No starting value, as tried in VisualARQ 3.2. `TheFreeHeightHasToBeTyped` |
 | Free height and slab thickness for the clearance contour | **missing** | Starting values: to try in VisualARQ |
 
@@ -129,20 +129,20 @@ tread is measured on the middle of the steps.
 | Number of steps | **done** | `Number of steps`. `every_setting_does_what_it_says` |
 | Tread, depth of every step | **done** | `Tread`. `every_setting_does_what_it_says` |
 | Riser, shown: height divided by steps | **done** | `ThePanelChangesThemAndShowsWhatFollows` |
-| Pass slope rule, on or off for this stair | **done** | Tried: VisualARQ 3.2 has the switch in the style only, and so do we. The question whether to go on is still missing in ours, which shows a note: description 12. `the_panel_hears_about_steps_that_are_not_comfortable` |
-| First step number in plan; starts at 1 | **missing** | Not in description |
+| Pass slope rule, on or off for this stair | **done** | Tried: VisualARQ 3.2 has the switch in the style only, and so do we. Ours also asks Yes or No whether to go on, when a stair that is drawn breaks the rule; a script goes on. `StairCommand`, not tested by hand `the_panel_hears_about_steps_that_are_not_comfortable` |
+| First step number in plan; starts at 1 | **done** | `the_first_step_number_is_one_unless_it_is_set_and_can_be_zero_or_negative` |
 | Slab thickness at the top, to meet the floor there | **missing** | Not in description |
 | Slab thickness at the bottom, to meet the floor there | **missing** | Not in description |
 | Landing thickness | **waits on OPO** | Ours is thicker than the slab by a riser and the slope: 384 mm for a 150 mm slab. Library issue 138, point 1. The help names no such setting |
-| Isocurve density | **missing** | Not in description |
-| Show isocurves, on or off | **missing** | Not in description |
-| Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Starts as projection with overhead, as tried. `docs/behaviour/31` |
+| Isocurve density | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
+| Show isocurves, on or off | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
+| Plan visibility: hidden, projection, or projection with what is overhead | **done** | Hidden: `PlanVisibilityTests.AHiddenCurtainWallRailingOrStairIsNotSeenWhereTheFloorPlanCuts`. The three choices on a beam and a slab: `PlanVisibilityTests` |
 | Show dashed the part above the cut | **differs** | Always on in ours. `AFloorPlanShowsTheLowerStepsAndTheUpperOnesDashed` |
 | Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_stair_on_a_guide_moves_as_a_whole` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `AStairGoesAlongWithItsLevelAndStaysAsHighAsTheNext` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
-| Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **missing** | Not in description |
-| IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. `docs/behaviour/33` |
+| Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **partly** (`field_kinds.rs`; style tab tried only for wall styles) | Not in description |
+| IFC export, as the right IFC type by itself | **waits on OPO** | OPO's writer takes only walls and what is in them (opo-rs issue 118). `ExportToIFC` leaves the object out and says so: `ifc.rs: each_kind_that_is_not_written_is_named_in_the_message` |
 
 ### Each flight and each landing
 
@@ -165,26 +165,26 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 | Delete a style, only when nothing uses it | **done** | Button Delete, which says why not. `StylesAreMadeRenamedAndDeleted` in `StairStyleTests.cs` |
 | Rename a style | **done** | Type in Name. `TheWindowMakesRenamesChangesAndDeletesStyles` |
 | A change to a style changes every object that has it | **done** | OK makes one undo step. `ChangingAStyleChangesItsWallsInOneStep` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Three buttons under the list only. Not in description |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **missing** | The model shows the changes while the window is open. Not in description |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
 | Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Not in description |
-| Parameters tab: your own fields, with values by style | **missing** | Not in description |
-| Attributes by style and by part: layer and visibility | **missing** | Each kind goes on one layer. Not in description |
-| Attributes: render material | **missing** | Not in description |
-| Attributes: display colour, line type and scale, print colour, print width | **missing** | Those of the layer. Not in description |
-| Attributes: section style, the fill and outline where it is cut | **missing** | Not in description |
-| Each attribute can come from the object, its parent, the layer or the projection | **missing** | Not in description |
+| Parameters tab: your own fields, with values by style | **done** | `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne` (style value, then the value of one object goes first) |
+| Attributes by style and by part: layer and visibility | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (layer and visibility, by style and by part) |
+| Attributes: render material | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (render material) |
+| Attributes: display colour, line type and scale, print colour, print width | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` |
+| Attributes: section style, the fill and outline where it is cut | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (section style) |
+| Each attribute can come from the object, its parent, the layer or the projection | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (by object, parent, layer, display) |
 | Slab: thickness | **done** | `Slab thickness`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Slab: leave it out, or add it again | **waits on OPO** | OPO's stair always has a slab. Library issue 138, point 2 |
-| Type: Default (landings) or Balanced (winders) | **missing** | Landings only. OPO has simple winders now: see way 3 |
+| Type: Default (landings) or Balanced (winders) | **waits on OPO** | Landings only. Winders fail in the pinned OPO ("winder_soffits has no exact geometry yet"); see way 3 and library issue 146 |
 | Tread board: on or off, thickness | **waits on OPO** | Library issue 138, point 2 |
 | Tread board: nosing, how far it sticks out | **waits on OPO** | Library issue 138, point 2. The `nosing` that OPO has is only a line in plan |
 | Riser board: on or off, thickness | **waits on OPO** | Library issue 138, point 2 |
 | Show the arrow in plan | **done** | `Arrow in plans`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Show the step numbers in plan | **done** | `Step numbers in plans`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Comfort rule (two risers and one tread), on or off | **done** | `Comfort rule`. `the_panel_hears_about_steps_that_are_not_comfortable` |
-| Comfort rule: type the lowest and highest sum; starts at 540 and 700 mm | **differs** | Ours has the same two values, but they are fixed. Not in description |
+| Comfort rule: type the lowest and highest sum; starts at 540 and 700 mm | **done** | `the_comfort_rule_starts_on_and_its_limits_can_be_typed_in_the_style`, `the_lowest_sum_has_to_be_smaller_than_the_highest`. Ours starts with the rule on (VisualARQ off), so that files of earlier versions open unchanged |
 | Material, layer, colours and fill for the slab, treads and risers apart | **missing** | Not in description |
 | Start values of a style: slab, nosing, boards | **differs** | Ours: slab 150 mm, and stays so. VisualARQ 3.2, tried once: treads 25 mm, nosing 50 mm, risers 25 mm, arrow and step numbers on, balanced steps off with a radius of 200 mm |
 
@@ -197,7 +197,7 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 | The help says the points move the stair | **unsure** | In ours point 0 turns the first flight around the next point. What VisualARQ's first point does: to try in VisualARQ |
 | Type an angle while dragging | **unsure** | Ours is a normal Rhino point prompt, which takes angles. No test |
 | Points of a spiral stair | **waits on OPO** | Library issue 146. To try in VisualARQ |
-| They show as Rhino's control points do, with F10 | **differs** | Ours show when one stair alone is selected; F10 does nothing. Not in description |
+| They show as Rhino's control points do, with F10 | **differs** | Ours show for one selected object, and for several with `PointsOn`; F10 does nothing. Not in description |
 
 ## Edits and other commands
 
@@ -221,7 +221,7 @@ curve appears at the top of the stair, to cut a slab with by hand.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A curve of the hole the stair needs, without a slab | **missing** | The calculation exists in `SlabSubtractStair`. `docs/behaviour/34` |
+| A curve of the hole the stair needs, without a slab | **done** | `StairClearanceContour`. `StairExtrasTests.TheClearanceContourIsAClosedCurveAtTheTopOfTheStair` |
 
 ### Others
 
@@ -234,9 +234,9 @@ curve appears at the top of the stair, to cut a slab with by hand.
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Stair > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
-| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelStairs` |
-| Add, subtract and extract solids | **missing** | `docs/behaviour/22` |
-| Add and remove interferences | **missing** | `docs/behaviour/22` |
+| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `SelStairs`. `SelectionTests.SelStairsSelectsOnlyStairs`; skipping hidden and locked ones is not tested |
+| Add, subtract and extract solids | **done** | `SolidKindsTests.AStairTakesAndGivesBackSolids` |
+| Add and remove interferences | **done** | same code as walls: `SolidsTests`; not tried on this kind in Rhino |
 | Move, rotate, copy, mirror, undo as any Rhino object | **done** | `MovingStairs`, `RotatingStairs`, `MirroringStairs`, `CopiesAreTheSameStairAndCanBeEditedApart` |
 
 ## With other objects
@@ -269,11 +269,8 @@ curve appears at the top of the stair, to cut a slab with by hand.
 5. Slab thickness at the top and the bottom, so that the stair meets the floors.
 6. A landing in a straight flight (waits on OPO, library issue 138).
 7. A landing changed into steps. A flight changed into a landing, and curved landings, wait on OPO.
-8. Clearance contour as a curve.
-9. First step number.
-10. Own limits for the comfort rule.
 11. Materials, layers, colours and fills per part.
 12. The right-click menu to reach the settings, and selecting all stairs.
 13. Grasshopper styles, parameters and IFC export.
 
-Lines: 62 done, 10 differ, 36 missing, 18 wait on OPO, 13 unsure.
+Lines: 83 done, 8 differ, 15 missing, 21 wait on OPO, 10 unsure.

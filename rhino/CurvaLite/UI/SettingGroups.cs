@@ -16,12 +16,12 @@ internal static class SettingGroups
         ["name", "reference", "description", "tag", "style", "load_bearing", "title", "enabled", "level", "section"];
 
     private static readonly HashSet<string> Display =
-        ["aperture", "text", "orientation", "fixed_position", "text_direction", "text_place", "show_boundary", "scale"];
+        ["plan_visibility", "aperture", "text", "orientation", "fixed_position", "text_direction", "text_place", "show_boundary", "scale"];
 
     private static readonly HashSet<string> Location =
     [
         "alignment", "alignment_offset", "horizontal_alignment", "vertical_alignment", "horizontal_offset", "vertical_offset",
-        "rotation", "mirrored", "elevation", "link_to_level", "position", "top", "bottom",
+        "rotation", "vertical", "mirrored", "elevation", "link_to_level", "position", "top", "bottom", "insertion_point",
     ];
 
     /// <summary>The names of the groups that are folded. They stay so in every window and panel until Rhino closes.</summary>

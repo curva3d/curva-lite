@@ -37,6 +37,20 @@ internal enum ObjectKind
 
     /// <summary>A list of objects with their values. It has no block of its own: its styles are why it is a kind.</summary>
     Table,
+
+    /// <summary>A chair, a table, a bed: a block of the file with the settings of an object.</summary>
+    Furniture,
+
+    /// <summary>A tree, a person, a car: anything else that has no kind of its own, drawn like furniture.</summary>
+    Element,
+
+    /// <summary>A symbol of the plan from a block of the file, such as a north arrow.</summary>
+    Annotation,
+    /// <summary>An outline of the user that columns and beams take as their profile. It has no objects: its styles are why it is a kind.</summary>
+    OwnProfile,
+
+    /// <summary>A drawing of a door or a window from the front. It has no record of its own: its styles are why it is a kind.</summary>
+    OpeningElevation,
 }
 
 /// <summary>
@@ -46,11 +60,11 @@ internal enum ObjectKind
 internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
 {
     /// <summary>All kinds together, for a message.</summary>
-    public const string Everything = "walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces, tags, section lines and guides";
+    public const string Everything = "walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces, tags, section lines, guides, furniture, elements and annotations";
 
     private const string UnitKey = "CurvaLiteUnit";
 
-    private static readonly ObjectKind[] Kinds = [.. Enum.GetValues<ObjectKind>().Where(k => k != ObjectKind.Table)];
+    private static readonly ObjectKind[] Kinds = [.. Enum.GetValues<ObjectKind>().Where(k => k is not (ObjectKind.Table or ObjectKind.OpeningElevation or ObjectKind.OwnProfile))];
 
     public static ObjectRecord From(ObjectKind kind, JsonElement record) =>
         new(kind, record.GetProperty("id").GetGuid(), record.GetRawText());

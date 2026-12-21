@@ -22,6 +22,7 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
     private readonly List<(Line[] Lines, bool IsDetail)> drawn = [];
     private readonly List<PreviewShape> shapes = [];
     private readonly HashSet<Guid> hidden = [];
+    private MadeObjects? made;
     private BoundingBox box = BoundingBox.Empty;
     private (Point3d From, Point3d To, string Text)? dimension;
 
@@ -31,6 +32,12 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
         Showing.Add(this);
         Enabled = true;
     }
+
+    /// <summary>The most objects that show a change of their looks. Making more would let the user wait after each choice.</summary>
+    private const int MostWithLooks = 200;
+
+    /// <summary>The objects that are shown with their looks, for tests.</summary>
+    internal MadeObjects? Made => made;
 
     /// <summary>The most objects that show their fills and texts. Of more, as of every space of a large building, the edges are enough.</summary>
     private const int MostWithTexts = 200;
@@ -53,13 +60,16 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
 
     /// <summary>Show several changes, made one after the other.</summary>
     /// <param name="measured">The wall to show the length of.</param>
-    public void Show(IEnumerable<JsonObject> edits, Guid? measured = null)
+    /// <param name="looks">Whether they change how objects look. Those are then shown as they will be, and not as lines.</param>
+    public void Show(IReadOnlyCollection<JsonObject> edits, Guid? measured = null, bool looks = false)
     {
         Clear();
         Units units = Units.Of(doc);
         try
         {
-            Last = Models.For(doc).Core.Preview(edits);
+            DocumentModel model = Models.For(doc);
+            Last = model.Core.Preview(edits);
+            made = looks ? new MadeObjects(doc, new BlockWriter(model).Shown(model.Core.Trial(edits), MostWithLooks)) : null;
         }
         catch (CoreException e)
         {
@@ -67,7 +77,12 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
             return;
         }
         bool hasTexts = Last.Objects.Count(o => o.HasTexts) <= MostWithTexts;
-        foreach (PreviewObject item in Last.Objects)
+        if (made is not null)
+        {
+            hidden.UnionWith(made.Ids);
+            box.Union(made.Box);
+        }
+        foreach (PreviewObject item in Last.Objects.Where(o => !hidden.Contains(o.Id)).ToArray())
         {
             hidden.Add(item.Id);
             Transform place = units.Place(item.Frame);
@@ -116,6 +131,8 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
         drawn.Clear();
         shapes.Clear();
         hidden.Clear();
+        made?.Dispose();
+        made = null;
         dimension = null;
         box = BoundingBox.Empty;
         (Last, Error) = (null, null);
@@ -124,6 +141,8 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
     public void Dispose()
     {
         Enabled = false;
+        made?.Dispose();
+        made = null;
         Showing.Remove(this);
         doc.Views.Redraw();
     }
@@ -143,6 +162,15 @@ internal sealed class PreviewConduit : DisplayConduit, IDisposable
         if (IsHere(e) && e.RhinoObject is { } item && hidden.Contains(item.Id))
         {
             e.DrawObject = false;
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void PostDrawObjects(DrawEventArgs e)
+    {
+        if (IsHere(e))
+        {
+            made?.Draw(e.Display);
         }
     }
 

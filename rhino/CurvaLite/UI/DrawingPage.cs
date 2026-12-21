@@ -78,6 +78,11 @@ internal sealed class DrawingPage : ObjectPropertiesPage
 
     private void Change(SettingField field, JsonNode? value)
     {
+        if (field.Key == "drawing_style" && value is not null)
+        {
+            // The style is kept whole in the drawing, so that it comes along to another file.
+            value = StyleLists.Find(doc!, kind == "plan" ? StylesOf.Plan : StylesOf.SectionView, value.GetValue<string>());
+        }
         PlacedDrawing[] drawings = Drawings();
         if (doc is null || drawings.Length == 0)
         {
@@ -87,6 +92,17 @@ internal sealed class DrawingPage : ObjectPropertiesPage
         Guard.Run(Refresh);
     }
 
+    /// <summary>The settings as the panel shows them: the core leaves out what has its starting value.</summary>
+    private static JsonObject Shown(JsonObject settings)
+    {
+        settings["drawing_style"] = settings["drawing_style"]?["name"]?.DeepClone() ?? (JsonNode?)"Default";
+        foreach ((string key, JsonNode value) in new (string, JsonNode)[] { ("plan_type", "floor"), ("scale", 1.0), ("auto_update", false), ("show_projection", true) })
+        {
+            settings[key] ??= value;
+        }
+        return settings;
+    }
+
     private void Refresh()
     {
         PlacedDrawing[] drawings = Drawings();
@@ -94,7 +110,7 @@ internal sealed class DrawingPage : ObjectPropertiesPage
         {
             return;
         }
-        control.Show(doc, [.. drawings.Select(d => d.Record.Settings())]);
+        control.Show(doc, [.. drawings.Select(d => Shown(d.Record.Settings()))]);
         string text;
         try
         {

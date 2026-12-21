@@ -27,6 +27,27 @@ internal sealed class TableColumnRow(TableColumn column, Action changed)
         set => Set(Read(column, value));
     }
 
+    /// <summary>What the column shows for every kind of object, by the plain name that the list has.</summary>
+    public string Shows
+    {
+        get => ValueCodes.NameOf(column.Value);
+        set => Set(column with { Value = ValueCodes.CodeOf(value) });
+    }
+
+    /// <summary>The same as an object, as a list cell wants it.</summary>
+    public object ShowsCell
+    {
+        get => Shows;
+        set => Shows = value as string ?? Shows;
+    }
+
+    /// <summary>What it shows for single kinds, written <c>window: height; space: area</c>.</summary>
+    public string Others
+    {
+        get => string.Join("; ", column.ByKind.Select(p => $"{p.Key}: {p.Value}"));
+        set => Set(Read(column with { ByKind = [] }, value));
+    }
+
     public bool Unit
     {
         get => column.Unit;
@@ -44,6 +65,12 @@ internal sealed class TableColumnRow(TableColumn column, Action changed)
     {
         get => column.Total;
         set => Set(column with { Total = value as string ?? column.Total });
+    }
+
+    public bool TotalBorder
+    {
+        get => column.TotalBorder;
+        set => Set(column with { TotalBorder = value });
     }
 
     public string TotalText

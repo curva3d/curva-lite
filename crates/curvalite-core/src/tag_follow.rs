@@ -110,6 +110,11 @@ impl Model {
             let at = lowest_side(&slab.area.boundary)?;
             return Some(Place::new(at, slab.settings.elevation, None));
         }
+        if let Some(item) = self.furniture.get(id) {
+            let [x, y] = item.directions()[0];
+            let at = [item.point[0], item.point[1]];
+            return Some(Place::new(at, item.point[2], Some([x, y])));
+        }
         let space = self.spaces.get(id)?;
         Some(Place::new(space.anchor(), space.settings.elevation, None))
     }
@@ -171,7 +176,9 @@ impl Model {
         let at = flat(place.at);
         if let Some(space) = self.spaces.get(id) {
             // Outside the room it would seem to belong to the next one, so it goes under the label.
-            let lines = space.label_lines(&Format::default()).len() as f64;
+            let lines = space
+                .label_lines(&Format::default(), &crate::fields::FieldList::default(), "")
+                .len() as f64;
             let label = lines * LINE * space.style.text_height * space.scale;
             return Some((space.label, DOWN, label / 2.0));
         }
@@ -229,6 +236,10 @@ impl Model {
         if let Some(beam) = self.members.get(id) {
             let aside = beam.settings.horizontal_offset.abs();
             return (0.0, beam.profile_size()[0] + aside);
+        }
+        if let Some(item) = self.furniture.get(id) {
+            let [w, d, _] = item.scaled_size();
+            return (0.0, w.hypot(d) / 2.0);
         }
         let railing = self.railings.get(id);
         (railing.map_or(0.0, |r| r.settings.alignment_offset), 0.0)

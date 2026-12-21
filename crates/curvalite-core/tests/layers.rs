@@ -55,6 +55,7 @@ fn plan_of(b: &Body) -> Shape {
         Body::Extrusion { outer, holes, .. } => MultiPolygon(vec![polygon(outer, holes)]),
         Body::Union { of } => of.iter().fold(none(), |a, b| a.union(&plan_of(b))),
         Body::Difference { from, .. } => plan_of(from),
+        Body::Revolution { .. } => none(),
     }
 }
 
@@ -193,8 +194,7 @@ fn every_layer_runs_round_a_corner() {
             (&joined[0].layers[i], first),
             (&joined[1].layers[i], second),
         ] {
-            // OPO's layers are a hundredth of a millimetre too long: see the gap below.
-            assert!(layer.xor(&wanted).unsigned_area() < 1e-5 * 1.5 * thickness + ROUNDING);
+            near(layer.xor(&wanted).unsigned_area(), 0.0);
         }
     }
 }
@@ -231,55 +231,90 @@ fn gap_nothing_wraps_round_an_opening() {
     }
 }
 
-/// Wanted: the core of the side wall goes on to the other core at y = 0.05, and the finish on
-/// that side is interrupted there.
+/// Wanted: the core of the first wall runs through and the other stops against it. Here the cores
+/// are 100 mm, between finishes of 10 and 20 mm, and each loses half of the square they share.
 #[test]
-fn gap_a_t_joint_stops_at_the_face_and_not_at_the_core() {
+fn gap_the_cores_of_walls_with_opposite_layers_meet_in_a_mitre() {
+    let layers = [0.01, 0.1, 0.02];
+    let joined = join(&[
+        ([[0.0, 0.0], [1.0, 0.0]], &layers, &[1]),
+        ([[1.0, 1.0], [1.0, 0.0]], &layers, &[1]),
+    ]);
+    // The first core is 1.055 m long on its outer side and 0.955 m on the other.
+    near(
+        joined[0].layers[1].unsigned_area(),
+        0.1 * (1.055 + 0.955) / 2.0,
+    );
+    near(
+        joined[1].layers[1].unsigned_area(),
+        0.1 * (1.045 + 0.945) / 2.0,
+    );
+}
+
+/// The core of the side wall goes on to the other core, the finishes on that side are interrupted
+/// there, and the finish on the far side runs on.
+#[test]
+fn at_a_t_joint_the_core_stops_at_the_other_core() {
     let joined = join(&[
         three([[0.0, 0.0], [1.0, 0.0]]),
         three([[0.5, 0.0], [0.5, 1.0]]),
     ]);
-    near(joined[0].layers[0].unsigned_area(), THREE[0]);
-    let core = extent(&joined[1].layers[1]);
-    assert!((core[2] - 0.06).abs() < 1.1e-5, "{core:?}");
+    near(extent(&joined[1].layers[1])[2], 0.05);
+    near(joined[0].layers[0].unsigned_area(), 0.01 * (1.0 - 0.1));
+    near(joined[0].layers[1].unsigned_area(), 0.1);
+    near(joined[0].layers[2].unsigned_area(), 0.01);
+    for finish in [0, 2] {
+        // The two finishes meet without a gap.
+        let met = joined[1].layers[finish].union(&joined[0].layers[0]);
+        assert!(met.0.len() <= 2, "{met:?}");
+    }
 }
 
-/// Wanted: the finishes of the first wall are interrupted, and the core of the second wall goes
-/// on to the first core on both sides.
+/// The core of the first wall runs through and the other stops on both sides of it. The finishes
+/// of both meet at the four corners.
 #[test]
-fn gap_a_crossing_stops_at_the_faces_and_not_at_the_core() {
+fn at_a_crossing_the_first_core_runs_through() {
     let joined = join(&[
         three([[0.0, 0.0], [1.0, 0.0]]),
         three([[0.5, -0.5], [0.5, 0.5]]),
     ]);
-    near(joined[0].layers[0].unsigned_area(), THREE[0]);
-    near(joined[0].layers[2].unsigned_area(), THREE[2]);
-    near(joined[1].layers[1].unsigned_area(), THREE[1] * (1.0 - 0.12));
+    near(joined[0].layers[1].unsigned_area(), 0.1);
+    near(joined[1].layers[1].unsigned_area(), 0.1 * (1.0 - 0.1));
+    for wall in &joined {
+        for finish in [0, 2] {
+            // A core's width is gone, and half of each corner of 10 by 10 mm.
+            near(
+                wall.layers[finish].unsigned_area(),
+                0.01 * (1.0 - 0.1) - 1e-4,
+            );
+        }
+    }
 }
 
-/// Wanted: layers share no space. OPO makes them 0.01 mm too long at a joint, so that areas of
-/// one material run together in a drawing. Solids made from them would overlap.
 #[test]
-fn gap_layers_overlap_a_little_where_walls_meet() {
-    let one = |line| (line, &[0.3][..], &[0][..]);
-    let joined = join(&[one([[0.0, 0.0], [1.0, 0.0]]), one([[1.0, 0.0], [2.0, 0.0]])]);
-    let shared = joined[0].layers[0].intersection(&joined[1].layers[0]);
-    let [start, end, ..] = extent(&shared);
-    assert!((end - start - 2e-5).abs() < 1e-6, "{}", end - start);
-    let bodies = joined[0].body.intersection(&joined[1].body);
-    assert!(bodies.unsigned_area() < 1e-7);
+fn layers_share_no_space_where_walls_meet() {
+    for (lines, _) in places() {
+        let joined = join(&lines.iter().map(|l| six(*l)).collect::<Vec<_>>());
+        let all: Vec<&Shape> = joined.iter().flat_map(|w| &w.layers).collect();
+        for (i, &a) in all.iter().enumerate() {
+            for &b in &all[i + 1..] {
+                near(a.intersection(b).unsigned_area(), 0.0);
+            }
+        }
+    }
 }
 
-/// Wanted: a corner whose outer faces meet, at x = 1.05 here. The mitre goes through the corner
-/// of the middle lines, so the thicker wall sticks out past the thinner one.
+/// The outer faces meet in one point, here at (1.05, -0.15), and so do the inner ones.
 #[test]
-fn gap_walls_of_two_thicknesses_make_no_clean_corner() {
+fn walls_of_two_thicknesses_make_a_clean_corner() {
     let joined = join(&[
         ([[0.0, 0.0], [1.0, 0.0]], &[0.3], &[0]),
         ([[1.0, 0.0], [1.0, 1.0]], &[0.1], &[0]),
     ]);
-    near(extent(&joined[1].body)[1], 1.05);
-    near(extent(&joined[0].body)[1], 1.15);
+    let wanted = quad([[0.0, 0.15], [0.95, 0.15], [1.05, -0.15], [0.0, -0.15]]);
+    near(joined[0].body.xor(&wanted).unsigned_area(), 0.0);
+    let wanted = quad([[0.95, 0.15], [0.95, 1.0], [1.05, 1.0], [1.05, -0.15]]);
+    near(joined[1].body.xor(&wanted).unsigned_area(), 0.0);
 }
 
 #[test]

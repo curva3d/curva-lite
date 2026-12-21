@@ -12,10 +12,11 @@ namespace CurvaLite.Tests;
 /// <summary>The insert window, as docs/behaviour/25-toolbar-and-menu.md says.</summary>
 public sealed class InsertWindowTests : SlabsTest
 {
-    private static readonly ObjectKind[] Kinds = Enum.GetValues<ObjectKind>();
+    // An opening elevation is made with its own window and has no starting settings.
+    private static readonly ObjectKind[] Kinds = [.. Enum.GetValues<ObjectKind>().Where(k => k is not (ObjectKind.OpeningElevation or ObjectKind.OwnProfile))];
 
     private static JsonObject Starting(ObjectKind kind) => kind == ObjectKind.Table
-        ? new JsonObject { ["style"] = StyleStore.AllOf(Doc, kind)[0].Name, ["dynamic"] = true, ["scale"] = 100.0 } : SettingField.Starting(kind);
+        ? new JsonObject { ["style"] = StyleStore.AllOf(Doc, kind)[0].Name, ["dynamic"] = true, ["name"] = "", ["description"] = "", ["scale"] = 100.0 } : SettingField.Starting(kind);
 
     [TearDown]
     public void OpenEveryGroup() => OnRhino.Now(() =>
@@ -31,7 +32,7 @@ public sealed class InsertWindowTests : SlabsTest
     public void TheSettingsAreInFourGroupsInTheSameOrder()
     {
         string[] slab = OnRhino.Get(() => new SettingsControl(SettingField.Of(ObjectKind.Slab)).Groups.Select(g => g.Name).ToArray());
-        Assert.That(slab, Is.EqualTo(new[] { "General", "Geometry", "Location" }));
+        Assert.That(slab, Is.EqualTo(new[] { "General", "Display", "Geometry", "Location" }));
         string[] door = OnRhino.Get(() => new SettingsControl(SettingField.Of(ObjectKind.Door)).Groups.Select(g => g.Name).ToArray());
         Assert.That(door, Is.EqualTo(new[] { "General", "Display", "Geometry", "Location" }));
         // Nothing is lost between the groups.
@@ -70,7 +71,10 @@ public sealed class InsertWindowTests : SlabsTest
         string before = State();
         OnRhino.Do(() =>
         {
-            foreach (ObjectKind kind in Kinds)
+            // An opening elevation is made of a door that is there, without this window. Furniture, elements and annotations ask for
+            // a block first when the file has no style for them.
+            ObjectKind[] others = [ObjectKind.OpeningElevation, ObjectKind.Furniture, ObjectKind.Element, ObjectKind.Annotation];
+            foreach (ObjectKind kind in Kinds.Except(others))
             {
                 InsertView view = new(Doc, kind, Starting(kind));
                 Assert.That(view.Picture.Message, Is.Empty, kind.Words());
@@ -212,6 +216,26 @@ public sealed class InsertWindowTests : SlabsTest
     }
 
     [Test]
+    public void TheWindowToPlaceATableHasItsStyleItsObjectsItsNameAndItsDescription()
+    {
+        Wall(0, 0, 4, 0);
+        Wait("_Table");
+        try
+        {
+            (Type box, Type name, Type description) = OnRhino.Now(() => (
+                InsertWindow.Current!.Settings.Control("dynamic")!.GetType(), InsertWindow.Current.Settings.Control("name")!.GetType(),
+                InsertWindow.Current.Settings.Control("description")!.GetType()));
+            Assert.That((box, name, description), Is.EqualTo((typeof(CheckBox), typeof(TextBox), typeof(TextBox))));
+            Enter(ObjectKind.Table, "description", "Doors of level 1");
+            Assert.That(OnRhino.Now(() => ((TextBox)InsertWindow.Current!.Settings.Control("description")!).Text), Is.EqualTo("Doors of level 1"));
+        }
+        finally
+        {
+            OnRhino.StopCommand();
+        }
+    }
+
+    [Test]
     public void ThePanelTakesTheSettingsWhenItIsOpen()
     {
         OnRhino.Do(() => Panels.OpenPanel(typeof(InsertPanel).GUID));
@@ -262,7 +286,7 @@ public sealed class InsertWindowTests : SlabsTest
     [Test]
     public void WhatIsTypedInTheWindowAtTheLastQuestionCounts()
     {
-        Wait("_SectionLine 0,0 4,0 2,3");
+        Wait("_SectionLine 0,0 4,0 _Enter 2,3");
         OnRhino.Now(() =>
         {
             SettingField field = SettingField.Of(ObjectKind.Section).Single(f => f.Key == "reference");
@@ -310,12 +334,40 @@ public sealed class InsertWindowTests : SlabsTest
         AssertVolume(Ids(ObjectKind.Slab).Single(), 12 * Thick);
     }
 
+    /// <summary>The first corner is also the start of an edge, so nobody has to give it again.</summary>
+    [Test]
+    public void ThePointStaysWhenTheWayOfASlabChanges()
+    {
+        Wait("_FloorSlab 1,1");
+        try
+        {
+            Press("Three points");
+            Until(() => RhinoApp.CommandPrompt.StartsWith("End of edge", StringComparison.Ordinal));
+            Press("Two corners");
+            Until(() => RhinoApp.CommandPrompt.StartsWith("Opposite corner", StringComparison.Ordinal));
+            Press("Three points");
+            Until(() => RhinoApp.CommandPrompt.StartsWith("End of edge", StringComparison.Ordinal));
+            RhinoApp.SendKeystrokes("5,1", true);
+            Until(() => RhinoApp.CommandPrompt.StartsWith("Width", StringComparison.Ordinal));
+            RhinoApp.SendKeystrokes("5,4", true);
+            // The next slab starts with a point of its own.
+            Until(() => RhinoApp.CommandPrompt.StartsWith("Start of edge", StringComparison.Ordinal));
+        }
+        finally
+        {
+            OnRhino.StopCommand();
+        }
+        Guid slab = Ids(ObjectKind.Slab).Single();
+        AssertVolume(slab, 12 * Thick);
+        Assert.That(OnRhino.Now(() => Doc.Objects.FindId(slab).Geometry.GetBoundingBox(true).Min.X), Is.EqualTo(1).Within(1e-6));
+    }
+
     [TestCase("_Wall", "Curves", "Select curves for walls")]
     [TestCase("_CurtainWall", "Curves", "Select curves for curtain walls")]
     [TestCase("_Beam", "Curves", "Select curves for beams")]
     [TestCase("_Railing", "Curves", "Select curves for railings")]
     [TestCase("_Guide", "Curves", "Select curves for guides")]
-    [TestCase("_Space", "Surfaces", "Select level surfaces for spaces")]
+    [TestCase("_Space", "Surfaces", "Select a level surface for a space")]
     [TestCase("_Tag", "One by one", "Select an object to tag")]
     public void EveryObjectWithMoreWaysOffersThem(string command, string way, string prompt)
     {
@@ -403,6 +455,30 @@ public sealed class InsertWindowTests : SlabsTest
         {
             OnRhino.Do(() => Panels.ClosePanel(typeof(InsertPanel).GUID));
         }
+    }
+
+    /// <summary>Windows does not make a window as low as one with all its groups folded.</summary>
+    [Test]
+    public void TheDockButtonStaysLowWhenEverythingIsFolded()
+    {
+        static int Height() => OnRhino.Now(() =>
+            Application.Instance.Windows.OfType<SettingsForm>().Single(f => f.Visible).Children.OfType<Button>().Single(b => b.Text == "Dock").Height);
+        Wait("_FloorSlab");
+        int open = Height();
+        OnRhino.Now(() =>
+        {
+            InsertView view = InsertWindow.Current!.View;
+            foreach (var group in view.Settings.Groups)
+            {
+                group.Expanded = false;
+            }
+            view.Preview.Expanded = false;
+            return 0;
+        });
+        Thread.Sleep(500);
+        int folded = Height();
+        OnRhino.StopCommand();
+        Assert.That(folded, Is.EqualTo(open).Within(4));
     }
 
     [Test]

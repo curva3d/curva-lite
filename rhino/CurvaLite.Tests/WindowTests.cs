@@ -175,7 +175,7 @@ public sealed class WindowTests : WindowsTest
         Guid[] windows = [Window(1.5, 0), Window(4, 0)];
         string Shown(string key) => PanelTests.Shown(ObjectKind.Window, windows, key);
         void Set(Guid[] ids, string key, string typed) => OneAction(() => PanelTests.Change(ObjectKind.Window, ids, key, typed));
-        Assert.That(SettingField.Of(ObjectKind.Window).Select(f => f.Key), Does.Not.Contain("cut_depth").And.Not.Contain("aperture")
+        Assert.That(SettingField.Of(ObjectKind.Window).Select(f => f.Key), Does.Not.Contain("aperture")
             .And.Not.Contain("maximum_aperture"), "what does nothing is not shown");
         OnRhino.Do(() =>
         {

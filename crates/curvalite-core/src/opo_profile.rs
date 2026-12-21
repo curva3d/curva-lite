@@ -1,5 +1,6 @@
 //! The OPO objects behind columns and beams. Both have the same profiles.
 
+use crate::coating::coating_of;
 use opo_engine::{Body, Evaluated, Object};
 use opo_model::{Lod, Options};
 use serde::Serialize;
@@ -33,8 +34,12 @@ pub struct MemberPlan {
     pub offset: [f64; 2],
     /// Whether the profile is the mirror image of the one that OPO draws.
     pub mirrored: bool,
+    /// The thickness of the coating around it, in the same sizes as the profile. Only a column has one.
+    pub coating: Option<f64>,
     /// Its length.
     pub length: f64,
+    /// An outline of the user to extrude instead of the profile of OPO. Its width and depth are in `profile`.
+    pub own: Option<crate::own_profile::OwnProfile>,
 }
 
 /// The shape of a column or a beam. A column stands on the origin, with its width along x and its
@@ -43,6 +48,8 @@ pub struct MemberPlan {
 pub struct MemberShape {
     /// The solid.
     pub solid: Body,
+    /// The coating around the profile, a solid of its own.
+    pub coating: Option<Body>,
     /// The area of its profile.
     pub area: f64,
 }
@@ -90,6 +97,9 @@ impl Engine {
         } else {
             [[0.0, across, through], [plan.length, across, through]]
         };
+        if let Some(own) = &plan.own {
+            return own_shape(plan, own, [across, through], side);
+        }
         let mut values = profile_values(&plan.profile)?;
         values.extend(map([
             ("justification_h", json!(horizontal(side))),
@@ -106,13 +116,15 @@ impl Engine {
             1 => bodies.remove(0),
             _ => Body::Union { of: bodies },
         };
+        let coating = match plan.coating.filter(|_| is_column) {
+            Some(thickness) => Some(coating_of(&solid, thickness)?),
+            None => None,
+        };
         let mirror = |[x, y, z]: [f64; 3]| if is_column { [-x, y, z] } else { [x, -y, z] };
+        let place = |b: Body| if plan.mirrored { b.mapped(&mirror) } else { b };
         Ok(MemberShape {
-            solid: if plan.mirrored {
-                solid.mapped(&mirror)
-            } else {
-                solid
-            },
+            coating: coating.map(place),
+            solid: place(solid),
             area: made.value("area")?.as_f64().unwrap_or(0.0),
         })
     }
@@ -132,8 +144,12 @@ impl Engine {
     /// Whether OPO can make the profile of a style in this material.
     pub fn check_style(&self, style: &ProfileStyle) -> Result<()> {
         let object = self.object(style.of);
-        let mut values = profile_values(&style.profile)?;
-        values.insert("material".into(), json!(style.material));
+        let values_of = |profile: &Profile| -> Result<Map<String, Json>> {
+            let mut values = profile_values(profile)?;
+            values.insert("material".into(), json!(style.material));
+            Ok(values)
+        };
+        let values = values_of(&style.profile)?;
         for (name, what) in [("profile_kind", "profile"), ("material", "material")] {
             let wanted = values.get(name).and_then(Json::as_str).unwrap_or_default();
             if !options(object, name).iter().any(|o| o.key == wanted) {
@@ -144,7 +160,23 @@ impl Engine {
             }
         }
         let path = json!([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]);
-        self.profiled(object, &values, path).map(|_| ())
+        for profile in style.profiles() {
+            self.profiled(object, &values_of(&profile)?, path.clone())?;
+            if let Some(thickness) = style.coating {
+                // A profile that cannot take the coating is refused when the style is made.
+                self.member_shape(&MemberPlan {
+                    kind: MemberKind::Column,
+                    profile,
+                    alignment: ProfileAlignment::MiddleCentre,
+                    offset: [0.0, 0.0],
+                    mirrored: false,
+                    length: 1.0,
+                    coating: Some(thickness),
+                    own: style.own.clone(),
+                })?;
+            }
+        }
+        Ok(())
     }
 
     /// The profiles and materials for the styles of columns or beams.
@@ -194,6 +226,76 @@ pub(crate) fn options(object: &Object, name: &str) -> Vec<Choice> {
     let labels = parameter.and_then(|p| p.option_labels.as_ref());
     let label = |key: &str| labels.and_then(|l| l.get(key)).and_then(Json::as_str);
     keys.iter().map(|k| choice(k, label(k))).collect()
+}
+
+/// The shape of a column or beam from an outline of the user: the outline, with the place of it that `side` and the plan's
+/// vertical alignment name on the axis, pulled along the axis.
+fn own_shape(
+    plan: &MemberPlan,
+    own: &crate::own_profile::OwnProfile,
+    [across, through]: [f64; 2],
+    side: Horizontal,
+) -> Result<MemberShape> {
+    let is_column = plan.kind == MemberKind::Column;
+    let [low, high] = own.bounds();
+    let (up, _) = plan.alignment.parts();
+    // OPO's left is where the across axis points to.
+    let u = match side {
+        Horizontal::Left => high[0],
+        Horizontal::Centre => (low[0] + high[0]) / 2.0,
+        Horizontal::Right => low[0],
+    };
+    let v = match up {
+        Upright::Top => high[1],
+        Upright::Middle => (low[1] + high[1]) / 2.0,
+        Upright::Bottom => low[1],
+    };
+    let across = if plan.mirrored { -across } else { across };
+    let (outer, holes) = own.turned();
+    let place = |ring: Vec<[f64; 2]>| -> Vec<[f64; 3]> {
+        ring.iter()
+            .map(|p| {
+                let (a, b) = (p[0] - u + across, p[1] - v + through);
+                if is_column { [a, b, 0.0] } else { [0.0, a, b] }
+            })
+            .collect()
+    };
+    let area = shoelace(&outer) - holes.iter().map(|h| shoelace(h)).sum::<f64>().abs();
+    let direction = if is_column {
+        [0.0, 0.0, plan.length]
+    } else {
+        [plan.length, 0.0, 0.0]
+    };
+    let solid = Body::Extrusion {
+        outer: opo_engine::Loop::polygon(&place(outer)),
+        holes: holes
+            .into_iter()
+            .map(|h| opo_engine::Loop::polygon(&place(h)))
+            .collect(),
+        direction,
+    };
+    // The outline of the user is pushed out like any other that has straight sides.
+    let coating = match plan.coating.filter(|_| is_column) {
+        Some(thickness) => Some(coating_of(&solid, thickness)?),
+        None => None,
+    };
+    let mirror = |[x, y, z]: [f64; 3]| if is_column { [-x, y, z] } else { [x, -y, z] };
+    let place = |b: Body| if plan.mirrored { b.mapped(&mirror) } else { b };
+    Ok(MemberShape {
+        coating: coating.map(place),
+        solid: place(solid),
+        area,
+    })
+}
+
+fn shoelace(ring: &[[f64; 2]]) -> f64 {
+    let next = ring.iter().cycle().skip(1);
+    ring.iter()
+        .zip(next)
+        .map(|(a, b)| a[0] * b[1] - b[0] * a[1])
+        .sum::<f64>()
+        .abs()
+        / 2.0
 }
 
 fn profile_values(profile: &Profile) -> Result<Map<String, Json>> {

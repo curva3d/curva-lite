@@ -7,13 +7,16 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
+use crate::attributes::{self, StyleAttributes};
 use crate::edit::{Edit, changed};
 use crate::model::{Id, Model};
 use crate::styles::{self, Style, Styled, check_name};
 use crate::{Error, Result};
 
 /// The newest version of saved tables and table styles that can be read.
-pub(crate) const VERSION: u32 = 1;
+pub(crate) const VERSION: u32 = 2;
+/// The version of a table that has nothing that version 1 did not have, so that an older Curva Lite reads it whole.
+pub(crate) const PLAIN: u32 = 1;
 
 /// The starting table styles. The first is in every file.
 pub const DOOR_TABLE: &str = "Doors";
@@ -22,7 +25,7 @@ pub const DOOR_TABLE: &str = "Doors";
 pub const QUANTITY: &str = "quantity";
 
 /// The kinds of objects that a table can list.
-pub const KINDS: [&str; 12] = [
+pub const KINDS: [&str; 15] = [
     "wall",
     "door",
     "opening",
@@ -35,6 +38,9 @@ pub const KINDS: [&str; 12] = [
     "curtain_wall",
     "space",
     "section",
+    "furniture",
+    "element",
+    "annotation",
 ];
 
 const NO_TABLE: &str = "The table is not in the model.";
@@ -76,6 +82,9 @@ pub struct TableColumn {
     /// A text around the total, such as `Total: %<sum>%`. Empty for the number alone.
     #[serde(default)]
     pub total_text: String,
+    /// Whether the cell with the total has a heavier border around it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub total_border: bool,
 }
 
 /// A column to sort by.
@@ -107,6 +116,9 @@ pub struct TableStyle {
     pub text_height: f64,
     /// The colour of its lines, as `#rrggbb`.
     pub line_colour: String,
+    /// How its objects look, where that is not as the object itself says.
+    #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
+    pub attributes: StyleAttributes,
 }
 
 fn column(title: &str, value: &str, unit: bool) -> TableColumn {
@@ -118,6 +130,7 @@ fn column(title: &str, value: &str, unit: bool) -> TableColumn {
         comma: false,
         total: Total::None,
         total_text: String::new(),
+        total_border: false,
     }
 }
 
@@ -145,6 +158,7 @@ fn openings(name: &str, kind: &str) -> TableStyle {
         group: vec![0, 2, 3, 4],
         text_height: 2.5,
         line_colour: "#000000".into(),
+        attributes: StyleAttributes::default(),
     }
 }
 
@@ -170,6 +184,7 @@ static STARTING: LazyLock<[TableStyle; 3]> = LazyLock::new(|| {
         group: Vec::new(),
         text_height: 2.5,
         line_colour: "#000000".into(),
+        attributes: StyleAttributes::default(),
     };
     [
         openings(DOOR_TABLE, "door"),
@@ -184,7 +199,13 @@ pub fn starting_table_styles() -> &'static [TableStyle] {
 }
 
 impl Style for TableStyle {
-    const VERSION: u32 = VERSION;
+    const VERSION: u32 = 2;
+    const PLAIN: u32 = 1;
+    const HAS_BODY: bool = false;
+
+    fn needs_newest(&self) -> bool {
+        self.columns.iter().any(|c| c.total_border)
+    }
     const PART: &'static str = "columns";
 
     fn of(&self) -> &'static str {
@@ -203,8 +224,17 @@ impl Style for TableStyle {
         self.name = name;
     }
 
+    fn attributes(&self) -> &StyleAttributes {
+        &self.attributes
+    }
+
+    fn attributes_mut(&mut self) -> &mut StyleAttributes {
+        &mut self.attributes
+    }
+
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
+        attributes::check(self)?;
         if self.kinds.is_empty() || !self.kinds.iter().all(|k| KINDS.contains(&k.as_str())) {
             return Err(Error::new(
                 "A table style needs at least one kind of objects that it knows.",
@@ -220,6 +250,18 @@ impl Style for TableStyle {
                 "A table style sorts or groups by a column that it does not have.",
             ));
         }
+        for column in &self.columns {
+            let values = std::iter::once(column.value.as_str())
+                .chain(column.by_kind.values().map(String::as_str));
+            for value in values {
+                if value != QUANTITY && !crate::tag_values::is_value_name(value) {
+                    return Err(Error::new(format!(
+                        "The column “{}” shows “{value}”, which is not a value a table can show.",
+                        column.title
+                    )));
+                }
+            }
+        }
         if !self.group.is_empty() && !self.columns.iter().any(|c| c.value == QUANTITY) {
             return Err(Error::new(
                 "Objects can only share a row with a quantity column, which says how many there are.",
@@ -230,15 +272,11 @@ impl Style for TableStyle {
                 "The text height must be more than 0 and at most 100 mm.",
             ));
         }
-        if !is_colour(&self.line_colour) {
+        if !attributes::is_colour(&self.line_colour) {
             return Err(Error::new("The line colour must be written as #rrggbb."));
         }
         Ok(())
     }
-}
-
-fn is_colour(text: &str) -> bool {
-    text.len() == 7 && text.starts_with('#') && text[1..].chars().all(|c| c.is_ascii_hexdigit())
 }
 
 /// The settings of a table.
@@ -259,6 +297,9 @@ pub struct TableSettings {
     pub layers: Vec<String>,
     /// The objects that the user picked, for a table that is not dynamic.
     pub objects: Vec<Id>,
+    /// What the user says about it.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub description: String,
 }
 
 impl Default for TableSettings {
@@ -271,6 +312,18 @@ impl Default for TableSettings {
             styles: Vec::new(),
             layers: Vec::new(),
             objects: Vec::new(),
+            description: String::new(),
+        }
+    }
+}
+
+impl TableSettings {
+    /// The version of a table with these settings: the older one when they have nothing new.
+    fn version(&self) -> u32 {
+        if self.description.is_empty() {
+            PLAIN
+        } else {
+            VERSION
         }
     }
 }
@@ -299,7 +352,7 @@ impl TableList {
     /// These tables, to save.
     pub fn new(tables: &[Table]) -> TableList {
         TableList {
-            version: VERSION,
+            version: tables.iter().map(|t| t.version).max().unwrap_or(PLAIN),
             tables: tables.to_vec(),
         }
     }
@@ -371,7 +424,7 @@ fn add(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()> {
 
 /// A table with these settings, which is not in the model. Without a name it gets the first free one.
 pub(crate) fn draft(model: &Model, id: Id, settings: &Map<String, Json>) -> Result<Table> {
-    let mut settings: TableSettings = changed(&TableSettings::default(), settings)?;
+    let mut settings = changed_table(&TableSettings::default(), settings)?;
     styles::find(&model.table_styles, &settings.style)?;
     if settings.name.trim().is_empty() {
         let taken = |n: usize| {
@@ -384,21 +437,35 @@ pub(crate) fn draft(model: &Model, id: Id, settings: &Map<String, Json>) -> Resu
         settings.name = format!("Table {free}");
     }
     Ok(Table {
-        version: VERSION,
+        version: settings.version(),
         id,
         settings,
     })
+}
+
+/// Settings with some values replaced. The description is left out of what is saved when it is empty, so it is set apart.
+fn changed_table(old: &TableSettings, new: &Map<String, Json>) -> Result<TableSettings> {
+    let mut rest = new.clone();
+    let description = rest.remove("description");
+    let mut out: TableSettings = changed(old, &rest)?;
+    match description {
+        Some(Json::String(text)) => out.description = text,
+        Some(_) => return Err(Error::new("The description must be text.")),
+        None => {}
+    }
+    Ok(out)
 }
 
 fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()> {
     let known = &model.table_styles;
     let table = model.tables.iter_mut().find(|t| t.id == id);
     let table = table.ok_or_else(|| Error::new(NO_TABLE))?;
-    let next: TableSettings = changed(&table.settings, settings)?;
+    let next = changed_table(&table.settings, settings)?;
     styles::find(known, &next.style)?;
     if next.name.trim().is_empty() {
         return Err(Error::new("A table needs a name."));
     }
+    table.version = next.version();
     table.settings = next;
     Ok(())
 }
@@ -441,6 +508,14 @@ mod tests {
                 ..good.clone()
             },
         ];
+        let mut unknown = good.clone();
+        unknown.columns[0].value = "colour".into();
+        let message = unknown.check().unwrap_err().to_string();
+        assert!(
+            message.contains("colour") && message.contains(&unknown.columns[0].title),
+            "{message}"
+        );
+        bad.push(unknown);
         let mut no_count = good.clone();
         no_count.columns.remove(1);
         no_count.group = vec![0];

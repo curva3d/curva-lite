@@ -8,7 +8,11 @@ use serde::Serialize;
 use crate::apply::apply;
 use crate::curtain_wall::{CurtainWall, CurtainWallStyle};
 use crate::curtain_wall_view::{ChangedCurtainWall, changed_curtain_walls, curtain_walls_preview};
+use crate::door_style::DoorStyle;
 use crate::edit::Edit;
+use crate::elevation_style::ElevationStyle;
+use crate::furniture::{Furniture, FurnitureStyle};
+use crate::furniture_view::{ChangedFurniture, changed_furniture, furniture_preview};
 use crate::guide::{Guide, GuideStyle};
 use crate::guide_view::{ChangedGuide, GuideLabel, changed_guides, guides_preview};
 use crate::hosting::{self, Snap};
@@ -16,6 +20,7 @@ use crate::level_view::Band;
 use crate::member::Member;
 use crate::member_view::{ChangedMember, changed_members, members_preview};
 use crate::model::{Door, DoorSettings, Id, Model, Wall};
+use crate::opening_style::OpeningStyle;
 use crate::opo::{Engine, Material};
 use crate::opo_profile::ProfileChoices;
 use crate::opo_window::WindowChoices;
@@ -77,6 +82,8 @@ pub struct Changes {
     pub sections: Vec<ChangedSection>,
     /// Guides that are new or changed.
     pub guides: Vec<ChangedGuide>,
+    /// Furniture, elements and annotations that are new or changed.
+    pub furniture: Vec<ChangedFurniture>,
     /// Objects that are gone.
     pub removed: Vec<Id>,
     /// All wall styles, when one of them changed and after loading.
@@ -89,6 +96,10 @@ pub struct Changes {
     pub beam_styles: Option<StyleList<ProfileStyle>>,
     /// The same for the window styles.
     pub window_styles: Option<StyleList<WindowStyle>>,
+    /// The same for the door styles.
+    pub door_styles: Option<StyleList<DoorStyle>>,
+    /// The same for the opening styles.
+    pub opening_styles: Option<StyleList<OpeningStyle>>,
     /// The same for the stair styles.
     pub stair_styles: Option<StyleList<StairStyle>>,
     /// The same for the railing styles.
@@ -103,6 +114,18 @@ pub struct Changes {
     pub table_styles: Option<StyleList<TableStyle>>,
     /// The same for the guide styles.
     pub guide_styles: Option<StyleList<GuideStyle>>,
+    /// The same for the furniture styles.
+    pub furniture_styles: Option<StyleList<FurnitureStyle>>,
+    /// The same for the element styles.
+    pub element_styles: Option<StyleList<FurnitureStyle>>,
+    /// The same for the annotation styles.
+    pub annotation_styles: Option<StyleList<FurnitureStyle>>,
+    /// The same for the styles of opening elevations.
+    pub opening_elevation_styles: Option<StyleList<ElevationStyle>>,
+    /// The same for the own profiles.
+    pub own_profile_styles: Option<StyleList<crate::own_profile::OwnProfile>>,
+    /// The own fields of the file, when they changed and after loading.
+    pub document_fields: Option<crate::fields::FieldList>,
     /// All tables, when one of them changed and after loading.
     pub tables: Option<TableList>,
     /// Objects without a shape, doors that another unit made too large or too small, and curves that could
@@ -150,6 +173,10 @@ pub struct Preview {
     pub beam_styles: Option<StyleList<ProfileStyle>>,
     /// The same for the window styles.
     pub window_styles: Option<StyleList<WindowStyle>>,
+    /// The same for the door styles.
+    pub door_styles: Option<StyleList<DoorStyle>>,
+    /// The same for the opening styles.
+    pub opening_styles: Option<StyleList<OpeningStyle>>,
     /// The same for the stair styles.
     pub stair_styles: Option<StyleList<StairStyle>>,
     /// The same for the railing styles.
@@ -164,6 +191,16 @@ pub struct Preview {
     pub table_styles: Option<StyleList<TableStyle>>,
     /// The same for the guide styles.
     pub guide_styles: Option<StyleList<GuideStyle>>,
+    /// The same for the furniture styles.
+    pub furniture_styles: Option<StyleList<FurnitureStyle>>,
+    /// The same for the element styles.
+    pub element_styles: Option<StyleList<FurnitureStyle>>,
+    /// The same for the annotation styles.
+    pub annotation_styles: Option<StyleList<FurnitureStyle>>,
+    /// The same for the styles of opening elevations.
+    pub opening_elevation_styles: Option<StyleList<ElevationStyle>>,
+    /// The same for the own profiles.
+    pub own_profile_styles: Option<StyleList<crate::own_profile::OwnProfile>>,
     /// Objects that would be gone.
     pub removed: Vec<Id>,
 }
@@ -288,6 +325,8 @@ impl Session {
         changes.column_styles = Some(StyleList::new(&next.model.column_styles));
         changes.beam_styles = Some(StyleList::new(&next.model.beam_styles));
         changes.window_styles = Some(StyleList::new(&next.model.window_styles));
+        changes.door_styles = Some(StyleList::new(&next.model.door_styles));
+        changes.opening_styles = Some(StyleList::new(&next.model.opening_styles));
         changes.stair_styles = Some(StyleList::new(&next.model.stair_styles));
         changes.railing_styles = Some(StyleList::new(&next.model.railing_styles));
         changes.curtain_wall_styles = Some(StyleList::new(&next.model.curtain_wall_styles));
@@ -295,7 +334,14 @@ impl Session {
         changes.tag_styles = Some(StyleList::new(&next.model.tag_styles));
         changes.table_styles = Some(StyleList::new(&next.model.table_styles));
         changes.guide_styles = Some(StyleList::new(&next.model.guide_styles));
+        changes.furniture_styles = Some(StyleList::new(&next.model.furniture_styles));
+        changes.element_styles = Some(StyleList::new(&next.model.element_styles));
+        changes.annotation_styles = Some(StyleList::new(&next.model.annotation_styles));
+        changes.opening_elevation_styles =
+            Some(StyleList::new(&next.model.opening_elevation_styles));
+        changes.own_profile_styles = Some(StyleList::new(&next.model.own_profile_styles));
         changes.tables = Some(TableList::new(&next.model.tables));
+        changes.document_fields = Some(next.model.document_fields.clone());
         self.state = next;
         Ok(changes)
     }
@@ -320,11 +366,41 @@ impl Session {
         Ok(changes)
     }
 
+    /// Tell the layers of objects, so that a field limited to layers shows only on those. Answers the texts that this
+    /// changes.
+    pub fn set_object_layers(
+        &mut self,
+        layers: std::collections::BTreeMap<Id, String>,
+    ) -> Result<Changes> {
+        let mut next = self.state.clone();
+        for (id, layer) in layers {
+            if layer.is_empty() {
+                next.model.object_layers.remove(&id);
+            } else {
+                next.model.object_layers.insert(id, layer);
+            }
+        }
+        if next.model.object_layers == self.state.model.object_layers {
+            return Ok(Changes::default());
+        }
+        let changes = changes(&self.state, &next)?;
+        self.state = next;
+        Ok(changes)
+    }
+
     /// Apply edits as one action. When one of them fails, nothing changes.
     pub fn apply(&mut self, edits: &[Edit]) -> Result<Changes> {
-        let next = self.after(&self.state, edits, false)?;
+        let mut next = self.after(&self.state, edits, false)?;
         let mut changes = changes(&self.state, &next)?;
         changes.problems.extend(self.sizes_after(edits, &next));
+        let id = Id::nil();
+        let notes = std::mem::take(&mut next.model.field_notes);
+        changes
+            .problems
+            .extend(notes.into_iter().map(|message| Problem { id, message }));
+        changes
+            .problems
+            .extend(tool_notes(&self.state.model, edits));
         // Alone, as after another edit the slabs would not be these ones any more.
         if let [edit] = edits {
             let areas = slab::with_areas(&self.state.model, edit)?;
@@ -360,6 +436,11 @@ impl Session {
         .collect()
     }
 
+    /// What edits would change, with the full shapes, to show how it would look. The model stays as it is.
+    pub fn trial(&self, edits: &[Edit]) -> Result<Changes> {
+        changes(&self.state, &self.after(&self.state, edits, false)?)
+    }
+
     /// What edits would change, as lines to draw. The model stays as it is.
     pub fn preview(&self, edits: &[Edit]) -> Result<Preview> {
         let next = self.after(&self.state, edits, true)?;
@@ -390,6 +471,7 @@ impl Session {
         all.tags.retain(|t| ids.contains(&t.record.id));
         all.sections.retain(|s| ids.contains(&s.record.id));
         all.guides.retain(|g| ids.contains(&g.record.id));
+        all.furniture.retain(|f| ids.contains(&f.record.id));
         all.problems.retain(|p| ids.contains(&p.id));
         Ok(all)
     }
@@ -413,6 +495,7 @@ impl Session {
         check_changed(&before.model.spaces, &model.spaces, Space::check)?;
         check_changed(&before.model.tags, &model.tags, Tag::check)?;
         check_changed(&before.model.guides, &model.guides, Guide::check)?;
+        check_changed(&before.model.furniture, &model.furniture, Furniture::check)?;
         let built = rebuild(&self.engine, &model, &before.built, fast)?;
         let mut next = State {
             model,
@@ -443,6 +526,16 @@ impl Session {
         for style in &after.window_styles {
             if !before.window_styles.contains(style) {
                 self.engine.check_window_style(style)?;
+            }
+        }
+        for style in &after.door_styles {
+            if !before.door_styles.contains(style) {
+                self.engine.check_door_style(style)?;
+            }
+        }
+        for style in &after.opening_styles {
+            if !before.opening_styles.contains(style) {
+                self.engine.check_opening_style(style)?;
             }
         }
         for style in &after.stair_styles {
@@ -492,7 +585,12 @@ fn refuse_unmade(before: &State, after: &State) -> Result<()> {
         refuse(slab.shape.as_ref(), old.slabs.get(id) != new.slabs.get(id))?;
     }
     for (id, member) in &after.built.members {
-        let is_changed = old.members.get(id) != new.members.get(id);
+        // Rhino makes the shape of a Grasshopper style, and keeps the last one when that fails.
+        let made_by_rhino = new
+            .members
+            .get(id)
+            .is_some_and(|m| m.style.grasshopper.is_some());
+        let is_changed = old.members.get(id) != new.members.get(id) && !made_by_rhino;
         refuse(member.shape.as_ref(), is_changed)?;
     }
     for (id, stair) in &after.built.stairs {
@@ -536,6 +634,8 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         column_styles: new_styles(&before.model.column_styles, &after.model.column_styles),
         beam_styles: new_styles(&before.model.beam_styles, &after.model.beam_styles),
         window_styles: new_styles(&before.model.window_styles, &after.model.window_styles),
+        door_styles: new_styles(&before.model.door_styles, &after.model.door_styles),
+        opening_styles: new_styles(&before.model.opening_styles, &after.model.opening_styles),
         stair_styles: new_styles(&before.model.stair_styles, &after.model.stair_styles),
         railing_styles: new_styles(&before.model.railing_styles, &after.model.railing_styles),
         curtain_wall_styles: new_styles(
@@ -546,8 +646,27 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         tag_styles: new_styles(&before.model.tag_styles, &after.model.tag_styles),
         table_styles: new_styles(&before.model.table_styles, &after.model.table_styles),
         guide_styles: new_styles(&before.model.guide_styles, &after.model.guide_styles),
+        furniture_styles: new_styles(
+            &before.model.furniture_styles,
+            &after.model.furniture_styles,
+        ),
+        element_styles: new_styles(&before.model.element_styles, &after.model.element_styles),
+        annotation_styles: new_styles(
+            &before.model.annotation_styles,
+            &after.model.annotation_styles,
+        ),
+        opening_elevation_styles: new_styles(
+            &before.model.opening_elevation_styles,
+            &after.model.opening_elevation_styles,
+        ),
+        own_profile_styles: new_styles(
+            &before.model.own_profile_styles,
+            &after.model.own_profile_styles,
+        ),
         tables: (before.model.tables != after.model.tables)
             .then(|| TableList::new(&after.model.tables)),
+        document_fields: (before.model.document_fields != after.model.document_fields)
+            .then(|| after.model.document_fields.clone()),
         ..Changes::default()
     };
     changed_walls(before, after, &mut out)?;
@@ -560,6 +679,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
     changed_spaces(before, after, &mut out);
     changed_tags(before, after, &mut out);
     out.guides = changed_guides(before, after);
+    out.furniture = changed_furniture(before, after);
     for (id, record) in &after.model.sections {
         let old = before.model.sections.get(id);
         if old != Some(record) {
@@ -592,7 +712,7 @@ fn sections_preview(before: &State, after: &State) -> Vec<PreviewObject> {
         let mut object = PreviewObject {
             id: *id,
             frame: s.frame(),
-            lines: s.lines(),
+            lines: s.drawing().0,
             details: vec![s.area()],
             length: Some(distance(s.start, s.end)),
             space: None,
@@ -615,6 +735,7 @@ fn preview(before: &State, after: &State) -> Preview {
     objects.extend(tags_preview(before, after));
     objects.extend(sections_preview(before, after));
     objects.extend(guides_preview(before, after));
+    objects.extend(furniture_preview(before, after));
     Preview {
         objects,
         styles: new_styles(&before.model.styles, &after.model.styles),
@@ -622,6 +743,8 @@ fn preview(before: &State, after: &State) -> Preview {
         column_styles: new_styles(&before.model.column_styles, &after.model.column_styles),
         beam_styles: new_styles(&before.model.beam_styles, &after.model.beam_styles),
         window_styles: new_styles(&before.model.window_styles, &after.model.window_styles),
+        door_styles: new_styles(&before.model.door_styles, &after.model.door_styles),
+        opening_styles: new_styles(&before.model.opening_styles, &after.model.opening_styles),
         stair_styles: new_styles(&before.model.stair_styles, &after.model.stair_styles),
         railing_styles: new_styles(&before.model.railing_styles, &after.model.railing_styles),
         curtain_wall_styles: new_styles(
@@ -632,6 +755,37 @@ fn preview(before: &State, after: &State) -> Preview {
         tag_styles: new_styles(&before.model.tag_styles, &after.model.tag_styles),
         table_styles: new_styles(&before.model.table_styles, &after.model.table_styles),
         guide_styles: new_styles(&before.model.guide_styles, &after.model.guide_styles),
+        furniture_styles: new_styles(
+            &before.model.furniture_styles,
+            &after.model.furniture_styles,
+        ),
+        element_styles: new_styles(&before.model.element_styles, &after.model.element_styles),
+        annotation_styles: new_styles(
+            &before.model.annotation_styles,
+            &after.model.annotation_styles,
+        ),
+        opening_elevation_styles: new_styles(
+            &before.model.opening_elevation_styles,
+            &after.model.opening_elevation_styles,
+        ),
+        own_profile_styles: new_styles(
+            &before.model.own_profile_styles,
+            &after.model.own_profile_styles,
+        ),
         removed: removed(before, after),
     }
+}
+
+/// What the edit tools say about what they did: how many parts, and what was left alone.
+fn tool_notes(model: &Model, edits: &[Edit]) -> Vec<Problem> {
+    let tools = edits.iter().filter_map(|e| match e {
+        Edit::Tool(tool) => Some(tool),
+        _ => None,
+    });
+    let said = tools.flat_map(|tool| crate::edit_tools::notes(model, tool));
+    said.map(|message| Problem {
+        id: Id::nil(),
+        message,
+    })
+    .collect()
 }

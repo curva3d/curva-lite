@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace CurvaLite.Core;
 
@@ -15,10 +16,16 @@ internal sealed record GuideHolds(bool Walls, bool CurtainWalls, bool Columns, b
 /// <param name="Holds">Which kinds of objects move with its guides.</param>
 /// <param name="Shows">Where its guides show: <c>nowhere</c>, <c>every_level</c> or <c>current_plane</c>.</param>
 /// <param name="InFront">Whether its guides are drawn over the objects in front of them.</param>
+/// <param name="SnapRadius">How near to a guide an object has to be to lie on it, in metres.</param>
 internal sealed record GuideStyle(
-    string Name, string TextDirection, string TextPlace, string Label, double TextHeight, GuideHolds Holds, string Shows, bool InFront) : IStyle
+    string Name, string TextDirection, string TextPlace, string Label, double TextHeight, GuideHolds Holds, string Shows, bool InFront, double SnapRadius = 0.001) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StyleAttributes? Attributes { get; init; }
+
+    public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }
 
 /// <summary>The guide styles of a file, as they are saved in it.</summary>
@@ -31,11 +38,15 @@ internal sealed record GuideStyleList(int Version, GuideStyle[] Styles) : IStyle
 internal sealed record GuideLabel(Frame Frame, DrawnTag Drawn);
 
 /// <summary>The points a user drags on a guide, in metres.</summary>
-internal sealed record GuideHandles(double[] Start, double[] End, double[] Top, double[] Bottom);
+internal sealed record GuideHandles(double[] Start, double[] End, double[] Top, double[] Bottom, bool Curved = false);
 
 /// <summary>A guide that changed. Its line and labels are in its frame.</summary>
 internal sealed record ChangedGuide(
-    JsonElement Record, Frame Frame, bool ShapeChanged, double[][][] Lines, GuideLabel[] Labels, GuideHandles Handles, string Shows, bool InFront);
+    JsonElement Record, Frame Frame, bool ShapeChanged, double[][][] Lines, GuideLabel[] Labels, GuideHandles Handles, string Shows, bool InFront)
+{
+    /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
+    public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+}
 
 /// <summary>A guide in a drawing or seen from aside: its lines, and labels whose frames are in the model.</summary>
 internal sealed record DrawnGuide(Guid Id, double[][][] Lines, GuideLabel[] Labels, bool InFront);
@@ -49,6 +60,11 @@ internal static class GuideEdits
     /// <summary>Draw a guide. Without a name it gets the next free label.</summary>
     public static JsonObject Add(Guid id, double[] start, double[] end, LevelList levels, JsonObject settings) => Edits.Make(
         "add_guide", id, ("start", Edits.Flat(start)), ("end", Edits.Flat(end)), ("levels", Edits.Json(levels)), ("settings", settings.DeepClone()));
+
+    /// <summary>Draw a guide along a curve, whose points come with the start and the end as its first and last.</summary>
+    public static JsonObject Add(Guid id, IReadOnlyList<double[]> path, LevelList levels, JsonObject settings) => Edits.Make(
+        "add_guide", id, ("start", Edits.Flat(path[0])), ("end", Edits.Flat(path[^1])), ("path", Edits.Flats(path)), ("levels", Edits.Json(levels)),
+        ("settings", settings.DeepClone()));
 
     /// <summary>Draw a grid of guides between two corners: first the columns, then the rows.</summary>
     public static JsonObject Grid(

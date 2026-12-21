@@ -17,12 +17,22 @@ internal sealed record Ours(Guid Id, string Name, ObjectKind? Kind, string? Styl
         if (model.Get(item.Id) is { } known)
         {
             ObjectKind? kind = StyleStore.Kinds.Contains(known.Kind) ? known.Kind : null;
-            return new(item.Id, known.Kind.Words(), kind, known.Record.Settings()["style"]?.GetValue<string>());
+            string? named = known.Kind == ObjectKind.Section
+                ? JsonNode.Parse(known.Record.Text)?["style"]?["name"]?.GetValue<string>()
+                : known.Record.Settings()["style"]?.GetValue<string>();
+            return new(item.Id, known.Kind.Words(), kind, named);
         }
         if (PlacedTable.Of(item) is { } table)
         {
             return new(item.Id, "Table", ObjectKind.Table, model.Tables.All.FirstOrDefault(t => t.Id == table.Table)?.Settings.Style);
         }
-        return PlacedDrawing.Of(item) is null ? null : new(item.Id, "Drawing", null, null);
+        if (PlacedDrawing.Of(item) is not { } drawing)
+        {
+            return null;
+        }
+        // Only opening elevations have styles so far. Their file may name a style that is gone: the first one stands in.
+        return drawing.Record.IsElevation
+            ? new(item.Id, "Opening elevation", ObjectKind.OpeningElevation, drawing.Record.Settings()["style"]?.GetValue<string>() is { Length: > 0 } style ? style : "Standard")
+            : new(item.Id, "Drawing", null, null);
     }
 }

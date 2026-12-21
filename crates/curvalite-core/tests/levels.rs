@@ -136,11 +136,15 @@ fn levels_are_by_elevation_and_buildings_by_name() {
 }
 
 #[test]
-fn two_levels_of_a_building_are_never_at_the_same_elevation() {
+fn two_levels_can_share_an_elevation_but_not_nearly() {
+    // As tried in VisualARQ 3.2, and a copy of a level needs it (description 05 and 36).
     let list = floors(1);
-    let message = refused(&list, &change_level(10, "elevation", 0.0));
-    assert!(message.contains("same elevation"), "{message}");
-    assert!(list.apply(&change_level(10, "elevation", 0.0001)).is_err());
+    let same = list
+        .apply(&change_level(10, "elevation", 0.0))
+        .expect("the same elevation");
+    assert_eq!(elevations(&same), [0.0, 0.0]);
+    let message = refused(&list, &change_level(10, "elevation", 0.0001));
+    assert!(message.contains("closer together"), "{message}");
     let add = LevelEdit::AddBuilding {
         id: id(30),
         level: id(31),
@@ -209,11 +213,10 @@ fn damaged_lists_are_replaced_and_newer_ones_are_left_alone() {
     };
     assert!(damaged("/buildings", json!([])));
     assert!(damaged("/buildings/0/levels", json!([])));
-    assert!(damaged("/buildings/0/levels/1/elevation", json!(0)));
     assert!(damaged("/buildings/0/levels/1/elevation", json!("high")));
     assert!(damaged("/buildings/0/levels/1/id", json!(id(GROUND))));
     assert!(LevelList::read(&json!("nothing")).unwrap() == LevelList::starting());
-    let newer = json!({"version": 2, "towers": []});
+    let newer = json!({"version": 3, "towers": []});
     assert!(
         LevelList::read(&newer)
             .unwrap_err()
@@ -295,8 +298,7 @@ fn no_unit_loses_a_level_and_the_list_can_still_be_changed() {
                 .collect();
             assert_eq!(seen, [0.0, 3.0, 5.0, 8.5], "{case}");
             assert!(
-                list.apply(&change_level(11, "elevation", 3.0 * by))
-                    .is_err(),
+                list.apply(&change_level(11, "elevation", 3.0 * by)).is_ok(),
                 "{case}"
             );
             let gone = LevelEdit::DeleteLevel { id: id(12) };

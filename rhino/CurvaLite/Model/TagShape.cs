@@ -1,5 +1,6 @@
 using CurvaLite.Core;
 using Rhino;
+using Rhino.DocObjects;
 using Rhino.Geometry;
 
 namespace CurvaLite;
@@ -8,16 +9,16 @@ namespace CurvaLite;
 /// What a tag looks like, flat on the XY plane of its frame and in the document's unit: the same in the model and in a
 /// plan drawing.
 /// </summary>
-/// <param name="Border">What is around the text, or null without a frame.</param>
+/// <param name="Frame">What is around the text: a line, or the lines and hatches of a block. Empty without a frame.</param>
 /// <param name="Letters">The text as filled letters.</param>
-internal sealed record TagShape(Curve? Border, GeometryBase[] Letters)
+internal sealed record TagShape(GeometryBase[] Frame, GeometryBase[] Letters)
 {
     /// <summary>The space between the text and its frame, in heights of its letters.</summary>
     private const double Margin = 0.5;
 
     public static TagShape Make(RhinoDoc doc, DrawnTag tag, double scale)
     {
-        GeometryBase[] letters = FilledText.Of(doc, tag.Texts, scale);
+        GeometryBase[] letters = FilledText.Of(doc, tag.Texts, scale, tag.Font, tag.Alignment);
         double height = tag.Height * scale;
         BoundingBox box = BoundingBox.Empty;
         foreach (GeometryBase letter in letters)
@@ -27,7 +28,59 @@ internal sealed record TagShape(Curve? Border, GeometryBase[] Letters)
         double half = box.IsValid ? Math.Max(Math.Abs(box.Min.X), Math.Abs(box.Max.X)) : 0;
         // The lines count and not the letters, so that frames with other texts are as high.
         double up = (tag.Texts.Length == 0 ? 0 : tag.Texts.Max(t => Math.Abs(t.At[1])) * scale) + (height / 2) + (Margin * height);
-        return new TagShape(Around(tag.Frame, half, up, Margin * height), letters);
+        GeometryBase[] frame = tag.Frame == "block"
+            ? OfBlock(doc, tag.Block)
+            : Around(tag.Frame, half, up, Margin * height) is { } curve ? [curve] : [];
+        return new TagShape(frame, letters);
+    }
+
+    /// <summary>A short text that changes when the block of the file changes, or when it goes. It is in the name of a tag's definition.</summary>
+    public static string BlockKey(RhinoDoc doc, string name)
+    {
+        InstanceDefinition? definition = doc.InstanceDefinitions.Find(name);
+        if (definition is null || definition.IsDeleted)
+        {
+            return "none";
+        }
+        System.Text.StringBuilder all = new();
+        foreach (RhinoObject part in definition.GetObjects())
+        {
+            BoundingBox box = part.Geometry.GetBoundingBox(true);
+            all.Append(part.Geometry.ObjectType).Append(box.Min).Append(box.Max);
+            if (part.Geometry is Curve curve)
+            {
+                all.Append(curve.GetLength().ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append(curve.PointAtNormalizedLength(0.5));
+            }
+            else if (part.Geometry is TextEntity text)
+            {
+                all.Append(text.PlainText);
+            }
+        }
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(all.ToString())), 0, 6);
+    }
+
+    /// <summary>
+    /// The lines and hatches of a block of the file, with its base point at the middle of the text. Text in it becomes letters. It keeps the size it was
+    /// drawn at, and solids are left out. A block that the file no longer has leaves no frame.
+    /// </summary>
+    private static GeometryBase[] OfBlock(RhinoDoc doc, string? name)
+    {
+        InstanceDefinition? definition = name is null ? null : doc.InstanceDefinitions.Find(name);
+        if (definition is null || definition.IsDeleted)
+        {
+            return [];
+        }
+        // Rhino keeps the geometry of a block with its base point at the origin, so the text is centred where the block was
+        // drawn around its base point. A text of the block becomes filled letters, as the text of the tag does.
+        return [.. definition.GetObjects()
+            .Select(o => o.Geometry)
+            .SelectMany(g => g switch
+            {
+                Curve or Hatch => new[] { g.Duplicate() },
+                TextEntity text => FilledText.Of(doc, (TextEntity)text.Duplicate()),
+                _ => Array.Empty<GeometryBase>(),
+            })
+            .Where(g => g is Curve or Hatch)];
     }
 
     /// <param name="frame">Which frame.</param>

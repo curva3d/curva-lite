@@ -12,8 +12,8 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | VisualARQ | Curva Lite | Status |
 |---|---|---|
 | Door | `Door`, `DrawingTests.ADoorNearAWallGoesIntoItAndCutsIt` | **done** |
-| Door styles | none: the only style is "Hinged" | **missing** |
-| Opening array, for doors too | none, see `04-openings.md` | **missing** |
+| Door styles | `DoorStyles`, `HoleStyleTests.AFileStartsWithOneDoorStyleAndOneOpeningStyle`; core: `hole_styles.rs` | **done** for sizes, frame, stop, leaf, handle. The dialog was not tried by hand |
+| Opening array, for doors too | `OpeningArray`, `HoleStyleTests.OpeningArrayCopiesAlongTheWallInOneUndoStep`; core: `hole_styles.rs a_window_array_makes_copies` | **done** |
 | Toolbar button and menu entries | those for `Door`, `ToolbarTests.AButtonMakesItsObjectFromPoints` | **differs**: none for styles |
 
 ## Ways of making it
@@ -54,7 +54,7 @@ Tried: the command line has only `FromCurves`. The help also speaks of inserting
 
 | Setting | Starting value in VisualARQ | Curva Lite | Status |
 |---|---|---|---|
-| `FromCurves` | off | none | **missing** |
+| `FromCurves` | off | `Door _FromCurves`: rectangles only; core `hole_styles.rs`; other shapes wait on OPO (library 151) | **differs** |
 | Style | its template decides | "Hinged" | **differs**: one style only |
 | Profile or size | "Default", the name of the only size of the first style: 900 x 2000 mm (tried) | 900 x 2000 mm | **done** (`GoingOnTests.NewObjectsStartWithTheseSizes`, `model.rs starting_values_match_the_description`). The list of sizes is missing, see "The insert dialog" |
 | Cut depth | Auto; also None or a depth (tried) | Automatic | **differs**: the same start, but the setting does nothing, see "Geometry" |
@@ -66,7 +66,7 @@ Tried: the command line has only `FromCurves`. The help also speaks of inserting
 | Maximum aperture | 50% (tried) | 50% | **done** |
 | Aperture | 0% (tried) | 0% | **done** (`model.rs starting_values_match_the_description`) |
 | Plan cut elevation | By level; also at the middle (tried) | none | **missing** |
-| Isocurves, plan visibility | not in the insert panel (tried) | none | **missing** |
+| Isocurves, plan visibility | not in the insert panel (tried) | none | isocurves **done** as an attribute of the style (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`); plan visibility: see its own lines |
 | Last used values come back | yes | yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |
 
 ## The insert dialog
@@ -88,7 +88,7 @@ Tests: `PanelTests.EveryDoorSettingCanBeChanged`.
 
 ### Display
 
-- Isocurves — **missing**. Not in description
+- Isocurves — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
 - Plan visibility: hidden, projection, projection with what is overhead — **missing**. Starts as projection (tried). Description 31
 - Plan cut elevation: at the cut of the level, at the middle of the door, or a height — **missing**. Not in description
 
@@ -118,7 +118,7 @@ Tests: `PanelTests.EveryDoorSettingCanBeChanged`.
 
 - Link to levels — **done** (`FollowLevelTests.ADoorThatIsTooHighIsHandledAsByHand`)
 - Link to guides — **differs**: switched on the other way round (`Let go from guides`)
-- Own parameters, IFC tag — **missing** (`docs/behaviour/32-own-fields.md`, `33-export.md`)
+- Own parameters, IFC tag — **partly** (own parameters: `field_kinds.rs`; IFC tag still missing) (`docs/behaviour/32-own-fields.md`, `33-export.md`)
 
 ## Style settings
 
@@ -126,7 +126,7 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 
 ### The window
 
-- List of styles; new, duplicate, rename, delete — **missing**
+- List of styles; new, duplicate, rename, delete — **done** in code (`hole_styles.rs`, `DoorStyles`); not tried by hand
 - New asks in steps for the parts and sizes — **missing**
 - New from a Grasshopper definition — **missing**. Not in description
 - Parts are added and deleted in a tree with a right-click menu or buttons — **missing**
@@ -141,11 +141,11 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - Kind of opening: swing or sliding — **waits on OPO** (library 147)
 - Sliding leaves in one line — **waits on OPO** (library 147)
 - Shape of the hole: rectangle, circle, quarter arc, pointed arch, round arch (the five that were seen) — **waits on OPO** (library 151)
-- Shape from a curve of one's own — **waits on OPO** (library 151)
+- Shape from a curve of one's own — **waits on OPO** (library 151) for doors; openings: see `04-openings.md`
 - Place of the leaves in the frame: interior, center, exterior — **missing**. Tried: starts at interior
 - List of named sizes: add, delete, rename, edit — **missing**. Tried: changing a size changes the doors that use it, and deleting one leaves them with `Other` and the same numbers. Description 29
 - Which objects it goes into: walls, curtain walls, slabs, roofs — **missing**. Walls and curtain walls start on, the others off (tried). Description 29
-- Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **missing**
+- Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **done** (`DoorBlockTests`, Rust `door_blocks.rs`); the block does not stretch, as the description says; the plan block in a drawing: **not tested** for doors
 
 ### Frame
 
@@ -189,8 +189,8 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - Moved away from its wall it comes loose; moved near one it goes in — **done** (`ChangingTests.MovingADoor`, `BringingAFreeDoorToAWallPutsItIn`)
 - A free door can be turned any way in 3D — **differs**: ours stays upright. From the help, not tried
 - Copy, mirror, scale, delete, explode — **done** (`ChangingTests.CopyingADoorAlongItsWallCutsAnotherOpening`, `DoorSideTests.AMirroredDoorIsItsMirrorImage`, `ChangingTests.ScalingADoorChangesItsWidthAndHeight`)
-- Flip — **missing**. Tried: the door turns half around in its place and its settings stay the same
-- Opening array — **missing**
+- Flip — **done** (core `edit_tools.rs`). Tried: the door turns half around in its place and its settings stay the same
+- Opening array — **done** (`HoleStyleTests.OpeningArrayCopiesAlongTheWallInOneUndoStep`)
 - Add, subtract and extract solids; interferences — **missing**
 - Select all doors, same style — **missing**
 
@@ -204,8 +204,8 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 
 ## In plans, sections and drawings
 
-- Swing in plan with a line and an arc for the maximum aperture — **done** (`DoorSideTests.AFloorPlanShowsTheSwingOnTheChosenSide`, `APlanDrawingShowsWhichWayEachDoorOpens`)
-- Leaf in plan at its aperture — **differs**: the plan shows the closed leaf as well (`docs/architecture.md`)
+- Swing in plan with a line and an arc for the maximum aperture — **done** (`DoorSideTests.ANewDoorShowsHowFarItCanOpen`, `AFloorPlanShowsTheSwingOnTheChosenSide`, `APlanDrawingShowsWhichWayEachDoorOpens`)
+- Leaf in plan at its aperture — **differs**: the plan shows the closed leaf, and the swing up to the maximum aperture (`docs/architecture.md`)
 - Leaf open in 3D at its aperture — **missing**: the leaf is always closed. OPO can do it
 - Leaf in a section on the right side — **done** (`DoorSideTests.ASectionShowsTheLeafOnTheSideItOpensTo`)
 - Elevation drawing with sizes — **done** (`OpeningElevation`; `OpeningElevationTests.ItShowsTheSizesAndHowItOpens`)
@@ -221,5 +221,5 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 7. An open leaf in 3D.
 8. Doors in curtain walls.
 9. Plan cut elevation and plan visibility.
-10. Doors from curves and in other shapes, and from blocks.
+10. Doors from curves and in other shapes. Doors from blocks are done.
 11. Cut depth that works.

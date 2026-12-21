@@ -25,7 +25,7 @@ internal sealed class PlanGuides
             {
                 Transform place = seen * units.Place(label.Frame);
                 TagShape shape = TagShape.Make(doc, label.Drawn, units.Scale);
-                shape.Border?.Transform(place);
+                Array.ForEach(shape.Frame, f => f.Transform(place));
                 Array.ForEach(shape.Letters, l => l.Transform(place));
                 labels.Add((shape, place * Point3d.Origin));
             }
@@ -37,5 +37,5 @@ internal sealed class PlanGuides
         lines.SelectMany(area.Inside).Select(l => new DrawnPart(PartKind.GuideLine, l))
             .Concat(labels.Where(t => area.Has(t.At)).SelectMany(t =>
                 t.Shape.Letters.Select(l => new DrawnPart(PartKind.GuideLabel, l))
-                    .Concat(t.Shape.Border is { } border ? [new DrawnPart(PartKind.GuideFrame, border)] : [])));
+                    .Concat(t.Shape.Frame.Select(f => new DrawnPart(PartKind.GuideFrame, f)))));
 }

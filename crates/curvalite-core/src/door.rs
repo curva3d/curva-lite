@@ -1,14 +1,20 @@
 //! What is put in a wall: doors, openings and windows, with the starting values of every setting.
 
+use crate::attached::Attachments;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value as Json;
 
+use crate::door_style::DoorStyle;
+use crate::hole::{DEFAULT_SIZE, Shape};
 use crate::model::{
-    End, FIRST_VERSION, Id, Side, check_percent, check_place_at, check_scale, check_size,
-    check_version, is_one, one, version,
+    End, FIRST_VERSION, Id, Side, check_not_negative, check_percent, check_place_at, check_scale,
+    check_size, check_version, is_one, one, version,
 };
+use crate::opening_style::{OPENING_STYLE, OpeningStyle};
 use crate::opo::Mirrored;
 use crate::plan::{Point, flat, unit};
+use crate::plan_cut::PlanCut;
+use crate::plan_visibility::PlanVisibility;
 use crate::styles::{DOOR_STYLE, Style, Styled};
 use crate::window::{WINDOW_STYLE, WindowStyle, starting_window_styles};
 use crate::{Error, Result, rules};
@@ -64,9 +70,9 @@ pub enum DoorKind {
 }
 
 /// The settings that an opening does not have. Its record leaves them out.
-const NOT_OPENING: [&str; 5] = ["style", "opens_to", "hinge", "maximum_aperture", "aperture"];
+const NOT_OPENING: [&str; 4] = ["opens_to", "hinge", "maximum_aperture", "aperture"];
 /// The same for a window: nothing in OPO's window shows them.
-const NOT_WINDOW: [&str; 3] = ["cut_depth", "maximum_aperture", "aperture"];
+const NOT_WINDOW: [&str; 3] = ["maximum_aperture", "aperture", "profile"];
 
 impl DoorKind {
     /// What the user calls it.
@@ -90,8 +96,13 @@ impl DoorKind {
     /// The starting settings.
     pub fn starting_settings(self) -> DoorSettings {
         match self {
-            DoorKind::Door => DoorSettings::default(),
+            DoorKind::Door => DoorSettings {
+                profile: Some(DEFAULT_SIZE.into()),
+                ..DoorSettings::default()
+            },
             DoorKind::Opening => DoorSettings {
+                style: OPENING_STYLE.into(),
+                profile: Some(DEFAULT_SIZE.into()),
                 width: Some(0.9),
                 height: Some(1.0),
                 ..DoorSettings::default()
@@ -138,6 +149,8 @@ pub struct DoorSettings {
     pub tag: String,
     /// Style name.
     pub style: String,
+    /// The name of the size of the style that it has, or `None` for a size of its own: `Other`.
+    pub profile: Option<String>,
     /// Width of the opening in the wall, or `None` for the width of a window's style.
     pub width: Option<f64>,
     /// The same for its height.
@@ -164,6 +177,13 @@ pub struct DoorSettings {
     pub aperture: f64,
     /// Whether it moves along with its level. One in a wall always moves with that wall.
     pub link_to_level: bool,
+    /// How it shows in a floor plan with its cut on.
+    pub plan_visibility: PlanVisibility,
+    /// Where a floor plan cuts it.
+    pub plan_cut: PlanCut,
+    /// The height in the model where a floor plan cuts it, when `plan_cut` says so. One that does not go through it
+    /// counts as that of the level.
+    pub plan_cut_height: f64,
 }
 
 impl Default for DoorSettings {
@@ -173,6 +193,7 @@ impl Default for DoorSettings {
             description: String::new(),
             tag: String::new(),
             style: DOOR_STYLE.into(),
+            profile: None,
             width: Some(0.9),
             height: Some(2.0),
             cut_depth: None,
@@ -186,6 +207,9 @@ impl Default for DoorSettings {
             maximum_aperture: 50.0,
             aperture: 0.0,
             link_to_level: true,
+            plan_visibility: PlanVisibility::Projection,
+            plan_cut: PlanCut::Level,
+            plan_cut_height: 1.2,
         }
     }
 }
@@ -205,6 +229,9 @@ pub struct Host {
 // Serde makes `Door::serialize` and `Door::deserialize`, for the two traits below to use.
 #[serde(remote = "Self")]
 pub struct Door {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     #[serde(default = "version")]
     pub version: u32,
@@ -231,6 +258,18 @@ pub struct Door {
     /// The style of a window, so that it comes along to another file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<WindowStyle>,
+    /// The style of a door, when it is not the one every file starts with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub door_style: Option<DoorStyle>,
+    /// The same for an opening.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opening_style: Option<OpeningStyle>,
+    /// The shape of a window or an opening that was made from a curve, as large as it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shape: Option<Shape>,
+    /// Solids that belong to it besides its own shape.
+    #[serde(default, skip_serializing_if = "Attachments::is_empty")]
+    pub solids: Attachments,
 }
 
 impl Serialize for Door {
@@ -243,6 +282,13 @@ impl Serialize for Door {
             Door::serialize(self, serde_json::value::Serializer).map_err(S::Error::custom)?;
         if let Some(settings) = record.get_mut("settings") {
             self.kind.strip(settings);
+            // The first style is not stored: older versions do not know the style of an opening.
+            if self.kind == DoorKind::Opening
+                && self.opening_style.is_none()
+                && let Some(all) = settings.as_object_mut()
+            {
+                all.retain(|name, _| name != "style");
+            }
         }
         record.serialize(to)
     }
@@ -250,7 +296,15 @@ impl Serialize for Door {
 
 impl<'de> Deserialize<'de> for Door {
     fn deserialize<D: Deserializer<'de>>(from: D) -> std::result::Result<Door, D::Error> {
-        Door::deserialize(from)
+        let mut door = Door::deserialize(from)?;
+        // Records of openings from before they had styles say nothing about it.
+        if door.kind == DoorKind::Opening
+            && door.settings.style == DOOR_STYLE
+            && door.opening_style.is_none()
+        {
+            door.settings.style = OPENING_STYLE.into();
+        }
+        Ok(door)
     }
 }
 
@@ -258,6 +312,7 @@ impl Door {
     /// A free one at a point.
     pub fn new(id: Id, kind: DoorKind, point: [f64; 3], direction: Point) -> Door {
         Door {
+            fields: Default::default(),
             version: FIRST_VERSION,
             id,
             kind,
@@ -267,6 +322,10 @@ impl Door {
             scale: 1.0,
             settings: kind.starting_settings(),
             style: (kind == DoorKind::Window).then(|| starting_window_styles()[0].clone()),
+            door_style: None,
+            opening_style: None,
+            shape: None,
+            solids: Attachments::default(),
         }
     }
 
@@ -278,18 +337,27 @@ impl Door {
     pub fn check(&self) -> Result<()> {
         check_version(self.version)?;
         let (s, name) = (&self.settings, self.kind.name());
-        if self.kind == DoorKind::Door && s.style != DOOR_STYLE {
-            return Err(Error(format!(
-                "There is no door style named “{}”.",
-                s.style
-            )));
+        match self.kind {
+            DoorKind::Door => {
+                self.door_style()?.check()?;
+            }
+            DoorKind::Opening => {
+                self.opening_style()?.check()?;
+            }
+            DoorKind::Window => {}
         }
         if self.is_window() {
             self.own_style()?.check()?;
         }
+        if let Some(shape) = &self.shape {
+            crate::hole::check(shape)?;
+        }
         check_scale(self.scale)?;
         check_place_at(self.scale, &self.point)?;
-        check_place_at(self.scale, &[s.elevation, s.alignment_offset])?;
+        check_place_at(
+            self.scale,
+            &[s.elevation, s.alignment_offset, s.plan_cut_height],
+        )?;
         if let Some(h) = &self.host {
             check_place_at(self.scale, &[h.at])?;
         }
@@ -299,7 +367,8 @@ impl Door {
         let (width, height) = self.size();
         check_size(&format!("The {name}'s width"), Some(width))?;
         check_size(&format!("The {name}'s height"), Some(height))?;
-        check_size("The cut depth", s.cut_depth)?;
+        // A depth of nothing is "none": the object cuts no hole.
+        check_not_negative("The cut depth", s.cut_depth)?;
         check_percent("The aperture", s.aperture)?;
         check_percent("The maximum aperture", s.maximum_aperture)
     }

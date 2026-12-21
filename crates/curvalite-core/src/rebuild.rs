@@ -15,8 +15,10 @@ use opo_engine::Body;
 use rayon::prelude::*;
 use serde::Serialize;
 
+use crate::attributes::StyleAttributes;
 use crate::cleanup::{CleanLine, WallLine, are_joined, clean, neighbours};
 use crate::curtain_wall_view::{self, BuiltCurtainWall};
+use crate::door_style::DoorStyle;
 use crate::hosting::middle_of_opening;
 use crate::joints::beam_joints;
 use crate::layers::without_openings;
@@ -32,7 +34,8 @@ use crate::railing::Railing;
 use crate::slab::Slab;
 use crate::stair::Stair;
 use crate::stair_layout::Layout;
-use crate::{Result, rules};
+use crate::styles::Layered;
+use crate::{Error, Result, rules};
 
 /// Where an object stands.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -79,7 +82,7 @@ impl Frame {
     }
 
     /// A point in plan, seen from this frame by something that is `size` times larger.
-    fn see(&self, p: Point, size: f64) -> Point {
+    pub(crate) fn see(&self, p: Point, size: f64) -> Point {
         let d = sub(p, flat(self.origin));
         [dot(d, self.x_axis), dot(d, left_of(self.x_axis))].map(|v| round(v / size))
     }
@@ -110,6 +113,8 @@ struct WallInput {
     /// Which of them it is.
     which: usize,
     openings: Vec<Opening>,
+    /// Whether its layers look different, so that each is a solid of its own.
+    is_split: bool,
 }
 
 /// A wall with its shape.
@@ -328,18 +333,28 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
 
 fn build_member(engine: &Engine, member: &Member, old: Option<&BuiltMember>) -> BuiltMember {
     let (s, size) = (&member.settings, |v: f64| round(v / member.scale));
-    let mut profile = member.style.profile;
-    profile.width = s.width.map_or(profile.width, size);
-    profile.depth = s.depth.map_or(profile.depth, size);
+    let profile = member.profile(size);
     let plan = MemberPlan {
         kind: member.kind,
         profile,
         alignment: s.alignment,
         offset: [size(s.horizontal_offset), size(s.vertical_offset)],
-        mirrored: s.mirrored && !profile.kind.is_symmetrical(),
+        mirrored: s.mirrored && member.style.own.is_none() && !profile.kind.is_symmetrical(),
         length: size(member.length()),
+        coating: member
+            .style
+            .coating
+            .filter(|_| member.kind == crate::profile::MemberKind::Column)
+            .map(size),
+        own: member.style.own.clone(),
     };
     let shape = match old.filter(|o| o.plan == plan) {
+        _ if member.style.grasshopper.is_some() => {
+            // Rhino runs the definition and makes this shape.
+            Arc::new(Err(Error::new(
+                "Rhino makes the shape of a Grasshopper style.",
+            )))
+        }
         Some(o) => o.shape.clone(),
         None => Arc::new(engine.member_shape(&plan)),
     };
@@ -398,9 +413,10 @@ fn build_railing(engine: &Engine, railing: &Railing, old: Option<&BuiltRailing>)
     let origin = [start[0], start[1], railing.settings.elevation];
     let frame = Frame::upright(origin, first.unwrap_or([1.0, 0.0]));
     let mut style = railing.style.clone();
-    // Neither changes the shape.
+    // None of these changes the shape.
     style.name.clear();
     style.height = 0.0;
+    style.attributes = StyleAttributes::default();
     let seen = |p: &[f64; 3]| {
         let [x, y] = frame.see(flat(*p), railing.scale);
         [x, y, size(p[2])]
@@ -438,6 +454,7 @@ fn build_slab(engine: &Engine, slab: &Slab, old: Option<&BuiltSlab>) -> BuiltSla
             .collect(),
         layers: slab.layers().collect(),
         alignment: slab.settings.alignment,
+        is_split: slab.style.is_split(),
     };
     let shape = match old.filter(|o| o.plan == plan) {
         Some(o) => o.shape.clone(),
@@ -489,6 +506,7 @@ fn wall_inputs(model: &Model) -> Result<(Inputs, Vec<Joint>)> {
             which: near[i].iter().position(|&j| j == i).unwrap_or(0),
             walls: plans,
             openings: openings.remove(&wall.id).unwrap_or_default(),
+            is_split: wall.style()?.is_split(),
         };
         inputs.push((wall.id, frame, input));
     }
@@ -513,7 +531,12 @@ fn joints(walls: &[&Wall], cleaned: &[CleanLine], near: &[Vec<usize>]) -> Vec<Jo
 }
 
 /// A wall as it is seen by one that is `size` times larger than its style.
-fn wall_plan(wall: &Wall, line: &CleanLine, frame: &Frame, size: f64) -> Result<WallPlan> {
+pub(crate) fn wall_plan(
+    wall: &Wall,
+    line: &CleanLine,
+    frame: &Frame,
+    size: f64,
+) -> Result<WallPlan> {
     let bottom = round((wall.settings.elevation - frame.origin[2]) / size);
     Ok(WallPlan {
         bottom,
@@ -544,6 +567,9 @@ fn openings(model: &Model) -> Result<BTreeMap<Id, Vec<Opening>>> {
         let Some((wall, at)) = host(model, door) else {
             continue;
         };
+        if door.settings.cut_depth == Some(0.0) {
+            continue;
+        }
         let thickness = wall.thickness()?;
         let (along, up) = middle_of_opening(door);
         let middle = rules::middle_of_wall(&wall.settings, thickness);
@@ -552,6 +578,16 @@ fn openings(model: &Model) -> Result<BTreeMap<Id, Vec<Opening>>> {
             size: ratio(door.scale, wall.scale),
             at: [at + along, middle, up].map(|v| round(v / wall.scale)),
         });
+        // A wall that goes on in the same line is cut too: this door lies over the end of its own.
+        for (other, shift) in crate::door_reach::also_cut(model, door, wall) {
+            let thick = other.thickness()?;
+            let middle = rules::middle_of_wall(&other.settings, thick);
+            all.entry(other.id).or_default().push(Opening {
+                values: door_values(door, Some(thick)),
+                size: ratio(door.scale, other.scale),
+                at: [at + along - shift, middle, up].map(|v| round(v / other.scale)),
+            });
+        }
     }
     Ok(all)
 }
@@ -564,9 +600,9 @@ fn host<'a>(model: &'a Model, door: &Door) -> Option<(&'a Wall, f64)> {
 }
 
 /// What OPO makes the door from.
-fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
+pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
     let (angle, recess) = match door.kind {
-        DoorKind::Door => (rules::opening_angle(&door.settings), None),
+        DoorKind::Door => (rules::swing_angle(&door.settings), None),
         DoorKind::Opening => (0.0, wall.and_then(|t| rules::recess(&door.settings, t))),
         DoorKind::Window => (0.0, None),
     };
@@ -580,6 +616,17 @@ fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
         recess: recess.map(|(depth, side)| (round(depth / door.scale), side)),
         mirrored: rules::mirrored(door),
         window: window_plan(door, wall),
+        plan: (door.kind == DoorKind::Door)
+            .then(|| door.door_style().ok().map(DoorStyle::plan))
+            .flatten(),
+        outline: (door.kind == DoorKind::Opening)
+            .then(|| door.outline())
+            .flatten()
+            .map(|o| {
+                o.iter()
+                    .map(|p| [round(p[0] / door.scale), round(p[1] / door.scale)])
+                    .collect()
+            }),
     }
 }
 
@@ -592,21 +639,44 @@ pub(crate) fn window_plan(door: &Door, wall: Option<f64>) -> Option<WindowPlan> 
         style.leaves.reverse();
         style.leaves.iter_mut().for_each(|l| *l = l.mirrored());
     }
-    // Neither changes the shape.
+    // None of these changes the shape.
     style.name.clear();
+    style.attributes = StyleAttributes::default();
     (style.width, style.height) = (0.0, 0.0);
+    style.shape = None;
     let faces = wall.map(|t| {
         let aside = rules::door_in_thickness(&door.settings, t, style.frame_depth * door.scale);
         let towards = if opens_left { -aside } else { aside };
         [t / 2.0 + towards, t / 2.0 - towards].map(|v| round(v / door.scale))
     });
-    Some(WindowPlan { style, faces })
+    let turned = rules::is_turned(door);
+    let outline = door.outline().map(|shape| {
+        let k = door.scale;
+        let shape: Vec<_> = shape
+            .iter()
+            .map(|p| [round(p[0] / k), round(p[1] / k)])
+            .collect();
+        shape
+    });
+    let recess = wall
+        .and_then(|t| rules::recess(&door.settings, t))
+        .map(|(depth, side)| (round(depth / door.scale), side));
+    Some(WindowPlan {
+        style,
+        faces,
+        outline,
+        turned,
+        recess,
+    })
 }
 
 /// The wall's shape with its openings cut out. A door that cannot be made cuts nothing; the
 /// door itself reports why.
 fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
     let mut shape = engine.wall_shape(&input.walls, input.which)?;
+    if input.is_split {
+        shape.parts = engine.wall_layers(&input.walls, input.which)?;
+    }
     let minus: Vec<Body> = input
         .openings
         .iter()
@@ -620,10 +690,14 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
         .collect();
     if !minus.is_empty() {
         shape.layer_lines = without_openings(shape.layer_lines, &minus);
-        shape.solid = Body::Difference {
-            from: Box::new(shape.solid),
-            minus,
+        let cut = |from: Body| Body::Difference {
+            from: Box::new(from),
+            minus: minus.clone(),
         };
+        for part in &mut shape.parts {
+            part.body = cut(part.body.clone());
+        }
+        shape.solid = cut(shape.solid);
     }
     Ok(shape)
 }

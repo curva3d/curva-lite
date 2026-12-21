@@ -27,7 +27,10 @@ pub fn layer_lines(layers: &[(Profile, Option<String>)], wall: &Body, height: f6
     let mut lines: Vec<Segment> = Vec::new();
     for edge in edges {
         if !outline.iter().chain(&lines).any(|l| covers(l, &edge)) {
-            lines.push(edge);
+            // A shorter one can have come first, where a layer ends at a joint.
+            let place = lines.iter().position(|l| covers(&edge, l));
+            lines.retain(|l| !covers(&edge, l));
+            lines.insert(place.unwrap_or(lines.len()), edge);
         }
     }
     let at = |p: Point| [p[0], p[1], height];
@@ -72,7 +75,25 @@ fn body_edges(body: &Body, out: &mut Vec<Segment>) {
                 .chain(holes)
                 .for_each(|l| loop_edges(l, out));
         }
-        Body::Union { of } => of.iter().for_each(|b| body_edges(b, out)),
+        // A turned solid has no flat layers.
+        Body::Revolution { .. } => {}
+        Body::Union { of } => {
+            // Where two parts of a wall touch, the seam between them is no edge of the wall.
+            let parts: Vec<Vec<Segment>> = of
+                .iter()
+                .map(|b| {
+                    let mut edges = Vec::new();
+                    body_edges(b, &mut edges);
+                    edges
+                })
+                .collect();
+            for (i, edges) in parts.iter().enumerate() {
+                let others = || parts.iter().enumerate().filter(|(j, _)| *j != i);
+                out.extend(edges.iter().filter(|e| {
+                    !others().any(|(_, o)| o.iter().any(|l| covers(l, e) && covers(e, l)))
+                }));
+            }
+        }
         Body::Difference { from, .. } => body_edges(from, out),
     }
 }

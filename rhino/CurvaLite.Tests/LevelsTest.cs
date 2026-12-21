@@ -39,6 +39,16 @@ public abstract class LevelsTest : RhinoTest
         return said;
     }
 
+    /// <summary>Let every level hide exactly from its floor to the next one, without the offsets that new levels start with.</summary>
+    private protected static void WithoutOffsets() => OnRhino.Do(() =>
+    {
+        foreach (Guid id in LevelStore.Of(Doc).List.Buildings.SelectMany(b => b.Levels).Select(l => l.Id).ToArray())
+        {
+            LevelStore.Edit(Doc, Core.LevelEdits.ChangeLevel(id, "top_offset", 0));
+            LevelStore.Edit(Doc, Core.LevelEdits.ChangeLevel(id, "bottom_offset", 0));
+        }
+    });
+
     private protected static void On(string row, Action<LevelsPanel, LevelRow> use) => InPanel(p =>
     {
         LevelRow found = p.Rows.First(r => r.Name.Trim() == row);

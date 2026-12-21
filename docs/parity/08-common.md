@@ -13,15 +13,15 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 |---|---|---|
 | Object properties | `ObjectProperties` opens Rhino's Properties panel, `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` | **differs**: no window of its own |
 | Style properties, for what is selected | `StyleProperties`, same test | **done** |
-| Flip direction | none (description 22) | **missing** |
-| Split | none (description 22) | **missing** |
-| Fillet | none (description 22) | **missing** |
-| Add, subtract and extract solids | none (description 22) | **missing** |
-| Add and remove interferences | none (description 22) | **missing** |
-| Update | `UpdateDrawings`, `UpdateSpaces`, `UpdateTables` | **differs**: three commands, not one for what is selected |
-| Profile from curve, profile manager | none (description 24) | **missing** |
+| Flip direction | `FlipDirection`, `EditToolTests` | **done** |
+| Split | `SplitObjects`, `EditToolTests` | **done** |
+| Fillet | `FilletObjects`, `EditToolTests`, radius 0 only | **differs** |
+| Add, subtract and extract solids | `AddSolids`, `SubtractSolids`, `ExtractSolids` | **done** |
+| Add and remove interferences | `AddInterferences`, `RemoveInterferences` | **done** |
+| Update | `UpdateDrawings`, `UpdateSpaces`, `UpdateTables` kept; one `Update` added | **done** `UpdateTests.UpdateIsOneUndoStep` |
+| Profile from curve, profile manager | `ProfileFromCurve`, `Profiles`, `OwnProfileTests` | **partly**: columns and beams only |
 | Document parameters | none | **missing** |
-| Select commands | none (description 24) | **missing** |
+| Select commands | none (description 24) | **partly**: see `19-not-started.md`, "Selection commands" |
 | Clashes, clash tests | none | **missing**. Not in description |
 | Help, about | none | **missing**. Not in description |
 
@@ -61,18 +61,18 @@ The window of the properties command and of a double click. In Curva Lite both o
 - Path, with a button to pick another curve — **missing**. Not in description
 - Groups as in the insert dialog — **done** (`SettingsControl` shows both with `SettingGroups`). No test for the panel
 - Page with parameters — **missing**. Not in description
-- Page with constraints: link to levels and link to guides — **differs**: link to level is among the settings, and the guide switch is on a page of its own and the other way round (`GuideTests.WhatWasLetGoStays`)
+- Page with constraints: link to levels and link to guides — **done**: both are on the page Constraints (`ConstraintsPageTests`) (`GuideTests.WhatWasLetGoStays`)
 - Page with the IFC tag: type and values — **missing**. Not in description
 - Page with section attributes — **missing**. Not in description
 - Render material and texture mapping of an object — **unsure**: Rhino's own pages are there for a block, but nobody tried whether our shapes follow them
-- Button "More" with delete, duplicate, isolate, hide, lock, control points, flip, select, update, style properties and properties — **missing**. Not in description
+- Button "More" with delete, duplicate, isolate, hide, lock, control points, flip, select, update, style properties and properties — **done** (`SettingsPage` and `MoreMenu`; each entry runs the Rhino command of its name, not tried one by one)
 
 # Display settings of each object
 
 No object of ours has these, and no description names them.
 
-- Show isocurves, or not — **missing**
-- Density of isocurves — **missing**
+- Show isocurves, or not — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
+- Density of isocurves — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
 - Plan visibility: hidden in plan — **missing**
 - Plan visibility: shown when at or below the cut — **differs**: ours always does this. Tried: the start for walls, columns, doors, windows, curtain walls and railings
 - Plan visibility: also shown when above the cut but within its level, with the look set in the options — **missing**. Tried: the start for beams, slabs and stairs
@@ -143,13 +143,13 @@ Values of one's own, on any object, also plain Rhino objects. Nothing of this ex
 Nothing of this exists in Curva Lite, and no description names it.
 
 - For the document: look of what is above the cut — **missing**. Tried: a thin, black, continuous line in a new model
-- For the document: a layer for each kind of object — **differs**: ours has fixed layers such as Walls, whatever is current (`LayerTests.EveryWallOfARunIsOnTheLayerWhateverIsCurrent`)
-- For Rhino: language, 11 of them — **missing**: English only
-- For Rhino: level marks in side views on or off — **missing**, as there are none
-- For Rhino: messages in another color — **missing**
-- For Rhino: welcome window — **missing**. Nothing to copy here
-- For Rhino: scale symbol in parallel views — **missing**
-- For Rhino: look for a newer version — **differs**: Rhino's Package Manager does that
+- For the document: a layer for each kind of object — **done** (Document Properties, page Curva Lite; `DocumentLayersTests`). Without a choice the layers are today's (`LayerTests.EveryWallOfARunIsOnTheLayerWhateverIsCurrent`). Overhead display attributes: **missing**
+- For Rhino: language, 11 of them — **missing**: English only, no list, as decided
+- For Rhino: level marks in front, back, left and right views on or off — **done** (`LevelMarksTests.TheSwitchesAreRememberedAndCanBeTurnedOff`, `OnlyViewsThatLookAlongTheHorizonGetMarks`). A captured print without marks: **not tested**
+- For Rhino: messages in another color — **not possible**: Rhino gives plug-ins no colour for messages, so no switch or colour is on the options page
+- For Rhino: welcome window — **not built**, decided: Curva Lite has no such window
+- For Rhino: scale symbol in parallel views — **done** (`LevelMarksTests.TheScaleBarIsTheLongestRoundLengthThatFits`, `MarksFollowTheZoomAndPerspectiveHasNoScale`). A captured print without it: **not tested**
+- For Rhino: look for a newer version — **not built**, decided: Rhino's Package Manager does that
 
 # Profiles
 
@@ -157,7 +157,7 @@ Nothing of this exists in Curva Lite, and no description names it.
 2. Select a flat closed curve.
 3. Type a name. A name that is taken asks for another, or to replace it.
 
-- From a curve — **missing**
+- From a curve — **done** (`OwnProfileTests`), for columns and beams only
 - Profile manager: list, new, duplicate, rename, delete when unused — **missing**
 - Give a profile another curve from the model — **missing**
 - Put its curve back in the model — **missing**. Not in description
@@ -178,8 +178,8 @@ None exist. Description 22 has all of them.
 
 1. Select walls, curtain walls, beams, railings, doors or windows. Also in the right-click menu.
 
-- Start and end change places, and inside and outside (tried) — **missing**
-- Doors and windows in a wall stay where they are. Tried: they also keep their side and the way they open — **missing**
+- Start and end change places, and inside and outside (tried) — **done** (core `edit_tools.rs`)
+- Doors and windows in a wall stay where they are. Tried: they also keep their side and the way they open — **done** (core `edit_tools.rs`)
 
 ## Split
 
@@ -194,8 +194,8 @@ By curves:
 1. Select walls, curtain walls, beams, railings or slabs.
 2. Select the curves. They cut where they seem to cross in the view.
 
-- By points — **missing**. In VisualARQ it failed in all five tries
-- By curves (tried for all five kinds) — **missing**
+- By points — **done** for walls (`EditToolTests.SplittingAtAPointMakesTwoWalls`); beams, curtain walls, railings in core `edit_tools.rs`
+- By curves (tried for all five kinds) — **done** (`ReachTests.AWallIsSplitWhereACurveCrossesItInTheView`); a slab is cut along the whole polyline, and a true curve is refused with the reason (`ReachTests.ASlabIsSplitAlongAWholePolylineAndACurveIsRefused`)
 
 ## Fillet
 
@@ -210,8 +210,8 @@ By curves:
 | ExtendArcsBy | Arc or Line | Arc |
 The starting values were tried.
 
-- The command — **missing**
-- Each option: radius, join, trim, extend arcs — **missing**
+- The command — **done** (`EditToolTests.TwoWallsMeetInACornerWithAFilletOfNoRadius`)
+- Each option: radius, join, trim, extend arcs — **differs**: all asked; radius above 0 and arcs wait on OPO; Join makes two walls, curtain walls or railings on one line one object, but a corner stays two objects (a wall is one straight run: OPO); trim off with radius 0 is refused
 - With an arc between the two: for walls it **waits on OPO** (opo 70), for beams and curtain walls on opo 65
 - Radius 0, for a straight corner, needs none of that — **missing**
 
@@ -227,11 +227,11 @@ Extract:
 1. Select the object.
 2. Select the solids in it, or choose `All`. Enter.
 
-- Add — **missing**
-- Subtract — **missing**. Tried: the solid that is subtracted goes away
-- Extract, with `All` — **missing**
-- A control point in the middle of each solid, to move it — **missing**
-- The object can still be changed by its settings — **missing**
+- Add — **done** (`SolidsTests.AddedSolidsAreJoinedToTheWallInPlanAndInVolume`, `solids.rs`). Other kinds of object use the same code; only walls are tried in Rhino
+- Subtract — **done**, the solid goes away (`SolidsTests.SubtractedSolidsAreTakenOutOfTheWall`)
+- Extract, with `All`, or a click near the solid, which lights up while the cursor is over it — **done** (`SolidKindsTests`, `SolidsTests.ASolidIsChosenOnTheDrawingByClickingNearIt`). `Number` is for scripts
+- A control point in the middle of each solid, to move it — **done** (`SolidsTests.ControlPointInTheMiddleOfASolidMovesIt`)
+- The object can still be changed by its settings — **done**, the solid moves with it (`SolidsTests.ASolidThatIsAddedMovesWithTheWall`). It stays where it is in the frame of the object when the object is stretched
 
 ## Interferences
 
@@ -245,9 +245,9 @@ Remove:
 1. Select the objects.
 2. Select what cuts them.
 
-- Add — **missing**
-- Remove — **missing**
-- The cutting objects stay as they are — **missing**. Tried twice: the cut follows when they move, and the hole stays when they are deleted
+- Add — **done** (`SolidsTests.ACutterThatMovesCutsElsewhereAndWhenItIsDeletedTheHoleStays`, `AnObjectOfCurvaLiteCanCutAnother`)
+- Remove — **done**, also `All` for cutters that were deleted (same test)
+- The cutting objects stay as they are — **done**: the cut follows when they move, and the hole stays when they are deleted (same test)
 
 # Other commands
 
@@ -279,8 +279,25 @@ None exist. They leave out what is hidden, locked or in a block.
 - Files of older versions open — **done** (`FollowLevelTests.AFileOfAnOlderVersionFollowsToo`)
 - It offers a copy of a file from an older version — **missing**. Not in description
 - With another unit, it asks whether styles and profiles are scaled — **differs**: real sizes stay when the model is scaled, and the numbers stay when not, without a question (`UnitTests.WhenTheModelIsScaledTheRealSizesStay`)
-- Templates with a set of styles — **differs**: the first styles are in every file, and there is no template. Not in description
+- Templates with a set of styles — **done**: `StylesTemplate` writes the template; see "Styles between files, templates and units"
 - Scale symbol in parallel views — **missing**. Not in description
+
+# Styles between files, templates and units
+
+Checked in the code and tests of Curva Lite on 20 December 2026. VisualARQ was not tried: its steps are not in its help, so the reading of section 9 of description 41 is ours ('decided' there).
+
+| VisualARQ | Curva Lite | Status |
+|---|---|---|
+| Export the styles of every kind, or of one kind | `StylesExport`, `-StylesExport`, button in each styles window; `StyleFileTests.ExportWritesAFileWithAVersionAndEveryKind`, `ExportOfOneKindOrOfChosenStylesWritesOnlyThose` | **done** |
+| Import styles into a file, also from another file | `StylesImport`, `-StylesImport`, button in each window, a `.3dm` file too; `StyleFileTests.StylesAreReadStraightFromAnotherRhinoFile`, `TheWindowOfAKindTakesStylesIntoItsDraftAndOkMakesOneStepWithTheirLayer` | **done** |
+| Name taken | the same style is not doubled, another one gets a number; `ADifferentStyleWithATakenNameGetsANumberAndItsLayerAndMaterialComeAlong`, `ImportingAFileOfTheSameStylesAddsNothing`, Rust `equal_styles_are_not_doubled_and_others_get_a_number` | **done** |
+| Import is one undo step | `OneAction` in the tests above | **done** |
+| What the styles point to (layers, materials, profiles) | layers and materials are carried; profiles are in the style; Rust `a_new_style_comes_with_its_layer_and_material` | **done** |
+| Blocks that a style names | left out with a message for now | **missing**: no style names a block yet |
+| A damaged or newer file | refused with a message, nothing changes; `ADamagedOrNewerFileIsRefusedWithAMessageAndNothingChanges`, Rust `a_damaged_or_newer_file_is_refused_and_changes_nothing` | **done** |
+| Template file with the ready styles, 1 mm tolerance | `StylesTemplate`, `-StylesTemplate`; `TheTemplateIsInMillimetresWithAToleranceOfOneMillimetreAndHasEveryKind` | **done** (VisualARQ copies its templates at install; ours is written only by the command) |
+| Imperial template | none | **missing**: metric first |
+| Change of unit: scale the styles, yes or no | asked once; `-StylesScale` for scripts; `ScalingTheStylesIsOneStepAndMakesTheirSizesLarger`, `AChangeOfUnitAsksOnceAndYesLeavesTheStylesWithTheirRealSizes`, `NoKeepsTheNumbersOfTheStylesInTheNewUnit`, Rust `scaling_makes_every_length_of_every_kind_larger_and_leaves_looks_alone` | **done** |
 
 # Panels
 
@@ -308,3 +325,9 @@ None exist. They leave out what is hidden, locked or in a block.
 10. Rhino's control points on, for several objects.
 11. IFC tag, clashes, Grasshopper styles.
 12. Options: layer for each kind, and other languages.
+
+Solids on objects of every kind, also with layers, mirroring and copying:
+
+- A hole goes through every layer of a wall, and an added solid has the look of the object — **done** (`SolidsTests.AHoleGoesThroughEveryLayerOfAWallAndWhatIsAddedLooksLikeTheWall`)
+- Mirror, rotate and copy take the solids along — see `SolidsTests.AMirroredWallHasItsSolidsMirroredToo` and `ARotatedAndACopiedWallKeepTheirSolids` for what is tried
+- Doors, windows, openings, beams and roofs: the core takes solids on doors (`solids.rs`); beams, windows and openings are not tried in Rhino — **missing**

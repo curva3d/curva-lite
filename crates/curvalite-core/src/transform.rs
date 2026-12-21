@@ -214,9 +214,30 @@ fn transform_section(section: &mut Section, t: &Ready) {
 fn transform_guide(guide: &mut Guide, t: &Ready) {
     guide.start = t.point(guide.start);
     guide.end = t.point(guide.end);
+    guide.path = guide.path.iter().map(|p| t.point(*p)).collect();
     let s = &mut guide.settings;
     for z in [&mut s.elevation, &mut s.top, &mut s.bottom] {
         *z = t.level(*z);
+    }
+}
+
+/// Furniture keeps its size. Turning and mirroring turn and flip its block; stretching changes its scale.
+fn transform_furniture(item: &mut crate::furniture::Furniture, t: &Ready) {
+    let [x, y] = item.directions();
+    let at = t.point(flat(item.point));
+    item.point = [at[0], at[1], t.level(item.point[2])];
+    match t {
+        Ready::Rotate { .. } | Ready::Mirror { .. } => {
+            let (x, y) = (t.vector(x), t.vector(y));
+            item.settings.rotation = rotated(0.0, x[1].atan2(x[0]).to_degrees());
+            item.mirrored = cross(x, y) < 0.0;
+        }
+        Ready::Stretch { .. } => {
+            item.settings.scale[0] *= t.stretch(x);
+            item.settings.scale[1] *= t.stretch(y);
+        }
+        Ready::Raise { factor, .. } if item.kind.has_height() => item.settings.scale[2] *= factor,
+        _ => {}
     }
 }
 
@@ -239,6 +260,11 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
                 .for_each(|a| *a = a.mapped(|p| t.point(p)));
             // Its thickness comes from its style, like that of a wall.
             slab.settings.elevation = t.level(slab.settings.elevation);
+        }
+    }
+    for item in model.furniture.values_mut() {
+        if ids.contains(&item.id) {
+            transform_furniture(item, &t);
         }
     }
     for member in model.members.values_mut() {
@@ -484,10 +510,15 @@ fn door_with_wall(door: &mut Door, t: &Ready, selected: bool) {
 
 fn resize(door: &mut Door, t: &Ready) {
     let (width, height) = door.size();
-    door.set_size((
+    let new = (
         width * t.stretch(door.direction),
         height * t.height_factor(),
-    ));
+    );
+    door.set_size(new);
+    // A size of its own, no longer that of its style.
+    if (new.0 - width).abs() > 1e-9 || (new.1 - height).abs() > 1e-9 {
+        door.settings.profile = None;
+    }
 }
 
 /// A door that is transformed without its wall.
@@ -575,6 +606,10 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
         if let Some(guide) = model.guides.get_mut(id) {
             guide.enlarge(factor, rescaled(guide.scale));
         }
+        if let Some(item) = model.furniture.get_mut(id) {
+            item.point.iter_mut().for_each(larger);
+            item.unit_scale = rescaled(item.unit_scale);
+        }
         if let Some(wall) = model.walls.get_mut(id) {
             wall.scale = rescaled(wall.scale);
             let s = &mut wall.settings;
@@ -597,7 +632,11 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
             [&mut s.cut_depth, &mut s.width, &mut s.height]
                 .into_iter()
                 .flatten()
-                .chain([&mut s.elevation, &mut s.alignment_offset])
+                .chain([
+                    &mut s.elevation,
+                    &mut s.alignment_offset,
+                    &mut s.plan_cut_height,
+                ])
                 .for_each(larger);
         }
     }
@@ -650,6 +689,9 @@ pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()
         } else if let Some(mut guide) = model.guides.get(old).cloned() {
             guide.id = *new;
             model.guides.insert(*new, guide);
+        } else if let Some(mut item) = model.furniture.get(old).cloned() {
+            item.id = *new;
+            model.furniture.insert(*new, item);
         } else {
             return Err(Error::new("An object to copy is not in the model."));
         }

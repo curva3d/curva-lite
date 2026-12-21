@@ -19,14 +19,17 @@ fn change(list: &LevelList, edit: Value) -> LevelList {
     list.apply(&edit).unwrap()
 }
 
-/// Floors at 0, 3 and 6 m.
+/// Floors at 0, 3 and 6 m. Their link switches are on.
 fn levels() -> LevelList {
-    [FLOOR_2, FLOOR_3]
+    let added = [FLOOR_2, FLOOR_3]
         .iter()
         .fold(LevelList::starting(), |list, n| {
             let add = json!({"do": "add_level", "id": id(*n), "building": id(BUILDING)});
             change(&list, add)
-        })
+        });
+    [FLOOR_1, FLOOR_2, FLOOR_3]
+        .iter()
+        .fold(added, |list, n| set(&list, *n, "linked", true))
 }
 
 fn set(list: &LevelList, n: u128, what: &str, to: impl Into<Value>) -> LevelList {
@@ -242,6 +245,7 @@ fn both_switches_must_be_on() {
 fn where_buildings_overlap_the_first_one_counts() {
     let add = json!({"do": "add_building", "id": id(200), "level": id(201)});
     let list = raise(&change(&levels(), add), 200, -1.0);
+    let list = set(&list, 201, "linked", true);
     let name = json!({"do": "change_building", "id": id(200), "name": "Annex"});
     let annex_first = change(&list, name);
     for (list, is_first) in [(list, false), (annex_first, true)] {
@@ -378,4 +382,31 @@ fn a_list_that_cannot_be_used_is_refused() {
         after: empty,
     };
     assert!(s.apply(&[edit]).is_err());
+}
+
+#[test]
+fn furniture_goes_along_with_its_level_unless_it_is_not_linked() {
+    let list = levels();
+    let style = json!({ "do": "add_furniture_style", "style": {
+        "of": "furniture", "name": "Chair", "size": [0.5, 0.5, 0.9], "blocks": { "model": "Chair" } } });
+    let place = |n: u128, z: f64| {
+        json!({ "do": "add_furniture", "id": id(n), "kind": "furniture", "point": [0.0, 0.0, z],
+            "settings": { "style": "Chair" } })
+    };
+    let edits: Vec<Edit> = [
+        style,
+        place(31, 0.0),
+        place(32, 3.0),
+        json!({ "do": "change_furniture", "ids": [id(32)], "settings": { "link_to_level": false } }),
+        place(33, 6.0),
+    ]
+    .into_iter()
+    .map(|e| serde_json::from_value(e).unwrap())
+    .collect();
+    let mut s = model(&edits);
+    follow(&mut s, &list, &set(&list, FLOOR_1, "height", 3.5));
+    let z = |n: u128| s.model().furniture[&id(n)].point[2];
+    assert_eq!(z(31), 0.0, "on the first level, which does not move");
+    assert_eq!(z(32), 3.0, "not linked");
+    assert_eq!(z(33), 6.5, "linked, two levels up");
 }

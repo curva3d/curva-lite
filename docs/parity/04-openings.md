@@ -12,8 +12,8 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | VisualARQ | Curva Lite | Status |
 |---|---|---|
 | Opening | `Opening`, `OpeningTests.AnOpeningCutsItsWallAndShowsItsOutlineOnBothFaces` | **done** |
-| Opening styles | none | **missing** |
-| Opening array | none (description 24, `OpeningArray`) | **missing** |
+| Opening styles | `OpeningStyles`, `OpeningStyleFromCurve`; `HoleStyleTests.AFileStartsWithOneDoorStyleAndOneOpeningStyle`; core `hole_styles.rs` | **done**: sizes, shape of straight sides, goes into. The dialog was not tried by hand. Circles and arcs wait on OPO (library 153) |
+| Opening array | `OpeningArray`, `HoleStyleTests.OpeningArrayCopiesAlongTheWallInOneUndoStep` | **done** |
 | Toolbar button and menu entries | those for `Opening`, `ToolbarTests.AButtonMakesItsObjectFromPoints` | **differs**: none for styles and array |
 
 ## Ways of making it
@@ -59,7 +59,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | Vertical alignment | Bottom | Bottom | **done** |
 | Elevation | 0, from the base of the wall | same | **done** |
 | Plan cut elevation | By level; also at the middle (tried) | none | **missing** |
-| Isocurves, plan visibility | not in the insert panel (tried) | none | **missing** |
+| Isocurves, plan visibility | not in the insert panel (tried) | none | isocurves **done** as an attribute of the style (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`); plan visibility: see its own lines |
 | Last used values come back | yes | yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |
 
 ## The insert dialog
@@ -76,7 +76,7 @@ Tests: `PanelTests.EveryOpeningSettingCanBeChanged`, `PanelTests.AnOpeningHasNoS
 - Type, shown — **differs**: the title of the page says it
 - Name, description, tag — **done**
 - Style — **missing**
-- Isocurves — **missing**. Not in description
+- Isocurves — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
 - Plan visibility — **missing**. Starts as projection (tried). Description 31
 - Plan cut elevation: at the cut of the level, at the middle, or a height — **missing**. Not in description
 - Volume and area, shown — **missing**. Not in description
@@ -88,7 +88,7 @@ Tests: `PanelTests.EveryOpeningSettingCanBeChanged`, `PanelTests.AnOpeningHasNoS
 - Opening side — **missing** on purpose: nothing shows it, also in VisualARQ. The owner has not seen this reason yet
 - Link to levels — **done** (`follow.rs doors_and_openings_in_a_wall_move_once_and_free_ones_by_themselves`)
 - Link to guides — **differs**: switched on the other way round (`Let go from guides`)
-- Own parameters, IFC tag — **missing** (`docs/behaviour/32-own-fields.md`, `33-export.md`)
+- Own parameters, IFC tag — **partly** (own parameters: `field_kinds.rs`; IFC tag still missing) (`docs/behaviour/32-own-fields.md`, `33-export.md`)
 
 ## Style settings
 
@@ -102,7 +102,7 @@ Nothing here exists. Description 02 names only a frame that comes later, so the 
 - Several sizes — **missing**
 - Frame: add or delete, width and depth — **missing**
 - Frame depth that follows the wall — **missing**
-- Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **missing**
+- Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **done** (Rust `an_opening_style_with_a_block_gives_it_to_its_openings`, `DoorBlockTests.TheDialogsOfDoorsAndOpeningsOfferTheBlocksOfTheFile`); the shape in Rhino: **not tested**
 
 ## Control points and arrows
 
@@ -150,4 +150,3 @@ Nothing here exists. Description 02 names only a frame that comes later, so the 
 4. Plan visibility and plan cut elevation, for niches and high openings.
 5. Openings in curtain walls.
 6. Named sizes.
-7. Styles from blocks.

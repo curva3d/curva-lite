@@ -79,12 +79,12 @@ internal static class PreviewShapes
     {
         SpaceShape shape = SpaceShape.Make(doc, space, scale);
         Color? colour = SpaceShape.Colour(space.Hatch);
-        IEnumerable<GeometryBase> fills = SpaceShape.Pattern(doc, space.Hatch) is { } pattern
+        IEnumerable<GeometryBase> fills = SpaceShape.Pattern(doc, space.Hatch.Pattern) is { } pattern
             ? shape.Floor.SelectMany(f => SpaceShape.Fill(f, space.Hatch, pattern, scale, Point3d.Origin)) : [];
         return [.. fills.Select(f => (f, colour)), .. shape.Border is { } border ? [(border, null)] : Array.Empty<(GeometryBase, Color?)>(),
             .. shape.Letters.Select(l => (l, (Color?)null))];
     }
 
     private static (GeometryBase, Color?)[] OfLabel(TagShape shape) =>
-        [.. shape.Border is { } border ? [(border, null)] : Array.Empty<(GeometryBase, Color?)>(), .. shape.Letters.Select(l => (l, (Color?)null))];
+        [.. shape.Frame.Select(f => (f, (Color?)null)), .. shape.Letters.Select(l => (l, (Color?)null))];
 }

@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace CurvaLite.Core;
 
 /// <summary>One open model in the core. All values are in metres and degrees.</summary>
-internal sealed class CoreSession : IDisposable
+internal sealed partial class CoreSession : IDisposable
 {
     /// <summary>How the core names things.</summary>
     internal static readonly JsonSerializerOptions Names = new()
@@ -26,6 +26,9 @@ internal sealed class CoreSession : IDisposable
 
     public Changes Apply(IEnumerable<JsonObject> edits) => Read<Changes>("apply", ("edits", List(edits)));
 
+    /// <summary>What edits would change, with full shapes and looks, without making them.</summary>
+    public Changes Trial(IEnumerable<JsonObject> edits) => Read<Changes>("trial", ("edits", List(edits)));
+
     public Preview Preview(IEnumerable<JsonObject> edits) => Read<Preview>("preview", ("edits", List(edits)));
 
     /// <summary>What objects look like that are made in a model with only the styles of this one.</summary>
@@ -46,6 +49,9 @@ internal sealed class CoreSession : IDisposable
     /// <summary>Write the numbers in labels another way. It answers the objects that this changes.</summary>
     public Changes SetFormat(NumberFormat format) => Read<Changes>("format", ("format", Edits.Json(format)));
 
+    /// <summary>Tell the layers of objects. It answers the texts that this changes.</summary>
+    public Changes SetObjectLayers(JsonObject layers) => Read<Changes>("object_layers", ("layers", layers));
+
     /// <summary>Objects with their full shapes, as if they were new.</summary>
     public Changes Shapes(IEnumerable<Guid> ids) => Read<Changes>("shapes", ("ids", Edits.Ids(ids)));
 
@@ -54,7 +60,13 @@ internal sealed class CoreSession : IDisposable
         ("point", Edits.Numbers(point)), ("settings", settings.DeepClone()), Edits.Heights(seen), Edits.Hidden(seen));
 
     /// <summary>What a floor plan shows besides the solids, cut at a height in metres.</summary>
-    public CutLines[] CutLines(double z) => Read<CutLines[]>("cut_lines", ("z", z));
+    /// <param name="z">The height.</param>
+    /// <param name="low">Where the level starts.</param>
+    /// <param name="top">Where the next level starts.</param>
+    public CutLines[] CutLines(double z, double? low = null, double? top = null) => Read<CutLines[]>("cut_lines", ("z", z), ("low", low), ("top", top));
+
+    /// <summary>What a floor plan cuts at a height of its own, of the level between two heights.</summary>
+    public OwnCut[] OwnCuts(double z, double low, double? top) => Read<OwnCut[]>("own_cuts", ("z", z), ("low", low), ("top", top));
 
     /// <summary>The lines between the layers of walls on an upright plane, in the model. Openings do not interrupt them.</summary>
     /// <param name="start">A point on the plane.</param>
@@ -67,6 +79,16 @@ internal sealed class CoreSession : IDisposable
 
     /// <summary>The profiles and materials for the styles of columns or beams.</summary>
     public ProfileChoices Profiles(ObjectKind kind) => Read<ProfileChoices>("profiles", ("of", kind.Key()));
+
+    /// <summary>The column and row of the cell of a curtain wall that is nearest to a place, in metres. Null when it has none.</summary>
+    public int[]? CurtainWallCell(Guid id, double[] at) => Read<int[]?>("curtain_wall_cell", ("id", id.ToString()), ("at", Edits.Numbers(at)));
+
+    /// <summary>The outline of the hole that a stair needs, in metres: its free height above the steps and the slab above it.</summary>
+    public Clearance StairClearance(Guid stair, double freeHeight, double slabThickness) =>
+        Read<Clearance>("stair_clearance", ("id", stair.ToString()), ("free_height", freeHeight), ("slab_thickness", slabThickness));
+
+    /// <summary>The steel sections by name that a column or a beam can have.</summary>
+    public SteelSection[] SteelSections(ObjectKind kind) => Read<SteelSection[]>("steel_sections", ("of", kind.Key()));
 
     /// <summary>The materials for window styles.</summary>
     public WindowChoices WindowChoices() => Read<WindowChoices>("window_choices");
@@ -94,6 +116,14 @@ internal sealed class CoreSession : IDisposable
     public void ExportTable(Guid id, JsonObject view, string path, bool units, bool comma) =>
         Read<JsonElement>("table_export", ("id", id.ToString()), ("view", view.DeepClone()), ("path", path), ("units", units), ("comma", comma));
 
+    /// <summary>Write the walls, doors and windows of one level to an IFC file.</summary>
+    /// <param name="levels">The levels of the file.</param>
+    /// <param name="options">The core's options: <c>project</c>, <c>level</c> and <c>only</c>.</param>
+    /// <param name="path">The file.</param>
+    /// <exception cref="CoreException">The file could not be written.</exception>
+    internal IfcWritten ExportIfc(LevelList levels, JsonObject options, string path) => Read<IfcWritten>(
+        "ifc_export", ("saved", Edits.Json(levels)), ("unit", levels.Unit), ("written", levels.Unit), ("options", options.DeepClone()), ("path", path));
+
     /// <summary>Where walls or beams of the same style join.</summary>
     public Joint[] Joints() => Read<Joint[]>("joints");
 
@@ -113,6 +143,23 @@ internal sealed class CoreSession : IDisposable
 
     /// <summary>The section lines by reference, and the reference for a new one.</summary>
     public SectionList Sections() => Read<SectionList>("sections");
+
+    /// <summary>The own fields of the file, and of one object when <paramref name="id"/> is given, in the units of the file.</summary>
+    /// <param name="id">The object, or null for the file only.</param>
+    /// <param name="layer">The Rhino layer of the object.</param>
+    /// <param name="unit">How many of the file's units are in a metre.</param>
+    public FieldAnswer Fields(Guid? id, string layer, double unit) => Read<FieldAnswer>("fields",
+        ("id", id is null ? null : JsonValue.Create(id.Value.ToString())),
+        ("layer", JsonValue.Create(layer)),
+        ("unit", JsonValue.Create(unit)));
+
+    /// <summary>The fields that fit a plain Rhino object, with the values it shows. Its own values are in metres and so on.</summary>
+    public FieldLine[] PlainFields(JsonObject own, string layer, double unit) => Read<FieldLine[]>("plain_fields",
+        ("own", own.DeepClone()), ("layer", JsonValue.Create(layer)), ("unit", JsonValue.Create(unit)));
+
+    /// <summary>What was typed for a field of a kind, as the value to save, or null when it was empty.</summary>
+    public JsonNode? FieldValue(string kind, string text, double unit) => Read<JsonNode?>("field_value",
+        ("kind", JsonValue.Create(kind)), ("text", JsonValue.Create(text)), ("unit", JsonValue.Create(unit)));
 
     /// <summary>The levels of a file, after a change when there is one.</summary>
     /// <param name="saved">The list in the file, or null when it has none.</param>

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using CurvaLite.Core;
+using CurvaLite.Display;
 using Rhino;
 using Rhino.DocObjects;
 using Rhino.Geometry;
@@ -9,7 +10,7 @@ using Rhino.Geometry;
 namespace CurvaLite.Drawings;
 
 /// <summary>A piece of geometry of an object, and where it is placed in the model.</summary>
-internal readonly record struct Leaf(GeometryBase Geometry, Transform Place);
+internal readonly record struct Leaf(GeometryBase Geometry, Transform Place, RhinoObject Part);
 
 /// <summary>
 /// The objects that drawings can show: solids, surfaces, meshes and curves, also in blocks. What is hidden or does not
@@ -44,8 +45,35 @@ internal static class DrawingSources
     }
 
     /// <summary>The geometry of an object that is drawn.</summary>
-    public static IEnumerable<Leaf> Leaves(RhinoObject item) =>
-        Pieces(item, item.Attributes, Transform.Identity).Where(p => p.IsDrawn).Select(p => new Leaf(p.Part.Geometry, p.Place));
+    /// <param name="item">The object.</param>
+    /// <param name="isPlan">Whether it is for a plan drawing. Furniture and elements show their block for plans there, and annotations only there.</param>
+    public static IEnumerable<Leaf> Leaves(RhinoObject item, bool isPlan = false)
+    {
+        if (Models.Find(item.Document)?.Get(item.Id) is { Blocks: { } blocks } known)
+        {
+            if (known.Kind == ObjectKind.Annotation && !isPlan)
+            {
+                return [];
+            }
+            if (isPlan && known.Kind != ObjectKind.Annotation && PlanBlock(item, known) is { } plan)
+            {
+                return plan.Where(p => p.IsDrawn).Select(p => new Leaf(p.Part.Geometry, p.Place, p.Part));
+            }
+        }
+        return Pieces(item, item.Attributes, Transform.Identity).Where(p => p.IsDrawn).Select(p => new Leaf(p.Part.Geometry, p.Place, p.Part));
+    }
+
+    /// <summary>The pieces of the block for plans of furniture or an element, or null when it has none in the file.</summary>
+    private static IEnumerable<(RhinoObject Part, Transform Place, bool IsDrawn)>? PlanBlock(RhinoObject item, Tracked known)
+    {
+        if (known.Blocks?.Plan is not { } name || item is not InstanceObject block || item.Document.InstanceDefinitions.Find(name) is not { } definition)
+        {
+            return null;
+        }
+        double[] size = known.BlockScale ?? [1, 1, 1];
+        Transform place = block.InstanceXform * Transform.Scale(Plane.WorldXY, size[0], size[1], size[2]);
+        return [.. definition.GetObjects().SelectMany(p => Pieces(p, item.Attributes, place))];
+    }
 
     private static double[] Numbers(Point3d p) => [p.X, p.Y, p.Z];
 
@@ -130,6 +158,11 @@ internal static class DrawingSources
                 Shapes[key] = shape = Hash(Points(part.Geometry).Select(p => place * p / unit));
             }
             all.Append(shape);
+            if (CutLook.Of(part, item) is { } look)
+            {
+                // Another hatch makes a drawing out of date. One without any stays as it was.
+                all.Append('[').Append(look.Key(doc)).Append(']');
+            }
         }
         return all.ToString();
     }

@@ -27,7 +27,7 @@ internal sealed class SpacesDialog : ValuesWindow<SpaceStyle>
         AddColour("colour", "Hatch colour", s => s.Hatch.Colour, (s, v) => s with { Hatch = s.Hatch with { Colour = v } });
         AddToggle("outline_in_plan", "Outline in plan", s => s.OutlineInPlan, (s, v) => s with { OutlineInPlan = v });
         AddToggle("outline_elsewhere", "Outline in other views", s => s.OutlineElsewhere, (s, v) => s with { OutlineElsewhere = v });
-        AddText("text", "Label", s => s.Text, (s, v) => s with { Text = v }, ValueCodes.OfSpaces, (text, code) => $"{text}{ValueCodes.InText(code)}");
+        AddText("text", "Label", s => s.Text, (s, v) => s with { Text = v }, ValueCodes.With(doc, ValueCodes.OfSpaces), (text, code) => $"{text}{ValueCodes.InText(code)}");
         AddLength("text_height", "Text height", s => s.TextHeight, (s, v) => s with { TextHeight = v });
         AddToggle("border", "Border around label", s => s.Border, (s, v) => s with { Border = v });
         AddToggle("hatch_below_label", "Hatch below label", s => s.HatchBelowLabel, (s, v) => s with { HatchBelowLabel = v });

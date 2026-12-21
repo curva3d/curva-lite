@@ -15,12 +15,12 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | VisualARQ | Curva Lite | Status |
 |---|---|---|
 | Section | `SectionLine`, `SectionTests.DrawingOneIsOneStepAndItIsOnItsOwnLayer` | **done** |
-| Section styles | none | **missing** |
-| Add jog (right-click menu, or typed) | none | **missing** |
-| Remove jog (right-click menu, or typed) | none | **missing** |
+| Section styles | `SectionStyles`, `SectionJogTests.StylesAreMadeChangedAndUsedByNewLines`, `AStyleThatIsUsedOrIsTheFirstCannotBeDeleted`, `TheStyleOfALineCanBeChangedInItsProperties` | **done**: a small window, and a command-line form with every option. Arrows are the lines of the core, not blocks |
+| Add jog (right-click menu, or typed) | `SectionAddJog`, `SectionJogTests.MorePointsMakeJogsThatCanBeAddedAndRemoved` | **differs**: a command, a toolbar button and a button in the Sections panel. RhinoCommon has no way for a plug-in to add to the right-click menu of an object. It repeats until Enter |
+| Remove jog (right-click menu, or typed) | `SectionRemoveJog`, `SectionJogTests.MorePointsMakeJogsThatCanBeAddedAndRemoved` | **differs**: as Add jog |
 | Reverse (right-click menu, or typed) | `ReverseSection`, typed only, `SectionTests.ReverseSectionTurnsItAround` | **differs**: not in the right-click menu |
 | Section manager | `Sections`, `LiveSectionTests.ThePanelAndTheModelShowTheSameSection` | **done** |
-| Toolbar buttons and menu entries | none, see `00-toolbar-and-menu.md` | **missing** |
+| Toolbar buttons and menu entries | `toolbar.json`, `ToolbarTests` | **done** |
 
 ## Ways of making it
 
@@ -31,7 +31,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 5. Type the reference text.
 
 - Two points — **done** (`SectionLine`; `sections.rs the_side_and_the_depth_come_from_a_point`)
-- More points, for a section with jogs, at any angle (tried) — **missing**. Listed under "Later"
+- More points, for a section with jogs, at any angle (tried) — **done** (`SectionJogTests.MorePointsMakeJogsThatCanBeAddedAndRemoved`). Enter ends the points
 - Side and depth with a preview — **done** (`sections.rs a_preview_shows_what_it_would_see`)
 - Which side is meant: it looks towards the click (tried twice; the help says the opposite) — **done** (`sections.rs the_side_and_the_depth_come_from_a_point`)
 - Reference with the next free one offered — **done** (`sections.rs a_new_one_gets_the_next_free_reference`)
@@ -39,39 +39,39 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 ## Command-line options and starting values
 
 - Reference: the prompt shows no starting value (tried). Ours offers S1, S2, ... — **differs**
-- Style: one called Default (tried). Ours has none — **missing**
+- Style: one called Default (tried) — **done**: the `_Style` option names one, and the first style starts a new line (`SectionJogTests.AJogCanBeDraggedAndANewLineStartsWithTheFirstStyle`)
 - Elevation: ours is that of the construction plane — **unsure**, only tried at 0
 
 ## The insert dialog
 
-- A window with the style first (tried) — **missing** for the style: ours has name, description and elevation while drawing (`InsertWindowTests`)
+- A window with the style first (tried) — **differs**: the style is an option on the command line, not in a window. Ours has name, description and elevation while drawing (`InsertWindowTests`)
 
 ## Settings in the properties panel
 
 Test: `SectionTests.ItsSettingsAreInTheProperties`.
 
 - Reference, name, description — **done**
-- Style — **missing**
+- Style — **done** (`SectionJogTests.TheStyleOfALineCanBeChangedInItsProperties`)
 - Elevation — **done** (`sections.rs the_elevation_does_not_change_the_cut`)
 - Depth — extra in Curva Lite, done in the same test
 - Own parameters — **missing**. Not in description
 
 ## Style settings
 
-- List of styles; new, duplicate, rename, delete only when unused — **missing**. Listed under "Later", without the parts
-- Attributes: layer, visible or not, text style, text height and alignment, color, linetype, print color and width — **missing**. Not in description
-- Arrow: none, triangle (the start), arrow, two kinds of ribbon, line, circle, or a block — **missing**
-- Size and offset of the arrow, both starting at 500 in the units of the file (tried); filled or not; mirrored only for a block. The offset counts for the triangle, the arrow and the ribbons — **missing**
-- Text at the start and at the end, each with the reference in it — **missing**: ours always shows the reference at both. Tried: the end starts as A'
+- List of styles; new, duplicate, rename, delete only when unused — **done** (`SectionJogTests.StylesAreMadeChangedAndUsedByNewLines`, `AStyleThatIsUsedOrIsTheFirstCannotBeDeleted`)
+- Attributes: layer, visible or not, text style, text height and alignment, color, linetype, print color and width — **done** (the window of `SectionStyles`; the fields are the same as in the core)
+- Arrow: none, triangle (the start), arrow, two kinds of ribbon, line, circle, or a block — **done** (`SectionJogTests.StylesAreMadeChangedAndUsedByNewLines`; a block: `ABlockArrowStandsAtTheEndsOfTheLine`, `ATriangleStandsWhereTheBlockIsGone`, `ABlockArrowFollowsItsBlockWhenTheBlockChanges`)
+- Size and offset of the arrow, both starting at 500 in the units of the file (tried); filled or not; mirrored only for a block. The offset counts for the triangle, the arrow and the ribbons — **done** (same window; the lines of the arrows are made by the core)
+- Text at the start and at the end, each with the reference in it — **done** (`end_text`, `start_text`; `DrawingTextTests`). Tried: the end starts as A'
 - Own parameters — **missing**. Not in description
 
 ## Control points and arrows
 
 - Both ends — **done** (`SectionTests.Dragged`)
 - Depth — **done** (same)
-- Jogs — **missing**
+- Jogs — **done** (`SectionJogTests.AJogCanBeDraggedAndANewLineStartsWithTheFirstStyle`)
 - Viewing direction, on the arrow — **done** (same)
-- Place of the reference text — **missing**. Not in description
+- Place of the reference text — **done**: a control point at each text (`SectionStartText`, `SectionEndText`)
 
 ## Edits
 
@@ -80,14 +80,14 @@ Test: `SectionTests.ItsSettingsAreInTheProperties`.
 1. Select the section line.
 2. Click near the line. The jog comes at the nearest point of it.
 
-- All of it — **missing**. Not in description
+- All of it — **done** (`SectionJogTests.MorePointsMakeJogsThatCanBeAddedAndRemoved`): a command and a button, no right-click menu
 
 ### Remove a jog
 
 1. Select the section line.
 2. Click near a jog. The nearest one goes.
 
-- All of it — **missing**. Not in description
+- All of it — **done** (same test)
 
 ### Reverse
 
@@ -99,38 +99,38 @@ Test: `SectionTests.ItsSettingsAreInTheProperties`.
 ### Shared
 
 - Move, rotate, copy, scale, explode — **done** (`SectionTests.RhinosCommandsWorkAndACopyGetsTheNextReference`, `ExplodingLeavesLinesAndTexts`)
-- Select all section lines, same style — **missing**
+- Select all section lines, same style — **done** (`SectionJogTests.SameStyleSelectsTheSectionLinesOfThatStyleOnly`)
 
 ## The section panel
 
 - New — **done**
 - Delete — **done**
-- Deleting a section line deletes its drawings too (tried once) — **differs**: ours keep the drawing for now, which then cannot be updated (`SectionDrawingTests.ADrawingWithoutItsSectionLineStaysAsItIs`). Decided: ours will delete them too (description 08)
+- Deleting a section line deletes its drawings too (tried once) — **done** (`SectionDrawingTests.ADrawingGoesWhenItsSectionLineIsDeleted`, `DrawingStyleTests.DeletingASectionLineDeletesItsDrawingsInOneStep`): one undo step, the command line says how many
 - Live section on or off, also with a double click, in one view — **done** (`LiveSectionTests.OneViewHasASectionAndAnotherACut`)
 - Align: the view looks at the section, live section on — **done** (`LiveSectionTests.AlignLooksStraightAtIt`)
-- With jogs, align looks at the first piece — **missing**
+- With jogs, align looks at the first piece — **done**: the view direction is that of the first piece (not tried by hand)
 - Set: align, zoom, floor plan cut off — **differs**: VisualARQ also changes the display to hidden-line. Ours leaves it. Not in description
 - List by reference — **done** (`sections.rs the_list_is_by_reference`)
 - A row and its line highlight each other — **done** (`LiveSectionTests.ThePanelAndTheModelShowTheSameSection`)
 - A click beside the rows lets go of the highlight — **unsure**: no test
-- Live sections in the details of layouts — **missing**: the panel refuses on a layout page. Listed under "Later". The help says it can
-- In the menu of a viewport title — **missing**. Not in description
+- Live sections in the details of layouts — **done** when a detail is active (`LiveSectionTests.ADetailOfALayoutCanShowALiveSection`); the panel refuses while the page itself is active
+- In the menu of a viewport title — **differs**: RhinoCommon has no way for a plug-in to add to that menu. The panel and the commands do it
 
 ## Live section
 
 - Hides what is in front, beyond the depth and past the ends — **done** (`LiveSectionTests.ItHidesWhatIsInFrontTooFarAndPastTheEnds`)
 - Cuts fill solids, also closed Rhino polysurfaces — **done** (`LiveSectionTests.WhatItCutsIsFilled`)
 - Closed meshes are filled too — **unsure**: no test names them for a live section
-- The fill uses the section style of the object: hatch, its scale, angle and color, outline — **missing**: one fill for all. Listed under "Later" as fills by material
+- The fill uses the section style of the object: hatch, its scale, angle and color, outline — **done** (`CutHatchTests.AHatchShowsInAFloorPlan`, `AnOutlineCanBeLeftOut`; the same code draws live sections and drawings)
 
 ## Section styles of objects
 
 This is about what a cut looks like, not about section lines.
 
-- By layer, in Rhino's panel of layers — **missing**. Not in description
-- By object: by parent, by layer, by clipping plane, or its own — **missing**. Not in description
-- By style of the object, also for each layer of a wall or slab — **missing**. Not in description
-- One switch for each object: can be cut or not — **missing**. Not in description
+- By layer, in Rhino's panel of layers — **done**: Rhino's own section styles are used (`CutHatchTests.EachLayerHasItsOwnHatchInASection`)
+- By object: by parent, by layer, or its own — **done** (`CutLook.StyleOf`). By clipping plane (`FromSectioner`) gives nothing: the cuts of Curva Lite are no objects. **differs**
+- By style of the object, also for each layer of a wall or slab — **done**: each layer is a part with its own look
+- One switch for each object: can be cut or not — **unsure**: no test says that an object can be left out of the cut
 
 # Drawings
 
@@ -139,11 +139,11 @@ This is about what a cut looks like, not about section lines.
 | VisualARQ | Curva Lite | Status |
 |---|---|---|
 | Plan view | `PlanDrawing`, `PlanDrawingTests.APlanShowsLayeredWallsDoorsOpeningsAndPlainObjects` | **done** |
-| Plan view styles | none | **missing** |
+| Plan view styles | `PlanViewStyles`, `DrawingStyleTests.TheStyleOfADrawingChangesWhatItLooksLike` | **done** |
 | Section view | `SectionDrawing`, `SectionDrawingTests.ASectionShowsWhatIsCutAndWhatIsBehindIt` | **done** |
-| Section view styles | none | **missing** |
+| Section view styles | `SectionViewStyles`, `SectionJogTests.StylesAreMadeChangedAndUsedByNewLines` (window and command) | **done**: the look of a drawing is tested with plan styles only |
 | Update | `UpdateDrawings`, `DrawingChangeTests.ADrawingIsOnlyUpdatedWhenAsked` | **done** |
-| Toolbar buttons and menu entries | none, see `00-toolbar-and-menu.md` | **missing** |
+| Toolbar buttons and menu entries | `toolbar.json`, `ToolbarTests` | **done** |
 
 ## Ways of making a plan drawing
 
@@ -155,8 +155,8 @@ This is about what a cut looks like, not about section lines.
 4. Pick the place of the drawing.
 
 - The steps — **done** for a floor plan, with the level on the command line (`PlanDrawing`; `PlanDrawingTests.ADrawingLiesOnTheConstructionPlaneAndOnTheCurrentLayer`, `DrawingChangeTests.ADrawingIsPlacedWithTheMouse`)
-- The two windows — **missing**: ours asks on the command line. Not in description
-- Ceiling plan — **missing**. Listed under "Later"
+- The two windows — **differs**: ours asks on the command line and in `_Options`. Not in description
+- Ceiling plan — **done** (`DrawingStyleTests.ACeilingPlanShowsWhatIsAboveTheCut`), as a setting of the drawing
 
 ### 2. With a curve
 
@@ -164,20 +164,20 @@ This is about what a cut looks like, not about section lines.
 2. Choose `FromCurve` on the command line and pick a closed flat curve.
 3. Pick the place of the drawing.
 
-- All of it — **missing**. Listed under "Later"
+- All of it — **done** (`DrawingStyleTests.AnAreaFromACurveHasOnlyWhatIsInsideIt`)
 
 ### Options and starting values
 
 | Option | Starting value in VisualARQ | Curva Lite | Status |
 |---|---|---|---|
-| Style | Default, chosen in a window (tried) | none | **missing** |
-| Plan type | floor (tried) | floor only | **missing** |
+| Style | Default, chosen in a window (tried) | `_Options`, or a small window with more than one style | **done** |
+| Plan type | floor (tried) | floor or ceiling | **done** |
 | Level | none: one has to be chosen before OK (tried) | the current one of the view | **differs** |
-| `FromCurve` | off | none | **missing** |
+| `FromCurve` | off | an option | **done** |
 | View depth | needs the mouse | Level | **unsure** |
-| Show boundary | on (tried) | off | **differs** |
-| Auto update | off: a plan did not follow its wall (tried) | none | **missing** |
-| Scale | true size (tried) | true size | **differs**: no setting |
+| Show boundary | on (tried) | on | **done** |
+| Auto update | off: a plan did not follow its wall (tried) | off | **done** (`DrawingStyleTests.ADrawingThatUpdatesByItselfDoesSoAndOthersDoNot`) |
+| Scale | true size (tried) | true size | **done** (`DrawingStyleTests.ScaleTwoMakesTheLinesTwiceAsLong`) |
 | Tolerances | those of the document | none | **missing** |
 
 ## Ways of making a section drawing
@@ -188,8 +188,8 @@ This is about what a cut looks like, not about section lines.
 
 - The steps — **done** (`SectionDrawing`)
 - The section line selected first, or its reference typed — **done** (`SectionDrawingTests.ASectionLineCanBeSelectedFirst`). Typing is extra
-- The window with the style — **missing**
-- From a section line with jogs — **missing**. Tried: the pieces stand side by side as seen from the front, not unfolded, and no line marks the jog. Rhino crashed the first time and not the second
+- The window with the style — **done** (`StyleChoiceWindow`, small; skipped in a script and with one style). Not tried by hand
+- From a section line with jogs — **done** (`DrawingPiecesTests.EachPieceCutsAlongItselfAndTheyStandSideBySide`): each piece cuts along itself, the pieces stand side by side; a piece turned from the first is shortened by its cosine, and one that runs in the viewing direction cuts nothing. Tried: the pieces stand side by side as seen from the front, not unfolded, and no line marks the jog. Rhino crashed the first time and not the second
 
 ## Settings in the properties panel
 
@@ -197,9 +197,9 @@ This is about what a cut looks like, not about section lines.
 
 - Title, name, description — **done** (`PlanFields` and `SectionDrawingFields`)
 - Title of a plan starts as the name of its level and follows it — **done** (`drawings.rs the_title_follows_another_level_until_it_is_changed`)
-- Title of a section starts as A - A' for the reference A (tried) — **differs**: ours is the reference alone, A (`drawing.rs`, new section)
-- Style — **missing**
-- Update by itself — **missing**. Listed under "Later"
+- Title of a section starts as A - A' for the reference A (tried) — **done** (`drawing.rs`, new section)
+- Style — **done** (`DrawingPage`, `drawing_style`)
+- Update by itself — **done** (`DrawingStyleTests.ADrawingThatUpdatesByItselfDoesSoAndOthersDoNot`): after a command, when Rhino is idle, in one undo step
 - Absolute and angle tolerance — **missing**. Not in description
 - Elevation of the drawing — **missing**: it can be moved, not typed. Not in description
 - Own parameters — **missing**. Not in description
@@ -210,29 +210,29 @@ This is about what a cut looks like, not about section lines.
 - Level — **done**
 - Cut plane: that of the level, or another — **differs**: VisualARQ takes a height from zero in the model, ours from the level (`PlanDrawingTests.TheCutCanHaveItsOwnHeightAndTheBoundaryCanBeShown`)
 - View depth: level, level below, unlimited, no projection — **done** (`PlanDrawingTests.EachViewDepthShowsWhatItSays`)
-- Plan type: floor or ceiling — **missing**. Listed under "Later"
-- Scale of the drawing — **missing**. Listed under "Later"
+- Plan type: floor or ceiling — **done** (`DrawingStyleTests.ACeilingPlanShowsWhatIsAboveTheCut`). A ceiling plan is the z-mirror of a floor plan, looking up; not tried by hand
+- Scale of the drawing — **done** (`DrawingStyleTests.ScaleTwoMakesTheLinesTwiceAsLong`): the drawing is larger, the lines are the model scaled about the corner
 - Show boundary — **done** (`PlanDrawingTests.TheCutCanHaveItsOwnHeightAndTheBoundaryCanBeShown`)
 
 ### Sections
 
 - Another section line — **done** (`SectionDrawingFields`)
-- Show projection: without it only what is cut — **missing**. Not in description
+- Show projection: without it only what is cut — **done** (`DrawingStyleTests.WithoutProjectionASectionShowsOnlyWhatIsCut`)
 
 ## Style settings
 
-None exist. Listed under "Later" in description 08, without the parts.
+Windows of `PlanViewStyles` and `SectionViewStyles`; tests `DrawingStyleTests.TheStyleOfADrawingChangesWhatItLooksLike`, `TheStyleOfASectionDrawingChangesWhatItLooksLike`.
 
-- List of styles; new, duplicate, rename, delete only when unused — **missing**
-- Attributes of the title and the boundary: layer, text style, height, alignment, color, linetype, print color and width — **missing**. Not in description
-- Overrides of what objects look like beyond the cut: color, linetype, print width — **missing**. Not in description
-- The same for what is cut: hatch, outline — **missing**. Not in description
+- List of styles; new, duplicate, rename, delete only when unused — **done** (`SectionJogTests.StylesAreMadeChangedAndUsedByNewLines` for the window)
+- Attributes of the title and the boundary: layer, text style, height, alignment, color, linetype, print color and width — **done** (the window)
+- Overrides of what objects look like beyond the cut: color, linetype, print width — **done** (`TheStyleOfASectionDrawingChangesWhatItLooksLike`)
+- The same for what is cut: outline colour, line type, width and whether it shows — **done**. The hatch itself comes from the section style of the object (`CutHatchTests`)
 - Own parameters — **missing**. Not in description
 
 ## Control points
 
 - Corners of the area of a plan — **done** (`DrawingChangeTests.ACornerOfTheAreaCanBeDragged`)
-- Points of an area from a curve — **missing**
+- Points of an area from a curve — **done** (`DrawingStyleTests.APointOfTheCurveOfAnAreaCanBeMoved`)
 - Place of a section drawing — **missing**. Ours has one only on opening elevations. Not in description
 - Place of the title text — **missing**. Not in description
 
@@ -240,9 +240,9 @@ None exist. Listed under "Later" in description 08, without the parts.
 
 - Move, rotate, copy, save, other units — **done** (`DrawingChangeTests.MovingRotatingAndCopyingWorkAsForAnyObject`, `SavedAndOpenedItIsStillUpToDate`)
 - Update the selected ones, or all — **done** (`UpdateDrawings`)
-- A section drawing updates by itself when its line moves — **differs**: the help says so in one place and calls it an option in another. Ours never does. Not tried
+- A section drawing updates by itself when its line moves — **done** as an option of the drawing, off to start with (`DrawingStyleTests.ADrawingThatUpdatesByItselfDoesSoAndOthersDoNot`)
 - Update by selecting the section line — **missing**. Not in description
-- Select all plan drawings, all section drawings — **missing**
+- Select all plan drawings, all section drawings — **done** (`DrawingStyleTests.AllPlanDrawingsOrAllSectionDrawingsCanBeSelected`)
 
 ## What the drawings show
 
@@ -250,20 +250,20 @@ None exist. Listed under "Later" in description 08, without the parts.
 - Edges beyond the cut, without hidden ones — **done** (`PlanDrawingTests.HiddenEdgesAndWhatIsOutsideTheAreaAreLeftOut`)
 - Nothing from layers that do not print — **done** (`PlanDrawingTests.WhatIsHiddenOrDoesNotPrintIsLeftOut`)
 - Objects keep their layer, color, linetype and print width in the drawing — **differs**: the whole drawing is on the current layer, with two line weights (`DrawingChangeTests.LinesPrintWithTheirOwnWeight`, `AnotherLayerTakesThePartsAlong`)
-- Hatches by section style — **missing**
-- Objects above the cut, dashed, where an object asks for it — **missing**. Not in description
+- Hatches by section style — **done** (`CutHatchTests.EachLayerHasItsOwnHatchInASection`, `AHatchLiesTheSameInTheViewAndInThePlanDrawing`)
+- Objects above the cut, dashed, where an object asks for it — **done** (the parts `Above`, `StepsAbove`, `OutlineAbove`)
 - Plain Rhino objects, blocks, meshes and curves — **done** (`PlanDrawingTests.BlocksSurfacesMeshesAndCurvesAreDrawn`). Curves show in VisualARQ too (tried)
 
 ## Missing, in order of importance for an architect
 
-1. Hatches and lines by layer, object and style where things are cut.
-2. Drawings that keep the layer, color and line weight of each object.
-3. Section lines with jogs, and adding and removing them.
-4. Drawing styles with overrides, so that one plan can be shown in different ways.
-5. Arrows and marks for section lines, with styles.
-6. Ceiling plans.
-7. Updating by itself, as an option.
-8. Objects above the cut, dashed.
-9. Areas from a curve.
-10. Live sections in layouts.
-11. Section drawings without projection, and a movable title.
+1. Typed tolerances and elevation of a drawing, the place of a section drawing and of its title, and "own parameters": not in description.
+2. Update of a drawing by selecting its section line: not in description.
+3. A check by hand of everything marked done here: jogs, block arrows, drawing styles, ceiling plans.
+
+## Steps 36 and 37: built in the core and in Rhino
+
+Built in the Rust core and tested there (`tests/section_jogs.rs`, `tests/drawing_styles.rs`, `sections.rs`, `drawings.rs`), and in
+Rhino, with the tests named above: jogs in section lines, section styles with the seven arrow kinds and blocks, texts at both ends,
+lists of styles for sections, plans and section drawings, ceiling plans, auto update, scale and projection, drawing styles with
+overrides, areas from a curve and their points, a plan border that starts on, and the section title `A - A'`. None of it has been
+tried by hand yet.

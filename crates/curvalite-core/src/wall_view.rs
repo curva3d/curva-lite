@@ -4,13 +4,14 @@
 use opo_engine::{Body, Part};
 use serde::Serialize;
 
+use crate::attributes::{Looks, same_looks};
 use crate::model::{Depth, Door, DoorKind, Model, Wall};
 use crate::opo;
 use crate::plan::{flat, offset};
 use crate::preview::{Line, curve_line, solid_lines};
 use crate::rebuild::{BuiltDoor, BuiltWall, Frame};
 use crate::session::{Changes, PreviewObject, State, enlarge, problem};
-use crate::styles::Layered;
+use crate::styles::{Layered, Style};
 use crate::{Result, hosting, rules};
 
 /// The points a user drags on a wall, in the world.
@@ -24,6 +25,8 @@ pub struct WallHandles {
     pub top: [f64; 3],
     /// The bottom arrow.
     pub bottom: [f64; 3],
+    /// The arrow that lets go of what an extended object reaches, at the middle of its top. It points down.
+    pub unextend: Option<[f64; 3]>,
 }
 
 /// The points a user drags on a door, in the world.
@@ -68,12 +71,22 @@ pub struct ChangedWall {
     /// The lines between its layers, on top of the solid, in the frame. A wall of one layer has
     /// none.
     pub layer_lines: Vec<Line>,
+    /// For a wall that has a solid of its own: how many times longer and higher it is than when it took it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stretch: Option<[f64; 2]>,
     /// The material of the solid: that of its core.
     pub material: &'static str,
     /// Length of the drawn line.
     pub length: f64,
+    /// Its layers from the right, each with its thickness here.
+    pub layers: Vec<crate::slab_view::SlabLayer>,
     /// Control points.
     pub handles: WallHandles,
+    /// A solid for each layer, when they look different. Otherwise it is empty.
+    pub parts: Vec<Part>,
+    /// How its parts look, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
 }
 
 /// A door that changed: what to save and what to draw.
@@ -97,6 +110,22 @@ pub struct ChangedDoor {
     pub handles: DoorHandles,
     /// Settings the solids do not show yet.
     pub not_shown: Vec<&'static str>,
+    /// The blocks of the file that a window is drawn from. Empty for what is drawn from its parts.
+    pub blocks: crate::block_source::BlockSource,
+    /// How its parts look, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
+}
+
+/// The blocks that a door, an opening or a window is drawn from.
+fn blocks_of(door: &Door) -> crate::block_source::BlockSource {
+    use crate::model::DoorKind;
+    match door.kind {
+        DoorKind::Window => door.style.as_ref().map(|s| s.blocks.clone()),
+        DoorKind::Door => door.door_style().ok().map(|s| s.blocks.clone()),
+        DoorKind::Opening => door.opening_style().ok().map(|s| s.blocks.clone()),
+    }
+    .unwrap_or_default()
 }
 
 fn same_wall(old: &BuiltWall, new: &BuiltWall) -> bool {
@@ -117,17 +146,35 @@ pub(crate) fn changed_walls(before: &State, after: &State, out: &mut Changes) ->
             continue;
         }
         let shape = new.shape.as_ref().as_ref();
+        let was = before.model.walls.get(id).and_then(|w| w.style().ok());
+        let looks_same = same_looks(was, record.style()?);
         out.problems.extend(problem(*id, shape.err()));
         out.walls.push(ChangedWall {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !old.is_some_and(|o| o.same_shape(new)),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+                || crate::attached::changed(
+                    before.model.walls.get(id).map(|r| &r.solids),
+                    &record.solids,
+                ),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
-            layer_lines: shape.map_or(Vec::new(), |s| s.layer_lines.clone()),
+            // The lines between layers of the style do not belong to a solid that was given.
+            layer_lines: shape
+                .ok()
+                .filter(|_| record.solids.base().is_none())
+                .map_or(Vec::new(), |s| s.layer_lines.clone()),
+            stretch: base_stretch(record),
             material: opo::wall_material(record.style()?.main_kind()),
             length: record.length(),
+            layers: wall_layers(record)?,
             handles: wall_handles(record)?,
+            // A solid that was given is one piece, whatever the layers of the style are.
+            parts: shape
+                .ok()
+                .filter(|_| record.solids.base().is_none())
+                .map_or(Vec::new(), |s| s.parts.clone()),
+            looks: record.style()?.looks(),
         });
     }
     Ok(())
@@ -142,17 +189,29 @@ pub(crate) fn changed_doors(before: &State, after: &State, out: &mut Changes) {
         if old.is_some_and(|o| same_door(o, new)) && before.model.doors.get(id) == Some(record) {
             continue;
         }
+        let looks = record.looks();
+        let looks_same = before
+            .model
+            .doors
+            .get(id)
+            .is_none_or(|d| d.looks() == looks && blocks_of(d) == blocks_of(record));
         out.problems.extend(problem(*id, new.shape.as_ref().err()));
         out.doors.push(ChangedDoor {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !old.is_some_and(|o| o.same_shape(new)),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+                || crate::attached::changed(
+                    before.model.doors.get(id).map(|r| &r.solids),
+                    &record.solids,
+                ),
             scale: record.scale,
             parts: new.shape.as_ref().map_or(Vec::new(), |s| s.parts.clone()),
             outline: new.shape.as_ref().map_or(Vec::new(), |s| s.outline.clone()),
             in_wall: new.in_wall,
             handles: door_handles(record, &new.frame),
             not_shown: not_shown(record, host_thickness(&after.model, record)),
+            blocks: blocks_of(record),
+            looks,
         });
     }
 }
@@ -166,6 +225,10 @@ fn wall_handles(wall: &Wall) -> Result<WallHandles> {
         end: [wall.end[0], wall.end[1], s.elevation],
         top: [m[0], m[1], s.elevation + wall.height()?],
         bottom: [m[0], m[1], s.elevation],
+        unextend: wall
+            .extended
+            .as_ref()
+            .map(|_| [m[0], m[1], s.elevation + wall.height().unwrap_or(0.0)]),
     })
 }
 
@@ -209,7 +272,7 @@ fn not_shown(door: &Door, wall: Option<f64>) -> Vec<&'static str> {
         return hidden.then_some("cut_depth").into_iter().collect();
     }
     [
-        (rules::opening_angle(s) > 0.0, "aperture"),
+        (rules::is_open(s), "aperture"),
         (s.cut_depth.is_some(), "cut_depth"),
     ]
     .into_iter()
@@ -275,4 +338,26 @@ pub(crate) fn walls_preview(before: &State, after: &State) -> Vec<PreviewObject>
         enlarge(objects.last_mut(), new.scale);
     }
     objects
+}
+
+/// The layers of a wall from its right, with their thicknesses and whether the wall has typed its own.
+fn wall_layers(wall: &Wall) -> Result<Vec<crate::slab_view::SlabLayer>> {
+    let is_own = |i: usize| wall.own_thickness.get(i).is_some_and(Option::is_some);
+    Ok(wall
+        .style()?
+        .layers
+        .iter()
+        .enumerate()
+        .map(|(i, l)| crate::slab_view::SlabLayer {
+            name: l.name.clone(),
+            thickness: l.thickness * wall.scale,
+            is_own: is_own(i),
+        })
+        .collect())
+}
+
+/// How much a wall with a solid of its own is stretched, along its line and upwards.
+fn base_stretch(wall: &Wall) -> Option<[f64; 2]> {
+    let [length, height] = wall.solids.base()?.size?;
+    Some([wall.length() / length, wall.height().ok()? / height])
 }

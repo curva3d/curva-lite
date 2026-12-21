@@ -1,15 +1,16 @@
 //! What a user sees of slabs: those that an edit changed, and their previews.
 
-use opo_engine::Body;
+use opo_engine::{Body, Part};
 use serde::Serialize;
 
+use crate::attributes::{Looks, same_looks};
 use crate::model::Id;
 use crate::opo;
 use crate::preview::{Line, solid_lines};
 use crate::rebuild::{BuiltSlab, Frame};
 use crate::session::{Changes, PreviewObject, State, enlarge, problem};
 use crate::slab::{self, Slab};
-use crate::styles::{Layer, Layered};
+use crate::styles::{Layer, Layered, Style};
 
 /// A slab that changed: what to save and what to draw.
 #[derive(Debug, Clone, Serialize)]
@@ -41,6 +42,11 @@ pub struct ChangedSlab {
     pub holes: Vec<usize>,
     /// Its layers, from top to bottom.
     pub layers: Vec<SlabLayer>,
+    /// The solids of each layer, when they look different: one for each piece. Otherwise it is empty.
+    pub parts: Vec<Part>,
+    /// How its parts look, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
 }
 
 /// A layer of one slab.
@@ -78,6 +84,8 @@ pub(crate) fn changed_slabs(before: &State, after: &State, out: &mut Changes) {
         if old.is_some_and(|o| same_slab(o, new)) && before.model.slabs.get(id) == Some(record) {
             continue;
         }
+        let was = before.model.slabs.get(id).map(|o| &o.style);
+        let looks_same = same_looks(was, &record.style);
         let shape = new.shape.as_ref().as_ref();
         out.problems.extend(problem(*id, shape.err()));
         let (area, thickness) = shape.map_or((0.0, 0.0), |s| {
@@ -87,17 +95,23 @@ pub(crate) fn changed_slabs(before: &State, after: &State, out: &mut Changes) {
         out.slabs.push(ChangedSlab {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !old.is_some_and(|o| o.same_shape(new)),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+                || crate::attached::changed(
+                    before.model.slabs.get(id).map(|r| &r.solids),
+                    &record.solids,
+                ),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
             layer_lines: shape.map_or(Vec::new(), |s| s.layer_lines.clone()),
             material: opo::slab_material(record.style.main_kind()),
             thickness,
             area,
-            volume: area * thickness,
+            volume: record.solids.volume(area * thickness, None),
             corners: record.rings().map(|r| slab::at_height(r, z)).collect(),
             holes: record.pieces().map(|p| p.holes.len()).collect(),
             layers: layers(record),
+            parts: shape.map_or(Vec::new(), |s| s.parts.clone()),
+            looks: record.style.looks(),
         });
     }
 }

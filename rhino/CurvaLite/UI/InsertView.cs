@@ -78,11 +78,11 @@ internal sealed class InsertView : Panel
     {
         (string Settings, Looks Looks)? before = last is { } known && known.Settings == settings.ToJsonString() ? known : null;
         JsonObject old = settings.DeepClone().AsObject();
-        settings[field.Key] = value;
+        SettingField.Set(settings, field, value, doc);
         // What could not be made before can need more than one change.
         if (Work().Refusal is { } why && (before?.Looks ?? Example.Of(doc, kind, old)).Refusal is null)
         {
-            settings[field.Key] = old[field.Key]?.DeepClone();
+            old.ToList().ForEach(p => settings[p.Key] = p.Value?.DeepClone());
             last = before;
             RhinoApp.WriteLine(why);
             Refresh();

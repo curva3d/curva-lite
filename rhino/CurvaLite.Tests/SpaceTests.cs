@@ -43,7 +43,7 @@ public sealed class SpaceTests : SpacesTest
     {
         Walls(0, 0, 6, 4);
         Wall(3, 0, 3, 4);
-        OneAction(() => Type("_-Space 1,1 5,1 _Enter"));
+        OneAction(() => Type("_-Space 1,1 _Enter 5,1 _Enter _Enter"));
         Assert.That(Ids(ObjectKind.Space).Select(Area), Is.All.EqualTo(2.7 * 3.7).Within(1e-6));
         string before = State();
         Type("_-Space !");
@@ -88,7 +88,7 @@ public sealed class SpaceTests : SpacesTest
     public void AClickInAWallIsRefusedAndTheCommandGoesOn()
     {
         Walls(0, 0, 6, 4);
-        Type("_-Space 3,0 2,2 _Enter");
+        Type("_-Space 3,0 2,2 _Enter _Enter");
         Assert.That(History, Does.Contain("Click inside a room"));
         AssertRight();
         Assert.That(Ids(ObjectKind.Space), Has.Length.EqualTo(1));
@@ -115,7 +115,7 @@ public sealed class SpaceTests : SpacesTest
             Doc.Objects.AddLine(new Point3d(0, 9, 0), new Point3d(4, 9, 0)),
             Doc.Objects.AddPolyline([new(30, 0, 0), new(36, 0, 1), new(36, 4, 1), new(30, 0, 0)]),
         });
-        Type($"_-Space _FromCurves {string.Join(" ", curves.Select(c => $"_SelID {c}"))} _Enter _Enter");
+        Type($"_-Space _FromCurves _SelID {curves[0]} _Enter _SelID {curves[1]} _Enter _SelID {curves[2]} _SelID {curves[3]} _Enter");
         AssertRight();
         Assert.That(History, Does.Contain("1 curve that is not closed").And.Contain("1 curve that is not level"));
         Guid[] spaces = Ids(ObjectKind.Space);

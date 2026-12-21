@@ -1,5 +1,6 @@
 //! Slabs: flat plates with a boundary, a style with layers, and holes.
 
+use crate::attached::Attachments;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
@@ -8,15 +9,19 @@ use crate::area::{self, Area, Combined, Ring, rectangle};
 use crate::edit::{Edit, changed};
 use crate::model::{Id, Model, check_place_at, check_scale};
 use crate::plan::{Point, dot, left_of, scale, sub, unit};
+use crate::plan_visibility::{PlanVisibility, keep_old};
 use crate::styles::{self, LayerKind, Layered, SLAB_STYLE, SlabStyle, Style, Styled};
-use crate::{Error, Result};
+use crate::{Error, Result, attributes};
 
 /// The newest version of a saved slab that can be read. Versions of Curva Lite without slabs do not
 /// see them, and nothing else depends on them, so walls and doors need no other version.
-pub(crate) const VERSION: u32 = 2;
+pub(crate) const VERSION: u32 = 3;
 /// The version of a slab in one piece, as its style says, that carries the building. An older Curva
 /// Lite can read it. It would drop the rest without a word, so anything else is version 2.
 const PLAIN: u32 = 1;
+const WITH_PIECES: u32 = 2;
+/// The version of a slab whose style has attributes of its own. Version 2 would drop those.
+const WITH_LOOKS: u32 = 3;
 
 pub(crate) const NO_SLAB: &str = "The slab is not in the model.";
 
@@ -53,6 +58,8 @@ pub struct SlabSettings {
     pub elevation: f64,
     /// Whether it moves along with its level.
     pub link_to_level: bool,
+    /// How it shows in a floor plan with its cut on.
+    pub plan_visibility: PlanVisibility,
 }
 
 impl Default for SlabSettings {
@@ -66,6 +73,7 @@ impl Default for SlabSettings {
             alignment: SlabAlignment::Top,
             elevation: 0.0,
             link_to_level: true,
+            plan_visibility: PlanVisibility::Overhead,
         }
     }
 }
@@ -80,7 +88,11 @@ fn one() -> f64 {
 
 /// A slab as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self")]
 pub struct Slab {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     #[serde(default = "version")]
     pub version: u32,
@@ -104,6 +116,24 @@ pub struct Slab {
     /// all are.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub own_thickness: Vec<Option<f64>>,
+    /// Solids that belong to it besides its own shape.
+    #[serde(default, skip_serializing_if = "Attachments::is_empty")]
+    pub solids: Attachments,
+}
+
+impl Serialize for Slab {
+    fn serialize<S: serde::Serializer>(&self, to: S) -> std::result::Result<S::Ok, S::Error> {
+        Slab::serialize(self, to)
+    }
+}
+
+impl<'de> Deserialize<'de> for Slab {
+    /// One from before the setting keeps its plans: it did not show above the cut.
+    fn deserialize<D: serde::Deserializer<'de>>(from: D) -> std::result::Result<Self, D::Error> {
+        let mut saved = Json::deserialize(from)?;
+        keep_old(&mut saved, PlanVisibility::Projection);
+        Slab::deserialize(saved).map_err(serde::de::Error::custom)
+    }
 }
 
 /// How the user gives the boundary of a new slab.
@@ -217,7 +247,14 @@ impl Slab {
         if self.version <= VERSION {
             let is_plain =
                 self.more.is_empty() && self.own_thickness.is_empty() && self.settings.load_bearing;
-            self.version = if is_plain { PLAIN } else { VERSION };
+            let has_more = !self.fields.is_empty() || !self.solids.is_empty();
+            self.version = if has_more || !attributes::is_plain(&self.style) {
+                WITH_LOOKS
+            } else if is_plain {
+                PLAIN
+            } else {
+                WITH_PIECES
+            };
         }
     }
 
@@ -231,7 +268,7 @@ impl Slab {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > VERSION {
+        if crate::attached::too_new(self.version, VERSION) {
             return Err(Error::new(crate::model::NEWER));
         }
         if self.style.name != self.settings.style {
@@ -380,12 +417,14 @@ fn slab_mut(model: &mut Model, id: Id) -> Result<&mut Slab> {
 
 fn add(model: &mut Model, id: Id, outline: &Outline, settings: &SlabSettings) -> Result<()> {
     let slab = Slab {
+        fields: Default::default(),
         version: PLAIN,
         id,
         area: outline.area()?.tidied(1.0),
         more: Vec::new(),
         scale: 1.0,
         settings: settings.clone(),
+        solids: Attachments::default(),
         own_thickness: Vec::new(),
         style: styles::find(&model.slab_styles, &settings.style)?.clone(),
     };
@@ -435,6 +474,23 @@ pub(crate) fn subtract(model: &mut Model, id: Id, areas: &[Area]) -> Result<bool
     let left = combined(model, id, areas, area::minus)?;
     put(model, id, left.pieces)?;
     Ok(left.touched.contains(&true))
+}
+
+/// Whether areas touch nothing of a slab because it has holes there.
+pub(crate) fn has_hole(model: &Model, id: Id, areas: &[Area]) -> Result<bool> {
+    let touches = |model: &Model| -> Result<bool> {
+        Ok(combined(model, id, areas, area::minus)?
+            .touched
+            .contains(&true))
+    };
+    if touches(model)? {
+        return Ok(false);
+    }
+    let mut whole = model.clone();
+    let slab = slab_mut(&mut whole, id)?;
+    slab.area.holes.clear();
+    slab.more.iter_mut().for_each(|piece| piece.holes.clear());
+    touches(&whole)
 }
 
 /// What an edit with areas does to slabs.
@@ -501,6 +557,7 @@ pub(crate) fn with_areas(model: &Model, edit: &Edit) -> Result<WithAreas> {
 fn cannot_be(slab: &Slab, pieces: &[Area]) -> Option<String> {
     let (first, more) = pieces.split_first()?;
     let next = Slab {
+        fields: Default::default(),
         area: first.clone(),
         more: more.to_vec(),
         ..slab.clone()

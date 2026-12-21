@@ -8,12 +8,14 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
+use crate::attributes::Looks;
 use crate::levels::LevelList;
 use crate::model::{DoorKind, Id, Model};
 use crate::placeholder::{Format, Value, fill, number};
 use crate::rebuild::Built;
 use crate::session::Session;
 use crate::styles;
+use crate::styles::Style;
 use crate::table::{self, QUANTITY, SortKey, Table, TableColumn, TableStyle, Total};
 use crate::table_export::{Written, export};
 use crate::tag_values::Values;
@@ -121,10 +123,16 @@ pub struct TableContent {
     pub rows: Vec<ShownRow>,
     /// The last row, when a column has a total.
     pub total: Option<Vec<String>>,
+    /// For each column, whether the cell with its total has a heavier border. Empty when no column has one.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub total_borders: Vec<bool>,
     /// The height of the letters on paper, in millimetres.
     pub text_height: f64,
     /// The colour of the lines, as `#rrggbb`.
     pub line_colour: String,
+    /// How it looks, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
 }
 
 /// An object with its values.
@@ -252,7 +260,8 @@ impl Model {
         let all = all.chain(self.railings.keys().map(with("railing")));
         let all = all.chain(self.curtain_walls.keys().map(with("curtain_wall")));
         let all = all.chain(self.spaces.keys().map(with("space")));
-        all.chain(self.sections.keys().map(with("section")))
+        let all = all.chain(self.sections.keys().map(with("section")));
+        all.chain(self.furniture.values().map(|f| (f.id, f.kind.name())))
     }
 
     /// An object with the values of the columns.
@@ -285,11 +294,13 @@ impl Model {
             } else {
                 name.as_str()
             };
-            let can_type = !SUMMED.contains(&key)
-                && settings
-                    .as_ref()
-                    .and_then(|s| s.get(key))
-                    .is_some_and(|v| !v.is_object() && !v.is_array());
+            let is_field = crate::placeholder::parameter_name(key).is_some_and(|(style, _)| !style);
+            let can_type = is_field
+                || !SUMMED.contains(&key)
+                    && settings
+                        .as_ref()
+                        .and_then(|s| s.get(key))
+                        .is_some_and(|v| !v.is_object() && !v.is_array());
             listed.cells.push(cell);
             listed.keys.push(can_type.then(|| key.to_owned()));
             listed.names.push(name);
@@ -328,12 +339,16 @@ impl Model {
             self.sections
                 .get(id)
                 .map(|o| json(serde_json::to_value(&o.settings))),
+            self.furniture
+                .get(id)
+                .map(|o| json(serde_json::to_value(&o.settings))),
         ];
         found.into_iter().flatten().next().flatten()
     }
 }
 
-/// A value as a cell. Lengths are in the unit of the file, areas and volumes in square and cubic metres.
+/// A value as a cell. Lengths are in the unit of the file, areas and volumes in square and cubic metres, or feet in a
+/// file in feet, inches or the like.
 fn cell(value: Value, name: &str, format: &Format) -> Cell {
     match value {
         Value::Text(text) => Cell::text(text),
@@ -343,14 +358,20 @@ fn cell(value: Value, name: &str, format: &Format) -> Cell {
             decimals: format.decimals,
             unit: unit_of(format.unit),
         },
-        Value::Metres(v) => Cell {
+        Value::Metres(v) => {
+            let (number, unit) = format.measure(v, name == "volume");
+            Cell {
+                text: String::new(),
+                number: Some(number),
+                decimals: format.decimals.max(2),
+                unit,
+            }
+        }
+        Value::Plain(v) => Cell {
             text: String::new(),
             number: Some(v),
-            decimals: format.decimals.max(2),
-            unit: match name {
-                "volume" => "m³",
-                _ => "m²",
-            },
+            decimals: format.decimals,
+            unit: "",
         },
         Value::Nothing => Cell::default(),
     }
@@ -528,8 +549,14 @@ impl Grid {
                 })
                 .collect(),
             total: self.total.as_deref().map(write),
+            total_borders: if self.total.is_some() && style.columns.iter().any(|c| c.total_border) {
+                style.columns.iter().map(|c| c.total_border).collect()
+            } else {
+                Vec::new()
+            },
             text_height: style.text_height,
             line_colour: style.line_colour.clone(),
+            looks: style.looks(),
         }
     }
 }

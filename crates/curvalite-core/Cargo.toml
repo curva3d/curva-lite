@@ -10,7 +10,9 @@ repository.workspace = true
 # OPO uses it too, so it adds nothing to the plug-in.
 geo = "0.33"
 opo-engine.workspace = true
+opo-ifc.workspace = true
 opo-model.workspace = true
+opo-recipe.workspace = true
 rayon.workspace = true
 rstar.workspace = true
 rust_xlsxwriter = { version = "0.106", default-features = false }

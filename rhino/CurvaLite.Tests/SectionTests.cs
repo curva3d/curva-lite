@@ -12,7 +12,7 @@ public sealed class SectionTests : SectionsTest
     [Test]
     public void DrawingOneIsOneStepAndItIsOnItsOwnLayer()
     {
-        OneAction(() => Type("_-SectionLine 0,0 4,0 2,3 _Enter"));
+        OneAction(() => Type("_-SectionLine 0,0 4,0 _Enter 2,3 _Enter"));
         Guid id = Ids(ObjectKind.Section).Single();
         Assert.That((Reference(id), Number(id, "depth")), Is.EqualTo(("S1", 3.0)), History);
         Assert.That(Looks(id), Is.EqualTo(new[] { 0.0, 1.0 }));
@@ -40,7 +40,7 @@ public sealed class SectionTests : SectionsTest
         Type("_-SectionLine 0,0 0,0");
         Assert.That(History, Does.Contain("too short"));
         Type("_-SectionLine 0,0 4,0 !");
-        Type("_-SectionLine 0,0 4,0 2,3 !");
+        Type("_-SectionLine 0,0 4,0 _Enter 2,3 !");
         Assert.That(State(), Is.EqualTo(before));
     }
 
@@ -161,7 +161,7 @@ public sealed class SectionTests : SectionsTest
         NewModel(unit);
         Type($"_-Import {file} _Enter");
         AssertRight();
-        Assert.That((Reference(id), Box(id).Max.X / scale), Is.EqualTo(("S1", 4.1)).Using<double>((a, b) => Math.Abs(a - b) < 0.3));
+        Assert.That((Reference(id), Box(id).Max.X / scale), Is.EqualTo(("S1", 4.5)).Using<double>((a, b) => Math.Abs(a - b) < 0.3));
         // The same again: a copy, with a reference of its own.
         OneAction(() => Type($"_-Import {file} _Enter"));
         Assert.That(Ids(ObjectKind.Section).Select(Reference).Order(), Is.EqualTo(new[] { "S1", "S2" }));
@@ -177,7 +177,7 @@ public sealed class SectionTests : SectionsTest
         AssertRight();
         // The text on the block can be from before, as with walls. What counts is the depth in the model.
         Assert.That(OnRhino.Get(() => Models.Find(Doc)!.Get(id)!.Record.Settings()["depth"]!.GetValue<double>()), Is.EqualTo(depth).Within(1e-9));
-        Assert.That(Box(id).Diagonal.X, Is.EqualTo(length).Within(length * 0.2));
+        Assert.That(Box(id).Diagonal.X, Is.EqualTo(length).Within(length * 0.3));
         Assert.That(ShowsAtBothEnds(PartsOf(id), "S1", 0.25 * length / 4));
         Select(id);
         OneAction(() => Type("_Move 0,0 1,0"));

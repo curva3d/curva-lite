@@ -14,6 +14,15 @@ internal sealed record CutFace(Polyline[] Outlines, Mesh[] Fills, Line[] Layers)
 {
     public static readonly CutFace None = new([], [], []);
 
+    /// <summary>The solids that are cut, each with a look of its own.</summary>
+    public CutPart[] Parts { get; init; } = [];
+
+    /// <summary>Where a floor plan shows a hole that the solid does not have there.</summary>
+    public Mesh[] Holes { get; init; } = [];
+
+    /// <summary>The edges of those.</summary>
+    public Line[] HoleEdges { get; init; } = [];
+
     public IEnumerable<Line> Edges => Outlines.SelectMany(o => o.GetSegments());
 }
 
@@ -26,15 +35,19 @@ internal static class CutFaces
     private const int Most = 20_000;
 
     /// <summary>The faces of each object. Rhino gives an object that changed another serial number.</summary>
-    private static readonly Dictionary<(uint, Limit), CutFace> Made = [];
+    private static readonly Dictionary<(uint, Limit, string), CutFace> Made = [];
 
     static CutFaces() => SeenSpace.BlocksChanged += Made.Clear;
 
     /// <summary>Where a limit cuts these objects, for those that it does.</summary>
-    public static (RhinoObject Item, CutFace Face)[] Of(IEnumerable<RhinoObject> items, Limit limit)
+    /// <param name="items">The objects.</param>
+    /// <param name="limit">The plane.</param>
+    /// <param name="holes">The holes that a floor plan shows in walls, although their solids have none there.</param>
+    public static (RhinoObject Item, CutFace Face)[] Of(IEnumerable<RhinoObject> items, Limit limit, IReadOnlyDictionary<Guid, PlanHoles>? holes = null)
     {
+        (uint, Limit, string) KeyOf(RhinoObject i) => (i.RuntimeSerialNumber, limit, holes?.GetValueOrDefault(i.Id)?.Key ?? "");
         RhinoObject[] cut = [.. items.Where(i => Crosses(i, limit))];
-        RhinoObject[] missing = [.. cut.Where(i => !Made.ContainsKey((i.RuntimeSerialNumber, limit)))];
+        RhinoObject[] missing = [.. cut.Where(i => !Made.ContainsKey(KeyOf(i)))];
         if (missing.Length > 0)
         {
             if (Made.Count > Most)
@@ -52,10 +65,11 @@ internal static class CutFaces
                     // All walls at once, as each question looks at the whole model.
                     walls ??= WallLayers(item.Document, limit);
                 }
-                Made[(item.RuntimeSerialNumber, limit)] = Cut([.. Solids(item, Transform.Identity)], Layers(item, limit, walls ?? []), limit, tolerance);
+                Made[KeyOf(item)] = Cut(
+                    item, [.. Solids(item, Transform.Identity)], Layers(item, limit, walls ?? []), limit, tolerance, holes?.GetValueOrDefault(item.Id));
             }
         }
-        return [.. cut.Select(i => (i, Made[(i.RuntimeSerialNumber, limit)])).Where(f => f.Item2.Outlines.Length > 0)];
+        return [.. cut.Select(i => (i, Made[KeyOf(i)])).Where(f => f.Item2.Outlines.Length > 0)];
     }
 
     /// <summary>Whether an object is on both sides. One that only touches the plane is not cut.</summary>
@@ -66,11 +80,11 @@ internal static class CutFaces
             && !LevelViews.IsSame(limit.Place, low) && !LevelViews.IsSame(limit.Place, high);
     }
 
-    private static IEnumerable<(GeometryBase, Transform)> Solids(RhinoObject item, Transform place) => item switch
+    private static IEnumerable<(RhinoObject, Transform)> Solids(RhinoObject item, Transform place) => item switch
     {
-        InstanceObject block => block.InstanceDefinition.GetObjects().SelectMany(part => Solids(part, place * block.InstanceXform)),
+        InstanceObject block => PartLooks.Shown(block).SelectMany(part => Solids(part, place * block.InstanceXform)),
         _ when item.Geometry is Brep { IsSolid: true } or Extrusion { IsSolid: true } or Mesh { IsClosed: true } or SubD { IsSolid: true }
-            => [(item.Geometry, place)],
+            => [(item, place)],
         _ => [],
     };
 
@@ -114,30 +128,60 @@ internal static class CutFaces
             .Where(ends => ends.Length == 2).Select(ends => new Line(ends[0], ends[1]))];
     }
 
-    private static CutFace Cut((GeometryBase Solid, Transform Place)[] solids, Line[] layers, Limit limit, double tolerance)
+    private static CutFace Cut(RhinoObject item, (RhinoObject Solid, Transform Place)[] solids, Line[] layers, Limit limit, double tolerance, PlanHoles? holes)
     {
+        bool isOne = Definitions.IsSplit(item);
+        Plane plane = new(limit.Point, limit.Keeps);
+        List<Curve[]> cut = [], open = [];
         List<Polyline> outlines = [];
         List<Mesh> fills = [];
-        foreach ((GeometryBase solid, Transform place) in solids)
+        foreach ((RhinoObject solid, Transform place) in solids)
         {
-            GeometryBase placed = solid;
+            GeometryBase placed = solid.Geometry;
             if (!place.IsIdentity)
             {
-                placed = solid.Duplicate();
+                placed = placed.Duplicate();
                 placed.Transform(place);
             }
-            Curve[] loops = [.. Outlines(placed, new Plane(limit.Point, limit.Keeps), tolerance).Where(c => c.IsClosed)];
+            Curve[] closed = [.. Outlines(placed, plane, tolerance).Where(c => c.IsClosed)];
+            cut.Add(holes?.Outside(closed, plane, tolerance) ?? closed);
+            open.Add(holes?.Inside(closed, plane, tolerance) ?? []);
+        }
+        foreach (Curve[] loops in isOne ? [AsOne(cut, plane, tolerance)] : cut)
+        {
             foreach (Brep face in loops.Length == 0 ? [] : Brep.CreatePlanarBreps(loops, tolerance) ?? [])
             {
                 fills.AddRange(Mesh.CreateFromBrep(face, MeshingParameters.FastRenderMesh) ?? []);
             }
-            outlines.AddRange(Joints.Directed([.. loops.Select(ToPolyline).OfType<Polyline>()], new Plane(limit.Point, limit.Keeps)));
+            outlines.AddRange(Joints.Directed([.. loops.Select(ToPolyline).OfType<Polyline>()], plane));
         }
-        return fills.Count == 0 ? CutFace.None : new CutFace([.. outlines], [.. fills], [.. layers.SelectMany(l => Inside(l, outlines))]);
+        Curve[] around = holes is null ? [] : AsOne(open, plane, tolerance);
+        return fills.Count == 0 ? CutFace.None
+            : new CutFace([.. outlines], [.. fills], [.. layers.SelectMany(l => Inside(l, outlines, Vector3d.CrossProduct(limit.Keeps, Vector3d.ZAxis)))])
+            {
+                Parts = [.. solids.Zip(cut, (s, loops) => new CutPart(s.Solid, item, loops, limit, tolerance))],
+                Holes = around.Length == 0 ? [] : [.. (Brep.CreatePlanarBreps(around, tolerance) ?? []).SelectMany(f => Mesh.CreateFromBrep(f, MeshingParameters.FastRenderMesh) ?? [])],
+                HoleEdges = [.. around.Select(ToPolyline).OfType<Polyline>().SelectMany(l => l.GetSegments())],
+            };
+    }
+
+    /// <summary>The outlines of faces that lie against each other, such as those of the layers of a wall, as those of one face.</summary>
+    public static Curve[] AsOne(IEnumerable<Curve[]> faces, Plane plane, double tolerance)
+    {
+        Brep[] all = [.. faces.Where(f => f.Length > 0).SelectMany(f => Brep.CreatePlanarBreps(f, tolerance) ?? [])];
+        Brep[] one = all.Length > 1 && Brep.CreatePlanarUnion(all, plane, tolerance) is { Length: > 0 } joined ? joined : all;
+        foreach (Brep face in one)
+        {
+            face.MergeCoplanarFaces(tolerance);
+        }
+        return [.. one.SelectMany(b => b.Loops).Select(l => l.To3dCurve())];
     }
 
     /// <summary>The parts of an upright line that are on a face, so not where an opening is. A level line of a slab is already.</summary>
-    private static IEnumerable<Line> Inside(Line line, List<Polyline> outlines)
+    /// <param name="line">The line.</param>
+    /// <param name="outlines">The edges of the faces.</param>
+    /// <param name="along">The level direction in the plane of the cut. An upright edge has none of its own, only a rounding error.</param>
+    private static IEnumerable<Line> Inside(Line line, List<Polyline> outlines, Vector3d along)
     {
         if (Math.Abs(line.Direction.Z) < line.Length / 2)
         {
@@ -147,12 +191,6 @@ internal static class CutFaces
         foreach (Line edge in outlines.SelectMany(o => o.GetSegments()))
         {
             // Both are in the same upright plane, so only how far along it an edge is counts.
-            Vector3d along = edge.Direction;
-            along.Z = 0;
-            if (!along.Unitize())
-            {
-                continue;
-            }
             (double a, double b) = ((edge.From - line.From) * along, (edge.To - line.From) * along);
             if (a < 0 != b < 0)
             {
@@ -222,7 +260,8 @@ internal static class CutFaces
         }
     }
 
-    private static Polyline? ToPolyline(Curve curve)
+    /// <summary>A curve as a line through points, near enough to be drawn.</summary>
+    internal static Polyline? ToPolyline(Curve curve)
     {
         if (curve.TryGetPolyline(out Polyline line))
         {

@@ -1,22 +1,28 @@
 //! Curtain walls: grids of panels along a straight line, and their styles. Which of them share a
 //! corner is in [`crate::curtain_wall_corner`].
 
+use crate::attached::Attachments;
 use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
+use crate::attributes::{self, StyleAttributes};
+use crate::curtain_wall_cells::CellMaterial;
 use crate::edit::{Edit, changed};
 use crate::model::{
     Alignment, End, Id, Model, check_place, check_place_at, check_scale, check_size,
 };
 use crate::plan::{Point, distance, sub, unit};
+use crate::plan_visibility::PlanVisibility;
 use crate::rules;
 use crate::styles::{self, Style, Styled, check_name};
 use crate::{Error, Result};
 
 /// The newest version of a saved curtain wall that can be read.
-pub(crate) const VERSION: u32 = 1;
+pub(crate) const VERSION: u32 = 2;
+/// The version of a curtain wall whose style has no attributes of its own. An older Curva Lite can read it.
+pub(crate) const PLAIN: u32 = 1;
 
 /// The starting curtain wall style.
 pub const CURTAIN_WALL_STYLE: &str = "Glass";
@@ -72,6 +78,9 @@ pub struct CurtainWallStyle {
     pub glass_gap: f64,
     /// Which members run on where they meet.
     pub through: Through,
+    /// How its objects look, where that is not as the object itself says.
+    #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
+    pub attributes: StyleAttributes,
 }
 
 static STARTING: LazyLock<[CurtainWallStyle; 2]> = LazyLock::new(|| {
@@ -91,6 +100,7 @@ static STARTING: LazyLock<[CurtainWallStyle; 2]> = LazyLock::new(|| {
         glass_thickness: 0.032,
         glass_gap: 0.0,
         through: Through::Mullions,
+        attributes: StyleAttributes::default(),
     };
     let spandrels = CurtainWallStyle {
         name: "Glass with spandrels".into(),
@@ -116,12 +126,14 @@ impl CurtainWallStyle {
         let mut style = self.clone();
         style.name.clear();
         style.height = 1.0;
+        style.attributes = StyleAttributes::default();
         style
     }
 }
 
 impl Style for CurtainWallStyle {
     const VERSION: u32 = VERSION;
+    const PLAIN: u32 = PLAIN;
     const PART: &'static str = "values";
 
     fn of(&self) -> &'static str {
@@ -140,9 +152,18 @@ impl Style for CurtainWallStyle {
         self.name = name;
     }
 
+    fn attributes(&self) -> &StyleAttributes {
+        &self.attributes
+    }
+
+    fn attributes_mut(&mut self) -> &mut StyleAttributes {
+        &mut self.attributes
+    }
+
     /// OPO says how large each part can be. That needs its objects, so it is asked later.
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
+        attributes::check(self)?;
         if let Through::Other(name) = &self.through {
             return Err(Error(format!(
                 "This version of Curva Lite cannot let “{name}” run through. Update Curva Lite, or \
@@ -196,6 +217,8 @@ pub struct CurtainWallSettings {
     pub elevation: f64,
     /// Whether it moves along with its level.
     pub link_to_level: bool,
+    /// How it shows in a floor plan with its cut on.
+    pub plan_visibility: PlanVisibility,
 }
 
 impl Default for CurtainWallSettings {
@@ -210,6 +233,7 @@ impl Default for CurtainWallSettings {
             alignment_offset: 0.0,
             elevation: 0.0,
             link_to_level: true,
+            plan_visibility: PlanVisibility::Projection,
         }
     }
 }
@@ -221,6 +245,9 @@ fn one() -> f64 {
 /// A curtain wall as it is saved. Its front is to the right of its line.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CurtainWall {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     pub version: u32,
     /// Id.
@@ -237,6 +264,15 @@ pub struct CurtainWall {
     pub settings: CurtainWallSettings,
     /// Its style, so that it comes along to another file.
     pub style: CurtainWallStyle,
+    /// What it was extended to, when it was: see [`crate::extend`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extended: Option<crate::extend::Extension>,
+    /// Solids that belong to it besides its own shape.
+    #[serde(default, skip_serializing_if = "Attachments::is_empty")]
+    pub solids: Attachments,
+    /// Panels with a material of their own. Not saved when there are none, so that older files stay as they were.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cell_materials: Vec<CellMaterial>,
 }
 
 impl CurtainWall {
@@ -258,7 +294,7 @@ impl CurtainWall {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > VERSION {
+        if crate::attached::too_new(self.version, VERSION) {
             return Err(Error::new(crate::model::NEWER));
         }
         let s = &self.settings;
@@ -326,13 +362,17 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             check_place([*start, *end].as_flattened())?;
             let settings = changed(&CurtainWallSettings::default(), settings)?;
             let wall = CurtainWall {
-                version: VERSION,
+                fields: Default::default(),
+                version: PLAIN,
                 id: *id,
                 start: *start,
                 end: *end,
                 scale: 1.0,
                 style: styles::find(known, &settings.style)?.clone(),
+                extended: None,
+                solids: Attachments::default(),
                 settings,
+                cell_materials: Vec::new(),
             };
             walls.insert(*id, wall);
         }
@@ -359,6 +399,14 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             settings.height = Some(z - settings.elevation);
         }
         Edit::MoveCurtainWallBottom { id, z } => wall_mut(model, *id)?.settings.elevation = *z,
+        Edit::SetCurtainWallCells {
+            id,
+            cells,
+            material,
+        } => {
+            let own = &mut wall_mut(model, *id)?.cell_materials;
+            set_cells(own, cells, material.as_deref())?;
+        }
         _ => {}
     }
     Ok(())
@@ -383,6 +431,31 @@ fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()>
     if settings.contains_key("style") {
         let style = styles::find(&model.curtain_wall_styles, &name)?.clone();
         wall_mut(model, id)?.set_style(&style);
+    }
+    Ok(())
+}
+
+/// Give cells a material, or take theirs away. No cells named is every cell that has one.
+fn set_cells(
+    own: &mut Vec<CellMaterial>,
+    cells: &[[u32; 2]],
+    material: Option<&str>,
+) -> Result<()> {
+    if material.is_some_and(|m| m.trim().is_empty()) {
+        return Err(Error::new("Choose a material for the cells."));
+    }
+    let named = |c: &CellMaterial| cells.is_empty() || cells.contains(&[c.column, c.row]);
+    own.retain(|c| !named(c));
+    if let Some(material) = material {
+        for [column, row] in cells {
+            let material = material.to_owned();
+            own.push(CellMaterial {
+                column: *column,
+                row: *row,
+                material,
+            });
+        }
+        own.sort_by_key(|c| (c.column, c.row));
     }
     Ok(())
 }

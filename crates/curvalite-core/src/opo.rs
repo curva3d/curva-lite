@@ -8,14 +8,20 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use opo_engine::{Body, Evaluated, Library, NurbsCurve, Object, Part, build_scene};
+use opo_engine::{
+    Body, Context, Evaluated, Library, NurbsCurve, Object, Part, build_scene_with_joins,
+};
 use opo_model::{Limits, Lod, ParameterType, Severity};
 use serde::Serialize;
 use serde_json::{Map, Value as Json, json};
 
 use crate::area::Area;
+use crate::attributes::layer_part;
 use crate::curtain_wall::CurtainWallStyle;
+use crate::door_style::DoorStyle;
+use crate::layer_solids::together;
 use crate::layers::layer_lines;
+use crate::meetings::arrange;
 use crate::model::{Door, DoorKind, Side};
 use crate::opo_window::WindowPlan;
 use crate::plan::Point;
@@ -52,10 +58,10 @@ const KEPT_SHAPES: usize = 256;
 /// The OPO engine with the objects Curva Lite uses.
 pub struct Engine {
     pub(crate) library: Library,
-    wall: Object,
-    door: Object,
-    opening: Object,
-    slab: Object,
+    pub(crate) wall: Object,
+    pub(crate) door: Object,
+    pub(crate) opening: Object,
+    pub(crate) slab: Object,
     pub(crate) column: Object,
     pub(crate) beam: Object,
     pub(crate) window: Object,
@@ -90,6 +96,8 @@ pub struct WallShape {
     pub layer_lines: Vec<Line>,
     /// The same lines at every height, without any opening.
     pub layers: Vec<LayersBetween>,
+    /// A solid for each layer, when they look different. Otherwise it is empty.
+    pub parts: Vec<Part>,
 }
 
 /// The lines between the layers of a wall over a range of heights where the same walls join it.
@@ -127,7 +135,7 @@ impl WallPlan {
 }
 
 /// The heights where another wall that joins this one starts or ends, with its own bottom and top.
-fn heights(walls: &[WallPlan], own: &WallPlan) -> Vec<f64> {
+pub(crate) fn heights(walls: &[WallPlan], own: &WallPlan) -> Vec<f64> {
     let between = |z: &f64| *z > SAME_HEIGHT && *z < own.height - SAME_HEIGHT;
     let ends = walls.iter().flat_map(|w| [w.bottom, w.top()]);
     let mut all: Vec<f64> = ends.filter(between).collect();
@@ -135,6 +143,31 @@ fn heights(walls: &[WallPlan], own: &WallPlan) -> Vec<f64> {
     all.sort_by(f64::total_cmp);
     all.dedup_by(|a, b| (*a - *b).abs() < SAME_HEIGHT);
     all
+}
+
+/// The walls that stand from one height to another, as high as the one that is asked for, and which
+/// of them that is.
+pub(crate) fn standing(
+    walls: &[WallPlan],
+    which: usize,
+    bottom: f64,
+    top: f64,
+) -> (Vec<WallPlan>, usize) {
+    let (mut there, mut own) = (Vec::new(), 0);
+    for (i, wall) in walls.iter().enumerate() {
+        let is_there = wall.bottom <= bottom + SAME_HEIGHT && top <= wall.top() + SAME_HEIGHT;
+        if i == which {
+            own = there.len();
+        }
+        if is_there || i == which {
+            there.push(WallPlan {
+                bottom: 0.0,
+                height: walls[which].height,
+                ..wall.clone()
+            });
+        }
+    }
+    (there, own)
 }
 
 /// What decides the shape of a slab.
@@ -146,6 +179,8 @@ pub struct SlabPlan {
     pub layers: Vec<(f64, LayerKind)>,
     /// Which part of it is at height 0.
     pub alignment: SlabAlignment,
+    /// Whether its layers look different, so that each is a solid of its own.
+    pub is_split: bool,
 }
 
 /// The shape of a slab, with its boundary at height 0.
@@ -159,6 +194,8 @@ pub struct SlabShape {
     pub area: f64,
     /// Its thickness.
     pub thickness: f64,
+    /// The solids of each layer, when they look different: one for each piece. Otherwise it is empty.
+    pub parts: Vec<Part>,
 }
 
 /// The material that OPO has for a kind of layer of a wall.
@@ -214,6 +251,10 @@ pub struct DoorValues {
     pub mirrored: Mirrored,
     /// The rest of what a window is.
     pub window: Option<WindowPlan>,
+    /// The parts of a door that its style decides.
+    pub plan: Option<DoorStyle>,
+    /// The corners of the hole of an opening that is not a rectangle, for its size.
+    pub outline: Option<Vec<Point>>,
 }
 
 /// A mirror image of a door. The fourth way to hang it, with both the other way round, is the
@@ -239,7 +280,7 @@ impl DoorValues {
         let numbers = [self.width, self.height, wall, self.angle, depth];
         let is_left = side == Side::Left;
         // A window has too many values to name here.
-        let window = json!(self.window).to_string();
+        let window = json!((&self.window, &self.plan, &self.outline)).to_string();
         (
             self.kind,
             numbers.map(f64::to_bits),
@@ -312,6 +353,8 @@ impl Engine {
 
     /// The shape of one of these walls after joining them all.
     pub fn wall_shape(&self, walls: &[WallPlan], which: usize) -> Result<WallShape> {
+        let meet = arrange(walls, which);
+        let (walls, which) = (meet.walls.as_slice(), meet.which);
         let evaluated = walls
             .iter()
             .map(|w| self.evaluate_wall(w))
@@ -319,7 +362,12 @@ impl Engine {
         if let Some(w) = evaluated.get(which) {
             check(&self.wall, w)?;
         }
-        let scene = build_scene(&evaluated.iter().collect::<Vec<_>>(), &[], Lod::High)?;
+        let scene = build_scene_with_joins(
+            &evaluated.iter().collect::<Vec<_>>(),
+            &[],
+            Lod::High,
+            &meet.overrides,
+        )?;
         let (Some(made), Some(plan)) = (scene.walls.into_iter().nth(which), walls.get(which))
         else {
             return Err(Error::new("The wall is not among the walls to join."));
@@ -339,6 +387,7 @@ impl Engine {
             layer_lines: layers.last().map_or(Vec::new(), |l| l.lines.clone()),
             layers,
             solid,
+            parts: Vec::new(),
         })
     }
 
@@ -352,21 +401,7 @@ impl Engine {
     ) -> Result<Vec<LayersBetween>> {
         let mut ranges: Vec<LayersBetween> = Vec::new();
         for (bottom, top) in heights.iter().zip(&heights[1..]) {
-            let (mut there, mut own) = (Vec::new(), 0);
-            for (i, wall) in walls.iter().enumerate() {
-                let is_there =
-                    wall.bottom <= bottom + SAME_HEIGHT && *top <= wall.top() + SAME_HEIGHT;
-                if i == which {
-                    own = there.len();
-                }
-                if is_there || i == which {
-                    there.push(WallPlan {
-                        bottom: 0.0,
-                        height: walls[which].height,
-                        ..wall.clone()
-                    });
-                }
-            }
+            let (there, own) = standing(walls, which, *bottom, *top);
             let mut lines = self.wall_shape(&there, own)?.layer_lines;
             lines.iter_mut().flatten().for_each(|p| p[2] = *top);
             let flat = |l: &Line| l.iter().map(|p| [p[0], p[1]]).collect::<Vec<_>>();
@@ -384,7 +419,16 @@ impl Engine {
         Ok(ranges)
     }
 
-    fn evaluate_wall(&self, wall: &WallPlan) -> Result<Evaluated<'_>> {
+    pub(crate) fn evaluate_wall(&self, wall: &WallPlan) -> Result<Evaluated<'_>> {
+        self.evaluate_wall_in(wall, &Context::default())
+    }
+
+    /// The same on a storey, for a file that holds one.
+    pub(crate) fn evaluate_wall_in(
+        &self,
+        wall: &WallPlan,
+        context: &Context,
+    ) -> Result<Evaluated<'_>> {
         let mut values = map([
             (
                 "layers",
@@ -398,28 +442,29 @@ impl Engine {
         // Where another wall starts is no setting of it, so a limit does not apply.
         values.insert("base_offset".into(), json!(wall.bottom));
         let line = map([("path", json!(wall.line))]);
-        Ok(self.wall.evaluate(&self.library, &values, &line, None)?)
+        Ok(self
+            .wall
+            .evaluate_in(&self.library, &values, &line, None, context)?)
     }
 
     /// The shape of a slab.
     pub fn slab_shape(&self, slab: &SlabPlan) -> Result<SlabShape> {
-        let half = slab.layers.iter().map(|l| l.0).sum::<f64>() / 2.0;
-        // OPO has no reference face in the middle, so that one is its top, half the thickness up.
-        let (reference, up) = match slab.alignment {
-            SlabAlignment::Top => ("top", 0.0),
-            SlabAlignment::Centre => ("top", half),
-            SlabAlignment::Bottom => ("bottom", 0.0),
+        // Since the library object of 20 December 2026 OPO has a reference face in the middle.
+        let reference = match slab.alignment {
+            SlabAlignment::Top => "top",
+            SlabAlignment::Centre => "centre",
+            SlabAlignment::Bottom => "bottom",
         };
         let values = map([
             ("layers", layer_values(&slab.layers, 1.0, slab_material)),
             ("reference", json!(reference)),
-            ("elevation_offset", json!(up)),
+            ("elevation_offset", json!(0.0)),
         ]);
         check_limits(&self.slab, &values)?;
         let number = |made: &Evaluated, name: &str| {
             Ok::<_, Error>(made.value(name)?.as_f64().unwrap_or(0.0))
         };
-        let (mut solids, mut layer_lines) = (Vec::new(), Vec::new());
+        let (mut solids, mut layer_lines, mut parts) = (Vec::new(), Vec::new(), Vec::new());
         let (mut area, mut thickness) = (0.0, 0.0);
         // OPO has one boundary for a slab, so it makes each piece apart.
         for piece in &slab.pieces {
@@ -434,19 +479,22 @@ impl Engine {
             let layers = made.model(Lod::High)?;
             let between = layers.iter().take(layers.len().saturating_sub(1));
             layer_lines.extend(between.flat_map(|l| base_lines(&l.body)));
+            if slab.is_split {
+                let named = layers.into_iter().enumerate().map(|(i, layer)| Part {
+                    part: Some(layer_part(i)),
+                    ..layer
+                });
+                parts.extend(named);
+            }
             area += number(&made, "net_area")?;
             thickness = number(&made, "total_thickness")?;
         }
         if solids.is_empty() || solids.len() != slab.pieces.len() {
             return Err(Error::new("OPO made no solid for the slab."));
         }
-        let solid = if solids.len() == 1 {
-            solids.remove(0)
-        } else {
-            Body::Union { of: solids }
-        };
         Ok(SlabShape {
-            solid,
+            solid: together(solids),
+            parts,
             layer_lines,
             area,
             thickness,
@@ -500,6 +548,11 @@ impl Engine {
             ("nominal_width", json!(door.width)),
             ("nominal_height", json!(door.height)),
         ]);
+        let plan = door
+            .plan
+            .clone()
+            .unwrap_or_else(|| crate::door_style::starting_door_styles()[0].plan());
+        values.extend(door_plan_values(&plan));
         check_limits(&self.door, &values)?;
         // OPO declares 30 to 180 degrees for this angle, so it is added after the limits are
         // checked: a door may be nearly closed.
@@ -515,7 +568,9 @@ impl Engine {
             .evaluate(&self.library, &values, &Map::new(), host.as_ref())?;
         check(&self.door, &made)?;
         let mut parts = made.model(Lod::High)?;
-        parts.retain(|p| p.part.as_deref() != Some(HIDDEN_PART));
+        if !plan.handle {
+            parts.retain(|p| p.part.as_deref() != Some(HIDDEN_PART));
+        }
         let swing = made.plan_symbols(Lod::Low)?;
         Ok(DoorShape {
             parts,
@@ -527,6 +582,7 @@ impl Engine {
     }
 
     fn make_opening(&self, opening: &DoorValues) -> Result<DoorShape> {
+        let mut slots = Map::new();
         let mut values = map([
             ("width", json!(opening.width)),
             ("height", json!(opening.height)),
@@ -540,6 +596,10 @@ impl Engine {
                 ("recess_side", json!(from)),
             ]));
         }
+        if let Some(corners) = &opening.outline {
+            values.extend(map([("outline_mode", json!("custom"))]));
+            slots.insert("outline".into(), json!(corners));
+        }
         check_limits(&self.opening, &values)?;
         let thickness = opening.wall.unwrap_or(FREE_THICKNESS);
         let half = thickness / 2.0;
@@ -550,7 +610,7 @@ impl Engine {
         ]);
         let made = self
             .opening
-            .evaluate(&self.library, &values, &Map::new(), Some(&host))?;
+            .evaluate(&self.library, &values, &slots, Some(&host))?;
         check(&self.opening, &made)?;
         let hole = made.void()?;
         Ok(DoorShape {
@@ -679,4 +739,65 @@ pub(crate) fn check(object: &Object, made: &Evaluated<'_>) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// What OPO's door gets from the style of a door.
+fn door_plan_values(plan: &DoorStyle) -> Map<String, Json> {
+    let mut values = map([
+        ("lining_thickness", json!(plan.frame_width)),
+        ("stop_width", json!(plan.stop_width)),
+        ("leaf_thickness", json!(plan.leaf_thickness)),
+        ("handle_height", json!(plan.handle_height)),
+    ]);
+    if let Some(depth) = plan.frame_depth {
+        values.extend(map([
+            ("frame_type", json!("block")),
+            ("block_depth", json!(depth)),
+        ]));
+    }
+    values
+}
+
+impl Engine {
+    /// Whether OPO can make a door of this style in each of its sizes.
+    pub fn check_door_style(&self, style: &DoorStyle) -> Result<()> {
+        for size in &style.sizes {
+            let values = DoorValues {
+                kind: DoorKind::Door,
+                width: size.width,
+                height: size.height,
+                wall: None,
+                angle: 0.0,
+                recess: None,
+                mirrored: Mirrored::No,
+                window: None,
+                plan: Some(style.plan()),
+                outline: None,
+            };
+            self.make_door(&values)?;
+        }
+        Ok(())
+    }
+
+    /// Whether OPO can make an opening of this style in each of its sizes.
+    pub fn check_opening_style(&self, style: &crate::opening_style::OpeningStyle) -> Result<()> {
+        for size in &style.sizes {
+            let values = DoorValues {
+                kind: DoorKind::Opening,
+                width: size.width,
+                height: size.height,
+                wall: None,
+                angle: 0.0,
+                recess: None,
+                mirrored: Mirrored::No,
+                window: None,
+                plan: None,
+                outline: style.shape.as_ref().map(|s| {
+                    crate::hole::scaled(s, crate::hole::size_of(s), (size.width, size.height))
+                }),
+            };
+            self.make_opening(&values)?;
+        }
+        Ok(())
+    }
 }

@@ -22,8 +22,9 @@ internal sealed class SettingsForm : Form
         ShowInTaskbar = false;
         Minimizable = Maximizable = false;
         view.Resized += Fit;
+        // Windows does not make a window as low as one with all its groups folded. The settings get what is left.
         all = new TableLayout(
-            view,
+            new TableRow(view) { ScaleHeight = true },
             new Panel
             {
                 Padding = new Padding(8, 0, 8, 8),

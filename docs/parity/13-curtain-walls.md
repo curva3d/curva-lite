@@ -20,11 +20,11 @@ Curva Lite has toolbars and a menu since commit f07e087. Buttons and entries exi
 | Command to draw curtain walls | **done** | `CurtainWall`. `ItFillsTheLengthBetweenTwoPoints` |
 | Button Curtain Wall on the Objects toolbar, left click | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | The same button, right click: Curtain Wall Styles | **done** | `ToolbarTests.TheRightClickIsForStylesAndTheTooltipNamesBothClicks` |
-| Toolbar Curtain Walls of its own: Curtain Wall, Styles, From Curves, From Surfaces, Extend (left click) and Unextend (right click) | **differs** | Without From Surfaces, Extend and Unextend. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
-| Menu Curtain Wall: Curtain Wall, From Curves, From Surfaces, Extend, Unextend, Curtain Wall Styles | **differs** | Without From Surfaces, Extend and Unextend. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| Toolbar Curtain Walls of its own: Curtain Wall, Styles, From Curves, From Surfaces, Extend (left click) and Unextend (right click) | **differs** | With our Material of cells besides. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| Menu Curtain Wall: Curtain Wall, From Curves, From Surfaces, Extend, Unextend, Curtain Wall Styles | **differs** | With our Material of cells besides. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Command for curtain wall styles | **done** | `CurtainWallStyles`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
-| Command and button Extend | **missing** | In the description under Later |
-| Command option and button Unextend | **missing** | Not in description |
+| Command and button Extend | **done** (`CurtainWallExtend`, `ReachTests.ACurtainWallReachesASlabAndLetsGo`) | In the description under Later |
+| Command option and button Unextend | **done** (`CurtainWallUnextend`, `ReachTests`) | Not in description |
 
 ## Ways of making it
 
@@ -78,8 +78,8 @@ The curtain wall takes the outline and the lean of the surface.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| The button From Surfaces | **missing** | `docs/behaviour/34` |
-| The option `FromSurfaces` | **missing** | In the description under Later |
+| The button From Surfaces | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| The option `FromSurfaces`: upright rectangular surfaces, also selected before; the surface stays and the height is that of the surface | **done** | `CurtainWallSurfaceTests.AnUprightSurfaceMakesOneCurtainWallOfItsOwnHeight`, `an_upright_rectangle_gives_its_bottom_edge_and_height`. A trimmed, leaning or level surface is skipped with a message |
 | A leaning one, or with an outline that is not a rectangle | **waits on OPO** | OPO has upright rectangles. Opo issue 67 |
 
 ### 4. From a Grasshopper definition
@@ -93,9 +93,9 @@ The curtain wall takes the outline and the lean of the surface.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | FromCurves | **done** | With its own button. |
-| FromSurfaces | **missing** |  |
-| Extend, option Direction: Top or Bottom | **missing** | Starting value: to try in VisualARQ |
-| Extend, option Unextend, and in it the option All | **missing** |  |
+| FromSurfaces | **done** | See way 3 |
+| Extend, option Direction: Top or Bottom | **done** (core `extend.rs`) | Enter gives Top |
+| Extend, option Unextend, and in it the option All | **done** (`ReachTests`) |  |
 | Start style | **differs** | Ours: glass, cells of about 1.5 m, storeys of 3 m, and stays so. VisualARQ 3.2, tried once: cells of exactly 1000 x 1000 mm, the last ones cut, one flat panel in each, frame 20 x 50 mm |
 | Start height: from the style | **done** | Ours: 3 m by style. VisualARQ 3.2, as tried: 2700 mm by style |
 | Start alignment and offset | **done** | Centre, 0, as tried in VisualARQ 3.2 |
@@ -125,18 +125,18 @@ The curtain wall takes the outline and the lean of the surface.
 | Area is that of the middle face, whatever the alignment | **done** | Length times height. `ThePanelChangesThemAndShowsTheirSizes` |
 | Height: of the style, or its own | **done** | `Height`. `ThePanelChangesThemAndShowsTheirSizes` |
 | Elevation, at the lowest point of the path | **done** | `Elevation` |
-| Path curve: pick another curve with the Curve icon | **missing** | `docs/behaviour/34` |
-| Start and end point: pick a new one with the Point icon | **missing** | Only by dragging. `docs/behaviour/34` |
+| Path curve: pick another curve with the Curve icon | **done** | Button Location… in the panel runs `SetPath`. `EditToolTests.AWallTakesThePathOfACurve` is the same command for walls; a closed curve is refused. `SetPointTests.TheLocationButtonOffersWhatTheKindCanDo` |
+| Start and end point: pick a new one with the Point icon | **done** | Button Location… and the command `SetPoint` of the kind, with option Start or End. `SetPointTests` |
 | Alignment: left, centre, right | **done** | `TheAlignmentSaysWhichSideLiesOnTheLine` |
 | Alignment offset | **done** | `its_front_is_to_the_right_and_alignment_moves_it_sideways` |
-| Isocurve density | **missing** | Not in description |
-| Show isocurves, on or off | **missing** | Not in description |
-| Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Starts as projection, as tried. `docs/behaviour/31` |
+| Isocurve density | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
+| Show isocurves, on or off | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
+| Plan visibility: hidden, projection, or projection with what is overhead | **done** | Hidden: `PlanVisibilityTests.AHiddenCurtainWallRailingOrStairIsNotSeenWhereTheFloorPlanCuts`. The three choices on a beam and a slab: `PlanVisibilityTests` |
 | Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_curtain_wall_moves_or_is_stretched` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `ACurtainWallGoesAlongWithItsLevel` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
-| Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **missing** | Not in description |
-| IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. `docs/behaviour/33` |
+| Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **partly** (`field_kinds.rs`; style tab tried only for wall styles) | Not in description |
+| IFC export, as the right IFC type by itself | **waits on OPO** | OPO's writer takes only walls and what is in them (opo-rs issue 118). `ExportToIFC` leaves the object out and says so: `ifc.rs: each_kind_that_is_not_written_is_named_in_the_message` |
 
 ## Style settings
 
@@ -151,19 +151,19 @@ supports can be added and deleted.
 | Delete a style, only when nothing uses it | **done** | Button Delete, which says why not. `StylesAreMadeRenamedAndDeleted` in `CurtainWallStyleTests.cs` |
 | Rename a style | **done** | Type in Name. `TheWindowMakesRenamesChangesAndDeletesStyles` |
 | A change to a style changes every object that has it | **done** | OK makes one undo step. `ChangingAStyleChangesItsWallsInOneStep` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Three buttons under the list only. Not in description |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **missing** | The model shows the changes while the window is open. Not in description |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
 | Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Not in description |
-| Parameters tab: your own fields, with values by style | **missing** | Not in description |
-| Attributes by style and by part: layer and visibility | **missing** | Each kind goes on one layer. Not in description |
-| Attributes: render material | **missing** | Not in description |
-| Attributes: display colour, line type and scale, print colour, print width | **missing** | Those of the layer. Not in description |
-| Attributes: section style, the fill and outline where it is cut | **missing** | Not in description |
-| Each attribute can come from the object, its parent, the layer or the projection | **missing** | Not in description |
+| Parameters tab: your own fields, with values by style | **done** | `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne` (style value, then the value of one object goes first) |
+| Attributes by style and by part: layer and visibility | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (layer and visibility, by style and by part) |
+| Attributes: render material | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (render material) |
+| Attributes: display colour, line type and scale, print colour, print width | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` |
+| Attributes: section style, the fill and outline where it is cut | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (section style) |
+| Each attribute can come from the object, its parent, the layer or the projection | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (by object, parent, layer, display) |
 | Height by style | **done** | `Height`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Panels curved or flat on a curved path | **waits on OPO** | OPO issue 65 asks for flat panels first. Not in description |
-| Place of the panels in the frame: interior, centre, exterior | **waits on OPO** | `Gap behind glass` only. OPO's `glass_plane` moves the frame along with the glass. No issue asks for it |
+| Place of the panels in the frame: interior, centre, exterior | **waits on OPO** | `Gap behind glass` only. OPO's `glass_plane` moves the frame along with the glass. Library issue 157 |
 
 ### Cells: how the wall is divided
 
@@ -191,9 +191,9 @@ supports can be added and deleted.
 | Empty cell | **waits on OPO** | Library issue 140 |
 | Another curtain wall style inside a cell | **missing** | In the description under Later |
 | Panel thickness | **done** | `Glass thickness`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
-| Panel thickness 0, drawn as one surface | **unsure** | Ours may refuse it; no test of 0. Not in description |
+| Panel thickness 0, drawn as one surface | **waits on OPO** | The panel thickness is `glass_thickness`, at least 6 mm in OPO, and OPO has no panel as a surface. Request: `target/opo-request-panel.md`. Ours refuses with the limits |
 | Gap between panels | **waits on OPO** | Library issue 140 |
-| Panel of another material | **missing** | OPO has it for the panel of one cell: `glass_material` and `back_material`, through `overrides`. One for all cells: library issue 140 |
+| Panel of another material, for one cell, our addition: command `CurtainWallCellMaterial`, kept by column and row, also after saving and when cells are lost | **done** | `CurtainWallCellTests.OneCellGetsAnotherMaterialAndItStaysAfterSaving`, `AsStyleAndAllAsStyleTakeTheChoiceAway`, `a_lost_cell_keeps_its_choice_and_it_comes_back`. The materials are those of OPO, not Rhino's own list; the cell is chosen by a click on the wall, and does not light up. One material for all cells: library issue 140 |
 
 ### Frame around the edge
 
@@ -202,7 +202,7 @@ supports can be added and deleted.
 | A frame of its own, with one profile for top and bottom and another for the sides | **waits on OPO** | Ours uses the mullions and transoms. Library issue 140 |
 | Leave the frame out | **waits on OPO** | Library issue 140 |
 | Profile from the list, or your own, with its sizes | **waits on OPO** | Boxes only. Library issue 140 |
-| Turn of the profile | **waits on OPO** | No setting in OPO |
+| Turn of the profile | **waits on OPO** | Library issue 157 |
 
 ### Mullions between the cells
 
@@ -211,7 +211,7 @@ supports can be added and deleted.
 | One profile for upright ones and another for level ones | **differs** | Ours: boxes with width and depth, `Mullion width`, `Transom width` and so on. Other profiles: library issue 140 |
 | Leave the mullions out | **waits on OPO** | Library issue 140 |
 | Profile of your own | **waits on OPO** | Library issue 140 |
-| Turn of the profile | **waits on OPO** | No setting in OPO |
+| Turn of the profile | **waits on OPO** | Library issue 157 |
 
 ### Supports behind the panels
 
@@ -240,7 +240,7 @@ supports can be added and deleted.
 | Up and down arrows cannot be used in the Top view | **done** | An arrow seen end on is not drawn. No test for curtain walls |
 | Top point: lean the curtain wall to one side | **missing** | In the description under Later |
 | A curtain wall from a curve has the points of that curve | **waits on OPO** | Needs curved ones: OPO issue 65 |
-| They show as Rhino's control points do, with F10 | **differs** | Ours show when one curtain wall alone is selected; F10 does nothing. Not in description |
+| They show as Rhino's control points do, with F10 | **differs** | Ours show for one selected object, and for several with `PointsOn`; F10 does nothing. Not in description |
 
 ## Edits and other commands
 
@@ -274,12 +274,12 @@ object also ends the link.
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Curtain Wall > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
-| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelCurtainWalls` |
-| Split at points, or with curves that cross it | **missing** | `docs/behaviour/22`, `SplitObjects` |
-| Fillet two curtain walls; with radius, join, trim | **missing** | `docs/behaviour/22`, `FilletObjects` |
-| Flip the direction | **missing** | `docs/behaviour/22`, `FlipDirection` |
-| Add, subtract and extract solids | **missing** | `docs/behaviour/22` |
-| Add and remove interferences | **missing** | `docs/behaviour/22` |
+| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `SelCurtainWalls`. `SelectionTests.SelCurtainWallsSelectsOnlyCurtainWalls`; skipping hidden and locked ones is not tested |
+| Split at points, or with curves that cross it | **done** | `EditToolKindsTests.ARailingAndACurtainWallAreSplitAtAPoint`. Splitting with curves that cross it: the same code as for walls, not tried on this kind |
+| Fillet two curtain walls; with radius, join, trim | **differs** | Radius 0 works: `EditToolKindsTests.TwoRailingsAndTwoCurtainWallsMeetInAFilletOfNoRadius`. A radius is refused with a message, as it needs curved paths (opo issues 65 and 70) |
+| Flip the direction | **done** | `FlipDirection`. `EditToolKindsTests` |
+| Add, subtract and extract solids | **done** | `SolidKindsTests.ACurtainWallTakesAndGivesBackSolids` |
+| Add and remove interferences | **done** | same code as walls: `SolidsTests`; not tried on this kind in Rhino |
 | Move, rotate, copy, mirror, undo as any Rhino object | **done** | `MovingCurtainWalls`, `RotatingCurtainWalls`, `MirroringCurtainWalls` |
 
 ## With other objects
@@ -304,9 +304,9 @@ object also ends the link.
 
 1. A fixed number of columns and rows, and exact cells with a chosen starting side (waits on OPO, library issue 140).
 2. Curved curtain walls (waits on OPO, issue 65).
-3. Buttons and menu for From Surfaces, Extend and Unextend, with the commands.
+3. Extend and Unextend, with the commands and buttons.
 4. Cells divided again into parts of their own size, so that a real facade can be made.
-5. Curtain walls from surfaces: upright rectangles are our work, leaning ones and other outlines wait on OPO.
+5. Curtain walls from leaning surfaces and other outlines: wait on OPO.
 6. Extend to a slab or roof, and Unextend.
 7. Other panel materials. Empty cells, and leaving out the frame or mullions, wait on OPO, library issue 140.
 8. A frame with its own profile, and profiles of your own (waits on OPO, library issue 140).
@@ -319,4 +319,4 @@ object also ends the link.
 15. The right-click menu to reach the settings, and selecting all curtain walls.
 16. Grasshopper styles, parameters and IFC export.
 
-Lines: 60 done, 13 differ, 51 missing, 20 wait on OPO, 4 unsure.
+Lines: 84 done, 15 differ, 23 missing, 22 wait on OPO, 2 unsure.

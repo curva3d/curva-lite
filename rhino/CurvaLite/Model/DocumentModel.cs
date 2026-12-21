@@ -25,18 +25,23 @@ internal sealed class DocumentModel : IDisposable
     private IStyleList? updatedStyles;
     private double writtenScale;
     private NumberFormat? writtenFormat;
+    private readonly FieldLayers fieldLayers;
 
     public DocumentModel(RhinoDoc doc)
     {
         Doc = doc;
         Last = new LastSettings(doc);
         Changes = new RhinoChanges(this);
+        fieldLayers = new FieldLayers(this);
         AllStyles = [.. StyleStore.Kinds.Select(kind => new StyleStore(doc, kind))];
         Tables = new TableStore(doc);
+        Fields = new FieldStore(doc);
         Load();
     }
 
     public RhinoDoc Doc { get; }
+
+    private readonly HashSet<Guid> changedLayers = [];
 
     /// <summary>The settings that objects were made with last.</summary>
     public LastSettings Last { get; }
@@ -51,6 +56,9 @@ internal sealed class DocumentModel : IDisposable
 
     /// <summary>The tables, which have no blocks.</summary>
     public TableStore Tables { get; }
+
+    /// <summary>The own fields of the document, which have no blocks.</summary>
+    public FieldStore Fields { get; }
 
     /// <summary>
     /// Another number when an object changes, so that what is drawn from the model can be kept until then. No two
@@ -77,9 +85,15 @@ internal sealed class DocumentModel : IDisposable
     /// <summary>Whether a version that made other shapes, or wrote them down in another way, saved some of the objects or the wall styles.</summary>
     public bool HasOutdated => outdated.Length > 0 || updatedStyles is not null;
 
+    /// <summary>Whether layers look different than when the blocks were made.</summary>
+    public bool LayersChanged => changedLayers.Count > 0;
+
     public Units Units => Units.Of(Doc);
 
     /// <summary>Whether the document got another unit since the blocks were written.</summary>
+    /// <summary>How many of the unit of the document were in a metre when the model was last made.</summary>
+    public double WrittenScale => writtenScale;
+
     public bool UnitChanged => Math.Abs((Units.Scale / writtenScale) - 1) > 1e-9;
 
     /// <summary>Whether the document shows numbers another way since the labels were written.</summary>
@@ -97,7 +111,7 @@ internal sealed class DocumentModel : IDisposable
 
     /// <summary>Read the styles and the tables in the document, for the core.</summary>
     public (string Name, JsonNode? Styles)[] ReadStyles() =>
-        [.. AllStyles.Select(s => (s.Name, (JsonNode?)Edits.Json(s.Read()))), (TableStore.Name, Tables.Read())];
+        [.. AllStyles.Select(s => (s.Name, (JsonNode?)Edits.Json(s.Read()))), (TableStore.Name, Tables.Read()), (FieldStore.Name, Fields.Read())];
 
     /// <summary>The block of an object, or null when it is not in the document.</summary>
     public InstanceObject? Block(Guid id) =>
@@ -107,6 +121,7 @@ internal sealed class DocumentModel : IDisposable
     public void Load()
     {
         objects.Clear();
+        fieldLayers.Forget();
         Changes.Clear();
         // Rhino adds the blocks of a file before it sets the file's unit.
         writtenScale = Units.Scale;
@@ -153,6 +168,11 @@ internal sealed class DocumentModel : IDisposable
             {
                 Changes.TouchForeign(id);
             }
+        }
+        // The blocks keep the texts they were saved with: only what comes next needs the layers.
+        if (fieldLayers.Differences() is { } layers)
+        {
+            Core.SetObjectLayers(layers);
         }
     }
 
@@ -218,6 +238,66 @@ internal sealed class DocumentModel : IDisposable
         updatedStyles = null;
     }
 
+    /// <summary>A block of the user changed: only the tags that it frames are made again, when Rhino is idle. Nothing is written when they look the same.</summary>
+    public void TagsFollowBlock(string? name)
+    {
+        Guid[] tags = [.. objects.Where(o => o.Value.Kind == ObjectKind.Tag).Select(o => o.Key)];
+        if (tags.Length == 0)
+        {
+            return;
+        }
+        Guid[] framed = [.. Core.Shapes(tags).Tags
+            .Where(t => t.Drawn.Block is { Length: > 0 } used && (string.IsNullOrEmpty(name) || string.Equals(used, name, StringComparison.OrdinalIgnoreCase)))
+            .Select(t => ObjectRecord.From(ObjectKind.Tag, t.Record).Id)];
+        outdated = [.. outdated.Union(framed)];
+    }
+
+    /// <summary>A block of the user changed: the section lines with an arrow of it are made again, when Rhino is idle.</summary>
+    public void SectionsFollowBlock(string? name)
+    {
+        Guid[] lines = [.. objects.Where(o => o.Value.Kind == ObjectKind.Section).Select(o => o.Key)];
+        if (lines.Length == 0)
+        {
+            return;
+        }
+        Guid[] arrowed = [.. Core.Shapes(lines).Sections
+            .Where(s => s.Blocks.Any(b => string.IsNullOrEmpty(name) || string.Equals(b.Name, name, StringComparison.OrdinalIgnoreCase)))
+            .Select(s => s.Record.GetProperty("id").GetGuid())];
+        outdated = [.. outdated.Union(arrowed)];
+    }
+
+    /// <summary>Note that a layer looks different now.</summary>
+    public void LayerChanged(Guid layer) => changedLayers.Add(layer);
+
+    /// <summary>
+    /// Make the parts again that look like the layer of their object while they are on another one. Undo of the layer comes
+    /// here too, so this is no step of its own.
+    /// </summary>
+    public void FollowLayers()
+    {
+        Guid[] near = [.. objects.Keys.Where(id => Block(id) is { } block
+            && changedLayers.Any(layer => PartLooks.HasPartsAwayFrom(block.InstanceDefinition, layer)))];
+        changedLayers.Clear();
+        if (near.Length > 0)
+        {
+            Guid[] old = [.. new BlockWriter(this).FindOutdated(Core.Shapes(near))];
+            Unrecorded(() => Write(Core.Shapes(old)));
+        }
+    }
+
+    /// <summary>Whether objects may have moved to other layers since the core was told, to be looked at when Rhino is idle.</summary>
+    public bool FieldLayersToCheck { get; set; }
+
+    /// <summary>Tell the core the layers of objects that changed, so that fields limited to layers show where they should.</summary>
+    public void FollowFieldLayers()
+    {
+        if (fieldLayers.Differences() is { } layers)
+        {
+            Changes changes = Core.SetObjectLayers(layers);
+            Unrecorded(() => Write(changes));
+        }
+    }
+
     /// <summary>Write the numbers in labels as the document shows numbers now. Rhino cannot undo that setting either.</summary>
     public void FollowFormat()
     {
@@ -272,9 +352,10 @@ internal sealed class DocumentModel : IDisposable
         }
         Array.ForEach(AllStyles, s => s.Write(changes.StylesOf(s.Kind)));
         Tables.Write(changes.Tables);
+        Fields.Write(changes.DocumentFields);
+        BlockWriter writer = new(this);
         Writing(() =>
         {
-            BlockWriter writer = new(this);
             writer.Write(changes);
             foreach (Guid id in changes.Removed)
             {
@@ -288,6 +369,11 @@ internal sealed class DocumentModel : IDisposable
             }
             writer.DeleteUnused();
         });
+        if (writer.Measured.Count > 0)
+        {
+            // What the solids leave of the volume is only known once Rhino has made the shape.
+            Write(Core.Apply([SolidEdits.Measure(writer.Measured)]));
+        }
         Report(changes.Problems);
         if (hidesCutDepth)
         {
@@ -334,7 +420,7 @@ internal sealed class DocumentModel : IDisposable
         {
             Saved = ObjectRecord.Read(block)?.Text,
             Definition = definition?.Id ?? Guid.Empty,
-            Layer = definition?.GetObjects().FirstOrDefault()?.Attributes.LayerIndex ?? -1,
+            Layer = PartLooks.Home(Doc, definition),
         };
     }
 

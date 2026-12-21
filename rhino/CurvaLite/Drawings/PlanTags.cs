@@ -18,7 +18,7 @@ internal sealed class PlanTags
         {
             Transform place = seen * units.Place(tag.Frame);
             TagShape shape = TagShape.Make(doc, tag.Drawn, units.Scale);
-            shape.Border?.Transform(place);
+            Array.ForEach(shape.Frame, f => f.Transform(place));
             Array.ForEach(shape.Letters, l => l.Transform(place));
             all.Add((shape, place * Point3d.Origin));
         }
@@ -27,5 +27,5 @@ internal sealed class PlanTags
     /// <summary>Their parts. A tag is there as a whole when its middle is inside the area of the drawing, or not at all.</summary>
     public IEnumerable<DrawnPart> Inside(AreaTrim area) => all.Where(t => area.Has(t.At)).SelectMany(t =>
         t.Shape.Letters.Select(l => new DrawnPart(PartKind.TagLabel, l))
-            .Concat(t.Shape.Border is { } border ? [new DrawnPart(PartKind.TagFrame, border)] : []));
+            .Concat(t.Shape.Frame.Select(f => new DrawnPart(PartKind.TagFrame, f))));
 }

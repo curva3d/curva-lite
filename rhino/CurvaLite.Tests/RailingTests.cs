@@ -42,6 +42,15 @@ public sealed class RailingTests : RailingsTest
         Assert.That(Volume(railing), Is.EqualTo(Known(railing).Sizes!.Volume).Within(1e-5));
     }
 
+    /// <summary>After each railing the command asks for the next start, until Enter ends it.</summary>
+    [Test]
+    public void SeveralRailingsFollowOneAfterAnotherInOneCommand()
+    {
+        int Railings() => OnRhino.Get(() => Doc.Objects.Count(o => Doc.Layers[o.Attributes.LayerIndex].FullPath == "Railings"));
+        OneAction(() => Type("_-Railing 0,0 3,0 _Enter 0,5 3,5 _Enter _Enter"));
+        Assert.That(Railings(), Is.EqualTo(2));
+    }
+
     [TestCase(BalusterStyle)]
     [TestCase(BarStyle)]
     public void APathCanSlope(string style)
@@ -60,7 +69,7 @@ public sealed class RailingTests : RailingsTest
         string before = State();
         Type("_-Railing 0,0 3,0 !");
         Assert.That(State(), Is.EqualTo(before));
-        Type("_-Railing 0,0 _Enter");
+        Type("_-Railing 0,0 _Enter _Enter");
         Assert.That(State(), Is.EqualTo(before));
         // Straight back, straight up, the same point and too near.
         Guid railing = Railing("0,0 3,0 1,0 3,0,2 3,0 3.03,0 3,2");
@@ -269,7 +278,7 @@ public sealed class RailingTests : RailingsTest
     [Test]
     public void ItWorksWithThePanelOpen()
     {
-        OneAction(() => Type("_Railing 0,0 3,0 3,2 _Enter"));
+        OneAction(() => Type("_Railing 0,0 3,0 3,2 _Enter _Enter"));
         Assert.That(OnRhino.Get(() => Application.Instance.Windows.OfType<SettingsForm>().Count(f => f.Visible)), Is.Zero);
         Assert.That(Ids(ObjectKind.Railing), Has.Length.EqualTo(1));
     }

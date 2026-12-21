@@ -1,20 +1,25 @@
 //! Railings: guards along a path, and their styles. Where the middle of one runs is in
 //! [`crate::railing_path`].
 
+use crate::attached::Attachments;
 use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
+use crate::attributes::{self, StyleAttributes};
 use crate::edit::{Edit, changed};
 use crate::model::{Alignment, Id, Model, check_place, check_place_at, check_scale, check_size};
 use crate::plan::flat;
+use crate::plan_visibility::PlanVisibility;
 use crate::railing_path::{self, SAME, Space, moved_aside};
 use crate::styles::{self, Style, Styled, check_name};
 use crate::{Error, Result};
 
 /// The newest version of a saved railing that can be read.
-pub(crate) const VERSION: u32 = 1;
+pub(crate) const VERSION: u32 = 2;
+/// The version of a railing whose style has no attributes of its own. An older Curva Lite can read it.
+pub(crate) const PLAIN: u32 = 1;
 
 /// The starting railing style.
 pub const RAILING_STYLE: &str = "Balusters";
@@ -55,6 +60,9 @@ pub struct RailingStyle {
     pub infill_diameter: f64,
     /// The space under the infill.
     pub bottom_gap: f64,
+    /// How its objects look, where that is not as the object itself says.
+    #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
+    pub attributes: StyleAttributes,
 }
 
 static STARTING: LazyLock<[RailingStyle; 2]> = LazyLock::new(|| {
@@ -68,6 +76,7 @@ static STARTING: LazyLock<[RailingStyle; 2]> = LazyLock::new(|| {
         clear_gap: 0.1,
         infill_diameter: 0.016,
         bottom_gap: 0.05,
+        attributes: StyleAttributes::default(),
     };
     let bars = RailingStyle {
         name: "Horizontal bars".into(),
@@ -92,6 +101,7 @@ impl RailingStyle {
 
 impl Style for RailingStyle {
     const VERSION: u32 = VERSION;
+    const PLAIN: u32 = PLAIN;
     const PART: &'static str = "values";
 
     fn of(&self) -> &'static str {
@@ -110,9 +120,18 @@ impl Style for RailingStyle {
         self.name = name;
     }
 
+    fn attributes(&self) -> &StyleAttributes {
+        &self.attributes
+    }
+
+    fn attributes_mut(&mut self) -> &mut StyleAttributes {
+        &mut self.attributes
+    }
+
     /// OPO says how large each part can be. That needs its objects, so it is asked later.
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
+        attributes::check(self)?;
         if let Infill::Other(name) = &self.infill {
             return Err(Error(format!(
                 "This version of Curva Lite cannot make the infill “{name}”. Update Curva Lite, or \
@@ -163,6 +182,8 @@ pub struct RailingSettings {
     pub elevation: f64,
     /// Whether it moves along with its level.
     pub link_to_level: bool,
+    /// How it shows in a floor plan with its cut on.
+    pub plan_visibility: PlanVisibility,
 }
 
 impl Default for RailingSettings {
@@ -178,6 +199,7 @@ impl Default for RailingSettings {
             alignment_offset: 0.0,
             elevation: 0.0,
             link_to_level: true,
+            plan_visibility: PlanVisibility::Projection,
         }
     }
 }
@@ -189,6 +211,9 @@ fn one() -> f64 {
 /// A railing as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Railing {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     pub version: u32,
     /// Id.
@@ -204,6 +229,9 @@ pub struct Railing {
     pub settings: RailingSettings,
     /// Its style, so that it comes along to another file.
     pub style: RailingStyle,
+    /// Solids that belong to it besides its own shape.
+    #[serde(default, skip_serializing_if = "Attachments::is_empty")]
+    pub solids: Attachments,
 }
 
 impl Railing {
@@ -214,7 +242,7 @@ impl Railing {
     }
 
     /// Give it another path. Its elevation is that of the lowest point.
-    fn set_points(&mut self, points: &[Space]) {
+    pub(crate) fn set_points(&mut self, points: &[Space]) {
         let lowest = points.iter().map(|p| p[2]).fold(f64::INFINITY, f64::min);
         self.settings.elevation = lowest;
         self.path = points.iter().map(|p| [p[0], p[1], p[2] - lowest]).collect();
@@ -244,7 +272,7 @@ impl Railing {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > VERSION {
+        if crate::attached::too_new(self.version, VERSION) {
             return Err(Error::new(crate::model::NEWER));
         }
         let s = &self.settings;
@@ -349,11 +377,13 @@ fn add(model: &mut Model, id: Id, points: &[Space], settings: &Map<String, Json>
     // The elevation of the settings is measured from where it is drawn.
     let above = settings.elevation;
     let mut railing = Railing {
+        fields: Default::default(),
         version: VERSION,
         id,
         path: Vec::new(),
         scale: 1.0,
         settings,
+        solids: Attachments::default(),
         style,
     };
     railing.set_points(&points);

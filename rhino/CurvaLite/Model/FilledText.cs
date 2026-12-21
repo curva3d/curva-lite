@@ -24,8 +24,33 @@ internal static class FilledText
     /// <param name="doc">The document.</param>
     /// <param name="texts">The lines, in metres.</param>
     /// <param name="scale">How many of the document's units are in a metre.</param>
-    public static GeometryBase[] Of(RhinoDoc doc, SectionText[] texts, double scale) => [.. texts.Where(t => t.Text.Trim().Length > 0)
-        .SelectMany(t => Of(doc, LevelText.Make(t.Text, new Plane(new Point3d(t.At[0], t.At[1], 0) * scale, Vector3d.ZAxis), t.Height * scale)))];
+    public static GeometryBase[] Of(RhinoDoc doc, SectionText[] texts, double scale) =>
+        Of(doc, texts, scale, null, "centre");
+
+    /// <summary>The same in a font, with the lines against each other at their left ends, their middles or their right ends.</summary>
+    /// <param name="doc">The document.</param>
+    /// <param name="texts">The lines, in metres, each centred on its place.</param>
+    /// <param name="scale">How many of the document's units are in a metre.</param>
+    /// <param name="font">The name of the font, or null.</param>
+    /// <param name="alignment"><c>left</c>, <c>centre</c> or <c>right</c>.</param>
+    public static GeometryBase[] Of(RhinoDoc doc, SectionText[] texts, double scale, string? font, string alignment)
+    {
+        GeometryBase[][] lines = [.. texts.Where(t => t.Text.Trim().Length > 0).Select(t =>
+            Of(doc, LevelText.Make(t.Text, new Plane(new Point3d(t.At[0], t.At[1], 0) * scale, Vector3d.ZAxis), t.Height * scale, font: font)))];
+        if (alignment is not ("left" or "right") || lines.Length < 2)
+        {
+            return [.. lines.SelectMany(l => l)];
+        }
+        BoundingBox[] boxes = [.. lines.Select(l => l.Aggregate(BoundingBox.Empty, (b, g) => { b.Union(g.GetBoundingBox(true)); return b; }))];
+        double wide = boxes.Max(b => b.Max.X - b.Min.X);
+        for (int i = 0; i < lines.Length; i++)
+        {
+            // The widest line stays where it is, and the others go to its left or right end.
+            double move = alignment == "left" ? (-wide / 2) - boxes[i].Min.X : (wide / 2) - boxes[i].Max.X;
+            Array.ForEach(lines[i], g => g.Translate(move, 0, 0));
+        }
+        return [.. lines.SelectMany(l => l)];
+    }
 
     /// <summary>The pattern that fills completely. It is added when the document has none.</summary>
     public static int SolidPattern(RhinoDoc doc)

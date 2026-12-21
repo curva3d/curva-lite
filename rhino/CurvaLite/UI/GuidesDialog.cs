@@ -29,6 +29,11 @@ internal sealed class GuidesDialog : ValuesWindow<GuideStyle>
             [new("nowhere", "Nowhere", []), new("every_level", "On every level", []), new("current_plane", "On the current construction plane", [])],
             s => s.Shows, (s, key) => s with { Shows = key });
         AddToggle("in_front", "Drawn over objects in front", s => s.InFront, (s, v) => s with { InFront = v });
+        AddLength("snap_radius", "Snap radius", s => s.SnapRadius, (s, v) => s with { SnapRadius = v });
         Fill(Table(), new Eto.Forms.TableRow { ScaleHeight = true });
     }
+
+    /// <summary>A new style catches objects as near as 0.001 in the units of the file, as tried in VisualARQ. Styles from older files keep a millimetre.</summary>
+    protected override IStyle Started(IStyle copy) =>
+        copy is GuideStyle guide ? guide with { SnapRadius = 0.001 / Units.Of(Draft.Doc).Scale } : copy;
 }

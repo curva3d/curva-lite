@@ -11,7 +11,7 @@ public abstract class SectionsTest : LevelsTest
 {
     /// <summary>A section line from one point to another that looks to a third, as far as that is from the line.</summary>
     private protected Guid Line(double x1, double y1, double x2, double y2, double toX, double toY, string reference = "_Enter") => Make(
-        $"_-SectionLine {Text(x1)},{Text(y1)} {Text(x2)},{Text(y2)} {Text(toX)},{Text(toY)} {reference}", ObjectKind.Section);
+        $"_-SectionLine {Text(x1)},{Text(y1)} {Text(x2)},{Text(y2)} _Enter {Text(toX)},{Text(toY)} {reference}", ObjectKind.Section);
 
     private protected static string? Reference(Guid id) => Setting(id, "reference")?.GetValue<string>();
 
@@ -83,12 +83,12 @@ public abstract class SectionsTest : LevelsTest
     }
 
     /// <summary>Whether a section line along x shows this text once at each end.</summary>
-    private protected static bool ShowsAtBothEnds(IEnumerable<GeometryBase> parts, string text, double height)
+    private protected static bool ShowsAtBothEnds(IEnumerable<GeometryBase> parts, string text, double height, string? endText = null)
     {
         GeometryBase[] all = [.. parts];
         double middle = all.OfType<Curve>().Aggregate(BoundingBox.Empty, (box, c) => BoundingBox.Union(box, c.GetBoundingBox(true))).Center.X;
         ILookup<bool, GeometryBase> ends = all.Where(p => p is not Curve).ToLookup(p => p.GetBoundingBox(true).Center.X < middle);
-        return AreLetters(ends[true], text, height) && AreLetters(ends[false], text, height);
+        return AreLetters(ends[true], text, height) && AreLetters(ends[false], endText ?? (text + "'"), height);
     }
 
     private protected static GeometryBase[] PartsOf(Guid id) => OnRhino.Get(() =>

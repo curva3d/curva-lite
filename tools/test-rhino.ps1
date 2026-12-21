@@ -79,7 +79,7 @@ function Remove-Registration {
         $key = "$registry\Plug-Ins\$id"
         if (-not (Test-Path $key)) { continue }
         $file = (Get-ItemProperty "$key\PlugIn" -ErrorAction Ignore).FileName
-        if (-not $file) { $file = (Get-ItemProperty $key).FileName }
+        if (-not $file) { $file = (Get-ItemProperty $key -ErrorAction Ignore).FileName }
         # Rhino first makes the key and then fills it.
         if (-not $file) { continue }
         if (-not $file.Contains($workName)) {
@@ -90,6 +90,9 @@ function Remove-Registration {
 }
 
 & "$PSScriptRoot\build.ps1" -Configuration Release -Tests | Out-Host
+# One test Rhino at a time, also from another copy of the repository: they share the registry and the licence.
+$turn = New-Object Threading.Mutex $false, 'Local\CurvaLiteTestRhino'
+try { $null = $turn.WaitOne() } catch [Threading.AbandonedMutexException] { }
 Remove-Registration
 
 # A run that was killed leaves its link to the licence folder in Temp. Remove only the link: whoever cleans
@@ -202,6 +205,7 @@ finally {
     }
     Remove-Item "$registry\Scheme: $scheme" -Recurse -Force -ErrorAction Ignore
     Remove-Registration
+    $turn.ReleaseMutex()
 }
 if ($problem) { "FAILED: $problem" }
 if ($problem -or -not $output -or $output[-1] -ne 'Finished: 0') { exit 1 }

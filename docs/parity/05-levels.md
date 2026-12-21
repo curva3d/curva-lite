@@ -13,7 +13,7 @@ in a new file. "Needs the mouse" means it could not be tried by script.
 - Toolbar button and menu entry — **done** (`ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot`)
 - In Rhino's menu of panels — **done** (registered in `CurvaLitePlugIn.cs`, no test)
 - In the menu of a viewport title — **missing**. Not in description
-- A command that sets a view to a level or back to the model, from any view (`SetView` in VisualARQ, options Level and Model) — **missing**: ours is only in the panel. Not in description
+- A command that sets a view to a level or back to the model, from any view (`SetView` in VisualARQ, options Level and Model) — **done** (`SetLevelViewTests`: floor plan and model, names with spaces in a script, the two list boxes). Not tried in a window with the mouse yet
 
 ## Ways of making one
 
@@ -146,7 +146,7 @@ Tried. On a building: show all, show building boundaries, show building, isolate
 - The same for spaces — **unsure**, not tried
 - Switch for each object: link to levels — **done** (same tests). How it starts in VisualARQ needs the mouse
 - Switch for each object: link to guides — **differs**: ours is the other way round (`GuideTests.WhatWasLetGoStays`)
-- Both switches on one page, for Rhino objects too — **differs**: link to level is among the settings of each kind, and the guide switch has a page of its own
+- Both switches on one page, for Rhino objects too — **done**: link to level is on the page Constraints with the guide switch (`ConstraintsPageTests`); it stays among the settings of new objects
 - Plain Rhino objects follow a level — **differs**: ours do not. In VisualARQ solids and curves do (tried in 2 files)
 
 ## With other objects
@@ -175,3 +175,12 @@ Tried. On a building: show all, show building boundaries, show building, isolate
 9. Building boundaries.
 10. Right-click menu, several rows at once, and a button for the construction plane.
 11. Elevations from zero as well as from the building.
+
+## Steps 35 on `agents/levels`: the core is built, the Rhino side is not
+
+Built in the Rust core and tested there (`tests/more_levels.rs`, `levels.rs`, `level_view.rs`, `follow.rs`), and **not marked done above**
+because nothing has been tried in Rhino or by hand yet: adding several levels at once (`level_add.rs`, with a list that shows
+clashes through the `add_levels_plan` request), duplicating a level or a building, sub-levels, offsets at the top and bottom of
+hidden levels, building boundaries (3 to 8 corners, convex) with show building, isolate building and hide environment, the link
+switch, and equal elevations. Still to do in `rhino/CurvaLite`: the panel (window for several levels, offset
+columns, boundary buttons, right-click menu, elevations from zero), and `SeenSpace` using `pieces` from the view answer.

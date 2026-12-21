@@ -4,6 +4,8 @@ using CurvaLite.UI;
 using Rhino;
 using Rhino.Commands;
 using Rhino.Geometry;
+using Rhino.Input;
+using Rhino.Input.Custom;
 
 namespace CurvaLite.Commands;
 
@@ -48,10 +50,35 @@ public sealed class SpaceCommand : Command
             {
                 return answer.Option;
             }
+            // A click that cannot make a room is refused before the name is asked.
+            if (!ask.IsPossible(In(point, answer.Level)))
+            {
+                continue;
+            }
+            AskName(ask);
             if (ask.Make(In(point, answer.Level)) && ask.Model.Get(id) is { Space.Rings.Length: 0 })
             {
                 RhinoApp.WriteLine(NotClosed);
             }
         }
+    }
+
+    /// <summary>
+    /// The name of the space that the user has just placed. The name of the last one is offered, and Enter keeps it, so
+    /// that each room gets its name right after its click, as in VisualARQ.
+    /// </summary>
+    internal static string AskName(ObjectPrompt ask)
+    {
+        string now = ask.Settings["name"]?.GetValue<string>() ?? "";
+        using GetString get = new();
+        get.SetCommandPrompt("Name of this space");
+        get.SetDefaultString(now);
+        get.AcceptNothing(true);
+        if (get.GetLiteralString() == GetResult.String && get.StringResult().Trim() is { Length: > 0 } typed)
+        {
+            ask.Settings["name"] = typed;
+            return typed;
+        }
+        return now;
     }
 }

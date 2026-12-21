@@ -108,7 +108,7 @@ Tests: `SlabTests.ThePanelChangesSlabsAndShowsTheirSizes`.
 
 ### Display
 
-- Isocurves: density, and show or hide — **missing**. Not in description
+- Isocurves: density, and show or hide — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
 - Plan visibility: hidden, projection, projection with what is overhead — **missing**. Starts as projection with overhead (tried). Description 31
 
 ### Geometry
@@ -126,8 +126,8 @@ Tests: `SlabTests.ThePanelChangesSlabsAndShowsTheirSizes`.
 
 - Link to levels — **done** (`SlabSharingTests.ASlabGoesAlongWithItsLevelWhenBothAreLinked`)
 - Link to guides — **differs**: our switch is the other way round, `Let go from guides` on a page of its own (`GuideTests.WhatWasLetGoStays`, `guides.rs a_slab_with_an_edge_or_a_corner_on_a_guide_is_stretched`)
-- Own parameters — **missing**
-- IFC tag — **missing** (`docs/behaviour/33-export.md`). The kind would be a slab by default
+- Own parameters — **done** (`field_kinds.rs`)
+- IFC tag — **waits on OPO**: OPO's writer takes only walls and what is in them (opo-rs issue 118). `ExportToIFC` leaves the slab out and says so (`ifc.rs: each_kind_that_is_not_written_is_named_in_the_message`)
 - Section style for this one object — **missing**. Rhino's own setting is on the block: **unsure** whether our cut follows it
 - Several slabs together in one step — **done** (the shared page; tested for walls in `PanelTests.SeveralWallsChangeTogetherInOneStep`)
 
@@ -148,7 +148,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 
 - Total thickness, shown — **done**
 - Attributes: layer, visible or not, render material, color, linetype and its scale, print color and width, section style; each by object, parent or layer — **missing**. Not in description
-- Own parameters with values for the style — **missing**. Not in description
+- Own parameters with values for the style — **done** (`AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne`)
 
 ### Each layer
 
@@ -164,7 +164,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 - One for each corner that a hole or an added area brought — **done** (same test; `slabs.rs corners_of_the_boundary_and_of_holes_can_be_dragged`)
 - The points of a curved boundary — **waits on OPO** (opo 65), as there are no curved boundaries
 - They come on when one slab is selected — **done** (`SlabViewTests.AClickOnItsEdgeSelectsASlabAndShowsItsCorners`)
-- Rhino's own commands and keys for control points, for one or several slabs — **missing**. Not in description
+- Rhino's own commands and keys for control points, for one or several slabs — **done** for `PointsOn` and `PointsOff` (`ReachTests.TheControlPointsOfSeveralObjectsShowWithPointsOnAndMoveTogether`, walls)
 
 ## Edits and other commands
 
@@ -210,10 +210,10 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 
 - Move, rotate, copy, scale — **done** (`SlabTests.Moved`, `SlabTests.ACopyHasItsOwnHole`, `SlabTests.ScalingChangesTheBoundaryAndNotTheThickness`)
 - Tilt a slab — **waits on OPO** (library 145): it is put back (`SlabTests.TiltingIsPutBackAndExplodingLeavesASolid`). Tried: `Rotate3D` works in VisualARQ, and so does `3Point` with points at different heights
-- Add, subtract and extract solids — **missing**
-- Split — **missing**. Tried: a curve across its outline divides it. Description 22
-- Interferences — **missing**
-- Select all slabs, same style — **missing**
+- Add, subtract and extract solids — **done** (`SolidKindsTests.ASlabTakesAndGivesBackSolids`)
+- Split — **done** for a polyline (core `edit_tools.rs`, `ReachTests`). A true curve is refused with a message. Tried: a curve across its outline divides it. Description 22
+- Interferences — **done** in the core and the same code as walls (`SolidsTests`); not tried on a slab in Rhino
+- Select all slabs, same style — **done** (`SelSameStyle`, `SelectionTests.SameStyleSelectsTheSlabsOfThatStyleOnly`)
 
 ## With other objects
 

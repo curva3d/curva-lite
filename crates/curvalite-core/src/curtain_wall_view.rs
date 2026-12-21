@@ -8,6 +8,7 @@ use rayon::prelude::*;
 use serde::Serialize;
 
 use crate::Result;
+use crate::attributes::{Looks, same_looks};
 use crate::curtain_wall::CurtainWall;
 use crate::curtain_wall_corner::{Neighbours, corners, mitre};
 use crate::model::{Alignment, Id, Model};
@@ -17,6 +18,7 @@ use crate::plan::{Point, add, distance, dot, flat, left_of, offset, scale};
 use crate::preview::{Line, solid_lines};
 use crate::rebuild::{Frame, round};
 use crate::session::{Changes, PreviewObject, State, WallHandles, enlarge, problem};
+use crate::styles::Style;
 
 /// A curtain wall with its shape.
 #[derive(Debug, Clone)]
@@ -138,6 +140,8 @@ pub struct ChangedCurtainWall {
     pub scale: f64,
     /// The solids, in the frame. Empty when they could not be made.
     pub parts: Vec<Part>,
+    /// Which of the parts have a material that a cell chose for them.
+    pub own_materials: Vec<usize>,
     /// The length of its line.
     pub length: f64,
     /// Its length times its height.
@@ -148,6 +152,9 @@ pub struct ChangedCurtainWall {
     pub volume: f64,
     /// Control points.
     pub handles: WallHandles,
+    /// How its parts look, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
 }
 
 fn handles(wall: &CurtainWall, built: &BuiltCurtainWall) -> WallHandles {
@@ -160,6 +167,10 @@ fn handles(wall: &CurtainWall, built: &BuiltCurtainWall) -> WallHandles {
         end: [wall.end[0], wall.end[1], s.elevation],
         top: [m[0], m[1], s.elevation + wall.height()],
         bottom: [m[0], m[1], s.elevation],
+        unextend: wall
+            .extended
+            .as_ref()
+            .map(|_| [m[0], m[1], s.elevation + wall.height()]),
     }
 }
 
@@ -173,19 +184,33 @@ pub(crate) fn changed_curtain_walls(before: &State, after: &State, out: &mut Cha
         if old.is_some_and(|o| o.is_same(new)) && was == Some(record) {
             continue;
         }
+        let was_style = before.model.curtain_walls.get(id).map(|o| &o.style);
+        let looks_same = same_looks(was_style, &record.style);
         let shape = new.shape.as_ref().as_ref();
+        let (parts, own_materials) = shape.map_or((Vec::new(), Vec::new()), |s| {
+            with_cells(&s.parts, &record.cell_materials)
+        });
         out.problems.extend(problem(*id, shape.err()));
         out.curtain_walls.push(ChangedCurtainWall {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !old.is_some_and(|o| o.same_shape(new)),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+                || crate::attached::changed(
+                    before.model.curtain_walls.get(id).map(|r| &r.solids),
+                    &record.solids,
+                )
+                || was.is_none_or(|w| w.cell_materials != record.cell_materials),
             scale: record.scale,
-            parts: shape.map_or(Vec::new(), |s| s.parts.clone()),
+            parts,
+            own_materials,
             length: record.length(),
             area: record.length() * record.height(),
             thickness: new.thickness(),
-            volume: shape.map_or(0.0, |s| s.volume * new.scale.powi(3)),
+            volume: record
+                .solids
+                .volume(shape.map_or(0.0, |s| s.volume * new.scale.powi(3)), None),
             handles: handles(record, new),
+            looks: record.style.looks(),
         });
     }
 }
@@ -230,4 +255,14 @@ pub(crate) fn curtain_walls_preview(before: &State, after: &State) -> Vec<Previe
         object
     };
     changed.map(object).collect()
+}
+
+/// The parts of a shape, with the materials that cells have of their own.
+fn with_cells(
+    parts: &[Part],
+    cells: &[crate::curtain_wall_cells::CellMaterial],
+) -> (Vec<Part>, Vec<usize>) {
+    let mut parts = parts.to_vec();
+    let own = crate::curtain_wall_cells::apply(&mut parts, cells);
+    (parts, own)
 }

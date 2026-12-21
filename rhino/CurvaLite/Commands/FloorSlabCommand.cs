@@ -18,19 +18,19 @@ public sealed class FloorSlabCommand : Command
     protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         using ObjectPrompt ask = new(doc, ObjectKind.Slab, mode);
+        Rectangles draw = new(ask);
         // The next slabs are made in the way that was chosen.
         ask.InWays(way =>
         {
             switch (way)
             {
                 case MakingWay.First:
-                    return DrawRectangles(ask);
+                    return draw.BetweenCorners();
                 case MakingWay.OnEdge:
-                    while (DrawOnEdge(ask))
-                    {
-                    }
+                    draw.OnEdges();
                     return null;
                 default:
+                    draw.Forget();
                     new ObjectsFromAreas(ask, ObjectKind.Slab, way == MakingWay.FromSurface).RunUntilDone();
                     return null;
             }
@@ -38,57 +38,83 @@ public sealed class FloorSlabCommand : Command
         return Result.Success;
     });
 
-    /// <summary>Draw one slab after the other between two corners.</summary>
-    /// <returns>The way to go on in, or null when the user is done.</returns>
-    private static string? DrawRectangles(ObjectPrompt ask)
+    /// <summary>Draws rectangles. The first point of one that is not finished is also the first in another way.</summary>
+    private sealed class Rectangles(ObjectPrompt ask)
     {
-        while (true)
+        private PointAnswer? given;
+
+        /// <summary>Draw one slab after the other between two corners.</summary>
+        /// <returns>The way to go on in, or null when the user is done.</returns>
+        public string? BetweenCorners()
         {
-            PointAnswer first = ask.Ask(
-                "First corner of slab", null, false, null, MakingWay.OnEdge, MakingWay.FromCurves, MakingWay.FromSurface);
-            if (first.At is not { } from || !DrawRectangle(ask, first, from))
+            while (true)
             {
-                return first.Option;
+                PointAnswer first = First("First corner of slab", MakingWay.OnEdge, MakingWay.FromCurves, MakingWay.FromSurface);
+                if (first.At is not { } from || !DrawBetween(first, from))
+                {
+                    return first.Option;
+                }
             }
         }
-    }
 
-    /// <summary>A rectangle between two opposite corners.</summary>
-    /// <returns>Whether the user may want another one.</returns>
-    private static bool DrawRectangle(ObjectPrompt ask, PointAnswer first, Point3d from)
-    {
-        Units units = ask.Model.Units;
-        double[] along = [first.Axis.X, first.Axis.Y];
-        Guid id = Guid.NewGuid();
-        JsonObject To(Point3d to) =>
-            Edits.AddSlab(id, Edits.Rectangle(units.Metres(from), units.Metres(to), along), ask.OnPlane(first.Level));
-        return Finish(ask, "Opposite corner", from, To);
-    }
-
-    /// <summary>A rectangle from one edge and its width.</summary>
-    /// <returns>Whether the user may want another one.</returns>
-    private static bool DrawOnEdge(ObjectPrompt ask)
-    {
-        PointAnswer first = ask.Ask("Start of edge", null, false, null);
-        if (first.At is not { } start || ask.Ask("End of edge", start, true, null).At is not { } end)
+        /// <summary>Draw one slab after the other from an edge and a width.</summary>
+        public void OnEdges()
         {
-            return false;
+            while (DrawOnEdge())
+            {
+            }
         }
-        Units units = ask.Model.Units;
-        Guid id = Guid.NewGuid();
-        JsonObject To(Point3d width) => Edits.AddSlab(
-            id, Edits.RectangleOnEdge(units.Metres(start), units.Metres(end), units.Metres(width)), ask.OnPlane(first.Level));
-        return Finish(ask, "Width", end, To);
-    }
 
-    /// <summary>Ask for the last point and make the slab. One that cannot be made does not end the command.</summary>
-    private static bool Finish(ObjectPrompt ask, string prompt, Point3d from, Func<Point3d, JsonObject> to)
-    {
-        if (ask.Ask(prompt, from, false, (preview, at, _) => preview.Show(to(at))).At is not { } last)
+        /// <summary>Start with a new point. Curves and surfaces have no use for one.</summary>
+        public void Forget() => given = null;
+
+        /// <summary>The first point: the one that is there already, or else the one that the user gives.</summary>
+        private PointAnswer First(string prompt, params string[] others)
         {
-            return false;
+            PointAnswer first = given ?? ask.Ask(prompt, null, false, null, others);
+            given = first.At is null ? null : first;
+            return first;
         }
-        ask.Make(to(last));
-        return true;
+
+        /// <returns>Whether the user may want another one.</returns>
+        private bool DrawBetween(PointAnswer first, Point3d from)
+        {
+            Units units = ask.Model.Units;
+            double[] along = [first.Axis.X, first.Axis.Y];
+            Guid id = Guid.NewGuid();
+            JsonObject To(Point3d to) =>
+                Edits.AddSlab(id, Edits.Rectangle(units.Metres(from), units.Metres(to), along), ask.OnPlane(first.Level));
+            return Finish("Opposite corner", from, first.Level, To);
+        }
+
+        /// <returns>Whether the user may want another one.</returns>
+        private bool DrawOnEdge()
+        {
+            PointAnswer first = First("Start of edge");
+            if (first.At is not { } start || ask.Ask("End of edge", start, true, null).At is not { } end)
+            {
+                return false;
+            }
+            Units units = ask.Model.Units;
+            Guid id = Guid.NewGuid();
+            JsonObject To(Point3d width) => Edits.AddSlab(
+                id, Edits.RectangleOnEdge(units.Metres(start), units.Metres(end), units.Metres(width)), ask.OnPlane(first.Level));
+            return Finish("Width", end, first.Level, To);
+        }
+
+        /// <summary>Ask for the last point and make the slab. One that cannot be made does not end the command.</summary>
+        private bool Finish(string prompt, Point3d from, double level, Func<Point3d, JsonObject> to)
+        {
+            if (ask.Ask(prompt, from, false, (preview, at, _) => preview.Show(to(at))).At is not { } last)
+            {
+                return false;
+            }
+            given = null;
+            if (ask.Make(to(last)))
+            {
+                ask.TellHeight(from, level);
+            }
+            return true;
+        }
     }
 }

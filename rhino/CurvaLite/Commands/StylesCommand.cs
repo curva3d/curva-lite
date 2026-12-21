@@ -45,6 +45,8 @@ public abstract class StylesCommand : Command
     {
         LayerStyle layers => SettingField.ShowExactly(layers.Thickness, doc),
         ProfileStyle p => $"{SettingField.ShowExactly(p.Profile.Width, doc)} x {SettingField.ShowExactly(p.Profile.Depth, doc)}",
+        DoorStyle d => string.Join(", ", d.Sizes.Select(s => s.Name)),
+        OpeningStyle o => string.Join(", ", o.Sizes.Select(s => s.Name)),
         WindowStyle w => $"{SettingField.ShowExactly(w.Width, doc)} x {SettingField.ShowExactly(w.Height, doc)}",
         StairStyle s => SettingField.ShowExactly(s.SlabThickness, doc),
         RailingStyle r => SettingField.ShowExactly(r.Height, doc),
@@ -53,6 +55,9 @@ public abstract class StylesCommand : Command
         TagStyle t => t.Text,
         TableStyle t => string.Join(", ", t.Columns.Select(c => c.Title)),
         GuideStyle g => SettingField.ShowExactly(g.TextHeight, doc),
+        FurnitureStyle f => string.Join(", ", new[] { f.Blocks.Model, f.Blocks.Plan }.OfType<string>()),
+        ElevationStyle e => SettingField.ShowExactly(e.TextHeight, doc),
+        OwnProfile o => o.Outer.Length + " corners",
         _ => "",
     };
 
@@ -66,6 +71,8 @@ public abstract class StylesCommand : Command
             {
                 ObjectKind.Column or ObjectKind.Beam => new ProfilesDialog(model.Doc, draft),
                 ObjectKind.Window => new WindowsDialog(model.Doc, draft),
+                ObjectKind.Door => new DoorsDialog(model.Doc, draft),
+                ObjectKind.Opening => new OpeningsDialog(model.Doc, draft),
                 ObjectKind.Stair => new StairsDialog(model.Doc, draft),
                 ObjectKind.Railing => new RailingsDialog(model.Doc, draft),
                 ObjectKind.CurtainWall => new CurtainWallsDialog(model.Doc, draft),
@@ -73,6 +80,9 @@ public abstract class StylesCommand : Command
                 ObjectKind.Tag => new TagsDialog(model.Doc, draft),
                 ObjectKind.Table => new TablesDialog(model.Doc, draft),
                 ObjectKind.Guide => new GuidesDialog(model.Doc, draft),
+                ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation => new FurnitureDialog(model.Doc, draft),
+                ObjectKind.OpeningElevation => new ElevationsDialog(model.Doc, draft),
+                ObjectKind.OwnProfile => new OwnProfilesDialog(model.Doc, draft),
                 _ => new StylesDialog(model.Doc, draft),
             };
             dialog.UseRhinoStyle();
@@ -88,6 +98,7 @@ public abstract class StylesCommand : Command
         if (draft.Edits.Count > 0)
         {
             model.Edit([.. draft.Edits]);
+            draft.MakeCarried();
             model.Doc.Views.Redraw();
         }
         return Result.Success;

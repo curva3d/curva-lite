@@ -21,7 +21,7 @@ Curva Lite has toolbars and a menu since commit f07e087. Buttons and entries exi
 | Toolbar Beams of its own: Beam, Beam Styles, Beam from Curves | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Menu Beam: Beam, from curves, Beam Styles | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Command for beam styles | **done** | `BeamStyles`. `AnImpossibleSizeOfABeamStyleIsRefusedWithAMessage` |
-| Profile from Curve and Profile Manager, also for beams | **missing** | See `09-columns.md` |
+| Profile from Curve and Profile Manager, also for beams | **done** | See `09-columns.md`; Rust `a_beam_from_an_own_profile_has_the_volume_of_the_outline_times_its_length` |
 
 ## Ways of making it
 
@@ -120,22 +120,22 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Start cut plane: vertical, horizontal, perpendicular or Auto | **waits on OPO** | OPO issue 55. The description only says that joints come later |
 | End cut plane: the same four | **waits on OPO** | The same |
 | Auto: the end is worked out from the beam it meets | **waits on OPO** | The same for the cut. Finding the beam it meets is our work |
-| Path curve: pick another curve with the Curve icon | **missing** | `docs/behaviour/34` |
-| Start and end point: pick a new one with the Point icon | **missing** | Only by dragging. `docs/behaviour/34` |
+| Path curve: pick another curve with the Curve icon | **done** | Button Location… in the panel runs `SetPath`. `EditToolTests.AWallTakesThePathOfACurve` is the same command for walls; a closed curve is refused. `SetPointTests.TheLocationButtonOffersWhatTheKindCanDo` |
+| Start and end point: pick a new one with the Point icon | **done** | Button Location… and the command `SetPoint` of the kind, with option Start or End. `SetPointTests` |
 | Alignment: nine places of the profile | **done** | `TheAlignmentSaysWhichPlaceOfTheProfileIsOnThePointOrLine` |
 | Offset, two distances | **done** | `Horizontal offset`, `Vertical offset`. `ThePanelChangesThemAndShowsTheirSizes` |
 | Roll around its line | **done** | Named `Rotation` in ours. `a_beam_can_slope_and_roll` |
 | Mirrored | **done** | `mirrored_turns_the_profile_in_its_place` |
 | Maximum extension: how far an end may grow to meet another beam | **waits on OPO** | OPO can already make an end longer. It is of use with the cut ends of OPO issue 55. Not in description |
 | Elevation | **done** | Ours only: the height of the lower end. `ThePanelChangesThemAndShowsTheirSizes` |
-| Isocurve density | **missing** | Not in description |
-| Show isocurves, on or off | **missing** | Not in description |
+| Isocurve density | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
+| Show isocurves, on or off | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
 | Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Starts as projection with overhead, as tried. `docs/behaviour/31` |
 | Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_beam_moves_or_is_stretched_and_a_column_moves` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `TheyGoAlongWithTheirLevel`, `levels_take_columns_and_beams_along` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
-| Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **missing** | Not in description |
-| IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. `docs/behaviour/33` |
+| Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **done** (`field_kinds.rs`; style tab: `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne`) | Not in description |
+| IFC export, as the right IFC type by itself | **waits on OPO** | OPO's writer takes only walls and what is in them (opo-rs issue 118). `ExportToIFC` leaves it out and says so: `ifc.rs: each_kind_that_is_not_written_is_named_in_the_message` |
 
 ## Style settings
 
@@ -147,18 +147,18 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Delete a style, only when nothing uses it | **done** | Button Delete, which says why not. `AnImpossibleSizeOfABeamStyleIsRefusedWithAMessage` |
 | Rename a style | **done** | Type in Name. `TheWindowMakesRenamesChangesAndDeletesStyles` |
 | A change to a style changes every object that has it | **done** | OK makes one undo step. `ChangingAStyleChangesItsWallsInOneStep` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Three buttons under the list only. Not in description |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **missing** | The model shows the changes while the window is open. Not in description |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
 | Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Not in description |
-| Parameters tab: your own fields, with values by style | **missing** | Not in description |
+| Parameters tab: your own fields, with values by style | **done** | `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne` |
 | Attributes by style and by part: layer and visibility | **missing** | Each kind goes on one layer. Not in description |
 | Attributes: render material | **differs** | A style has a material by name, kept as data. It does not change how the beam renders |
 | Attributes: display colour, line type and scale, print colour, print width | **missing** | Those of the layer. Not in description |
 | Attributes: section style, the fill and outline where it is cut | **missing** | Not in description |
 | Each attribute can come from the object, its parent, the layer or the projection | **missing** | Not in description |
 | Profile: rectangle, circle, I section, rectangular and round tube, channel, angle | **done** | `every_kind_of_profile_has_its_size`, `EveryKindOfProfileGivesOneGoodSolid` |
-| Profile: library of the main European and North American steel sections | **missing** | We have one, IPE 270. `docs/behaviour/34` |
+| Profile: library of the main European and North American steel sections | **differs** | By name, from FreeCAD's table (LGPL): IPE, HEA, HEB, angles, round and rectangular tubes, in the profile window as "Steel section". Without channels, and without North American shapes (the file has none of them). `steel_sections.rs`: `the_sizes_agree_with_a_published_table`, `SteelSectionTests` |
 | Profile: one of your own, at the end of the list | **waits on OPO** | See way 3 |
 | Several sizes in one style, to choose from when drawing | **missing** | One style has one size. `docs/behaviour/34` |
 | Line type of the beam line in plan; starts as dash-dot | **differs** | Ours is always dash-dot and cannot be changed. `TheLineOfABeamAboveLooksRightAtEveryScale`. Not in description |
@@ -171,8 +171,8 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | A point at each end moves that end to any place | **done** | `ABeamHasAPointAndAnArrowAtEachEnd`, `AnEndOfABeamGetsAnotherHeightInAViewFromAside` |
 | An arrow at each end makes it longer or shorter along its own direction | **done** | `control_points_move_ends_and_arrows_only_stretch` |
 | A beam from a curve has all control points of that curve | **waits on OPO** | Needs curved beams: OPO issue 65. `docs/behaviour/34` |
-| They show as Rhino's control points do, with F10 | **differs** | Ours show when one beam alone is selected; F10 does nothing. Not in description |
-| Points of several beams at once | **missing** | Only with one object selected |
+| They show as Rhino's control points do, with F10 | **differs** | Ours show for one selected object, and for several with `PointsOn`; F10 does nothing. Not in description |
+| Points of several beams at once | **done** | `PointsOn`, as for columns. `SetPointTests.PointsOnShowsThePointsOfSeveralObjectsOfEveryKind` |
 
 ## Edits and other commands
 
@@ -185,10 +185,10 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Beam > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
-| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelBeams` |
-| Split at points, or with curves that cross it | **missing** | `docs/behaviour/22`, `SplitObjects`. Tried: a curve divides it, points did not |
-| Fillet two beams; with radius, join, trim | **missing** | `docs/behaviour/22`, `FilletObjects` |
-| Flip the direction | **missing** | `docs/behaviour/22`, `FlipDirection` |
+| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `docs/behaviour/24` describes `SelBeams`. `SelectionTests`; skipping hidden and locked ones is not tested |
+| Split at points, or with curves that cross it | **done** | `SplitObjects` at a point. `EditToolKindsTests.ABeamIsSplitAtAPointAndTwoBeamsMeetInAFillet`; a curve that crosses it is not tested for beams |
+| Fillet two beams; with radius, join, trim | **differs** | `FilletObjects` with radius 0 is tested: the ends meet. Other radii are not tested for beams. `EditToolKindsTests.ABeamIsSplitAtAPointAndTwoBeamsMeetInAFillet` |
+| Flip the direction | **done** | `FlipDirection`. `EditToolKindsTests` |
 | Add, subtract and extract solids | **missing** | `docs/behaviour/22` |
 | Add and remove interferences | **missing** | `docs/behaviour/22` |
 | Move, rotate, copy, mirror, undo as any Rhino object | **done** | `MovingColumnsAndBeams`, `RotatingColumnsAndBeams`, `MirroringColumnsAndBeams`, `moving_turning_and_mirroring_keep_the_shape` |
@@ -219,7 +219,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 2. Curved beams, from arcs and free curves (waits on OPO, issue 65).
 3. The library of standard steel sections.
 4. Several sizes in one style, picked when drawing.
-5. Profiles of your own from a curve (waits on OPO, library issue 149).
+5. Profiles of your own for door and window frames and railing parts (OPO takes no free outline).
 6. Split, fillet and flip.
 7. A new path or new end points from the panel.
 8. No line where a beam touches a wall or slab of the same fill.
@@ -228,4 +228,4 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 11. The right-click menu to reach the settings, and selecting all beams.
 12. Grasshopper styles, parameters and IFC export.
 
-Lines: 59 done, 9 differ, 32 missing, 13 wait on OPO, 6 unsure.
+Lines: 68 done, 11 differ, 19 missing, 14 wait on OPO, 6 unsure.

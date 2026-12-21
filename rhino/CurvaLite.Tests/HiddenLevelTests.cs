@@ -167,21 +167,22 @@ public sealed class HiddenLevelTests : LevelsTest
         Assert.That(OnRhino.Get(() => Doc.Modified), Is.False);
         Assert.That(Drawn("Front", 0), Is.EqualTo("1-3"));
         Assert.That(OnRhino.Get(() => LevelViews.HiddenText(View("Top").ActiveViewport)), Is.Null);
+        // The offsets of a new level: its top shows 0.35 m less, its bottom 0.05 m more.
         Core.Band[] Bands() => OnRhino.Get(() => LevelViews.Bands(Doc, View("Front").ActiveViewport) ?? []);
         Type("Floor 1", r => r.Height = "2");
-        Assert.That(Bands(), Is.EqualTo(new[] { new Core.Band(null, 2), new Core.Band(5, null) }));
+        Assert.That(Bands(), Is.EqualTo(new[] { new Core.Band(null, 1.65), new Core.Band(4.95, null) }));
         Type("_Undo");
-        Assert.That(Bands(), Is.EqualTo(new[] { new Core.Band(null, 3), new Core.Band(6, null) }));
+        Assert.That(Bands(), Is.EqualTo(new[] { new Core.Band(null, 2.65), new Core.Band(5.95, null) }));
         On("Floor 2", (p, _) => p.Delete());
         Assert.That(Bands(), Is.Empty);
         Type("_Undo");
         Assert.That(Visible(), Does.StartWith("1").And.Contain("-").And.EndWith("3"));
         OnRhino.Do(() => Doc.AdjustModelUnitSystem(UnitSystem.Millimeters, true));
         OnRhino.WaitUntilIdle();
-        Assert.That(Bands(), Is.EqualTo(new[] { new Core.Band(null, 3000), new Core.Band(6000, null) }));
+        Assert.That(Bands(), Is.EqualTo(new[] { new Core.Band(null, 2650), new Core.Band(5950, null) }));
         OnRhino.Do(() => Doc.AdjustModelUnitSystem(UnitSystem.Meters, false));
         OnRhino.WaitUntilIdle();
-        Assert.That(Bands(), Is.EqualTo(new[] { new Core.Band(null, 3000), new Core.Band(6000, null) }));
+        Assert.That(Bands(), Is.EqualTo(new[] { new Core.Band(null, 2650), new Core.Band(5950, null) }));
     }
 
     /// <summary>What a click on the left edge of a box at x selects.</summary>

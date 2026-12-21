@@ -1,4 +1,5 @@
 using CurvaLite.Core;
+using CurvaLite.Display;
 using Rhino;
 using Rhino.Display;
 using Rhino.DocObjects;
@@ -15,6 +16,16 @@ internal readonly record struct Limit(Point3d Point, Vector3d Keeps, bool HasBor
 {
     /// <summary>How far the plane is along its direction.</summary>
     public double Place => Keeps * (Vector3d)Point;
+
+    /// <summary>
+    /// Whether a view looks at what the plane cuts. From the other side, the cut faces are behind the objects that they are
+    /// of, such as those at the far limit of a live section.
+    /// </summary>
+    public bool IsFacing(RhinoViewport view)
+    {
+        Vector3d looks = view.IsParallelProjection ? view.CameraDirection : Point - view.CameraLocation;
+        return looks.Unitize() && Keeps * looks > -RhinoMath.SqrtEpsilon;
+    }
 }
 
 /// <summary>One piece of the space that a view shows: what is inside all of its limits.</summary>
@@ -70,15 +81,26 @@ internal static class SeenSpace
     /// <summary>How far objects reach in a direction. Rhino gives an object that changed another serial number.</summary>
     private static readonly Dictionary<(uint, Vector3d), (double Low, double High)> Reaches = [];
 
-    static SeenSpace() => RhinoDoc.InstanceDefinitionTableEvent += (_, e) =>
+    static SeenSpace()
     {
-        // A definition that comes or goes changes no block that is there. Curva Lite makes new ones all the time.
-        if (e.EventType is not (InstanceDefinitionTableEventType.Added or InstanceDefinitionTableEventType.Deleted))
+        RhinoDoc.InstanceDefinitionTableEvent += (_, e) =>
         {
-            Reaches.Clear();
-            BlocksChanged?.Invoke();
-        }
-    };
+            // A definition that comes or goes changes no block that is there. Curva Lite makes new ones all the time.
+            if (e.EventType is not (InstanceDefinitionTableEventType.Added or InstanceDefinitionTableEventType.Deleted))
+            {
+                Reaches.Clear();
+                BlocksChanged?.Invoke();
+            }
+        };
+        RhinoDoc.LayerTableEvent += (_, e) =>
+        {
+            // A part of an object can be on a layer of its own, which goes off without it.
+            if (e.EventType == LayerTableEventType.Modified)
+            {
+                BlocksChanged?.Invoke();
+            }
+        };
+    }
 
     /// <summary>When blocks can look different while Rhino still gives them the same serial number.</summary>
     public static event Action? BlocksChanged;
@@ -87,15 +109,15 @@ internal static class SeenSpace
     public static Piece[]? In(RhinoDoc doc, RhinoViewport view)
     {
         Band[]? bands = LevelViews.Bands(doc, view);
-        Limit[]? section = SectionViews.Limits(doc, view);
+        Limit[][]? section = SectionViews.PieceLimits(doc, view);
         return bands is null && section is null
             ? null
-            : [.. (bands ?? [new Band(null, null)]).Select(b => new Piece([.. Heights(b), .. section ?? []]))];
+            : [.. (bands ?? [new Band(null, null)]).SelectMany(b => (section ?? [[]]).Select(s => new Piece([.. Heights(b), .. s])))];
     }
 
     /// <summary>The pieces that show something of an object. Without any, the object is hidden.</summary>
     public static Piece[] Of(RhinoObject item, RhinoViewport view, Piece[] pieces) =>
-        SectionViews.Hides(item, view) ? [] : [.. pieces.Where(p => p.Has(item))];
+        SectionViews.Hides(item, view) || PlanHidden.Hides(item, view) ? [] : [.. pieces.Where(p => p.Has(item))];
 
     /// <summary>Whether a view shows anything of an object.</summary>
     public static bool Shows(RhinoObject item, RhinoViewport view) =>
@@ -115,10 +137,14 @@ internal static class SeenSpace
         return new SeenWalls(LevelViews.Seen(doc), hidden);
     }
 
-    /// <summary>The limits around all pieces together.</summary>
+    /// <summary>Whether the pieces have different upright limits: a live section with jogs.</summary>
+    public static bool IsJogged(Piece[] pieces) =>
+        pieces.Length > 1 && pieces.Any(p => !p.Limits.Where(l => l.Keeps.Z == 0).SequenceEqual(pieces[0].Limits.Where(l => l.Keeps.Z == 0)));
+
+    /// <summary>The limits around all pieces together. With jogs, only the upper and lower ones: each piece clips by itself.</summary>
     public static Limit[] Around(Piece[] pieces) => pieces.Length == 0 ? [] :
     [
-        .. pieces[0].Limits.Where(l => l.Keeps.Z >= 0),
+        .. pieces[0].Limits.Where(l => l.Keeps.Z > 0 || (l.Keeps.Z == 0 && !IsJogged(pieces))),
         .. pieces[^1].Limits.Where(l => l.Keeps.Z < 0),
     ];
 

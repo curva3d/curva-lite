@@ -20,7 +20,7 @@ public sealed class ClosedLayoutTests : SectionsTest
     private void AssertDrawing()
     {
         Assert.That(OnRhino.Get(() => Doc.Views.ActiveView is { } view and not RhinoPageView && view.ActiveViewport.Name == "Perspective"), Is.True);
-        Type("_-SectionLine 0,0 4,0 2,3 _Enter");
+        Type("_-SectionLine 0,0 4,0 _Enter 2,3 _Enter");
         AssertRight();
         Assert.That(Ids(ObjectKind.Section), Has.Length.EqualTo(1), History);
         Wall(0, 5, 4, 5);
@@ -52,7 +52,7 @@ public sealed class ClosedLayoutTests : SectionsTest
         OnRhino.Do(() =>
         {
             Doc.Views.ActiveView.Close();
-            RhinoApp.RunScript(Doc.RuntimeSerialNumber, "_-SectionLine 0,0 4,0 2,3 _Enter", true);
+            RhinoApp.RunScript(Doc.RuntimeSerialNumber, "_-SectionLine 0,0 4,0 _Enter 2,3 _Enter", true);
         });
         Assert.That(Ids(ObjectKind.Section), Has.Length.EqualTo(1));
     }

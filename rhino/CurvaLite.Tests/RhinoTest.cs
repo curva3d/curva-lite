@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using CurvaLite.Core;
 using CurvaLite.Drawings;
 using NUnit.Framework;
 using Rhino;
@@ -182,7 +183,7 @@ public abstract class RhinoTest
                 }
                 else if (known.Kind is ObjectKind.Section or ObjectKind.Guide)
                 {
-                    Assert.That(part.Geometry, Is.InstanceOf<Curve>().Or.InstanceOf<Hatch>());
+                    Assert.That(part.Geometry, Is.InstanceOf<Curve>().Or.InstanceOf<Hatch>().Or.InstanceOf<InstanceReferenceGeometry>());
                 }
                 else if (known.Kind == ObjectKind.Space)
                 {
@@ -191,6 +192,11 @@ public abstract class RhinoTest
                 else if (known.Kind == ObjectKind.Tag)
                 {
                     Assert.That(part.Geometry, part.Attributes.Name == "Place" ? Is.InstanceOf<Rhino.Geometry.Point>() : Is.InstanceOf<Curve>().Or.InstanceOf<Hatch>());
+                }
+                else if (known.Kind is ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation)
+                {
+                    // The block of the file, its marker when it has none, or its outline when the file lost it.
+                    Assert.That(part.Geometry, Is.InstanceOf<InstanceReferenceGeometry>().Or.InstanceOf<Rhino.Geometry.Point>().Or.InstanceOf<Curve>());
                 }
                 else if (known.Kind == ObjectKind.Wall && part.Attributes.Name == "Layer")
                 {
@@ -208,11 +214,18 @@ public abstract class RhinoTest
                 {
                     Assert.That(part.Geometry, Is.InstanceOf<Curve>().With.Property("IsClosed").True);
                 }
+                else if (known.GhKey is not null)
+                {
+                    // What a Grasshopper definition made: solids, meshes and curves.
+                    Assert.That(part.Geometry, Is.InstanceOf<Brep>().Or.InstanceOf<Mesh>().Or.InstanceOf<Curve>());
+                }
                 else
                 {
-                    Assert.That(part.Geometry, Is.InstanceOf<Brep>().With.Property("IsSolid").True);
+                    Assert.That(part.Geometry, Is.InstanceOf<Brep>().With.Property("IsSolid").True.Or.InstanceOf<InstanceReferenceGeometry>());
                 }
-                Assert.That(part.Attributes.LayerIndex, Is.EqualTo(block.Attributes.LayerIndex), "layer of the parts");
+                int own = LayerInStyle(known, part.Attributes.Name);
+                Assert.That(part.Attributes.LayerIndex, Is.EqualTo(own < 0 ? block.Attributes.LayerIndex : own), "layer of the parts");
+                Assert.That(known.Layer, Is.EqualTo(block.Attributes.LayerIndex), "the layer of the block, from its parts");
             }
         }
         AssertSameAsNew(model, blocks);
@@ -220,6 +233,20 @@ public abstract class RhinoTest
         string[] kept = [.. Doc.InstanceDefinitions.Where(Definitions.IsOurs).Select(d => d.Name)];
         Assert.That(kept, Is.EquivalentTo(used), "block definitions");
     });
+
+    /// <summary>The layer that the style of an object gives to one of its parts, or -1 when it is the one of the object.</summary>
+    private static int LayerInStyle(Tracked known, string part)
+    {
+        string? name = known.Record.Settings()["style"]?.GetValue<string>();
+        // Doors have no styles yet, so there is no list of them.
+        if (name is null || known.Kind is ObjectKind.Door or ObjectKind.Opening || StyleStore.AllOf(Doc, known.Kind).SingleOrDefault(s => s.Name == name) is not { } style)
+        {
+            return -1;
+        }
+        Choice? Of(string attribute) => style.Looks(part).GetValueOrDefault(attribute) is { From: not "by_parent" } own ? own : style.Looks("").GetValueOrDefault(attribute);
+        string? path = Of("visible")?.From == "hidden" ? PartLooks.HiddenLayer : Of("layer")?.Text;
+        return path is null ? -1 : Doc.Layers.FindByFullPath(path, -2);
+    }
 
     /// <summary>The blocks are exactly those that a core with only the saved records would make.</summary>
     private static void AssertSameAsNew(DocumentModel model, InstanceObject[] blocks)
@@ -259,6 +286,11 @@ public abstract class RhinoTest
         }
         foreach (CurvaLite.Core.ChangedMember member in all.Members)
         {
+            if (member.Grasshopper is not null)
+            {
+                // Its name holds the key of the run; the tests of Grasshopper styles look at that.
+                continue;
+            }
             InstanceObject block = blocks.First(b => b.Id == member.Record.GetProperty("id").GetGuid());
             string name = definitions.Name(BlockWriter.ShapeOf(member), block.Attributes.LayerIndex);
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "column or beam");
@@ -296,7 +328,7 @@ public abstract class RhinoTest
         foreach (CurvaLite.Core.ChangedSection line in all.Sections)
         {
             InstanceObject block = blocks.First(b => b.Id == line.Record.GetProperty("id").GetGuid());
-            Shape shape = new(ObjectKind.Section, [], line.Handles.Length / line.Scale, line.Scale) { Lines = line.Lines, Texts = line.Texts };
+            Shape shape = new(ObjectKind.Section, [], line.Handles.Length / line.Scale, line.Scale) { Lines = line.Lines, Texts = line.Texts, Blocks = line.Blocks };
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(definitions.Name(shape, block.Attributes.LayerIndex)), "section line");
         }
     }

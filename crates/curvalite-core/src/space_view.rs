@@ -3,6 +3,8 @@
 use serde::Serialize;
 
 use crate::area::Area;
+use crate::attributes::{Looks, same_looks};
+use crate::fields::FieldList;
 use crate::label::{self, Text};
 use crate::model::Id;
 use crate::placeholder::Format;
@@ -11,6 +13,7 @@ use crate::preview::Line;
 use crate::rebuild::{Frame, round};
 use crate::session::{Changes, PreviewObject, Session, State};
 use crate::space::{Hatch, Space};
+use crate::styles::Style;
 
 /// What is drawn of a space, in its frame.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -61,6 +64,9 @@ pub struct ChangedSpace {
     pub volume: f64,
     /// Control points.
     pub handles: SpaceHandles,
+    /// How it looks, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
 }
 
 /// A space in a plan drawing.
@@ -81,7 +87,11 @@ impl Session {
         let placed = spaces.map(|s| PlacedSpace {
             id: s.id,
             frame: s.frame(),
-            drawn: s.drawn(&self.format()),
+            drawn: s.drawn(
+                &self.format(),
+                &self.model().document_fields,
+                layer_of(self.model(), &s.id),
+            ),
         });
         placed.collect()
     }
@@ -95,7 +105,7 @@ impl Space {
     }
 
     /// What is drawn of it, in its frame.
-    pub(crate) fn drawn(&self, format: &Format) -> DrawnSpace {
+    pub(crate) fn drawn(&self, format: &Format, document: &FieldList, layer: &str) -> DrawnSpace {
         let origin = flat(self.frame().origin);
         let near = |p: Point| sub(p, origin).map(round);
         let style = &self.style;
@@ -109,7 +119,7 @@ impl Space {
             outline_in_plan: style.outline_in_plan,
             outline_elsewhere: style.outline_elsewhere,
             texts: label::lines(
-                self.label_lines(format),
+                self.label_lines(format, document, layer),
                 near(self.label),
                 style.text_height * self.scale,
             ),
@@ -132,8 +142,14 @@ impl Space {
         }
     }
 
-    fn changed(&self, format: &Format, old: Option<DrawnSpace>) -> ChangedSpace {
-        let drawn = self.drawn(format);
+    fn changed(
+        &self,
+        format: &Format,
+        document: &FieldList,
+        layer: &str,
+        old: Option<DrawnSpace>,
+    ) -> ChangedSpace {
+        let drawn = self.drawn(format, document, layer);
         ChangedSpace {
             record: self.clone(),
             frame: self.frame(),
@@ -143,6 +159,7 @@ impl Space {
             perimeter: self.perimeter(),
             volume: self.volume(),
             handles: self.handles(),
+            looks: self.style.looks(),
         }
     }
 }
@@ -153,14 +170,34 @@ fn closed(ring: &[Point], to: impl Fn(Point) -> Point, z: f64) -> Line {
     points.map(|p| to(*p)).map(|[x, y]| [x, y, z]).collect()
 }
 
+/// The Rhino layer of an object, as far as the caller told; empty when it did not.
+fn layer_of<'a>(model: &'a crate::model::Model, id: &Id) -> &'a str {
+    model.object_layers.get(id).map_or("", String::as_str)
+}
+
 pub(crate) fn changed_spaces(before: &State, after: &State, out: &mut Changes) {
     for (id, space) in &after.model.spaces {
         let old = before.model.spaces.get(id);
-        let was = || old.map(|o| o.drawn(&before.format));
+        let was = || {
+            old.map(|o| {
+                o.drawn(
+                    &before.format,
+                    &before.model.document_fields,
+                    layer_of(&before.model, id),
+                )
+            })
+        };
         if old != Some(space) {
-            out.spaces.push(space.changed(&after.format, was()));
-        } else if before.format != after.format {
-            let new = space.changed(&after.format, was());
+            let layer = layer_of(&after.model, id);
+            let mut new = space.changed(&after.format, &after.model.document_fields, layer, was());
+            new.shape_changed |= !same_looks(old.map(|o| &o.style), &space.style);
+            out.spaces.push(new);
+        } else if before.format != after.format
+            || before.model.document_fields != after.model.document_fields
+            || layer_of(&before.model, id) != layer_of(&after.model, id)
+        {
+            let layer = layer_of(&after.model, id);
+            let new = space.changed(&after.format, &after.model.document_fields, layer, was());
             out.spaces.extend(new.shape_changed.then_some(new));
         }
     }
@@ -171,7 +208,11 @@ pub(crate) fn spaces_preview(before: &State, after: &State) -> Vec<PreviewObject
     let new = after.model.spaces.iter();
     let changed = new.filter(|(id, s)| before.model.spaces.get(id) != Some(*s));
     let object = |(id, s): (&Id, &Space)| {
-        let drawn = s.drawn(&after.format);
+        let drawn = s.drawn(
+            &after.format,
+            &after.model.document_fields,
+            layer_of(&after.model, id),
+        );
         PreviewObject {
             id: *id,
             frame: s.frame(),

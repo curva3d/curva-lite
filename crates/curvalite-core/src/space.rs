@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json, json};
 
 use crate::area::{self, Area};
+use crate::attributes::{self, StyleAttributes};
 use crate::edit::{Edit, changed};
 use crate::label::LINE;
 use crate::levels::LevelList;
@@ -18,7 +19,9 @@ use crate::styles::{self, Style, Styled, check_name};
 use crate::{Error, Result};
 
 /// The newest version of a saved space that can be read.
-pub(crate) const VERSION: u32 = 1;
+pub(crate) const VERSION: u32 = 2;
+/// The version of a space whose style has no attributes of its own. An older Curva Lite can read it.
+pub(crate) const PLAIN: u32 = 1;
 
 /// The starting space style.
 pub const SPACE_STYLE: &str = "Room";
@@ -60,6 +63,9 @@ pub struct SpaceStyle {
     pub border: bool,
     /// Whether the hatch goes on below the label.
     pub hatch_below_label: bool,
+    /// How its objects look, where that is not as the object itself says.
+    #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
+    pub attributes: StyleAttributes,
 }
 
 static STARTING: LazyLock<[SpaceStyle; 2]> = LazyLock::new(|| {
@@ -77,6 +83,7 @@ static STARTING: LazyLock<[SpaceStyle; 2]> = LazyLock::new(|| {
         text_height: 0.2,
         border: false,
         hatch_below_label: true,
+        attributes: StyleAttributes::default(),
     };
     let lined = SpaceStyle {
         name: "Room with lines".into(),
@@ -98,13 +105,10 @@ pub fn starting_space_styles() -> &'static [SpaceStyle] {
     &*STARTING
 }
 
-fn is_colour(text: &str) -> bool {
-    let digits = text.strip_prefix('#');
-    digits.is_some_and(|d| d.len() == 6 && d.bytes().all(|b| b.is_ascii_hexdigit()))
-}
-
 impl Style for SpaceStyle {
     const VERSION: u32 = VERSION;
+    const PLAIN: u32 = PLAIN;
+    const HAS_BODY: bool = false;
     const PART: &'static str = "values";
 
     fn of(&self) -> &'static str {
@@ -123,8 +127,17 @@ impl Style for SpaceStyle {
         self.name = name;
     }
 
+    fn attributes(&self) -> &StyleAttributes {
+        &self.attributes
+    }
+
+    fn attributes_mut(&mut self) -> &mut StyleAttributes {
+        &mut self.attributes
+    }
+
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
+        attributes::check(self)?;
         check_size("The scale of the hatch", Some(self.hatch.scale))?;
         check_size("The text height", Some(self.text_height))?;
         check_place(&[
@@ -132,7 +145,12 @@ impl Style for SpaceStyle {
             self.hatch.rotation,
             self.text_height * 100.0,
         ])?;
-        if !self.hatch.colour.as_deref().is_none_or(is_colour) {
+        if !self
+            .hatch
+            .colour
+            .as_deref()
+            .is_none_or(attributes::is_colour)
+        {
             return Err(Error::new("The colour of the hatch cannot be read."));
         }
         Ok(())
@@ -183,6 +201,9 @@ fn one() -> f64 {
 /// A space as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Space {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     pub version: u32,
     /// Id.
@@ -277,8 +298,18 @@ impl Space {
     }
 
     /// The lines of its label.
-    pub fn label_lines(&self, format: &Format) -> Vec<String> {
-        fill(&self.style.text, format, |name| self.value(name))
+    pub fn label_lines(
+        &self,
+        format: &Format,
+        document: &crate::fields::FieldList,
+        layer: &str,
+    ) -> Vec<String> {
+        let own = &self.fields;
+        let style = Some(&self.style.attributes.fields);
+        let parameters = crate::fields::parameters("space", layer, own, style, document);
+        fill(&self.style.text, format, |name| {
+            crate::placeholder::parameter_value(name, &parameters).or_else(|| self.value(name))
+        })
     }
 
     /// Whether its saved values can be used.
@@ -463,6 +494,7 @@ fn add_space(model: &mut Model, edit: &Edit) -> Result<()> {
     settings.elevation = floor;
     let style = styles::find(&model.space_styles, &settings.style)?.clone();
     let mut space = Space {
+        fields: Default::default(),
         version: VERSION,
         id: *id,
         point: None,
@@ -474,7 +506,10 @@ fn add_space(model: &mut Model, edit: &Edit) -> Result<()> {
     };
     space.put(place)?;
     // The label is just below the point, so that both can be dragged.
-    let lines = space.label_lines(&Format::default()).len().max(1) as f64;
+    let lines = space
+        .label_lines(&Format::default(), &crate::fields::FieldList::default(), "")
+        .len()
+        .max(1) as f64;
     let down = ((lines - 1.0) * LINE / 2.0 + 1.5) * space.style.text_height;
     space.label = add(space.anchor(), [0.0, -down]);
     if space.point.is_none() {

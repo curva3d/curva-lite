@@ -1,15 +1,19 @@
 //! Stairs: straight flights joined by landings, and their styles. Where the flights lie is in
 //! [`crate::stair_layout`].
 
+use crate::attached::Attachments;
 use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json, json};
 
+use crate::area::Area;
+use crate::attributes::{self, StyleAttributes};
 use crate::edit::{Edit, changed};
 use crate::levels::LevelList;
 use crate::model::{Alignment, Id, Model, check_place, check_place_at, check_scale, check_size};
 use crate::plan::{Point, flat};
+use crate::plan_visibility::PlanVisibility;
 use crate::slab::{self, SlabAlignment};
 use crate::stair_layout::{Drawn, Layout, draw};
 use crate::styles::{self, Style, Styled, check_name};
@@ -17,9 +21,11 @@ use crate::{Error, Result};
 
 /// The newest version of a saved stair that can be read. In version 1 a stair without a number of steps
 /// had the fewest that are comfortable; now it has 15.
-pub(crate) const VERSION: u32 = 2;
+pub(crate) const VERSION: u32 = 3;
+/// The version of a stair whose style has no attributes of its own. An older Curva Lite can read it.
+pub(crate) const PLAIN: u32 = 2;
 /// The newest version of a saved list of stair styles that can be read.
-const STYLES_VERSION: u32 = 1;
+const STYLES_VERSION: u32 = 2;
 
 /// The starting stair style.
 pub const STAIR_STYLE: &str = "Concrete 150 mm";
@@ -29,6 +35,14 @@ const HEIGHT: f64 = 3.0;
 
 /// How long two risers and one tread are together in a comfortable stair.
 const COMFORTABLE: [f64; 2] = [0.54, 0.70];
+
+fn lowest() -> f64 {
+    COMFORTABLE[0]
+}
+
+fn highest() -> f64 {
+    COMFORTABLE[1]
+}
 
 /// The steps of a stair when the user gives no number, as long as their risers can be made.
 const USUAL_STEPS: u32 = 15;
@@ -57,6 +71,15 @@ pub struct StairStyle {
     pub shows_numbers: bool,
     /// Whether the user wants to know about steps that are not comfortable.
     pub comfort_rule: bool,
+    /// The lowest that two risers and one tread may be together, for the comfort rule.
+    #[serde(default = "lowest")]
+    pub comfort_lowest: f64,
+    /// The highest.
+    #[serde(default = "highest")]
+    pub comfort_highest: f64,
+    /// How its objects look, where that is not as the object itself says.
+    #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
+    pub attributes: StyleAttributes,
 }
 
 static STARTING: LazyLock<[StairStyle; 1]> = LazyLock::new(|| {
@@ -65,7 +88,11 @@ static STARTING: LazyLock<[StairStyle; 1]> = LazyLock::new(|| {
         slab_thickness: 0.15,
         shows_arrow: true,
         shows_numbers: true,
+        // VisualARQ starts with the rule off.
         comfort_rule: true,
+        comfort_lowest: COMFORTABLE[0],
+        comfort_highest: COMFORTABLE[1],
+        attributes: StyleAttributes::default(),
     }]
 });
 
@@ -74,8 +101,16 @@ pub fn starting_stair_styles() -> &'static [StairStyle] {
     &*STARTING
 }
 
+impl StairStyle {
+    /// The lowest and the highest sum of two risers and one tread that the comfort rule lets through.
+    pub(crate) fn limits(&self) -> [f64; 2] {
+        [self.comfort_lowest, self.comfort_highest]
+    }
+}
+
 impl Style for StairStyle {
     const VERSION: u32 = STYLES_VERSION;
+    const PLAIN: u32 = 1;
     const PART: &'static str = "values";
 
     fn of(&self) -> &'static str {
@@ -94,9 +129,25 @@ impl Style for StairStyle {
         self.name = name;
     }
 
+    fn attributes(&self) -> &StyleAttributes {
+        &self.attributes
+    }
+
+    fn attributes_mut(&mut self) -> &mut StyleAttributes {
+        &mut self.attributes
+    }
+
     /// OPO says how thick the slab can be. That needs its objects, so it is asked later.
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
+        check_size("The lowest sum", Some(self.comfort_lowest))?;
+        check_size("The highest sum", Some(self.comfort_highest))?;
+        if self.comfort_lowest >= self.comfort_highest {
+            return Err(Error::new(
+                "The lowest sum has to be smaller than the highest.",
+            ));
+        }
+        attributes::check(self)?;
         check_size("The thickness of the slab", Some(self.slab_thickness))
     }
 }
@@ -126,8 +177,12 @@ pub struct StairSettings {
     pub tread: f64,
     /// Height of the foot.
     pub elevation: f64,
+    /// The number that the lowest step has in plans. The others count on from it.
+    pub first_step: i32,
     /// Whether it moves along with its level.
     pub link_to_level: bool,
+    /// How it shows in a floor plan with its cut on.
+    pub plan_visibility: PlanVisibility,
 }
 
 impl Default for StairSettings {
@@ -144,6 +199,8 @@ impl Default for StairSettings {
             tread: 0.25,
             elevation: 0.0,
             link_to_level: true,
+            plan_visibility: PlanVisibility::Overhead,
+            first_step: 1,
         }
     }
 }
@@ -155,10 +212,10 @@ impl StairSettings {
     }
 
     /// Why the steps are not comfortable, or nothing when they are.
-    pub(crate) fn discomfort(&self, scale: f64) -> Option<String> {
+    pub(crate) fn discomfort(&self, scale: f64, limits: [f64; 2]) -> Option<String> {
         let riser = self.height / f64::from(self.count(scale).max(1));
         let step = (2.0 * riser + self.tread) / scale;
-        let [least, most] = COMFORTABLE;
+        let [least, most] = limits;
         if (least - SAME..=most + SAME).contains(&step) {
             return None;
         }
@@ -203,6 +260,9 @@ fn one() -> f64 {
 /// A stair as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Stair {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     pub version: u32,
     /// Id.
@@ -223,16 +283,19 @@ pub struct Stair {
     pub settings: StairSettings,
     /// Its style, so that it comes along to another file.
     pub style: StairStyle,
+    /// Solids that belong to it besides its own shape.
+    #[serde(default, skip_serializing_if = "Attachments::is_empty")]
+    pub solids: Attachments,
 }
 
 impl Stair {
     /// This stair as it was saved, in the newest version, with the same steps.
     pub(crate) fn updated(mut self) -> Stair {
-        if self.version < VERSION {
+        if self.version < PLAIN {
             let (s, scale) = (&mut self.settings, self.scale);
             let older = || older_automatic(s.height / scale, s.tread / scale);
             s.steps = Some(s.steps.unwrap_or_else(older));
-            self.version = VERSION;
+            self.version = PLAIN;
         }
         self
     }
@@ -251,7 +314,7 @@ impl Stair {
     pub fn note(&self) -> Option<String> {
         let wanted = self.style.comfort_rule;
         wanted
-            .then(|| self.settings.discomfort(self.scale))
+            .then(|| self.settings.discomfort(self.scale, self.style.limits()))
             .flatten()
     }
 
@@ -278,7 +341,7 @@ impl Stair {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > VERSION {
+        if crate::attached::too_new(self.version, VERSION) {
             return Err(Error::new(crate::model::NEWER));
         }
         let s = &self.settings;
@@ -359,7 +422,9 @@ impl Model {
             height: settings.height,
             steps,
             riser: settings.height / f64::from(steps.max(1)),
-            note: wanted.then(|| settings.discomfort(1.0)).flatten(),
+            note: wanted
+                .then(|| settings.discomfort(1.0, style.limits()))
+                .flatten(),
             is_full: drawn.is_some_and(|d| d.is_full),
         })
     }
@@ -451,6 +516,7 @@ fn add(model: &mut Model, edit: &Edit) -> Result<()> {
         directions, stops, ..
     } = drawn;
     let stair = Stair {
+        fields: Default::default(),
         version: VERSION,
         id: *id,
         start: foot,
@@ -459,6 +525,7 @@ fn add(model: &mut Model, edit: &Edit) -> Result<()> {
         scale: 1.0,
         settings,
         style,
+        solids: Attachments::default(),
     };
     model.stairs.insert(*id, stair);
     Ok(())
@@ -501,8 +568,67 @@ fn subtract(model: &mut Model, id: Id, stair: Id, free_height: f64) -> Result<()
             "The stair has that free height under the slab already, so nothing was changed.",
         ));
     }
+    if slab::has_hole(model, id, &areas)? {
+        return Err(Error::new(
+            "The slab has this hole already, so nothing was changed.",
+        ));
+    }
     if !slab::subtract(model, id, &areas)? {
         return Err(Error::new("The stair does not overlap the slab."));
     }
     Ok(())
+}
+
+/// The closed outline that a stair needs cleared above it, at the height of its top.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Clearance {
+    /// The height of the top of the stair.
+    pub z: f64,
+    /// The outlines, each closed. Flights and landings that touch are one outline.
+    pub outlines: Vec<Vec<Point>>,
+}
+
+impl Model {
+    /// The outline of the hole that keeps `free_height` free above the steps of a stair, under a floor slab that is
+    /// `slab_thickness` thick and has its top at the top of the stair. It is the hole that
+    /// [`Edit::SubtractStair`] cuts.
+    pub fn stair_clearance(
+        &self,
+        id: Id,
+        free_height: f64,
+        slab_thickness: f64,
+    ) -> Result<Clearance> {
+        for (what, size) in [
+            ("The free height", free_height),
+            ("The thickness of the slab", slab_thickness),
+        ] {
+            if !(size.is_finite() && size >= 0.0) {
+                return Err(Error(format!("{what} cannot be less than zero.")));
+            }
+        }
+        let stair = self.stairs.get(&id).ok_or_else(|| Error::new(NO_STAIR))?;
+        let foot = stair.settings.elevation;
+        let top = foot + stair.settings.height;
+        let free_steps =
+            ((top - slab_thickness - free_height - foot) / stair.riser() + SAME).floor();
+        let areas = stair.layout()?.area_above(free_steps);
+        if areas.is_empty() {
+            return Err(Error::new(
+                "The stair has that free height above it already, so it needs no hole.",
+            ));
+        }
+        let mut pieces: Vec<Area> = Vec::new();
+        for area in areas {
+            let joined = crate::area::plus(&pieces, std::slice::from_ref(&area), stair.scale);
+            if joined.touched.first() == Some(&true) {
+                pieces = joined.pieces;
+            } else {
+                pieces.push(area);
+            }
+        }
+        Ok(Clearance {
+            z: top,
+            outlines: pieces.into_iter().map(|a| a.boundary).collect(),
+        })
+    }
 }

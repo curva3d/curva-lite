@@ -134,6 +134,7 @@ fn ring(l: &Loop) -> Vec<Space> {
 fn contains(body: &Body, p: Space) -> bool {
     match body {
         Body::Union { of } => of.iter().any(|b| contains(b, p)),
+        Body::Revolution { .. } => false,
         Body::Difference { from, minus } => {
             contains(from, p) && !minus.iter().any(|b| contains(b, p))
         }
@@ -421,8 +422,12 @@ fn it_goes_up_to_the_next_level_and_follows_it() {
     };
     let add = json!({ "do": "add_level", "id": id(50), "building": building });
     let two = level(&first, add);
-    let to = |z: f64| json!({ "do": "change_level", "id": id(50), "elevation": z });
+    let to = |z: f64| json!({ "do": "change_level", "id": id(50), "elevation": z, "linked": true });
     let two = level(&two, to(2.8));
+    let two = level(
+        &two,
+        json!({ "do": "change_level", "id": id(2), "linked": true }),
+    );
     let on = |n: u128, z: f64, settings: Json| {
         edit(json!({
             "do": "add_stair", "id": id(n), "start": [0.0, 0.0, z], "towards": [5.0, 0.0],
@@ -643,7 +648,7 @@ fn a_saved_model_and_an_undo_bring_it_back() {
         .unwrap();
     assert_eq!(third.model().stair_styles, s.model().stair_styles);
     let mut newer = json!(stairs[0]);
-    newer["version"] = json!(3);
+    newer["version"] = json!(4);
     let file = edit(json!({ "do": "restore", "stairs": [newer] }));
     assert!(other.load_all(&file).unwrap_err().0.contains("newer"));
     // An undo restores the record and removes what was new.
@@ -751,6 +756,11 @@ fn the_slab_gets_the_hole_that_the_stair_needs() {
     // The hole stays where it is when the stair goes.
     s.apply(&[change(1, &json!({ "width": 0.8 }))]).unwrap();
     assert!(near(s.shapes(&[id(9)]).unwrap().slabs[0].area, cut.area));
+    let message = refused(&mut s, &subtract(2.0));
+    assert_eq!(
+        message,
+        "The slab has this hole already, so nothing was changed."
+    );
     // Less free height is a smaller hole, and none at all is no hole.
     let mut other = session();
     let stairs: Vec<&Stair> = before.stairs.values().collect();
@@ -801,6 +811,8 @@ fn a_plan_drawing_has_the_numbers_and_knows_when_they_change() {
     let new = DrawingEdit::NewPlan {
         level: levels.buildings[0].levels[0].id,
         corners: [[-1.0, -1.0], [5.0, 4.0]],
+        outline: None,
+        settings: Default::default(),
     };
     let drawn = s.drawing(&levels, None, Some(&new), Some(&[source()]), true);
     let drawn = drawn.unwrap();
@@ -827,4 +839,83 @@ fn a_plan_drawing_has_the_numbers_and_knows_when_they_change() {
     )])
     .unwrap();
     assert!(!is_current(&s));
+}
+
+fn rule(on: bool, lowest: f64, highest: f64) -> Edit {
+    let mut s = style("Concrete 150 mm", 0.15);
+    s["comfort_rule"] = json!(on);
+    s["comfort_lowest"] = json!(lowest);
+    s["comfort_highest"] = json!(highest);
+    edit(json!({ "do": "change_stair_style", "name": "Concrete 150 mm", "style": s }))
+}
+
+#[test]
+fn the_comfort_rule_starts_on_and_its_limits_can_be_typed_in_the_style() {
+    let mut s = made(&[stair(1, &[], [5.0, 0.0], &json!({ "steps": 12 }))]);
+    let styles = s.model().stair_styles.clone();
+    assert!(styles[0].comfort_rule);
+    assert!(near(styles[0].comfort_lowest, 0.54) && near(styles[0].comfort_highest, 0.70));
+    // 12 steps of 250 mm are 780 mm together: above 700, but fine under a limit of 800.
+    s.apply(&[rule(true, 0.54, 0.80)]).unwrap();
+    assert_eq!(shape(&s, 1).note, None);
+    s.apply(&[rule(true, 0.54, 0.76)]).unwrap();
+    assert!(shape(&s, 1).note.unwrap().contains("540 to 760 mm"));
+    // A change of the rule changes no stair that is there.
+    assert_eq!(shape(&s, 1).steps, 12);
+}
+
+#[test]
+fn the_lowest_sum_has_to_be_smaller_than_the_highest() {
+    let mut s = made(&[stair(1, &[], [5.0, 0.0], &json!({}))]);
+    let message = refused(&mut s, &rule(true, 0.7, 0.54));
+    assert_eq!(
+        message,
+        "The lowest sum has to be smaller than the highest."
+    );
+    refused(&mut s, &rule(true, 0.6, 0.6));
+}
+
+#[test]
+fn the_first_step_number_is_one_unless_it_is_set_and_can_be_zero_or_negative() {
+    assert_eq!(StairSettings::default().first_step, 1);
+    let mut s = made(&[two_flights(1, &json!({}))]);
+    let numbers = |s: &Session| -> Vec<String> {
+        s.cut_lines(1.1)[0]
+            .texts
+            .iter()
+            .map(|t| t.text.clone())
+            .collect()
+    };
+    assert_eq!(numbers(&s), ["1", "2", "3", "4", "5"]);
+    for (first, expected) in [
+        (0, ["0", "1", "2", "3", "4"]),
+        (-2, ["-2", "-1", "0", "1", "2"]),
+        (10, ["10", "11", "12", "13", "14"]),
+    ] {
+        s.apply(&[change(1, &json!({ "first_step": first }))])
+            .unwrap();
+        assert_eq!(numbers(&s), expected, "first step {first}");
+    }
+}
+
+#[test]
+fn the_clearance_contour_is_the_hole_that_a_stair_needs() {
+    let s = made(&[two_flights(1, &json!({}))]);
+    let all = s.model().stair_clearance(id(1), 2.0, 0.2).unwrap();
+    assert!(near(all.z, 3.0));
+    // The steps that have 2 m free under a slab 0.2 m thick, at 3 m: from the 9th step of 15 up the stair is cleared.
+    assert!(!all.outlines.is_empty() && all.outlines.iter().all(|r| r.len() >= 4));
+    // With nothing to keep free, no step needs a hole.
+    assert!(s.model().stair_clearance(id(1), 0.0, 0.0).is_err());
+    // A very tall room needs the whole stair, and it is one outline for flights and landing that touch.
+    assert_eq!(
+        s.model()
+            .stair_clearance(id(1), 10.0, 0.2)
+            .unwrap()
+            .outlines
+            .len(),
+        1
+    );
+    assert!(s.model().stair_clearance(id(1), -1.0, 0.2).is_err());
+    assert!(s.model().stair_clearance(id(1), 2.0, f64::NAN).is_err());
 }

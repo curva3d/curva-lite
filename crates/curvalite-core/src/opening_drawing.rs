@@ -4,6 +4,7 @@
 
 use serde::Serialize;
 
+use crate::elevation_style::ElevationStyle;
 use crate::label::{self, Text};
 use crate::model::{Door, DoorKind, End, Side, Vertical};
 use crate::placeholder::{Format, number};
@@ -28,9 +29,6 @@ const DIMENSION_PAST: f64 = 0.1;
 
 /// Half the slanted stroke at each end of the line of a size.
 const TICK: f64 = 0.05;
-
-/// The height of the letters of the sizes.
-const DIMENSION_TEXT: f64 = 0.1;
 
 /// From the bottom of the door or window to the middle of its reference.
 const REFERENCE_BELOW: f64 = 0.4;
@@ -63,6 +61,12 @@ pub struct ElevationLine {
     pub kind: LineKind,
     /// Its points, in the drawing.
     pub points: Vec<Point>,
+    /// The colour that its style gives it, `#rrggbb`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub colour: Option<String>,
+    /// Its print width in millimetres, when its style gives one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub width: Option<f64>,
 }
 
 /// What an opening elevation shows.
@@ -93,6 +97,8 @@ pub(crate) struct Look {
     /// The style of a window as it is seen, its leaves from the left, without its name and size, and as large as the window
     /// has it.
     window: Option<WindowStyle>,
+    /// The corners of a window that is not a rectangle, seen from the side it opens to.
+    shape: Option<Vec<Point>>,
 }
 
 fn round(v: f64) -> f64 {
@@ -107,6 +113,12 @@ impl Look {
             Vertical::Bottom => s.elevation,
             Vertical::Top => s.elevation - height,
         };
+        let plan = window_plan(door, None);
+        let shape = plan.as_ref().and_then(|p| p.outline.clone()).map(|s| {
+            s.iter()
+                .map(|p| [round(p[0] * door.scale), round(p[1] * door.scale)])
+                .collect()
+        });
         let window = window_plan(door, None).map(|plan| {
             let mut style = plan.style;
             for size in [
@@ -127,6 +139,7 @@ impl Look {
             hinge_left: door.kind == DoorKind::Door
                 && (s.opens_to == Side::Right) == (s.hinge == End::Start),
             window,
+            shape,
         }
     }
 
@@ -146,7 +159,12 @@ fn rectangle(low: Point, high: Point) -> Vec<Point> {
 }
 
 fn line(kind: LineKind, points: Vec<Point>) -> ElevationLine {
-    ElevationLine { kind, points }
+    ElevationLine {
+        kind,
+        points,
+        colour: None,
+        width: None,
+    }
 }
 
 /// The two lines that meet on the side of the hinges: at the middle of a side, or of the bottom for a leaf that tilts.
@@ -157,8 +175,33 @@ fn opens(low: Point, high: Point, leaf: Leaf) -> Option<ElevationLine> {
         Leaf::SideStart => vec![[high[0], low[1]], [low[0], middle], high],
         Leaf::SideEnd => vec![low, [high[0], middle], [low[0], high[1]]],
         Leaf::Tilt => vec![[low[0], high[1]], [(low[0] + high[0]) / 2.0, low[1]], high],
+        Leaf::Awning => vec![low, [(low[0] + high[0]) / 2.0, high[1]], [high[0], low[1]]],
+        Leaf::SlidingStart => return Some(arrow(low, high, -1.0)),
+        Leaf::SlidingEnd => return Some(arrow(low, high, 1.0)),
     };
     Some(line(LineKind::Symbol, points))
+}
+
+/// A line across the middle with a head, for a leaf that slides towards `way`: -1 is left, 1 is right.
+fn arrow(low: Point, high: Point, way: f64) -> ElevationLine {
+    let middle = (low[1] + high[1]) / 2.0;
+    let head = ((high[0] - low[0]) / 6.0).min((high[1] - low[1]) / 6.0);
+    let (from, to) = if way < 0.0 {
+        (high[0], low[0])
+    } else {
+        (low[0], high[0])
+    };
+    let back = to - way * head;
+    line(
+        LineKind::Symbol,
+        vec![
+            [from, middle],
+            [to, middle],
+            [back, middle + head / 2.0],
+            [to, middle],
+            [back, middle - head / 2.0],
+        ],
+    )
 }
 
 fn door_lines(look: &Look, half: f64, height: f64) -> Vec<ElevationLine> {
@@ -233,7 +276,13 @@ fn bars(style: &WindowStyle, low: Point, high: Point) -> Vec<ElevationLine> {
 
 /// A size: the lines that lead to it, the line itself with a slanted stroke at each end, and its value beside it. `from`
 /// and `to` are its ends on the door or window, and `out` the way to the line.
-fn dimension(from: Point, to: Point, out: Point, format: &Format) -> (Vec<ElevationLine>, Text) {
+fn dimension(
+    from: Point,
+    to: Point,
+    out: Point,
+    format: &Format,
+    height: f64,
+) -> (Vec<ElevationLine>, Text) {
     let at = |p: Point, d: f64| [p[0] + out[0] * d, p[1] + out[1] * d];
     let (a, b) = (at(from, DIMENSION_OFFSET), at(to, DIMENSION_OFFSET));
     let mut lines = vec![line(LineKind::Dimension, vec![a, b])];
@@ -255,13 +304,13 @@ fn dimension(from: Point, to: Point, out: Point, format: &Format) -> (Vec<Elevat
     let text = number(size * format.unit, format.decimals);
     // Above a line across, and left of a line up, so that it reads from the left as all other texts.
     let middle = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
-    let wide = label::width(&text) * DIMENSION_TEXT;
+    let wide = label::width(&text) * height;
     let place = if out[1] > 0.0 {
-        [middle[0], middle[1] + DIMENSION_TEXT]
+        [middle[0], middle[1] + height]
     } else {
-        [middle[0] - DIMENSION_TEXT / 2.0 - wide / 2.0, middle[1]]
+        [middle[0] - height / 2.0 - wide / 2.0, middle[1]]
     };
-    let mut written = label::lines(vec![text], place, DIMENSION_TEXT);
+    let mut written = label::lines(vec![text], place, height);
     (lines, written.remove(0))
 }
 
@@ -277,17 +326,43 @@ pub(crate) fn drawn(
     reference: &str,
     styles: &[TagStyle],
     format: &Format,
+    style_of: &ElevationStyle,
 ) -> Elevation {
+    let look_text = style_of.text_height;
     let look = Look::of(door);
     let (half, height) = (look.width / 2.0, look.height);
-    let mut lines = vec![line(LineKind::Cut, rectangle([-half, 0.0], [half, height]))];
+    let outside = match &look.shape {
+        Some(shape) => {
+            let mut ring = shape.clone();
+            ring.extend(shape.first().copied());
+            ring
+        }
+        None => rectangle([-half, 0.0], [half, height]),
+    };
+    let mut lines = vec![line(LineKind::Cut, outside)];
     lines.extend(match &look.window {
+        Some(_) if look.shape.is_some() => Vec::new(),
         Some(style) => window_lines(style, half, height),
         None => door_lines(&look, half, height),
     });
-    let (across, width) = dimension([-half, height], [half, height], [0.0, 1.0], format);
-    let (up, tall) = dimension([-half, 0.0], [-half, height], [-1.0, 0.0], format);
+    let (across, width) = dimension(
+        [-half, height],
+        [half, height],
+        [0.0, 1.0],
+        format,
+        look_text,
+    );
+    let (up, tall) = dimension(
+        [-half, 0.0],
+        [-half, height],
+        [-1.0, 0.0],
+        format,
+        look_text,
+    );
     lines.extend(across.into_iter().chain(up));
+    for l in &mut lines {
+        (l.colour, l.width) = style_of.of_line(l.kind);
+    }
     let style = reference_style(styles);
     let texts = label::lines(
         vec![reference.trim().to_owned()],
@@ -300,6 +375,9 @@ pub(crate) fn drawn(
         drawn: DrawnTag {
             texts: texts.into_iter().filter(|t| !t.text.is_empty()).collect(),
             frame: style.frame,
+            block: style.block.clone(),
+            font: style.font.clone(),
+            alignment: style.alignment,
             height: style.text_height,
         },
     };

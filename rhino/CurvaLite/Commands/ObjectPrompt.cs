@@ -65,6 +65,15 @@ internal sealed class ObjectPrompt : IDisposable
 
     public JsonObject OnPlane(double level) => OnPlane(Settings, level, Model.Units);
 
+    /// <summary>Say so when a point was given at another height than the object gets, as a typed height is lost then.</summary>
+    public void TellHeight(Point3d at, double level)
+    {
+        if (Math.Abs(at.Z - level) > Model.Doc.ModelAbsoluteTolerance)
+        {
+            RhinoApp.WriteLine($"The points are at another height than the construction plane. The {kind.Words().ToLowerInvariant()} is measured from the plane.");
+        }
+    }
+
     /// <summary>The settings on the command line: those of the window, and for a script all of them.</summary>
     private IReadOnlyList<SettingField> Offered => isRemembered ? SettingField.OfNew(kind) : SettingField.Of(kind);
 

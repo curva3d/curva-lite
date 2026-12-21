@@ -35,7 +35,7 @@ Steps in VisualARQ:
 |---|---|---|
 | Pick the style first, in the panel | **done** | `Tag` opens the panel. `ThePanelTheWindowOfStylesAndThePreviewLookRight` |
 | Select several objects; each gets a tag | **done** | Prompt "Select objects to tag. Press Enter when done". `SelectedObjectsEachGetATagBesideThem` |
-| Objects selected before the command are taken at once | **differs** | Ours keeps them, but still asks for more objects and waits for Enter. Not in description |
+| Objects selected before the command are taken at once | **done** | `_-Tag` tags them and ends without Enter. `TagFrameTests.SelectedObjectsAreTaggedAtOnceWithoutEnter` |
 | Tags do not lie on each other | **done** | `ANewTagKeepsClearOfTheTagsOfOtherObjects`. The help does not say it |
 | The automatic distance | **unsure** | Ours lies clear of the object. VisualARQ: to try in VisualARQ |
 | Preview of the tags while selecting | **done** | `ThePanelTheWindowOfStylesAndThePreviewLookRight` |
@@ -90,7 +90,7 @@ Steps in VisualARQ:
 | Contents with several lines, by `\n` | **done** | No test names it |
 | Contents in a box where you can type long text | **unsure** | Ours is one text field. To try side by side |
 | Link to levels or guides | **unsure** | The help does not say it for tags. Ours follows its object |
-| Parameters: your own fields | **missing** | Not in description, under Later there |
+| Parameters: your own fields | **done** (`FieldTests.TagsShowTheValueOfTheObjectOrOfItsStyleAndFollowChanges`) | Not in description, under Later there |
 
 ### Values that can stand in the text
 
@@ -102,8 +102,8 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 | height, width, length, area, volume | **done** | `a_tag_shows_what_its_object_has` |
 | profile.width, profile.height of beams and columns | **done** | `a_tag_shows_what_its_object_has` |
 | layerThicknesses, layerTopOffsets, layerBottomOffsets of walls, by layer number from 0 | **done** | `a_tag_shows_what_its_object_has` |
-| Own parameters of the object: `element.parameters["..."]` | **missing** | In the description under Later |
-| Own parameters of the style: `element.style.parameters["..."]` | **missing** | The same |
+| Own parameters of the object: `element.parameters["..."]` | **done** (`FieldTests.TagsShowTheValueOfTheObjectOrOfItsStyleAndFollowChanges`) | In the description under Later |
+| Own parameters of the style: `element.style.parameters["..."]` | **done** (`field_styles.rs` tags, same Rhino test) | The same |
 | Parameters of Grasshopper styles | **missing** | Not in description |
 | A value that the object does not have shows nothing | **done** | `a_value_that_an_object_does_not_have_shows_nothing`. Ours also says so on the command line |
 
@@ -115,17 +115,18 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 | New style | **done** | Adds one at once, as VisualARQ does. `StylesAreMadeRenamedAndDeleted` in `TagStyleTests.cs` |
 | Duplicate, rename, and delete when nothing uses it | **done** | The same test |
 | A change to a style changes every tag that has it | **done** | `EveryValueOfAStyleCanBeChangedInItsWindow` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **missing** | Three buttons under the list only. Not in description |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
 | A picture of the style | **missing** | The model shows the changes while the window is open. Not in description |
-| Attributes: layer and visibility | **missing** | Tags go on the layer Tags. Not in description |
-| Attributes: font, text height, alignment, and the Rhino annotation style | **differs** | Ours has `Text height` only. Not in description |
+| Attributes: layer and visibility | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
+| Attributes: font, text height, alignment | **done** | Font from a list of the fonts of the computer, text height, and the alignment of the lines (left, centre, right). `TagTextStyleTests.AFontChangesTheLetters`, `TheLinesLieAtTheirLeftEndsTheirMiddlesOrTheirRightEnds`, `TheStyleWindowHasTheFontAndTheAlignment` |
+| Attributes: the Rhino annotation style | **missing** | Not in description |
 | Attributes: model scale of the text | **differs** | Ours keeps its size in the model; on a layout it keeps that size too: `ATagKeepsItsSizeOnALayout`. A scale to type: not in description |
-| Attributes: display colour, line type and scale, print colour, print width | **missing** | Those of the layer. Not in description |
+| Attributes: display colour, line type and scale, print colour, print width | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Frame: rounded, rectangle or hexagon | **done** | `TheFrameGoesAroundTheText` |
 | Frame: none | **done** | Ours only. The help does not name it |
-| Frame: from your own block | **missing** | In the description under Later |
+| Frame: from your own block | **done** | `From block` and a list of the blocks of the file, only when the file has one. The block keeps its size and has its base point at the middle of the text; lines, hatches and text count, solids are left out; a block that is gone leaves no frame. `TagFrameTests.ABlockFramesTheTextWithItsBasePointAtTheMiddleOfTheText`, `TheBlockTurnsWithTheTagAndSolidsAreLeftOut`, `TextAndHatchesOfTheBlockAreDrawnToo`, `ABlockThatIsGoneLeavesNoFrameAndTheStyleNeedsABlock`, `TheStyleWindowOffersBlocksOnlyWhenTheFileHasOne`, `ATagInABlockLooksRight`. Changing the block in Rhino does not change the tags until they are made again: missing |
 | Contents: text with values in it | **done** | `Text`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
-| Parameters tab: your own fields, with values by style | **missing** | Not in description |
+| Parameters tab: your own fields, with values by style | **partly** (tag style tab not tried) | Not in description |
 | Ready styles: one for doors and windows | **unsure** | Ours has one that shows the Tag field. What VisualARQ has for other objects: to try in VisualARQ |
 
 ## Control points and arrows
@@ -146,7 +147,7 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Tag > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
-| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **missing** | `docs/behaviour/24` describes `SelTags` |
+| Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `SelTags`. `SelectionTests.SelTagsSelectsOnlyTags` |
 | Move the object: its tag moves along and keeps its distance | **done** | `ATagFollowsItsObjectAndAFixedOneStays` |
 | Delete a tag alone | **done** | As any Rhino object. `ATagGoesWithItsObjectAndComesBack` covers the object |
 | Deleting the object deletes its tags | **done** | `ATagGoesWithItsObjectAndComesBack`. Tried with a door |

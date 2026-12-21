@@ -6,17 +6,23 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use crate::area::Area;
+use crate::attached::SolidsEdit;
 use crate::curtain_wall::CurtainWallStyle;
+use crate::elevation_style::ElevationStyle;
+use crate::furniture::{FurnitureKind, FurnitureStyle};
 use crate::guide_edit::GuideEdit;
+use crate::hole_edit::HoleEdit;
 use crate::hosting::DoorSide;
 use crate::level_view::Band;
 use crate::levels::LevelList;
 use crate::model::{DoorKind, DoorSettings, End, Horizontal, Id, WallSettings};
+use crate::own_profile::OwnProfile;
 use crate::plan::Point;
 use crate::profile::{MemberKind, ProfileStyle};
 use crate::railing::RailingStyle;
 use crate::saved::Saved;
 use crate::section::SectionSettings;
+use crate::section_style::SectionStyle;
 use crate::slab::{Outline, SlabSettings};
 use crate::space::{Around, SpacePlace, SpaceStyle};
 use crate::stair::StairStyle;
@@ -33,6 +39,20 @@ pub enum Edit {
     /// Put back saved objects and take others away, exactly as given: undo and redo. For a
     /// paste or an import, `DrawLast` goes after it.
     Restore(Box<Saved>),
+    /// Take styles from a file of styles, the whole of it or the chosen styles. Equal styles are not doubled and a style
+    /// with a taken name gets a number. One step.
+    ImportStyles {
+        /// The text of the file.
+        text: String,
+        /// Which styles to take.
+        #[serde(default)]
+        only: crate::style_transfer::Selection,
+    },
+    /// Make every length of every style this many times larger: the file got another unit and its styles keep their numbers.
+    ScaleStyles {
+        /// How many times larger.
+        factor: f64,
+    },
     /// Make a new wall style.
     AddStyle {
         /// The style.
@@ -86,6 +106,32 @@ pub enum Edit {
         snap: Option<f64>,
         /// The heights that the view shows, or nothing for all. A wall that it hides is not
         /// taken.
+        #[serde(default)]
+        seen: Option<Vec<Band>>,
+        /// Walls that the view hides in another way than by their height.
+        #[serde(default)]
+        hidden: Vec<Id>,
+        /// Settings.
+        #[serde(default)]
+        settings: DoorSettings,
+    },
+    /// Place a window by a closed curve with straight sides: the curve gives its shape, its size, its direction
+    /// and its height. In a wall near it, it goes into that wall. A level curve gives one that stands free.
+    AddDoorFromCurve {
+        /// Id of the new window.
+        id: Id,
+        /// What it is. Only windows for now.
+        #[serde(default)]
+        kind: DoorKind,
+        /// The corners of the curve, in the model.
+        corners: Vec<[f64; 3]>,
+        /// A point on the side it opens to.
+        #[serde(default)]
+        opens_towards: Option<Point>,
+        /// How near a wall's line the curve must be, or nothing for automatic.
+        #[serde(default)]
+        snap: Option<f64>,
+        /// The heights that the view shows, or nothing for all.
         #[serde(default)]
         seen: Option<Vec<Band>>,
         /// Walls that the view hides in another way than by their height.
@@ -311,6 +357,13 @@ pub enum Edit {
         /// The settings to change.
         settings: Map<String, Json>,
     },
+    /// Give columns values of their own for the inputs of their Grasshopper style. A null takes one back to the style's.
+    SetMemberValues {
+        /// The columns.
+        ids: Vec<Id>,
+        /// The input names with their values.
+        values: Map<String, Json>,
+    },
     /// Drag an end of a beam, or a column by its point.
     MoveMemberEnd {
         /// The column or beam.
@@ -503,6 +556,17 @@ pub enum Edit {
         /// The height of the cursor.
         z: f64,
     },
+    /// Give the panels of some cells of one curtain wall a material, or take it away again.
+    SetCurtainWallCells {
+        /// The curtain wall.
+        id: Id,
+        /// Column and row of each cell, from 0. Empty is all cells that have a material of their own.
+        #[serde(default)]
+        cells: Vec<[u32; 2]>,
+        /// The material by its OPO key. None gives the cells the material of the style again.
+        #[serde(default)]
+        material: Option<String>,
+    },
     /// Make a new space style.
     AddSpaceStyle {
         /// The style.
@@ -627,6 +691,23 @@ pub enum Edit {
         /// Its name.
         name: String,
     },
+    /// Add a style of opening elevations.
+    AddOpeningElevationStyle {
+        /// The style.
+        style: ElevationStyle,
+    },
+    /// Give a style of opening elevations another name or other values.
+    ChangeOpeningElevationStyle {
+        /// The name it has.
+        name: String,
+        /// What it becomes.
+        style: ElevationStyle,
+    },
+    /// Delete a style of opening elevations. The first one stays.
+    DeleteOpeningElevationStyle {
+        /// Its name.
+        name: String,
+    },
     /// Make a new table.
     AddTable {
         /// Its id.
@@ -685,6 +766,51 @@ pub enum Edit {
         /// Settings. Without a reference it gets the next free one.
         #[serde(default)]
         settings: SectionSettings,
+        /// The points between start and end.
+        #[serde(default)]
+        jogs: Vec<Point>,
+        /// Its style. Without one it gets the first style that every file starts with.
+        #[serde(default)]
+        style: Option<SectionStyle>,
+    },
+    /// Add a jog to a section line, at the place of the line nearest to a point.
+    AddSectionJog {
+        /// The section line.
+        id: Id,
+        /// Where the user clicked.
+        near: Point,
+    },
+    /// Take away the jog of a section line that is nearest to a point.
+    RemoveSectionJog {
+        /// The section line.
+        id: Id,
+        /// Where the user clicked.
+        near: Point,
+    },
+    /// Drag a jog.
+    MoveSectionJog {
+        /// The section line.
+        id: Id,
+        /// Which jog, from the start.
+        index: usize,
+        /// Where to.
+        to: Point,
+    },
+    /// Drag the text at an end of a section line.
+    MoveSectionText {
+        /// The section line.
+        id: Id,
+        /// Which end.
+        end: End,
+        /// Where to.
+        to: Point,
+    },
+    /// Give section lines a style.
+    SetSectionStyle {
+        /// The section lines.
+        ids: Vec<Id>,
+        /// The whole style.
+        style: SectionStyle,
     },
     /// Change some settings of section lines; the settings that are not named stay.
     ChangeSections {
@@ -755,6 +881,63 @@ pub enum Edit {
         /// Pairs of the id of an original and the id of its copy. Doors are passed over.
         ids: Vec<(Id, Id)>,
     },
+    /// Make a style of furniture, elements or annotations. Its kind is the kind of `style`.
+    AddFurnitureStyle {
+        /// The style.
+        style: FurnitureStyle,
+    },
+    /// Give a furniture style another name or other values, and every object of its kind that has it too.
+    ChangeFurnitureStyle {
+        /// The kind of object.
+        kind: FurnitureKind,
+        /// The name it has.
+        name: String,
+        /// What it becomes.
+        style: FurnitureStyle,
+    },
+    /// Delete a furniture style that no object of its kind uses.
+    DeleteFurnitureStyle {
+        /// The kind of object.
+        kind: FurnitureKind,
+        /// Its name.
+        name: String,
+    },
+    /// Make an own profile, from the outline of a flat closed curve.
+    AddOwnProfileStyle {
+        /// The profile.
+        style: OwnProfile,
+    },
+    /// Give an own profile another name or outline, and the column and beam styles and objects that use it too.
+    ChangeOwnProfileStyle {
+        /// The name it has.
+        name: String,
+        /// What it becomes.
+        style: OwnProfile,
+    },
+    /// Delete an own profile that no column or beam style or object uses.
+    DeleteOwnProfileStyle {
+        /// Its name.
+        name: String,
+    },
+    /// Place a furniture, element or annotation.
+    AddFurniture {
+        /// Id of the new object.
+        id: Id,
+        /// What kind of object it is.
+        kind: FurnitureKind,
+        /// Its position.
+        point: [f64; 3],
+        /// The settings that are not the starting ones.
+        #[serde(default)]
+        settings: Map<String, Json>,
+    },
+    /// Change some settings of objects; the settings that are not named stay. `position` moves them.
+    ChangeFurniture {
+        /// The objects.
+        ids: Vec<Id>,
+        /// The settings to change.
+        settings: Map<String, Json>,
+    },
     /// Delete objects. The doors of a deleted wall go with it.
     Delete {
         /// The objects.
@@ -763,6 +946,18 @@ pub enum Edit {
     /// An edit of guides. Its own `do` says which.
     #[serde(untagged)]
     Guide(GuideEdit),
+    /// An edit of door and opening styles and arrays of openings.
+    #[serde(untagged)]
+    Hole(HoleEdit),
+    /// An edit of own fields. Its own `do` says which, so it is untagged like guides.
+    #[serde(untagged)]
+    Field(crate::field_edit::FieldEdit),
+    /// An edit tool: flip, split, set path, fillet, extend. Its own `do` says which.
+    #[serde(untagged)]
+    Tool(crate::edit_tools::ToolEdit),
+    /// An edit of the solids that objects carry. Its own `do` says which.
+    #[serde(untagged)]
+    Solids(SolidsEdit),
 }
 
 /// Settings with some values replaced.

@@ -1,14 +1,20 @@
 //! Columns and beams: straight pieces with a profile. A column stands at a point, and a beam runs
 //! between two.
 
+use std::collections::BTreeMap;
+
+use crate::attached::Attachments;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use crate::edit::{Edit, changed};
+use crate::grasshopper::{self, Value};
+use crate::member_size::name_old;
 use crate::model::{
     End, Horizontal, Id, Model, SHORTEST_WALL, check_place, check_place_at, check_scale, check_size,
 };
 use crate::plan::{Point, flat, left_of, unit};
+use crate::plan_visibility::{PlanVisibility, keep_old};
 use crate::profile::{BEAM_STYLE, COLUMN_STYLE, MemberKind, ProfileStyle};
 use crate::rebuild::Frame;
 use crate::rules;
@@ -17,7 +23,10 @@ use crate::transform::turn;
 use crate::{Error, Result};
 
 /// The newest version of a saved column or beam that can be read.
-pub(crate) const VERSION: u32 = 1;
+pub(crate) const VERSION: u32 = 2;
+/// The version of a column or beam whose style has no attributes of its own. An older Curva Lite can read it. One that reaches a slab is
+/// version 2 as well, as an older one would build it at its old height.
+pub(crate) const PLAIN: u32 = 1;
 
 const NO_MEMBER: &str = "The column or beam is not in the model.";
 
@@ -113,10 +122,23 @@ pub struct MemberSettings {
     pub style: String,
     /// Whether it carries load.
     pub load_bearing: bool,
+    /// Which size of its style it has, or `None` for `Other`: the sizes below, and for those that it does
+    /// not have, the first size of the style.
+    #[serde(default)]
+    pub profile: Option<String>,
     /// Width of the profile, or `None` for that of the style.
     pub width: Option<f64>,
     /// Depth of the profile, or `None` for that of the style.
     pub depth: Option<f64>,
+    /// Thickness of the web, or `None` for that of the style.
+    #[serde(default)]
+    pub web_thickness: Option<f64>,
+    /// Thickness of the flanges, or `None` for that of the style.
+    #[serde(default)]
+    pub flange_thickness: Option<f64>,
+    /// Thickness of the wall of a hollow section and of an angle, or `None` for that of the style.
+    #[serde(default)]
+    pub wall_thickness: Option<f64>,
     /// Height of a column, or `None` for that of the style. A beam has none.
     #[serde(default)]
     pub height: Option<f64>,
@@ -136,14 +158,22 @@ pub struct MemberSettings {
     pub elevation: f64,
     /// Whether it moves along with its level.
     pub link_to_level: bool,
+    /// How it shows in a floor plan with its cut on.
+    pub plan_visibility: PlanVisibility,
 }
 
 impl MemberSettings {
     /// What a new one starts with.
     pub fn starting(kind: MemberKind) -> MemberSettings {
-        let (style, alignment) = match kind {
-            MemberKind::Column => (COLUMN_STYLE, ProfileAlignment::MiddleCentre),
-            MemberKind::Beam => (BEAM_STYLE, ProfileAlignment::TopCentre),
+        let (style, alignment, plan_visibility) = match kind {
+            MemberKind::Column => {
+                let place = ProfileAlignment::MiddleCentre;
+                (COLUMN_STYLE, place, PlanVisibility::Projection)
+            }
+            MemberKind::Beam => {
+                let place = ProfileAlignment::TopCentre;
+                (BEAM_STYLE, place, PlanVisibility::Overhead)
+            }
         };
         MemberSettings {
             name: String::new(),
@@ -151,6 +181,10 @@ impl MemberSettings {
             tag: String::new(),
             style: style.into(),
             load_bearing: true,
+            profile: None,
+            web_thickness: None,
+            flange_thickness: None,
+            wall_thickness: None,
             width: None,
             depth: None,
             height: None,
@@ -161,6 +195,7 @@ impl MemberSettings {
             mirrored: false,
             elevation: 0.0,
             link_to_level: true,
+            plan_visibility,
         }
     }
 }
@@ -171,7 +206,11 @@ fn one() -> f64 {
 
 /// A column or a beam as it is saved.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self")]
 pub struct Member {
+    /// Own fields and their values. Empty unless the user gave some.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
     /// Version of the saved data.
     pub version: u32,
     /// Id.
@@ -181,7 +220,7 @@ pub struct Member {
     /// The point of a column, or where the line of a beam starts.
     pub start: Point,
     /// Where the line of a beam ends.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
     pub end: Option<Point>,
     /// How much higher the end of a beam is than its start.
     #[serde(default)]
@@ -194,6 +233,35 @@ pub struct Member {
     pub settings: MemberSettings,
     /// Its style, so that it comes along to another file.
     pub style: ProfileStyle,
+    /// The values of its own for a style from Grasshopper.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub values: BTreeMap<String, Value>,
+    /// What a column was extended to, when it was: see [`crate::extend`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extended: Option<crate::extend::Extension>,
+    /// Solids that belong to it besides its own shape.
+    #[serde(default, skip_serializing_if = "Attachments::is_empty")]
+    pub solids: Attachments,
+}
+
+impl Serialize for Member {
+    fn serialize<S: serde::Serializer>(&self, to: S) -> std::result::Result<S::Ok, S::Error> {
+        Member::serialize(self, to)
+    }
+}
+
+impl<'de> Deserialize<'de> for Member {
+    /// One from before the setting keeps its plans: a beam showed above the cut, and a column did not.
+    fn deserialize<D: serde::Deserializer<'de>>(from: D) -> std::result::Result<Self, D::Error> {
+        let mut saved = Json::deserialize(from)?;
+        let was = match saved["kind"] == "beam" {
+            true => PlanVisibility::Overhead,
+            false => PlanVisibility::Projection,
+        };
+        keep_old(&mut saved, was);
+        name_old(&mut saved);
+        Member::deserialize(saved).map_err(serde::de::Error::custom)
+    }
 }
 
 impl Member {
@@ -222,13 +290,6 @@ impl Member {
     pub fn height(&self) -> f64 {
         let of_style = self.style.height.map(|h| h * self.scale);
         self.settings.height.or(of_style).unwrap_or(0.0)
-    }
-
-    /// The width and depth of its profile: its own, or those of its style.
-    pub(crate) fn profile_size(&self) -> [f64; 2] {
-        let (s, of) = (&self.settings, &self.style.profile);
-        let width = s.width.unwrap_or(of.width * self.scale);
-        [width, s.depth.unwrap_or(of.depth * self.scale)]
     }
 
     /// The length of its axis.
@@ -273,7 +334,7 @@ impl Member {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > VERSION {
+        if crate::attached::too_new(self.version, VERSION) {
             return Err(Error::new(crate::model::NEWER));
         }
         let (s, name) = (&self.settings, self.kind.name());
@@ -284,6 +345,7 @@ impl Member {
             )));
         }
         self.style.check()?;
+        self.check_values()?;
         check_scale(self.scale)?;
         let end = self.end.unwrap_or_default();
         let offsets = [s.horizontal_offset, s.vertical_offset];
@@ -294,6 +356,10 @@ impl Member {
         check_place(&[s.rotation])?;
         check_size("The profile's width", s.width)?;
         check_size("The profile's depth", s.depth)?;
+        check_size("The thickness of the web", s.web_thickness)?;
+        check_size("The thickness of the flanges", s.flange_thickness)?;
+        check_size("The thickness of the wall", s.wall_thickness)?;
+        self.check_size_name()?;
         check_size("The column's height", s.height)?;
         if self.end.is_some() != (self.kind == MemberKind::Beam) {
             return Err(Error::new("A beam needs two ends, and a column one point."));
@@ -313,14 +379,16 @@ impl Member {
         self.scale = scale;
         let s = &mut self.settings;
         let places = self.start.iter_mut().chain(self.end.iter_mut().flatten());
-        let sizes = [&mut s.width, &mut s.depth, &mut s.height];
+        for size in s.own_sizes_mut().into_iter().flatten() {
+            *size *= factor;
+        }
         let others = [
             &mut self.rise,
             &mut s.elevation,
             &mut s.horizontal_offset,
             &mut s.vertical_offset,
         ];
-        let all = places.chain(sizes.into_iter().flatten()).chain(others);
+        let all = places.chain(s.height.iter_mut()).chain(others);
         all.for_each(|v| *v *= factor);
     }
 }
@@ -337,8 +405,8 @@ impl Styled for Member {
     }
 
     fn set_style(&mut self, style: &ProfileStyle) {
-        self.settings.style.clone_from(&style.name);
-        self.style = style.clone();
+        self.follow_style(style);
+        self.keep_values();
     }
 }
 
@@ -370,10 +438,10 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         _ => beam_styles,
     };
     match edit {
-        Edit::AddProfileStyle { style } => styles::add(styles, style)?,
+        Edit::AddProfileStyle { style } => styles::add(styles, &style.settled())?,
         Edit::ChangeProfileStyle { name, style } => {
             let with_it = members.values_mut().filter(|m| m.kind == style.of);
-            styles::change(styles, with_it, name, style)?;
+            styles::change(styles, with_it, name, &style.settled())?;
         }
         Edit::DeleteProfileStyle { of, name } => {
             let with_it = members.values().filter(|m| m.kind == *of);
@@ -389,6 +457,11 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         Edit::ChangeMembers { ids, settings } => {
             for id in ids {
                 change(model, *id, settings)?;
+            }
+        }
+        Edit::SetMemberValues { ids, values } => {
+            for id in ids {
+                grasshopper::set_values(member_mut(model, *id)?, values)?;
             }
         }
         Edit::MoveMemberEnd { id, end, to } => move_end(member_mut(model, *id)?, *end, *to)?,
@@ -410,10 +483,12 @@ fn add(
     (start, end): ([f64; 3], Option<[f64; 3]>),
     settings: &Map<String, Json>,
 ) -> Result<()> {
-    let settings = changed(&MemberSettings::starting(kind), settings)?;
+    let keys = settings;
+    let settings = changed(&MemberSettings::starting(kind), keys)?;
     let style = styles::find(model.profile_styles(kind), &settings.style)?.clone();
     let mut member = Member {
-        version: VERSION,
+        fields: Default::default(),
+        version: PLAIN,
         id,
         kind,
         start: flat(start),
@@ -422,7 +497,11 @@ fn add(
         scale: 1.0,
         settings,
         style,
+        values: BTreeMap::new(),
+        extended: None,
+        solids: Attachments::default(),
     };
+    member.settle_size(keys, None)?;
     // The elevation of the settings is measured from where it is drawn.
     let above = member.settings.elevation;
     match end {
@@ -440,13 +519,15 @@ fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()>
     if kind == MemberKind::Beam && settings.contains_key("height") {
         return Err(Error::new("A beam has no setting named “height”."));
     }
+    let scale = member.scale;
+    let before = member.profile(|v| v / scale);
     member.settings = changed(&member.settings, settings)?;
     let name = member.settings.style.clone();
     if settings.contains_key("style") {
         let style = styles::find(model.profile_styles(kind), &name)?.clone();
-        member_mut(model, id)?.set_style(&style);
+        member_mut(model, id)?.choose_style(&style);
     }
-    Ok(())
+    member_mut(model, id)?.settle_size(settings, Some(&before))
 }
 
 /// Drag the point of a column, or an end of a beam.

@@ -443,9 +443,25 @@ fn a_value_that_an_object_does_not_have_shows_nothing() {
             "{value}"
         );
     }
-    // What no object can have is a mistake in the text, which the user should see.
-    assert_eq!(shows(&mut s, 1, "%<colour>%"), "%<colour>%");
     assert!(shows(&mut s, 1, "%<width>%").is_empty());
+}
+
+/// A code that is not a value is refused with a message that names it, instead of being shown as typed.
+#[test]
+fn a_code_that_is_not_a_value_is_refused_with_a_message() {
+    let mut s = door_in_wall();
+    let err = s
+        .apply(&[add(78, 1, &json!({ "text": "W %<colour>%" }))])
+        .unwrap_err();
+    assert!(err.to_string().contains("%<colour>%"), "{err}");
+    assert!(err.to_string().contains("width"), "{err}");
+    // The names that do exist still work, with the layer numbers.
+    s.apply(&[add(
+        79,
+        2,
+        &json!({ "text": "%<element.layerThicknesses[0]>% %<layerBottomOffsets[12]>%" }),
+    )])
+    .unwrap();
 }
 
 #[test]
@@ -655,4 +671,54 @@ fn damaged_tags_are_refused_and_do_not_crash() {
     s.apply(&[transform(&[TAG, 1], &shift([1.0, 0.0, 0.0]))])
         .unwrap();
     assert!(says(&s, TAG).join("").is_empty());
+}
+
+/// A tag can be framed by a block of the file. Its name goes with the drawing, and a block frame needs a name.
+#[test]
+fn a_tag_can_be_framed_by_a_block_of_the_file() {
+    let mut s = tagged();
+    let framed = json!({ "name": "Boxed", "text": "%<tag>%", "text_height": 0.2, "frame": "block", "block": "Frame A" });
+    s.apply(&[edit(json!({ "do": "add_tag_style", "style": framed }))])
+        .unwrap();
+    s.apply(&[change(&json!({ "style": "Boxed" }))]).unwrap();
+    let drawn = seen(&s, TAG).drawn;
+    assert_eq!(json!(drawn.frame), "block");
+    assert_eq!(drawn.block.as_deref(), Some("Frame A"));
+
+    let no_name =
+        json!({ "name": "Nameless", "text": "%<tag>%", "text_height": 0.2, "frame": "block" });
+    let err = s
+        .apply(&[edit(json!({ "do": "add_tag_style", "style": no_name }))])
+        .unwrap_err();
+    assert!(err.to_string().contains("block"), "{err}");
+}
+
+/// A tag style can name a font and line up its lines at the left or the right. Without them it is as before.
+#[test]
+fn a_tag_style_has_a_font_and_an_alignment() {
+    let mut s = tagged();
+    let before = seen(&s, TAG).drawn;
+    assert_eq!(
+        (before.font.clone(), json!(before.alignment)),
+        (None, json!("centre"))
+    );
+    let styled = json!({
+        "name": "Left", "text": "%<tag>%", "text_height": 0.2, "frame": "none", "font": "Courier New", "alignment": "left"
+    });
+    s.apply(&[edit(json!({ "do": "add_tag_style", "style": styled }))])
+        .unwrap();
+    s.apply(&[change(&json!({ "style": "Left" }))]).unwrap();
+    let drawn = seen(&s, TAG).drawn;
+    assert_eq!(drawn.font.as_deref(), Some("Courier New"));
+    assert_eq!(json!(drawn.alignment), "left");
+    // What is not chosen is not saved, so that older files and older versions read the style as they did.
+    let plain = json!({ "name": "Plain", "text": "%<tag>%", "text_height": 0.2, "frame": "none" });
+    let style: curvalite_core::tag::TagStyle = serde_json::from_value(plain).unwrap();
+    let saved = json!(style);
+    assert!(
+        saved.get("font").is_none() && saved.get("alignment").is_none(),
+        "{saved}"
+    );
+    let bad = json!({ "name": "Bad", "text": "x", "text_height": 0.2, "frame": "none", "alignment": "up" });
+    assert!(serde_json::from_value::<curvalite_core::tag::TagStyle>(bad).is_err());
 }

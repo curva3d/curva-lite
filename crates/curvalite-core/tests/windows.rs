@@ -304,9 +304,24 @@ fn glazing_bars_are_where_the_glass_is() {
 }
 
 #[test]
-fn handles_are_not_drawn_yet() {
-    let s = with_window(json!({}));
+fn handles_come_when_the_style_has_one_and_sit_at_their_height() {
+    let mut s = with_window(json!({}));
     assert!(parts(&s, 2, "Hardware").is_empty());
+    s.apply(&[change_style(ONE, &json!({ "handle": true }))])
+        .unwrap();
+    let middle = all_of(&parts(&s, 2, "Hardware"));
+    s.apply(&[change_style(
+        ONE,
+        &json!({ "handle": true, "handle_height": 0.3 }),
+    )])
+    .unwrap();
+    let low = all_of(&parts(&s, 2, "Hardware"));
+    assert!(low[0][2] < middle[0][2] - 0.1, "{low:?} {middle:?}");
+    assert_eq!(
+        door(&s, 2).version,
+        VERSION,
+        "an older one would not draw it"
+    );
 }
 
 #[test]
@@ -374,7 +389,7 @@ fn a_low_fixed_window_is_possible() {
 #[test]
 fn a_window_has_no_settings_that_do_nothing() {
     let mut s = with_window(json!({}));
-    for name in ["cut_depth", "aperture", "maximum_aperture"] {
+    for name in ["aperture", "maximum_aperture"] {
         assert!(json!(door(&s, 2))["settings"].get(name).is_none());
         let error = refused(&mut s, set(2, json!({ name: 0.1 })));
         assert!(error.contains("A window has no setting"), "{error}");
@@ -513,7 +528,10 @@ fn a_style_in_use_cannot_be_deleted_and_the_first_keeps_its_name() {
 fn older_versions_leave_a_model_with_a_window_alone() {
     let mut s = with_window(json!({}));
     assert_eq!((wall(&s, 1).version, door(&s, 2).version), (5, 5));
-    assert_eq!(VERSION, 6, "the last one is about the layers of walls");
+    assert_eq!(
+        VERSION, 7,
+        "the last one is about attributes and new kinds of windows"
+    );
     s.apply(&[Edit::Delete { ids: vec![id(2)] }]).unwrap();
     assert_eq!(wall(&s, 1).version, 1);
 }
@@ -566,4 +584,201 @@ fn damaged_windows_do_not_crash() {
             );
         }
     }
+}
+
+#[test]
+fn leaves_can_slide_or_hang_at_the_top_or_the_bottom() {
+    for leaf in ["sliding_start", "sliding_end", "awning", "tilt"] {
+        let mut s = with_window(json!({}));
+        s.apply(&[change_style(
+            ONE,
+            &json!({ "leaves": [leaf], "handle": true }),
+        )])
+        .unwrap();
+        assert!(!parts(&s, 2, "Frame").is_empty(), "{leaf}");
+        assert!(!parts(&s, 2, "Hardware").is_empty(), "{leaf}");
+        assert_eq!(openings(&s, 1), 1, "{leaf}");
+        assert_eq!(door(&s, 2).version, VERSION, "{leaf}");
+    }
+}
+
+#[test]
+fn an_awning_and_a_hopper_are_hinged_at_opposite_edges() {
+    let handle_height = |leaf: &str| {
+        let mut s = with_window(json!({}));
+        s.apply(&[change_style(
+            ONE,
+            &json!({ "leaves": [leaf], "handle": true }),
+        )])
+        .unwrap();
+        all_of(&parts(&s, 2, "Hardware"))[0][2]
+    };
+    // The handle is on the edge that swings.
+    assert!(handle_height("tilt") > handle_height("awning") + 0.5);
+}
+
+/// A house shape, upright in the plane y = 0.
+fn house() -> Vec<[f64; 3]> {
+    vec![
+        [1.0, 0.0, 1.0],
+        [2.4, 0.0, 1.0],
+        [2.4, 0.0, 2.0],
+        [1.7, 0.0, 2.5],
+        [1.0, 0.0, 2.0],
+        [1.0, 0.0, 1.0],
+    ]
+}
+
+fn from_curve(n: u128, corners: &[[f64; 3]], settings: Json) -> Edit {
+    let mut all = json!({ "style": ONE, "width": null, "height": null });
+    all.as_object_mut()
+        .unwrap()
+        .extend(settings.as_object().unwrap().clone());
+    edit(
+        json!({ "do": "add_door_from_curve", "id": id(n), "kind": "window", "corners": corners, "settings": all }),
+    )
+}
+
+#[test]
+fn an_upright_curve_in_a_wall_gives_a_window_with_its_shape_and_its_hole() {
+    let mut s = session();
+    s.apply(&[
+        add_wall(1, [0.0, 0.0], [4.0, 0.0]),
+        from_curve(2, &house(), json!({})),
+    ])
+    .unwrap();
+    let d = door(&s, 2);
+    assert!(d.host.is_some());
+    assert!(d.shape.is_some());
+    near(d.host.as_ref().unwrap().at, 1.7);
+    near(d.settings.elevation, 1.0);
+    assert_eq!(d.size(), (1.4, 1.5));
+    assert_eq!(openings(&s, 1), 1);
+    assert!(!parts(&s, 2, "Frame").is_empty());
+    // The point of the roof is in the hole, and what is beside it is wall.
+    let [_, top] = all_of(&parts(&s, 2, "Frame"));
+    near(top[2], 2.5);
+    assert_eq!(d.version, VERSION);
+}
+
+#[test]
+fn a_level_curve_gives_a_free_window_that_cuts_nothing() {
+    let level: Vec<[f64; 3]> = house().iter().map(|p| [p[0], p[2], 0.0]).collect();
+    let mut s = session();
+    s.apply(&[
+        add_wall(1, [0.0, 0.0], [4.0, 0.0]),
+        from_curve(2, &level, json!({})),
+    ])
+    .unwrap();
+    assert!(door(&s, 2).host.is_none());
+    assert_eq!(openings(&s, 1), 0);
+}
+
+#[test]
+fn a_curve_that_cannot_be_a_window_is_refused() {
+    let mut s = session();
+    let slanted = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 1.0, 1.0]];
+    let error = refused(&mut s, from_curve(2, &slanted, json!({})));
+    assert!(error.contains("neither level nor upright"), "{error}");
+    let line = [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [2.0, 0.0, 0.0]];
+    assert!(!refused(&mut s, from_curve(2, &line, json!({}))).is_empty());
+}
+
+#[test]
+fn a_style_with_a_shape_gives_every_window_of_it_that_shape_at_its_own_size() {
+    let mut s = with_window(json!({}));
+    let tent = [[-0.5, 0.0], [0.5, 0.0], [0.5, 0.6], [0.0, 1.0], [-0.5, 0.6]];
+    s.apply(&[change_style(ONE, &json!({ "shape": tent }))])
+        .unwrap();
+    let style = s.model().window_styles[0].clone();
+    assert_eq!((style.width, style.height), (1.0, 1.0));
+    let [low, high] = all_of(&parts(&s, 2, "Frame"));
+    near(high[2] - low[2], 1.0);
+    s.apply(&[set(2, json!({ "width": 2.0, "height": 2.0 }))])
+        .unwrap();
+    let [low, high] = all_of(&parts(&s, 2, "Frame"));
+    near(high[0] - low[0], 2.0);
+    near(high[2] - low[2], 2.0);
+}
+
+#[test]
+fn a_window_can_be_cut_only_part_of_the_way_into_its_wall() {
+    let hole = |settings: Json| {
+        let s = with_window(settings);
+        match shape(&s, 1).solid.unwrap() {
+            opo_engine::Body::Difference { minus, .. } => bounds(&minus[0]).unwrap(),
+            _ => panic!("a hole"),
+        }
+    };
+    let through = hole(json!({ "alignment": "exterior" }));
+    let part = hole(json!({ "alignment": "exterior", "cut_depth": 0.1 }));
+    assert!(through[0][1] < -0.15, "{through:?}");
+    assert!(part[0][1] > 0.0 && part[0][1] < 0.1, "{part:?}");
+    assert!(part[1][1] > 0.15, "{part:?}");
+    assert!(
+        refused(
+            &mut with_window(json!({})),
+            set(2, json!({ "cut_depth": -1.0 }))
+        )
+        .contains("cut depth")
+    );
+}
+
+#[test]
+fn a_cut_depth_of_none_leaves_the_wall_whole_behind_the_window() {
+    let volume_of_hole = |settings: Json| {
+        let s = with_window(settings);
+        match shape(&s, 1).solid.unwrap() {
+            opo_engine::Body::Difference { minus, .. } => minus.len(),
+            _ => 0,
+        }
+    };
+    assert_eq!(volume_of_hole(json!({})), 1, "through");
+    assert_eq!(volume_of_hole(json!({ "cut_depth": 0.0 })), 0, "none");
+    assert!(
+        !parts(&with_window(json!({ "cut_depth": 0.0 })), 2, "Frame").is_empty(),
+        "the window is still there"
+    );
+}
+
+#[test]
+fn a_knob_an_embedded_grip_and_a_plate_are_handles_too() {
+    let mut s = with_window(json!({}));
+    let look = |s: &mut Session, extra: Json| {
+        let mut style = json!({ "handle": true });
+        style
+            .as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        s.apply(&[change_style(ONE, &style)]).unwrap();
+        parts(s, 2, "Hardware")
+    };
+    let lever = look(&mut s, json!({}));
+    let knob = look(&mut s, json!({ "handle_kind": "knob" }));
+    let grip = look(&mut s, json!({ "handle_kind": "embedded" }));
+    let plated = look(&mut s, json!({ "handle_plate": "square" }));
+    let level = look(
+        &mut s,
+        json!({ "handle_plate": "rectangle", "handle_plate_direction": "level" }),
+    );
+    let upright = look(&mut s, json!({ "handle_plate": "rectangle" }));
+    let (lever, knob, grip) = (all_of(&lever), all_of(&knob), all_of(&grip));
+    let width = |b: [[f64; 3]; 2], axis: usize| b[1][axis] - b[0][axis];
+    assert!((width(knob, 0) - 0.04).abs() < 1e-6, "{knob:?}");
+    assert!(width(grip, 1) < 0.02 && width(grip, 2) > 0.1, "{grip:?}");
+    assert!(width(lever, 1) > 0.0);
+    assert_eq!(
+        plated.len(),
+        2 * lever_count(&mut s),
+        "a plate for each handle"
+    );
+    let (level, upright) = (all_of(&level), all_of(&upright));
+    assert!(width(level, 0) > width(level, 2) && width(upright, 2) > width(upright, 0));
+    assert_eq!(door(&s, 2).version, VERSION);
+}
+
+fn lever_count(s: &mut Session) -> usize {
+    s.apply(&[change_style(ONE, &json!({ "handle": true }))])
+        .unwrap();
+    parts(s, 2, "Hardware").len()
 }

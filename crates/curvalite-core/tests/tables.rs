@@ -188,6 +188,35 @@ fn rooms_that_share_a_row_add_up_their_areas_and_keep_only_what_they_have_alike(
     assert_eq!(t.rows[1].keys[2], None);
 }
 
+/// The labels beside it say ft² too, so both have to show the same numbers.
+#[test]
+fn areas_and_volumes_are_in_feet_in_a_file_in_inches() {
+    use curvalite_core::placeholder::Format;
+    let mut s = session();
+    s.apply(&walls(1, [0.0, 0.0], [4.0, 3.0])).unwrap();
+    s.apply(&[
+        add_space(
+            20,
+            &room([2.0, 1.5]),
+            &json!({ "name": "Hall", "height": 2.5 }),
+        ),
+        edit(json!({ "do": "add_table_style", "style": rooms_by_name() })),
+        add_table(TABLE, &json!({ "style": "Rooms by name" })),
+    ])
+    .unwrap();
+    let metres = s.model().spaces.values().next().unwrap().size();
+    s.set_format(Format {
+        decimals: 2,
+        unit: 1.0 / 0.0254,
+    })
+    .unwrap();
+    let t = shown(&s);
+    let feet = metres / (0.3048 * 0.3048);
+    let wanted = format!("{} ft²", (feet * 100.0).round() / 100.0);
+    assert_eq!(t.rows[0].cells[2], wanted);
+    assert_eq!(t.total.unwrap()[2], format!("Total: {wanted}"));
+}
+
 #[test]
 fn a_style_change_reaches_its_tables_and_a_style_in_use_stays() {
     let mut s = three_doors();
@@ -344,4 +373,68 @@ fn a_table_of_500_doors_is_worked_out_quickly() {
     assert_eq!(t.rows.len(), 8);
     println!("A table of 500 doors: {first:?}, and after one door changed: {again:?}.");
     assert!(first.as_millis() < 2000 && again.as_millis() < 2000);
+}
+
+#[test]
+fn a_table_with_a_description_has_the_newer_version_and_one_without_keeps_the_older() {
+    let mut s = three_doors();
+    s.apply(&[add_table(TABLE, &json!({}))]).unwrap();
+    let list = |s: &Session| TableList::new(&s.model().tables);
+    assert_eq!(list(&s).version, 1);
+    assert_eq!(s.model().tables[0].version, 1);
+    let saved = serde_json::to_value(&s.model().tables[0]).unwrap();
+    assert!(
+        saved["settings"].get("description").is_none(),
+        "an older Curva Lite reads it whole"
+    );
+    let describe = json!({ "do": "change_tables", "ids": [id(TABLE)], "settings": { "description": "The doors of level 1" } });
+    s.apply(&[edit(describe)]).unwrap();
+    assert_eq!(
+        s.model().tables[0].settings.description,
+        "The doors of level 1"
+    );
+    assert_eq!(s.model().tables[0].version, 2);
+    assert_eq!(list(&s).version, 2);
+    let clear =
+        json!({ "do": "change_tables", "ids": [id(TABLE)], "settings": { "description": "" } });
+    s.apply(&[edit(clear)]).unwrap();
+    assert_eq!(
+        s.model().tables[0].version,
+        1,
+        "without anything new it is the older version again"
+    );
+    let described = json!({ "description": "Windows" });
+    s.apply(&[add_table(TABLE + 1, &described)]).unwrap();
+    let mut other = session();
+    let file = Saved {
+        tables: Some(list(&s)),
+        ..Saved::default()
+    };
+    other.load_all(&Edit::Restore(Box::new(file))).unwrap();
+    assert_eq!(other.model().tables.len(), 2);
+    assert_eq!(other.model().tables[1].settings.description, "Windows");
+}
+
+#[test]
+fn a_column_can_ask_for_a_border_around_its_total_and_a_style_without_one_stays_as_it_was() {
+    let mut s = three_doors();
+    s.apply(&[add_table(TABLE, &json!({}))]).unwrap();
+    assert!(shown(&s).total_borders.is_empty());
+    let mut style: TableStyle = starting_table_styles()[0].clone();
+    let old = serde_json::to_value(&style).unwrap();
+    assert!(
+        old["columns"][1].get("total_border").is_none(),
+        "an older Curva Lite reads it whole"
+    );
+    style.name = "Framed".into();
+    style.columns[1].total_border = true;
+    s.apply(&[
+        edit(json!({ "do": "add_table_style", "style": style })),
+        edit(
+            json!({ "do": "change_tables", "ids": [id(TABLE)], "settings": { "style": "Framed" } }),
+        ),
+    ])
+    .unwrap();
+    let t = shown(&s);
+    assert_eq!(t.total_borders, [false, true, false, false, false]);
 }

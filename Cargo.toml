@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/curva3d/curva-lite"
@@ -11,8 +11,10 @@ repository = "https://github.com/curva3d/curva-lite"
 [workspace.dependencies]
 curvalite-core = { path = "crates/curvalite-core" }
 # The revision of the OPO engine that Curva uses.
-opo-engine = { git = "https://github.com/opo-format/opo-rs", rev = "bee4e4b1726cb35fddbd24bccc0ee04b37dab050" }
-opo-model = { git = "https://github.com/opo-format/opo-rs", rev = "bee4e4b1726cb35fddbd24bccc0ee04b37dab050" }
+opo-engine = { git = "https://github.com/opo-format/opo-rs", rev = "f730a50c9e7f413354b6a2d200812200697993fd" }
+opo-model = { git = "https://github.com/opo-format/opo-rs", rev = "f730a50c9e7f413354b6a2d200812200697993fd" }
+opo-ifc = { git = "https://github.com/opo-format/opo-rs", rev = "f730a50c9e7f413354b6a2d200812200697993fd" }
+opo-recipe = { git = "https://github.com/opo-format/opo-rs", rev = "f730a50c9e7f413354b6a2d200812200697993fd" }
 rayon = "1"
 rstar = "0.12"
 serde = { version = "1", features = ["derive"] }

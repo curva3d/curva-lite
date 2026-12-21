@@ -5,14 +5,18 @@ use opo_engine::Body;
 use serde::Serialize;
 
 use crate::Session;
+use crate::attributes::{Looks, same_looks};
 use crate::drawing::ObjectLines;
+use crate::grasshopper::Run;
 use crate::member::Member;
 use crate::model::Id;
+use crate::plan_visibility::{PlanVisibility, outlines_above};
 use crate::preview::{Line, bounds, solid_lines};
 use crate::profile::MemberKind;
 use crate::rebuild::{BuiltMember, Frame};
 use crate::session::{Changes, PreviewObject, State, enlarge, problem};
 use crate::stair_view::stairs_above;
+use crate::styles::Style;
 
 /// Heights closer than this are the same.
 const SAME: f64 = 1e-6;
@@ -30,6 +34,9 @@ pub struct ChangedMember {
     pub scale: f64,
     /// The solid, in the frame. `None` when it could not be made.
     pub solid: Option<Body>,
+    /// The coating around a column, a part of its own with the looks of the part Coating.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub coating: Option<Body>,
     /// The material of the solid.
     pub material: String,
     /// The length of a beam, or the height of a column.
@@ -39,6 +46,14 @@ pub struct ChangedMember {
     /// The points a user drags, in the model: the bottom and top of a column, or the ends of the
     /// line of a beam.
     pub ends: [[f64; 3]; 2],
+    /// The blocks of the file that its style draws it from. Empty when it is drawn from its profile.
+    pub blocks: crate::block_source::BlockSource,
+    /// How its parts look, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
+    /// How to run its Grasshopper definition. Rhino makes the shape then, and solid is None.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grasshopper: Option<Run>,
 }
 
 fn is_same(old: &BuiltMember, new: &BuiltMember) -> bool {
@@ -54,19 +69,39 @@ pub(crate) fn changed_members(before: &State, after: &State, out: &mut Changes) 
         if old.is_some_and(|o| is_same(o, new)) && before.model.members.get(id) == Some(record) {
             continue;
         }
+        let was = before.model.members.get(id).map(|o| &o.style);
+        let looks_same = same_looks(was, &record.style)
+            && before
+                .model
+                .members
+                .get(id)
+                .is_none_or(|b| b.style.blocks == record.style.blocks);
+        let run = record.run();
         let shape = new.shape.as_ref().as_ref();
-        out.problems.extend(problem(*id, shape.err()));
+        if run.is_none() {
+            out.problems.extend(problem(*id, shape.err()));
+        }
+        let run_changed = before.model.members.get(id).map(Member::run) != Some(run.clone());
         let area = shape.map_or(0.0, |s| s.area * new.scale * new.scale);
         out.members.push(ChangedMember {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !old.is_some_and(|o| o.same_shape(new)),
+            shape_changed: run_changed
+                || !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+                || crate::attached::changed(
+                    before.model.members.get(id).map(|r| &r.solids),
+                    &record.solids,
+                ),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
+            coating: shape.ok().and_then(|s| s.coating.clone()),
             material: record.style.material.clone(),
             length: record.length(),
-            volume: area * record.length(),
+            volume: record.solids.volume(area * record.length(), None),
             ends: record.ends(),
+            blocks: record.style.blocks.clone(),
+            looks: record.style.looks(),
+            grasshopper: run,
         });
     }
 }
@@ -97,12 +132,13 @@ pub(crate) fn members_preview(before: &State, after: &State) -> Vec<PreviewObjec
 }
 
 impl Session {
-    /// The lines of the beams and the stairs above a cut at this height: of a beam as far as the whole depth of a beam is
-    /// higher than the cut. With `top`, the height where the next level starts, beams that are
+    /// The lines above a cut at this height, of what shows there: of a beam as far as the whole depth of a beam is
+    /// higher than the cut, of a stair its upper part, and of anything else its outline when all of it is higher. With `top`, the height where the next level starts, beams that are
     /// wholly above that are left out.
     pub fn overhead(&self, z: f64, top: Option<f64>) -> Vec<ObjectLines> {
         let beams = self.model().members.iter();
-        let beams = beams.filter(|(_, m)| m.kind == MemberKind::Beam);
+        let is_shown = |m: &Member| m.settings.plan_visibility == PlanVisibility::Overhead;
+        let beams = beams.filter(|(_, m)| m.kind == MemberKind::Beam && is_shown(m));
         let line = |(id, member): (&Id, &Member)| {
             let built = self.built().members.get(id)?;
             let ends = member.ends();
@@ -117,6 +153,7 @@ impl Session {
         };
         let mut all: Vec<ObjectLines> = beams.filter_map(line).collect();
         all.extend(stairs_above(self, z, top));
+        all.extend(outlines_above(self.model(), self.built(), z, top));
         all
     }
 }

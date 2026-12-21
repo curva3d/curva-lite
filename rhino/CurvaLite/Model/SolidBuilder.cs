@@ -48,6 +48,10 @@ internal static class SolidBuilder
         throw new InvalidOperationException("Rhino could not build a part of this shape.");
     }
 
+    /// <summary>The solids that a shape cuts from its main solid: the openings of a wall.</summary>
+    internal static List<Brep> Cutters(JsonElement body, double scale) =>
+        [.. body.GetProperty("minus").EnumerateArray().SelectMany(b => Build(b, scale))];
+
     private static Curve Loop(JsonElement curves, double scale)
     {
         Curve[] pieces = [.. curves.EnumerateArray().Select(c => Nurbs(c, scale))];
@@ -97,17 +101,32 @@ internal static class SolidBuilder
         return Checked(joined) ?? throw new InvalidOperationException("Rhino could not join the parts of this shape.");
     }
 
-    private static List<Brep> Cut(List<Brep> from, List<Brep> minus, double scale)
+    internal static List<Brep> Cut(List<Brep> from, List<Brep> minus, double scale)
     {
         if (from.Count == 0 || minus.Count == 0)
         {
             return from;
         }
-        BoundingBox whole = from.Aggregate(BoundingBox.Empty, (all, b) => BoundingBox.Union(all, b.GetBoundingBox(true)));
+        BoundingBox all = from.Aggregate(BoundingBox.Empty, (box, b) => BoundingBox.Union(box, b.GetBoundingBox(true)));
         foreach (Brep cutter in minus)
         {
-            PushOut(cutter, whole, scale);
+            PushOut(cutter, all, scale);
         }
+        // Rhino gives nothing back for a solid that no opening reaches, such as a layer behind a niche.
+        List<Brep> whole = [.. from.Where(s => !minus.Exists(m => Overlap(s, m, scale)))];
+        List<Brep> touched = [.. from.Except(whole)];
+        return touched.Count == 0 ? whole : [.. whole, .. CutTouched(touched, [.. minus.Where(m => touched.Exists(s => Overlap(s, m, scale)))], scale)];
+    }
+
+    /// <summary>Whether the boxes around two solids have more than a face in common.</summary>
+    private static bool Overlap(Brep one, Brep other, double scale)
+    {
+        BoundingBox both = BoundingBox.Intersection(one.GetBoundingBox(true), other.GetBoundingBox(true));
+        return both.IsValid && both.Diagonal.MinimumCoordinate > Exactness * scale;
+    }
+
+    private static List<Brep> CutTouched(List<Brep> from, List<Brep> minus, double scale)
+    {
         Brep[]? cut = Brep.CreateBooleanDifference(from, minus, Exactness * scale);
         if (Checked(cut) is { } solids)
         {

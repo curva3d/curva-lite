@@ -35,6 +35,9 @@ internal enum HandleKind
     BeamStartArrow,
     BeamEndArrow,
 
+    /// <summary>The position of a piece of furniture, an element or an annotation.</summary>
+    FurniturePoint,
+
     /// <summary>The foot of a stair, where it turns, or its end.</summary>
     StairPoint,
 
@@ -51,6 +54,11 @@ internal enum HandleKind
     SectionEnd,
     SectionDepth,
 
+    /// <summary>A point where a section line steps aside, and the places of its texts.</summary>
+    SectionJog,
+    SectionStartText,
+    SectionEndText,
+
     /// <summary>On the arrow of a section line. A press on it turns the viewing direction around.</summary>
     SectionTurn,
 
@@ -59,6 +67,9 @@ internal enum HandleKind
     AreaCorner2,
     AreaCorner3,
     AreaCorner4,
+
+    /// <summary>A point of the curve that the area of a plan drawing came from.</summary>
+    AreaPoint,
 
     /// <summary>The top left corner of a table in the model or on a layout.</summary>
     TableCorner,
@@ -69,6 +80,12 @@ internal enum HandleKind
     GuideEnd,
     GuideTop,
     GuideBottom,
+
+    /// <summary>At the middle of the top of an extended wall or curtain wall, pointing down. Dragging it lets go of what it reaches.</summary>
+    UnextendArrow,
+
+    /// <summary>In the middle of a solid that an object carries.</summary>
+    SolidPoint,
 }
 
 /// <summary>One control point of one object. Its place comes from the core.</summary>
@@ -94,17 +111,22 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
     /// <summary>What an object with the points of a wall is: a wall or a curtain wall.</summary>
     private ObjectKind Wall { get; init; }
 
+    /// <summary>The solid that a <see cref="HandleKind.SolidPoint"/> moves.</summary>
+    public Guid Solid { get; init; }
+
     /// <summary>Its name on the command line.</summary>
     public string Name => Kind switch
     {
         HandleKind.SlabCorner or HandleKind.SpaceCorner => $"{RingName}Corner{Corner.Number + 1}",
-        HandleKind.StairPoint or HandleKind.RailingPoint => OfPath.Name,
+        HandleKind.StairPoint or HandleKind.RailingPoint or HandleKind.SolidPoint or HandleKind.SectionJog or HandleKind.AreaPoint => OfPath.Name,
         _ => Kind.ToString(),
     };
 
     private static string HoleName(int ring) => ring > 0 ? $"Hole{ring}" : "";
 
-    public static Handle[] Of(Tracked item, Units units)
+    public static Handle[] Of(Tracked item, Units units) => [.. OfObject(item, units), .. SolidHandles.Of(item, units)];
+
+    private static Handle[] OfObject(Tracked item, Units units)
     {
         Guid id = item.Record.Id;
         if (item.WallHandles is { } w)
@@ -120,6 +142,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
                 new(id, HandleKind.EndArrow, end, along),
                 new(id, HandleKind.TopArrow, units.Point(w.Top), Vector3d.ZAxis),
                 new(id, HandleKind.BottomArrow, units.Point(w.Bottom), -Vector3d.ZAxis),
+                .. w.Unextend is { } down ? (Handle[])[new(id, HandleKind.UnextendArrow, units.Point(down), -Vector3d.ZAxis)] : [],
             ];
             return [.. all.Select(h => h with { Wall = item.Kind })];
         }
@@ -133,6 +156,10 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         if (item.MemberEnds is [double[] first, double[] last])
         {
             return OfMember(id, item.Kind, units.Point(first), units.Point(last));
+        }
+        if (item.Kind is ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation && item.Sizes?.Position is { } position)
+        {
+            return [new Handle(id, HandleKind.FurniturePoint, units.Point(position), Vector3d.Zero) { Wall = item.Kind }];
         }
         if (item.PathPoints is { } points)
         {
@@ -161,14 +188,22 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
                 new(id, HandleKind.SectionEnd, units.Point(l.End), Vector3d.Zero),
                 new(id, HandleKind.SectionDepth, units.Point(l.Depth), new Vector3d(looks[0], looks[1], 0)),
                 new(id, HandleKind.SectionTurn, units.Point(l.Turn), Vector3d.Zero),
+                .. l.Jogs.Select((p, i) => new Handle(id, HandleKind.SectionJog, units.Point(p), Vector3d.Zero) { OfPath = (i, $"Jog{i + 1}") }),
+                .. l.StartText is { } st ? (Handle[])[new(id, HandleKind.SectionStartText, units.Point(st), Vector3d.Zero)] : [],
+                .. l.EndText is { } et ? (Handle[])[new(id, HandleKind.SectionEndText, units.Point(et), Vector3d.Zero)] : [],
             ];
         }
         if (item.GuideHandles is { } g)
         {
-            return
+            // The ends of a curved guide cannot be dragged alone, because it would lose its shape.
+            Handle[] ends = g.Curved ? [] :
             [
                 new(id, HandleKind.GuideStart, units.Point(g.Start), Vector3d.Zero),
                 new(id, HandleKind.GuideEnd, units.Point(g.End), Vector3d.Zero),
+            ];
+            return
+            [
+                .. ends,
                 new(id, HandleKind.GuideTop, units.Point(g.Top), Vector3d.ZAxis),
                 new(id, HandleKind.GuideBottom, units.Point(g.Bottom), -Vector3d.ZAxis),
             ];
@@ -235,6 +270,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         HandleKind.SpacePoint => SpaceEdits.MovePoint(Id, to, SpatialElements.Around(doc)),
         HandleKind.SpaceLabel => SpaceEdits.MoveLabel(Id, to),
         HandleKind.SpaceCorner => SpaceEdits.MoveCorner(Id, Corner.Ring, Corner.Number, to),
+        HandleKind.SolidPoint => SolidHandles.Edit(this, to, doc),
         HandleKind.DoorPoint or HandleKind.BaseLeft or HandleKind.BaseCentre or HandleKind.BaseRight => Edit(to, SeenSpace.Walls(doc)),
         _ => Edit(to, SeenWalls.All),
     };
@@ -247,6 +283,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         HandleKind.EndArrow => Edits.StretchWall(Id, "end", to, Wall),
         HandleKind.TopArrow => Edits.MoveWallTop(Id, to[2], Wall),
         HandleKind.BottomArrow => Edits.MoveWallBottom(Id, to[2], Wall),
+        HandleKind.UnextendArrow => ToolEdits.Unextend([Id], null),
         HandleKind.DoorPoint => Edits.MoveDoor(Id, to, seen),
         HandleKind.BaseLeft => Edits.MoveDoor(Id, to, seen, "left"),
         HandleKind.BaseCentre => Edits.MoveDoor(Id, to, seen, "centre"),
@@ -261,12 +298,16 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         HandleKind.BeamEnd => Edits.MoveMemberEnd(Id, "end", to),
         HandleKind.BeamStartArrow => Edits.StretchMember(Id, "start", to),
         HandleKind.BeamEndArrow or HandleKind.ColumnTop => Edits.StretchMember(Id, "end", to),
+        HandleKind.FurniturePoint => Edits.Change(Wall, [Id], "position", Edits.Numbers(to)),
         HandleKind.StairPoint => Edits.MoveStairPoint(Id, OfPath.Number, to),
         HandleKind.RailingPoint => Edits.MoveRailingPoint(Id, OfPath.Number, to),
         HandleKind.SectionStart => Edits.MoveSectionEnd(Id, "start", to),
         HandleKind.SectionEnd => Edits.MoveSectionEnd(Id, "end", to),
         HandleKind.SectionDepth => Edits.MoveSectionDepth(Id, to),
         HandleKind.SectionTurn => Edits.ReverseSections([Id]),
+        HandleKind.SectionJog => SectionEdits.MoveJog(Id, OfPath.Number, to),
+        HandleKind.SectionStartText => SectionEdits.MoveText(Id, "start", to),
+        HandleKind.SectionEndText => SectionEdits.MoveText(Id, "end", to),
         HandleKind.GuideStart => GuideEdits.MoveEnd(Id, "start", to),
         HandleKind.GuideEnd => GuideEdits.MoveEnd(Id, "end", to),
         HandleKind.GuideTop => GuideEdits.MoveTop(Id, to[2]),

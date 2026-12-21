@@ -23,6 +23,9 @@ internal enum FieldKind
     /// <summary>A whole number that can be left to Curva Lite.</summary>
     AutomaticCount,
 
+    /// <summary>A whole number, also 0 or below.</summary>
+    Whole,
+
     /// <summary>An angle in degrees.</summary>
     Angle,
 
@@ -45,6 +48,15 @@ internal enum FieldKind
     /// <summary>A choice from the window styles of the document.</summary>
     WindowStyle,
 
+    /// <summary>A choice from the door styles of the document.</summary>
+    DoorStyle,
+
+    /// <summary>A choice from the opening styles of the document.</summary>
+    OpeningStyle,
+
+    /// <summary>A size of the style of a door or an opening, or <c>Other</c>: a size of its own.</summary>
+    Profile,
+
     /// <summary>A choice from the stair styles of the document.</summary>
     StairStyle,
 
@@ -66,11 +78,32 @@ internal enum FieldKind
     /// <summary>A choice from the table styles of the document.</summary>
     TableStyle,
 
+    /// <summary>A choice from the furniture styles of the document.</summary>
+    FurnitureStyle,
+
+    /// <summary>A choice from the element styles of the document.</summary>
+    ElementStyle,
+
+    /// <summary>A choice from the annotation styles of the document.</summary>
+    AnnotationStyle,
+
+    /// <summary>Three numbers above 0 without a unit: a scale in X, Y and Z.</summary>
+    Scale,
+    /// <summary>A choice from the styles of opening elevations of the document.</summary>
+    OpeningElevationStyle,
+
     /// <summary>A choice from the levels of the document.</summary>
     Level,
 
     /// <summary>A choice from the section lines of the document.</summary>
     Section,
+
+    /// <summary>A choice from the styles of section lines of the document.</summary>
+    SectionLineStyle,
+
+    /// <summary>A choice from the styles of plan drawings, or of section drawings.</summary>
+    PlanViewStyle,
+    SectionViewStyle,
 
     /// <summary>A choice that was made when the object was drawn, so it is only shown.</summary>
     ShownChoice,
@@ -99,6 +132,17 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
 
     private static readonly SettingField LinkToLevel = new("link_to_level", "Link to level", FieldKind.Toggle);
 
+    /// <summary>Every object of the building has it. Doors, windows and openings have it only once they are drawn.</summary>
+    private static readonly SettingField PlanVisibility = new("plan_visibility", "Plan visibility", FieldKind.Choice,
+        ("hidden", "Hidden"), ("projection", "Projection"), ("overhead", "Projection with overhead"));
+
+    /// <summary>Where a floor plan cuts a door, a window or an opening.</summary>
+    private static readonly SettingField[] PlanCut =
+    [
+        new("plan_cut", "Plan cut elevation", FieldKind.Choice, ("level", "By level"), ("middle", "Middle"), ("height", "A height")),
+        new("plan_cut_height", "Height of the plan cut", FieldKind.Length),
+    ];
+
     private static readonly SettingField LoadBearing = new("load_bearing", "Load bearing", FieldKind.Toggle);
 
     /// <summary>The places of a profile that can be on its point or line.</summary>
@@ -123,6 +167,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("cleanup_radius", "Cleanup radius", FieldKind.AutomaticLength) { From = ObjectKind.Wall },
         new("maximum_extension", "Maximum extension", FieldKind.Length),
         LinkToLevel,
+        PlanVisibility,
     ];
 
     private static readonly SettingField[] DoorFields =
@@ -130,7 +175,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("name", "Name", FieldKind.Text),
         new("description", "Description", FieldKind.Text),
         new("tag", "Tag", FieldKind.Text),
-        new("style", "Style", FieldKind.Choice, ("Hinged", "Hinged")),
+        new("style", "Style", FieldKind.DoorStyle),
+        new("profile", "Profile", FieldKind.Profile),
         new("width", "Width", FieldKind.Length),
         new("height", "Height", FieldKind.Length),
         new("cut_depth", "Cut depth", FieldKind.AutomaticLength),
@@ -144,6 +190,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("maximum_aperture", "Maximum aperture", FieldKind.Percent),
         new("aperture", "Aperture", FieldKind.Percent),
         LinkToLevel,
+        PlanVisibility,
+        .. PlanCut,
     ];
 
     private static readonly SettingField[] WindowFields = [.. DoorFields.Where(f => Starting(ObjectKind.Window).ContainsKey(f.Key)).Select(OfWindow)];
@@ -156,14 +204,16 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("style", "Style", FieldKind.SlabStyle),
         LoadBearing,
         new("thickness", "Thickness", FieldKind.ShownLength),
-        new("alignment", "Alignment", FieldKind.Choice, ("top", "Top"), ("centre", "Center"), ("bottom", "Bottom")),
+        new("alignment", "Alignment", FieldKind.Choice, ("top", "Top"), ("centre", "Centre"), ("bottom", "Bottom")),
         new("elevation", "Elevation", FieldKind.Length),
         LinkToLevel,
+        PlanVisibility,
         new("area", "Area", FieldKind.ShownArea),
         new("volume", "Volume", FieldKind.ShownVolume),
     ];
 
-    private static readonly SettingField[] ColumnFields = [.. MemberFields(ObjectKind.Column), new("volume", "Volume", FieldKind.ShownVolume)];
+    private static readonly SettingField[] ColumnFields =
+        [.. MemberFields(ObjectKind.Column), new("insertion_point", "Insertion point", FieldKind.Position), new("volume", "Volume", FieldKind.ShownVolume)];
 
     private static readonly SettingField[] BeamFields =
         [.. MemberFields(ObjectKind.Beam), new("length", "Length", FieldKind.ShownLength), new("volume", "Volume", FieldKind.ShownVolume)];
@@ -182,8 +232,10 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("tread", "Tread", FieldKind.Length),
         new("riser", "Riser", FieldKind.ShownLength),
         new("note", "Comfort rule", FieldKind.Note),
+        new("first_step", "First step number", FieldKind.Whole),
         new("elevation", "Elevation", FieldKind.Length),
         LinkToLevel,
+        PlanVisibility,
         new("volume", "Volume", FieldKind.ShownVolume),
     ];
 
@@ -199,6 +251,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("alignment_offset", "Alignment offset", FieldKind.Length),
         new("elevation", "Elevation", FieldKind.Length),
         LinkToLevel,
+        PlanVisibility,
         new("length", "Length", FieldKind.ShownLength),
         new("volume", "Volume", FieldKind.ShownVolume),
     ];
@@ -214,6 +267,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("alignment_offset", "Alignment offset", FieldKind.Length),
         new("elevation", "Elevation", FieldKind.Length),
         LinkToLevel,
+        PlanVisibility,
         new("length", "Length", FieldKind.ShownLength),
         new("area", "Area", FieldKind.ShownArea),
         new("thickness", "Thickness", FieldKind.ShownLength),
@@ -252,6 +306,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("name", "Name", FieldKind.Text),
         new("description", "Description", FieldKind.Text),
         new("elevation", "Elevation", FieldKind.Length),
+        new("style", "Style", FieldKind.SectionLineStyle),
         new("depth", "Depth", FieldKind.Length),
     ];
 
@@ -272,7 +327,9 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     ];
 
     /// <summary>What a new table asks for.</summary>
-    private static readonly SettingField[] TableFields = [new("style", "Style", FieldKind.TableStyle), new("scale", "Scale", FieldKind.Number)];
+    private static readonly SettingField[] TableFields =
+    [new("style", "Style", FieldKind.TableStyle), new("dynamic", "Dynamic", FieldKind.Toggle), new("name", "Name", FieldKind.Text),
+     new("description", "Description", FieldKind.Text), new("scale", "Scale", FieldKind.Number)];
 
     private static readonly SettingField[] DrawingFields =
         [new("title", "Title", FieldKind.Text), new("name", "Name", FieldKind.Text), new("description", "Description", FieldKind.Text)];
@@ -285,16 +342,22 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("cut_plane_height", "Cut plane height", FieldKind.AutomaticLength),
         new("view_depth", "View depth", FieldKind.Choice, ("level", "Level"), ("level_below", "Level below"),
             ("unlimited", "Unlimited"), ("no_projection", "No projection")),
+        new("drawing_style", "Style", FieldKind.PlanViewStyle),
+        new("plan_type", "Plan type", FieldKind.Choice, ("floor", "Floor plan"), ("ceiling", "Ceiling plan")),
+        new("scale", "Scale", FieldKind.Number),
         new("show_boundary", "Show boundary", FieldKind.Toggle),
+        new("auto_update", "Update by itself", FieldKind.Toggle),
     ];
 
     /// <summary>The settings of an opening elevation.</summary>
-    public static readonly IReadOnlyList<SettingField> ElevationFields = DrawingFields;
+    public static readonly IReadOnlyList<SettingField> ElevationFields = [.. DrawingFields, new("style", "Style", FieldKind.OpeningElevationStyle)];
 
     /// <summary>The settings of a section drawing.</summary>
-    public static readonly IReadOnlyList<SettingField> SectionDrawingFields = [.. DrawingFields, new("section", "Section", FieldKind.Section)];
+    public static readonly IReadOnlyList<SettingField> SectionDrawingFields = [.. DrawingFields, new("section", "Section", FieldKind.Section),
+        new("drawing_style", "Style", FieldKind.SectionViewStyle), new("show_projection", "Show projection", FieldKind.Toggle),
+        new("scale", "Scale", FieldKind.Number), new("auto_update", "Update by itself", FieldKind.Toggle)];
 
-    private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key))];
+    private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key)).Select(OfOpening)];
 
     /// <summary>The kind of object whose style gives an automatic length its value. Null when no style does.</summary>
     public ObjectKind? From { get; init; }
@@ -303,7 +366,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     public bool IsOnlyShown => Kind is FieldKind.ShownChoice or FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume or FieldKind.Note;
 
     /// <summary>Whether it is a choice from a list.</summary>
-    public bool IsChoice => IsStyle || Kind is FieldKind.Choice or FieldKind.Level or FieldKind.Section;
+    public bool IsChoice => IsStyle || Kind is FieldKind.Choice or FieldKind.Level or FieldKind.Section or FieldKind.SectionLineStyle or FieldKind.PlanViewStyle or FieldKind.SectionViewStyle or FieldKind.Profile;
 
     /// <summary>Whether it is a choice from styles.</summary>
     public bool IsStyle => StyleOf is not null;
@@ -315,6 +378,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.ColumnStyle => ObjectKind.Column,
         FieldKind.BeamStyle => ObjectKind.Beam,
         FieldKind.WindowStyle => ObjectKind.Window,
+        FieldKind.DoorStyle => ObjectKind.Door,
+        FieldKind.OpeningStyle => ObjectKind.Opening,
         FieldKind.StairStyle => ObjectKind.Stair,
         FieldKind.RailingStyle => ObjectKind.Railing,
         FieldKind.CurtainWallStyle => ObjectKind.CurtainWall,
@@ -322,6 +387,10 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.TagStyle => ObjectKind.Tag,
         FieldKind.GuideStyle => ObjectKind.Guide,
         FieldKind.TableStyle => ObjectKind.Table,
+        FieldKind.FurnitureStyle => ObjectKind.Furniture,
+        FieldKind.ElementStyle => ObjectKind.Element,
+        FieldKind.AnnotationStyle => ObjectKind.Annotation,
+        FieldKind.OpeningElevationStyle => ObjectKind.OpeningElevation,
         _ => null,
     };
 
@@ -344,6 +413,9 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         ObjectKind.Section => SectionFields,
         ObjectKind.Guide => GuideFields,
         ObjectKind.Table => TableFields,
+        ObjectKind.Furniture => FurnitureFields(ObjectKind.Furniture),
+        ObjectKind.Element => FurnitureFields(ObjectKind.Element),
+        ObjectKind.Annotation => FurnitureFields(ObjectKind.Annotation),
         _ => OpeningFields,
     };
 
@@ -352,21 +424,24 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     {
         // A slab lies as high as its points, its curve or its surface.
         ObjectKind.Slab => [.. SlabFields.Where(f => f.Key != "elevation")],
+        ObjectKind.Door or ObjectKind.Window or ObjectKind.Opening => [.. Of(kind).Where(f => f != PlanVisibility && !PlanCut.Contains(f))],
         // The height and the depth of a section line come from its points.
-        ObjectKind.Section => [.. SectionFields.Where(f => f.Key is not ("elevation" or "depth"))],
+        ObjectKind.Section => [.. SectionFields.Where(f => f.Key is not ("elevation" or "depth" or "style"))],
         _ => Of(kind),
     };
 
-    /// <summary>The same for an object that is drawn already.</summary>
+    /// <summary>The same for an object that is drawn already. Its link to levels is on the page Constraints, as in VisualARQ, and not here.</summary>
     public static IReadOnlyList<SettingField> OfDrawn(ObjectKind kind) => kind switch
     {
         ObjectKind.Tag => [.. TagFields.Take(3), new("position", "Position", FieldKind.Position), .. TagFields.Skip(3)],
+        ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation =>
+            [.. FurnitureFields(kind).Take(4), new("position", "Position", FieldKind.Position), .. FurnitureFields(kind).Skip(4)],
         ObjectKind.Guide =>
         [
             new("name", "Name", FieldKind.Text), .. GuideFields.Skip(1),
             new("top", "Top elevation", FieldKind.Length), new("bottom", "Bottom elevation", FieldKind.Length),
         ],
-        _ => [.. Of(kind).Select(f => f.Key == "area_type" ? f with { Kind = FieldKind.ShownChoice } : f)],
+        _ => [.. Of(kind).Where(f => f.Key != "link_to_level").Select(f => f.Key == "area_type" ? f with { Kind = FieldKind.ShownChoice } : f)],
     };
 
     /// <summary>The settings an object starts with.</summary>
@@ -386,6 +461,10 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
             all["thickness"] = sizes?.Thickness ?? style?.Thickness;
             all["area"] = sizes?.Area;
         }
+        if (kind is ObjectKind.Column or ObjectKind.Beam)
+        {
+            MemberSizes.Complete(doc, kind, all);
+        }
         if (kind is ObjectKind.Beam or ObjectKind.Railing or ObjectKind.CurtainWall)
         {
             all["length"] = sizes?.Length;
@@ -397,6 +476,10 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         if (kind == ObjectKind.Space)
         {
             (all["area"], all["perimeter"]) = (sizes?.Area, sizes?.Perimeter);
+        }
+        if (kind is ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation)
+        {
+            all["position"] = sizes?.Position is { } where ? Edits.Numbers(where) : null;
         }
         if (kind == ObjectKind.Tag)
         {
@@ -430,14 +513,98 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         }
     }
 
+    /// <summary>The names of the sizes of all door and opening styles, and <c>Other</c>, which is nothing.</summary>
+    private static (string Value, string Label)[] ProfileNames(RhinoDoc doc) =>
+    [
+        .. SizesOfStyles(doc, ObjectKind.Door).Concat(SizesOfStyles(doc, ObjectKind.Opening)).Select(s => s.Name).Distinct().Select(n => (n, n)),
+        ("", "Other"),
+    ];
+
+    private static IEnumerable<NamedSize> SizesOfStyles(RhinoDoc doc, ObjectKind kind) => StyleStore.AllOf(doc, kind).SelectMany(s => SizesOf(s));
+
+    private static NamedSize[] SizesOf(IStyle? style) => style switch { DoorStyle d => d.Sizes, OpeningStyle o => o.Sizes, _ => [] };
+
+    /// <summary>
+    /// Change a setting of a door or an opening that is not made yet. A size of the style gives its width and height, a typed width
+    /// or height makes the size <c>Other</c>, and another style starts with its first size.
+    /// </summary>
+    private static void SetOfHole(JsonObject settings, SettingField field, JsonNode? value, RhinoDoc doc)
+    {
+        settings[field.Key] = value;
+        if (!settings.ContainsKey("profile"))
+        {
+            return;
+        }
+        ObjectKind kind = settings.ContainsKey("hinge") ? ObjectKind.Door : ObjectKind.Opening;
+        string? style = settings["style"]?.GetValue<string>();
+        NamedSize[] sizes = SizesOf(StyleStore.AllOf(doc, kind).FirstOrDefault(s => s.Name == style));
+        void Take(NamedSize size) => (settings["profile"], settings["width"], settings["height"]) = (size.Name, size.Width, size.Height);
+        switch (field.Key)
+        {
+            case "profile" when value?.GetValue<string>() is { } name && sizes.FirstOrDefault(s => s.Name == name) is { } named:
+                Take(named);
+                break;
+            case "width" or "height":
+                settings["profile"] = null;
+                break;
+            case "style" when settings["profile"] is not null && sizes.Length > 0:
+                Take(sizes.FirstOrDefault(s => s.Name == settings["profile"]?.GetValue<string>()) ?? sizes[0]);
+                break;
+        }
+    }
+
     /// <summary>The core's values and their names, for a choice in this document.</summary>
     public (string Value, string Label)[] ChoicesIn(RhinoDoc doc) => Kind switch
     {
         _ when StyleOf is { } kind => [.. StyleStore.AllOf(doc, kind).Select(s => (s.Name, s.Name))],
         FieldKind.Level => Levels(doc),
+        FieldKind.SectionLineStyle => [.. StyleLists.Names(doc, StylesOf.Section).Select(n => (n, n))],
+        FieldKind.PlanViewStyle => [.. StyleLists.Names(doc, StylesOf.Plan).Select(n => (n, n))],
+        FieldKind.SectionViewStyle => [.. StyleLists.Names(doc, StylesOf.SectionView).Select(n => (n, n))],
+        FieldKind.Profile when From is { } kind => MemberSizes.Names(doc, kind),
+        FieldKind.Profile => ProfileNames(doc),
         FieldKind.Section => Models.Find(doc) is { } model ? Sections(model) : [],
         _ => Choices,
     };
+
+    /// <summary>The nine places of an outline, and the base point of the block.</summary>
+    private static readonly (string, string)[] OutlinePlaces =
+    [
+        ("base", "Base point of the block"), ("lower_left", "Lower left"), ("lower_middle", "Lower middle"), ("lower_right", "Lower right"),
+        ("middle_left", "Middle left"), ("centre", "Centre"), ("middle_right", "Middle right"),
+        ("upper_left", "Upper left"), ("upper_middle", "Upper middle"), ("upper_right", "Upper right"),
+    ];
+
+    /// <summary>What furniture, an element and an annotation have. An annotation has no height to align or scale, and no volume.</summary>
+    private static SettingField[] FurnitureFields(ObjectKind kind) =>
+    [
+        new("name", "Name", FieldKind.Text),
+        new("description", "Description", FieldKind.Text),
+        new("tag", "Tag", FieldKind.Text),
+        new("style", "Style", kind switch { ObjectKind.Element => FieldKind.ElementStyle, ObjectKind.Annotation => FieldKind.AnnotationStyle, _ => FieldKind.FurnitureStyle }),
+        new("rotation", "Rotation", FieldKind.Angle),
+        new("scale", "Scale", FieldKind.Scale),
+        new("alignment", "Alignment", FieldKind.Choice, OutlinePlaces),
+        .. kind == ObjectKind.Annotation ? [] : (SettingField[])[new("vertical", "Vertical alignment", FieldKind.Choice, ("bottom", "Bottom"), ("middle", "Middle"), ("top", "Top"))],
+        LinkToLevel,
+        .. kind == ObjectKind.Annotation ? [] : (SettingField[])[new("volume", "Volume", FieldKind.ShownVolume)],
+    ];
+
+    /// <summary>Change a setting of an object that is not made yet, with what else that changes.</summary>
+    public static void Set(JsonObject settings, SettingField field, JsonNode? value, RhinoDoc doc)
+    {
+        ObjectKind? kind = field.Kind switch { FieldKind.ColumnStyle => ObjectKind.Column, FieldKind.BeamStyle => ObjectKind.Beam, _ => field.From };
+        if (kind is ObjectKind.Column or ObjectKind.Beam)
+        {
+            MemberSizes.Set(doc, kind.Value, settings, field.Key, value);
+            return;
+        }
+        SetOfHole(settings, field, value, doc);
+    }
+
+    /// <summary>Whether this says something about these objects.</summary>
+    public bool IsUsed(RhinoDoc doc, IReadOnlyList<JsonObject> settings) =>
+        From is not (ObjectKind.Column or ObjectKind.Beam) || MemberSizes.IsUsed(doc, From.Value, Key, settings);
 
     /// <summary>What a column and a beam have both.</summary>
     private static SettingField[] MemberFields(ObjectKind kind) =>
@@ -447,8 +614,12 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("tag", "Tag", FieldKind.Text),
         new("style", "Style", kind == ObjectKind.Column ? FieldKind.ColumnStyle : FieldKind.BeamStyle),
         LoadBearing,
+        new("profile", "Profile", FieldKind.Profile) { From = kind },
         new("width", "Width", FieldKind.AutomaticLength) { From = kind },
         new("depth", "Depth", FieldKind.AutomaticLength) { From = kind },
+        new("web_thickness", "Web thickness", FieldKind.AutomaticLength) { From = kind },
+        new("flange_thickness", "Flange thickness", FieldKind.AutomaticLength) { From = kind },
+        new("wall_thickness", "Wall thickness", FieldKind.AutomaticLength) { From = kind },
         .. kind == ObjectKind.Column ? (SettingField[])[new("height", "Height", FieldKind.AutomaticLength) { From = kind }] : [],
         new("alignment", "Alignment", FieldKind.Choice, Places),
         new("horizontal_offset", "Horizontal offset", FieldKind.Length),
@@ -457,7 +628,12 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("mirrored", "Mirrored", FieldKind.Toggle),
         new("elevation", "Elevation", FieldKind.Length),
         LinkToLevel,
+        PlanVisibility,
     ];
+
+    /// <summary>A setting of a door as an opening has it: its style is an opening style.</summary>
+    private static SettingField OfOpening(SettingField field) =>
+        field.Key == "style" ? new(field.Key, field.Label, FieldKind.OpeningStyle) : field;
 
     /// <summary>A setting of a door as a window has it: its style is in the document, and it gives the size.</summary>
     private static SettingField OfWindow(SettingField field) => field.Key switch
@@ -504,16 +680,20 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     /// <summary>A value as the user sees it. Empty for an automatic one.</summary>
     public string Show(JsonNode? value, RhinoDoc doc) => Kind switch
     {
-        _ when value is null => "",
+        _ when value is null => Kind == FieldKind.Profile ? MemberSizes.Other : "",
+        // A depth of nothing: no hole in the wall.
+        _ when Key == "cut_depth" && value.GetValue<double>() == 0 => "None",
         FieldKind.Length or FieldKind.AutomaticLength or FieldKind.ShownLength => ShowLength(value.GetValue<double>(), doc),
         FieldKind.AutomaticCount => value.ToJsonString(),
+        FieldKind.Whole => value.GetValue<int>().ToString(CultureInfo.CurrentCulture),
         FieldKind.Position => string.Join(", ", value.AsArray().Select(v => ShowCoordinate(v!.GetValue<double>(), doc))),
         FieldKind.ShownArea => ShowPower(value.GetValue<double>(), 2, "²", doc),
         FieldKind.ShownVolume => ShowPower(value.GetValue<double>(), 3, "³", doc),
         FieldKind.Number => value.GetValue<double>().ToString("0.######", CultureInfo.CurrentCulture),
+        FieldKind.Scale => string.Join(", ", value.AsArray().Select(v => v!.GetValue<double>().ToString("0.######", CultureInfo.CurrentCulture))),
         FieldKind.Percent => value.GetValue<double>().ToString("0.###", CultureInfo.CurrentCulture) + "%",
         FieldKind.Angle => value.GetValue<double>().ToString("0.######", CultureInfo.CurrentCulture) + "°",
-        FieldKind.Level or FieldKind.Section =>
+        FieldKind.Level or FieldKind.Section or FieldKind.SectionLineStyle or FieldKind.PlanViewStyle or FieldKind.SectionViewStyle =>
             ChoicesIn(doc).FirstOrDefault(c => c.Value == value.GetValue<string>()).Label ?? "",
         FieldKind.Choice or FieldKind.ShownChoice => Choices.FirstOrDefault(c => c.Value == value.GetValue<string>()).Label ?? value.GetValue<string>(),
         FieldKind.Toggle => value.GetValue<bool>() ? "Yes" : "No",
@@ -539,8 +719,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
             ("height", LayerStyle wall) => wall.Height,
             ("cleanup_radius", LayerStyle wall) => wall.Thickness / 2,
             ("height", ProfileStyle column) => column.Height,
-            ("width", ProfileStyle member) => member.Profile.Width,
-            ("depth", ProfileStyle member) => member.Profile.Depth,
+            (_, ProfileStyle) when settings.Select(s => MemberSizes.Of(doc, From!.Value, s)).Distinct().ToArray() is [var size] =>
+                MemberSizes.Value(size, Key),
             ("width", WindowStyle window) => window.Width,
             ("height", WindowStyle window) => window.Height,
             ("height", RailingStyle railing) => railing.Height,
@@ -559,11 +739,20 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         {
             typed = typed.Replace('_', ' ').Trim();
         }
+        if (Key == "cut_depth" && typed.Equals("None", StringComparison.OrdinalIgnoreCase))
+        {
+            value = 0.0;
+            return true;
+        }
         value = null;
         switch (Kind)
         {
             case FieldKind.AutomaticLength or FieldKind.AutomaticCount when typed.Length == 0 || typed.StartsWith("Auto", StringComparison.OrdinalIgnoreCase):
                 return true;
+            case FieldKind.Whole:
+                bool isWhole = int.TryParse(typed, NumberStyles.AllowLeadingSign, CultureInfo.CurrentCulture, out int whole);
+                value = whole;
+                return isWhole;
             case FieldKind.AutomaticCount:
                 bool isCount = int.TryParse(typed, NumberStyles.None, CultureInfo.CurrentCulture, out int count);
                 value = count;
@@ -584,6 +773,13 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
                 bool isPlain = double.TryParse(typed, NumberStyles.Float, CultureInfo.CurrentCulture, out double plain);
                 value = plain;
                 return isPlain && double.IsFinite(plain) && plain > 0;
+            case FieldKind.Scale:
+                string[] parts = typed.Split(',', ';');
+                double[] scales = new double[3];
+                bool isScale = parts.Length is 2 or 3 && parts.Select((p, i) => double.TryParse(p, NumberStyles.Float, CultureInfo.CurrentCulture, out scales[i])).All(ok => ok);
+                scales[2] = parts.Length == 2 ? 1 : scales[2];
+                value = Edits.Numbers(scales);
+                return isScale && scales.All(s => double.IsFinite(s) && s > 0);
             case FieldKind.Toggle:
                 bool isYes = typed.StartsWith("Y", StringComparison.OrdinalIgnoreCase);
                 value = isYes;
@@ -592,6 +788,11 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
                 (string Value, string Label)[] all = ChoicesIn(doc);
                 value = all.FirstOrDefault(c => c.Label == typed || c.Value == typed).Value
                     ?? all.FirstOrDefault(c => Means(typed, c.Label)).Value;
+                if (Kind == FieldKind.Profile && value is JsonValue named && named.GetValue<string>().Length == 0)
+                {
+                    value = null;
+                    return true;
+                }
                 return value is not null;
             default:
                 value = typed;

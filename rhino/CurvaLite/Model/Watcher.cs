@@ -4,6 +4,7 @@ using CurvaLite.Drawings;
 using Rhino;
 using Rhino.Commands;
 using Rhino.DocObjects;
+using Rhino.DocObjects.Tables;
 
 namespace CurvaLite;
 
@@ -22,9 +23,12 @@ internal static class Watcher
         RhinoDoc.DeleteRhinoObject += (_, e) => Touch(e.TheObject);
         RhinoDoc.ReplaceRhinoObject += (_, e) => Touch(e.NewRhinoObject ?? e.OldRhinoObject);
         RhinoDoc.ModifyObjectAttributes += (_, e) => Touch(e.RhinoObject);
+        RhinoDoc.LayerTableEvent += (_, e) => Guard.Run(() => LayerChanged(e));
         RhinoDoc.BeforeTransformObjects += (_, e) => Guard.Run(() => Moving(e));
         RhinoDoc.BeginOpenDocument += (_, e) => Guard.Run(() => Opening(e));
         RhinoDoc.EndOpenDocument += (_, e) => Guard.Run(() => Opened(e));
+        // A tag in a block follows the block when the user changes it.
+        RhinoDoc.InstanceDefinitionTableEvent += (_, e) => Guard.Run(() => BlockChanged(e));
         RhinoDoc.NewDocument += (_, e) => Guard.Run(() => Models.Read(e.Document));
         RhinoDoc.UnitsChangedWithScaling += (_, e) => Guard.Run(() =>
         {
@@ -94,6 +98,12 @@ internal static class Watcher
     internal static void Touch(RhinoObject? item)
     {
         // Rhino can still say that the objects of a file are deleted after it closed the file.
+        if (item is not InstanceObject && item?.Document is { } plain && !Models.IsClosed(plain)
+            && Models.Find(plain) is { IsWriting: false } owner && CutterIndex.IsCutter(owner, item.Id))
+        {
+            // A solid that cuts an object: the cut follows it.
+            owner.Changes.TouchCutter(item.Id);
+        }
         if (item is not InstanceObject || item.Document is not { } doc || Models.IsClosed(doc))
         {
             return;
@@ -111,6 +121,15 @@ internal static class Watcher
                 (model ?? Models.For(doc)).Changes.Touch(item.Id);
             }
         });
+    }
+
+    private static void LayerChanged(LayerTableEventArgs e)
+    {
+        if (e.EventType == LayerTableEventType.Modified && Models.Find(e.Document) is { } model && e.NewState is { } now
+            && PartLooks.IsOther(e.OldState, now))
+        {
+            model.LayerChanged(now.Id);
+        }
     }
 
     private static void Moving(RhinoTransformObjectsEventArgs e)
@@ -141,6 +160,21 @@ internal static class Watcher
         }
     }
 
+    /// <summary>The user changed, deleted or brought back a block of their own: the tags framed by blocks and the section lines with arrows of blocks are made again at idle.</summary>
+    private static void BlockChanged(Rhino.DocObjects.Tables.InstanceDefinitionTableEventArgs e)
+    {
+        RhinoDoc? doc = e.Document ?? RhinoDoc.ActiveDoc;
+        int index = e.InstanceDefinitionIndex;
+        InstanceDefinition? block = doc is not null && index >= 0 && index < doc.InstanceDefinitions.Count ? doc.InstanceDefinitions[index] : null;
+        if (e.EventType is Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Added or Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Modified
+            or Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Deleted or Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Undeleted
+            && block?.Name?.StartsWith(Definitions.Prefix, StringComparison.Ordinal) != true && Models.Find(doc) is { } model)
+        {
+            model.TagsFollowBlock(block?.Name);
+            model.SectionsFollowBlock(block?.Name);
+        }
+    }
+
     /// <summary>Changes made without a command, such as by a script, are picked up when Rhino is idle.</summary>
     private static void Idle()
     {
@@ -158,18 +192,29 @@ internal static class Watcher
             {
                 // Rhino cannot undo a change of unit. When it scales the model, it also forgets every step before
                 // that, so the blocks that were made again must not stay behind as a step of their own.
+                double was = model.WrittenScale;
                 if (model.FollowUnit())
                 {
                     model.Doc.ClearUndoRecords(false);
                 }
+                UnitStyles.Follow(model, was);
                 model.Doc.Views.Redraw();
                 if (!model.Changes.Any && !DrawingLayers.Any(model.Doc))
                 {
                     continue;
                 }
             }
-            if (model.HasOutdated || model.FormatChanged)
+            if (model.HasOutdated || model.FormatChanged || model.LayersChanged || model.FieldLayersToCheck)
             {
+                if (model.FieldLayersToCheck)
+                {
+                    model.FieldLayersToCheck = false;
+                    model.FollowFieldLayers();
+                }
+                if (model.LayersChanged)
+                {
+                    model.FollowLayers();
+                }
                 if (model.FormatChanged)
                 {
                     model.FollowFormat();
@@ -204,16 +249,21 @@ internal static class Watcher
     }
 
     private static bool HasWork(DocumentModel model) =>
-        model.Changes.Any || model.UnitChanged || model.HasOutdated || model.FormatChanged || DrawingLayers.Any(model.Doc);
+        model.Changes.Any || model.UnitChanged || model.HasOutdated || model.FormatChanged || model.LayersChanged || model.FieldLayersToCheck || DrawingLayers.Any(model.Doc);
 
     private static void Update(DocumentModel model, string? command)
     {
         bool isCommand = command is not null;
         bool restoring = Restoring.Remove(model.Doc.RuntimeSerialNumber);
         DrawingLayers.Follow(model.Doc, restoring);
+        if (!restoring)
+        {
+            ReachFaces.Refresh(model);
+        }
         if (!model.Changes.Any)
         {
             model.Changes.Clear();
+            model.FieldLayersToCheck = true;
             return;
         }
         if (restoring)
@@ -224,6 +274,7 @@ internal static class Watcher
         {
             model.Changes.Apply(command);
         }
+        model.FieldLayersToCheck = true;
         // Rhino draws the views itself after a command ended.
         if (!isCommand)
         {

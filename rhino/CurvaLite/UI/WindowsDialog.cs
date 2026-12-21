@@ -16,7 +16,9 @@ internal sealed class WindowsDialog : ValuesWindow<WindowStyle>
     private static readonly ProfileChoice[] Ways =
     [
         new("fixed", "Fixed", []), new("side_start", "Opens at the side, hinges at start", []),
-        new("side_end", "Opens at the side, hinges at end", []), new("tilt", "Tilts", []),
+        new("side_end", "Opens at the side, hinges at end", []), new("tilt", "Hopper: hinged at the bottom", []),
+        new("awning", "Awning: hinged at the top", []), new("sliding_start", "Slides towards the start", []),
+        new("sliding_end", "Slides towards the end", []),
     ];
 
     public WindowsDialog(RhinoDoc doc, StyleDraft draft)
@@ -44,9 +46,19 @@ internal sealed class WindowsDialog : ValuesWindow<WindowStyle>
         AddCount("bar_rows", "Glazing bar rows", s => s.BarRows, (s, v) => s with { BarRows = v });
         AddCount("bar_columns", "Glazing bar columns", s => s.BarColumns, (s, v) => s with { BarColumns = v });
         AddLength("bar_width", "Glazing bar width", s => s.BarWidth, (s, v) => s with { BarWidth = v });
+        AddToggle("handle", "Handle", s => s.Handle, (s, v) => s with { Handle = v });
+        AddLength("handle_height", "Handle height (0: middle)", s => s.HandleHeight, (s, v) => s with { HandleHeight = v });
+        AddChoice("handle_kind", "Handle type", [new("lever", "Lever", []), new("knob", "Knob", []), new("embedded", "Set into the leaf", [])],
+            s => s.HandleKind, (s, key) => s with { HandleKind = key });
+        AddChoice("handle_plate", "Plate", [new("none", "None", []), new("rectangle", "Rectangle", []), new("square", "Square", [])],
+            s => s.HandlePlate, (s, key) => s with { HandlePlate = key });
+        AddChoice("handle_plate_direction", "Plate direction", [new("upright", "Upright", []), new("level", "Level", [])],
+            s => s.HandlePlateDirection, (s, key) => s with { HandlePlateDirection = key });
         AddToggle("interior_sill", "Interior sill", s => s.InteriorSill, (s, v) => s with { InteriorSill = v });
         AddToggle("exterior_sill", "Exterior sill", s => s.ExteriorSill, (s, v) => s with { ExteriorSill = v });
         AddLength("sill_projection", "Sill projection", s => s.SillProjection, (s, v) => s with { SillProjection = v });
+        AddChoice("model_block", "Block for the model", BlockLibrary.Choices(doc), s => s.Blocks?.Model ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, true, key) });
+        AddChoice("plan_block", "Block for plans", BlockLibrary.Choices(doc), s => s.Blocks?.Plan ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, false, key) });
         Fill(Table(), new TableRow { ScaleHeight = true });
     }
 
@@ -64,6 +76,10 @@ internal sealed class WindowsDialog : ValuesWindow<WindowStyle>
         Show("leaf_width", "Sash width", hasSash);
         Show("leaf_depth", "Sash depth", hasSash);
         Show("bar_width", "Glazing bar width", s is { BarRows: > 0 } or { BarColumns: > 0 });
+        Show("handle_height", "Handle height (0: middle)", s is { Handle: true });
+        Show("handle_kind", "Handle type", s is { Handle: true });
+        Show("handle_plate", "Plate", s is { Handle: true });
+        Show("handle_plate_direction", "Plate direction", s is { Handle: true, HandlePlate: "rectangle" });
         Show("sill_projection", "Sill projection", s is { InteriorSill: true } or { ExteriorSill: true });
     }
 }

@@ -1,4 +1,4 @@
-//! Walls, slabs, columns, beams, stairs, curtain walls, spaces, doors and openings that go along when their level moves.
+//! Walls, slabs, columns, beams, stairs, curtain walls, spaces, furniture, doors and openings that go along when their level moves.
 
 use crate::hosting;
 use crate::levels::{Building, Level, LevelList, sum};
@@ -13,8 +13,10 @@ const SAME: f64 = 1e-6;
 struct Storey {
     /// Its elevation before the change, from zero in the model.
     bottom: f64,
-    /// That of the next level of its building. The top level has none.
+    /// That of the next level of its kind in its building. The top level has none.
     top: Option<f64>,
+    /// Where what belongs to it ends: the next higher elevation of any level of its building.
+    reach: Option<f64>,
     /// How far it moved.
     by: f64,
     /// Its height after the change, when it had one before and the same level above it is still
@@ -101,6 +103,13 @@ pub(crate) fn follow_levels(
             settings.elevation = sum(settings.elevation, level.by);
         }
     }
+    for object in model.furniture.values_mut() {
+        if let Some(level) = level_of(&buildings, object.point[2])
+            && object.settings.link_to_level
+        {
+            object.point[2] = sum(object.point[2], level.by);
+        }
+    }
     let Model { walls, doors, .. } = model;
     for door in doors.values_mut() {
         let is_in_wall = |h: &Host| walls.contains_key(&h.wall);
@@ -132,8 +141,13 @@ fn new_height(level: &Storey, bottom: f64, height: f64) -> Option<f64> {
 /// where it fits. Nothing that does not follow is in the answer.
 fn level_of(buildings: &[Vec<Storey>], base: f64) -> Option<&Storey> {
     let fits =
-        |s: &&Storey| base >= s.bottom - s.same && s.top.is_none_or(|top| base < top - s.same);
-    let found = buildings.iter().find_map(|levels| levels.iter().find(fits));
+        |s: &&Storey| base >= s.bottom - s.same && s.reach.is_none_or(|top| base < top - s.same);
+    // Of the levels at one elevation, the one that moves and is linked counts, so nothing moves twice.
+    let found = buildings.iter().find_map(|levels| {
+        let fitting: Vec<&Storey> = levels.iter().filter(fits).collect();
+        let moving = fitting.iter().find(|s| s.linked && s.by != 0.0);
+        moving.or(fitting.last()).copied()
+    });
     found.filter(|s| s.linked)
 }
 
@@ -142,22 +156,30 @@ fn storeys(building: &Building, after: &LevelList) -> Vec<Storey> {
     let now = |id: Id| places.iter().find(|p| p.id == id);
     let z = |level: &Level| sum(building.elevation, level.elevation);
     let nearest = SAME.min(building.smallest_gap() * 1e-3);
-    let next = building.levels.iter().skip(1).map(Some).chain([None]);
-    let storey = |(level, above): (&Level, Option<&Level>)| {
+    let storey = |(i, level): (usize, &Level)| {
         let bottom = z(level);
+        let above = building.next_above(i).map(|a| &building.levels[a]);
         // A level that is deleted moves nothing, and neither does one above it that is.
         let new = now(level.id);
         let keeps_top = above.is_some_and(|a| now(a.id).is_some());
+        let same = nearest + bottom.abs() * 1e-12;
+        let reach = building
+            .levels
+            .iter()
+            .map(z)
+            .filter(|h| *h > bottom + same)
+            .min_by(f64::total_cmp);
         Storey {
             bottom,
             top: above.map(z),
+            reach,
             by: new.map_or(0.0, |p| sum(p.z, -bottom)),
             height: new.and_then(|p| p.height).filter(|_| keeps_top),
             linked: level.linked,
-            same: nearest + bottom.abs() * 1e-12,
+            same,
         }
     };
-    building.levels.iter().zip(next).map(storey).collect()
+    building.levels.iter().enumerate().map(storey).collect()
 }
 
 /// Whether the lists can be used: they come from outside.

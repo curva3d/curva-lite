@@ -19,10 +19,61 @@ internal sealed class Handles : MouseCallback
     private static readonly Drawing Conduit = new();
     private static readonly PlanLines Lines = new();
 
+    /// <summary>The documents where Rhino's own <c>PointsOn</c> was used: the points of all selected objects show.</summary>
+    private static readonly Dictionary<uint, Guid[]> AllShown = [];
+
+    /// <summary>The points that were picked with Shift, to be moved together.</summary>
+    private static readonly HashSet<(Guid Id, string Name)> Picked = [];
+
+    /// <summary>Whether the points of all selected objects show.</summary>
+    internal static bool IsShowingAll(RhinoDoc? doc) => doc is not null && AllShown.ContainsKey(doc.RuntimeSerialNumber);
+
+    /// <summary>Pick a point to move together with others, or let go of it.</summary>
+    internal static void TogglePicked(Handle point)
+    {
+        if (!Picked.Remove((point.Id, point.Name)))
+        {
+            Picked.Add((point.Id, point.Name));
+        }
+    }
+
+    /// <summary>The points that were picked together.</summary>
+    internal static IReadOnlyCollection<(Guid Id, string Name)> PickedPoints => Picked;
+
+    /// <summary>Show or hide the points of all selected objects, as <c>PointsOn</c> and <c>PointsOff</c> do.</summary>
+    internal static void ShowAll(RhinoDoc doc, bool isOn)
+    {
+        if (isOn)
+        {
+            // Rhino lets go of objects without points of its own, so those that were selected are kept here.
+            AllShown[doc.RuntimeSerialNumber] = [.. doc.Objects.GetSelectedObjects(false, false).Select(o => o.Id)];
+        }
+        else
+        {
+            AllShown.Remove(doc.RuntimeSerialNumber);
+            Picked.Clear();
+        }
+    }
+
     public static void Start()
     {
         Mouse.Enabled = true;
         Conduit.Enabled = true;
+        Command.BeginCommand += (_, e) =>
+        {
+            if (e.Document is { } doc && e.CommandEnglishName is "PointsOn" or "PointsOff")
+            {
+                ShowAll(doc, e.CommandEnglishName == "PointsOn");
+            }
+        };
+        // Picking other objects with the mouse ends it, as the points belong to what was selected.
+        RhinoDoc.SelectObjects += (_, e) =>
+        {
+            if (!Command.InCommand() && IsShowingAll(e.Document))
+            {
+                ShowAll(e.Document, false);
+            }
+        };
     }
 
     /// <summary>The control points that are shown now: those of one selected object.</summary>
@@ -32,7 +83,14 @@ internal sealed class Handles : MouseCallback
         {
             return [];
         }
-        RhinoObject[] selected = [.. doc.Objects.GetSelectedObjects(false, false).Take(2)];
+        RhinoObject[] selected = IsShowingAll(doc)
+            ? [.. AllShown[doc.RuntimeSerialNumber].Select(doc.Objects.FindId).OfType<RhinoObject>()]
+            : [.. doc.Objects.GetSelectedObjects(false, false).Take(2)];
+        if (selected.Length > 1 && IsShowingAll(doc))
+        {
+            // PointsOn: the points of every selected object of Curva Lite show together.
+            return [.. selected.Select(s => model.Get(s.Id)).OfType<Tracked>().SelectMany(i => Handle.Of(i, model.Units))];
+        }
         if (selected.Length != 1)
         {
             return [];
@@ -43,8 +101,8 @@ internal sealed class Handles : MouseCallback
     }
 
     /// <summary>The same for one view. An object that is wholly hidden there has none. A beam above the cut of a plan shows as a line.</summary>
-    public static Handle[] Shown(RhinoDoc? doc, RhinoViewport viewport) => Shown(doc) is { Length: > 0 } all
-        && doc!.Objects.FindId(all[0].Id) is { } item && (SeenSpace.Shows(item, viewport) || Lines.HasAbove(doc, viewport, item.Id)) ? all : [];
+    public static Handle[] Shown(RhinoDoc? doc, RhinoViewport viewport) =>
+        [.. Shown(doc).Where(h => doc!.Objects.FindId(h.Id) is { } item && (SeenSpace.Shows(item, viewport) || Lines.HasAbove(doc, viewport, item.Id)))];
 
     /// <summary>The control point at a place in a view.</summary>
     public static Handle? Hit(RhinoDoc doc, RhinoViewport viewport, System.Drawing.Point pixel)
@@ -61,6 +119,15 @@ internal sealed class Handles : MouseCallback
     /// <inheritdoc/>
     protected override void OnMouseDown(MouseCallbackEventArgs e)
     {
+        if (e.MouseButton == MouseButton.Left && e.ShiftKeyDown && !e.CtrlKeyDown && !Command.InCommand() && e.View?.Document is { } shiftDoc
+            && IsShowingAll(shiftDoc) && Hit(shiftDoc, e.View.ActiveViewport, e.ViewportPoint) is { Direction.IsZero: true } point)
+        {
+            // Shift picks points to move together.
+            e.Cancel = true;
+            TogglePicked(point);
+            shiftDoc.Views.Redraw();
+            return;
+        }
         if (e.MouseButton != MouseButton.Left || e.ShiftKeyDown || e.CtrlKeyDown || Command.InCommand()
             || e.View?.Document is not { } doc)
         {
@@ -93,7 +160,8 @@ internal sealed class Handles : MouseCallback
                 }
                 if (handle.Direction.IsZero)
                 {
-                    e.Display.DrawPoint(handle.Place, PointStyle.RoundControlPoint, 5, color);
+                    bool isPicked = Picked.Contains((handle.Id, handle.Name));
+                    e.Display.DrawPoint(handle.Place, PointStyle.RoundControlPoint, isPicked ? 8 : 5, isPicked ? Color.Orange : color);
                 }
                 else
                 {

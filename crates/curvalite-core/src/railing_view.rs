@@ -3,11 +3,13 @@
 use opo_engine::{Body, Part};
 use serde::Serialize;
 
+use crate::attributes::{Looks, same_looks};
 use crate::model::Id;
 use crate::preview::{Line, base_lines, solid_lines};
 use crate::railing::Railing;
 use crate::rebuild::{BuiltRailing, Frame};
 use crate::session::{Changes, PreviewObject, State, enlarge, problem};
+use crate::styles::Style;
 
 /// A railing that changed: what to save and what to draw.
 #[derive(Debug, Clone, Serialize)]
@@ -28,6 +30,9 @@ pub struct ChangedRailing {
     pub volume: f64,
     /// The points of its path, which a user drags.
     pub points: Vec<[f64; 3]>,
+    /// How its parts look, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
 }
 
 fn is_same(old: &BuiltRailing, new: &BuiltRailing) -> bool {
@@ -43,17 +48,26 @@ pub(crate) fn changed_railings(before: &State, after: &State, out: &mut Changes)
         if old.is_some_and(|o| is_same(o, new)) && before.model.railings.get(id) == Some(record) {
             continue;
         }
+        let was = before.model.railings.get(id).map(|o| &o.style);
+        let looks_same = same_looks(was, &record.style);
         let shape = new.shape.as_ref().as_ref();
         out.problems.extend(problem(*id, shape.err()));
         out.railings.push(ChangedRailing {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !old.is_some_and(|o| o.same_shape(new)),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+                || crate::attached::changed(
+                    before.model.railings.get(id).map(|r| &r.solids),
+                    &record.solids,
+                ),
             scale: record.scale,
             parts: shape.map_or(Vec::new(), |s| s.parts.clone()),
             length: record.length(),
-            volume: shape.map_or(0.0, |s| s.volume * new.scale.powi(3)),
+            volume: record
+                .solids
+                .volume(shape.map_or(0.0, |s| s.volume * new.scale.powi(3)), None),
             points: record.points(),
+            looks: record.style.looks(),
         });
     }
 }

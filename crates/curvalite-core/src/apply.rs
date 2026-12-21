@@ -6,12 +6,16 @@ use serde_json::{Map, Value as Json};
 
 use crate::edit::{Edit, changed};
 use crate::guide_edit::GuideEdit;
-use crate::model::{Door, End, Id, Model, Wall, check_place};
+use crate::hole_edit;
+use crate::model::{
+    Door, DoorKind, DoorSettings, End, Horizontal, Id, Model, Vertical, Wall, check_place,
+};
 use crate::plan::{Point, distance, offset, unit};
 use crate::styles::{self, Styled};
 use crate::{
-    Error, Result, curtain_wall, follow, guide, guide_follow, hosting, member, railing, rules,
-    section, slab, space, stair, table, tag, tag_follow, transform, window,
+    Error, Result, curtain_wall, edit_tools, elevation_style, extend, follow, furniture, guide,
+    guide_follow, hole, hosting, member, railing, rules, section, slab, space, stair, table, tag,
+    tag_follow, transform, window,
 };
 
 /// Walls that lie closer than this are on the same line.
@@ -35,6 +39,10 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
     }
     let places = tag_follow::places(model, edit);
     match edit {
+        Edit::ImportStyles { text, only } => {
+            crate::style_transfer::import(model, text, only)?;
+        }
+        Edit::ScaleStyles { factor } => crate::style_scale::apply(model, *factor)?,
         Edit::AddStyle { .. }
         | Edit::ChangeStyle { .. }
         | Edit::DeleteStyle { .. }
@@ -44,7 +52,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::StretchWall { .. }
         | Edit::MoveWallTop { .. }
         | Edit::MoveWallBottom { .. } => apply_to_walls(model, edit)?,
-        Edit::AddDoor { .. } => add_door(model, edit)?,
+        Edit::AddDoor { .. } | Edit::AddDoorFromCurve { .. } => add_door(model, edit)?,
         Edit::ChangeDoors { ids, settings } => change_doors(model, ids, settings)?,
         Edit::MoveDoor { .. }
         | Edit::MoveDoorSide { .. }
@@ -67,6 +75,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::ChangeProfileStyle { .. }
         | Edit::DeleteProfileStyle { .. }
         | Edit::ChangeMembers { .. }
+        | Edit::SetMemberValues { .. }
         | Edit::MoveMemberEnd { .. }
         | Edit::StretchMember { .. } => member::apply(model, edit)?,
         Edit::AddStair { .. }
@@ -90,6 +99,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::MoveCurtainWallEnd { .. }
         | Edit::StretchCurtainWall { .. }
         | Edit::MoveCurtainWallTop { .. }
+        | Edit::SetCurtainWallCells { .. }
         | Edit::MoveCurtainWallBottom { .. } => curtain_wall::apply(model, edit)?,
         Edit::AddSpace { .. }
         | Edit::AddSpaceStyle { .. }
@@ -112,10 +122,18 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::AddTableStyle { .. }
         | Edit::ChangeTableStyle { .. }
         | Edit::DeleteTableStyle { .. } => table::apply(model, edit)?,
+        Edit::AddOpeningElevationStyle { .. }
+        | Edit::ChangeOpeningElevationStyle { .. }
+        | Edit::DeleteOpeningElevationStyle { .. } => elevation_style::apply(model, edit)?,
         Edit::AddSection { .. }
         | Edit::ChangeSections { .. }
         | Edit::MoveSectionEnd { .. }
         | Edit::MoveSectionDepth { .. }
+        | Edit::AddSectionJog { .. }
+        | Edit::RemoveSectionJog { .. }
+        | Edit::MoveSectionJog { .. }
+        | Edit::MoveSectionText { .. }
+        | Edit::SetSectionStyle { .. }
         | Edit::ReverseSections { .. }
         | Edit::RenumberSections { .. } => section::apply(model, edit)?,
         Edit::Guide(GuideEdit::MoveWithGuides { ids, by, free }) => {
@@ -123,6 +141,20 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             guide_follow::move_with(model, ids, by, free)?;
         }
         Edit::Guide(edit) => guide::apply(model, edit)?,
+        Edit::AddFurnitureStyle { .. }
+        | Edit::ChangeFurnitureStyle { .. }
+        | Edit::DeleteFurnitureStyle { .. }
+        | Edit::AddFurniture { .. }
+        | Edit::ChangeFurniture { .. } => furniture::apply(model, edit)?,
+        Edit::AddOwnProfileStyle { .. }
+        | Edit::ChangeOwnProfileStyle { .. }
+        | Edit::DeleteOwnProfileStyle { .. } => {
+            crate::own_profile::apply(model, edit)?;
+        }
+        Edit::Hole(edit) => hole_edit::apply(model, edit)?,
+        Edit::Field(edit) => crate::field_edit::apply(model, edit)?,
+        Edit::Tool(edit) => edit_tools::apply(model, edit)?,
+        Edit::Solids(edit) => crate::attached::apply(model, edit)?,
         Edit::Restore(_)
         | Edit::Transform { .. }
         | Edit::ChangeUnit { .. }
@@ -131,9 +163,11 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::DrawLast { .. }
         | Edit::Delete { .. } => apply_to_any(model, edit)?,
     }
+    extend::follow(model);
     hosting::follow_walls(model);
     tag_follow::follow(model, &places, edit)?;
     model.set_versions();
+    crate::attached::set_versions(model);
     Ok(())
 }
 
@@ -142,6 +176,7 @@ fn new_ids(edit: &Edit) -> Vec<Id> {
     match edit {
         Edit::AddWall { id, .. }
         | Edit::AddDoor { id, .. }
+        | Edit::AddDoorFromCurve { id, .. }
         | Edit::AddSlab { id, .. }
         | Edit::AddMember { id, .. }
         | Edit::AddStair { id, .. }
@@ -149,9 +184,12 @@ fn new_ids(edit: &Edit) -> Vec<Id> {
         | Edit::AddCurtainWall { id, .. }
         | Edit::AddSpace { id, .. }
         | Edit::AddTag { id, .. }
+        | Edit::AddFurniture { id, .. }
         | Edit::Guide(GuideEdit::AddGuide { id, .. })
         | Edit::AddSection { id, .. } => vec![*id],
         Edit::Guide(GuideEdit::AddGuideGrid { ids, .. }) => ids.clone(),
+        Edit::Hole(edit) => hole_edit::new_ids(edit),
+        Edit::Tool(tool) => tool.new_ids(),
         _ => Vec::new(),
     }
 }
@@ -287,13 +325,12 @@ fn change_walls(model: &mut Model, ids: &[Id], settings: &Map<String, Json>) -> 
 }
 
 fn change_doors(model: &mut Model, ids: &[Id], settings: &Map<String, Json>) -> Result<()> {
-    let Model {
-        doors,
-        window_styles,
-        ..
-    } = model;
     for id in ids {
-        let door = doors.get_mut(id).ok_or_else(|| Error::new(NO_DOOR))?;
+        let mut door = model
+            .doors
+            .get(id)
+            .cloned()
+            .ok_or_else(|| Error::new(NO_DOOR))?;
         if let Some(name) = settings.keys().find(|name| !door.kind.has(name)) {
             return Err(Error(format!(
                 "{} has no setting named “{name}”.",
@@ -305,8 +342,10 @@ fn change_doors(model: &mut Model, ids: &[Id], settings: &Map<String, Json>) -> 
         door.made_for((new.width.unwrap_or(old.0), new.height.unwrap_or(old.1)));
         door.settings = new;
         if door.is_window() && settings.contains_key("style") {
-            door.set_style(styles::find(window_styles, &door.settings.style)?);
+            door.set_style(styles::find(&model.window_styles, &door.settings.style)?);
         }
+        hole_edit::settle(&mut door, model, Some(settings))?;
+        model.doors.insert(*id, door);
     }
     Ok(())
 }
@@ -333,37 +372,114 @@ fn check_known(model: &Model, ids: &[Id]) -> Result<()> {
     }
 }
 
-fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
-    let Edit::AddDoor {
-        id,
-        kind,
-        at,
-        direction,
-        opens_towards,
-        snap,
-        seen,
-        hidden,
-        settings,
-    } = edit
-    else {
-        return Ok(());
+/// What a window made from a closed curve is placed by: the curve gives its place, its direction and its size.
+struct Curved {
+    shape: hole::FromCurve,
+    settings: DoorSettings,
+}
+
+fn curved(kind: DoorKind, corners: &[[f64; 3]], settings: &DoorSettings) -> Result<Curved> {
+    let shape = hole::from_curve(corners)?;
+    if kind == DoorKind::Door && !hole::is_rectangle(&shape.shape) {
+        // OPO makes a door only as a rectangle (library 151).
+        return Err(Error::new(
+            "Doors of this shape wait for OPO. Use a rectangle, or make an opening or a window.",
+        ));
+    }
+    let (width, height) = hole::size_of(&shape.shape);
+    let settings = DoorSettings {
+        width: Some(width),
+        height: Some(height),
+        horizontal_alignment: Horizontal::Centre,
+        vertical_alignment: Vertical::Bottom,
+        profile: None,
+        ..settings.clone()
     };
-    check_place(at)?;
+    Ok(Curved { shape, settings })
+}
+
+fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
+    let (id, kind, at, direction, opens_towards, snap, seen, hidden, settings, corners) = match edit
+    {
+        Edit::AddDoor {
+            id,
+            kind,
+            at,
+            direction,
+            opens_towards,
+            snap,
+            seen,
+            hidden,
+            settings,
+        } => (
+            id,
+            kind,
+            *at,
+            *direction,
+            opens_towards,
+            snap,
+            seen,
+            hidden,
+            settings,
+            None,
+        ),
+        Edit::AddDoorFromCurve {
+            id,
+            kind,
+            corners,
+            opens_towards,
+            snap,
+            seen,
+            hidden,
+            settings,
+        } => (
+            id,
+            kind,
+            [0.0; 3],
+            None,
+            opens_towards,
+            snap,
+            seen,
+            hidden,
+            settings,
+            Some(corners),
+        ),
+        _ => return Ok(()),
+    };
+    let curve = corners.map(|c| curved(*kind, c, settings)).transpose()?;
+    let (at, direction, settings) = match &curve {
+        Some(c) => (c.shape.at, Some(c.shape.direction), &c.settings),
+        None => (at, direction, settings),
+    };
+    // A level curve gives one that stands free.
+    let level = curve.as_ref().is_some_and(|c| !c.shape.upright);
+    let snap = if level { Some(-1.0) } else { *snap };
+    check_place(&at)?;
     // The settings are about the door as it will stand, so a wall must not turn them round:
     // until the door has a wall or a direction it points the way of the wall it lands in.
     let seen = seen.as_deref();
     let edges = hosting::edges_for(model, settings);
-    let found = hosting::find_wall(&model.walls, *at, edges, *snap, None, seen, hidden);
+    let found = hosting::find_wall(&model.walls, at, edges, snap, None, seen, hidden);
     let along = match found.and_then(|f| model.walls.get(&f.wall)) {
-        Some(wall) => Some(wall.direction()),
-        None => direction.and_then(unit),
+        Some(wall) if curve.is_none() => Some(wall.direction()),
+        _ => direction.and_then(unit),
     };
-    let mut door = Door::new(*id, *kind, *at, along.unwrap_or([1.0, 0.0]));
+    let mut door = Door::new(*id, *kind, at, along.unwrap_or([1.0, 0.0]));
     door.settings = settings.clone();
     if door.is_window() {
         door.set_style(styles::find(&model.window_styles, &settings.style)?);
     }
-    hosting::place(&model.walls, &mut door, *at, *snap, seen, hidden);
+    hole_edit::settle(&mut door, model, None)?;
+    let none = std::collections::BTreeMap::new();
+    let walls = if door.goes_into_walls() {
+        &model.walls
+    } else {
+        &none
+    };
+    hosting::place(walls, &mut door, at, snap, seen, hidden);
+    if let Some(c) = &curve {
+        window::stand_by_curve(model, &mut door, &c.shape);
+    }
     if let Some(p) = opens_towards {
         hosting::open_towards(&mut door, *p);
     }

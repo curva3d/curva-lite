@@ -30,7 +30,7 @@ public sealed class PlanDrawingTests : DrawingsTest
         // The drawing starts at the corner of its area, so places in it are 1 and 2 further than in the model.
         Assert.That(HasLine(plan, PartKind.Cut, 1.5, 1.825), "the outside of a wall");
         Assert.That(IsFilled(plan, 1.5, 2), "the wall is filled");
-        Assert.That(Parts(plan, PartKind.Layer), Has.Length.EqualTo(18), "three lines in four walls, one of which has two gaps");
+        Assert.That(Parts(plan, PartKind.Layer), Has.Length.EqualTo(20), "three lines in four walls: one wall has two gaps, and the innermost line stops at two walls");
         Assert.That(IsFilled(plan, 7, 2), Is.False, "the opening is a gap");
         Assert.That(HasLine(plan, PartKind.Cut, 7, 1.825), Is.False, "without a line across");
         Assert.That(Parts(plan, PartKind.Symbol), Has.Length.EqualTo(4), "a leaf and a swing for two doors");
@@ -39,7 +39,7 @@ public sealed class PlanDrawingTests : DrawingsTest
         Assert.That(IsFilled(plan, 2.75, 6.5), Is.False, "and not cut");
         Assert.That(Parts(plan, PartKind.Beyond), Has.Length.EqualTo(1), "nothing is drawn twice");
         Assert.That(Says(plan, PartKind.Title, LevelName(GroundFloor), 0.25), "the title");
-        Assert.That(Parts(plan, PartKind.Boundary), Is.Empty);
+        Assert.That(Parts(plan, PartKind.Boundary), Has.Length.EqualTo(1), "a new plan shows its border");
         Assert.That(Reach(plan).Diagonal.Z, Is.LessThan(1e-6), "it is flat");
         Assert.That(Note(plan), Is.EqualTo("Up to date."));
         SavePicture("plan-drawing.png", new BoundingBox(9.5, -1, 0, 24.5, 9, 0));
@@ -164,6 +164,8 @@ public sealed class PlanDrawingTests : DrawingsTest
         Assert.That(HasLine(plan, PartKind.Beyond, 1.5, 1));
         OneAction(() => Set(plan, "cut_plane_height", ""));
         Assert.That(IsFilled(plan, 1.5, 1.5), "it follows the level again");
+        OneAction(() => Set(plan, "show_boundary", "No"));
+        Assert.That(Parts(plan, PartKind.Boundary), Is.Empty);
         OneAction(() => Set(plan, "show_boundary", "Yes"));
         Assert.That(HasLine(plan, PartKind.Boundary, 2, 3) && HasLine(plan, PartKind.Boundary, 4, 1));
         OneAction(() => Set(plan, "title", "Ground floor 1:100"));

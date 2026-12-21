@@ -22,6 +22,8 @@ pub(crate) struct Values {
     profile: Option<[f64; 2]>,
     /// The thickness of each layer of a wall.
     layers: Vec<f64>,
+    /// The own fields of the object.
+    parameters: Vec<crate::fields::Parameter>,
 }
 
 /// The values that almost every kind has in its settings.
@@ -41,6 +43,12 @@ macro_rules! common {
 impl Values {
     /// Those of an object. They are all empty when it is not in the model.
     pub(crate) fn of(model: &Model, built: &Built, id: &Id) -> Values {
+        let mut values = Values::of_object(model, built, id);
+        values.parameters = crate::field_view::parameters_of(model, id);
+        values
+    }
+
+    fn of_object(model: &Model, built: &Built, id: &Id) -> Values {
         if let Some(door) = model.doors.get(id) {
             return of_door(door);
         }
@@ -51,7 +59,7 @@ impl Values {
             let area = slab.size();
             return Values {
                 area: Some(area),
-                volume: Some(area * slab.thickness()),
+                volume: measured(&slab.solids, Some(area * slab.thickness())),
                 ..common!(slab.settings)
             };
         }
@@ -63,7 +71,7 @@ impl Values {
                 height: member.end.is_none().then(|| member.height()),
                 width: Some(profile[0]),
                 length: Some(member.length()),
-                volume: area.map(|a| a * member.length()),
+                volume: measured(&member.solids, area.map(|a| a * member.length())),
                 profile: Some(profile),
                 ..common!(member.settings)
             };
@@ -73,7 +81,10 @@ impl Values {
             return Values {
                 height: Some(stair.settings.height),
                 width: Some(stair.settings.width),
-                volume: shape.and_then(|s| Some(s.as_ref().ok()?.volume * stair.scale.powi(3))),
+                volume: measured(
+                    &stair.solids,
+                    shape.and_then(|s| Some(s.as_ref().ok()?.volume * stair.scale.powi(3))),
+                ),
                 ..common!(stair.settings)
             };
         }
@@ -82,7 +93,10 @@ impl Values {
             return Values {
                 height: Some(railing.height()),
                 length: Some(railing.length()),
-                volume: shape.and_then(|s| Some(s.as_ref().ok()?.volume * railing.scale.powi(3))),
+                volume: measured(
+                    &railing.solids,
+                    shape.and_then(|s| Some(s.as_ref().ok()?.volume * railing.scale.powi(3))),
+                ),
                 ..common!(railing.settings)
             };
         }
@@ -92,7 +106,10 @@ impl Values {
                 height: Some(wall.height()),
                 length: Some(wall.length()),
                 area: Some(wall.length() * wall.height()),
-                volume: shape.and_then(|s| Some(s.as_ref().ok()?.volume * wall.scale.powi(3))),
+                volume: measured(
+                    &wall.solids,
+                    shape.and_then(|s| Some(s.as_ref().ok()?.volume * wall.scale.powi(3))),
+                ),
                 ..common!(wall.settings)
             };
         }
@@ -103,6 +120,22 @@ impl Values {
                 perimeter: Some(space.perimeter()),
                 volume: Some(space.volume()),
                 ..common!(space.settings)
+            };
+        }
+        if let Some(item) = model.furniture.get(id) {
+            let [width, depth, height] = item.scaled_size();
+            let s = &item.settings;
+            return Values {
+                name: s.name.clone(),
+                description: s.description.clone(),
+                tag: s.tag.clone(),
+                style: s.style.clone(),
+                elevation: Some(item.point[2]),
+                height: item.kind.has_height().then_some(height),
+                width: Some(width),
+                length: Some(depth),
+                volume: item.kind.has_height().then(|| item.volume()),
+                ..Values::default()
             };
         }
         let Some(line) = model.sections.get(id) else {
@@ -119,6 +152,9 @@ impl Values {
 
     /// The value with this name, for a text. `None` when no object has one with that name.
     pub(crate) fn get(&self, name: &str) -> Option<Value> {
+        if let Some(value) = crate::placeholder::parameter_value(name, &self.parameters) {
+            return Some(value);
+        }
         let length = |v: Option<f64>| v.map_or(Value::Nothing, Value::Length);
         let metres = |v: Option<f64>| v.map_or(Value::Nothing, Value::Metres);
         Some(match name {
@@ -174,4 +210,67 @@ fn of_wall(wall: &Wall) -> Values {
         layers: layers.map(|l| l.thickness * wall.scale).collect(),
         ..common!(wall.settings)
     }
+}
+
+/// The volume of an object with solids attached is the one that was measured with them.
+fn measured(solids: &crate::attached::Attachments, own: Option<f64>) -> Option<f64> {
+    solids.measured.or(own)
+}
+
+/// The names that a text of a tag or a table column can show. Layer names are also written with a number,
+/// as in `layerThicknesses[0]`.
+const VALUE_NAMES: [&str; 14] = [
+    "name",
+    "description",
+    "tag",
+    "style.name",
+    "elevation",
+    "height",
+    "width",
+    "length",
+    "area",
+    "perimeter",
+    "volume",
+    "profile.width",
+    "profile.height",
+    "quantity",
+];
+
+/// The layer values, which take the number of the layer.
+const LAYER_NAMES: [&str; 3] = ["layerThicknesses", "layerTopOffsets", "layerBottomOffsets"];
+
+/// Whether a name is one that a text can show. Names that no object can have are still allowed, as
+/// they only show nothing.
+pub(crate) fn is_value_name(name: &str) -> bool {
+    if VALUE_NAMES.contains(&name) || crate::placeholder::parameter_name(name).is_some() {
+        return true;
+    }
+    name.strip_suffix(']')
+        .and_then(|rest| rest.split_once('['))
+        .is_some_and(|(what, number)| {
+            LAYER_NAMES.contains(&what) && number.trim().parse::<usize>().is_ok()
+        })
+}
+
+/// A message for the names that are not values, or nothing when all of them are.
+pub(crate) fn check_names<'a>(
+    names: impl IntoIterator<Item = &'a str>,
+    what: &str,
+) -> crate::Result<()> {
+    let unknown: Vec<&str> = names.into_iter().filter(|n| !is_value_name(n)).collect();
+    let Some(first) = unknown.first() else {
+        return Ok(());
+    };
+    let known = VALUE_NAMES.join(", ");
+    Err(crate::Error::new(format!(
+        "{what} uses %<{first}>%, which is not a value. The values are: {known}, and layerThicknesses[0] and the like for walls."
+    )))
+}
+
+/// Whether a text uses only values that exist.
+pub(crate) fn check_text(text: &str) -> crate::Result<()> {
+    check_names(
+        crate::placeholder::names(text).iter().map(String::as_str),
+        "This text",
+    )
 }

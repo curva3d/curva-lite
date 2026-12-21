@@ -43,7 +43,7 @@ public sealed class NarrowPanelTests : GuidesTest
         Dictionary<ObjectKind, Guid> objects = new() { [ObjectKind.Wall] = wall, [ObjectKind.Slab] = slab, [ObjectKind.Door] = Door(2, 0), [ObjectKind.Stair] = Make("_-Stair 0,8 4,8 _Enter _Enter", ObjectKind.Stair) };
         Assert.Multiple((Action)(() =>
         {
-            foreach (ObjectKind kind in Enum.GetValues<ObjectKind>().Where(k => k != ObjectKind.Table))
+            foreach (ObjectKind kind in Enum.GetValues<ObjectKind>().Where(k => k is not (ObjectKind.Table or ObjectKind.OwnProfile)))
             {
                 SettingsPage? page = null;
                 string[] outside = Outside(
@@ -63,7 +63,7 @@ public sealed class NarrowPanelTests : GuidesTest
             Assert.That(Outside(() => new LevelsPanel(), width, p => ((LevelsPanel)p).Follow(null, EventArgs.Empty), "levels"), Is.Empty, "Levels");
             Assert.That(Outside(() => new SectionsPanel(), width, p => ((SectionsPanel)p).Follow(null, EventArgs.Empty), "sections"), Is.Empty, "Sections");
             Assert.That(Outside(() => new TablesPanel(), width, p => ((TablesPanel)p).Follow(null, EventArgs.Empty), "tables"), Is.Empty, "Tables");
-            Assert.That(Outside(() => new GuideFreePageHost().Control, width), Is.Empty, "Guides");
+            Assert.That(Outside(() => new ConstraintsPageHost().Control, width), Is.Empty, "Constraints");
         }));
     }
 
@@ -110,17 +110,17 @@ public sealed class NarrowPanelTests : GuidesTest
     });
 
     [Test]
-    public void TheGuidesPageKeepsItsBoxHoweverOftenRhinoAsksForIt() => OnRhino.Do(() =>
+    public void TheConstraintsPageKeepsItsBoxesHoweverOftenRhinoAsksForIt() => OnRhino.Do(() =>
     {
-        GuideFreePage page = new();
+        ConstraintsPage page = new();
         object first = page.PageControl;
         Assert.That(page.PageControl, Is.SameAs(first));
         Assert.That(((Container)first).Children, Does.Contain(page.Box));
     });
 
     /// <summary>The page about guides, which is no control itself.</summary>
-    private sealed class GuideFreePageHost
+    private sealed class ConstraintsPageHost
     {
-        public Control Control { get; } = (Control)new GuideFreePage().PageControl;
+        public Control Control { get; } = (Control)new ConstraintsPage().PageControl;
     }
 }

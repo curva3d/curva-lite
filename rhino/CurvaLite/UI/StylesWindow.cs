@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using CurvaLite.Core;
 using Eto.Drawing;
 using Eto.Forms;
+using Rhino;
 
 namespace CurvaLite.UI;
 
@@ -15,13 +16,28 @@ internal abstract class StylesWindow : Dialog<bool>
     private readonly TextBox name = new();
     private readonly Label message = new() { Wrap = WrapMode.Word, Height = 48 };
 
-    protected StylesWindow(StyleDraft draft)
+    protected StylesWindow(RhinoDoc doc, StyleDraft draft)
     {
         Draft = draft;
+        Looks = new AttributesPage(doc, draft.Kind, draft.Styles, () => IsLoading ? null : Current, (old, next) =>
+        {
+            Try(Edits.ChangeStyle(old.Name, next, Draft.Kind), true);
+            ShowStyle();
+        });
+        FieldList = draft.Kind == ObjectKind.Table
+            ? null
+            : new FieldEditor(new StyleFieldSource(
+                Models.For(doc), draft.Kind.Words().ToLowerInvariant(), () => IsLoading ? null : Current, (old, next) =>
+                {
+                    bool done = TryChange(old, next);
+                    ShowStyle();
+                    return done ? null : Draft.Error;
+                }));
         Title = $"{draft.Kind.Words()} styles";
         Padding = new Padding(12);
         Resizable = true;
         list.SelectedIndexChanged += (_, _) => ShowStyle();
+        ListMenu();
         name.LostFocus += (_, _) => Rename();
         name.KeyDown += (_, e) =>
         {
@@ -36,6 +52,12 @@ internal abstract class StylesWindow : Dialog<bool>
     /// <summary>What it tells the user, for tests.</summary>
     internal string Message => message.Text;
 
+    /// <summary>The tab with the own fields of the style. Table styles have none.</summary>
+    internal FieldEditor? FieldList { get; }
+
+    /// <summary>The tab with the attributes.</summary>
+    internal AttributesPage Looks { get; }
+
     protected StyleDraft Draft { get; }
 
     /// <summary>Whether the window is being filled, so that a change is not one of the user.</summary>
@@ -44,7 +66,119 @@ internal abstract class StylesWindow : Dialog<bool>
     /// <summary>The style that is shown.</summary>
     protected IStyle? Current => list.SelectedIndex >= 0 && list.SelectedIndex < Draft.Styles.Count ? Draft.Styles[list.SelectedIndex] : null;
 
-    internal void New() => Add(Draft.Styles[0].Named(Draft.FreeName("New style")));
+    internal void New()
+    {
+        if ((Draft.Styles.Count > 0 ? Started(Draft.Styles[0].Named(Draft.FreeName("New style"))) : Blank()) is { } style)
+        {
+            Add(style);
+        }
+    }
+
+    /// <summary>A copy of the first style, as a new style starts. Kinds with values of their own in the units of the file change them here.</summary>
+    protected virtual IStyle Started(IStyle copy) => copy;
+
+    /// <summary>Whether a style is made and changed in steps, with a wizard.</summary>
+    protected virtual bool HasSteps => false;
+
+    /// <summary>The wizard: the style that it made from the one that is changed, or from nothing, or null when it was cancelled.</summary>
+    protected virtual IStyle? Steps(IStyle? existing) => null;
+
+    /// <summary>The New button: the steps where the kind has them, else a copy of the first style.</summary>
+    internal void NewStyle()
+    {
+        if (!HasSteps)
+        {
+            New();
+        }
+        else if (Steps(null) is { } made)
+        {
+            Add(made);
+        }
+    }
+
+    /// <summary>Go through the steps again with the chosen style.</summary>
+    internal void EditSteps()
+    {
+        if (HasSteps && Current is { } style && Steps(style) is { } made)
+        {
+            TryChange(style, made);
+            ShowList(Draft.Styles.ToList().FindIndex(s => s.Name == made.Name));
+        }
+    }
+
+    /// <summary>The first style of a kind that starts without any, or null when there is nothing to make it from.</summary>
+    protected virtual IStyle? Blank() => null;
+
+    /// <summary>
+    /// The New button. Where a style can be made from a Grasshopper file, it has a menu with the two ways, and a button next to it edits one.
+    /// </summary>
+    private Control NewButton()
+    {
+        if (!Gh.GhStyleDialogs.Supports(Draft.Kind))
+        {
+            return HasSteps
+                ? ButtonRow.Of(ButtonRow.Button("New", NewStyle), ButtonRow.Button("Steps…", EditSteps, "Go through the steps again with the chosen style"))
+                : ButtonRow.Button("New", New);
+        }
+        ContextMenu menu = new();
+        menu.Items.Add(new ButtonMenuItem(( _, _) => New()) { Text = "Object style" });
+        menu.Items.Add(new ButtonMenuItem((_, _) => NewGrasshopper()) { Text = "Grasshopper style" });
+        Button button = new() { Text = "New" };
+        button.Click += (_, _) => menu.Show(button);
+        return ButtonRow.Of(button, ButtonRow.Button("Edit…", EditGrasshopper, "Change the Grasshopper style that is chosen"));
+    }
+
+    /// <summary>
+    /// The menu of a right click on the list: New (with the two ways to make a style where a Grasshopper file can be one),
+    /// Duplicate, Rename and Delete, as the buttons do. The list has no folders, so it is the menu of the whole list.
+    /// </summary>
+    private void ListMenu()
+    {
+        ButtonMenuItem make = new() { Text = "New" };
+        if (Gh.GhStyleDialogs.Supports(Draft.Kind))
+        {
+            make.Items.Add(new ButtonMenuItem((_, _) => New()) { Text = "Object style" });
+            make.Items.Add(new ButtonMenuItem((_, _) => NewGrasshopper()) { Text = "Grasshopper style" });
+            ListNew = make;
+        }
+        else
+        {
+            make.Click += (_, _) => New();
+        }
+        ButtonMenuItem rename = new((_, _) => name.Focus()) { Text = "Rename" };
+        ListMenuItems = [make, new ButtonMenuItem((_, _) => Duplicate()) { Text = "Duplicate" }, rename, new ButtonMenuItem((_, _) => Delete()) { Text = "Delete" }];
+        list.ContextMenu = new ContextMenu(ListMenuItems);
+    }
+
+    /// <summary>The entries of the right click menu of the list, for tests.</summary>
+    internal ButtonMenuItem[] ListMenuItems { get; private set; } = [];
+
+    /// <summary>The New entry of the right click menu of the list when it has two ways, for tests: its sub-entries are Object style and Grasshopper style.</summary>
+    internal ButtonMenuItem? ListNew { get; private set; }
+
+    /// <summary>Make a style from a Grasshopper file with the wizard.</summary>
+    internal void NewGrasshopper()
+    {
+        if (Gh.GhStyleDialogs.Run(Draft.Doc, Draft.Kind, Draft.Styles.Select(s => s.Name), null, this) is { } style)
+        {
+            Add(style);
+        }
+    }
+
+    /// <summary>Open the wizard on the chosen style, when it is from a Grasshopper file.</summary>
+    internal void EditGrasshopper()
+    {
+        if (Current is not ProfileStyle { Grasshopper: not null } old)
+        {
+            Say("This style is not made from a Grasshopper file.");
+            return;
+        }
+        if (Gh.GhStyleDialogs.Run(Draft.Doc, Draft.Kind, Draft.Styles.Select(s => s.Name), old, this) is { } style)
+        {
+            TryChange(old, style);
+            ShowList(Draft.Styles.ToList().FindIndex(s => s.Name == style.Name));
+        }
+    }
 
     internal void Duplicate()
     {
@@ -87,24 +221,51 @@ internal abstract class StylesWindow : Dialog<bool>
         ok.Click += (_, _) => Close(true);
         AbortButton = new Button { Text = "Cancel" };
         AbortButton.Click += (_, _) => Close(false);
+        TabControl tabs = new()
+        {
+            Pages =
+            {
+                new TabPage { Text = "Style", Content = new TableLayout(rows) { Spacing = new Size(6, 6) }, Padding = new Padding(6) },
+                new TabPage { Text = "Attributes", Content = Looks, Padding = new Padding(6) },
+            },
+        };
+        if (FieldList is not null)
+        {
+            tabs.Pages.Add(new TabPage { Text = "Fields", Content = FieldList, Padding = new Padding(6) });
+        }
         TableLayout right = new(
         [
             new TableLayout(new TableRow(
                 new Label { Text = "Name", VerticalAlignment = VerticalAlignment.Center }, new TableCell(name, true)))
             { Spacing = new Size(6, 0) },
-            .. rows,
+            new TableRow(tabs) { ScaleHeight = true },
             message,
         ])
         { Spacing = new Size(6, 6) };
         TableLayout left = new(
             new TableRow(list) { ScaleHeight = true },
-            ButtonRow.Of(ButtonRow.Button("New", New), ButtonRow.Button("Duplicate", Duplicate), ButtonRow.Button("Delete", Delete)))
+            ButtonRow.Of(NewButton(), ButtonRow.Button("Duplicate", Duplicate), ButtonRow.Button("Delete", Delete)),
+            ButtonRow.Of(ButtonRow.Button("Import…", () => Carry(true)), ButtonRow.Button("Export…", () => Carry(false), "Writes the styles of this kind as they are in the file now.")))
         { Spacing = new Size(6, 6) };
         Content = new TableLayout(
             new TableRow(new TableCell(left), new TableCell(right, true)) { ScaleHeight = true },
             new TableRow(new TableCell(), new TableCell(ButtonRow.Of(null, ok, AbortButton))))
         { Spacing = new Size(12, 8) };
         ShowList(0);
+    }
+
+    /// <summary>Take styles from a file or write them to one.</summary>
+    private void Carry(bool import)
+    {
+        string? said = import ? StylesCarrying.Import(Draft.Model.Doc, Draft) : StylesCarrying.Export(Draft);
+        if (said is not null)
+        {
+            message.Text = said;
+        }
+        if (import)
+        {
+            ShowList(0);
+        }
     }
 
     /// <summary>Show what the chosen style is made of.</summary>
@@ -121,6 +282,8 @@ internal abstract class StylesWindow : Dialog<bool>
         IsLoading = true;
         name.Text = Current?.Name ?? "";
         ShowParts();
+        Looks.Show(Current);
+        FieldList?.Refresh();
         IsLoading = false;
     }
 
@@ -133,9 +296,9 @@ internal abstract class StylesWindow : Dialog<bool>
     /// <summary>Tell the user something about the style that is shown.</summary>
     protected void Say(string text) => message.Text = text;
 
-    private bool Try(JsonObject edit)
+    private bool Try(JsonObject edit, bool looks = false)
     {
-        bool done = Draft.Try(edit);
+        bool done = Draft.Try(edit, looks);
         message.Text = Draft.Error ?? "";
         return done;
     }

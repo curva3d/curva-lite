@@ -158,6 +158,7 @@ pub fn collect(
         }
         Body::Union { of } => of.iter().for_each(|x| collect(x, place, out)),
         Body::Difference { from, .. } => collect(from, place, out),
+        Body::Revolution { .. } => {}
     }
 }
 
@@ -169,10 +170,14 @@ pub fn plan_at(w: &ChangedWall, height: f64) -> MultiPolygon<f64> {
                 of: of.iter().map(|b| keep(b, z)).collect(),
             },
             Body::Difference { from, .. } => keep(from, z),
+            Body::Revolution { .. } => Body::Union { of: Vec::new() },
             Body::Extrusion {
                 outer, direction, ..
             } => {
-                let low = outer.0[0].points[0][2];
+                // An outline with nothing in it holds nothing.
+                let Some(low) = outer.0.first().map(|c| c.points[0][2]) else {
+                    return Body::Union { of: Vec::new() };
+                };
                 if low <= z && z <= low + direction[2] {
                     b.clone()
                 } else {
@@ -231,4 +236,37 @@ fn close(a: &serde_json::Value, b: &serde_json::Value, at: &str) {
         }
         _ => assert_eq!(a, b, "{at}"),
     }
+}
+
+/// The plan of a solid at one height, whatever pieces it has.
+pub fn flat_at(b: &opo_engine::Body, z: f64) -> geo::MultiPolygon<f64> {
+    use geo::{Coord, LineString, Polygon};
+    use opo_engine::Body;
+    let mut out = Vec::new();
+    fn walk(b: &Body, z: f64, out: &mut Vec<Polygon<f64>>) {
+        match b {
+            Body::Union { of } => of.iter().for_each(|b| walk(b, z, out)),
+            Body::Difference { from, .. } => walk(from, z, out),
+            Body::Revolution { .. } => {}
+            Body::Extrusion {
+                outer, direction, ..
+            } => {
+                let Some(first) = outer.0.first() else { return };
+                let low = first.points[0][2];
+                if low <= z && z <= low + direction[2] {
+                    let ring: Vec<Coord<f64>> = outer
+                        .0
+                        .iter()
+                        .map(|c| Coord {
+                            x: c.points[0][0],
+                            y: c.points[0][1],
+                        })
+                        .collect();
+                    out.push(Polygon::new(LineString::from(ring), vec![]));
+                }
+            }
+        }
+    }
+    walk(b, z, &mut out);
+    geo::MultiPolygon(out)
 }

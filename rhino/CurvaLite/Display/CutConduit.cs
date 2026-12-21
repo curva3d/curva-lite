@@ -15,6 +15,9 @@ namespace CurvaLite.Display;
 /// </summary>
 internal sealed class CutConduit : DisplayConduit
 {
+    /// <summary>On an ordinary screen of 96 dots in an inch.</summary>
+    private const double PixelsPerMillimetre = 96 / 25.4;
+
     private readonly List<PlanLine> drawn = [];
     private readonly PlanLines lines = new();
 
@@ -61,7 +64,7 @@ internal sealed class CutConduit : DisplayConduit
         {
             return;
         }
-        hidesLevels = LevelViews.HiddenText(e.Viewport) is not null;
+        hidesLevels = LevelViews.HiddenText(e.Viewport) is not null || SeenSpace.IsJogged(pieces);
         around = SeenSpace.Around(pieces);
         ClipAll(e.Display);
         bool isPlan = LevelViews.IsPlan(e.Viewport);
@@ -108,6 +111,7 @@ internal sealed class CutConduit : DisplayConduit
             // Rhino draws what is selected after everything else.
             FillCuts(e.Display, [item]);
             DrawLines(e.Display, own);
+            DrawOwnCuts(e.RhinoDoc, e.Display, lines.Own.Where(o => o.Wall == item.Id || o.Id == item.Id));
         }
     }
 
@@ -129,6 +133,7 @@ internal sealed class CutConduit : DisplayConduit
         }
         DrawLines(e.Display, drawn);
         drawn.Clear();
+        DrawOwnCuts(e.RhinoDoc, e.Display, lines.Own);
     }
 
     /// <inheritdoc/>
@@ -140,15 +145,61 @@ internal sealed class CutConduit : DisplayConduit
         hasPlanes = true;
     }
 
-    /// <summary>The beams and stairs above the cut. Rhino does not ask about those one by one, as nothing of them is in front of the planes.</summary>
+    /// <summary>What shows above the cut, such as beams, stairs and slabs. Rhino does not ask about those one by one, as nothing of them is in front of the planes.</summary>
     private IEnumerable<PlanLine> Above(RhinoDoc doc, RhinoViewport view)
     {
+        if (lines.Above.Count == 0)
+        {
+            yield break;
+        }
+        OverheadLook look = OverheadLook.Of(doc);
+        double[]? pattern = look.Pattern(doc);
+        Dashes? chosen = pattern is { Length: > 0 } ? new Dashes([.. pattern.Select(l => Math.Max(1, l * PixelsPerMillimetre))]) : null;
         foreach ((Guid id, Point3d[][] own) in lines.Above)
         {
             if (Models.Find(doc) is { } model && model.Block(id) is { } item && Joints.IsVisible(item, view))
             {
-                yield return new(own, ColorOf(item, view), model.Get(id)?.Kind == ObjectKind.Stair ? Dashes.Dashed : Dashes.DashDot, []);
+                Dashes usual = model.Get(id)?.Kind == ObjectKind.Beam ? Dashes.DashDot : Dashes.Dashed;
+                Color color = item.IsSelected(false) > 0 ? ColorOf(item, view) : look.OnScreen ?? ColorOf(item, view);
+                yield return new(own, color, pattern is null ? usual : chosen, []);
             }
+        }
+    }
+
+    /// <summary>
+    /// Draw the doors, windows and openings that are cut at a height of their own, where everything else is cut. Those wholly above the cut
+    /// are drawn in no other way.
+    /// </summary>
+    private void DrawOwnCuts(RhinoDoc doc, DisplayPipeline display, IEnumerable<PlacedCut> all)
+    {
+        if (planCut is not { } plane || Models.Find(doc) is not { } model)
+        {
+            return;
+        }
+        foreach (PlacedCut own in all)
+        {
+            if (model.Block(own.Id) is not { } item || !Joints.IsVisible(item, display.Viewport))
+            {
+                continue;
+            }
+            Limit at = plane with { Point = plane.Point - new Vector3d(0, 0, own.Shift) };
+            (RhinoObject Item, CutFace Face)[] faces = CutFaces.Of([item], at);
+            List<int> sides = Clip(display, [.. around.Where(l => l.Keeps.Z == 0)]);
+            display.PushModelTransform(Joints.Forwards(plane, Units.Of(doc)) * Transform.Translation(0, 0, own.Shift));
+            Draw(display, [.. faces.Select(f => (f.Item, f.Face, Open(f.Item, f.Face, at, display.Viewport, null)))]);
+            display.PopModelTransform();
+            Unclip(display, sides);
+            DrawLines(display, [new(own.Swing, ColorOf(item, display.Viewport), null, [])]);
+        }
+    }
+
+    /// <summary>The holes of what is cut at a height of its own, as empty as the paper.</summary>
+    private static void DrawHoles(DisplayPipeline display, (RhinoObject Item, CutFace Face)[] faces)
+    {
+        foreach ((RhinoObject item, CutFace face) in faces.Where(f => f.Face.Holes.Length > 0))
+        {
+            DrawFill(display, face.Holes, Rhino.ApplicationSettings.AppearanceSettings.ViewportBackgroundColor);
+            display.DrawLines(face.HoleEdges, ColorOf(item, display.Viewport), 1);
         }
     }
 
@@ -167,7 +218,7 @@ internal sealed class CutConduit : DisplayConduit
             {
                 if (dashes is not null)
                 {
-                    display.DrawLines(dashes.Of(new Line(line[0], line[^1]), display.Viewport), color, 1);
+                    display.DrawLines(line.Zip(line.Skip(1)).SelectMany(l => dashes.Of(new Line(l.First, l.Second), display.Viewport)), color, 1);
                 }
                 else
                 {
@@ -181,7 +232,7 @@ internal sealed class CutConduit : DisplayConduit
     }
 
     /// <summary>
-    /// Fill what is cut open: at the cut plane, at a hidden level, and on every side of a live section. Each face lies in
+    /// Fill what is cut open: at the cut plane, at a hidden level, and on every side of a live section that the view looks at. Each face lies in
     /// one of the planes of a piece, so it is drawn without that one and the others limit it. A plan shows the cut of a stair
     /// as a line, so there it is not filled.
     /// </summary>
@@ -189,36 +240,48 @@ internal sealed class CutConduit : DisplayConduit
     {
         foreach (Piece piece in pieces!)
         {
-            foreach (Limit limit in piece.Limits)
+            foreach (Limit limit in piece.Limits.Where(l => l.IsFacing(display.Viewport)))
             {
-                (RhinoObject Item, CutFace Face)[] faces = CutFaces.Of(limit == planCut ? items.Where(i => ObjectRecord.Read(i)?.Kind != ObjectKind.Stair) : items, limit);
+                (RhinoObject Item, CutFace Face)[] faces = limit == planCut ? CutFaces.Of(items.Where(IsFilledInPlan), limit, lines.Holes) : CutFaces.Of(items, limit);
                 if (faces.Length == 0)
                 {
                     continue;
                 }
                 List<int> others = Clip(display, [.. piece.Limits.Where(l => l != limit)]);
+                SameHatch? same = SameHatch.In(faces);
+                DrawHoles(display, faces);
                 ILookup<bool, (RhinoObject Item, CutFace Face)> sorted = faces.ToLookup(f => ObjectRecord.Read(f.Item)?.Kind == ObjectKind.Column);
-                Draw(display, [.. sorted[false].Select(f => (f.Item, f.Face, Open(f.Item, f.Face, limit, display.Viewport)))]);
+                Draw(display, [.. sorted[false].Select(f => (f.Item, f.Face, Open(f.Item, f.Face, limit, display.Viewport, same)))]);
+                foreach ((RhinoObject item, CutFace face) in faces.Where(f => f.Face.Layers.Length > 0))
+                {
+                    display.DrawLines(face.Layers, ColorOf(item, display.Viewport), 1);
+                }
                 if (sorted[true].Any())
                 {
                     // A column can stand in a wall. Both are cut in the same plane, and the column covers the wall.
                     display.PushModelTransform(Joints.Forwards(limit, Units.Of(faces[0].Item.Document)));
-                    Draw(display, [.. sorted[true].Select(f => (f.Item, f.Face, Open(f.Item, f.Face, limit, display.Viewport)))]);
+                    Draw(display, [.. sorted[true].Select(f => (f.Item, f.Face, Open(f.Item, f.Face, limit, display.Viewport, same)))]);
                     display.PopModelTransform();
-                }
-                foreach ((RhinoObject item, CutFace face) in faces.Where(f => f.Face.Layers.Length > 0))
-                {
-                    display.DrawLines(Joints.InFrontOf(limit, face.Layers, Units.Of(item.Document)), ColorOf(item, display.Viewport), 1);
                 }
                 Unclip(display, others);
             }
         }
     }
 
+    /// <summary>A plan shows the cut of a stair as a line, and what has a cut of its own is drawn apart.</summary>
+    private bool IsFilledInPlan(RhinoObject item) => ObjectRecord.Read(item)?.Kind != ObjectKind.Stair && !Array.Exists(lines.Own, o => o.Id == item.Id);
+
     /// <summary>The outline of a face without what is left out of it, and the lines to what joins it.</summary>
-    private (Line[] Outline, Line[] Between) Open(RhinoObject item, CutFace face, Limit limit, RhinoViewport view)
+    private (Line[] Outline, Line[] Between) Open(
+        RhinoObject item, CutFace face, Limit limit, RhinoViewport view, SameHatch? same)
     {
         (Line[] outline, Line[] between) = Joints.Open(item, face, limit, view);
+        if (same is not null)
+        {
+            Transform flat = Transform.PlaneToPlane(CutPart.FrameOf(limit), Plane.WorldXY);
+            flat.TryGetInverse(out Transform back);
+            outline = [.. same.Outside(item.Id, outline.Select(l => new Line(flat * l.From, flat * l.To))).Select(l => new Line(back * l.From, back * l.To))];
+        }
         return limit == planCut && ObjectRecord.Read(item)?.Kind == ObjectKind.Wall ? (columns.Outside(outline), between) : (outline, between);
     }
 
@@ -226,12 +289,15 @@ internal sealed class CutConduit : DisplayConduit
     {
         foreach ((RhinoObject item, CutFace face, (Line[] _, Line[] between)) in faces)
         {
-            // The same colour on every side, whatever the light.
             Color fill = Lighter(ColorOf(item, display.Viewport));
-            using DisplayMaterial material = new(Color.Black) { Emission = fill, Specular = Color.Black };
-            foreach (Mesh mesh in face.Fills)
+            (CutPart Part, CutLook? Look)[] parts = [.. face.Parts.Select(p => (p, p.Look))];
+            if (Array.TrueForAll(parts, p => p.Look is null))
             {
-                display.DrawMeshShaded(mesh, material);
+                DrawFill(display, face.Fills, fill);
+            }
+            else
+            {
+                DrawHatched(display, item, parts, fill);
             }
             if (!hasPasses)
             {
@@ -239,9 +305,58 @@ internal sealed class CutConduit : DisplayConduit
                 display.DrawLines(between, fill, 2);
             }
         }
-        foreach ((RhinoObject item, CutFace _, (Line[] outline, Line[] _)) in faces)
+        foreach ((RhinoObject item, CutFace face, (Line[] outline, Line[] _)) in faces)
         {
-            display.DrawLines(outline, ColorOf(item, display.Viewport), 2);
+            (bool hasOutline, Color? own, double width) = CutLook.OutlineOf([.. face.Parts.Select(p => p.Look)]);
+            if (hasOutline)
+            {
+                Color color = ColorOf(item, display.Viewport);
+                display.DrawLines(outline, item.IsSelected(false) > 0 ? color : own ?? color, Math.Max(1, (int)Math.Round(2 * width)));
+            }
+        }
+    }
+
+    /// <summary>The same colour on every side, whatever the light.</summary>
+    private static void DrawFill(DisplayPipeline display, Mesh[] fills, Color color)
+    {
+        using DisplayMaterial material = new(Color.Black) { Emission = color, Specular = Color.Black };
+        Array.ForEach(fills, m => display.DrawMeshShaded(m, material));
+    }
+
+    /// <summary>Each solid with its own hatch. All fills come first, as one can lie under the hatch of the next.</summary>
+    private static void DrawHatched(DisplayPipeline display, RhinoObject item, (CutPart Part, CutLook? Look)[] parts, Color light)
+    {
+        bool isSelected = item.IsSelected(false) > 0;
+        Color Own(CutPart part) => isSelected ? ColorOf(item, display.Viewport) : PartLooks.Colour(part.Part.Attributes, item, display.Viewport);
+        foreach ((CutPart part, CutLook? look) in parts)
+        {
+            DrawFill(display, part.Fills, look switch
+            {
+                null or { Mode: SectionBackgroundFillMode.Viewport, IsSolid: false } => light,
+                { IsSolid: true } => isSelected ? Own(part) : look.Lines ?? Own(part),
+                { Mode: SectionBackgroundFillMode.SolidColor } => look.Back ?? Own(part),
+                // As on paper. Else one would look into the object, which is hollow for Rhino.
+                _ => Rhino.ApplicationSettings.AppearanceSettings.ViewportBackgroundColor,
+            });
+        }
+        foreach ((CutPart part, CutLook? look) in parts)
+        {
+            if (look is null or { IsSolid: true })
+            {
+                continue;
+            }
+            Color color = isSelected ? Own(part) : look.Lines ?? Own(part);
+            foreach (GeometryBase line in part.Hatch(look))
+            {
+                if (line is Curve curve)
+                {
+                    display.DrawCurve(curve, color, 1);
+                }
+                else if (line is Hatch hatch)
+                {
+                    display.DrawHatch(hatch, color, Color.Empty);
+                }
+            }
         }
     }
 
@@ -258,7 +373,7 @@ internal sealed class CutConduit : DisplayConduit
     /// <returns>Whether any of it can be seen.</returns>
     private bool DrawParts(DrawObjectEventArgs e, RhinoObject item)
     {
-        if (SectionViews.Hides(item, e.Viewport))
+        if (SectionViews.Hides(item, e.Viewport) || PlanHidden.Hides(item, e.Viewport))
         {
             e.DrawObject = false;
             return false;
@@ -308,7 +423,7 @@ internal sealed class CutConduit : DisplayConduit
     {
         if (item is InstanceObject block)
         {
-            foreach (RhinoObject part in block.InstanceDefinition.GetObjects())
+            foreach (RhinoObject part in PartLooks.Shown(block))
             {
                 DrawEdges(display, part, place * block.InstanceXform);
             }

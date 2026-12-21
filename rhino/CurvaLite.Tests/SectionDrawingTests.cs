@@ -30,7 +30,7 @@ public sealed class SectionDrawingTests : DrawingsTest
         Assert.That(Parts(drawn, PartKind.Layer), Has.Length.EqualTo(6), "three lines in both outside walls");
         Assert.That(Parts(drawn, PartKind.Layer).Select(p => p.GetBoundingBox(true).Diagonal.Y), Is.All.EqualTo(2.7).Within(0.002));
         Assert.That(Parts(drawn, PartKind.Symbol), Is.Empty, "a swing only shows in a plan");
-        Assert.That(Says(drawn, PartKind.Title, "A", 0.25), "the title");
+        Assert.That(Says(drawn, PartKind.Title, "A - A'", 0.25), "the title");
         Assert.That(Parts(drawn, PartKind.Title)[0].GetBoundingBox(true).Max.Y, Is.LessThan(-0.3), "under the floor");
         Assert.That(Reach(drawn).Max.Y, Is.EqualTo(2.7).Within(0.002));
         Assert.That(Note(drawn), Is.EqualTo("Up to date."));
@@ -84,23 +84,20 @@ public sealed class SectionDrawingTests : DrawingsTest
     }
 
     [Test]
-    public void ADrawingWithoutItsSectionLineStaysAsItIs()
+    public void ADrawingGoesWhenItsSectionLineIsDeleted()
     {
         AddBox(1, -0.5, 0, 2, 0.5, 1);
         Guid first = Line(0, 0, 5, 0, 2, 4, "A");
         Line(1.5, -2, 1.5, 2, 4, 0, "B");
         Guid drawn = SectionOf("A", 12, 0);
+        Guid other = SectionOf("B", 20, 0);
         Select(first);
         Type("_Delete");
-        Assert.That(Note(drawn), Does.Contain("The section line of drawing “A” is not in the model any more"));
-        Select(drawn);
-        string before = State();
-        Type("_UpdateDrawings");
-        Assert.That(History, Does.Contain("cannot be updated"));
-        Assert.That(State(), Is.EqualTo(before));
-        OneAction(() => Set(drawn, "section", "B"));
-        Assert.That(Note(drawn), Is.EqualTo("Up to date."));
-        Assert.That(IsFilled(drawn, 2, 0.5), "what the other line cuts");
+        Assert.That(History, Does.Contain("1 drawing of the section line was deleted too"));
+        Assert.That(Drawings(), Is.EqualTo(new[] { other }));
+        AssertRight();
+        Assert.That(drawn, Is.Not.EqualTo(other));
+        OneAction(() => Set(other, "title", "B again"));
     }
 
     [Test]

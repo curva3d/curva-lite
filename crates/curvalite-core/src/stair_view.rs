@@ -5,15 +5,18 @@ use opo_engine::Body;
 use serde::Serialize;
 
 use crate::Session;
+use crate::attributes::{Looks, same_looks};
 use crate::cut::{CutLines, PlanText};
 use crate::drawing::ObjectLines;
 use crate::model::Id;
 use crate::opo::Engine;
 use crate::plan::{Point, cross, distance, dot, flat, sub, unit};
+use crate::plan_visibility::PlanVisibility;
 use crate::preview::{Line, solid_lines};
 use crate::rebuild::{BuiltStair, Frame};
 use crate::session::{Changes, PreviewObject, State, enlarge, problem};
 use crate::stair::Stair;
+use crate::styles::Style;
 
 /// Heights and places closer than this are the same.
 const SAME: f64 = 1e-6;
@@ -44,6 +47,9 @@ pub struct ChangedStair {
     pub note: Option<String>,
     /// The points a user drags: where it starts, where it turns and where it ends.
     pub points: Vec<[f64; 3]>,
+    /// How its parts look, where that is not as the object itself says.
+    #[serde(skip_serializing_if = "Looks::is_empty")]
+    pub looks: Looks,
 }
 
 fn is_same(old: &BuiltStair, new: &BuiltStair) -> bool {
@@ -59,19 +65,28 @@ pub(crate) fn changed_stairs(before: &State, after: &State, out: &mut Changes) {
         if old.is_some_and(|o| is_same(o, new)) && before.model.stairs.get(id) == Some(record) {
             continue;
         }
+        let was = before.model.stairs.get(id).map(|o| &o.style);
+        let looks_same = same_looks(was, &record.style);
         let shape = new.shape.as_ref().as_ref();
         out.problems.extend(problem(*id, shape.err()));
         out.stairs.push(ChangedStair {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !old.is_some_and(|o| o.same_shape(new)),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+                || crate::attached::changed(
+                    before.model.stairs.get(id).map(|r| &r.solids),
+                    &record.solids,
+                ),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
             steps: record.steps(),
             riser: record.riser(),
-            volume: shape.map_or(0.0, |s| s.volume * new.scale.powi(3)),
+            volume: record
+                .solids
+                .volume(shape.map_or(0.0, |s| s.volume * new.scale.powi(3)), None),
             note: record.note(),
             points: record.points().unwrap_or_default(),
+            looks: record.style.looks(),
         });
     }
 }
@@ -118,7 +133,7 @@ pub(crate) fn cut_stairs(session: &Session, z: f64) -> Vec<CutLines> {
         }
         let height = (stair.settings.tread * NUMBER[0]).min(NUMBER[1] * stair.scale);
         let text = |(number, at): (u32, Point)| PlanText {
-            text: number.to_string(),
+            text: (i64::from(number) + i64::from(stair.settings.first_step) - 1).to_string(),
             at: built
                 .frame
                 .in_model([at[0] * built.scale, at[1] * built.scale, up]),
@@ -142,6 +157,15 @@ pub(crate) fn stairs_above(session: &Session, z: f64, top: Option<f64>) -> Vec<O
     let above = |(id, stair): (&Id, &Stair)| {
         let built = session.built().stairs.get(id)?;
         let foot = stair.settings.elevation;
+        let is_shown = match stair.settings.plan_visibility {
+            PlanVisibility::Hidden => false,
+            // The dashes are the other part of a stair that is cut.
+            PlanVisibility::Projection => foot < z - SAME,
+            PlanVisibility::Overhead => true,
+        };
+        if !is_shown {
+            return None;
+        }
         if top.is_some_and(|top| foot > top - SAME) {
             return None;
         }

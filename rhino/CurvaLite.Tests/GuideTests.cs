@@ -28,7 +28,16 @@ public sealed class GuideTests : GuidesTest
     {
         OneAction(() => Type("_-GuideGrid _Rows=2 _Columns=3 0,0 10,8"));
         Guid[] grid = Ids(ObjectKind.Guide);
-        Assert.That(grid.Select(GuideLabelOf), Is.EquivalentTo(new[] { "1", "2", "3", "A", "B" }));
+        Assert.That(grid.Select(GuideLabelOf), Is.EquivalentTo(new[] { "A", "B", "C", "1", "2" }));
+    }
+
+    [Test]
+    public void AGridCanTakeAnotherStyleForAllItsGuides()
+    {
+        GuideStyle start = OnRhino.Get(() => (GuideStyle)StyleStore.AllOf(Doc, ObjectKind.Guide).Single());
+        Edit(Edits.AddStyle(start with { Name = "Gridlines" }, ObjectKind.Guide));
+        OneAction(() => Type("_-GuideGrid _Rows=2 _Columns=2 _Style=Gridlines 0,0 10,8"));
+        Assert.That(Ids(ObjectKind.Guide).Select(id => Setting(id, "style")!.GetValue<string>()), Is.All.EqualTo("Gridlines"));
     }
 
     [Test]
