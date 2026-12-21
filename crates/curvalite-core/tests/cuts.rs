@@ -113,7 +113,8 @@ fn plain_slab(n: u128, x: f64) -> Edit {
 #[test]
 fn of_two_slabs_with_a_core_the_one_listed_first_keeps_the_space() {
     let mut s = session();
-    s.apply(&[plain_slab(2, 0.0), plain_slab(3, 2.0)]).unwrap();
+    s.apply(&[plain_slab(2, 0.0)]).unwrap();
+    s.apply(&[plain_slab(3, 2.0)]).unwrap();
     let parts = |s: &Session, n: u128| s.shapes(&[id(n)]).unwrap().slabs.remove(0).parts;
     assert!(parts(&s, 2).is_empty(), "the first slab stays whole");
     let second = parts(&s, 3);
@@ -194,4 +195,74 @@ fn a_column_takes_its_space_from_every_layer_of_a_wall() {
         assert!(contains(&part.body, [1.0, y, 2.0]), "{name} stays");
     }
     assert!(inside >= 2, "the layers in the middle: {inside}");
+}
+
+#[test]
+fn slabs_made_in_one_go_stay_whole() {
+    let mut s = session();
+    s.apply(&[plain_slab(2, 0.0), plain_slab(3, 2.0)]).unwrap();
+    for n in [2, 3] {
+        let parts = s.shapes(&[id(n)]).unwrap().slabs.remove(0).parts;
+        assert!(parts.is_empty(), "slab {n} is whole");
+    }
+    let orders: Vec<u64> = s.model().slabs.values().map(|s| s.order).collect();
+    assert_eq!(orders, [1, 1]);
+}
+
+/// What a model of 0.1.2 holds: a wall and a slab that cross, with no order of making in the slab.
+fn old_model() -> serde_json::Value {
+    let mut s = session();
+    s.apply(&[styled(1, OUTSIDE, [0.0, 0.0], [4.0, 0.0]), slab(2, 1.0)])
+        .unwrap();
+    let mut slab = serde_json::to_value(s.model().slabs.values().next().unwrap()).unwrap();
+    slab.as_object_mut().unwrap().remove("order");
+    slab["version"] = json!(3);
+    let wall = serde_json::to_value(s.model().walls.values().next().unwrap()).unwrap();
+    json!({ "do": "restore", "walls": [wall], "slabs": [slab] })
+}
+
+#[test]
+fn a_model_of_0_1_2_is_cut_when_opened_and_nothing_in_its_records_changes() {
+    let file = old_model();
+    let mut s = session();
+    let opened = s
+        .load_all(&serde_json::from_value(file.clone()).unwrap())
+        .unwrap();
+    // It is cut: the wall has a solid for each layer.
+    let wall = opened.walls.iter().find(|w| w.record.id == id(1)).unwrap();
+    assert_eq!(wall.parts.len(), 4, "the wall is cut by the slab");
+    // The records are what they were: no order, the same versions.
+    let saved = |s: &Session| {
+        (
+            serde_json::to_value(s.model().walls.values().next().unwrap()).unwrap(),
+            serde_json::to_value(s.model().slabs.values().next().unwrap()).unwrap(),
+            s.model().version,
+        )
+    };
+    let (wall_before, slab_before, version) = saved(&s);
+    assert_eq!(slab_before, file["slabs"][0]);
+    assert!(slab_before.get("order").is_none());
+    // An edit elsewhere leaves them alone too, and so does an edit of a slab that is not new.
+    s.apply(&[styled(9, OUTSIDE, [0.0, 20.0], [4.0, 20.0])])
+        .unwrap();
+    let (wall_after, slab_after, version_after) = saved(&s);
+    assert_eq!(
+        (wall_before, slab_before, version),
+        (wall_after, slab_after, version_after)
+    );
+}
+
+#[test]
+fn only_records_with_an_order_need_the_newer_version() {
+    let mut s = session();
+    s.apply(&[slab(2, 1.0)]).unwrap();
+    let slab = s.model().slabs.values().next().unwrap();
+    assert_eq!(slab.order, 1);
+    assert_eq!(slab.version, 4);
+    assert_eq!(s.model().version, 8, "an older Curva Lite refuses it");
+    let mut plain = session();
+    plain
+        .apply(&[styled(1, OUTSIDE, [0.0, 0.0], [4.0, 0.0])])
+        .unwrap();
+    assert!(plain.model().version < 8);
 }

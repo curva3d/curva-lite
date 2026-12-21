@@ -108,4 +108,25 @@ public sealed class PlanCutTests : WindowsTest
         Assert.That((IsFilled(plan, 3, 1), IsFilled(plan, 1.5, 1)), Is.EqualTo((false, true)));
         Assert.That(SettingField.OfNew(ObjectKind.Opening).Select(f => f.Key), Does.Not.Contain("plan_cut"));
     }
+
+    [TestCase("Window")]
+    [TestCase("Opening")]
+    public void AHoleAboveTheCutIsDashedOnlyWhenItsPlanVisibilityHasTheOverhead(string kind)
+    {
+        Wall(0, 0, 4, 0);
+        bool isWindow = kind == "Window";
+        ObjectKind of = isWindow ? ObjectKind.Window : ObjectKind.Opening;
+        Guid hole = isWindow ? HighWindow(2) : Opening(2, 0);
+        if (!isWindow)
+        {
+            PanelTests.Change(of, [hole], "elevation", "1.8");
+            PanelTests.Change(of, [hole], "height", "0.6");
+        }
+        Show("Top", new BoundingBox(0, -1, 0, 4, 1.5, 1));
+        On("Floor 1", (p, _) => p.ToggleCut());
+        bool IsAbove() => OnRhino.Get(() => new PlanLines().HasAbove(Doc, View("Top").ActiveViewport, hole));
+        Assert.That(IsAbove(), Is.False, "it starts as projection: not shown above the cut");
+        OneAction(() => PanelTests.Change(of, [hole], "plan_visibility", "Projection with overhead"));
+        Assert.That(IsAbove(), Is.True);
+    }
 }

@@ -3,7 +3,7 @@
 mod common;
 
 use common::*;
-use curvalite_core::model::{DoorKind, VERSION};
+use curvalite_core::model::{DoorKind, VERSION_OF_LOOKS as VERSION};
 use curvalite_core::{Edit, Session};
 use serde_json::{Value as Json, json};
 

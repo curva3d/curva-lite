@@ -139,6 +139,7 @@ Each style of doors, windows and openings says which of these it goes into: wall
 noticed while placing. In VisualARQ 3.2 walls and curtain walls start on, and slabs and roofs off, as tried. Switching one off later
 leaves what is already in place, with its hole; tried once, with doors in walls. In a slab or roof, a door that is clicked lies in its
 face and cuts it, says the help **(to confirm)**: only curves could be tried (see "From curves").
+Curva Lite does this for openings, from a level curve and from a click: the hole goes through the slab. A click is the middle of the hole, a curve is where it is. Doors and windows stay free for now.
 
 ## From blocks
 

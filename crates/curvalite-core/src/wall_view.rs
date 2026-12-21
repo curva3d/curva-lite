@@ -118,6 +118,10 @@ pub struct ChangedDoor {
     pub not_shown: Vec<&'static str>,
     /// The blocks of the file that a window is drawn from. Empty for what is drawn from its parts.
     pub blocks: crate::block_source::BlockSource,
+    /// The area of its hole seen from the front, in real sizes.
+    pub area: f64,
+    /// The volume that its hole takes out of its wall.
+    pub volume: f64,
     /// How its parts look, where that is not as the object itself says.
     #[serde(skip_serializing_if = "Looks::is_empty")]
     pub looks: Looks,
@@ -224,6 +228,8 @@ pub(crate) fn changed_doors(before: &State, after: &State, out: &mut Changes) {
             in_wall: new.in_wall,
             handles: door_handles(record, &new.frame),
             not_shown: not_shown(record, host_thickness(&after.model, record)),
+            area: record.hole_area(),
+            volume: record.hole_volume(host_thickness(&after.model, record)),
             blocks: blocks_of(record),
             looks,
         });
@@ -270,6 +276,9 @@ fn door_handles(door: &Door, frame: &Frame) -> DoorHandles {
 
 /// The thickness of the wall a door is in.
 fn host_thickness(model: &Model, door: &Door) -> Option<f64> {
+    if let Some(host) = &door.slab {
+        return model.slabs.get(&host.slab).map(|s| s.thickness());
+    }
     let wall = model.walls.get(&door.host.as_ref()?.wall)?;
     wall.thickness().ok()
 }

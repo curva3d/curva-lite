@@ -330,7 +330,7 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
     let slabs = model.slabs.par_iter();
     let slabs = slabs.map(|(id, s)| {
         let near = slab_near.get(id).cloned().unwrap_or_default();
-        (*id, build_slab(engine, s, old.slabs.get(id), near))
+        (*id, build_slab(engine, model, s, old.slabs.get(id), near))
     });
     joints.extend(beam_joints(model, &members));
     let stairs = model.stairs.par_iter();
@@ -461,13 +461,19 @@ fn build_railing(engine: &Engine, railing: &Railing, old: Option<&BuiltRailing>)
     }
 }
 
-fn build_slab(engine: &Engine, slab: &Slab, old: Option<&BuiltSlab>, near: Near) -> BuiltSlab {
+fn build_slab(
+    engine: &Engine,
+    model: &Model,
+    slab: &Slab,
+    old: Option<&BuiltSlab>,
+    near: Near,
+) -> BuiltSlab {
     let start = slab.area.boundary.first().copied().unwrap_or_default();
     let origin = [start[0], start[1], slab.settings.elevation];
     let frame = Frame::upright(origin, slab.direction());
     let plan = SlabPlan {
-        pieces: slab
-            .pieces()
+        pieces: crate::slab_hole::pieces_of(model, slab)
+            .iter()
             .map(|a| a.mapped(|p| frame.see(p, slab.scale)))
             .collect(),
         layers: slab.layers().collect(),
@@ -517,7 +523,9 @@ fn wall_inputs(
         .zip(&cleaned)
         .map(|(w, l)| wall_box(w, l))
         .collect::<Result<Vec<_>>>()?;
-    let slabs: Vec<&Slab> = model.slabs.values().filter(|s| is_plain(s.scale)).collect();
+    // Slabs that were made first come first: they keep the space that they share with later ones.
+    let mut slabs: Vec<&Slab> = model.slabs.values().filter(|s| is_plain(s.scale)).collect();
+    slabs.sort_by_key(|s| (s.order, s.id));
     let slab_boxes: Vec<Box3> = slabs.iter().map(|s| slab_box(s)).collect();
     for (i, wall) in walls.iter().enumerate() {
         let origin = [wall.start[0], wall.start[1], wall.settings.elevation];
@@ -839,6 +847,16 @@ fn reaches(o: &Opening, wall: &WallPlan) -> bool {
 }
 
 fn build_door(engine: &Engine, model: &Model, door: &Door) -> Result<BuiltDoor> {
+    if door.slab.is_some() {
+        // It lies flat in a slab: only its edge is drawn, and the slab takes its hole when that is built.
+        return Ok(BuiltDoor {
+            frame: Frame::upright(door.point, door.direction),
+            scale: door.scale,
+            values: door_values(door, None),
+            shape: Ok(crate::slab_hole::built(door)),
+            in_wall: false,
+        });
+    }
     let thickness = match host(model, door) {
         Some((wall, _)) => Some(wall.thickness()?),
         None => None,
@@ -921,6 +939,7 @@ fn slab_cut(slab: &Slab, frame: &Frame) -> SlabCut {
         layers: slab.layers().collect(),
         alignment: slab.settings.alignment,
         elevation: round(slab.settings.elevation - frame.origin[2]),
+        order: slab.order,
     }
 }
 

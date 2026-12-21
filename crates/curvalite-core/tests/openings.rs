@@ -419,3 +419,25 @@ fn assert_opens_as_it_was(side: &str, version: u32) {
     );
     assert_eq!(wall(&s, WALL).version, version);
 }
+
+/// Area and volume are shown for an opening: width times height, and that as deep as the wall or the cut depth.
+#[test]
+fn an_opening_shows_its_area_and_the_volume_it_takes_from_its_wall() {
+    let mut s = drawn();
+    let shown = |s: &Session| {
+        let o = s.shapes(&[id(OPENING)]).unwrap().doors.remove(0);
+        (o.area, o.volume)
+    };
+    let (area, volume) = shown(&s);
+    near(&[area, volume], &[0.9 * 2.1, 0.9 * 2.1 * 0.3]);
+    s.apply(&[change(json!({"cut_depth": 0.1}))]).unwrap();
+    near(&[shown(&s).1], &[0.9 * 2.1 * 0.1]);
+    s.apply(&[change(json!({"cut_depth": null, "width": 1.0}))])
+        .unwrap();
+    near(&[shown(&s).0], &[2.1]);
+    // Away from walls it takes nothing out.
+    let mut free = session();
+    free.apply(&[add_opening(OPENING, [2.0, 0.1])]).unwrap();
+    let o = free.shapes(&[id(OPENING)]).unwrap().doors.remove(0);
+    near(&[o.area, o.volume], &[0.9 * 2.1, 0.0]);
+}

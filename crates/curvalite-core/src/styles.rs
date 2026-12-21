@@ -9,7 +9,7 @@ use crate::attributes::{self, Attributes, Looks, StyleAttributes};
 use crate::curtain_wall::{self, CurtainWall};
 use crate::guide::{self, Guide};
 use crate::member::{self, Member};
-use crate::model::{Door, FIRST_LAYER_RIGHT, Model, VERSION, Wall};
+use crate::model::{Door, FIRST_LAYER_RIGHT, Model, VERSION, VERSION_OF_LOOKS, Wall};
 use crate::railing::{self, Railing};
 use crate::slab::Slab;
 use crate::space::{self, Space};
@@ -369,7 +369,7 @@ impl WallStyle {
 }
 
 impl Style for WallStyle {
-    const VERSION: u32 = VERSION;
+    const VERSION: u32 = VERSION_OF_LOOKS;
     const PLAIN: u32 = FIRST_LAYER_RIGHT;
     const PART: &'static str = "layers";
 

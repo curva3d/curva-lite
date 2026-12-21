@@ -26,6 +26,8 @@ pub struct SlabCut {
     pub alignment: SlabAlignment,
     /// How far above the frame that part is.
     pub elevation: f64,
+    /// When it was made: slabs with the same number, or none, keep each other whole.
+    pub order: u64,
 }
 
 /// What is left of an object after the cuts: its solid, and a solid for each layer.
@@ -56,13 +58,14 @@ impl Engine {
                 others.push(self.evaluate_slab_piece(slab, piece)?);
             }
         }
+        let whole = whole_slabs(evaluated.len(), slabs);
         let scene = build_scene_with_elements(
             &evaluated.iter().collect::<Vec<_>>(),
             &[],
             &others.iter().collect::<Vec<_>>(),
             Lod::High,
             &meet.overrides,
-            &[],
+            &whole,
         )?;
         Ok((scene, meet.which))
     }
@@ -189,4 +192,22 @@ pub type Box3 = ([f64; 3], [f64; 3]);
 /// Whether two boxes have space in common, or touch.
 pub fn overlap(a: &Box3, b: &Box3) -> bool {
     (0..3).all(|i| a.0[i] <= b.1[i] + 1e-6 && b.0[i] <= a.1[i] + 1e-6)
+}
+
+/// The pairs of slab pieces that stay whole against each other, as positions among all elements (the walls
+/// first): the pieces of slabs that were made in one go, and of old ones that have no order.
+fn whole_slabs(walls: usize, slabs: &[SlabCut]) -> Vec<(usize, usize)> {
+    let mut which = Vec::new();
+    for (k, slab) in slabs.iter().enumerate() {
+        which.extend(slab.pieces.iter().map(|_| k));
+    }
+    let mut whole = Vec::new();
+    for (a, &x) in which.iter().enumerate() {
+        for (b, &y) in which.iter().enumerate().skip(a + 1) {
+            if x != y && slabs[x].order == slabs[y].order {
+                whole.push((walls + a, walls + b));
+            }
+        }
+    }
+    whole
 }
