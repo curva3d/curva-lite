@@ -78,7 +78,21 @@ public sealed class SetPointTests : MembersTest
     [TestCase(ObjectKind.Beam, 2)]
     [TestCase(ObjectKind.Railing, 2)]
     [TestCase(ObjectKind.CurtainWall, 2)]
+    [TestCase(ObjectKind.Door, 1)]
+    [TestCase(ObjectKind.Window, 1)]
+    [TestCase(ObjectKind.Opening, 1)]
     [TestCase(ObjectKind.Wall, 0)]
     public void TheLocationButtonOffersWhatTheKindCanDo(object kind, int count) =>
         Assert.That(LocationMenu.Commands((ObjectKind)kind), Has.Length.EqualTo(count));
+
+    [TestCase("Door")]
+    [TestCase("Opening")]
+    public void ADoorOrAnOpeningSlidesToAPickedPlaceInItsWallInOneStep(string kind)
+    {
+        Wall(0, 0, 4, 0);
+        Guid thing = kind == "Door" ? Door(1, 0) : Opening(1, 0);
+        OneAction(() => Type($"_-{kind}SetPoint _SelID {thing} 3,0,0"));
+        Assert.That(OnRhino.Get(() => Models.Find(Doc)!.Get(thing)!.Frame.Origin[0]), Is.EqualTo(3).Within(1e-6));
+        AssertRight();
+    }
 }

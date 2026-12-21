@@ -13,7 +13,7 @@ namespace CurvaLite.Core;
 /// <param name="Font">The font of the letters, or null for Arial.</param>
 /// <param name="Alignment">How the lines lie against each other: <c>left</c>, <c>centre</c> or <c>right</c>.</param>
 internal sealed record TagStyle(
-    string Name, string Text, double TextHeight, string Frame, string? Block = null, string? Font = null, string Alignment = "centre") : IStyle
+    string Name, string Text, double TextHeight, string Frame, string? Block = null, string? Font = null, string Alignment = "centre", string? AnnotationStyle = null) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
 
@@ -37,7 +37,7 @@ internal sealed record TagStyleList(int Version, TagStyle[] Styles) : IStyleList
 /// <param name="Alignment">How the lines lie against each other.</param>
 /// <param name="Height">The height of its letters.</param>
 internal sealed record DrawnTag(
-    SectionText[] Texts, string Frame, double Height, string? Block = null, string? Font = null, string Alignment = "centre");
+    SectionText[] Texts, string Frame, double Height, string? Block = null, string? Font = null, string Alignment = "centre", string? AnnotationStyle = null);
 
 /// <summary>A tag that changed.</summary>
 /// <param name="Record">What to save.</param>

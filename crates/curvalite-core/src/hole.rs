@@ -111,7 +111,7 @@ fn bounds(shape: &[Point]) -> (Point, Point) {
     (low, high)
 }
 
-fn area(shape: &[Point]) -> f64 {
+pub(crate) fn area(shape: &[Point]) -> f64 {
     let next = shape.iter().cycle().skip(1);
     shape
         .iter()

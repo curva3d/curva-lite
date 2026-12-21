@@ -58,7 +58,7 @@ pub fn styled(n: u128, style: &str, start: Point, end: Point) -> Edit {
 fn calculated_door() -> DoorSettings {
     DoorSettings {
         width: Some(0.7),
-        aperture: 50.0,
+        aperture: 0.0,
         ..DoorSettings::default()
     }
 }

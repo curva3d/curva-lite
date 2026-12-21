@@ -88,7 +88,11 @@ internal sealed record Tracked(
     public ObjectKind Kind => Record.Kind;
 
     public static Tracked From(ChangedWall w) =>
-        new(ObjectRecord.From(ObjectKind.Wall, w.Record), w.Frame, w.Length, w.Handles, null) { SlabLayers = w.Layers ?? [] };
+        new(ObjectRecord.From(ObjectKind.Wall, w.Record), w.Frame, w.Length, w.Handles, null)
+        {
+            SlabLayers = w.Layers ?? [],
+            Sizes = new ShownSizes(w.Volume, w.Thickness, w.Area, w.Length),
+        };
 
     public static Tracked From(ChangedSlab s) => new(ObjectRecord.From(ObjectKind.Slab, s.Record), s.Frame, 0, null, null)
     {
@@ -190,6 +194,7 @@ internal sealed record Tracked(
         return new(record, d.Frame, 0, null, d.Handles)
         {
             HidesCutDepth = record.Kind == ObjectKind.Opening && d.NotShown.Contains("cut_depth"),
+            Sizes = new ShownSizes(d.Volume, Area: d.Area),
             Blocks = d.Blocks,
             BlockScale = [1, 1, 1],
         };

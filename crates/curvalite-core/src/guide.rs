@@ -100,6 +100,19 @@ pub struct Holds {
     pub railings: bool,
     /// Plain Rhino objects.
     pub others: bool,
+    /// Furniture. Not saved while it is on, so that an older Curva Lite reads the style as before.
+    #[serde(skip_serializing_if = "is_on")]
+    pub furniture: bool,
+    /// Elements.
+    #[serde(skip_serializing_if = "is_on")]
+    pub elements: bool,
+    /// Annotations.
+    #[serde(skip_serializing_if = "is_on")]
+    pub annotations: bool,
+}
+
+fn is_on(on: &bool) -> bool {
+    *on
 }
 
 impl Default for Holds {
@@ -113,6 +126,9 @@ impl Default for Holds {
             stairs: true,
             railings: true,
             others: true,
+            furniture: true,
+            elements: true,
+            annotations: true,
         }
     }
 }

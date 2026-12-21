@@ -15,6 +15,10 @@ internal sealed record WindowStyle(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StyleAttributes? Attributes { get; init; }
 
+    /// <summary><c>middle</c> or <c>top</c> of the leaf; none is the bottom, where 0 is the middle.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? HandleFrom { get; init; }
+
     public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }
 

@@ -74,7 +74,7 @@ Tried: the command line has only `FromCurves`. The help also speaks of inserting
 - Opens with the command and closes with it — **done** (`PanelTests.TheCommandOpensItsPanelAndClosesItAgain`)
 - Dockable, with groups that fold — **done** (`InsertWindowTests.ThePanelTakesTheSettingsWhenItIsOpen`, `TheSettingsAreInFourGroupsInTheSameOrder`)
 - Preview of the style in plan and 3D — **done** (`InsertWindowTests.EveryKindHasAPictureThatLeavesTheModelAlone`)
-- Profile: a list of the sizes of the style, with "Other" to type a size of one's own — **missing**: ours has boxes for width and height. Not in description
+- Profile: a list of the sizes of the style, with "Other" to type a size of one's own — **done** (`hole_styles.rs a_typed_width_makes_the_size_other`, `HoleStyleTests`). A door has width and height of its own, which is "Other"
 
 ## Settings in the properties panel
 
@@ -89,18 +89,18 @@ Tests: `PanelTests.EveryDoorSettingCanBeChanged`.
 ### Display
 
 - Isocurves — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
-- Plan visibility: hidden, projection, projection with what is overhead — **done** (`plan_visibility.rs`). Starts as projection (tried). Description 31
-- Plan cut elevation: at the cut of the level, at the middle of the door, or a height — **done** (`plan_cuts.rs`). Not in description
+- Plan visibility: hidden, projection, projection with what is overhead — **done**, starts as projection (`PlanVisibilityTests.DoorsHaveItInThePropertiesAndNotInTheInsertWindow`). Description 31
+- Plan cut elevation: at the cut of the level, at the middle of the door, or a height — **done** (`plan_cuts.rs`)
 
 ### Geometry
 
-- Volume and area, shown — **missing**. Not in description
-- Profile: sizes of the style, or "Other" — **missing**. Ours has width and height for each door, which is done (`PanelTests.ADoorsSizeIsTheSizeOfItsOpening`)
+- Volume and area, shown — **done** (`PanelTests.TheAreaAndTheVolumeOfAHoleAreShownForDoorsWindowsAndOpenings`)
+- Profile: sizes of the style, or "Other" — **done** (`hole_styles.rs a_typed_width_makes_the_size_other`, `PanelTests.ADoorsSizeIsTheSizeOfItsOpening`)
 - Cut depth: automatic, none or a depth — **missing**: ours is saved and does nothing (`docs/architecture.md`, "A door has no cut depth"). OPO can do it. Tried: none makes no hole; 100 cuts 100 mm deep, in the middle of the door; automatic cuts all
 
 ### Location
 
-- Position: a button to pick another point — **missing**
+- Position: a button to pick another point — **done**: `DoorSetPoint`, in the Location button, on the toolbar and in the menu (`SetPointTests.ADoorOrAnOpeningSlidesToAPickedPlaceInItsWallInOneStep`)
 - Alignment: interior, center, exterior — **done**
 - Alignment offset — **done**
 - Horizontal alignment: left, center, right — **done**
@@ -130,7 +130,7 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - New asks in steps for the parts and sizes — **missing**
 - New from a Grasshopper definition — **missing**. Not in description
 - Parts are added and deleted in a tree with a right-click menu or buttons — **missing**
-- Preview in plan and 3D, where a part can be clicked — **missing**
+- Preview in plan and 3D, where a part can be clicked — **differs**: drawn on an example in plan and in 3D (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`); a part cannot be clicked
 - Open it from an object: command, right-click menu, or a double click with Alt, Shift or Ctrl — **missing**: there is nothing to open (`PropertiesTests.AKindWithoutStylesSaysSo`)
 - Attributes: layer, visible or not, material, color, linetype, print color and width, section style; for the style and each part; by object, parent or layer — **missing**. Not in description
 - Own parameters — **missing**. Not in description
@@ -144,7 +144,7 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - Shape from a curve of one's own — **waits on OPO** (library 151) for doors; openings: see `04-openings.md`
 - Place of the leaves in the frame: interior, center, exterior — **missing**. Tried: starts at interior
 - List of named sizes: add, delete, rename, edit — **done** (`hole_styles.rs a_door_style_changes_the_sizes_of_the_doors_that_use_it`). Tried: changing a size changes the doors that use it, and deleting one leaves them with `Other` and the same numbers. Description 29
-- Which objects it goes into: walls, curtain walls, slabs, roofs — **missing**. Walls and curtain walls start on, the others off (tried). Description 29
+- Which objects it goes into: walls, curtain walls, slabs, roofs — **partly**: the setting is kept and a style that does not go into walls stands free (`hole_styles.rs a_style_that_does_not_go_into_walls_stands_free`); a curtain wall, a slab or a roof as host waits on those hosts. Walls and curtain walls start on, the others off (tried). Description 29
 - Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **done** (`DoorBlockTests`, Rust `door_blocks.rs`); the block does not stretch, as the description says; the plan block in a drawing: **not tested** for doors
 
 ### Frame
@@ -160,16 +160,16 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 ### Leaves
 
 - One or more leaves — **waits on OPO** (library 147): always one
-- Turn the opening side of one leaf around — **missing**
+- Turn the opening side of one leaf around — **done** for the one leaf of a door style: "Leaf opens the other way" (`door_more.rs a_leaf_that_a_style_turns_round_opens_to_the_other_side`, `DoorMoreTests.ALeafThatItsStyleTurnsRoundOpensToTheOtherSide`)
 - Fixed leaf, which does not open — **waits on OPO** (library 151)
-- Width: automatic, a percentage, or a fixed width — **missing**
-- Thickness — **missing**
+- Width: automatic, a percentage, or a fixed width — automatic **done** (the leaf fills the frame); a percentage or a fixed width — **waits on OPO** (library 151: side lights, each with a width)
+- Thickness — **done** (`starting_styles.rs`, `hole_styles.rs the_frame_and_handle_of_a_style_change_the_shape_of_the_door`)
 
 ### Handle
 
 - One on each side of a leaf, or on one side; lever, knob or embedded — **done** (`starting_styles.rs a_door_starts_with_one_lever_and_a_plate_on_the_interior_side`). The interior side is the one the closed leaf is on
-- Plate behind it: rectangle or square, upright or level — **done** (same test). Circle — **missing**: it needs curves
-- Height: from the floor — **done**. From the top, middle or bottom, with an offset — **missing**
+- Plate behind it: rectangle or square, upright or level — **done** (same test). Round — **done** (`starting_styles.rs a_round_plate_is_a_block_of_many_sides_as_wide_as_it_is_high`): a block of 32 sides, as OPO has no curves for it
+- Height: from the floor — **done**. From the top, the middle or the bottom of the leaf, with an offset — **done** (`starting_styles.rs the_height_of_a_handle_counts_from_the_top_the_middle_or_the_bottom_of_the_leaf`, `DoorHandleTests`)
 - Across: from the frame edge — **done** (`starting_styles.rs the_edge_offset_moves_the_handle_and_one_that_opo_cannot_make_is_still_kept`); OPO takes 40 mm at least, so a smaller distance moves the handle by hand. From the middle — **missing**
 - Stop depth, from 10 to 60 mm — **done** (`starting_styles.rs a_stop_depth_is_kept_in_the_style_and_one_that_is_too_deep_is_refused`)
 
@@ -192,8 +192,8 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - Copy, mirror, scale, delete, explode — **done** (`ChangingTests.CopyingADoorAlongItsWallCutsAnotherOpening`, `DoorSideTests.AMirroredDoorIsItsMirrorImage`, `ChangingTests.ScalingADoorChangesItsWidthAndHeight`)
 - Flip — **done** (core `edit_tools.rs`). Tried: the door turns half around in its place and its settings stay the same
 - Opening array — **done** (`HoleStyleTests.OpeningArrayCopiesAlongTheWallInOneUndoStep`)
-- Add, subtract and extract solids; interferences — **missing**
-- Select all doors, same style — **done** (`SelectionTests.SelDoorsSelectsOnlyDoors`)
+- Add, subtract and extract solids — **done** (`SolidKindsTests.ADoorTakesAndGivesBackSolids`). Interferences: **not tried**
+- Select all doors, same style — **done** (`SelectionTests.SelDoorsSelectsOnlyDoors`, `SelSameStyle`)
 
 ## With other objects
 
@@ -207,7 +207,7 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 
 - Swing in plan with a line and an arc for the maximum aperture — **done** (`DoorSideTests.ANewDoorShowsHowFarItCanOpen`, `AFloorPlanShowsTheSwingOnTheChosenSide`, `APlanDrawingShowsWhichWayEachDoorOpens`)
 - Leaf in plan at its aperture — **differs**: the plan shows the closed leaf, and the swing up to the maximum aperture (`docs/architecture.md`)
-- Leaf open in 3D at its aperture — **missing**: the leaf is always closed. OPO can do it
+- Leaf open in 3D at its aperture — **done** (`door_open.rs`): the leaf and the handle turn about the hinges, by 180 degrees times the aperture, and no further than the maximum aperture (descriptions 29 and 38)
 - Leaf in a section on the right side — **done** (`DoorSideTests.ASectionShowsTheLeafOnTheSideItOpensTo`)
 - Elevation drawing with sizes — **done** (`OpeningElevation`; `OpeningElevationTests.ItShowsTheSizesAndHowItOpens`)
 

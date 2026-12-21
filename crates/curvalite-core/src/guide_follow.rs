@@ -7,6 +7,7 @@ use serde::Deserialize;
 
 use crate::apply::apply;
 use crate::edit::Edit;
+use crate::furniture::FurnitureKind;
 use crate::guide::{Guide, Holds};
 use crate::model::{End, Id, Model};
 use crate::plan::{Point, flat, offset};
@@ -143,8 +144,23 @@ fn followers(model: &Model, ids: &[Id], free: &[Id]) -> Followers {
             (Grip::RailingPoint(i), points[i])
         });
     }
+    point_objects(model, &moving, &skip, &mut out);
     slabs(model, &moving, &skip, &mut out);
     out
+}
+
+/// Furniture, elements and annotations stand on a point, so they go along as a whole.
+fn point_objects(model: &Model, moving: &Moving, skip: &dyn Fn(&Id) -> bool, out: &mut Followers) {
+    for item in model.furniture.values().filter(|f| !skip(&f.id)) {
+        let holds: fn(&Holds) -> bool = match item.kind {
+            FurnitureKind::Furniture => |h| h.furniture,
+            FurnitureKind::Element => |h| h.elements,
+            FurnitureKind::Annotation => |h| h.annotations,
+        };
+        if moving.holds(holds, flat(item.point)) {
+            out.whole.insert(item.id);
+        }
+    }
 }
 
 /// A wall lies on a guide with its path or with a side.

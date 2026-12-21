@@ -3,7 +3,7 @@
 mod common;
 
 use common::*;
-use curvalite_core::model::{End, Side, VERSION};
+use curvalite_core::model::{End, Side, VERSION_OF_LOOKS as VERSION};
 use curvalite_core::preview::bounds;
 use curvalite_core::session::ChangedDoor;
 use curvalite_core::{Changes, Edit, Result, Session, Transform};

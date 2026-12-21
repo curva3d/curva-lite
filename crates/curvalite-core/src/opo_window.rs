@@ -9,6 +9,7 @@ use crate::hole::{self, Shape};
 use crate::model::Side;
 use crate::opo::{DoorShape, Engine, HIDDEN_PART, check, check_limits, map};
 use crate::opo_profile::{Choice, options};
+use crate::door_handle::HandleFrom;
 use crate::window::{Leaf, WindowStyle};
 use crate::window_handle;
 use crate::{Error, Result};
@@ -221,6 +222,19 @@ impl Engine {
     }
 }
 
+/// How high OPO puts the handle above the bottom of the leaf: 0 is the middle. A handle that is counted from the middle
+/// or the top of the leaf is worked out from the height of the window less its frame.
+fn handle_height(style: &WindowStyle, height: f64) -> f64 {
+    let leaf = (height - 2.0 * style.frame_width).max(0.0);
+    let wanted = match style.handle_from {
+        HandleFrom::Floor | HandleFrom::Bottom => return style.handle_height,
+        HandleFrom::Middle => leaf / 2.0 + style.handle_height,
+        HandleFrom::Top => leaf - style.handle_height,
+    };
+    // Zero is the middle for OPO, so the lowest that can be asked is a little more.
+    wanted.clamp(0.001, leaf.max(0.001))
+}
+
 pub(crate) fn window_values(style: &WindowStyle, width: f64, height: f64) -> Map<String, Json> {
     let mut values = map([
         ("nominal_reference", json!("opening")),
@@ -241,7 +255,7 @@ pub(crate) fn window_values(style: &WindowStyle, width: f64, height: f64) -> Map
         ("interior_sill", json!(style.interior_sill)),
         ("exterior_sill", json!(style.exterior_sill)),
         ("sill_projection", json!(style.sill_projection)),
-        ("handle_height", json!(style.handle_height)),
+        ("handle_height", json!(handle_height(style, height))),
     ]);
     for (number, leaf) in (1..).zip(&style.leaves) {
         let operation = match leaf {

@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::attributes::{self, StyleAttributes};
 use crate::block_source::BlockSource;
+use crate::door_handle::HandleFrom;
 use crate::edit::Edit;
 use crate::hole::{self, Shape};
 use crate::model::{Door, DoorKind, DoorSettings, Model, check_size};
@@ -98,6 +99,9 @@ pub struct WindowStyle {
     /// Whether the leaves that open have a handle.
     #[serde(default, skip_serializing_if = "is_false")]
     pub handle: bool,
+    /// What the height of the handle is counted from: the bottom of the leaf as before, or its middle or its top.
+    #[serde(default, skip_serializing_if = "HandleFrom::is_floor")]
+    pub handle_from: HandleFrom,
     /// How high the handle is above the bottom of the leaf, or 0 for the middle.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub handle_height: f64,
@@ -140,6 +144,7 @@ fn starting(name: &str, leaves: &[Leaf]) -> WindowStyle {
         // A lever in the middle of the leaf, on a narrow upright plate. A fixed pane has none.
         handle: leaves.iter().any(|l| !matches!(l, Leaf::Fixed)),
         handle_height: 0.0,
+        handle_from: HandleFrom::Floor,
         shape: None,
         look: HandleLook {
             plate: if leaves.iter().any(|l| !matches!(l, Leaf::Fixed)) {
@@ -181,7 +186,8 @@ pub fn starting_window_styles() -> &'static [WindowStyle] {
 }
 
 impl Style for WindowStyle {
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
+    const NEWEST: u32 = 2;
     const PLAIN: u32 = 1;
     const PART: &'static str = "sizes and leaves";
 
@@ -191,6 +197,10 @@ impl Style for WindowStyle {
             || self.shape.is_some()
             || self.look.is_new()
             || self.leaves.iter().any(new_leaf)
+    }
+
+    fn needs_newer(&self) -> bool {
+        self.look.is_round() || !self.handle_from.is_floor()
     }
 
     fn of(&self) -> &'static str {
@@ -233,6 +243,9 @@ impl Style for WindowStyle {
         self.blocks.check()?;
         if let Some(shape) = &self.shape {
             hole::check(shape)?;
+        }
+        if self.handle_from == HandleFrom::Middle && self.handle_height.is_finite() {
+            return Ok(());
         }
         if !self.handle_height.is_finite() || self.handle_height < 0.0 {
             return Err(Error::new("The height of the handle cannot be negative."));
@@ -402,5 +415,12 @@ impl Door {
             || style.look.is_new()
             || style.shape.is_some()
             || style.leaves.iter().any(new_leaf)
+    }
+
+    /// Whether Curva Lite 0.1.2 would get this door, window or opening wrong: it knows neither the round plate, the height of
+    /// a handle from the middle or the top, nor a leaf that opens the other way.
+    pub(crate) fn has_newer_features(&self) -> bool {
+        let window = self.style.as_ref().filter(|_| self.is_window());
+        window.is_some_and(Style::needs_newer) || self.door_style.as_ref().is_some_and(Style::needs_newer)
     }
 }

@@ -310,7 +310,7 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
     };
     walls.par_extend(changed.into_par_iter().map(make));
     let slabs = model.slabs.par_iter();
-    let slabs = slabs.map(|(id, s)| (*id, build_slab(engine, s, old.slabs.get(id))));
+    let slabs = slabs.map(|(id, s)| (*id, build_slab(engine, model, s, old.slabs.get(id))));
     let members = model.members.par_iter();
     let members = members.map(|(id, m)| (*id, build_member(engine, m, old.members.get(id))));
     let members = members.collect();
@@ -443,13 +443,13 @@ fn build_railing(engine: &Engine, railing: &Railing, old: Option<&BuiltRailing>)
     }
 }
 
-fn build_slab(engine: &Engine, slab: &Slab, old: Option<&BuiltSlab>) -> BuiltSlab {
+fn build_slab(engine: &Engine, model: &Model, slab: &Slab, old: Option<&BuiltSlab>) -> BuiltSlab {
     let start = slab.area.boundary.first().copied().unwrap_or_default();
     let origin = [start[0], start[1], slab.settings.elevation];
     let frame = Frame::upright(origin, slab.direction());
     let plan = SlabPlan {
-        pieces: slab
-            .pieces()
+        pieces: crate::slab_hole::pieces_of(model, slab)
+            .iter()
             .map(|a| a.mapped(|p| frame.see(p, slab.scale)))
             .collect(),
         layers: slab.layers().collect(),
@@ -613,6 +613,12 @@ fn host<'a>(model: &'a Model, door: &Door) -> Option<(&'a Wall, f64)> {
 
 /// What OPO makes the door from.
 pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
+    // A door of the old look stays closed in the model, as older files drew it.
+    let open = if door.kind == DoorKind::Door && door.door_style.is_some() {
+        rules::open_degrees(&door.settings)
+    } else {
+        0.0
+    };
     let (angle, recess) = match door.kind {
         DoorKind::Door => (rules::swing_angle(&door.settings), None),
         DoorKind::Opening => (0.0, wall.and_then(|t| rules::recess(&door.settings, t))),
@@ -625,6 +631,7 @@ pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
         height: round(height / door.scale),
         wall: wall.map(|t| round(t / door.scale)),
         angle,
+        open,
         recess: recess.map(|(depth, side)| (round(depth / door.scale), side)),
         mirrored: rules::mirrored(door),
         window: window_plan(door, wall),
@@ -739,6 +746,16 @@ fn reaches(o: &Opening, wall: &WallPlan) -> bool {
 }
 
 fn build_door(engine: &Engine, model: &Model, door: &Door) -> Result<BuiltDoor> {
+    if door.slab.is_some() {
+        // It lies flat in a slab: only its edge is drawn, and the slab takes its hole when that is built.
+        return Ok(BuiltDoor {
+            frame: Frame::upright(door.point, door.direction),
+            scale: door.scale,
+            values: door_values(door, None),
+            shape: Ok(crate::slab_hole::built(door)),
+            in_wall: false,
+        });
+    }
     let thickness = match host(model, door) {
         Some((wall, _)) => Some(wall.thickness()?),
         None => None,

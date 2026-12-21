@@ -5,6 +5,7 @@ using Eto.Drawing;
 using Eto.Forms;
 using Rhino;
 using Rhino.DocObjects;
+using Rhino.Geometry;
 using Rhino.UI;
 
 namespace CurvaLite.UI;
@@ -88,13 +89,44 @@ internal sealed class DrawingPage : ObjectPropertiesPage
         {
             return;
         }
+        if (field.Key == "elevation")
+        {
+            Guard.Run(() => Raise(drawings, value?.GetValue<double>() ?? 0));
+            Guard.Run(Refresh);
+            return;
+        }
         Guard.Run(() => DrawingMaker.Change(doc, drawings, field.Key, value));
         Guard.Run(Refresh);
     }
 
-    /// <summary>The settings as the panel shows them: the core leaves out what has its starting value.</summary>
-    private static JsonObject Shown(JsonObject settings)
+    /// <summary>How high the zero of the drawing lies in the model, in metres.</summary>
+    private double ElevationOf(PlacedDrawing drawing) =>
+        Math.Round((drawing.Block.InstanceXform * Point3d.Origin).Z / Units.Of(doc!).Scale, 9);
+
+    /// <summary>Move the drawings straight up or down to this height, as one undo step. Nothing else about them changes.</summary>
+    private void Raise(PlacedDrawing[] drawings, double metres)
     {
+        double up = metres * Units.Of(doc!).Scale;
+        uint record = doc!.BeginUndoRecord("Change drawing");
+        try
+        {
+            foreach (PlacedDrawing drawing in drawings)
+            {
+                double now = (drawing.Block.InstanceXform * Point3d.Origin).Z;
+                doc.Objects.Transform(drawing.Block.Id, Transform.Translation(0, 0, up - now), true);
+            }
+        }
+        finally
+        {
+            doc.EndUndoRecord(record);
+        }
+        doc.Views.Redraw();
+    }
+
+    /// <summary>The settings as the panel shows them: the core leaves out what has its starting value.</summary>
+    private static JsonObject Shown(JsonObject settings, double elevation)
+    {
+        settings["elevation"] = elevation;
         settings["drawing_style"] = settings["drawing_style"]?["name"]?.DeepClone() ?? (JsonNode?)"Default";
         foreach ((string key, JsonNode value) in new (string, JsonNode)[] { ("plan_type", "floor"), ("scale", 1.0), ("auto_update", false), ("show_projection", true) })
         {
@@ -110,7 +142,7 @@ internal sealed class DrawingPage : ObjectPropertiesPage
         {
             return;
         }
-        control.Show(doc, [.. drawings.Select(d => Shown(d.Record.Settings()))]);
+        control.Show(doc, [.. drawings.Select(d => Shown(d.Record.Settings(), ElevationOf(d)))]);
         string text;
         try
         {

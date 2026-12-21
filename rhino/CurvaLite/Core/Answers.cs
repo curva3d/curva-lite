@@ -64,6 +64,15 @@ internal sealed record ChangedWall(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, double[][][] LayerLines,
     string Material, double Length, WallHandles Handles)
 {
+    /// <summary>Its length times its height without the openings.</summary>
+    public double Area { get; init; }
+
+    /// <summary>All its layers together.</summary>
+    public double Thickness { get; init; }
+
+    /// <summary>Its volume without the openings.</summary>
+    public double Volume { get; init; }
+
     /// <summary>How much a wall with a solid of its own is stretched, along its line and upwards.</summary>
     public double[]? Stretch { get; init; }
 
@@ -87,6 +96,12 @@ internal sealed record ChangedDoor(
 {
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+
+    /// <summary>The area of its hole seen from the front, and the volume it takes out of its wall. Shown only.</summary>
+    public double Area { get; init; }
+
+    /// <summary>See <see cref="Area"/>.</summary>
+    public double Volume { get; init; }
 }
 
 /// <summary>

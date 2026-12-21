@@ -56,6 +56,17 @@ public sealed class ChangingTests : RhinoTest
     }
 
     [Test]
+    public void NoUpAndDownArrowShowsInAViewFromAbove()
+    {
+        Guid wall = Wall(0, 0, 4, 0);
+        Select(wall);
+        string[] Arrows(string view) => OnRhino.Get(() => CurvaLite.Display.Handles.Shown(Doc, Doc.Views.First(v => v.ActiveViewport.Name == view).ActiveViewport).Select(h => h.Kind.ToString()).ToArray());
+        Assert.That(Arrows("Perspective"), Does.Contain("TopArrow").And.Contain("BottomArrow"));
+        Assert.That(Arrows("Top"), Does.Contain("StartPoint").And.Not.Contain("TopArrow").And.Not.Contain("BottomArrow"));
+        Assert.That(Arrows("Front"), Does.Contain("TopArrow"));
+    }
+
+    [Test]
     public void DraggingTheTopArrowChangesTheHeight()
     {
         Guid wall = Wall(0, 0, 4, 0);
@@ -216,6 +227,8 @@ public sealed class ChangingTests : RhinoTest
     {
         Guid wall = Wall(0, 0, 4, 0);
         Guid door = Door(1, 0);
+        // A door is 50% open at first, which puts the middle of its box outside the wall; this one is shut.
+        PanelTests.Change(ObjectKind.Door, [door], "aperture", "0");
         Select(wall);
         OneAction(() => Type(command));
         AssertVolume(wall, FourMetreWall - DoorOpening);

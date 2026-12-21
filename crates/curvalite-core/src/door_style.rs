@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::attributes::{self, StyleAttributes};
 use crate::block_source::BlockSource;
-use crate::door_handle::HandleSide;
+use crate::door_handle::{HandleFrom, HandleSide};
 use crate::hole::{DEFAULT_SIZE, GoesInto, NamedSize, check_sizes};
 use crate::model::{Door, check_size};
 use crate::styles::{DOOR_STYLE, Style, check_name};
@@ -36,6 +36,9 @@ pub struct DoorStyle {
     pub handle: bool,
     /// Height of the handle above the floor.
     pub handle_height: f64,
+    /// What the height is counted from: the floor, or the bottom, the middle or the top of the leaf.
+    #[serde(default, skip_serializing_if = "HandleFrom::is_floor")]
+    pub handle_from: HandleFrom,
     /// How deep the stop is, or `None` for OPO's own. It shows where the frame is not a block.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stop_depth: Option<f64>,
@@ -45,6 +48,9 @@ pub struct DoorStyle {
     /// Which side of the leaf has a handle.
     #[serde(default, skip_serializing_if = "HandleSide::is_both")]
     pub handle_side: HandleSide,
+    /// Whether the leaf opens the other way than the object says: the same turn of its opening side.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub invert_opening: bool,
     /// What the handle and the plate under it look like.
     #[serde(flatten)]
     pub look: HandleLook,
@@ -68,6 +74,8 @@ fn hinged() -> DoorStyle {
         leaf_thickness: 0.05,
         handle: true,
         handle_height: 0.9,
+        handle_from: HandleFrom::Floor,
+        invert_opening: false,
         stop_depth: Some(0.03),
         handle_edge: Some(0.025),
         handle_side: HandleSide::Interior,
@@ -90,6 +98,8 @@ fn legacy() -> DoorStyle {
         leaf_thickness: 0.04,
         handle: false,
         handle_height: 1.0,
+        handle_from: HandleFrom::Floor,
+        invert_opening: false,
         stop_depth: None,
         handle_edge: None,
         handle_side: HandleSide::Both,
@@ -107,7 +117,8 @@ pub fn starting_door_styles() -> &'static [DoorStyle] {
 }
 
 impl Style for DoorStyle {
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
+    const NEWEST: u32 = 2;
     const PLAIN: u32 = 1;
     const PART: &'static str = "sizes and parts";
 
@@ -116,6 +127,10 @@ impl Style for DoorStyle {
             || self.handle_edge.is_some()
             || !self.handle_side.is_both()
             || self.look.is_new()
+    }
+
+    fn needs_newer(&self) -> bool {
+        !self.handle_from.is_floor() || self.look.is_round() || self.invert_opening
     }
 
     fn of(&self) -> &'static str {
@@ -160,6 +175,12 @@ impl Style for DoorStyle {
         self.blocks.check()?;
         check_size("The stop depth", self.stop_depth)?;
         check_size("The handle distance from the edge", self.handle_edge)?;
+        if self.handle_from == HandleFrom::Middle {
+            if !self.handle_height.is_finite() {
+                return Err(Error::new("The handle height must be a number."));
+            }
+            return Ok(());
+        }
         check_size("The handle height", Some(self.handle_height))
     }
 }

@@ -9,7 +9,7 @@ use crate::attributes::{self, Attributes, Looks, StyleAttributes};
 use crate::curtain_wall::{self, CurtainWall};
 use crate::guide::{self, Guide};
 use crate::member::{self, Member};
-use crate::model::{Door, FIRST_LAYER_RIGHT, Model, VERSION, Wall};
+use crate::model::{Door, FIRST_LAYER_RIGHT, Model, VERSION, VERSION_OF_LOOKS, Wall};
 use crate::railing::{self, Railing};
 use crate::slab::Slab;
 use crate::space::{self, Space};
@@ -129,8 +129,15 @@ pub trait Style: Clone + PartialEq + 'static {
     /// The version of a list in which no style has attributes of its own. An older Curva Lite can
     /// read it. It would drop the attributes without a word.
     const PLAIN: u32;
+    /// The version of a list with attributes, or with a style that needs more than the plain version. It is the newest
+    /// one unless a newer one was added since.
+    const NEWEST: u32 = Self::VERSION;
     /// Whether this style needs the newest version for other reasons than attributes.
     fn needs_newest(&self) -> bool {
+        false
+    }
+    /// Whether this style has something that Curva Lite 0.1.2 does not know, so that only `VERSION` can read it.
+    fn needs_newer(&self) -> bool {
         false
     }
     /// Whether its objects are solids, which have a material and can be cut.
@@ -267,13 +274,15 @@ impl<S: Style> StyleList<S> {
     /// These styles, to save.
     pub fn new(styles: &[S]) -> StyleList<S> {
         StyleList {
-            version: if styles
+            version: if styles.iter().any(|s| s.needs_newer()) {
+                S::VERSION
+            } else if styles
                 .iter()
                 .all(|s| attributes::is_plain(s) && !s.needs_newest())
             {
                 S::PLAIN
             } else {
-                S::VERSION
+                S::NEWEST
             },
             styles: styles.to_vec(),
         }
@@ -369,7 +378,7 @@ impl WallStyle {
 }
 
 impl Style for WallStyle {
-    const VERSION: u32 = VERSION;
+    const VERSION: u32 = VERSION_OF_LOOKS;
     const PLAIN: u32 = FIRST_LAYER_RIGHT;
     const PART: &'static str = "layers";
 
