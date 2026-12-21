@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::curtain_wall::{CurtainWall, CurtainWallStyle, starting_curtain_wall_styles};
-pub use crate::door::{Depth, Door, DoorKind, DoorSettings, Horizontal, Host, Vertical};
+pub use crate::door::{Depth, Door, DoorKind, DoorSettings, Horizontal, Host, SlabHost, Vertical};
 use crate::door_style::{DoorStyle, starting_door_styles};
 use crate::elevation_style::{ElevationStyle, starting_elevation_styles};
 use crate::furniture::{Furniture, FurnitureStyle};
@@ -33,8 +33,9 @@ use crate::{Error, Result, attributes, curtain_wall, guide, member, railing, spa
 pub type Id = uuid::Uuid;
 
 /// The newest version of the saved data that can be read. An older Curva Lite refuses a newer
-/// one, so raise it when an older one would get something wrong.
-pub const VERSION: u32 = 7;
+/// one, so raise it when an older one would get something wrong. Records that have nothing newer than
+/// `VERSION_OF_LOOKS` still say that, so a file stays as it was until the user makes something new in it.
+pub const VERSION: u32 = 8;
 /// The version of a model without openings: every Curva Lite can read it.
 pub(crate) const FIRST_VERSION: u32 = 1;
 /// The version of a model with openings. Version 1 does not know them, so it would close the hole
@@ -57,7 +58,11 @@ pub(crate) const FIRST_LAYER_RIGHT: u32 = 6;
 /// next change. A window or an opening with a shape of its own, a handle, a cut depth, or a leaf that slides or hangs
 /// at the top needs it too. So does a wall that reaches a slab, or that has a thickness of its own.
 /// All that is new since 0.1.0 shares this one version.
-const WITH_LOOKS: u32 = 7;
+pub const VERSION_OF_LOOKS: u32 = 7;
+const WITH_LOOKS: u32 = VERSION_OF_LOOKS;
+/// The version of a model with an opening that lies in a slab, written after 0.1.2. Version 7 would drop the link to the slab
+/// with the next change, and the slab would be whole again.
+const WITH_SLAB_OPENINGS: u32 = 8;
 
 /// The shortest wall that can be drawn.
 pub const SHORTEST_WALL: f64 = 0.01;
@@ -412,7 +417,9 @@ impl Model {
         };
         let has_solids = self.walls.values().any(|w| !w.solids.is_empty())
             || self.doors.values().any(|d| !d.solids.is_empty());
-        let version = if has_solids
+        let version = if self.doors.values().any(|d| d.slab.is_some()) {
+            WITH_SLAB_OPENINGS
+        } else if has_solids
             || self.walls.values().any(has_looks)
             || self.doors.values().any(|d| window_has(d) || hole_styles(d))
             || self.doors.values().any(Door::has_new_window_features)
