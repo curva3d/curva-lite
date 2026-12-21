@@ -610,7 +610,9 @@ fn a_roof_with_an_edge_on_a_guide_is_stretched_and_stays_a_rectangle() {
     let corners = roof.area.boundary.concat();
     assert!(near(&corners, &[0.0, 0.0, 7.0, 0.0, 7.0, 4.0, 0.0, 4.0]));
     assert!(s.shapes(&[id(1)]).unwrap().roofs[0].solid.is_some());
+}
 
+#[test]
 fn the_labels_of_a_guide_can_take_a_rhino_annotation_style() {
     let mut s = with_guide(&[]);
     let mut style = s.model().guide_styles[0].clone();

@@ -53,7 +53,7 @@ public sealed class RoofViewTests : SpacesTest
                 && Math.Abs(l.Point.X - 5) < 0.01);
             CutFace face = CutFaces.Of([Doc.Objects.FindId(roof)], limit).Single().Face;
             Assert.That(face.Layers, Has.Length.GreaterThanOrEqualTo(2), "a line for each slope");
-            Assert.That(face.Layers.All(l => Math.Abs(l.From.Z - l.To.Z) > 0.5), Is.True, "they climb with the slopes");
+            Assert.That(face.Layers.All(l => Math.Abs(l.From.Z - l.To.Z) > 0.5), Is.True, "they climb with the slopes: " + string.Join(" ", face.Layers.Select(l => $"({l.From.X:0.###},{l.From.Y:0.###},{l.From.Z:0.###})-({l.To.X:0.###},{l.To.Y:0.###},{l.To.Z:0.###})")));
         });
     }
 

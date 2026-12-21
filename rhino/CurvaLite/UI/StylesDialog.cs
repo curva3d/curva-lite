@@ -10,7 +10,7 @@ namespace CurvaLite.UI;
 internal sealed class StylesDialog : StylesWindow
 {
     private readonly RhinoDoc doc;
-    private readonly GridView grid = new() { Size = new Size(360, 200), MinimumSize = new Size(360, 120), AllowMultipleSelection = false };
+    private readonly GridView grid = new() { Size = new Size(360, 200), AllowMultipleSelection = false };
     private readonly Label total = new();
     private readonly TextBox height = new();
     private readonly ObservableCollection<LayerRow> rows = [];

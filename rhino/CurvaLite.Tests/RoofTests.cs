@@ -36,6 +36,10 @@ public sealed class RoofTests : SlabsTest
     {
         Guid roof = Roof(0, 0, 10, 6, $"_Type _{form} _Slope 30");
         Assert.That(Box(roof).Max.Z, Is.EqualTo(run * Math.Tan(Math.PI / 6)).Within(1e-4), form);
+        // Nothing of any layer reaches past the boundary: the solid of each layer lies over the rectangle.
+        BoundingBox all = Box(roof);
+        Assert.That((all.Min.X, all.Min.Y, all.Max.X, all.Max.Y), Is.EqualTo((0.0, 0.0, 10.0, 6.0)).Within(1e-5), form);
+        Assert.That(OnRhino.Get(() => ((Rhino.DocObjects.InstanceObject)Doc.Objects.FindId(roof)).InstanceDefinition.GetObjects().Select(p => p.Geometry.GetBoundingBox(true)).Max(b => b.Max.X)), Is.LessThanOrEqualTo(10 + 1e-5), form);
     }
 
     [Test]
