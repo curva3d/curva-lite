@@ -74,7 +74,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | Start style | **differs** | VisualARQ has two ready styles, `Openings` first and `Spaces` (tried). Ours: Doors first |
 | Start choice of objects | **done** | Dynamic. VisualARQ 3.2 the same, as tried |
 | Scale in the model | **differs** | VisualARQ: the scale of the annotation style, 1 with Rhino's own (tried). Ours: 100, so that it can be read at once |
-| Export: units shown | **differs** | VisualARQ: all units off at the start (tried). Ours: yes |
+| Export: units shown | **done** | All off at the start, as in VisualARQ (tried). `ExportStartsWithNoUnitsAndAPoint` |
 | Export: decimal separator | **done** | Point at the start, or comma, as in VisualARQ (tried) |
 
 ## The insert dialog
@@ -271,4 +271,4 @@ The file does not follow the model. Export again and write over it.
 8. Font, line types and print widths of a table, and a border around totals.
 9. The wizard for a new table style.
 
-Lines: 84 done, 25 differ, 1 missing, 0 wait on OPO, 3 unsure.
+Lines: 85 done, 24 differ, 1 missing, 0 wait on OPO, 3 unsure.

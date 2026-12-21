@@ -134,6 +134,19 @@ public sealed class TablePlacingTests : TablesTest
     }
 
     [Test]
+    public void ExportStartsWithNoUnitsAndAPoint()
+    {
+        ThreeDoors();
+        Type("_-Table 20,0,0");
+        Select(Placed().Single().Block.Id);
+        string csv = File("doors start.csv");
+        Type($"_-TableExport _Enter \"{csv}\"");
+        string[] lines = System.IO.File.ReadAllLines(csv);
+        Assert.That(lines[1], Does.Not.Contain(" m"), "no unit");
+        Assert.That(lines[1], Does.Contain("0.7"), "a point");
+    }
+
+    [Test]
     public void TablesComeBackWithTheirFile()
     {
         ThreeDoors();
