@@ -232,7 +232,8 @@ pub(crate) const SAME_EDGE: f64 = 1e-4;
 impl BuiltWall {
     /// Whether the two have the same solid.
     pub fn same_shape(&self, other: &BuiltWall) -> bool {
-        self.scale == other.scale && self.input == other.input
+        self.scale == other.scale
+            && (Arc::ptr_eq(&self.shape, &other.shape) || *self.shape == *other.shape)
     }
 }
 
@@ -267,7 +268,8 @@ impl BuiltRailing {
 impl BuiltSlab {
     /// Whether the two have the same solid.
     pub fn same_shape(&self, other: &BuiltSlab) -> bool {
-        self.scale == other.scale && self.plan == other.plan
+        self.scale == other.scale
+            && (Arc::ptr_eq(&self.shape, &other.shape) || *self.shape == *other.shape)
     }
 }
 
@@ -540,14 +542,10 @@ fn wall_inputs(model: &Model) -> Result<(Inputs, Vec<Joint>, BTreeMap<Id, Near>)
         let start = slab.area.boundary.first().copied().unwrap_or_default();
         let origin = [start[0], start[1], slab.settings.elevation];
         let frame = Frame::upright(origin, slab.direction());
-        let mut touching: Vec<usize> = (0..walls.len())
+        // Only the walls in it: how they end outside it does not change what is cut inside it.
+        let touching: Vec<usize> = (0..walls.len())
             .filter(|&i| is_plain(walls[i].scale) && overlap(&wall_boxes[i], &slab_boxes[k]))
             .collect();
-        // The walls that join those decide how their layers end.
-        let joined: Vec<usize> = touching.iter().flat_map(|&i| near[i].clone()).collect();
-        touching.extend(joined);
-        touching.sort_unstable();
-        touching.dedup();
         let others: Vec<usize> = (0..slabs.len())
             .filter(|&m| m == k || overlap(&slab_boxes[m], &slab_boxes[k]))
             .collect();

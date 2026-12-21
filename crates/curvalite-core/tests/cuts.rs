@@ -98,3 +98,33 @@ fn moving_the_slab_away_gives_the_wall_its_layers_back() {
     let whole = common::shape(&s, 1);
     assert!(whole.parts.is_empty(), "the wall is whole again");
 }
+
+/// A slab of 4 by 2 m from `x`, with the style of one core layer of 200 mm.
+fn plain_slab(n: u128, x: f64) -> Edit {
+    let boundary = [[x, 0.0], [x + 4.0, 0.0], [x + 4.0, 2.0], [x, 2.0]];
+    serde_json::from_value(json!({
+        "do": "add_slab", "id": id(n),
+        "outline": { "kind": "area", "area": { "boundary": boundary, "holes": [] } },
+        "settings": { "style": "Concrete 200 mm", "elevation": 0.0 }
+    }))
+    .unwrap()
+}
+
+#[test]
+fn of_two_slabs_with_a_core_the_one_listed_first_keeps_the_space() {
+    let mut s = session();
+    s.apply(&[plain_slab(2, 0.0), plain_slab(3, 2.0)]).unwrap();
+    let parts = |s: &Session, n: u128| s.shapes(&[id(n)]).unwrap().slabs.remove(0).parts;
+    assert!(parts(&s, 2).is_empty(), "the first slab stays whole");
+    let second = parts(&s, 3);
+    assert_eq!(second.len(), 1);
+    // The second one loses the 2 m that it shares: its frame starts at (2, 0).
+    assert!(
+        !contains(&second[0].body, [0.5, 1.0, -0.1]),
+        "the shared part is gone"
+    );
+    assert!(
+        contains(&second[0].body, [3.0, 1.0, -0.1]),
+        "the rest stays"
+    );
+}
