@@ -402,7 +402,7 @@ fn a_saved_model_and_an_undo_bring_it_back() {
         s.model().curtain_wall_styles
     );
     let mut newer = walls[0].clone();
-    newer["version"] = json!(3);
+    newer["version"] = json!(9);
     let file = edit(json!({ "do": "restore", "curtain_walls": [newer] }));
     assert!(other.load_all(&file).unwrap_err().0.contains("newer"));
     // A choice of a later version keeps its name, and cannot be drawn.
