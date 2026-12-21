@@ -60,7 +60,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | Elevation | 1000 mm, from the base of the wall (tried) | 1000 mm | **done** (`WindowTests.TheFirstOneStartsAtOneMetreAndTheNextKeepsTheTypedElevation`, `GoingOnTests.NewObjectsStartWithTheseSizes`) |
 | Maximum aperture | 50% (tried) | no setting | **missing** |
 | Aperture | 0% (tried) | no setting | **missing** |
-| Plan cut elevation | By level; also at the middle (tried) | none | **missing** |
+| Plan cut elevation | By level; also at the middle (tried) | in Properties only: By level, Middle, A height | **done** (`PlanCutTests`) |
 | Isocurves, plan visibility | not in the insert panel (tried) | none | isocurves **done** as an attribute of the style (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`); plan visibility: see its own lines |
 | Last used values come back for the next command | yes | yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |
 
@@ -84,18 +84,18 @@ Tests: `WindowTests.ThePanelChangesWindows`.
 ### Display
 
 - Isocurves — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
-- Plan visibility: hidden, projection, projection with what is overhead — **missing**. Starts as projection (tried). Description 31
-- Plan cut elevation: at the cut of the level, at the middle of the window, or a height. With it a high window shows in plan — **missing**. Not in description
+- Plan visibility: hidden, projection, projection with what is overhead — **done**, starts as projection (`PlanVisibilityTests.DoorsHaveItInThePropertiesAndNotInTheInsertWindow`). Description 31
+- Plan cut elevation: at the cut of the level, at the middle of the window, or a height. With it a high window shows in plan — **done** (`PlanCutTests.AHighWindowShowsInAFloorPlanAndCanBePicked`)
 
 ### Geometry
 
-- Volume and area, shown — **missing**. Not in description
+- Volume and area, shown — **done** (`PanelTests.TheAreaAndTheVolumeOfAHoleAreShownForDoorsWindowsAndOpenings`; the same code for windows)
 - Profile: sizes of the style, or "Other" — **missing** as a list. A size for one window works (`windows.rs a_window_takes_the_size_of_its_style_until_it_has_its_own`)
 - Cut depth: a depth and "None" — **done**: `a_window_can_be_cut_only_part_of_the_way_into_its_wall`, `a_cut_depth_of_none_leaves_the_wall_whole_behind_the_window`, `ACutDepthOfNoneLeavesTheWallWholeBehindTheWindow`
 
 ### Location
 
-- Position: a button to pick another point — **missing**
+- Position: a button to pick another point — **done**: `WindowSetPoint`, in the Location button, on the toolbar and in the menu (`SetPointTests`, for doors and openings; the same code)
 - Alignment: interior, center, exterior — **done** (`windows.rs the_frame_goes_where_the_alignment_says`)
 - Alignment offset — **done**
 - Horizontal alignment — **done**
@@ -195,8 +195,8 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 - A free window can be turned any way in 3D — **differs**: ours stays upright
 - Flip — **done** (core `edit_tools.rs`)
 - Opening array — **done** (`HoleStyleTests.OpeningArrayCopiesAlongTheWallInOneUndoStep`)
-- Add, subtract and extract solids; interferences — **missing**
-- Select all windows, same style — **missing**
+- Add, subtract and extract solids — **done** (`SolidKindsTests.AWindowTakesAndGivesBackSolids`). Interferences: **not tried**
+- Select all windows, same style — **done** (`SelectionTests.SelWindowsSelectsOnlyWindows`, `SelSameStyle`)
 
 ## With other objects
 
@@ -209,7 +209,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 - Frame, glass, sills and swing in a plan drawing — **done** (`WindowViewTests.APlanDrawingShowsTheFrameTheGlassTheSillsAndTheWayItOpens`)
 - Cut in a floor plan with the swing — **done** (`WindowViewTests.AFloorPlanCutsItAndShowsTheSwing`)
 - Swing at its maximum aperture — **waits on OPO** (library 133). Ours has one swing, as nine straight lines (library 137)
-- A window above the cut, dashed or cut at its own height — **missing**: the wall shows whole there (`WindowViewTests.AWindowBelowTheCutLeavesTheWallWhole`)
+- A window above the cut, dashed or cut at its own height — **done**: at its own height with Plan cut elevation, dashed with Plan visibility of projection with overhead (`PlanCutTests.AHoleAboveTheCutIsDashedOnlyWhenItsPlanVisibilityHasTheOverhead`)
 - Section and section drawing — **done** (`WindowViewTests.ASectionDrawingShowsTheFrameTheLeafAndTheGlass`)
 - Elevation drawing with sizes — **done** (`OpeningElevationTests.ItShowsTheSizesAndHowItOpens`)
 

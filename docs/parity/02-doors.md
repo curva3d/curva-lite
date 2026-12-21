@@ -89,18 +89,18 @@ Tests: `PanelTests.EveryDoorSettingCanBeChanged`.
 ### Display
 
 - Isocurves — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
-- Plan visibility: hidden, projection, projection with what is overhead — **missing**. Starts as projection (tried). Description 31
+- Plan visibility: hidden, projection, projection with what is overhead — **done**, starts as projection (`PlanVisibilityTests.DoorsHaveItInThePropertiesAndNotInTheInsertWindow`). Description 31
 - Plan cut elevation: at the cut of the level, at the middle of the door, or a height — **missing**. Not in description
 
 ### Geometry
 
-- Volume and area, shown — **missing**. Not in description
+- Volume and area, shown — **done** (`PanelTests.TheAreaAndTheVolumeOfAHoleAreShownForDoorsWindowsAndOpenings`)
 - Profile: sizes of the style, or "Other" — **missing**. Ours has width and height for each door, which is done (`PanelTests.ADoorsSizeIsTheSizeOfItsOpening`)
 - Cut depth: automatic, none or a depth — **missing**: ours is saved and does nothing (`docs/architecture.md`, "A door has no cut depth"). OPO can do it. Tried: none makes no hole; 100 cuts 100 mm deep, in the middle of the door; automatic cuts all
 
 ### Location
 
-- Position: a button to pick another point — **missing**
+- Position: a button to pick another point — **done**: `DoorSetPoint`, in the Location button, on the toolbar and in the menu (`SetPointTests.ADoorOrAnOpeningSlidesToAPickedPlaceInItsWallInOneStep`)
 - Alignment: interior, center, exterior — **done**
 - Alignment offset — **done**
 - Horizontal alignment: left, center, right — **done**
@@ -191,8 +191,8 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - Copy, mirror, scale, delete, explode — **done** (`ChangingTests.CopyingADoorAlongItsWallCutsAnotherOpening`, `DoorSideTests.AMirroredDoorIsItsMirrorImage`, `ChangingTests.ScalingADoorChangesItsWidthAndHeight`)
 - Flip — **done** (core `edit_tools.rs`). Tried: the door turns half around in its place and its settings stay the same
 - Opening array — **done** (`HoleStyleTests.OpeningArrayCopiesAlongTheWallInOneUndoStep`)
-- Add, subtract and extract solids; interferences — **missing**
-- Select all doors, same style — **missing**
+- Add, subtract and extract solids — **done** (`SolidKindsTests.ADoorTakesAndGivesBackSolids`). Interferences: **not tried**
+- Select all doors, same style — **done** (`SelectionTests.SelDoorsSelectsOnlyDoors`, `SelSameStyle`)
 
 ## With other objects
 
