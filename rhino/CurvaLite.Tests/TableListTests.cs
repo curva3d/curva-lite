@@ -37,6 +37,22 @@ public sealed class TableListTests : TablesTest
     }
 
     [Test]
+    public void TheStylesOfTheListAreSortedByNameAndANewOneIsChosen()
+    {
+        OneAction(() => InDialog((w, draft) =>
+        {
+            w.Select("Rooms");
+            w.Duplicate();
+            string[] listed = [.. w.ListedNames];
+            Assert.That(listed, Is.EqualTo(listed.OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase)));
+            Assert.That(listed, Does.Contain("Rooms copy"));
+            Assert.That(w.Chosen!.Name, Is.EqualTo("Rooms copy"));
+            w.Select("Rooms");
+            Assert.That(w.Chosen!.Name, Is.EqualTo("Rooms"));
+        }));
+    }
+
+    [Test]
     public void ATableStyleHasAFontForItsLetters()
     {
         OneAction(() => InDialog((w, draft) =>

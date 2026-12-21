@@ -92,7 +92,7 @@ internal static class GhReader
         {
             List<Found> all = Parameters(document);
             GhInput[] inputs = [.. all.Select(f => f.Input).OfType<GhInput>()];
-            GhPiece[] pieces = [.. all.Where(f => f.IsGeometry).Select(f => new GhPiece(f.Name, true, false, true))];
+            GhPiece[] pieces = [.. all.Where(f => f.IsGeometry).Select(f => new GhPiece(f.Name, true, true, true))];
             GhOutput[] outputs = [.. all.Where(f => f.IsNumber).Select(f => new GhOutput(f.Name, false))];
             if (inputs.Length == 0 || pieces.Length + outputs.Length == 0)
             {
@@ -110,7 +110,7 @@ internal static class GhReader
     /// <summary>An input is a starting component: a slider, a toggle, or a number or an integer with nothing in front of it.</summary>
     private static GhInput? Input(IGH_DocumentObject item)
     {
-        const string Definition = "definition";
+        const string Definition = "style";
         switch (item)
         {
             case GH_NumberSlider slider:

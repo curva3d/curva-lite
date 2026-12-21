@@ -75,14 +75,16 @@ public sealed class TablePageTests : TablesTest
     }
 
     [Test]
-    public void TheChoicesOfTheLastTableAreOfferedAgain()
+    public void TheChoicesOfTheLastTableDoNotStayForTheNextOne()
     {
         ThreeDoors();
+        string first = OnRhino.Get(() => Models.For(Doc).StylesOf(ObjectKind.Table).Styles[0].Name);
         Type("_-Table _Style=Windows _Scale=50 20,0,0");
         Type("_-Table 30,0,0");
         PlacedTable[] placed = Placed();
-        Assert.That(placed.Select(p => p.Scale), Is.EqualTo(new[] { 50.0, 50.0 }));
-        Assert.That(Tables().Select(t => t.Settings.Style), Is.EqualTo(new[] { "Windows", "Windows" }));
+        Assert.That(placed.Select(p => p.Scale), Is.EqualTo(new[] { 50.0, 100.0 }));
+        Assert.That(Tables().Select(t => t.Settings.Style), Is.EqualTo(new[] { "Windows", first }));
+        Assert.That(Tables().Select(t => t.Settings.Dynamic), Is.EqualTo(new[] { true, true }));
     }
 
     [Test]
