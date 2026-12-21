@@ -285,8 +285,8 @@ public sealed class LevelViewTests : LevelsTest
         {
             Doc.Strings.SetString("CurvaLiteLevelStates", "not a list");
             Assert.That(LevelStates.Unreadable(Doc));
-            Assert.Throws<CoreException>(() => LevelStates.New(Doc, View("Top").ActiveViewport));
-            Assert.Throws<CoreException>(() => LevelStates.Delete(Doc, "Level state 01"));
+            Assert.That((Action)(() => { _ = LevelStates.New(Doc, View("Top").ActiveViewport); }), Throws.TypeOf<CoreException>());
+            Assert.That((Action)(() => { LevelStates.Delete(Doc, "Level state 01"); }), Throws.TypeOf<CoreException>());
             Assert.That(Doc.Strings.GetValue("CurvaLiteLevelStates"), Is.EqualTo("not a list"));
             Doc.Strings.SetString("CurvaLiteLevelStates", "");
             Assert.That(LevelStates.Unreadable(Doc), Is.False);
