@@ -324,4 +324,4 @@ Solids on objects of every kind, also with layers, mirroring and copying:
 
 - A hole goes through every layer of a wall, and an added solid has the look of the object — **done** (`SolidsTests.AHoleGoesThroughEveryLayerOfAWallAndWhatIsAddedLooksLikeTheWall`)
 - Mirror, rotate and copy take the solids along — see `SolidsTests.AMirroredWallHasItsSolidsMirroredToo` and `ARotatedAndACopiedWallKeepTheirSolids` for what is tried
-- Doors, windows, openings and beams: `SolidKindsTests.ABeamTakesAndGivesBackSolids`, `ADoorTakesAndGivesBackSolids`, `AWindowTakesAndGivesBackSolids`, `AnOpeningTakesAndGivesBackSolids` (see the results at the end of this file). Roofs wait for the roofs (`14-roofs.md`)
+- Beams, doors and windows: add, subtract and extract work (`SolidKindsTests.ABeamTakesAndGivesBackSolids`, `ADoorTakesAndGivesBackSolids`, `AWindowTakesAndGivesBackSolids`, run in Rhino on 21 December 2026). Openings — **differs**: an opening is a hole and has no solid of its own, so an added solid does not touch it and is left as it is, with a message (`AnOpeningIsAHoleWithNoSolidSoAnAddedSolidIsLeftAsItIs`). Roofs wait for the roofs (`14-roofs.md`, library#136)

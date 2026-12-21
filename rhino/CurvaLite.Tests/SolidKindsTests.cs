@@ -63,10 +63,16 @@ public sealed class SolidKindsTests : GuidesTest
     }
 
     [Test]
-    public void AnOpeningTakesAndGivesBackSolids()
+    public void AnOpeningIsAHoleWithNoSolidSoAnAddedSolidIsLeftAsItIs()
     {
         Wall(0, 0, 4, 0);
-        AddSubtractExtract(Opening(1, 0));
+        Guid opening = Opening(1, 0);
+        BoundingBox start = Box(opening);
+        Guid solid = Box(start.Min.X, start.Max.X, start.Min.Y - 0.2, start.Max.Y + 0.2, start.Min.Z, start.Max.Z + 0.5);
+        Type($"_-AddSolids {Run(opening)} {Run(solid)}");
+        Assert.That(History, Does.Contain("No solid touches an object, so nothing changed."), History);
+        Assert.That(Exists(solid), Is.True, "the solid is not taken in");
+        AssertRight();
     }
 
     [Test]
