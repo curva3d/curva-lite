@@ -36,7 +36,7 @@ The dialog has three parts: a toolbar, a list of tests on the left, and the sett
 | Button | What it does |
 |---|---|
 | New | Adds a test to the list. The test appears in the list at once. Its starting name is `New clash test`, as tried in VisualARQ 3.2. There, `New...` opens a menu with one line, Clash test. The window shows the tests as a tree under "Clash tests", with the tabs General, Selection A, Selection B and Parameters. |
-| Delete | Deletes the selected test from the list. Asks first **(to confirm in VisualARQ)**. |
+| Delete | Deletes the selected test from the list. Asks first, as tried in VisualARQ 3.2: a small window asks whether to delete the test, naming it, with OK and Cancel. Both the Delete button below the list and the cross in the toolbar do this. |
 | Rename | Changes the name of the selected test. The name can also be typed in the list of the panel. |
 
 ### Test settings, General tab
@@ -203,7 +203,7 @@ Button Export test, in the panel.
 
 ## 8. Not yet known
 
-- Starting values of tolerance, clearance, hard and soft switches, and the running state **(to confirm in VisualARQ)**.
+- Starting values of tolerance, clearance, hard and soft switches: settled by trying VisualARQ 3.2 (see the table above). The running state is still **(to confirm in VisualARQ)**.
 - The exact list of the right-click menu when a row is not selected **(to confirm)**.
 - Whether one test can hold both hard and soft clash in the same list **(to confirm)**: the help says the list shows both kinds, so we read yes.
 - Whether the help means Esc clears only the colours, or also the selection in Rhino **(to confirm)**.
