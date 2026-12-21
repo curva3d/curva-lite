@@ -33,9 +33,10 @@ A sub-level is a level inside a level: a raised floor, a landing, a mezzanine.
 - **In the list:** the highest level is on top, so a sub-level stands just above the row of its own level, one step further in (tried).
   A level with sub-levels can be folded.
 - **It works as a level** for the construction plane, the cut, floor plans, plan drawings and `SetLevelView`.
-- **When its level moves** in elevation, its sub-levels move along and keep their distance **(to confirm)**.
+- **When its level moves** in elevation, its sub-levels move along and keep their distance (tried: 3000 to
+  3500 took the sub-level from 4000 to 4500). The height of the level below followed.
 - **Deleting a level** deletes its sub-levels, without a question (tried). Objects stay.
-- **Duplicating a level** copies its sub-levels **(to confirm)**. Duplicating a sub-level gives one with the same values, in the
+- **Duplicating a level** copies its sub-levels **(to confirm)**: when tried, VisualARQ's Rhino closed by itself. Duplicating a sub-level gives one with the same values, in the
   same level, called `... - Copy 01`.
 - An object never moves twice when a level and its sub-level are both linked and at one elevation (description 06).
 
@@ -76,7 +77,7 @@ there is an outline.
 2. Pick the opposite corner. A rectangle shows while the cursor moves.
 
 - **`FromCurve`:** pick a closed curve made of straight pieces, with no inner corner and at most 8 sides (help). The curve stays, and
-  the outline does not follow it afterwards **(to confirm)**. Anything else is refused with a message that says which of the three is
+  the outline does not follow it afterwards (tried: the curve was moved and then deleted, the outline stayed). Anything else is refused with a message that says which of the three is
   wrong, and the command asks again. Ours.
 - **`None`:** removes the outline. So does `Remove outline` in the menu.
 - A second time replaces the outline.
@@ -91,7 +92,9 @@ layer, without a question (tried with a building at 0 and the first layer curren
 
 While the building is selected in the list, its outline shows as a dotted line at the elevation of the building, in all model views
 (tried in Top and Perspective). It is no object: it cannot be selected or snapped to, and does not print. `Show outlines` in the
-right-click menu shows all of them at all times, for the whole panel; it starts off **(to confirm)**.
+right-click menu shows all of them at all times, for the whole panel. The entry is grey while the building has no
+outline. In VisualARQ it was ticked when we first saw it with an outline, so it starts on. With it on, the outline also showed while a
+level was selected, but not in every picture; we did not find out why. Ours: on means always.
 
 ### What hiding does with it
 
@@ -139,10 +142,14 @@ construction plane, so that you can draw one floor over another.
 - It shows in one faint colour, Rhino's colour for locked objects, and changes with it (help). No fills. Ours.
 - It lies on the construction plane of that view and moves with it, also when that view goes to another level (tried: the plan of a
   sub-level lay at 3000 after Level 01 became current).
-- It cannot be selected or changed, and does not print. Whether it can be snapped to **(to confirm)**; ours can, as tracing needs it.
+- It cannot be selected or changed, and does not print. It can be snapped to (tried: with that level hidden,
+  a line began exactly on the corner of a wall in its reference plan, at the height of the construction plane).
 - It follows the model. Walls moved on that level show at their new place.
-- It starts off. Several can be on at once **(to confirm)**.
+- It starts off. Several can be on at once (tried with a level and a sub-level).
+- A click on the switch of a level sets its sub-levels to the same value (tried).
+- For the current level the switch looks off. A click on it is kept and shows when another level becomes current (tried).
 - It shows in that view only, also in a perspective view.
+- Tried: the reference in Top went away while Front or Right was the active view, and came back with Top or Perspective. Ours: it stays.
 - A hidden level can still show as a reference. Ours: that is the usual case.
 - It never shows in plan drawings.
 
@@ -159,8 +166,10 @@ Two buttons with a small menu each. All work on the selected level and the activ
 
 - **Ceiling view:** what is above the cut, laid out as in the floor plan below it: the left wall is on the left in both, as if the
   floor were a mirror. Rhino 8 has this view as `Top Reflected`.
-- **What shows with the cut on in a ceiling view:** everything above the cut plane instead of below it, up to the next level
-  **(to confirm)**.
+- **What shows with the cut on in a ceiling view:** everything above the cut plane instead of below it, and not only up to the next
+  level (tried from Level 00, cut at 1400: a box at 2000, a wall of Level 01 and a box at 4000 showed, a box at 500 did not). Hidden
+  levels stay out: boxes above a hidden sub-level at 4500 did not show. `Set ceiling plan` left `Visible` of Level 01 on, while
+  `Set floor plan` turned it off (both tried).
 - **Name of the view:** `Top - Level 00` after `Set floor plan`, and `Top - Ceiling Reflected Level 00` after `Set ceiling plan` (both
   tried). Ours for the second: `Ceiling - Level 00`. The cut in a side view gives `Front - Level 00` there (tried).
 - **Current level:** turning the cut on makes its level current. In VisualARQ 3.2 it also turned off `Visible` of the rows above
@@ -184,8 +193,10 @@ others.
 - In a layout it is grey and does nothing (help).
 - It starts off (tried).
 - Turning it on gives all model views what the active view has, at once (tried). Turning it off changes nothing.
-- The cut goes along (tried): with the switch on, turning it on in one view turned it on in all four. The reference plans stay per
-  view **(to confirm)**.
+- The cut goes along (tried): with the switch on, turning it on in one view turned it on in all four. The reference plans go along
+  too: with the switch on, those of Top were also on in Front (tried).
+- Tried once: after turning it off, Perspective still had the cut, the hidden levels and the references, but Right had none of them.
+  So "turning it off changes nothing" is ours, and so is that all views get the same.
 - The switch is kept in the file. Ours.
 
 ## Level states
@@ -197,8 +208,8 @@ state is selected.
 
 | Button | What it does |
 |---|---|
-| New | Adds `Level state 01` at once, with what the active view shows now (tried). The next is 02. A second click on a name changes it **(to confirm)** |
-| Load | Gives the active view what the selected state has. Double click does the same. Ours |
+| New | Adds `Level state 01` at once, with what the active view shows now (tried). The next is 02. The name is open for typing at once (tried). Whether a second click later opens it again **(to confirm)** |
+| Load | Gives the active view what the selected state has. Double click does the same (tried) |
 | Delete | Removes the state. No view changes |
 
 - **A state holds** which levels, sub-levels and buildings are hidden, and the surroundings. It does not hold the current level, and the
@@ -286,8 +297,10 @@ Drawings and section lines can have own fields, as in description 32: in the doc
 
 ## Still open
 
-Nothing above that is marked **(to confirm)** stops the building of it. Build our reading. The properties of drawings, their control
-points and the update by the section line come from the help only; they were not tried.
+Nothing above that is marked **(to confirm)** stops the building of it. Build our reading. Still open after a second
+turn on 21 December: duplicating a level with sub-levels, renaming a state by a second click, where the title of a plan starts, and own
+fields in titles and section lines. The properties of drawings, their control points and the update by the section line come from the
+help only; they were not tried.
 
 ## Covers
 
