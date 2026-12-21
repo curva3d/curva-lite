@@ -82,4 +82,73 @@ public sealed class SlabOpeningTests : MembersTest
         AssertVolume(slab, 98 * Thick);
         Assert.That(Box(opening).Min.X, Is.EqualTo(4).Within(1e-6));
     }
+
+    /// <summary>The area of the slab in plan, from its volume and its thickness.</summary>
+    private static double PlanArea(Guid slab)
+    {
+        BoundingBox box = Box(slab);
+        return Volume(slab) / (box.Max.Z - box.Min.Z);
+    }
+
+    private (Guid Slab, Guid Opening) SlabWithOpening()
+    {
+        GoIntoSlabs("Yes");
+        Guid slab = Slab(0, 0, 10, 10);
+        Guid opening = Make(Place, ObjectKind.Opening);
+        Select(slab, opening);
+        return (slab, opening);
+    }
+
+    [Test]
+    public void AMirroredSlabWithItsOpeningHasTheHoleAtTheMirrorImage()
+    {
+        (Guid slab, Guid opening) = SlabWithOpening();
+        OneAction(() => Type("_Mirror 0,0 10,0"));
+        BoundingBox hole = Box(opening);
+        Assert.That((hole.Min.Y, hole.Max.Y), Is.EqualTo((-8.0, -5.0)).Within(1e-6));
+        Assert.That(PlanArea(slab), Is.EqualTo(97).Within(1e-6));
+        Type("_Undo");
+        Assert.That(Box(opening).Min.Y, Is.EqualTo(5).Within(1e-6));
+        Assert.That(PlanArea(slab), Is.EqualTo(97).Within(1e-6));
+        AssertRight();
+    }
+
+    [Test]
+    public void AMirroredSlabAloneTakesItsOpeningToTheMirrorImage()
+    {
+        (Guid slab, Guid opening) = SlabWithOpening();
+        Select(slab);
+        OneAction(() => Type("_Mirror 20,0 20,10"));
+        BoundingBox hole = Box(opening);
+        Assert.That((hole.Min.X, hole.Max.X, hole.Min.Y, hole.Max.Y), Is.EqualTo((34.5, 35.5, 5.0, 8.0)).Within(1e-6));
+        Assert.That(PlanArea(slab), Is.EqualTo(97).Within(1e-6));
+        AssertRight();
+    }
+
+    [Test]
+    public void ACopyOfASlabWithItsOpeningCutsOnlyTheCopyAlsoOverTheOriginal()
+    {
+        (Guid slab, Guid opening) = SlabWithOpening();
+        OneAction(() => Type("_Copy 0,0 0,3 _Enter"));
+        Guid[] slabs = Ids(ObjectKind.Slab);
+        Assert.That(slabs, Has.Length.EqualTo(2));
+        Assert.That(slabs.Select(PlanArea), Is.All.EqualTo(97).Within(1e-6));
+        Assert.That(Ids(ObjectKind.Opening), Has.Length.EqualTo(2));
+        Type("_Undo");
+        Assert.That(Ids(ObjectKind.Slab), Is.EquivalentTo(new[] { slab }));
+        Assert.That(PlanArea(slab), Is.EqualTo(97).Within(1e-6));
+        AssertRight();
+    }
+
+    [Test]
+    public void AScaledSlabWithItsOpeningKeepsTheHoleInProportion()
+    {
+        (Guid slab, Guid opening) = SlabWithOpening();
+        OneAction(() => Type("_Scale 0,0 2"));
+        Assert.That(PlanArea(slab), Is.EqualTo(400 - 12).Within(1e-5));
+        Select(slab, opening);
+        OneAction(() => Type("_Scale1D 0,0 1,0 2,0"));
+        Assert.That(PlanArea(slab), Is.EqualTo(800 - 24).Within(1e-5));
+        AssertRight();
+    }
 }
