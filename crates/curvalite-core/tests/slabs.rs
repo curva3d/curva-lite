@@ -667,6 +667,7 @@ fn style(name: &str, thickness: f64) -> SlabStyle {
             thickness,
             kind: LayerKind::Core,
             attributes: std::collections::BTreeMap::new(),
+            wrap: curvalite_core::styles::Wrap::None,
         }],
         attributes: curvalite_core::attributes::StyleAttributes::default(),
     }

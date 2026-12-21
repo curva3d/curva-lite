@@ -24,7 +24,7 @@ use crate::joints::beam_joints;
 use crate::layers::without_openings;
 use crate::member::Member;
 use crate::model::{Door, DoorKind, End, Id, Model, Side, Wall};
-use crate::opo::{DoorShape, DoorValues, Engine, SlabPlan, SlabShape, WallPlan, WallShape};
+use crate::opo::{DoorShape, DoorValues, Engine, Meet, SlabPlan, SlabShape, WallPlan, WallShape};
 use crate::opo_profile::{MemberPlan, MemberShape};
 use crate::opo_railing::{RailingPlan, RailingShape};
 use crate::opo_stair::{StairPlan, StairShape};
@@ -549,8 +549,20 @@ pub(crate) fn wall_plan(
             .rev()
             .map(|l| (l.thickness, l.kind))
             .collect(),
+        wraps: wall.style()?.layers.iter().rev().map(|l| l.wrap).collect(),
         height: round(wall.height()? / size),
         scale: ratio(wall.scale, size),
+        id: Some(wall.id),
+        meets: wall
+            .settings
+            .joints
+            .iter()
+            .map(|c| Meet {
+                with: c.walls.clone(),
+                kind: c.kind,
+                order: c.order,
+            })
+            .collect(),
     })
 }
 
@@ -689,13 +701,24 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
         })
         .collect();
     if !minus.is_empty() {
+        crate::wrap_openings::wrap_openings(&mut shape.parts, &input.walls[input.which], &minus);
         shape.layer_lines = without_openings(shape.layer_lines, &minus);
         let cut = |from: Body| Body::Difference {
             from: Box::new(from),
             minus: minus.clone(),
         };
         for part in &mut shape.parts {
-            part.body = cut(part.body.clone());
+            let here: Vec<Body> = minus
+                .iter()
+                .filter(|m| crate::wrap_openings::reaches(&part.body, m))
+                .cloned()
+                .collect();
+            if !here.is_empty() {
+                part.body = Body::Difference {
+                    from: Box::new(part.body.clone()),
+                    minus: here,
+                };
+            }
         }
         shape.solid = cut(shape.solid);
     }

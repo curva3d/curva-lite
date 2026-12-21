@@ -6,6 +6,10 @@ namespace CurvaLite.Core;
 /// <summary>One layer of a style. Its kind is <c>core</c> or <c>finish</c>.</summary>
 internal sealed record StyleLayer(string Name, double Thickness, string Kind)
 {
+    /// <summary>Where the layer wraps round the wall: none, openings, ends or both.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Wrap { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, Choice>? Attributes { get; init; }
 }

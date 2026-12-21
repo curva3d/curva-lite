@@ -9,6 +9,8 @@ internal sealed class LayerRow(StyleLayer layer, RhinoDoc doc, Action changed)
 {
     public static string[] Kinds { get; } = ["Core", "Finish"];
 
+    public static string[] Wraps { get; } = ["None", "Openings", "Ends", "Both"];
+
     public StyleLayer Layer { get; private set; } = layer;
 
     public string Name
@@ -36,6 +38,13 @@ internal sealed class LayerRow(StyleLayer layer, RhinoDoc doc, Action changed)
     {
         get => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(Layer.Kind);
         set => Change(Layer with { Kind = value is string kind ? kind.ToLowerInvariant() : Layer.Kind });
+    }
+
+    /// <summary>Where the layer wraps. A core does not wrap.</summary>
+    public object Wrap
+    {
+        get => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(Layer.Wrap ?? "none");
+        set => Change(Layer with { Wrap = value is string wrap && wrap.ToLowerInvariant() != "none" ? wrap.ToLowerInvariant() : null });
     }
 
     private void Change(StyleLayer next)
