@@ -22,6 +22,9 @@ internal sealed class ColumnCover(IEnumerable<Curve> outlines, double tolerance)
     /// <summary>How much further from an outline a point counts as on it, as a multiple of the tolerance.</summary>
     private const double Loose = 10;
 
+    /// <summary>Into how many parts a bent piece is tried.</summary>
+    private const int ChunkCount = 24;
+
     private readonly (Curve Outline, BoundingBox Box)[] all = [.. outlines.Select(o => (o, Wider(o.GetBoundingBox(true), tolerance)))];
 
     /// <summary>The columns that a floor plan cuts and shows.</summary>
@@ -54,7 +57,7 @@ internal sealed class ColumnCover(IEnumerable<Curve> outlines, double tolerance)
         double z = line.PointAtStart.Z;
         Curve flat = line.DuplicateCurve();
         flat.Translate(0, 0, -z);
-        Curve[] pieces = Pieces(flat, near, tolerance);
+        Curve[] pieces = [.. Pieces(flat, near, tolerance).SelectMany(Chunks)];
         Curve[] left = [.. pieces.Where(p => !IsCovered(p, near))];
         if (left.Length == pieces.Length)
         {
@@ -63,6 +66,20 @@ internal sealed class ColumnCover(IEnumerable<Curve> outlines, double tolerance)
         Curve[] joined = left.Length < 2 ? left : Curve.JoinCurves(left, tolerance);
         Array.ForEach(joined, c => c.Translate(0, 0, z));
         return joined;
+    }
+
+    /// <summary>
+    /// A bent piece in parts of equal size. Where a wall has the true circle of a round column and the column a polygon, the
+    /// cuts between them can fall off a little, and then a piece is half on the column and half off it.
+    /// </summary>
+    private static IEnumerable<Curve> Chunks(Curve piece)
+    {
+        if (piece is LineCurve || piece.GetLength() < 1e-9)
+        {
+            return [piece];
+        }
+        Curve[]? parts = piece.Split([.. Enumerable.Range(1, ChunkCount - 1).Select(i => piece.Domain.ParameterAt((double)i / ChunkCount))]);
+        return parts is { Length: > 0 } ? parts : [piece];
     }
 
     /// <summary>
