@@ -82,6 +82,12 @@ impl Frame {
         [at[0], at[1], self.origin[2] + p[2]]
     }
 
+    /// A point of the model, seen from this frame, which stands upright.
+    pub(crate) fn local_of(&self, p: [f64; 3]) -> [f64; 3] {
+        let [x, y] = self.see(flat(p), 1.0);
+        [x, y, round(p[2] - self.origin[2])]
+    }
+
     /// A point in plan, seen from this frame by something that is `size` times larger.
     pub(crate) fn see(&self, p: Point, size: f64) -> Point {
         let d = sub(p, flat(self.origin));
@@ -116,6 +122,8 @@ struct WallInput {
     openings: Vec<Opening>,
     /// The slabs that touch it.
     slabs: Vec<SlabCut>,
+    /// The columns that stand in it, as solids in its frame.
+    columns: Vec<Body>,
     /// Whether its layers look different, so that each is a solid of its own.
     is_split: bool,
 }
@@ -282,7 +290,12 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
         .map(|d| Ok((d.id, build_door(engine, model, d)?)))
         .collect::<Result<_>>()?;
     let (mut walls, mut changed) = (BTreeMap::new(), Vec::new());
-    let (inputs, mut joints, slab_near) = wall_inputs(model)?;
+    let members: BTreeMap<Id, BuiltMember> = model
+        .members
+        .par_iter()
+        .map(|(id, m)| (*id, build_member(engine, m, old.members.get(id))))
+        .collect();
+    let (inputs, mut joints, slab_near) = wall_inputs(model, &members)?;
     for (id, frame, input) in inputs {
         let scale = model.walls.get(&id).map_or(1.0, |w| w.scale);
         match old.walls.get(&id).filter(|w| w.input == input) {
@@ -319,9 +332,6 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
         let near = slab_near.get(id).cloned().unwrap_or_default();
         (*id, build_slab(engine, s, old.slabs.get(id), near))
     });
-    let members = model.members.par_iter();
-    let members = members.map(|(id, m)| (*id, build_member(engine, m, old.members.get(id))));
-    let members = members.collect();
     joints.extend(beam_joints(model, &members));
     let stairs = model.stairs.par_iter();
     let stairs = stairs.map(|(id, s)| (*id, build_stair(engine, s, old.stairs.get(id))));
@@ -480,7 +490,10 @@ fn build_slab(engine: &Engine, slab: &Slab, old: Option<&BuiltSlab>, near: Near)
 type Inputs = Vec<(Id, Frame, WallInput)>;
 
 /// What each wall's shape depends on, and which walls join.
-fn wall_inputs(model: &Model) -> Result<(Inputs, Vec<Joint>, BTreeMap<Id, Near>)> {
+fn wall_inputs(
+    model: &Model,
+    members: &BTreeMap<Id, BuiltMember>,
+) -> Result<(Inputs, Vec<Joint>, BTreeMap<Id, Near>)> {
     // Their order decides which wall runs through, here and in OPO.
     let walls = model.in_drawing_order();
     // Corners are found in the sizes of the smallest walls, as the distances that decide about
@@ -532,6 +545,7 @@ fn wall_inputs(model: &Model) -> Result<(Inputs, Vec<Joint>, BTreeMap<Id, Near>)
             walls: plans,
             openings: openings.remove(&wall.id).unwrap_or_default(),
             slabs: touching,
+            columns: columns_in(members, &frame, &wall_boxes[i], is_plain(wall.scale)),
             is_split: wall.style()?.is_split(),
         };
         inputs.push((wall.id, frame, input));
@@ -752,6 +766,29 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
             shape.parts = cut.parts;
         }
     }
+    // Columns take their space from every layer.
+    if !input.columns.is_empty() {
+        let take = |from: Body| {
+            let here: Vec<Body> = input
+                .columns
+                .iter()
+                .filter(|c| crate::wrap_openings::reaches(&from, c))
+                .cloned()
+                .collect();
+            if here.is_empty() {
+                from
+            } else {
+                Body::Difference {
+                    from: Box::new(from),
+                    minus: here,
+                }
+            }
+        };
+        for part in &mut shape.parts {
+            part.body = take(part.body.clone());
+        }
+        shape.solid = take(shape.solid.clone());
+    }
     let minus: Vec<Body> = input
         .openings
         .iter()
@@ -890,4 +927,39 @@ fn slab_cut(slab: &Slab, frame: &Frame) -> SlabCut {
 /// Whether an object is of the size of its style, which is all that cuts and is cut.
 fn is_plain(scale: f64) -> bool {
     (scale - 1.0).abs() < 1e-9
+}
+
+/// The columns that may reach a wall, as solids in its frame. A column takes its space from every layer
+/// of a wall (docs/behaviour/27). Only objects of the size of their style cut and are cut.
+fn columns_in(
+    members: &BTreeMap<Id, BuiltMember>,
+    frame: &Frame,
+    wall: &Box3,
+    plain: bool,
+) -> Vec<Body> {
+    if !plain {
+        return Vec::new();
+    }
+    members
+        .values()
+        .filter(|m| m.plan.kind == crate::profile::MemberKind::Column && is_plain(m.scale))
+        .filter_map(|m| {
+            let Ok(shape) = m.shape.as_ref() else {
+                return None;
+            };
+            // As far as the profile can reach from the place of the column.
+            let p = &m.plan;
+            let reach =
+                p.profile.width.hypot(p.profile.depth) + p.offset[0].abs() + p.offset[1].abs();
+            let at = m.frame.origin;
+            let around = (
+                [at[0] - reach, at[1] - reach, at[2]],
+                [at[0] + reach, at[1] + reach, at[2] + p.length],
+            );
+            overlap(wall, &around).then(|| {
+                let place = |q: [f64; 3]| frame.local_of(m.frame.in_model(q));
+                shape.solid.mapped(&place)
+            })
+        })
+        .collect()
 }

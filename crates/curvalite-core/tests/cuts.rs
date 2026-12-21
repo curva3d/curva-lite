@@ -143,3 +143,55 @@ fn a_slab_added_later_reports_the_wall_it_cuts_as_changed() {
     assert!(wall.shape_changed, "its solid has changed");
     assert!(wall.solid.is_some());
 }
+
+fn column(n: u128, at: [f64; 3]) -> Edit {
+    serde_json::from_value(
+        json!({ "do": "add_member", "id": id(n), "kind": "column", "start": at }),
+    )
+    .unwrap()
+}
+
+#[test]
+fn a_column_takes_its_space_from_the_wall_and_gives_it_back() {
+    let mut s = session();
+    s.apply(&[styled(1, OUTSIDE, [0.0, 0.0], [4.0, 0.0])])
+        .unwrap();
+    let solid = |s: &Session| common::shape(s, 1).solid.unwrap();
+    assert!(contains(&solid(&s), [2.0, 0.0, 1.0]));
+    s.apply(&[column(2, [2.0, 0.0, 0.0])]).unwrap();
+    assert!(
+        !contains(&solid(&s), [2.0, 0.0, 1.0]),
+        "the column is in it"
+    );
+    assert!(contains(&solid(&s), [1.0, 0.0, 1.0]), "the rest stays");
+    // Moving it away gives the space back.
+    s.apply(&[Edit::Transform {
+        ids: vec![id(2)],
+        by: curvalite_core::Transform::Move {
+            by: [0.0, 10.0, 0.0],
+        },
+    }])
+    .unwrap();
+    assert!(contains(&solid(&s), [2.0, 0.0, 1.0]));
+}
+
+#[test]
+fn a_column_takes_its_space_from_every_layer_of_a_wall() {
+    // The slab makes a solid for each layer.
+    let mut s = crossing();
+    s.apply(&[column(3, [2.0, 0.0, 0.0])]).unwrap();
+    let wall = common::shape(&s, 1);
+    assert_eq!(wall.parts.len(), 4, "a solid for each layer of the wall");
+    let mut inside = 0;
+    for part in &wall.parts {
+        let y = middle(&part.body);
+        let name = part.part.as_deref().unwrap_or("?");
+        // The column is about 300 mm deep: the layers at the edges of the wall can stand outside it.
+        if y.abs() < 0.1 {
+            assert!(!contains(&part.body, [2.0, y, 2.0]), "{name} is cut");
+            inside += 1;
+        }
+        assert!(contains(&part.body, [1.0, y, 2.0]), "{name} stays");
+    }
+    assert!(inside >= 2, "the layers in the middle: {inside}");
+}

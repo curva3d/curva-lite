@@ -4,7 +4,7 @@ using NUnit.Framework;
 namespace CurvaLite.Tests;
 
 /// <summary>Walls and slabs that share space cut each other, layer by layer (docs/behaviour/27).</summary>
-public sealed class CutTests : SlabsTest
+public sealed class CutTests : MembersTest
 {
     private const string Outside = "Outside wall 350 mm";
 
@@ -29,5 +29,22 @@ public sealed class CutTests : SlabsTest
         AssertVolume(wall, whole - 4 * 0.2 * (0.01 + 0.12 + 0.02));
         // The core of the wall cuts the slab where it stands: 200 mm wide, over the whole thickness.
         AssertVolume(slab, 4 * 2 * 0.29 - 4 * 0.2 * 0.29);
+    }
+
+    [Test]
+    public void AColumnTakesItsSpaceFromTheWholeWall()
+    {
+        Guid wall = Make("_-Wall _Style Outside_wall_350_mm 0,0 4,0 _Enter _Enter", ObjectKind.Wall);
+        double whole = Volume(wall);
+        Guid column = default;
+        OneAction(() => column = Column(2, 0));
+        double column_volume = Volume(column);
+        double left = Volume(wall);
+        // The column goes through the wall, so the wall loses what the two share, at most the column itself.
+        Assert.That(left, Is.LessThan(whole - 0.01).And.GreaterThan(whole - column_volume - 1e-6));
+        Assert.That(Volume(column), Is.EqualTo(column_volume).Within(1e-9), "the column stays whole");
+        Select(column);
+        OneAction(() => Type("_Delete"));
+        AssertVolume(wall, whole);
     }
 }
