@@ -70,6 +70,7 @@
     "set-level-view": { "name": "Set level view", "tip": "Floor plan of a level, or back to the model", "script": "_SetLevelView", "icon": "set-level-view" },
     "curva-lite-about": { "name": "About Curva Lite", "tip": "Version and licence of Curva Lite", "script": "_CurvaLiteAbout", "icon": "about" },
     "curva-lite-help": { "name": "Curva Lite help", "tip": "Help of Curva Lite", "script": "_CurvaLiteHelp", "icon": "help" },
+    "curva-lite-toolbar": { "name": "Show the Curva Lite toolbar", "tip": "Bring the toolbar of Curva Lite back", "script": "_CurvaLiteToolbar", "icon": "show-toolbar" },
     "clashes": { "name": "Clashes", "tip": "Clash tests and the clashes they find", "script": "_Clashes", "icon": "clashes" },
     "clash-tests": { "name": "Clash tests", "tip": "Make and change clash tests", "script": "_ClashTests", "icon": "clash-tests" },
     "sections": { "name": "Sections", "tip": "List of section lines", "script": "_Sections", "icon": "sections" },
@@ -186,7 +187,7 @@
       "selfurniture", "selelements", "selannotations", "|",
       "selopeningelevations", "selplandrawings", "selsectiondrawings"
     ] },
-    "tools": { "name": "Tools", "buttons": ["flip", "split", "fillet", "|", "solids-add>solid-row", "|", "update", "|", "update-drawings>update-row", "|", "properties/style-properties", "fields", "|", "styles-import", "styles-export", "styles-template", "styles-scale", "|", "profile-from-curve", "profiles", "|", "curva-lite-about", "curva-lite-help", "|", "clashes", "clash-tests", "|", "ifc-export>ifc-row", "export-dwg"] }
+    "tools": { "name": "Tools", "buttons": ["flip", "split", "fillet", "|", "solids-add>solid-row", "|", "update", "|", "update-drawings>update-row", "|", "properties/style-properties", "fields", "|", "styles-import", "styles-export", "styles-template", "styles-scale", "|", "profile-from-curve", "profiles", "|", "curva-lite-about", "curva-lite-help", "curva-lite-toolbar", "|", "clashes", "clash-tests", "|", "ifc-export>ifc-row", "export-dwg"] }
   },
   "menu": [
     { "name": "Wall", "entries": ["wall", "wall-curves", "|", "wall-set-path", "wall-extend", "wall-unextend", "|", "wall-styles"] },
@@ -223,6 +224,6 @@
     { "name": "Clashes", "entries": ["clashes", "clash-tests"] },
     "export-dwg",
     "|",
-    "curva-lite-about", "curva-lite-help"
+    "curva-lite-about", "curva-lite-help", "curva-lite-toolbar"
   ]
 }
