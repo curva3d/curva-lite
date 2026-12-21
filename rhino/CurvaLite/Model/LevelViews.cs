@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using CurvaLite.Core;
+using CurvaLite.Display;
 using Rhino;
 using Rhino.Display;
 using Rhino.DocObjects;
@@ -239,6 +240,7 @@ internal static class LevelViews
             view.SetUserString(HiddenKey, from.GetUserString(HiddenKey));
             view.SetUserString(EnvironmentKey, from.GetUserString(EnvironmentKey));
             view.SetUserString(CutKey, from.GetUserString(CutKey));
+            view.SetUserString(ReferencePlans.Key, from.GetUserString(ReferencePlans.Key));
         }
     }
 

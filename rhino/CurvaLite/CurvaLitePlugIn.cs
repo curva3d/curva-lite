@@ -50,6 +50,7 @@ public sealed class CurvaLitePlugIn : PlugIn
         new ScaleSymbol().Enabled = true;
         new SpaceOutlines().Enabled = true;
         new BuildingOutlines().Enabled = true;
+        new ReferencePlans().Enabled = true;
         new HiddenTags().Enabled = true;
         new PlanBlocks().Enabled = true;
         new InsertMarks().Enabled = true;

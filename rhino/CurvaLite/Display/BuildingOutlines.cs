@@ -19,10 +19,10 @@ internal sealed class BuildingOutlines : DisplayConduit
     /// <summary>The building that is selected in the panel of levels, or none.</summary>
     public static Guid? Chosen { get; set; }
 
-    /// <summary>Whether the outlines of all buildings show all the time. It starts off.</summary>
-    public static bool ShowsAll(RhinoDoc doc) => doc.Strings.GetValue(AllKey) == "yes";
+    /// <summary>Whether the outlines of all buildings show all the time. It starts on.</summary>
+    public static bool ShowsAll(RhinoDoc doc) => doc.Strings.GetValue(AllKey) != "no";
 
-    public static void ShowAll(RhinoDoc doc, bool isOn) => doc.Strings.SetString(AllKey, isOn ? "yes" : "");
+    public static void ShowAll(RhinoDoc doc, bool isOn) => doc.Strings.SetString(AllKey, isOn ? "" : "no");
 
     /// <summary>The lines of the outlines that show now, in the file's unit: the corners, closed.</summary>
     public static IEnumerable<Point3d[]> Lines(RhinoDoc doc)

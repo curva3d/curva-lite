@@ -397,6 +397,8 @@ impl Drawing {
         let outline = self.outline.iter_mut().flatten().flatten();
         area.chain(outline)
             .chain(&mut self.settings.cut_plane_height)
+            // The absolute tolerance is a length and goes with the unit; the angle tolerance does not.
+            .chain(&mut self.settings.tolerance)
             .for_each(|v| *v *= factor);
     }
 

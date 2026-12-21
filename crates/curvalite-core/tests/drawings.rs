@@ -458,9 +458,16 @@ fn another_unit_makes_the_area_larger() {
     let (s, (list, ground)) = (session(), levels());
     let mut d = plan(&s, &list, ground, [[1.0, 1.0], [2.0, 3.0]]).drawing;
     d.settings.cut_plane_height = Some(1.5);
+    d.settings.tolerance = Some(0.01);
+    d.settings.angle_tolerance = Some(5.0);
     d.enlarge(2.0);
     assert_eq!(d.area, Some([[2.0, 2.0], [4.0, 6.0]]));
     assert_eq!(d.settings.cut_plane_height, Some(3.0));
+    // A length goes with the unit; an angle does not.
+    assert_eq!(
+        (d.settings.tolerance, d.settings.angle_tolerance),
+        (Some(0.02), Some(5.0))
+    );
 }
 
 #[test]
