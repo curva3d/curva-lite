@@ -17,13 +17,15 @@ internal sealed class DoorsDialog : HoleStylesDialog<DoorStyle>
         AddLength("leaf_thickness", "Leaf thickness", s => s.LeafThickness, (s, v) => s with { LeafThickness = v });
         AddToggle("handle", "Handle", s => s.Handle, (s, v) => s with { Handle = v });
         AddLength("handle_height", "Handle height", s => s.HandleHeight, (s, v) => s with { HandleHeight = v });
+        AddChoice("handle_from", "Handle height from", [new("floor", "The floor", []), new("bottom", "Bottom of the leaf", []), new("middle", "Middle of the leaf", []), new("top", "Top of the leaf", [])],
+            s => s.HandleFrom ?? "floor", (s, key) => s with { HandleFrom = key == "floor" ? null : key });
         AddLength("stop_depth", "Stop depth", s => s.StopDepth ?? 0.038, (s, v) => s with { StopDepth = v });
         AddLength("handle_edge", "Handle from the edge", s => s.HandleEdge ?? 0.055, (s, v) => s with { HandleEdge = v });
         AddChoice("handle_side", "Handle side", [new("both", "Both sides", []), new("interior", "Interior", []), new("exterior", "Exterior", [])],
             s => s.HandleSide ?? "both", (s, key) => s with { HandleSide = key == "both" ? null : key });
         AddChoice("handle_kind", "Handle type", [new("lever", "Lever", []), new("knob", "Knob", []), new("embedded", "Set into the leaf", [])],
             s => s.HandleKind ?? "lever", (s, key) => s with { HandleKind = key == "lever" ? null : key });
-        AddChoice("handle_plate", "Plate", [new("none", "None", []), new("rectangle", "Rectangle", []), new("square", "Square", [])],
+        AddChoice("handle_plate", "Plate", [new("none", "None", []), new("rectangle", "Rectangle", []), new("square", "Square", []), new("round", "Round", [])],
             s => s.HandlePlate ?? "none", (s, key) => s with { HandlePlate = key == "none" ? null : key });
         AddChoice("handle_plate_direction", "Plate direction", [new("upright", "Upright", []), new("level", "Level", [])],
             s => s.HandlePlateDirection ?? "upright", (s, key) => s with { HandlePlateDirection = key == "upright" ? null : key });
@@ -40,7 +42,7 @@ internal sealed class DoorsDialog : HoleStylesDialog<DoorStyle>
         // What does nothing now is not shown.
         Show("frame_depth", "Frame depth", s is { FrameDepth: not null });
         Show("handle_height", "Handle height", s is { Handle: true });
-        foreach ((string key, string label) in new[] { ("handle_edge", "Handle from the edge"), ("handle_side", "Handle side"), ("handle_kind", "Handle type"), ("handle_plate", "Plate") })
+        foreach ((string key, string label) in new[] { ("handle_from", "Handle height from"), ("handle_edge", "Handle from the edge"), ("handle_side", "Handle side"), ("handle_kind", "Handle type"), ("handle_plate", "Plate") })
         {
             Show(key, label, s is { Handle: true });
         }

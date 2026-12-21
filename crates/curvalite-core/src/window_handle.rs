@@ -31,6 +31,8 @@ pub enum Plate {
     Rectangle,
     /// As wide as it is high.
     Square,
+    /// Round. OPO has no curves for a plate, so it is a block of many sides.
+    Round,
 }
 
 /// Which way the long side of a rectangular plate runs.
@@ -80,11 +82,28 @@ const GRIP: (f64, f64, f64) = (0.06, 0.015, 0.01);
 /// Half the sides of a rectangular plate, and of a square one, and how thick they are.
 const RECTANGLE: (f64, f64) = (0.02, 0.09);
 const SQUARE: f64 = 0.045;
+/// The radius of a round plate, and how many sides stand for the circle.
+const ROUND: (f64, usize) = (0.045, 32);
 const PLATE_THICKNESS: f64 = 0.004;
 
 /// A block from its range along each axis.
 fn block([x0, x1]: [f64; 2], [y0, y1]: [f64; 2], [z0, z1]: [f64; 2]) -> Body {
     let corners = [[x0, y0, z0], [x0, y0, z1], [x1, y0, z1], [x1, y0, z0]];
+    Body::Extrusion {
+        outer: Loop::polygon(&corners),
+        holes: Vec::new(),
+        direction: [0.0, y1 - y0, 0.0],
+    }
+}
+
+/// A round block with many sides, from its middle, its radius and its range along y.
+fn disc(x: f64, z: f64, radius: f64, [y0, y1]: [f64; 2]) -> Body {
+    let corners: Vec<[f64; 3]> = (0..ROUND.1)
+        .map(|i| {
+            let a = -std::f64::consts::TAU * i as f64 / ROUND.1 as f64;
+            [x + radius * a.cos(), y0, z + radius * a.sin()]
+        })
+        .collect();
     Body::Extrusion {
         outer: Loop::polygon(&corners),
         holes: Vec::new(),
@@ -159,8 +178,11 @@ pub(crate) fn made_at(
                     range(z - GRIP.0, z + GRIP.0),
                 )),
             };
+            if look.plate == Plate::Round {
+                return vec![own(disc(x, z, ROUND.0, at(PLATE_THICKNESS))), handle];
+            }
             let (across, up) = match (look.plate, look.plate_direction) {
-                (Plate::None, _) => return vec![handle],
+                (Plate::None | Plate::Round, _) => return vec![handle],
                 (Plate::Square, _) => (SQUARE, SQUARE),
                 (Plate::Rectangle, PlateDirection::Upright) => RECTANGLE,
                 (Plate::Rectangle, PlateDirection::Level) => (RECTANGLE.1, RECTANGLE.0),

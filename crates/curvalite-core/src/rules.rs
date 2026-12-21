@@ -91,6 +91,11 @@ pub fn swing_angle(settings: &DoorSettings) -> f64 {
     180.0 * settings.maximum_aperture / 100.0
 }
 
+/// How many degrees the leaf stands open in the model: the aperture is a share of the most that it can open.
+pub fn open_degrees(settings: &DoorSettings) -> f64 {
+    swing_angle(settings) * settings.aperture / 100.0
+}
+
 /// Whether the leaf stands open. The aperture is a share of the maximum.
 pub fn is_open(settings: &DoorSettings) -> bool {
     settings.maximum_aperture > 0.0 && settings.aperture > 0.0

@@ -34,6 +34,11 @@ internal sealed record DoorStyle(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? HandleKind { get; init; }
 
+    /// <summary><c>bottom</c>, <c>middle</c> or <c>top</c> of the leaf; none is the floor.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? HandleFrom { get; init; }
+
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? HandlePlate { get; init; }
 

@@ -50,7 +50,7 @@ internal sealed class WindowsDialog : ValuesWindow<WindowStyle>
         AddLength("handle_height", "Handle height (0: middle)", s => s.HandleHeight, (s, v) => s with { HandleHeight = v });
         AddChoice("handle_kind", "Handle type", [new("lever", "Lever", []), new("knob", "Knob", []), new("embedded", "Set into the leaf", [])],
             s => s.HandleKind, (s, key) => s with { HandleKind = key });
-        AddChoice("handle_plate", "Plate", [new("none", "None", []), new("rectangle", "Rectangle", []), new("square", "Square", [])],
+        AddChoice("handle_plate", "Plate", [new("none", "None", []), new("rectangle", "Rectangle", []), new("square", "Square", []), new("round", "Round", [])],
             s => s.HandlePlate, (s, key) => s with { HandlePlate = key });
         AddChoice("handle_plate_direction", "Plate direction", [new("upright", "Upright", []), new("level", "Level", [])],
             s => s.HandlePlateDirection, (s, key) => s with { HandlePlateDirection = key });

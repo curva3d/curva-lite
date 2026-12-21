@@ -43,6 +43,39 @@ pub(crate) fn backset(style: &DoorStyle) -> Option<f64> {
     wanted(style).map(|w| w.clamp(BACKSET.0, BACKSET.1))
 }
 
+/// What the height of the handle is measured from.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HandleFrom {
+    /// The floor, as OPO does: the height is that of the middle of the handle above the floor.
+    #[default]
+    Floor,
+    /// The bottom of the leaf, going up by the height.
+    Bottom,
+    /// The middle of the leaf, going up by the height (down when it is less than zero).
+    Middle,
+    /// The top of the leaf, going down by the height.
+    Top,
+}
+
+impl HandleFrom {
+    pub(crate) fn is_floor(&self) -> bool {
+        *self == HandleFrom::Floor
+    }
+}
+
+/// The height that OPO is given: the style's own when it counts from the floor, else OPO's start, and the rest is moved by hand.
+pub(crate) fn opo_height(style: &DoorStyle) -> f64 {
+    if style.handle_from.is_floor() {
+        style.handle_height
+    } else {
+        OPO_HEIGHT
+    }
+}
+
+/// OPO's start height of a handle.
+const OPO_HEIGHT: f64 = 1.0;
+
 /// OPO's own backset, when a style does not ask for another.
 const OPO_BACKSET: f64 = 0.055;
 
@@ -82,10 +115,8 @@ pub(crate) fn made(parts: Vec<Part>, style: &DoorStyle) -> Vec<Part> {
         .fold((f64::MAX, f64::MIN), |(l, h), b| {
             (l.min(b[0][2]), h.max(b[1][2]))
         });
-    let near_end = |b: &[[f64; 3]; 2]| {
-        let z = middle_of(*b, 2);
-        z - leaf_low < 0.4 || leaf_high - z < 0.4
-    };
+    // A hinge is a thin upright piece. The pieces of a handle are not so tall.
+    let near_end = |b: &[[f64; 3]; 2]| b[1][2] - b[0][2] > 0.08 && b[1][0] - b[0][0] < 0.03;
     // The hinges are at the ends of the leaf, and the handles are on the other side of it.
     let hinge_x: Vec<f64> = parts
         .iter()
@@ -107,6 +138,14 @@ pub(crate) fn made(parts: Vec<Part>, style: &DoorStyle) -> Vec<Part> {
     };
     let (hardware, mut others): (Vec<Part>, Vec<Part>) = parts.into_iter().partition(is_hardware);
     let (hinges, handles): (Vec<Part>, Vec<Part>) = hardware.into_iter().partition(is_hinge);
+    // Where the middle of the handle is wanted.
+    let height = match style.handle_from {
+        HandleFrom::Floor => style.handle_height,
+        HandleFrom::Bottom => leaf_low + style.handle_height,
+        HandleFrom::Middle => (leaf_low + leaf_high) / 2.0 + style.handle_height,
+        HandleFrom::Top => leaf_high - style.handle_height,
+    };
+    let rise = height - opo_height(style);
     let mut sides: [Vec<Part>; 2] = [Vec::new(), Vec::new()];
     for part in handles {
         let up = bounds(&part.body).is_some_and(|b| middle_of(b, 1) > leaf_y);
@@ -131,7 +170,7 @@ pub(crate) fn made(parts: Vec<Part>, style: &DoorStyle) -> Vec<Part> {
         };
         let of = side
             .into_iter()
-            .map(|p| p.body.mapped(&|q| [q[0] + shift, q[1], q[2]]))
+            .map(|p| p.body.mapped(&|q| [q[0] + shift, q[1], q[2] + rise]))
             .collect();
         others.push(Part {
             body: opo_engine::Body::Union { of },
@@ -140,11 +179,91 @@ pub(crate) fn made(parts: Vec<Part>, style: &DoorStyle) -> Vec<Part> {
     }
     let edge = if lock_side > 0.0 { high } else { low };
     let across = edge - lock_side * wanted(style).unwrap_or(OPO_BACKSET);
-    let made = window_handle::made_at(
-        others,
-        &style.look,
-        Some((across, style.handle_height)),
-        Some(leaf_y),
-    );
+    let made = window_handle::made_at(others, &style.look, Some((across, height)), Some(leaf_y));
     made.into_iter().chain(hinges).collect()
+}
+
+/// The parts of a door with its leaf and its handles turned about the hinges until the leaf stands open this many
+/// degrees. The leaf turns to the side that it is on when it is closed, which is where the swing in a plan is.
+pub(crate) fn opened(parts: Vec<Part>, degrees: f64, hinge_at_low: Option<bool>) -> Vec<Part> {
+    let is_hardware = |p: &Part| p.part.as_deref() == Some(HIDDEN_PART);
+    let is_leaf = |p: &Part| p.part.as_deref() == Some("Leaf");
+    let boxes = |keep: &dyn Fn(&Part) -> bool| -> Vec<[[f64; 3]; 2]> {
+        parts
+            .iter()
+            .filter(|p| keep(p))
+            .filter_map(|p| bounds(&p.body))
+            .collect()
+    };
+    let leaf = boxes(&is_leaf);
+    let frame = boxes(&|p: &Part| p.part.as_deref() == Some("Frame"));
+    let hinge_shape = |b: &[[f64; 3]; 2]| b[1][2] - b[0][2] > 0.08 && b[1][0] - b[0][0] < 0.03;
+    let (Some(low), Some(high)) = (
+        leaf.iter().map(|b| b[0][0]).reduce(f64::min),
+        leaf.iter().map(|b| b[1][0]).reduce(f64::max),
+    ) else {
+        return parts;
+    };
+    let Some(hinge_at_low) = hinge_at_low else {
+        return parts;
+    };
+    if degrees <= 0.0 {
+        return parts;
+    }
+    let mean = |v: &[[[f64; 3]; 2]], axis: usize| {
+        v.iter().map(|b| middle_of(*b, axis)).sum::<f64>() / v.len().max(1) as f64
+    };
+    let leaf_y = mean(&leaf, 1);
+    let opens_up = leaf_y > mean(&frame, 1);
+    let hinge = (if hinge_at_low { low } else { high }, leaf_y);
+    // Turning by `phi` takes the free end, which is at `lock` from the hinge, to the side that the leaf opens to.
+    let lock = if hinge_at_low { 1.0 } else { -1.0 };
+    let phi = degrees.to_radians() * if opens_up { 1.0 } else { -1.0 } * lock;
+    let (sin, cos) = phi.sin_cos();
+    let turn = |q: [f64; 3]| {
+        let (dx, dy) = (q[0] - hinge.0, q[1] - hinge.1);
+        [
+            hinge.0 + dx * cos - dy * sin,
+            hinge.1 + dx * sin + dy * cos,
+            q[2],
+        ]
+    };
+    parts
+        .into_iter()
+        .map(|p| {
+            let turns = is_leaf(&p)
+                || (is_hardware(&p) && !bounds(&p.body).is_some_and(|b| hinge_shape(&b)));
+            if turns {
+                Part {
+                    body: p.body.mapped(&turn),
+                    ..p
+                }
+            } else {
+                p
+            }
+        })
+        .collect()
+}
+
+/// Whether the hinges of OPO's door, which are there before its hardware is left out, are at the low end of the leaf.
+pub(crate) fn hinge_at_low(parts: &[Part]) -> Option<bool> {
+    let ends = |keep: &dyn Fn(&[[f64; 3]; 2]) -> bool| -> Vec<f64> {
+        parts
+            .iter()
+            .filter(|p| p.part.as_deref() == Some(HIDDEN_PART))
+            .filter_map(|p| bounds(&p.body))
+            .filter(|b| keep(b))
+            .map(|b| middle_of(b, 0))
+            .collect()
+    };
+    let hinges = ends(&|b| b[1][2] - b[0][2] > 0.08 && b[1][0] - b[0][0] < 0.03);
+    let leaf: Vec<[[f64; 3]; 2]> = parts
+        .iter()
+        .filter(|p| p.part.as_deref() == Some("Leaf"))
+        .filter_map(|p| bounds(&p.body))
+        .collect();
+    let low = leaf.iter().map(|b| b[0][0]).reduce(f64::min)?;
+    let high = leaf.iter().map(|b| b[1][0]).reduce(f64::max)?;
+    let at = hinges.iter().sum::<f64>() / hinges.len().max(1) as f64;
+    (!hinges.is_empty()).then_some(at < (low + high) / 2.0)
 }

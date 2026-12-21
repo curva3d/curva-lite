@@ -272,7 +272,8 @@ fn not_shown(door: &Door, wall: Option<f64>) -> Vec<&'static str> {
         return hidden.then_some("cut_depth").into_iter().collect();
     }
     [
-        (rules::is_open(s), "aperture"),
+        // A door of the old look is drawn closed whatever its aperture.
+        (rules::is_open(s) && door.door_style.is_none(), "aperture"),
         (s.cut_depth.is_some(), "cut_depth"),
     ]
     .into_iter()

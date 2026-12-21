@@ -142,7 +142,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 - Place of the leaves in the frame: interior, center, exterior — **missing**. Tried: starts at interior. Not in description
 - List of named sizes: add, delete, rename, edit — **missing**: ours has one width and height for each style. Tried as for doors. Description 29
 - Which objects it goes into: walls, curtain walls, slabs, roofs — **missing**. Walls and curtain walls start on, the others off (tried). Description 29
-- Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **missing**. Listed under "Later"
+- Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **done** (`furniture.rs a_window_style_takes_a_block`, `FurnitureTests`)
 
 ### Frame
 
@@ -166,7 +166,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 ### Handle
 
 - A simple handle with its height — **done**: `handles_come_when_the_style_has_one_and_sit_at_their_height`
-- Lever, knob or set into the leaf; square or rectangular plate, upright or level — **done**: `a_knob_an_embedded_grip_and_a_plate_are_handles_too`, `EveryKindOfHandleIsMade`. Round plate, own side, across and offsets — **missing**
+- Lever, knob or set into the leaf; square or rectangular plate, upright or level — **done**: `a_knob_an_embedded_grip_and_a_plate_are_handles_too`, `EveryKindOfHandleIsMade`. Round plate — **done** (`starting_styles.rs`). Own side, across and offsets for windows — **missing**
 
 ### Glass
 

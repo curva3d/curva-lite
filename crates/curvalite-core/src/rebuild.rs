@@ -601,6 +601,12 @@ fn host<'a>(model: &'a Model, door: &Door) -> Option<(&'a Wall, f64)> {
 
 /// What OPO makes the door from.
 pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
+    // A door of the old look stays closed in the model, as older files drew it.
+    let open = if door.kind == DoorKind::Door && door.door_style.is_some() {
+        rules::open_degrees(&door.settings)
+    } else {
+        0.0
+    };
     let (angle, recess) = match door.kind {
         DoorKind::Door => (rules::swing_angle(&door.settings), None),
         DoorKind::Opening => (0.0, wall.and_then(|t| rules::recess(&door.settings, t))),
@@ -613,6 +619,7 @@ pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
         height: round(height / door.scale),
         wall: wall.map(|t| round(t / door.scale)),
         angle,
+        open,
         recess: recess.map(|(depth, side)| (round(depth / door.scale), side)),
         mirrored: rules::mirrored(door),
         window: window_plan(door, wall),
