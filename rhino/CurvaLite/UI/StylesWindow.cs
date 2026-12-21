@@ -70,6 +70,9 @@ internal abstract class StylesWindow : Dialog<bool>
     /// <summary>The styles as the list shows them: by name.</summary>
     private IStyle[] Sorted() => [.. Draft.Styles.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)];
 
+    /// <summary>Where the style that was made first is in the list.</summary>
+    private int FirstIndex() => Draft.Styles.Count == 0 ? 0 : Math.Max(0, SortedIndex(Draft.Styles[0].Name));
+
     private int SortedIndex(string name) => Array.FindIndex(Sorted(), s => s.Name == name);
 
     protected IStyle? Current => list.SelectedIndex >= 0 && list.SelectedIndex < Draft.Styles.Count ? Sorted()[list.SelectedIndex] : null;
@@ -259,7 +262,7 @@ internal abstract class StylesWindow : Dialog<bool>
             new TableRow(new TableCell(left), new TableCell(right, true)) { ScaleHeight = true },
             new TableRow(new TableCell(), new TableCell(ButtonRow.Of(null, ok, AbortButton))))
         { Spacing = new Size(12, 8) };
-        ShowList(0);
+        ShowList(FirstIndex());
     }
 
     /// <summary>Take styles from a file or write them to one.</summary>
@@ -272,7 +275,7 @@ internal abstract class StylesWindow : Dialog<bool>
         }
         if (import)
         {
-            ShowList(0);
+            ShowList(FirstIndex());
         }
     }
 

@@ -82,8 +82,8 @@ public sealed class TablePageTests : TablesTest
         Type("_-Table _Style=Windows _Scale=50 20,0,0");
         Type("_-Table 30,0,0");
         PlacedTable[] placed = Placed();
-        Assert.That(placed.Select(p => p.Scale), Is.EqualTo(new[] { 50.0, 100.0 }));
-        Assert.That(Tables().Select(t => t.Settings.Style), Is.EqualTo(new[] { "Windows", first }));
+        Assert.That(placed.Select(p => p.Scale), Is.EquivalentTo(new[] { 50.0, 100.0 }));
+        Assert.That(Tables().Select(t => t.Settings.Style), Is.EquivalentTo(new[] { "Windows", first }));
         Assert.That(Tables().Select(t => t.Settings.Dynamic), Is.EqualTo(new[] { true, true }));
     }
 

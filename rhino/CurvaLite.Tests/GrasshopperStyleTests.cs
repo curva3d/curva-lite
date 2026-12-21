@@ -318,7 +318,7 @@ public sealed class GrasshopperStyleTests : MembersTest
     public void TheStyleWindowSetsTheInputsOfTheStyleAndTheListHasARightClickMenu()
     {
         GhStyle style = Read("box.gh");
-        style = style with { Inputs = [style.Inputs[0] with { Editable = "style" }, style.Inputs[1]] };
+        style = style with { Inputs = [style.Inputs[0] with { Editable = "style" }, style.Inputs[1] with { Editable = "definition" }] };
         AddStyle(style);
         Guid column = Placed(0, 0);
         InWindow(ObjectKind.Column, (window, draft) =>
