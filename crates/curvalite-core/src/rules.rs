@@ -104,7 +104,8 @@ pub fn is_open(settings: &DoorSettings) -> bool {
 
 /// The side that the leaf of a door opens to: that of the object, or the other when its style turns the leaf round.
 pub(crate) fn leaf_side(door: &Door) -> Side {
-    let turned = door.kind == DoorKind::Door && door.door_style.as_ref().is_some_and(|s| s.invert_opening);
+    let turned =
+        door.kind == DoorKind::Door && door.door_style.as_ref().is_some_and(|s| s.invert_opening);
     match (door.settings.opens_to, turned) {
         (Side::Left, true) => Side::Right,
         (Side::Right, true) => Side::Left,

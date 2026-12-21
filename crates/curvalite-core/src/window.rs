@@ -440,7 +440,8 @@ impl Door {
     /// a handle from the middle or the top, nor a leaf that opens the other way.
     pub(crate) fn has_newer_features(&self) -> bool {
         let window = self.style.as_ref().filter(|_| self.is_window());
-        window.is_some_and(Style::needs_latest) || self.door_style.as_ref().is_some_and(Style::needs_latest)
+        window.is_some_and(Style::needs_latest)
+            || self.door_style.as_ref().is_some_and(Style::needs_latest)
     }
 }
 
