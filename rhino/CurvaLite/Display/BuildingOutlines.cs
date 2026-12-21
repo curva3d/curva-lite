@@ -24,19 +24,48 @@ internal sealed class BuildingOutlines : DisplayConduit
 
     public static void ShowAll(RhinoDoc doc, bool isOn) => doc.Strings.SetString(AllKey, isOn ? "" : "no");
 
-    /// <summary>The lines of the outlines that show now, in the file's unit: the corners, closed.</summary>
-    public static IEnumerable<Point3d[]> Lines(RhinoDoc doc)
+    /// <summary>What was worked out for a document, and what it was worked out from.</summary>
+    private sealed record Made(FileLevels Levels, double Unit, bool All, Guid? Chosen, Point3d[][] Lines);
+
+    private static readonly Dictionary<uint, Made> Cached = [];
+
+    static BuildingOutlines() => RhinoDoc.CloseDocument += (_, e) => Forget(e.Document);
+
+    /// <summary>How many documents have lines kept, for tests.</summary>
+    internal static int Kept => Cached.Count;
+
+    /// <summary>Forget what was worked out for a document that closed.</summary>
+    internal static void Forget(RhinoDoc doc)
     {
+        _ = Cached.Remove(doc.RuntimeSerialNumber);
+        // The building that was chosen in the panel belongs to the file that closed.
+        Chosen = null;
+    }
+
+    /// <summary>The lines of the outlines that show now, in the file.s unit: the corners, closed. They are worked out again only when the levels, the unit or what shows change.</summary>
+    public static IReadOnlyList<Point3d[]> Lines(RhinoDoc doc)
+    {
+        if (LevelStore.Find(doc) is not { } levels)
+        {
+            return [];
+        }
         double unit = Units.Of(doc).Scale;
         bool all = ShowsAll(doc);
-        foreach (Building building in LevelStore.Find(doc)?.List.Buildings ?? [])
+        if (Cached.TryGetValue(doc.RuntimeSerialNumber, out Made? made) && ReferenceEquals(made.Levels, levels) && made.Unit == unit && made.All == all && made.Chosen == Chosen)
+        {
+            return made.Lines;
+        }
+        List<Point3d[]> lines = [];
+        foreach (Building building in levels.List.Buildings)
         {
             if (building.Boundary is { Length: > 2 } corners && (all || building.Id == Chosen))
             {
                 Point3d[] line = [.. corners.Select(c => new Point3d(c[0] * unit, c[1] * unit, building.Elevation * unit))];
-                yield return [.. line, line[0]];
+                lines.Add([.. line, line[0]]);
             }
         }
+        Cached[doc.RuntimeSerialNumber] = new Made(levels, unit, all, Chosen, [.. lines]);
+        return Cached[doc.RuntimeSerialNumber].Lines;
     }
 
     /// <inheritdoc/>

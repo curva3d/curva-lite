@@ -221,4 +221,75 @@ public sealed class LevelViewTests : LevelsTest
         OnRhino.Do(() => Doc.Objects.Transform(curve, Transform.Translation(10, 0, 0), true));
         Assert.That(OnRhino.Get(() => LevelStore.Of(Doc).List.Buildings[0].Boundary![0][0]), Is.EqualTo(0).Within(1e-9));
     }
+
+    [Test]
+    public void TheCutOfEachLevelIsKeptAndAfterAChangeTheOldOneShowsUntilItIsMadeAgain()
+    {
+        OnRhino.Do(() => Doc.Objects.AddBox(new Box(new BoundingBox(1, 1, 0, 2, 2, 3))));
+        Guid a = Guid.NewGuid(), b = Guid.NewGuid();
+        OnRhino.Do(() =>
+        {
+            int before = ReferencePlans.Cuts;
+            Polyline[] first = ReferencePlans.Cut(Doc, a, 0.5);
+            _ = ReferencePlans.Cut(Doc, b, 1.5);
+            Assert.That(ReferencePlans.Cuts - before, Is.EqualTo(2));
+            Assert.That(ReferencePlans.Cut(Doc, a, 0.5), Is.SameAs(first), "two levels do not push each other out");
+            _ = ReferencePlans.Cut(Doc, b, 1.5);
+            Assert.That(ReferencePlans.Cuts - before, Is.EqualTo(2), "nothing is cut again while nothing changes");
+            Doc.Objects.AddBox(new Box(new BoundingBox(5, 5, 0, 6, 6, 3)));
+            Assert.That(ReferencePlans.Seen(Doc, a, 0.5), Is.SameAs(first), "after a change the old cut is drawn");
+            _ = ReferencePlans.Seen(Doc, b, 1.5);
+            Assert.That(ReferencePlans.Cuts - before, Is.EqualTo(2), "a drag does not cut at every frame");
+            ReferencePlans.Renew();
+            Assert.That(ReferencePlans.Cuts - before, Is.EqualTo(4), "both are made again at the quiet moment");
+            Assert.That(ReferencePlans.Seen(Doc, a, 0.5), Has.Length.EqualTo(2));
+            Assert.That(ReferencePlans.Cuts - before, Is.EqualTo(4));
+        });
+    }
+
+    [Test]
+    public void TheOutlinesAreWorkedOutAgainOnlyWhenWhatTheyDependOnChanges()
+    {
+        Guid building = OnRhino.Get(() => LevelStore.Of(Doc).List.Buildings[0].Id);
+        OnRhino.Do(() => LevelActions.SetBoundary(Doc, building, [new(0, 0, 0), new(5, 0, 0), new(5, 5, 0), new(0, 5, 0)]));
+        OnRhino.Do(() =>
+        {
+            IReadOnlyList<Point3d[]> first = BuildingOutlines.Lines(Doc);
+            Assert.That(BuildingOutlines.Lines(Doc), Is.SameAs(first));
+            BuildingOutlines.ShowAll(Doc, false);
+            Assert.That(BuildingOutlines.Lines(Doc), Is.Empty);
+            BuildingOutlines.ShowAll(Doc, true);
+            Assert.That(BuildingOutlines.Lines(Doc), Has.Count.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public void AViewThatHasACutOfItsOwnKeepsItWhenTheSameLevelsInAllViewsIsOn()
+    {
+        On("Floor 1", (p, _) => p.AddLevel());
+        Guid[] levels = OnRhino.Get(() => LevelStore.Of(Doc).List.Buildings[0].Levels.Select(l => l.Id).ToArray());
+        OnRhino.Do(() =>
+        {
+            LevelViews.SetCut(View("Top").ActiveViewport, levels[0]);
+            LevelViews.SetCut(View("Front").ActiveViewport, levels[1]);
+            LevelStates.SetForAllViews(Doc, true, View("Top").ActiveViewport);
+            Assert.That(LevelViews.Cut(Doc, View("Front").ActiveViewport)?.Id, Is.EqualTo(levels[1]), "a floor plan keeps its level");
+            Assert.That(LevelViews.Cut(Doc, View("Right").ActiveViewport)?.Id, Is.EqualTo(levels[0]), "a view without a cut gets it");
+        });
+    }
+
+    [Test]
+    public void LevelStatesThatCannotBeReadAreNotWrittenOver()
+    {
+        OnRhino.Do(() =>
+        {
+            Doc.Strings.SetString("CurvaLiteLevelStates", "not a list");
+            Assert.That(LevelStates.Unreadable(Doc));
+            Assert.Throws<CoreException>(() => LevelStates.New(Doc, View("Top").ActiveViewport));
+            Assert.Throws<CoreException>(() => LevelStates.Delete(Doc, "Level state 01"));
+            Assert.That(Doc.Strings.GetValue("CurvaLiteLevelStates"), Is.EqualTo("not a list"));
+            Doc.Strings.SetString("CurvaLiteLevelStates", "");
+            Assert.That(LevelStates.Unreadable(Doc), Is.False);
+        });
+    }
 }
