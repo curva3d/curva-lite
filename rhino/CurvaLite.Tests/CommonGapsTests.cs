@@ -134,7 +134,7 @@ public sealed class CommonGapsTests : GuidesTest
         Guid plan = Plan(-1, -1, 5, 3, 20, 0);
         double before = Z(plan);
         double scale = OnRhino.Get(() => Units.Of(Doc).Scale);
-        Set(plan, "elevation", "2");
+        DrawingsTest.Set(plan, "elevation", "2");
         Assert.That(Z(plan), Is.EqualTo(2 * scale).Within(1e-6));
         Type("_Undo");
         Assert.That(Z(plan), Is.EqualTo(before).Within(1e-6));
@@ -149,12 +149,12 @@ public sealed class CommonGapsTests : GuidesTest
         double scale = OnRhino.Get(() => Units.Of(Doc).Scale);
         JsonObject Settings() => OnRhino.Get(() => PlacedDrawing.Find(Doc, plan)!.Record.Settings());
         Assert.That(Settings()["tolerance"], Is.Null);
-        Set(plan, "tolerance", $"{0.005 * scale}");
-        Set(plan, "angle_tolerance", "3");
+        DrawingsTest.Set(plan, "tolerance", $"{0.005 * scale}");
+        DrawingsTest.Set(plan, "angle_tolerance", "3");
         Assert.That(Settings()["tolerance"]!.GetValue<double>(), Is.EqualTo(0.005).Within(1e-9));
         Assert.That(Settings()["angle_tolerance"]!.GetValue<double>(), Is.EqualTo(3).Within(1e-9));
-        Set(plan, "tolerance", "");
-        Set(plan, "angle_tolerance", "");
+        DrawingsTest.Set(plan, "tolerance", "");
+        DrawingsTest.Set(plan, "angle_tolerance", "");
         Assert.That(Settings()["tolerance"], Is.Null);
         Assert.That(Settings()["angle_tolerance"], Is.Null);
         AssertRight();
