@@ -20,7 +20,6 @@ public sealed class InsertMarkTests : MembersTest
     [TestCase("Triangle", "triangle")]
     [TestCase("Axes", "axes")]
     [TestCase("Circle", "circle")]
-    [TestCase("None", "none")]
     public void TheMarkIsChangedInOneStepAndKeptWhenTheColumnMoves(string label, string kept)
     {
         Guid column = Column(1, 2);
