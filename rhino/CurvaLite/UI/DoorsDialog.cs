@@ -21,6 +21,7 @@ internal sealed class DoorsDialog : HoleStylesDialog<DoorStyle>
             s => s.HandleFrom ?? "floor", (s, key) => s with { HandleFrom = key == "floor" ? null : key });
         AddLength("stop_depth", "Stop depth", s => s.StopDepth ?? 0.038, (s, v) => s with { StopDepth = v });
         AddLength("handle_edge", "Handle from the edge", s => s.HandleEdge ?? 0.055, (s, v) => s with { HandleEdge = v });
+        AddToggle("invert_opening", "Leaf opens the other way", s => s.InvertOpening == true, (s, v) => s with { InvertOpening = v ? true : null });
         AddChoice("handle_side", "Handle side", [new("both", "Both sides", []), new("interior", "Interior", []), new("exterior", "Exterior", [])],
             s => s.HandleSide ?? "both", (s, key) => s with { HandleSide = key == "both" ? null : key });
         AddChoice("handle_kind", "Handle type", [new("lever", "Lever", []), new("knob", "Knob", []), new("embedded", "Set into the leaf", [])],

@@ -64,6 +64,7 @@ public abstract class SetPointCommand : Command
         {
             ObjectKind.Column or ObjectKind.Beam => Edits.MoveMemberEnd(id, name, to),
             ObjectKind.CurtainWall => Edits.MoveWallEnd(id, name, to, ObjectKind.CurtainWall),
+            ObjectKind.Door or ObjectKind.Window or ObjectKind.Opening => Edits.MoveDoor(id, to),
             ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation => Edits.Change(Kind, [id], "position", new System.Text.Json.Nodes.JsonArray(to[0], to[1], to[2])),
             ObjectKind.Railing when item?.PathPoints is { Length: > 1 } points => Edits.MoveRailingPoint(id, isEnd ? points.Length - 1 : 0, to),
             _ => null,
@@ -111,6 +112,42 @@ public sealed class CurtainWallSetPointCommand : SetPointCommand
     public override string EnglishName => "CurtainWallSetPoint";
 
     private protected override ObjectKind Kind => ObjectKind.CurtainWall;
+}
+
+/// <summary>Gives a door another position along its wall, or another wall.</summary>
+[System.Runtime.InteropServices.Guid("5a2c8e41-93b7-4f06-b1d8-6e07c3a9d412")]
+public sealed class DoorSetPointCommand : SetPointCommand
+{
+    /// <inheritdoc/>
+    public override string EnglishName => "DoorSetPoint";
+
+    private protected override ObjectKind Kind => ObjectKind.Door;
+
+    private protected override bool HasEnds => false;
+}
+
+/// <summary>Gives a window another position along its wall, or another wall.</summary>
+[System.Runtime.InteropServices.Guid("c19e7a53-2d68-4b8f-a540-9f31e6b2d703")]
+public sealed class WindowSetPointCommand : SetPointCommand
+{
+    /// <inheritdoc/>
+    public override string EnglishName => "WindowSetPoint";
+
+    private protected override ObjectKind Kind => ObjectKind.Window;
+
+    private protected override bool HasEnds => false;
+}
+
+/// <summary>Gives an opening another position along its wall, or another wall.</summary>
+[System.Runtime.InteropServices.Guid("e84b3d96-61a0-4c27-8f5e-0d7a2b9c1e04")]
+public sealed class OpeningSetPointCommand : SetPointCommand
+{
+    /// <inheritdoc/>
+    public override string EnglishName => "OpeningSetPoint";
+
+    private protected override ObjectKind Kind => ObjectKind.Opening;
+
+    private protected override bool HasEnds => false;
 }
 
 /// <summary>Gives a piece of furniture another position.</summary>

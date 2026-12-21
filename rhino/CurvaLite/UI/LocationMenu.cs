@@ -13,6 +13,9 @@ internal static class LocationMenu
     public static (string Name, string Macro)[] Commands(ObjectKind kind) => kind switch
     {
         ObjectKind.Column => [("Pick insertion point", "_ColumnSetPoint")],
+        ObjectKind.Door => [("Pick position", "_DoorSetPoint")],
+        ObjectKind.Window => [("Pick position", "_WindowSetPoint")],
+        ObjectKind.Opening => [("Pick position", "_OpeningSetPoint")],
         ObjectKind.Furniture => [("Pick position", "_FurnitureSetPoint")],
         ObjectKind.Element => [("Pick position", "_ElementSetPoint")],
         ObjectKind.Annotation => [("Pick position", "_AnnotationSetPoint")],

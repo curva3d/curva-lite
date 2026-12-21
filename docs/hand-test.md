@@ -577,6 +577,10 @@ Draw an L-shaped closed curve in the Top view, 0.3 m wide, 0.4 m deep and 0.1 m 
 | 21.8 | `DoorStyles` and `OpeningStyles`: choose a block for the model and one for plans; place a door | The door shows as the block, the hole stays in the wall; plans show the plan block; delete the block: the plain door comes back | yes | |
 | 21.9 | Select the window, `OpeningArray`, and follow its prompts | Copies in the wall, one undo step | yes | |
 | 21.10 | Right click the list of any styles window (walls, doors, windows, slabs, columns, tags, tables and so on) | A menu with New, Duplicate, Rename and Delete that do what the buttons do | yes | |
+| 21.11 | Select a door, then Location… > Pick position, and click a point on another wall | The door moves there, keeps its size and cuts that wall. One undo step. The same for a window and an opening | no | |
+| 21.12 | `DoorStyles`, Hinged: choose Handle height from Top of the leaf, height 100 mm, Plate Round | The handle is 100 mm from the top of the leaf, on a round plate | yes | |
+| 21.13 | `DoorStyles`, Hinged: switch on Leaf opens the other way | The leaf and its swing are on the other side of the wall | yes | |
+| 21.14 | Select a door, set Aperture to 50% | The leaf stands open at a right angle in 3D, with its handle. At 0% it is shut again. The volume and area show in the properties | yes | |
 
 ## All together
 

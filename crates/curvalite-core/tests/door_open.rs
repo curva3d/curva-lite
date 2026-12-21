@@ -44,7 +44,7 @@ fn a_door_is_open_by_its_aperture_to_the_side_that_it_opens_to_whichever_way_it_
         (Side::Right, End::End),
     ] {
         let closed = leaf(0.0, side, hinge);
-        // The most that it can open is 50% of a half turn, a quarter, and the aperture is a share of that.
+        // The maximum aperture is 50%, a quarter turn, so 100% is held at that, and 25% is half of it.
         let open = leaf(100.0, side, hinge);
         let (shut, wide) = (closed[1][1] - closed[0][1], open[1][1] - open[0][1]);
         assert!(shut < 0.2, "{side:?} {hinge:?} closed: {shut}");
@@ -57,7 +57,7 @@ fn a_door_is_open_by_its_aperture_to_the_side_that_it_opens_to_whichever_way_it_
             toward(open) < toward(closed)
         };
         assert!(outwards, "{side:?} {hinge:?}");
-        let half = leaf(50.0, side, hinge);
+        let half = leaf(25.0, side, hinge);
         let middle = half[1][1] - half[0][1];
         assert!(middle > shut && middle < wide, "{middle}");
     }

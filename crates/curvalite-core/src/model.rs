@@ -59,6 +59,10 @@ pub(crate) const FIRST_LAYER_RIGHT: u32 = 6;
 /// All that is new since 0.1.0 shares this one version.
 const WITH_LOOKS: u32 = 7;
 
+/// The version of a model with a round plate, a handle counted from the middle or the top, or a leaf turned round by
+/// its style. 0.1.2 writes the version before it. It is the newest one: it was raised after 0.1.2 for this.
+const WITH_NEWER_HANDLES: u32 = VERSION;
+
 /// The shortest wall that can be drawn.
 pub const SHORTEST_WALL: f64 = 0.01;
 
@@ -431,6 +435,12 @@ impl Model {
             WITH_OPENINGS
         } else {
             FIRST_VERSION
+        };
+        // What 0.1.2 does not know needs the version that came after it.
+        let version = if self.doors.values().any(Door::has_newer_features) {
+            WITH_NEWER_HANDLES
+        } else {
+            version
         };
         let walls = self.walls.values_mut().map(|w| &mut w.version);
         let doors = self.doors.values_mut().map(|d| &mut d.version);

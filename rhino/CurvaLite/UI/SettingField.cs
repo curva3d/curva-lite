@@ -196,9 +196,11 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         LinkToLevel,
         PlanVisibility,
         .. PlanCut,
+        new("area", "Area", FieldKind.ShownArea),
+        new("volume", "Volume", FieldKind.ShownVolume),
     ];
 
-    private static readonly SettingField[] WindowFields = [.. DoorFields.Where(f => Starting(ObjectKind.Window).ContainsKey(f.Key)).Select(OfWindow)];
+    private static readonly SettingField[] WindowFields = [.. DoorFields.Where(f => Starting(ObjectKind.Window).ContainsKey(f.Key) || f.IsOnlyShown).Select(OfWindow)];
 
     private static readonly SettingField[] SlabFields =
     [
@@ -369,7 +371,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("drawing_style", "Style", FieldKind.SectionViewStyle), new("show_projection", "Show projection", FieldKind.Toggle),
         new("scale", "Scale", FieldKind.Number), new("auto_update", "Update by itself", FieldKind.Toggle), .. Tolerances];
 
-    private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key)).Select(OfOpening)];
+    private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key) || f.IsOnlyShown).Select(OfOpening)];
 
     /// <summary>The kind of object whose style gives an automatic length its value. Null when no style does.</summary>
     public ObjectKind? From { get; init; }
@@ -484,6 +486,10 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         if (kind is ObjectKind.CurtainWall or ObjectKind.Wall)
         {
             (all["area"], all["thickness"]) = (sizes?.Area, sizes?.Thickness);
+        }
+        if (kind is ObjectKind.Door or ObjectKind.Window or ObjectKind.Opening)
+        {
+            all["area"] = sizes?.Area;
         }
         if (kind == ObjectKind.Space)
         {

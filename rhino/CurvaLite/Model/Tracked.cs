@@ -196,6 +196,7 @@ internal sealed record Tracked(
             HidesCutDepth = record.Kind == ObjectKind.Opening && d.NotShown.Contains("cut_depth"),
             Blocks = d.Blocks,
             BlockScale = [1, 1, 1],
+            Sizes = new ShownSizes(d.Volume, Area: d.Area, Position: d.Frame.Origin),
         };
     }
 }

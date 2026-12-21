@@ -89,13 +89,13 @@ Tests: `WindowTests.ThePanelChangesWindows`.
 
 ### Geometry
 
-- Volume and area, shown — **missing**. Not in description
+- Volume and area, shown — **done** (`door_more.rs the_area_and_the_volume_of_a_door_a_window_and_an_opening_are_shown`, `DoorMoreTests`). Not in description, so our choice: the area is width times height of the opening, and the volume is that of the parts, or for an opening that of the hole in its wall
 - Profile: sizes of the style, or "Other" — **missing** as a list. A size for one window works (`windows.rs a_window_takes_the_size_of_its_style_until_it_has_its_own`)
 - Cut depth: a depth and "None" — **done**: `a_window_can_be_cut_only_part_of_the_way_into_its_wall`, `a_cut_depth_of_none_leaves_the_wall_whole_behind_the_window`, `ACutDepthOfNoneLeavesTheWallWholeBehindTheWindow`
 
 ### Location
 
-- Position: a button to pick another point — **missing**
+- Position: a button to pick another point — **done** for the command and the core: Location… in the properties and `_WindowSetPoint` (`DoorMoreTests.APositionPickedInTheModelMovesWhatIsInTheWallAlongItInOneStep`, which gives the point by script). Picking the point with the mouse needs the mouse and is not tried
 - Alignment: interior, center, exterior — **done** (`windows.rs the_frame_goes_where_the_alignment_says`)
 - Alignment offset — **done**
 - Horizontal alignment — **done**
@@ -158,7 +158,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 
 - One or more — **waits on OPO** (library 151): at most three
 - Fixed leaf — **done**
-- Turn the opening side of one leaf around — **missing**. Not in description
+- Turn the opening side of one leaf around — **done**: each leaf of the style is "side to the start" or "side to the end" of the wall, which is its opening side (`windows.rs a_leaf_opens_to_the_side_the_user_chose_with_its_hinges_where_they_are`, `WindowKindTests`)
 - Width of a leaf: automatic, a percentage, or fixed — **waits on OPO** (library 151): ours are always equal. Not in description
 - Thickness — **done**: "Sash depth"
 - Width of the edge of the leaf — **done**: "Sash width". VisualARQ has it as the frame of the glass
@@ -166,7 +166,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 ### Handle
 
 - A simple handle with its height — **done**: `handles_come_when_the_style_has_one_and_sit_at_their_height`
-- Lever, knob or set into the leaf; square or rectangular plate, upright or level — **done**: `a_knob_an_embedded_grip_and_a_plate_are_handles_too`, `EveryKindOfHandleIsMade`. Round plate — **done** (`starting_styles.rs`). Own side, across and offsets for windows — **missing**
+- Lever, knob or set into the leaf; square or rectangular plate, upright or level — **done**: `a_knob_an_embedded_grip_and_a_plate_are_handles_too`, `EveryKindOfHandleIsMade`. Round plate — **done** (`starting_styles.rs`). The height of the handle from the bottom, the middle or the top of the leaf — **done** (`door_more.rs the_handle_of_a_window_can_be_counted_from_its_middle_or_its_top`, `DoorMoreTests`). Own side, across and offsets for windows — **missing**
 
 ### Glass
 

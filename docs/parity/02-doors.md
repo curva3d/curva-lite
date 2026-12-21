@@ -94,13 +94,13 @@ Tests: `PanelTests.EveryDoorSettingCanBeChanged`.
 
 ### Geometry
 
-- Volume and area, shown — **missing**. Not in description
+- Volume and area, shown — **done** (`door_more.rs the_area_and_the_volume_of_a_door_a_window_and_an_opening_are_shown`, `DoorMoreTests`). Not in description, so our choice: the area is width times height of the opening, and the volume is that of the parts, or for an opening that of the hole in its wall
 - Profile: sizes of the style, or "Other" — **done** (`hole_styles.rs a_typed_width_makes_the_size_other`, `PanelTests.ADoorsSizeIsTheSizeOfItsOpening`)
 - Cut depth: automatic, none or a depth — **missing**: ours is saved and does nothing (`docs/architecture.md`, "A door has no cut depth"). OPO can do it. Tried: none makes no hole; 100 cuts 100 mm deep, in the middle of the door; automatic cuts all
 
 ### Location
 
-- Position: a button to pick another point — **missing**
+- Position: a button to pick another point — **done** for the command and the core: Location… in the properties and `_DoorSetPoint`, `_WindowSetPoint`, `_OpeningSetPoint` (`DoorMoreTests.APositionPickedInTheModelMovesWhatIsInTheWallAlongItInOneStep`, which gives the point by script). Picking the point with the mouse needs the mouse and is not tried
 - Alignment: interior, center, exterior — **done**
 - Alignment offset — **done**
 - Horizontal alignment: left, center, right — **done**
@@ -160,9 +160,9 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 ### Leaves
 
 - One or more leaves — **waits on OPO** (library 147): always one
-- Turn the opening side of one leaf around — **missing**
+- Turn the opening side of one leaf around — **done** for the one leaf of a door style: "Leaf opens the other way" (`door_more.rs a_leaf_that_a_style_turns_round_opens_to_the_other_side`, `DoorMoreTests.ALeafThatItsStyleTurnsRoundOpensToTheOtherSide`)
 - Fixed leaf, which does not open — **waits on OPO** (library 151)
-- Width: automatic, a percentage, or a fixed width — automatic **done** (the leaf fills the frame); a percentage or a fixed width — **missing**
+- Width: automatic, a percentage, or a fixed width — automatic **done** (the leaf fills the frame); a percentage or a fixed width — **waits on OPO** (library 151: side lights, each with a width)
 - Thickness — **done** (`starting_styles.rs`, `hole_styles.rs the_frame_and_handle_of_a_style_change_the_shape_of_the_door`)
 
 ### Handle
@@ -207,7 +207,7 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 
 - Swing in plan with a line and an arc for the maximum aperture — **done** (`DoorSideTests.ANewDoorShowsHowFarItCanOpen`, `AFloorPlanShowsTheSwingOnTheChosenSide`, `APlanDrawingShowsWhichWayEachDoorOpens`)
 - Leaf in plan at its aperture — **differs**: the plan shows the closed leaf, and the swing up to the maximum aperture (`docs/architecture.md`)
-- Leaf open in 3D at its aperture — **done** (`door_open.rs`): the leaf and the handle turn about the hinges by the aperture, a share of the maximum aperture
+- Leaf open in 3D at its aperture — **done** (`door_open.rs`): the leaf and the handle turn about the hinges, by 180 degrees times the aperture, and no further than the maximum aperture (descriptions 29 and 38)
 - Leaf in a section on the right side — **done** (`DoorSideTests.ASectionShowsTheLeafOnTheSideItOpensTo`)
 - Elevation drawing with sizes — **done** (`OpeningElevation`; `OpeningElevationTests.ItShowsTheSizesAndHowItOpens`)
 

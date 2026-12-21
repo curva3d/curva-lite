@@ -73,6 +73,11 @@ impl HandleLook {
     pub(crate) fn is_new(&self) -> bool {
         *self != HandleLook::default()
     }
+
+    /// Whether the plate is round, which Curva Lite 0.1.2 does not know.
+    pub(crate) fn is_round(&self) -> bool {
+        self.plate == Plate::Round
+    }
 }
 
 /// How far a knob sticks out, and how wide it is.

@@ -48,6 +48,9 @@ pub struct DoorStyle {
     /// Which side of the leaf has a handle.
     #[serde(default, skip_serializing_if = "HandleSide::is_both")]
     pub handle_side: HandleSide,
+    /// Whether the leaf opens the other way than the object says: the same turn of its opening side.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub invert_opening: bool,
     /// What the handle and the plate under it look like.
     #[serde(flatten)]
     pub look: HandleLook,
@@ -72,6 +75,7 @@ fn hinged() -> DoorStyle {
         handle: true,
         handle_height: 0.9,
         handle_from: HandleFrom::Floor,
+        invert_opening: false,
         stop_depth: Some(0.03),
         handle_edge: Some(0.025),
         handle_side: HandleSide::Interior,
@@ -95,6 +99,7 @@ fn legacy() -> DoorStyle {
         handle: false,
         handle_height: 1.0,
         handle_from: HandleFrom::Floor,
+        invert_opening: false,
         stop_depth: None,
         handle_edge: None,
         handle_side: HandleSide::Both,
@@ -112,7 +117,8 @@ pub fn starting_door_styles() -> &'static [DoorStyle] {
 }
 
 impl Style for DoorStyle {
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
+    const NEWEST: u32 = 2;
     const PLAIN: u32 = 1;
     const PART: &'static str = "sizes and parts";
 
@@ -120,8 +126,11 @@ impl Style for DoorStyle {
         self.stop_depth.is_some()
             || self.handle_edge.is_some()
             || !self.handle_side.is_both()
-            || !self.handle_from.is_floor()
             || self.look.is_new()
+    }
+
+    fn needs_newer(&self) -> bool {
+        !self.handle_from.is_floor() || self.look.is_round() || self.invert_opening
     }
 
     fn of(&self) -> &'static str {

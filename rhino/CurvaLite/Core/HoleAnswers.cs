@@ -38,6 +38,10 @@ internal sealed record DoorStyle(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? HandleFrom { get; init; }
 
+    /// <summary>True when the leaf opens the other way than the object says; none is not.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? InvertOpening { get; init; }
+
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? HandlePlate { get; init; }

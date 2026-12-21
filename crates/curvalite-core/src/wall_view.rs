@@ -116,6 +116,10 @@ pub struct ChangedDoor {
     pub handles: DoorHandles,
     /// Settings the solids do not show yet.
     pub not_shown: Vec<&'static str>,
+    /// The area of its opening in the wall, in square metres, which is only shown.
+    pub area: f64,
+    /// Its volume, in cubic metres, which is only shown. That of an opening is the hole that it makes.
+    pub volume: f64,
     /// The blocks of the file that a window is drawn from. Empty for what is drawn from its parts.
     pub blocks: crate::block_source::BlockSource,
     /// How its parts look, where that is not as the object itself says.
@@ -224,10 +228,27 @@ pub(crate) fn changed_doors(before: &State, after: &State, out: &mut Changes) {
             in_wall: new.in_wall,
             handles: door_handles(record, &new.frame),
             not_shown: not_shown(record, host_thickness(&after.model, record)),
+            area: opening_area(record),
+            volume: door_volume(record, new.shape.as_ref().ok().map(|s| s.parts.as_slice()), host_thickness(&after.model, record)),
             blocks: blocks_of(record),
             looks,
         });
     }
+}
+
+/// The area of the hole of a door, a window or an opening, from its size.
+fn opening_area(door: &Door) -> f64 {
+    let (width, height) = door.size();
+    width * height
+}
+
+/// What a door or a window fills, or what an opening takes out of a wall that is this thick.
+fn door_volume(door: &Door, parts: Option<&[Part]>, wall: Option<f64>) -> f64 {
+    if door.kind == DoorKind::Opening {
+        return opening_area(door) * wall.unwrap_or(0.0);
+    }
+    let own: f64 = parts.unwrap_or_default().iter().map(|p| crate::preview::volume(&p.body)).sum();
+    own * door.scale.powi(3)
 }
 
 fn wall_handles(wall: &Wall) -> Result<WallHandles> {
