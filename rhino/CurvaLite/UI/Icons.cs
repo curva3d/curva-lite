@@ -49,6 +49,15 @@ internal static class Icons
                 g.DrawPolygon(pen, front);
                 g.DrawLine(pen, 10, 7, 10, 12);
             }
+            else if (kind == ObjectKind.Roof)
+            {
+                // A gable roof seen from the front: two slopes over a plate.
+                Point[] slopes = [new(1, 9), new(8, 2), new(15, 9)];
+                g.FillPolygon(fill, slopes);
+                g.DrawPolygon(pen, slopes);
+                g.DrawLine(pen, 3, 9, 3, 13);
+                g.DrawLine(pen, 13, 9, 13, 13);
+            }
             else if (kind == ObjectKind.Column)
             {
                 // Seen from the front, on a base.

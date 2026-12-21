@@ -261,6 +261,7 @@ impl Model {
         let all = walls
             .chain(doors)
             .chain(self.slabs.keys().map(with("slab")))
+            .chain(self.roofs.keys().map(with("roof")))
             .chain(members);
         let all = all.chain(self.stairs.keys().map(with("stair")));
         let all = all.chain(self.railings.keys().map(with("railing")));
@@ -329,6 +330,9 @@ impl Model {
                 .get(id)
                 .map(|o| json(serde_json::to_value(&o.settings))),
             self.slabs
+                .get(id)
+                .map(|o| json(serde_json::to_value(&o.settings))),
+            self.roofs
                 .get(id)
                 .map(|o| json(serde_json::to_value(&o.settings))),
             self.members

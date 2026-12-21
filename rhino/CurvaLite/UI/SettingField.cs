@@ -39,6 +39,9 @@ internal enum FieldKind
     /// <summary>A choice from the slab styles of the document.</summary>
     SlabStyle,
 
+    /// <summary>A choice from the roof styles of the document.</summary>
+    RoofStyle,
+
     /// <summary>A choice from the column styles of the document.</summary>
     ColumnStyle,
 
@@ -217,6 +220,26 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("volume", "Volume", FieldKind.ShownVolume),
     ];
 
+    private static readonly SettingField[] RoofFields =
+    [
+        new("name", "Name", FieldKind.Text),
+        new("description", "Description", FieldKind.Text),
+        new("tag", "Tag", FieldKind.Text),
+        new("style", "Style", FieldKind.RoofStyle),
+        new("form", "Type", FieldKind.Choice, ("shed", "Shed"), ("gable", "Gable"), ("hip", "Hip")),
+        new("slope", "Slope angle", FieldKind.Angle),
+        new("height", "Height", FieldKind.AutomaticLength),
+        new("ridge_along", "Ridge along", FieldKind.Choice, ("longer", "The longer side"), ("first_edge", "The first edge"), ("across", "Across it")),
+        new("rise_direction", "Direction of the shed slope", FieldKind.Angle),
+        new("thickness", "Thickness", FieldKind.ShownLength),
+        new("alignment", "Alignment", FieldKind.Choice, ("top", "Top"), ("centre", "Centre"), ("bottom", "Bottom")),
+        new("elevation", "Elevation", FieldKind.Length),
+        LinkToLevel,
+        PlanVisibility,
+        new("area", "Area", FieldKind.ShownArea),
+        new("volume", "Volume", FieldKind.ShownVolume),
+    ];
+
     private static readonly SettingField[] ColumnFields =
         [.. MemberFields(ObjectKind.Column), new("insertion_point", "Insertion point", FieldKind.Position), new("volume", "Volume", FieldKind.ShownVolume)];
 
@@ -380,6 +403,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     {
         FieldKind.WallStyle => ObjectKind.Wall,
         FieldKind.SlabStyle => ObjectKind.Slab,
+        FieldKind.RoofStyle => ObjectKind.Roof,
         FieldKind.ColumnStyle => ObjectKind.Column,
         FieldKind.BeamStyle => ObjectKind.Beam,
         FieldKind.WindowStyle => ObjectKind.Window,
@@ -408,6 +432,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         ObjectKind.Door => DoorsShown,
         ObjectKind.Window => WindowFields,
         ObjectKind.Slab => SlabFields,
+        ObjectKind.Roof => RoofFields,
         ObjectKind.Column => ColumnFields,
         ObjectKind.Beam => BeamFields,
         ObjectKind.Stair => StairFields,
@@ -429,6 +454,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     {
         // A slab lies as high as its points, its curve or its surface.
         ObjectKind.Slab => [.. SlabFields.Where(f => f.Key != "elevation")],
+        ObjectKind.Roof => [.. RoofFields.Where(f => f.Key is not ("elevation" or "rise_direction"))],
         ObjectKind.Door or ObjectKind.Window or ObjectKind.Opening => [.. Of(kind).Where(f => f != PlanVisibility && !PlanCut.Contains(f))],
         // The height and the depth of a section line come from its points.
         ObjectKind.Section => [.. SectionFields.Where(f => f.Key is not ("elevation" or "depth" or "style"))],
@@ -460,7 +486,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     public static JsonObject WithSizes(ObjectKind kind, JsonObject settings, ShownSizes? sizes, RhinoDoc doc)
     {
         JsonObject all = settings.DeepClone().AsObject();
-        if (kind == ObjectKind.Slab)
+        if (kind is ObjectKind.Slab or ObjectKind.Roof)
         {
             LayerStyle? style = StyleStore.Of(doc, kind).FirstOrDefault(s => s.Name == settings["style"]?.GetValue<string>());
             all["thickness"] = sizes?.Thickness ?? style?.Thickness;

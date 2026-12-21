@@ -665,6 +665,7 @@ fn save(model: &Model) -> Result<String> {
     let doors: Vec<&Door> = model.doors.values().collect();
     let sections: Vec<&Section> = model.sections.values().collect();
     let slabs: Vec<&Slab> = model.slabs.values().collect();
+    let roofs: Vec<&curvalite_core::Roof> = model.roofs.values().collect();
     let members: Vec<&Member> = model.members.values().collect();
     let stairs: Vec<&Stair> = model.stairs.values().collect();
     let railings: Vec<&Railing> = model.railings.values().collect();
@@ -678,6 +679,7 @@ fn save(model: &Model) -> Result<String> {
         "doors": doors,
         "sections": sections,
         "slabs": slabs,
+        "roofs": roofs,
         "members": members,
         "stairs": stairs,
         "railings": railings,
@@ -689,6 +691,7 @@ fn save(model: &Model) -> Result<String> {
         "document_fields": &model.document_fields,
         "styles": StyleList::new(&model.styles),
         "slab_styles": StyleList::new(&model.slab_styles),
+        "roof_styles": StyleList::new(&model.roof_styles),
         "column_styles": StyleList::new(&model.column_styles),
         "beam_styles": StyleList::new(&model.beam_styles),
         "window_styles": StyleList::new(&model.window_styles),
@@ -755,6 +758,7 @@ fn defaults() -> Result<String> {
         "opening": starting(DoorKind::Opening),
         "window": starting(DoorKind::Window),
         "slab": SlabSettings::default(),
+        "roof": curvalite_core::RoofSettings::default(),
         "column": MemberSettings::starting(MemberKind::Column),
         "beam": MemberSettings::starting(MemberKind::Beam),
         "stair": stair,
@@ -770,6 +774,7 @@ fn defaults() -> Result<String> {
         "drawing": DrawingSettings::default(),
         "wall_styles": StyleList::new(starting_styles()),
         "slab_styles": StyleList::new(starting_slab_styles()),
+        "roof_styles": StyleList::new(curvalite_core::roof_style::starting_roof_styles()),
         "column_styles": StyleList::new(MemberKind::Column.starting_styles()),
         "beam_styles": StyleList::new(MemberKind::Beam.starting_styles()),
         "window_styles": StyleList::new(starting_window_styles()),

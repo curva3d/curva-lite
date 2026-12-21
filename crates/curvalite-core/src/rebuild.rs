@@ -31,6 +31,7 @@ use crate::opo_stair::{StairPlan, StairShape};
 use crate::opo_window::WindowPlan;
 use crate::plan::{Point, dot, flat, left_of, offset, scale, sub, unit};
 use crate::railing::Railing;
+use crate::roof_view::{BuiltRoof, build_roof};
 use crate::slab::Slab;
 use crate::stair::Stair;
 use crate::stair_layout::Layout;
@@ -200,6 +201,8 @@ pub struct Built {
     pub doors: BTreeMap<Id, BuiltDoor>,
     /// The slabs.
     pub slabs: BTreeMap<Id, BuiltSlab>,
+    /// The roofs.
+    pub roofs: BTreeMap<Id, BuiltRoof>,
     /// The columns and beams.
     pub members: BTreeMap<Id, BuiltMember>,
     /// The stairs.
@@ -310,6 +313,8 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
     };
     walls.par_extend(changed.into_par_iter().map(make));
     let slabs = model.slabs.par_iter();
+    let roofs = model.roofs.par_iter();
+    let roofs = roofs.map(|(id, r)| (*id, build_roof(engine, r, old.roofs.get(id))));
     let slabs = slabs.map(|(id, s)| (*id, build_slab(engine, model, s, old.slabs.get(id))));
     let members = model.members.par_iter();
     let members = members.map(|(id, m)| (*id, build_member(engine, m, old.members.get(id))));
@@ -323,6 +328,7 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
         walls,
         doors,
         slabs: slabs.collect(),
+        roofs: roofs.collect(),
         members,
         stairs: stairs.collect(),
         railings: railings.collect(),

@@ -29,6 +29,7 @@ enum Grip {
     CurtainWallEnd(End),
     BeamEnd(End),
     SlabCorner(usize, usize),
+    RoofCorner(usize),
     RailingPoint(usize),
 }
 
@@ -146,6 +147,7 @@ fn followers(model: &Model, ids: &[Id], free: &[Id]) -> Followers {
     }
     point_objects(model, &moving, &skip, &mut out);
     slabs(model, &moving, &skip, &mut out);
+    roofs(model, &moving, &skip, &mut out);
     out
 }
 
@@ -208,6 +210,18 @@ fn slabs(model: &Model, moving: &Moving, skip: &dyn Fn(&Id) -> bool, out: &mut F
     }
 }
 
+/// A roof lies on a guide with a corner of its rectangle.
+fn roofs(model: &Model, moving: &Moving, skip: &dyn Fn(&Id) -> bool, out: &mut Followers) {
+    for roof in model.roofs.values().filter(|r| !skip(&r.id)) {
+        let corners = &roof.area.boundary;
+        let on = moving.on(|h| h.roofs, corners);
+        let z = roof.settings.elevation;
+        add(out, roof.id, lies(&on), |i| {
+            (Grip::RoofCorner(i), lift(corners[i], z))
+        });
+    }
+}
+
 fn lift(p: Point, z: f64) -> [f64; 3] {
     [p[0], p[1], z]
 }
@@ -248,6 +262,11 @@ fn moved_point(id: Id, grip: Grip, at: [f64; 3], by: &Transform) -> Result<Edit>
             to: flat(to),
         },
         Grip::RailingPoint(point) => Edit::MoveRailingPoint { id, point, to },
+        Grip::RoofCorner(corner) => Edit::Roof(crate::roof_edit::RoofEdit::MoveRoofCorner {
+            id,
+            corner,
+            to: flat(to),
+        }),
     })
 }
 

@@ -637,6 +637,9 @@ impl Model {
         let mut slabs: Vec<&mut Slab> = self.slabs.values_mut().collect();
         slabs.retain(|s| s.version <= crate::slab::VERSION);
         adopt_all(&mut self.slab_styles, slabs);
+        let mut roofs: Vec<&mut crate::roof::Roof> = self.roofs.values_mut().collect();
+        roofs.retain(|r| r.version <= crate::roof::VERSION);
+        adopt_all(&mut self.roof_styles, roofs);
         let members = self.members.values_mut();
         let (beams, columns): (Vec<&mut Member>, Vec<&mut Member>) = members
             .filter(|m| m.version <= member::VERSION && m.style.of == m.kind)

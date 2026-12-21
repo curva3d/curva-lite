@@ -21,7 +21,7 @@ public sealed class ToolbarTests : TagsTest
     };
 
     private static readonly string[] Objects =
-        ["Wall", "CurtainWall", "Beam", "Column", "Door", "Window", "Opening", "Stair", "Railing", "FloorSlab", "Space", "Tag", "Guide", "Furniture", "Element"];
+        ["Wall", "CurtainWall", "Beam", "Column", "Door", "Window", "Opening", "Stair", "Railing", "FloorSlab", "Roof", "Space", "Tag", "Guide", "Furniture", "Element"];
 
     private static ToolbarPlan Saved => ToolbarPlan.Saved;
 
@@ -200,6 +200,8 @@ public sealed class ToolbarTests : TagsTest
     [TestCase("Railing", "0,0 4,0 _Enter _Enter", "Railing")]
     [TestCase("Slab from two corners", "0,0 4,3 _Enter", "Slab")]
     [TestCase("Slab from three points", "0,0 4,0 4,3 _Enter", "Slab")]
+    [TestCase("Roof from two corners", "0,0 4,3 _Enter", "Roof")]
+    [TestCase("Roof from three points", "0,0 4,0 4,3 _Enter", "Roof")]
     [TestCase("Guide", "0,0 4,0 _Enter", "Guide")]
     [TestCase("Section line", "0,0 4,0 _Enter 2,3 _Enter", "Section")]
     public void AButtonMakesItsObjectFromPoints(string button, string answers, string kind)

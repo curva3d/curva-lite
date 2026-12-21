@@ -782,6 +782,7 @@ impl Session {
         } else {
             let mut lines = self.upright_layer_lines(view);
             lines.extend(self.level_layer_lines(view));
+            lines.extend(self.sloped_layer_lines(view));
             lines
         };
         lines.retain(|l: &ObjectLines| cut.contains(&l.id) && !l.lines.is_empty());

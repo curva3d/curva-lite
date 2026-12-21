@@ -72,6 +72,8 @@ internal static class Example
                 return [Edits.AddWall(id, start, At(3, 0), settings, kind)];
             case ObjectKind.Slab:
                 return [Edits.AddSlab(id, Edits.Rectangle(start, At(4, 3), [1, 0]), settings)];
+            case ObjectKind.Roof:
+                return [Edits.AddRoof(id, Edits.Rectangle(start, At(5, 4), [1, 0]), settings)];
             case ObjectKind.Column:
                 return [Edits.AddMember(kind, id, start, null, settings)];
             case ObjectKind.Beam:

@@ -12,7 +12,7 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
 {
     /// <summary>The kinds of objects that have styles of their own.</summary>
     public static readonly ObjectKind[] Kinds =
-        [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Column, ObjectKind.Beam, ObjectKind.Window, ObjectKind.Door, ObjectKind.Opening, ObjectKind.Stair, ObjectKind.Railing, ObjectKind.CurtainWall, ObjectKind.Space, ObjectKind.Tag, ObjectKind.Table,
+        [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Roof, ObjectKind.Column, ObjectKind.Beam, ObjectKind.Window, ObjectKind.Door, ObjectKind.Opening, ObjectKind.Stair, ObjectKind.Railing, ObjectKind.CurtainWall, ObjectKind.Space, ObjectKind.Tag, ObjectKind.Table,
             ObjectKind.Guide, ObjectKind.OpeningElevation, ObjectKind.OwnProfile, ObjectKind.Furniture, ObjectKind.Element, ObjectKind.Annotation];
 
     private static readonly Dictionary<ObjectKind, IStyleList> Starting = Kinds.ToDictionary(

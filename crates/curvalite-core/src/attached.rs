@@ -16,6 +16,7 @@ use crate::curtain_wall::CurtainWall;
 use crate::member::Member;
 use crate::model::{Door, Id, Model, Wall};
 use crate::railing::Railing;
+use crate::roof::Roof;
 use crate::slab::Slab;
 use crate::stair::Stair;
 use crate::{Error, Result};
@@ -121,6 +122,7 @@ macro_rules! carries {
 carries!(Wall);
 carries!(Door);
 carries!(Slab);
+carries!(Roof);
 carries!(Member);
 carries!(Stair);
 carries!(Railing);
@@ -205,7 +207,7 @@ pub enum SolidsEdit {
 }
 
 const NOT_THERE: &str = "The object is not in the model.";
-const NOT_A_CARRIER: &str = "Solids can be added to walls, doors, windows, openings, slabs, columns, beams, \
+const NOT_A_CARRIER: &str = "Solids can be added to walls, doors, windows, openings, slabs, roofs, columns, beams, \
     stairs, railings and curtain walls.";
 
 /// Run something on an object that can carry solids.
@@ -221,6 +223,9 @@ pub(crate) fn with_carrier<R>(
         return Some(f(o));
     }
     if let Some(o) = model.slabs.get_mut(&id) {
+        return Some(f(o));
+    }
+    if let Some(o) = model.roofs.get_mut(&id) {
         return Some(f(o));
     }
     if let Some(o) = model.members.get_mut(&id) {
@@ -240,6 +245,7 @@ fn each(model: &mut Model, mut f: impl FnMut(&mut dyn Carries)) {
     model.walls.values_mut().for_each(|o| f(o));
     model.doors.values_mut().for_each(|o| f(o));
     model.slabs.values_mut().for_each(|o| f(o));
+    model.roofs.values_mut().for_each(|o| f(o));
     model.members.values_mut().for_each(|o| f(o));
     model.stairs.values_mut().for_each(|o| f(o));
     model.railings.values_mut().for_each(|o| f(o));
@@ -250,6 +256,7 @@ fn solids_of(model: &Model, id: Id) -> Option<&Attachments> {
     let found = model.walls.get(&id).map(|o| &o.solids);
     let found = found.or_else(|| model.doors.get(&id).map(|o| &o.solids));
     let found = found.or_else(|| model.slabs.get(&id).map(|o| &o.solids));
+    let found = found.or_else(|| model.roofs.get(&id).map(|o| &o.solids));
     let found = found.or_else(|| model.members.get(&id).map(|o| &o.solids));
     let found = found.or_else(|| model.stairs.get(&id).map(|o| &o.solids));
     let found = found.or_else(|| model.railings.get(&id).map(|o| &o.solids));
@@ -435,11 +442,12 @@ pub(crate) fn cut_by(model: &Model, cutter: Id) -> Vec<Id> {
     let walls = model.walls.iter().map(|(i, o)| (*i, &o.solids));
     let doors = model.doors.iter().map(|(i, o)| (*i, &o.solids));
     let slabs = model.slabs.iter().map(|(i, o)| (*i, &o.solids));
+    let roofs = model.roofs.iter().map(|(i, o)| (*i, &o.solids));
     let members = model.members.iter().map(|(i, o)| (*i, &o.solids));
     let stairs = model.stairs.iter().map(|(i, o)| (*i, &o.solids));
     let railings = model.railings.iter().map(|(i, o)| (*i, &o.solids));
     let curtains = model.curtain_walls.iter().map(|(i, o)| (*i, &o.solids));
-    let all = walls.chain(doors).chain(slabs).chain(members);
+    let all = walls.chain(doors).chain(slabs).chain(roofs).chain(members);
     let all = all.chain(stairs).chain(railings).chain(curtains);
     all.filter(|(_, a)| cuts(a)).map(|(i, _)| i).collect()
 }

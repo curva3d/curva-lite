@@ -109,6 +109,9 @@ pub struct Holds {
     /// Annotations.
     #[serde(skip_serializing_if = "is_on")]
     pub annotations: bool,
+    /// Roofs. Not saved while it is on, so that an older Curva Lite reads the style as before.
+    #[serde(skip_serializing_if = "is_on")]
+    pub roofs: bool,
 }
 
 fn is_on(on: &bool) -> bool {
@@ -129,6 +132,7 @@ impl Default for Holds {
             furniture: true,
             elements: true,
             annotations: true,
+            roofs: true,
         }
     }
 }

@@ -50,6 +50,7 @@ fn strip_objects<'a, O: Styled + 'a>(objects: impl Iterator<Item = &'a mut O>, n
 pub fn style_uses(model: &Model, name: &str) -> usize {
     model.styles.iter().filter(|s| holds(*s, name)).count()
         + model.slab_styles.iter().filter(|s| holds(*s, name)).count()
+        + model.roof_styles.iter().filter(|s| holds(*s, name)).count()
         + model
             .column_styles
             .iter()
@@ -124,6 +125,7 @@ pub fn style_uses(model: &Model, name: &str) -> usize {
 pub(crate) fn strip_style_values(model: &mut Model, name: &str) -> usize {
     let styles = strip_styles(&mut model.styles, name)
         + strip_styles(&mut model.slab_styles, name)
+        + strip_styles(&mut model.roof_styles, name)
         + strip_styles(&mut model.column_styles, name)
         + strip_styles(&mut model.beam_styles, name)
         + strip_styles(&mut model.window_styles, name)
@@ -141,6 +143,7 @@ pub(crate) fn strip_style_values(model: &mut Model, name: &str) -> usize {
         + strip_styles(&mut model.table_styles, name);
     strip_objects(model.walls.values_mut(), name);
     strip_objects(model.slabs.values_mut(), name);
+    strip_objects(model.roofs.values_mut(), name);
     strip_objects(model.members.values_mut(), name);
     strip_objects(model.doors.values_mut(), name);
     strip_objects(model.stairs.values_mut(), name);
@@ -206,6 +209,7 @@ fn rename_in_objects<'a, O: Styled + 'a>(
 pub(crate) fn rename_style_values(model: &mut Model, old: &str, field: &FieldDef) -> Result<()> {
     rename_in_styles(&mut model.styles, old, field)?;
     rename_in_styles(&mut model.slab_styles, old, field)?;
+    rename_in_styles(&mut model.roof_styles, old, field)?;
     rename_in_styles(&mut model.column_styles, old, field)?;
     rename_in_styles(&mut model.beam_styles, old, field)?;
     rename_in_styles(&mut model.window_styles, old, field)?;
@@ -223,6 +227,7 @@ pub(crate) fn rename_style_values(model: &mut Model, old: &str, field: &FieldDef
     rename_in_styles(&mut model.table_styles, old, field)?;
     rename_in_objects(model.walls.values_mut(), old, field)?;
     rename_in_objects(model.slabs.values_mut(), old, field)?;
+    rename_in_objects(model.roofs.values_mut(), old, field)?;
     rename_in_objects(model.members.values_mut(), old, field)?;
     rename_in_objects(model.doors.values_mut(), old, field)?;
     rename_in_objects(model.stairs.values_mut(), old, field)?;
