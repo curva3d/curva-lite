@@ -63,6 +63,9 @@ pub struct SpaceStyle {
     pub border: bool,
     /// Whether the hatch goes on below the label.
     pub hatch_below_label: bool,
+    /// The name of a Rhino annotation style whose font and text height the label takes, or none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub annotation_style: Option<String>,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
@@ -83,6 +86,7 @@ static STARTING: LazyLock<[SpaceStyle; 2]> = LazyLock::new(|| {
         text_height: 0.2,
         border: false,
         hatch_below_label: true,
+        annotation_style: None,
         attributes: StyleAttributes::default(),
     };
     let lined = SpaceStyle {
@@ -121,6 +125,10 @@ impl Style for SpaceStyle {
 
     fn name(&self) -> &str {
         &self.name
+    }
+
+    fn needs_newest(&self) -> bool {
+        self.annotation_style.is_some()
     }
 
     fn set_name(&mut self, name: String) {

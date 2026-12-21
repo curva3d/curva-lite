@@ -161,6 +161,9 @@ pub struct GuideStyle {
     /// The font of its labels, or none for the file's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
+    /// The name of a Rhino annotation style whose font and text height the labels take, or none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub annotation_style: Option<String>,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
@@ -178,6 +181,7 @@ static STARTING: LazyLock<[GuideStyle; 1]> = LazyLock::new(|| {
         in_front: false,
         snap_radius: SNAP,
         font: None,
+        annotation_style: None,
         attributes: StyleAttributes::default(),
     }]
 });
@@ -214,7 +218,7 @@ impl Style for GuideStyle {
     }
 
     fn needs_newest(&self) -> bool {
-        !is_snap(&self.snap_radius) || self.font.is_some()
+        !is_snap(&self.snap_radius) || self.font.is_some() || self.annotation_style.is_some()
     }
 
     fn attributes_mut(&mut self) -> &mut StyleAttributes {

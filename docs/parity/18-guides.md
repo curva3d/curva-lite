@@ -127,7 +127,7 @@ Afterwards every guide stands on its own.
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **done** | Right-click menu: `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. The buttons are at the top, above the list, in the one window that every kind uses: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle` |
 | A picture of the style | **differs** | The window draws the style on an example, in plan and in 3D, from the shape that the core makes, as the insert window does: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`. It does not turn, zoom or let parts be clicked |
 | Attributes: layer and visibility | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
-| Attributes: font, text height, alignment, and the Rhino annotation style | **differs** | Ours has the text height and a font for the labels; the Rhino annotation style is chosen for tags and tables, not for guides (`TheLabelsOfAStyleTakeItsFont`, `the_labels_of_a_guide_take_the_font...`). A label is one line, so there is no alignment; the Rhino annotation style: not in description |
+| Attributes: font, text height, alignment, and the Rhino annotation style | **done** | Ours has the text height and a font for the labels; the Rhino annotation style is chosen for guides too (`guides.rs the_labels_of_a_guide_can_take_a_rhino_annotation_style`) (`TheLabelsOfAStyleTakeItsFont`, `the_labels_of_a_guide_take_the_font...`). A label is one line, so there is no alignment; the Rhino annotation style: not in description |
 | Attributes: display colour, line type and scale, print colour, print width | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Snap radius: how near an object has to be to be held | **done** | In the guide style, starting at 1 mm as before. `ConstraintsPageTests.TheSnapRadiusOfAStyleSaysHowNearAnObjectMustBe`, `the_snap_radius_of_a_style_says_how_near_an_object_must_be` |
 | View: hidden | **done** | `Shows`, `Nowhere`. `AStyleCanHideItsGuidesOrHoldOnlySomeKinds` |
@@ -222,4 +222,4 @@ Afterwards every guide stands on its own.
 8. The right-click menu to reach the settings, and selecting all guides.
 9. Roofs on guides, once they exist.
 
-Lines: 70 done, 12 differ, 13 missing, 0 wait on OPO, 14 unsure.
+Lines: 71 done, 11 differ, 13 missing, 0 wait on OPO, 14 unsure.
