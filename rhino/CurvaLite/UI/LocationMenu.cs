@@ -15,6 +15,9 @@ internal static class LocationMenu
         ObjectKind.Column => [("Pick insertion point", "_ColumnSetPoint")],
         ObjectKind.Beam => [("Pick path curve", "_BeamSetPath"), ("Pick start or end point", "_BeamSetPoint")],
         ObjectKind.Railing => [("Pick path curve", "_RailingSetPath"), ("Pick start or end point", "_RailingSetPoint")],
+        ObjectKind.Door => [("Pick position", "_DoorSetPoint")],
+        ObjectKind.Window => [("Pick position", "_WindowSetPoint")],
+        ObjectKind.Opening => [("Pick position", "_OpeningSetPoint")],
         ObjectKind.CurtainWall => [("Pick path curve", "_CurtainWallSetPath"), ("Pick start or end point", "_CurtainWallSetPoint")],
         _ => [],
     };
@@ -27,7 +30,7 @@ internal static class LocationMenu
         {
             return null;
         }
-        Button button = new() { Text = "Location…", ToolTip = "Pick a new path curve, insertion point, start or end point" };
+        Button button = new() { Text = "Location…", ToolTip = "Pick a new path curve, position, insertion point, start or end point" };
         ContextMenu menu = new();
         foreach ((string name, string macro) in commands)
         {

@@ -54,4 +54,25 @@ public sealed class SolidKindsTests : GuidesTest
 
     [Test]
     public void ACurtainWallTakesAndGivesBackSolids() => AddSubtractExtract(Make("_-CurtainWall 0,0 4,0 _Enter", ObjectKind.CurtainWall));
+
+    [Test]
+    public void ADoorTakesAndGivesBackSolids()
+    {
+        Wall(0, 0, 4, 0);
+        AddSubtractExtract(Door(2, 0));
+    }
+
+    [Test]
+    public void AWindowTakesAndGivesBackSolids()
+    {
+        Wall(0, 0, 4, 0);
+        AddSubtractExtract(Make("_-Window 2,0 2,1 _Enter", ObjectKind.Window));
+    }
+
+    [Test]
+    public void AnOpeningTakesAndGivesBackSolids()
+    {
+        Wall(0, 0, 4, 0);
+        AddSubtractExtract(Opening(2, 0));
+    }
 }

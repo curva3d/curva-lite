@@ -55,6 +55,8 @@
         <menu_item guid="722eabee-97ea-dbfe-7e05-694fbb4a24b7"><macro_id>9ab6c512-4671-a7cb-5f2e-55a852f39866</macro_id></menu_item>
         <menu_item guid="829dfbf9-bb30-b716-7e01-ace270e136db"><macro_id>77b2c50b-a87d-b5f2-1bb9-58f0b82c236c</macro_id></menu_item>
         <menu_item guid="c6bba718-e805-002f-e7ec-6b710de0148b" item_type="separator" />
+        <menu_item guid="b448536d-170e-525d-4ea5-94e84ba53e2e"><macro_id>e55f0152-f5cf-4213-1ced-f381eb304aa6</macro_id></menu_item>
+        <menu_item guid="7e9a15ae-737c-8eee-8eb2-b78beb24ee10" item_type="separator" />
         <menu_item guid="0e7e0bb6-d3f9-4396-5b5f-102f1d0fafe0"><macro_id>e1bec431-b968-7dad-f4f0-e4a937d2188d</macro_id></menu_item>
       </menu>
       <menu guid="e8700314-5b35-efad-efe5-10112ff920b1">
@@ -62,6 +64,8 @@
         <menu_item guid="fb1370ec-b62c-c1f8-82b0-dcdb31c82373"><macro_id>b519f46a-3dd3-435d-411a-ba8b6c9d1f30</macro_id></menu_item>
         <menu_item guid="2839bb14-45b4-bcec-302a-9fb0c6bb2314"><macro_id>d12e8dd0-b9f0-c58b-65e7-de2edcbebfa5</macro_id></menu_item>
         <menu_item guid="b5c19c3f-73a3-2537-126e-be4da2cbaf74" item_type="separator" />
+        <menu_item guid="3e9db4f2-595d-61de-7362-8ff252b547ea"><macro_id>b41878b2-d285-e5a6-3c5e-6823f059eaf0</macro_id></menu_item>
+        <menu_item guid="fd5262ae-c642-c89f-3bbb-4a3ee4c3b3ef" item_type="separator" />
         <menu_item guid="1effe48a-1998-342c-d0e4-d7cb226ac5ff"><macro_id>2a7a98b7-a7a9-6cbc-1416-7d66b33bf568</macro_id></menu_item>
         <menu_item guid="00e8238a-5739-cf09-b5e7-6b0bfc45132d"><macro_id>3bd9cd38-8f42-f920-6c8f-298b027a8262</macro_id></menu_item>
       </menu>
@@ -70,6 +74,8 @@
         <menu_item guid="cb4caa3f-91d0-f73b-9cc3-77a6aa0f2e93"><macro_id>2456a88b-f264-b3e9-d0c6-5135e283101a</macro_id></menu_item>
         <menu_item guid="5adc4e4b-25c4-447a-b4e5-e3a774718bb2"><macro_id>33abb996-5411-5793-6d42-e7cf8b513013</macro_id></menu_item>
         <menu_item guid="6b66db40-2364-d9b9-bdaa-55fb1064a12e" item_type="separator" />
+        <menu_item guid="e0eaf972-8c5b-cd36-b189-52d5973fc913"><macro_id>d6c3906a-ba35-c61f-5d31-b7db606ec566</macro_id></menu_item>
+        <menu_item guid="1e167ccd-e20f-11df-2340-52fe5b9a7b84" item_type="separator" />
         <menu_item guid="d436be23-0b56-3e1a-2b4b-ebfc98a34daf"><macro_id>4b613a2e-308b-5158-c059-feb527df258b</macro_id></menu_item>
         <menu_item guid="d2583148-4752-caa2-5f99-31932b0742f3"><macro_id>bfe71f32-2ee7-c0ce-9482-bb05ea519d8c</macro_id></menu_item>
         <menu_item guid="bced09e2-05a5-2377-df05-9797deda8167"><macro_id>b2663baf-fd06-e155-0403-6a6e62e49c33</macro_id></menu_item>
@@ -746,6 +752,9 @@
       <tool_bar_item guid="4ecf1eee-7554-41da-cc09-fe59f4239d55">
         <left_macro_id>77b2c50b-a87d-b5f2-1bb9-58f0b82c236c</left_macro_id>
       </tool_bar_item>
+      <tool_bar_item guid="7fadbea5-1c7b-809b-15cf-63804d48356e">
+        <left_macro_id>e55f0152-f5cf-4213-1ced-f381eb304aa6</left_macro_id>
+      </tool_bar_item>
     </tool_bar>
     <tool_bar guid="6c9ad6c3-aecb-3b98-07f0-095fed1a27bb">
       <text><locale_1033>Opening</locale_1033></text>
@@ -761,6 +770,9 @@
       </tool_bar_item>
       <tool_bar_item guid="43d63ed2-e92c-def8-8310-c897e893bb44">
         <left_macro_id>bfe71f32-2ee7-c0ce-9482-bb05ea519d8c</left_macro_id>
+      </tool_bar_item>
+      <tool_bar_item guid="6346a56f-8a98-644e-7fc0-5934225ee46b">
+        <left_macro_id>d6c3906a-ba35-c61f-5d31-b7db606ec566</left_macro_id>
       </tool_bar_item>
     </tool_bar>
     <tool_bar guid="c979f82d-529c-672e-ec2b-f6bf938ad363">
@@ -800,6 +812,9 @@
       </tool_bar_item>
       <tool_bar_item guid="e0a7e3ee-d207-2242-fd9c-1631e6288764">
         <left_macro_id>3bd9cd38-8f42-f920-6c8f-298b027a8262</left_macro_id>
+      </tool_bar_item>
+      <tool_bar_item guid="124a59dd-d3fc-f4d8-5880-31ef226ea886">
+        <left_macro_id>b41878b2-d285-e5a6-3c5e-6823f059eaf0</left_macro_id>
       </tool_bar_item>
     </tool_bar>
     <tool_bar guid="7af24d1e-6cfc-0f10-1bde-60c2a7bf18db">
@@ -1000,7 +1015,7 @@
     </macro_item>
     <macro_item guid="9ab6c512-4671-a7cb-5f2e-55a852f39866" bitmap_id="9fdc28fd-645d-b6d4-d11e-888ddc65f52d">
       <text><locale_1033>Door</locale_1033></text>
-      <tooltip><locale_1033>Left click: Place doors. Hold: Door from curves. Right click: Door styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Place doors. Hold: Door from curves, Door set position. Right click: Door styles</locale_1033></tooltip>
       <help_text><locale_1033>Place doors</locale_1033></help_text>
       <button_text><locale_1033>Door</locale_1033></button_text>
       <menu_text><locale_1033>Door</locale_1033></menu_text>
@@ -1008,7 +1023,7 @@
     </macro_item>
     <macro_item guid="b519f46a-3dd3-435d-411a-ba8b6c9d1f30" bitmap_id="776c604a-c346-43b8-4c54-d7c126674adb">
       <text><locale_1033>Window</locale_1033></text>
-      <tooltip><locale_1033>Left click: Place windows. Hold: Window from curves, Window shape. Right click: Window styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Place windows. Hold: Window from curves, Window shape, Window set position. Right click: Window styles</locale_1033></tooltip>
       <help_text><locale_1033>Place windows</locale_1033></help_text>
       <button_text><locale_1033>Window</locale_1033></button_text>
       <menu_text><locale_1033>Window</locale_1033></menu_text>
@@ -1088,7 +1103,7 @@
     </macro_item>
     <macro_item guid="2456a88b-f264-b3e9-d0c6-5135e283101a" bitmap_id="e601da68-17bc-370c-c210-f776923a5a16">
       <text><locale_1033>Opening</locale_1033></text>
-      <tooltip><locale_1033>Left click: Place openings. Hold: Opening from curves, Opening array, Opening shape. Right click: Opening styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Place openings. Hold: Opening from curves, Opening array, Opening shape and more. Right click: Opening styles</locale_1033></tooltip>
       <help_text><locale_1033>Place openings</locale_1033></help_text>
       <button_text><locale_1033>Opening</locale_1033></button_text>
       <menu_text><locale_1033>Opening</locale_1033></menu_text>
@@ -1717,6 +1732,30 @@
       <button_text><locale_1033>Curtain wall set start or end</locale_1033></button_text>
       <menu_text><locale_1033>Curtain wall set start or end</locale_1033></menu_text>
       <script>! _CurtainWallSetPoint</script>
+    </macro_item>
+    <macro_item guid="e55f0152-f5cf-4213-1ced-f381eb304aa6" bitmap_id="86fc1cc9-e25c-bf6f-6b44-a5386f252a20">
+      <text><locale_1033>Door set position</locale_1033></text>
+      <tooltip><locale_1033>Give a door another place</locale_1033></tooltip>
+      <help_text><locale_1033>Give a door another place</locale_1033></help_text>
+      <button_text><locale_1033>Door set position</locale_1033></button_text>
+      <menu_text><locale_1033>Door set position</locale_1033></menu_text>
+      <script>! _DoorSetPoint</script>
+    </macro_item>
+    <macro_item guid="b41878b2-d285-e5a6-3c5e-6823f059eaf0" bitmap_id="d67350f8-e092-f865-f925-460095b397a0">
+      <text><locale_1033>Window set position</locale_1033></text>
+      <tooltip><locale_1033>Give a window another place</locale_1033></tooltip>
+      <help_text><locale_1033>Give a window another place</locale_1033></help_text>
+      <button_text><locale_1033>Window set position</locale_1033></button_text>
+      <menu_text><locale_1033>Window set position</locale_1033></menu_text>
+      <script>! _WindowSetPoint</script>
+    </macro_item>
+    <macro_item guid="d6c3906a-ba35-c61f-5d31-b7db606ec566" bitmap_id="2234b467-2b55-4c97-1396-26b5d47af852">
+      <text><locale_1033>Opening set position</locale_1033></text>
+      <tooltip><locale_1033>Give an opening another place</locale_1033></tooltip>
+      <help_text><locale_1033>Give an opening another place</locale_1033></help_text>
+      <button_text><locale_1033>Opening set position</locale_1033></button_text>
+      <menu_text><locale_1033>Opening set position</locale_1033></menu_text>
+      <script>! _OpeningSetPoint</script>
     </macro_item>
     <macro_item guid="069109b3-fe34-71a6-2881-b77d0f6e0b2f" bitmap_id="dbf6ccbe-6db6-aa91-35ba-e39484e9202d">
       <text><locale_1033>Wall extend</locale_1033></text>
@@ -2491,6 +2530,18 @@
     <icon guid="b88b0695-05d6-eb05-cabb-b1984f8cc528" name="curtain-wall-point.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 1.5h13v13h-13z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" /><path d="M1.5 10.5h13v4h-13z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M5.5 1.5v13M10.5 1.5v13M1.5 6h13" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 1.5h13v13h-13z" fill="#2a3138" stroke="#d3dde6" stroke-linejoin="round" /><path d="M1.5 10.5h13v4h-13z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M5.5 1.5v13M10.5 1.5v13M1.5 6h13" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><circle cx="11.5" cy="11.5" r="1.4" fill="#2a3138" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-width="1.1" /></svg></dark>
+    </icon>
+    <icon guid="86fc1cc9-e25c-bf6f-6b44-a5386f252a20" name="door-point.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 14.5v-12h2v12z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M4.5 2.5a10 12 0 0 1 10 12" fill="none" stroke="#465a6e" stroke-linejoin="round" /><path d="M1 14.5h14" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 14.5v-12h2v12z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M4.5 2.5a10 12 0 0 1 10 12" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><path d="M1 14.5h14" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><circle cx="11.5" cy="11.5" r="1.4" fill="#2a3138" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-width="1.1" /></svg></dark>
+    </icon>
+    <icon guid="d67350f8-e092-f865-f925-460095b397a0" name="window-point.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h13v11h-13z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M3.5 4.5h3.5v7h-3.5zM9 4.5h3.5v7h-3.5z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h13v11h-13z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M3.5 4.5h3.5v7h-3.5zM9 4.5h3.5v7h-3.5z" fill="#2a3138" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><circle cx="11.5" cy="11.5" r="1.4" fill="#2a3138" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-width="1.1" /></svg></dark>
+    </icon>
+    <icon guid="2234b467-2b55-4c97-1396-26b5d47af852" name="opening-point.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h13v12h-13z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M5.5 6.5h5v8h-5z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" stroke-dasharray="1.5 1" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h13v12h-13z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M5.5 6.5h5v8h-5z" fill="#2a3138" stroke="#d3dde6" stroke-linejoin="round" stroke-dasharray="1.5 1" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><circle cx="11.5" cy="11.5" r="1.4" fill="#2a3138" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-width="1.1" /></svg></dark>
     </icon>
     <icon guid="dbf6ccbe-6db6-aa91-35ba-e39484e9202d" name="wall-add.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 1.5h13v4h-9v9h-4z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><path d="M11.5 9v5M9 11.5h5" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" /></svg></light>

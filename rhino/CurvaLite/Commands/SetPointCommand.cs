@@ -63,6 +63,7 @@ public abstract class SetPointCommand : Command
         return Kind switch
         {
             ObjectKind.Column or ObjectKind.Beam => Edits.MoveMemberEnd(id, name, to),
+            ObjectKind.Door or ObjectKind.Window or ObjectKind.Opening => Edits.MoveDoor(id, to),
             ObjectKind.CurtainWall => Edits.MoveWallEnd(id, name, to, ObjectKind.CurtainWall),
             ObjectKind.Railing when item?.PathPoints is { Length: > 1 } points => Edits.MoveRailingPoint(id, isEnd ? points.Length - 1 : 0, to),
             _ => null,
