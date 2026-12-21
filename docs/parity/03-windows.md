@@ -105,7 +105,7 @@ Tests: `WindowTests.ThePanelChangesWindows`.
 ### Opening
 
 - Opening side — **done** (`DoorSideTests`, `windows.rs a_leaf_opens_to_the_side_the_user_chose_with_its_hinges_where_they_are`)
-- Maximum aperture — **missing**
+- Maximum aperture — **waits on OPO** (library 133: no value for it in window-casement; request text in target\opo-request-doors.md)
 - Aperture — **waits on OPO** (library 133): no leaf that is open in 3D. In plan it could be there without it
 
 ### Other pages
@@ -202,7 +202,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 
 - The hole in a wall — **done**
 - The hole in a curtain wall, slab or roof — **missing**
-- Layers of the wall that wrap around the hole — **waits on OPO** (opo 66, `layers.rs gap_nothing_wraps_round_an_opening`)
+- Layers of the wall that wrap around the hole — **differs** (`wraps.rs a_layer_that_wraps_at_openings_lines_the_hole`): only for a hole with straight sides; others are cut as before.
 
 ## In plans, sections and drawings
 
@@ -216,7 +216,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 ## Missing, in order of importance for an architect
 
 1. Sliding and awning windows, then hung ones (library 148).
-2. Plan cut elevation and plan visibility, so that high windows show in plan.
+2. Plan cut elevation and plan visibility, so that high windows show in plan. Done.
 3. Named sizes in one style, and the list in the panel.
 4. Leaves of unequal width, and more than three (library 151).
 5. Windows in curtain walls and roofs.

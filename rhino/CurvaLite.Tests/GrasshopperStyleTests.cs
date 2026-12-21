@@ -140,9 +140,9 @@ public sealed class GrasshopperStyleTests : MembersTest
     public void TheWizardReadsTheInputsTheGeometryAndTheNumbers()
     {
         GhStyle style = Read("box.gh");
-        Assert.That(style.Inputs.Select(i => (i.Name, i.Kind, i.Editable)), Is.EqualTo(new[] { ("Width", "slider", "definition"), ("Height", "slider", "definition") }));
+        Assert.That(style.Inputs.Select(i => (i.Name, i.Kind, i.Editable)), Is.EqualTo(new[] { ("Width", "slider", "style"), ("Height", "slider", "style") }));
         Assert.That(style.Inputs[0].Min, Is.EqualTo(0.1));
-        Assert.That(style.Pieces.Select(p => (p.Name, p.Model, p.Plan, p.Preview)), Is.EqualTo(new[] { ("Box", true, false, true) }));
+        Assert.That(style.Pieces.Select(p => (p.Name, p.Model, p.Plan, p.Preview)), Is.EqualTo(new[] { ("Box", true, true, true) }));
         Assert.That(style.Outputs.Select(o => (o.Name, o.Shown)), Is.EqualTo(new[] { ("Volume", false) }));
     }
 
@@ -172,6 +172,7 @@ public sealed class GrasshopperStyleTests : MembersTest
             wizard.Open(path);
             Assert.That(wizard.Picture.Drawn.Sum(d => d.Lines.Length), Is.GreaterThan(10), "a preview as soon as the file is read: " + wizard.Picture.Message + wizard.Message);
             wizard.Next();
+            Assert.That((wizard.Step, wizard.Name), Is.EqualTo((2, "wizard")), "the name starts as that of the file");
             wizard.SetName("");
             wizard.Next();
             Assert.That((wizard.Step, wizard.Message), Is.EqualTo((2, "The style needs a name.")));
@@ -317,7 +318,7 @@ public sealed class GrasshopperStyleTests : MembersTest
     public void TheStyleWindowSetsTheInputsOfTheStyleAndTheListHasARightClickMenu()
     {
         GhStyle style = Read("box.gh");
-        style = style with { Inputs = [style.Inputs[0] with { Editable = "style" }, style.Inputs[1]] };
+        style = style with { Inputs = [style.Inputs[0] with { Editable = "style" }, style.Inputs[1] with { Editable = "definition" }] };
         AddStyle(style);
         Guid column = Placed(0, 0);
         InWindow(ObjectKind.Column, (window, draft) =>
@@ -414,6 +415,14 @@ public sealed class GrasshopperStyleTests : MembersTest
             Assert.That(page.GhValues!.Rows.Select(r => (r.Name, r.IsReadOnly)), Is.EqualTo(new[] { ("Height", false), ("Volume", true) }));
             Assert.That(page.GhValues.Rows[1].Text, Is.EqualTo("0.48"));
         });
+    }
+
+    [Test]
+    public void EscAtTheParametersMakesNoStyle()
+    {
+        System.IO.File.WriteAllBytes(File("esc.gh"), BoxFile("esc.gh"));
+        TypeThenEscape($"_-GrasshopperStyle \"{File("esc.gh")}\" Esc");
+        Assert.That(OnRhino.Get(() => StyleStore.AllOf(Doc, ObjectKind.Column).OfType<ProfileStyle>().Any(s => s.Name == "Esc")), Is.False);
     }
 
     [Test]

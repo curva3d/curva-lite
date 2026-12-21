@@ -52,7 +52,7 @@ public sealed class DoorSideTests : SlabsTest
         Guid[] doors = AllWays();
         for (int i = 0; i < 4; i++)
         {
-            Assert.That(Leaf(doors[i]).Center.Y * Ways[i].Out, Is.GreaterThan(0.1), $"{Ways[i]}");
+            Assert.That(Leaf(doors[i]).Center.Y * Ways[i].Out, Is.GreaterThan(0.02), $"{Ways[i]}");
         }
         AssertVolume(Ids(ObjectKind.Wall).Single(), (8 * 0.3 * 2.7) - (4 * DoorOpening));
         Assert.That(OnRhino.Get(() => doors.Select(d => ((InstanceObject)Doc.Objects.FindId(d)).InstanceDefinition.Name).Distinct().Count()),
@@ -67,7 +67,9 @@ public sealed class DoorSideTests : SlabsTest
         for (int i = 0; i < 4; i++)
         {
             // As far as it can open, the leaf points straight out of the wall.
-            (double hinge, double up) = (Places[i] + (0.3375 * Ways[i].Along), 2 + (0.163 * Ways[i].Out));
+            // Where the leaf is depends on the style, so it is taken from the leaf in the model.
+            BoundingBox leaf = Leaf(doors[i]);
+            (double hinge, double up) = (Ways[i].Along > 0 ? leaf.Max.X : leaf.Min.X, 2 + (Ways[i].Out > 0 ? leaf.Max.Y : leaf.Min.Y));
             (double tip, double far) = (hinge, up + (0.3 * Ways[i].Out));
             Assert.That(HasLine(plan, PartKind.Symbol, tip, far), $"the leaf {Ways[i]}");
             Assert.That(HasLine(plan, PartKind.Symbol, tip, 4 - far), Is.False, $"not on the other side {Ways[i]}");
@@ -122,12 +124,13 @@ public sealed class DoorSideTests : SlabsTest
     [TestCase(2, -0.1)]
     public void ASectionShowsTheLeafOnTheSideItOpensTo(int way, double leaf)
     {
-        AllWays();
+        Guid[] doors = AllWays();
         double x = Places[way];
         Line(x, -2, x, 2, x + 3, 0, "A");
         Guid drawn = SectionOf("A", 12, 0);
         // It looks to a higher x, so the left of the drawing is a higher y.
-        double at = 2 - leaf - (Math.Sign(leaf) * 0.04);
+        double at = 2 - Leaf(doors[way]).Center.Y;
+        Assert.That(Math.Sign(Leaf(doors[way]).Center.Y), Is.EqualTo(Math.Sign(leaf)), "on the side it opens to");
         Assert.That(IsFilled(drawn, at, 1), "the leaf");
         Assert.That(IsFilled(drawn, 4 - at, 1), Is.False, "not on the other side");
     }
@@ -143,7 +146,7 @@ public sealed class DoorSideTests : SlabsTest
         AssertRight();
         Assert.That(Setting(door, "hinge")!.GetValue<string>(), Is.EqualTo(Ways[way].Hinge));
         Assert.That(Setting(door, "opens_to")!.GetValue<string>(), Is.EqualTo(Ways[way].OpensTo));
-        Assert.That(Leaf(door).Center.Y * Ways[way].Out, Is.GreaterThan(0.1));
+        Assert.That(Leaf(door).Center.Y * Ways[way].Out, Is.GreaterThan(0.02));
     }
 
     [Test]

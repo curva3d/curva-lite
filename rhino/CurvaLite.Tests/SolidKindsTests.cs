@@ -53,13 +53,26 @@ public sealed class SolidKindsTests : GuidesTest
     public void ARailingTakesAndGivesBackSolids() => AddSubtractExtract(Make("_-Railing 0,0 3,0 _Enter _Enter", ObjectKind.Railing));
 
     [Test]
-    public void ACurtainWallTakesAndGivesBackSolids() => AddSubtractExtract(Make("_-CurtainWall 0,0 4,0 _Enter", ObjectKind.CurtainWall));
+    public void ABeamTakesAndGivesBackSolids() => AddSubtractExtract(Beam("0,0,3", "4,0,3"));
 
     [Test]
     public void ADoorTakesAndGivesBackSolids()
     {
         Wall(0, 0, 4, 0);
-        AddSubtractExtract(Door(2, 0));
+        AddSubtractExtract(Door(1, 0));
+    }
+
+    [Test]
+    public void AnOpeningIsAHoleWithNoSolidSoAnAddedSolidIsLeftAsItIs()
+    {
+        Wall(0, 0, 4, 0);
+        Guid opening = Opening(1, 0);
+        BoundingBox start = Box(opening);
+        Guid solid = Box(start.Min.X, start.Max.X, start.Min.Y - 0.2, start.Max.Y + 0.2, start.Min.Z, start.Max.Z + 0.5);
+        Type($"_-AddSolids {Run(opening)} {Run(solid)}");
+        Assert.That(History, Does.Contain("No solid touches an object, so nothing changed."), History);
+        Assert.That(Exists(solid), Is.True, "the solid is not taken in");
+        AssertRight();
     }
 
     [Test]
@@ -70,14 +83,5 @@ public sealed class SolidKindsTests : GuidesTest
     }
 
     [Test]
-    public void ASolidCannotJoinAnOpeningThatHasNoBodyAndNothingChanges()
-    {
-        Wall(0, 0, 4, 0);
-        Guid opening = Opening(2, 0);
-        Guid box = Box(1.5, 2.5, -0.5, 0.5, 0, 1);
-        string before = State();
-        Type($"_-AddSolids {Run(opening)} {Run(box)}");
-        Assert.That(History, Does.Contain("nothing changed"));
-        Assert.That(State(), Is.EqualTo(before));
-    }
+    public void ACurtainWallTakesAndGivesBackSolids() => AddSubtractExtract(Make("_-CurtainWall 0,0 4,0 _Enter", ObjectKind.CurtainWall));
 }

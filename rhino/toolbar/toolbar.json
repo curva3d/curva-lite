@@ -71,6 +71,7 @@
     "set-level-view": { "name": "Set level view", "tip": "Floor plan of a level, or back to the model", "script": "_SetLevelView", "icon": "set-level-view" },
     "curva-lite-about": { "name": "About Curva Lite", "tip": "Version and licence of Curva Lite", "script": "_CurvaLiteAbout", "icon": "about" },
     "curva-lite-help": { "name": "Curva Lite help", "tip": "Help of Curva Lite", "script": "_CurvaLiteHelp", "icon": "help" },
+    "curva-lite-toolbar": { "name": "Show the Curva Lite toolbar", "tip": "Bring the toolbar of Curva Lite back", "script": "_CurvaLiteToolbar", "icon": "show-toolbar" },
     "clashes": { "name": "Clashes", "tip": "Clash tests and the clashes they find", "script": "_Clashes", "icon": "clashes" },
     "clash-tests": { "name": "Clash tests", "tip": "Make and change clash tests", "script": "_ClashTests", "icon": "clash-tests" },
     "sections": { "name": "Sections", "tip": "List of section lines", "script": "_Sections", "icon": "sections" },
@@ -96,6 +97,7 @@
     "fields": { "name": "Fields", "tip": "Fields of your own for objects: make, change and remove them", "script": "_Fields", "icon": "fields" },
     "flip": { "name": "Flip direction", "tip": "Turn walls, curtain walls, beams, railings, doors and windows round", "script": "_FlipDirection", "icon": "wall+reverse" },
     "split": { "name": "Split objects", "tip": "Divide walls, curtain walls, beams, railings and slabs at points or curves", "script": "_SplitObjects", "icon": "wall+subtract" },
+    "wall-joint": { "name": "Wall joint", "tip": "Choose how the walls at a corner meet: automatic, none, mitre or butt, and the sort order", "script": "_WallJoint", "icon": "wall+interfere" },
     "fillet": { "name": "Fillet objects", "tip": "Join two walls, curtain walls, beams or railings at a corner", "script": "_FilletObjects", "icon": "wall+three-points" },
     "wall-set-path": { "name": "Wall set path", "tip": "Give a wall the path of a curve", "script": "_WallSetPath", "icon": "wall+set" },
     "curtain-wall-set-path": { "name": "Curtain wall set path", "tip": "Give a curtain wall the path of a curve", "script": "_CurtainWallSetPath", "icon": "curtain-wall+set" },
@@ -103,6 +105,9 @@
     "railing-set-path": { "name": "Railing set path", "tip": "Give a railing the path of a curve", "script": "_RailingSetPath", "icon": "railing+set" },
     "column-set-point": { "name": "Column set insertion point", "tip": "Give a column a new insertion point", "script": "_ColumnSetPoint", "icon": "column+point" },
     "beam-set-point": { "name": "Beam set start or end", "tip": "Give a beam a new start or end point", "script": "_BeamSetPoint", "icon": "beam+point" },
+    "furniture-set-point": { "name": "Furniture set position", "tip": "Give a piece of furniture a new position", "script": "_FurnitureSetPoint", "icon": "furniture+point" },
+    "element-set-point": { "name": "Element set position", "tip": "Give an element a new position", "script": "_ElementSetPoint", "icon": "element+point" },
+    "annotation-set-point": { "name": "Annotation set position", "tip": "Give an annotation a new position", "script": "_AnnotationSetPoint", "icon": "annotation+point" },
     "railing-set-point": { "name": "Railing set start or end", "tip": "Give a railing a new start or end point", "script": "_RailingSetPoint", "icon": "railing+point" },
     "curtain-wall-set-point": { "name": "Curtain wall set start or end", "tip": "Give a curtain wall a new start or end point", "script": "_CurtainWallSetPoint", "icon": "curtain-wall+point" },
     "door-set-point": { "name": "Door set position", "tip": "Give a door another place", "script": "_DoorSetPoint", "icon": "door+point" },
@@ -164,6 +169,9 @@
     "space-row": { "name": "Space", "buttons": ["space/space-styles", "space-curves", "space-surfaces", "space-outline", "space-set", "space-unset"] },
     "door-row": { "name": "Door", "buttons": ["door/door-styles", "door-curves", "door-set-point"] },
     "opening-row": { "name": "Opening", "buttons": ["opening/opening-styles", "opening-curves", "opening-array", "opening-shape", "opening-set-point"] },
+    "furniture-row": { "name": "Furniture", "buttons": ["furniture/furniture-styles", "furniture-set-point"] },
+    "element-row": { "name": "Element", "buttons": ["element/element-styles", "element-set-point"] },
+    "annotation-row": { "name": "Annotation", "buttons": ["annotation/annotation-styles", "annotation-set-point"] },
     "tag-row": { "name": "Tag", "buttons": ["tag/tag-styles", "tag-point"] },
     "section-row": { "name": "Section line", "buttons": ["section/section-styles", "section-reverse", "section-add-jog", "section-remove-jog"] },
     "window-row": { "name": "Window", "buttons": ["window/window-styles", "window-curves", "window-shape", "window-set-point"] },
@@ -178,9 +186,9 @@
       "wall/wall-styles>wall-row", "curtain-wall/curtain-wall-styles>curtain-wall-row", "beam/beam-styles>beam-row", "column/column-styles>column-row", "column-grasshopper", "beam-grasshopper", "|",
       "door/door-styles>door-row", "window/window-styles>window-row", "opening/opening-styles>opening-row", "|",
       "stair/stair-styles>stair-row", "railing/railing-styles>railing-row", "slab/slab-styles>slab-row", "|",
-      "furniture/furniture-styles", "element/element-styles"] },
+      "furniture/furniture-styles>furniture-row", "element/element-styles>element-row"] },
     "documentation": { "name": "Documentation", "buttons": [
-      "space/space-styles>space-row", "tag/tag-styles>tag-row", "section/section-styles>section-row", "guide/guide-styles>guide-row", "annotation/annotation-styles", "|",
+      "space/space-styles>space-row", "tag/tag-styles>tag-row", "section/section-styles>section-row", "guide/guide-styles>guide-row", "annotation/annotation-styles>annotation-row", "|",
       "plan-drawing/plan-view-styles", "section-drawing/section-view-styles", "opening-elevation/opening-elevation-styles", "|", "levels", "building-boundary", "set-level-view", "sections", "tables/table-styles>table-row"] },
     "select": { "name": "Select", "buttons": [
       "selcurvalite", "selsamestyle", "selsamekind", "|",
@@ -190,7 +198,7 @@
       "selfurniture", "selelements", "selannotations", "|",
       "selopeningelevations", "selplandrawings", "selsectiondrawings"
     ] },
-    "tools": { "name": "Tools", "buttons": ["flip", "split", "fillet", "|", "solids-add>solid-row", "|", "update", "|", "update-drawings>update-row", "|", "properties/style-properties", "fields", "|", "styles-import", "styles-export", "styles-template", "styles-scale", "|", "profile-from-curve", "profiles", "|", "curva-lite-about", "curva-lite-help", "|", "clashes", "clash-tests", "|", "ifc-export>ifc-row", "export-dwg"] }
+    "tools": { "name": "Tools", "buttons": ["flip", "split", "fillet", "wall-joint", "|", "solids-add>solid-row", "|", "update", "|", "update-drawings>update-row", "|", "properties/style-properties", "fields", "|", "styles-import", "styles-export", "styles-template", "styles-scale", "|", "profile-from-curve", "profiles", "|", "curva-lite-about", "curva-lite-help", "curva-lite-toolbar", "|", "clashes", "clash-tests", "|", "ifc-export>ifc-row", "export-dwg"] }
   },
   "menu": [
     { "name": "Wall", "entries": ["wall", "wall-curves", "|", "wall-set-path", "wall-extend", "wall-unextend", "|", "wall-styles"] },
@@ -203,14 +211,14 @@
     { "name": "Stair", "entries": ["stair", "stair-clearance", "|", "stair-styles"] },
     { "name": "Railing", "entries": ["railing", "railing-curves", "|", "railing-set-path", "railing-set-point", "|", "railing-styles"] },
     { "name": "Slab", "entries": ["slab", "slab-three-points", "slab-curves", "slab-surfaces", "|", "slab-add", "slab-subtract", "slab-stair", "|", "slab-styles"] },
-    { "name": "Furniture", "entries": ["furniture", "|", "furniture-styles"] },
-    { "name": "Element", "entries": ["element", "|", "element-styles"] },
+    { "name": "Furniture", "entries": ["furniture", "furniture-set-point", "|", "furniture-styles"] },
+    { "name": "Element", "entries": ["element", "element-set-point", "|", "element-styles"] },
     "|",
     { "name": "Space", "entries": ["space", "space-curves", "space-surfaces", "space-outline", "|", "space-set", "space-unset", "|", "space-styles"] },
     { "name": "Tag", "entries": ["tag", "tag-point", "|", "tag-styles"] },
     { "name": "Section line", "entries": ["section", "section-reverse", "section-add-jog", "section-remove-jog", "|", "section-styles"] },
     { "name": "Guide", "entries": ["guide", "guide-grid", "guide-curves", "|", "guide-styles"] },
-    { "name": "Annotation", "entries": ["annotation", "|", "annotation-styles"] },
+    { "name": "Annotation", "entries": ["annotation", "annotation-set-point", "|", "annotation-styles"] },
     { "name": "Plan and section drawings", "entries": ["plan-drawing", "section-drawing", "|", "plan-view-styles", "section-view-styles"] },
     { "name": "Opening elevation", "entries": ["opening-elevation", "|", "opening-elevation-styles"] },
     { "name": "Table", "entries": ["table", "tables", "table-export", "|", "table-styles"] },
@@ -218,7 +226,7 @@
     "|",
     "levels", "building-boundary", "set-level-view", "sections",
     "|",
-    { "name": "Edit tools", "entries": ["flip", "split", "fillet"] },
+    { "name": "Edit tools", "entries": ["flip", "split", "fillet", "wall-joint"] },
     { "name": "Solids", "entries": ["solids-add", "solids-subtract", "solids-extract", "|", "interferences-add", "interferences-remove", "|", "wall-from-solid", "wall-custom-solid"] },
     { "name": "Properties", "entries": ["properties", "style-properties", "|", "fields"] },
     { "name": "Styles", "entries": ["styles-import", "styles-export", "|", "styles-template", "styles-scale", "|", "profile-from-curve", "profiles"] },
@@ -227,6 +235,6 @@
     { "name": "Clashes", "entries": ["clashes", "clash-tests"] },
     "export-dwg",
     "|",
-    "curva-lite-about", "curva-lite-help"
+    "curva-lite-about", "curva-lite-help", "curva-lite-toolbar"
   ]
 }

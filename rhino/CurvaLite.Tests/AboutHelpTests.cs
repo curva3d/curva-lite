@@ -9,10 +9,14 @@ public sealed class AboutHelpTests : RhinoTest
     [Test]
     public void AboutPrintsTheVersionAndTheLicence()
     {
-        Assert.That(AboutFacts.Version, Is.EqualTo("0.1.1"));
+        Assert.That(AboutFacts.Version, Is.EqualTo("0.1.2"));
         Type("-CurvaLiteAbout");
-        Assert.That(History, Does.Contain("Curva Lite 0.1.1").And.Contain("GPL-3.0-or-later").And.Contain(AboutFacts.Website));
+        Assert.That(History, Does.Contain("Curva Lite 0.1.2").And.Contain("GPL-3.0-or-later").And.Contain(AboutFacts.Website));
     }
+
+    [Test]
+    public void ThePlugInShowsTheCurvaLogo() =>
+        Assert.That(typeof(CurvaLitePlugIn).Assembly.GetManifestResourceNames(), Does.Contain("CurvaLite.Curva.ico"));
 
     [Test]
     public void HelpPrintsTheAddressOfTheReadme()

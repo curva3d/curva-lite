@@ -27,7 +27,7 @@ use crate::opo_window::WindowPlan;
 use crate::plan::Point;
 use crate::preview::{Line, base_lines, solid_lines};
 use crate::slab::SlabAlignment;
-use crate::styles::LayerKind;
+use crate::styles::{LayerKind, Wrap};
 use crate::tidy::tidy;
 use crate::{Error, Result};
 
@@ -79,12 +79,29 @@ pub struct WallPlan {
     pub line: [Point; 2],
     /// The layers of its style, from left to right. Their names do not change its shape.
     pub layers: Vec<(f64, LayerKind)>,
+    /// How each of its layers wraps, in the same order. Empty: none of them.
+    pub wraps: Vec<Wrap>,
     /// How much higher its bottom is than that of the wall whose shape is asked for.
     pub bottom: f64,
     /// The height.
     pub height: f64,
     /// How many times thicker it is than its style.
     pub scale: f64,
+    /// Which wall it is, for the choices that name walls. `None` for a wall that is only a shape.
+    pub id: Option<crate::model::Id>,
+    /// The choices of how it meets other walls.
+    pub meets: Vec<Meet>,
+}
+
+/// The choice of how some walls meet (docs/behaviour/26), as a wall holds it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Meet {
+    /// The walls that meet, itself included.
+    pub with: Vec<crate::model::Id>,
+    /// The kind.
+    pub kind: crate::joint_choice::JoinSetting,
+    /// The sort order, from 1.
+    pub order: u32,
 }
 
 /// The shape of a wall, with its bottom at height 0.
@@ -217,19 +234,25 @@ pub fn slab_material(kind: LayerKind) -> &'static str {
 /// Layers as OPO reads them.
 fn layer_values(
     layers: &[(f64, LayerKind)],
+    wraps: &[Wrap],
     scale: f64,
     material: fn(LayerKind) -> &'static str,
 ) -> Json {
-    let layer = |&(thickness, kind): &(f64, LayerKind)| {
+    let layer = |(i, &(thickness, kind)): (usize, &(f64, LayerKind))| {
         let is_core = kind == LayerKind::Core;
-        json!({
+        let mut value = json!({
             "material": material(kind),
             "thickness": thickness * scale,
             "function": if is_core { "structure" } else { "finish" },
             "core": is_core
-        })
+        });
+        // Only what is set is said, so a wall without wrapping gives OPO the same layers as before.
+        if let Some(wrap) = wraps.get(i).filter(|w| !w.is_none()) {
+            value["wrap"] = json!(wrap.key());
+        }
+        value
     };
-    layers.iter().map(layer).collect()
+    layers.iter().enumerate().map(layer).collect()
 }
 
 /// What decides the shape of a door, an opening or a window.
@@ -432,7 +455,7 @@ impl Engine {
         let mut values = map([
             (
                 "layers",
-                layer_values(&wall.layers, wall.scale, wall_material),
+                layer_values(&wall.layers, &wall.wraps, wall.scale, wall_material),
             ),
             ("location_line", json!("wall_centre")),
             ("top_mode", json!("unconnected")),
@@ -456,7 +479,10 @@ impl Engine {
             SlabAlignment::Bottom => "bottom",
         };
         let values = map([
-            ("layers", layer_values(&slab.layers, 1.0, slab_material)),
+            (
+                "layers",
+                layer_values(&slab.layers, &[], 1.0, slab_material),
+            ),
             ("reference", json!(reference)),
             ("elevation_offset", json!(0.0)),
         ]);
@@ -572,6 +598,11 @@ impl Engine {
             parts.retain(|p| p.part.as_deref() != Some(HIDDEN_PART));
         }
         let swing = made.plan_symbols(Lod::Low)?;
+        let parts = if plan.handle {
+            crate::door_handle::made(parts, &plan)
+        } else {
+            parts
+        };
         Ok(DoorShape {
             parts,
             opening: made.void()?,
@@ -749,6 +780,12 @@ fn door_plan_values(plan: &DoorStyle) -> Map<String, Json> {
         ("leaf_thickness", json!(plan.leaf_thickness)),
         ("handle_height", json!(plan.handle_height)),
     ]);
+    if let Some(depth) = plan.stop_depth {
+        values.insert("stop_depth".into(), json!(depth));
+    }
+    if let Some(set) = crate::door_handle::backset(plan) {
+        values.insert("backset".into(), json!(set));
+    }
     if let Some(depth) = plan.frame_depth {
         values.extend(map([
             ("frame_type", json!("block")),

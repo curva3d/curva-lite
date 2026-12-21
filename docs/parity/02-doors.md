@@ -55,7 +55,7 @@ Tried: the command line has only `FromCurves`. The help also speaks of inserting
 | Setting | Starting value in VisualARQ | Curva Lite | Status |
 |---|---|---|---|
 | `FromCurves` | off | `Door _FromCurves`: rectangles only; core `hole_styles.rs`; other shapes wait on OPO (library 151) | **differs** |
-| Style | its template decides | "Hinged" | **differs**: one style only |
+| Style | its template decides | "Hinged" | **done** (`HoleStyleTests`, `hole_styles.rs`): many styles |
 | Profile or size | "Default", the name of the only size of the first style: 900 x 2000 mm (tried) | 900 x 2000 mm | **done** (`GoingOnTests.NewObjectsStartWithTheseSizes`, `model.rs starting_values_match_the_description`). The list of sizes is missing, see "The insert dialog" |
 | Cut depth | Auto; also None or a depth (tried) | Automatic | **differs**: the same start, but the setting does nothing, see "Geometry" |
 | Alignment | Center (measured) | Centre | **done** |
@@ -65,7 +65,7 @@ Tried: the command line has only `FromCurves`. The help also speaks of inserting
 | Elevation | 0, from the base of the wall | same | **done** (`DrawingTests.ADoorInAWallIsMeasuredFromTheWall`) |
 | Maximum aperture | 50% (tried) | 50% | **done** |
 | Aperture | 0% (tried) | 0% | **done** (`model.rs starting_values_match_the_description`) |
-| Plan cut elevation | By level; also at the middle (tried) | none | **missing** |
+| Plan cut elevation | By level; also at the middle (tried) | none | **done** (`plan_cuts.rs`) |
 | Isocurves, plan visibility | not in the insert panel (tried) | none | isocurves **done** as an attribute of the style (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`); plan visibility: see its own lines |
 | Last used values come back | yes | yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |
 
@@ -90,7 +90,7 @@ Tests: `PanelTests.EveryDoorSettingCanBeChanged`.
 
 - Isocurves — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
 - Plan visibility: hidden, projection, projection with what is overhead — **done**, starts as projection (`PlanVisibilityTests.DoorsHaveItInThePropertiesAndNotInTheInsertWindow`). Description 31
-- Plan cut elevation: at the cut of the level, at the middle of the door, or a height — **missing**. Not in description
+- Plan cut elevation: at the cut of the level, at the middle of the door, or a height — **done** (`plan_cuts.rs`)
 
 ### Geometry
 
@@ -134,7 +134,7 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - Open it from an object: command, right-click menu, or a double click with Alt, Shift or Ctrl — **missing**: there is nothing to open (`PropertiesTests.AKindWithoutStylesSaysSo`)
 - Attributes: layer, visible or not, material, color, linetype, print color and width, section style; for the style and each part; by object, parent or layer — **missing**. Not in description
 - Own parameters — **missing**. Not in description
-- Delete only when unused, and never the last one — **missing**
+- Delete only when unused, and never the last one — **done** (`hole_styles.rs a_style_in_use_and_the_first_style_cannot_be_deleted`)
 
 ### The style
 
@@ -143,13 +143,13 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - Shape of the hole: rectangle, circle, quarter arc, pointed arch, round arch (the five that were seen) — **waits on OPO** (library 151)
 - Shape from a curve of one's own — **waits on OPO** (library 151) for doors; openings: see `04-openings.md`
 - Place of the leaves in the frame: interior, center, exterior — **missing**. Tried: starts at interior
-- List of named sizes: add, delete, rename, edit — **missing**. Tried: changing a size changes the doors that use it, and deleting one leaves them with `Other` and the same numbers. Description 29
+- List of named sizes: add, delete, rename, edit — **done** (`hole_styles.rs a_door_style_changes_the_sizes_of_the_doors_that_use_it`). Tried: changing a size changes the doors that use it, and deleting one leaves them with `Other` and the same numbers. Description 29
 - Which objects it goes into: walls, curtain walls, slabs, roofs — **missing**. Walls and curtain walls start on, the others off (tried). Description 29
 - Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **done** (`DoorBlockTests`, Rust `door_blocks.rs`); the block does not stretch, as the description says; the plan block in a drawing: **not tested** for doors
 
 ### Frame
 
-- Width and depth — **missing**: fixed
+- Width and depth — **done**: the style has width and depth, starting 50 x 100 mm (`starting_styles.rs`)
 - Depth follows the wall; 200 mm when standing free — **missing**
 - Delete the frame — **missing**
 
@@ -167,10 +167,11 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 
 ### Handle
 
-- One on each side of a leaf; lever, knob or embedded — **missing**
-- Plate behind it: rectangle, circle or square, upright or level — **missing**
-- Height: from the top, middle or bottom, with an offset — **missing**
-- Across: from the edge or the middle, with an offset — **missing**
+- One on each side of a leaf, or on one side; lever, knob or embedded — **done** (`starting_styles.rs a_door_starts_with_one_lever_and_a_plate_on_the_interior_side`). The interior side is the one the closed leaf is on
+- Plate behind it: rectangle or square, upright or level — **done** (same test). Circle — **missing**: it needs curves
+- Height: from the floor — **done**. From the top, middle or bottom, with an offset — **missing**
+- Across: from the frame edge — **done** (`starting_styles.rs the_edge_offset_moves_the_handle_and_one_that_opo_cannot_make_is_still_kept`); OPO takes 40 mm at least, so a smaller distance moves the handle by hand. From the middle — **missing**
+- Stop depth, from 10 to 60 mm — **done** (`starting_styles.rs a_stop_depth_is_kept_in_the_style_and_one_that_is_too_deep_is_refused`)
 
 ### Glass
 
@@ -199,7 +200,7 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - The hole in a wall, also through layers — **done** (`SolidTests`, `styles.rs a_door_interrupts_no_lines_and_an_opening_to_the_top_does`)
 - The hole in a curtain wall — **missing**
 - The hole in a slab or roof — **missing**
-- Layers of the wall that wrap around the hole — **waits on OPO** (opo 66, `layers.rs gap_nothing_wraps_round_an_opening`)
+- Layers of the wall that wrap around the hole — **differs** (`wraps.rs a_layer_that_wraps_at_openings_lines_the_hole`): only for a hole with straight sides; others are cut as before.
 - In a curved wall: see `01-walls.md`
 
 ## In plans, sections and drawings
@@ -220,6 +221,6 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 6. Glass with muntins, and handles.
 7. An open leaf in 3D.
 8. Doors in curtain walls.
-9. Plan cut elevation and plan visibility.
+9. Plan cut elevation and plan visibility. Done.
 10. Doors from curves and in other shapes. Doors from blocks are done.
 11. Cut depth that works.

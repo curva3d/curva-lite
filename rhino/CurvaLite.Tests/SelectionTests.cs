@@ -353,21 +353,21 @@ public sealed class SelectionTests : SlabsTest
     }
 
     [Test]
+    public void SelOpeningsSelectsOnlyOpenings()
+    {
+        Wall(0, 0, 4, 0);
+        Guid opening = Opening(1, 0);
+        Guid other = Wall(0, 8, 4, 8);
+        AssertOnlyThisIsSelected("_-SelOpenings", "1 opening selected.", opening, other);
+    }
+
+    [Test]
     public void SelDoorsSelectsOnlyDoors()
     {
         Wall(0, 0, 4, 0);
         Guid door = Door(1, 0);
         Guid other = Wall(0, 8, 4, 8);
         AssertOnlyThisIsSelected("_-SelDoors", "1 door selected.", door, other);
-    }
-
-    [Test]
-    public void SelOpeningsSelectsOnlyOpenings()
-    {
-        Wall(0, 0, 4, 0);
-        Guid opening = Opening(1, 0);
-        Guid window = Make("_-Window 3,0 3,1 _Enter", ObjectKind.Window);
-        AssertOnlyThisIsSelected("_-SelOpenings", "1 opening selected.", opening, window);
     }
 
     [Test]

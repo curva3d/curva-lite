@@ -135,7 +135,7 @@ Nothing here exists. Description 02 names only a frame that comes later, so the 
 - The hole in a wall; overlapping holes count once — **done** (`OpeningTests.WhereHolesOverlapOrTouchTheWallLosesTheirAreaOnce`)
 - The hole in a curtain wall — **waits**: doors, windows and openings in a curtain wall are under "Later" in description 15
 - An opening without a frame away from a wall cannot be seen or selected in VisualARQ — **differs**: ours shows its outline (better, and wanted by description 02)
-- Layers of the wall that wrap around the hole — **waits on OPO** (opo 66, `layers.rs gap_nothing_wraps_round_an_opening`)
+- Layers of the wall that wrap around the hole — **differs** (`wraps.rs a_layer_that_wraps_at_openings_lines_the_hole`): only for a hole with straight sides; others are cut as before.
 
 ## In plans, sections and drawings
 

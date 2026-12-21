@@ -19,7 +19,10 @@ impl Door {
     /// The volume it takes out of its wall, in cubic metres: its area as deep as its cut depth, or as the wall is
     /// thick. Nothing for one that is in no wall.
     pub fn hole_volume(&self, wall: Option<f64>) -> f64 {
-        let depth = self.settings.cut_depth.map_or(wall, |own| wall.map(|w| own.min(w)));
+        let depth = self
+            .settings
+            .cut_depth
+            .map_or(wall, |own| wall.map(|w| own.min(w)));
         depth.map_or(0.0, |d| self.hole_area() * d)
     }
 }

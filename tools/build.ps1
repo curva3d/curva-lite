@@ -18,6 +18,7 @@ cargo build --release --locked --quiet --manifest-path "$root\Cargo.toml" -p cur
 if ($LASTEXITCODE) { throw 'The Rust core did not build.' }
 
 $project = if ($Tests) { 'CurvaLite.Tests' } else { 'CurvaLite' }
+& "$PSScriptRoot\mac-check.ps1"
 dotnet build "$root\rhino\$project\$project.csproj" -c $Configuration -v quiet -nologo
 if ($LASTEXITCODE) { throw 'The Rhino plug-in did not build.' }
-"$root\rhino\CurvaLite\bin\$Configuration\net8.0-windows"
+"$root\rhino\CurvaLite\bin\$Configuration\net8.0"

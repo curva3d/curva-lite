@@ -119,7 +119,7 @@ internal sealed class Handles : MouseCallback
     /// <inheritdoc/>
     protected override void OnMouseDown(MouseCallbackEventArgs e)
     {
-        if (e.MouseButton == MouseButton.Left && e.ShiftKeyDown && !e.CtrlKeyDown && !Command.InCommand() && e.View?.Document is { } shiftDoc
+        if (e.MouseButton == MouseButton.Left && e.ShiftKeyDown && !e.IsCtrlDown() && !Command.InCommand() && e.View?.Document is { } shiftDoc
             && IsShowingAll(shiftDoc) && Hit(shiftDoc, e.View.ActiveViewport, e.ViewportPoint) is { Direction.IsZero: true } point)
         {
             // Shift picks points to move together.
@@ -128,7 +128,7 @@ internal sealed class Handles : MouseCallback
             shiftDoc.Views.Redraw();
             return;
         }
-        if (e.MouseButton != MouseButton.Left || e.ShiftKeyDown || e.CtrlKeyDown || Command.InCommand()
+        if (e.MouseButton != MouseButton.Left || e.ShiftKeyDown || e.IsCtrlDown() || Command.InCommand()
             || e.View?.Document is not { } doc)
         {
             return;

@@ -42,7 +42,7 @@ internal static class StylesCarrying
             {
                 return draft.Error;
             }
-            draft.Carry(done.Layers, done.Materials);
+            draft.Carry(done.Layers, done.Materials, text, kindOnly);
             ImportedStyles? kind = done.Kinds.GetValueOrDefault(key);
             return kind is null ? "The file has no styles of this kind." :
                 $"{kind.Added.Length + kind.Renamed.Length} added, {kind.Same.Length} were in the model already"

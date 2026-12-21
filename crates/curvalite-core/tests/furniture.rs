@@ -330,3 +330,20 @@ fn a_tag_and_a_table_know_furniture() {
     assert!(s.model().tags.contains_key(&id(50)));
     assert!(curvalite_core::table::KINDS.contains(&"furniture"));
 }
+
+#[test]
+fn the_base_point_of_a_block_follows_its_scale_on_all_three_axes() {
+    let mut s = session();
+    s.apply(&[
+        edit(json!({ "do": "add_furniture_style", "style": {
+            "of": "furniture", "name": "Chair", "size": [0.4, 0.5, 0.9], "origin": [0.0, 0.0, 0.2],
+            "blocks": { "model": "Chair" } } })),
+        edit(place(TABLE, "furniture", "Chair", [1.0, 1.0, 0.0])),
+    ])
+    .unwrap();
+    s.apply(&[edit(json!({ "do": "change_furniture", "ids": [id(TABLE)],
+        "settings": { "scale": [1.0, 1.0, 2.0] } }))])
+        .unwrap();
+    // The lowest point of the block is 0.2 below its base point, and the block is twice as high.
+    assert!(near_all(object(&s, TABLE).base_point(), [1.0, 1.0, -0.4]));
+}

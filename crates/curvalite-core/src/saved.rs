@@ -154,6 +154,9 @@ impl Saved {
         doors.extend(self.doors.iter().map(|d| {
             let mut door = d.clone();
             door.direction = unit(door.direction).unwrap_or(door.direction);
+            if door.is_window() && door.style.is_none() {
+                door.style = crate::window::legacy_window_style(&door.settings.style);
+            }
             (door.id, door)
         }));
         slabs.extend(self.slabs.iter().map(|s| (s.id, s.clone())));
