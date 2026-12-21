@@ -10,9 +10,10 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | Part | Where | Job |
 |---|---|---|
 | Core | `crates/curvalite-core` | Every building rule and calculation. Knows nothing about Rhino. |
-| C interface | `crates/curvalite-ffi` | Builds `curvalite.dll`. Two functions, JSON in and JSON out. |
+| C interface | `crates/curvalite-ffi` | Builds `curvalite.dll`, and `libcurvalite.dylib` for [Mac](mac.md). Two functions, JSON in and JSON out. |
 | OPO objects | `opo/` | The definitions of walls, doors, windows and everything else that OPO shapes, with their licences. Ships next to the DLL as a folder. |
 | Rhino layer | `rhino/CurvaLite` | The plug-in (`.rhp`). Builds Rhino objects from what the core says. |
+| Check of the core | `rhino/CoreCheck` | A small program that loads the core as the plug-in does, for a computer without Rhino. Not shipped. |
 | Rhino tests | `rhino/CurvaLite.Tests` | A second plug-in that runs the tests inside Rhino. Not shipped. |
 
 ## Inside the core
@@ -935,7 +936,7 @@ A solid (`solid`, `body`) is one of:
 
 | Folder | Job |
 |---|---|
-| `Core/` | Calls `curvalite.dll`: requests, answers and edits |
+| `Core/` | Calls the Rust core: requests, answers and edits |
 | `Model/` | Blocks, records, and finding out what Rhino's own commands did |
 | `Commands/` | `Wall`, `Door`, `Opening`, `FloorSlab`, `SlabAdd`, `SlabSubtract`, `Column`, `Beam`, `Window`, `Stair`, `SlabSubtractStair`, `Railing`, `CurtainWall`, `Space`, `SpaceSetOutline`, `UpdateSpaces`, `SpatialElementSet`, `SpatialElementUnset`, `Tag`, `Tables`, `Table`, `UpdateTables`, `TableExport`, `WallStyles`, `SlabStyles`, `ColumnStyles`, `BeamStyles`, `WindowStyles`, `StairStyles`, `RailingStyles`, `CurtainWallStyles`, `SpaceStyles`, `TagStyles`, `TableStyles`, `Levels`, `SectionLine`, `ReverseSection`, `Sections`, `PlanDrawing`, `SectionDrawing`, `UpdateDrawings`, `ObjectProperties`, `StyleProperties`, the hidden `MoveObjectPoint` that moves a control point, and the hidden, unfinished `OpeningElevation`. `ObjectPrompt` asks for points with the settings, the panel and the preview, for every command that draws an object. `DrawingPrompts.FromStarts` is what `Wall`, `Beam` and `CurtainWall` share. A value typed with an option, as in `_Height=3`, is read at once; an option without one asks for it. |
 | `Display/` | The live preview, the control points, the cut of a view and what the mouse can pick in it |
