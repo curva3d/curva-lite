@@ -76,7 +76,7 @@ tread is measured on the middle of the steps.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Type Balanced: no landing at a turn, the steps turn with it | **missing** | Tried: with the pinned OPO, an object with `corners=winders` fails ("winder_soffits has no exact geometry yet", the loft step), so nothing was built. OPO has simple winders now: `corners`, `winders`. Steps of equal depth on the middle line: library issue 146. `docs/behaviour/34` |
+| Type Balanced: no landing at a turn, the steps turn with it | **waits on OPO** | Tried: with the pinned OPO, an object with `corners=winders` fails ("winder_soffits has no exact geometry yet", the loft step), so nothing was built. OPO has simple winders now: `corners`, `winders`. Steps of equal depth on the middle line: library issue 146. `docs/behaviour/34` |
 
 ### 4. From a Grasshopper definition
 
@@ -136,13 +136,13 @@ tread is measured on the middle of the steps.
 | Landing thickness | **waits on OPO** | Ours is thicker than the slab by a riser and the slope: 384 mm for a 150 mm slab. Library issue 138, point 1. The help names no such setting |
 | Isocurve density | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
 | Show isocurves, on or off | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
-| Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Starts as projection with overhead, as tried. `docs/behaviour/31` |
+| Plan visibility: hidden, projection, or projection with what is overhead | **done** | Hidden: `PlanVisibilityTests.AHiddenCurtainWallRailingOrStairIsNotSeenWhereTheFloorPlanCuts`. The three choices on a beam and a slab: `PlanVisibilityTests` |
 | Show dashed the part above the cut | **differs** | Always on in ours. `AFloorPlanShowsTheLowerStepsAndTheUpperOnesDashed` |
 | Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_stair_on_a_guide_moves_as_a_whole` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `AStairGoesAlongWithItsLevelAndStaysAsHighAsTheNext` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
 | Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **partly** (`field_kinds.rs`; style tab tried only for wall styles) | Not in description |
-| IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. `docs/behaviour/33` |
+| IFC export, as the right IFC type by itself | **waits on OPO** | OPO's writer takes only walls and what is in them (opo-rs issue 118). `ExportToIFC` leaves the object out and says so: `ifc.rs: each_kind_that_is_not_written_is_named_in_the_message` |
 
 ### Each flight and each landing
 
@@ -169,15 +169,15 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **missing** | The model shows the changes while the window is open. Not in description |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
 | Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Not in description |
-| Parameters tab: your own fields, with values by style | **missing** | Not in description |
-| Attributes by style and by part: layer and visibility | **missing** | Each kind goes on one layer. Not in description |
-| Attributes: render material | **missing** | Not in description |
-| Attributes: display colour, line type and scale, print colour, print width | **missing** | Those of the layer. Not in description |
-| Attributes: section style, the fill and outline where it is cut | **missing** | Not in description |
-| Each attribute can come from the object, its parent, the layer or the projection | **missing** | Not in description |
+| Parameters tab: your own fields, with values by style | **done** | `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne` (style value, then the value of one object goes first) |
+| Attributes by style and by part: layer and visibility | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (layer and visibility, by style and by part) |
+| Attributes: render material | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (render material) |
+| Attributes: display colour, line type and scale, print colour, print width | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` |
+| Attributes: section style, the fill and outline where it is cut | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (section style) |
+| Each attribute can come from the object, its parent, the layer or the projection | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (by object, parent, layer, display) |
 | Slab: thickness | **done** | `Slab thickness`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Slab: leave it out, or add it again | **waits on OPO** | OPO's stair always has a slab. Library issue 138, point 2 |
-| Type: Default (landings) or Balanced (winders) | **missing** | Landings only. OPO has simple winders now: see way 3 |
+| Type: Default (landings) or Balanced (winders) | **waits on OPO** | Landings only. Winders fail in the pinned OPO ("winder_soffits has no exact geometry yet"); see way 3 and library issue 146 |
 | Tread board: on or off, thickness | **waits on OPO** | Library issue 138, point 2 |
 | Tread board: nosing, how far it sticks out | **waits on OPO** | Library issue 138, point 2. The `nosing` that OPO has is only a line in plan |
 | Riser board: on or off, thickness | **waits on OPO** | Library issue 138, point 2 |
@@ -221,7 +221,7 @@ curve appears at the top of the stair, to cut a slab with by hand.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A curve of the hole the stair needs, without a slab | **missing** | The calculation exists in `SlabSubtractStair`. `docs/behaviour/34` |
+| A curve of the hole the stair needs, without a slab | **done** | `StairClearanceContour`. `StairExtrasTests.TheClearanceContourIsAClosedCurveAtTheTopOfTheStair` |
 
 ### Others
 
@@ -273,4 +273,4 @@ curve appears at the top of the stair, to cut a slab with by hand.
 12. The right-click menu to reach the settings, and selecting all stairs.
 13. Grasshopper styles, parameters and IFC export.
 
-Lines: 62 done, 10 differ, 36 missing, 18 wait on OPO, 13 unsure.
+Lines: 83 done, 8 differ, 15 missing, 21 wait on OPO, 10 unsure.

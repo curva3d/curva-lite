@@ -123,12 +123,12 @@ the baluster; draw the railing as in way 1 or 2.
 | Alignment offset | **done** | `alignment_and_offset_move_it_beside_its_path` |
 | Isocurve density | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
 | Show isocurves, on or off | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
-| Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Starts as projection, as tried. `docs/behaviour/31` |
+| Plan visibility: hidden, projection, or projection with what is overhead | **done** | Hidden: `PlanVisibilityTests.AHiddenCurtainWallRailingOrStairIsNotSeenWhereTheFloorPlanCuts`. The three choices on a beam and a slab: `PlanVisibilityTests` |
 | Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_railing_moves_or_has_its_points_on_the_guide_moved` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `ARailingGoesAlongWithItsLevel` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
 | Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **partly** (`field_kinds.rs`; style tab tried only for wall styles) | Not in description |
-| IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. `docs/behaviour/33` |
+| IFC export, as the right IFC type by itself | **waits on OPO** | OPO's writer takes only walls and what is in them (opo-rs issue 118). `ExportToIFC` leaves the object out and says so: `ifc.rs: each_kind_that_is_not_written_is_named_in_the_message` |
 
 ## Style settings
 
@@ -147,12 +147,12 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **missing** | The model shows the changes while the window is open. Not in description |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
 | Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Not in description |
-| Parameters tab: your own fields, with values by style | **missing** | Not in description |
-| Attributes by style and by part: layer and visibility | **missing** | Each kind goes on one layer. Not in description |
-| Attributes: render material | **missing** | Not in description |
-| Attributes: display colour, line type and scale, print colour, print width | **missing** | Those of the layer. Not in description |
-| Attributes: section style, the fill and outline where it is cut | **missing** | Not in description |
-| Each attribute can come from the object, its parent, the layer or the projection | **missing** | Not in description |
+| Parameters tab: your own fields, with values by style | **done** | `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne` (style value, then the value of one object goes first) |
+| Attributes by style and by part: layer and visibility | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (layer and visibility, by style and by part) |
+| Attributes: render material | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (render material) |
+| Attributes: display colour, line type and scale, print colour, print width | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` |
+| Attributes: section style, the fill and outline where it is cut | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (section style) |
+| Each attribute can come from the object, its parent, the layer or the projection | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (by object, parent, layer, display) |
 | Height by style | **done** | `Height`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Add and delete rails, posts and balusters freely | **missing** | The parts are fixed. Not in description as a list; it says each kind can be left out |
 
@@ -166,11 +166,11 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 | Distance from the path, sideways | **waits on OPO** | Library issue 156 |
 | Place in height: top, centre, bottom | **waits on OPO** | Library issue 139 asks for a middle and a bottom rail |
 | Distance up or down from that place | **waits on OPO** | Library issue 156 |
-| Orientation on a slope: profile square to the rail (Aligned) or upright (Vertical) | **missing** | Not in description |
-| End cut: square or plumb | **missing** | Not in description |
+| Orientation on a slope: profile square to the rail (Aligned) or upright (Vertical) | **waits on OPO** | The railing-guard object has no orientation parameter. Tried in VisualARQ 3.2: Aligned |
+| End cut: square or plumb | **waits on OPO** | The object has no end cut. Tried in VisualARQ 3.2: Plumb |
 | Margin: how far the rail stops before the ends of the path | **waits on OPO** | Library issue 156 |
 | Corner in plan: none, break or mitre | **differs** | Ours is always a square end, with an open notch outside the corner. Library issue 139, point 5 |
-| Corner where the slope changes: none, break, mitre or flat | **missing** | Not in description |
+| Corner where the slope changes: none, break, mitre or flat | **waits on OPO** | The object has no corner parameter. Tried in VisualARQ 3.2: Miter or Flat |
 | Profile from the list, or your own, with its sizes | **waits on OPO** | Round only. Library issue 139 |
 | Turn of the profile | **waits on OPO** | Library issue 157 |
 
@@ -233,8 +233,8 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 | Open its style: long right-click, Railing > Style Properties | **missing** | Not in description |
 | Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `docs/behaviour/24` describes `SelRailings`. `SelectionTests`; skipping hidden and locked ones is not tested |
-| Split at points, or with curves that cross it | **unsure** | The command takes this kind, but no test splits one: `docs/behaviour/22`, `SplitObjects`. Tried: a curve divides it |
-| Fillet two railings; with radius, join, trim | **unsure** | The command takes this kind, but no test fillets one: `docs/behaviour/22`, `FilletObjects` |
+| Split at points, or with curves that cross it | **done** | `EditToolKindsTests.ARailingAndACurtainWallAreSplitAtAPoint`. Curves that cross it: the same code as for walls, not tried on a railing |
+| Fillet two railings; with radius, join, trim | **differs** | Radius 0 works: `EditToolKindsTests.TwoRailingsAndTwoCurtainWallsMeetInAFilletOfNoRadius`. A radius is refused, as it needs curved paths (opo issues 65 and 70) |
 | Flip the direction | **done** | `FlipDirection`. `EditToolKindsTests` |
 | Add, subtract and extract solids | **done** | `SolidKindsTests.ARailingTakesAndGivesBackSolids` |
 | Add and remove interferences | **done** | same code as walls: `SolidsTests`; not tried on this kind in Rhino |
@@ -272,4 +272,4 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 12. The right-click menu to reach the settings, and selecting all railings.
 13. Grasshopper styles, parameters and IFC export.
 
-Lines: 61 done, 9 differ, 33 missing, 24 wait on OPO, 10 unsure.
+Lines: 78 done, 11 differ, 10 missing, 28 wait on OPO, 8 unsure.

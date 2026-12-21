@@ -529,4 +529,38 @@ public sealed class AttributeTests : GuidesTest
     }
 
     private static string OneLeafStyle() => Setting(Ids(ObjectKind.Window)[0], "style")!.GetValue<string>();
+
+    /// <summary>An own field of the style, with a value for all objects of it, in the window of styles of every kind that has a body.</summary>
+    [TestCase(ObjectKind.Slab, "slab")]
+    [TestCase(ObjectKind.Column, "column")]
+    [TestCase(ObjectKind.Beam, "beam")]
+    [TestCase(ObjectKind.Stair, "stair")]
+    [TestCase(ObjectKind.Railing, "railing")]
+    [TestCase(ObjectKind.CurtainWall, "curtain wall")]
+    public void AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne(object of, string name)
+    {
+        ObjectKind kind = (ObjectKind)of;
+        (Guid id, string style) = One(kind);
+        InWindow(kind, draft => WindowOf(kind, draft), (window, _) =>
+        {
+            window.Select(style);
+            Assert.That(window.FieldList!.Add(new FieldDefinition("Fire rating", "General", "text", "", [name], [])), Is.Null);
+            Assert.That(window.FieldList.Type("Fire rating", "EI30"), Is.Null);
+            Assert.That(window.Message, Is.Empty);
+        });
+        string Shown() => OnRhino.Get(() =>
+        {
+            FieldsPage page = new();
+            page.Show(Doc, [id]);
+            return page.Values.GetValueOrDefault("Fire rating", "(no field)");
+        });
+        Assert.That(Shown(), Is.EqualTo("EI30"), "the value of the style");
+        OnRhino.Do(() =>
+        {
+            FieldsPage page = new();
+            page.Show(Doc, [id]);
+            Assert.That(page.Type("Fire rating", "EI60"), Is.Null);
+        });
+        Assert.That(Shown(), Is.EqualTo("EI60"), "the value of the object goes first");
+    }
 }
