@@ -39,3 +39,14 @@ Tests: `tests/grasshopper.rs` and `GrasshopperStyleTests.cs`.
 | Trust by the SHA-256 of the definition; not even a preview runs before | **done** | `ATrustBelongsToTheDefinitionByItsHashAndNotToAPath` |
 | Esc counts only when Rhino is in front | **done** | `EscCountsOnlyWhenRhinoIsTheProgramInFront` (the stop itself: by hand, G10) |
 | Digital scrollers, geometry inputs, host reads, text and hatch outputs | **missing** | Later |
+
+## Why the other kinds, groups and the later inputs are not built (21 Dec)
+
+Status of the lines above that say **missing** and "Later": all of them are ours to build and none is started. What each needs:
+
+- **Another kind (railings, stairs, curtain walls, doors, windows, slabs, furniture, annotations):** a Grasshopper style is part of the column and beam style today (`profile.rs`, `member.rs`, `member_view.rs`, `rebuild.rs`). A kind needs its own place in its style, a run link in its view, a rebuild path that leaves the shape to Rhino, its inputs from the host (the thickness of a wall for a door, the text height for an annotation), the same steps in its styles window, and a test that runs Grasshopper in Rhino. The description (42) gives the host inputs for a door and an annotation only as examples, so the others are our choice. Kinds whose host inputs are named in the description should go first: doors and windows (the box that cuts the wall), annotations (the text height, alignment and font).
+- **Groups of the file for the wizard:** needs `GH_Group` read in `GhReader.Parameters`, a `group` on an input, and a filter in step 4. A group is only a label, so an older Curva Lite that drops it loses nothing but the filter; a style that holds one should still be saved at a version that 0.1.2 refuses.
+- **Insert point from a point input, geometry inputs, host reads, text and hatch outputs, digital scrollers:** each needs its input kind in `grasshopper.rs` (`InputKind`) and in the runner; a style that holds one is a record that an older Curva Lite cannot read, so it takes record version 8 like the rest of what is new.
+- **Parameters in tables and tags, and the plan geometry:** the plan geometry needs the cut of a shape that Rhino made, which the core does not see.
+
+A style says that it needs a version higher than 0.1.2 reads with `Style::LATEST`: see `railing.rs` and `curtain_wall.rs`, where it is the VERSION of 0.1.2 plus one.

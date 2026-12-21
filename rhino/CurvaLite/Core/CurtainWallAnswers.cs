@@ -7,10 +7,21 @@ namespace CurvaLite.Core;
 /// A curtain wall style. The cells are as near to their width as they can be. A spandrel is the closed part at the bottom of a
 /// storey; a height of zero is none. The members that run through are those that do not stop where they meet the others.
 /// </summary>
+/// <summary>A curtain wall style cut into parts, one above the other or side by side, each with cells of its own.</summary>
+internal sealed record CurtainWallSplit(bool Stacked, CurtainWallPart[] Parts);
+
+/// <summary>One part of a split: its size and the width its cells are nearest to. The last part is what is left.</summary>
+internal sealed record CurtainWallPart(CurtainWallPartSize Size, double CellWidth);
+
+/// <summary>A percentage of the whole, or a length, whichever is not null.</summary>
+internal sealed record CurtainWallPartSize(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Percent,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Length);
+
 internal sealed record CurtainWallStyle(
     string Name, double Height, double CellWidth, double StoreyHeight, double SpandrelHeight, double MullionWidth, double MullionDepth,
     double TransomWidth, double TransomDepth, bool MullionCaps, bool TransomCaps, double CapDepth, double GlassThickness,
-    double GlassGap, string Through) : IStyle
+    double GlassGap, string Through, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CurtainWallSplit? Split = null) : IStyle
 {
     /// <summary>How the core names the members that can run through.</summary>
     public const string Mullions = "mullions", Transoms = "transoms";

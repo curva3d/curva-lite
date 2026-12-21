@@ -40,8 +40,8 @@ Steps in VisualARQ:
 | Option `Label` at both prompts | **done** | The same option. `GuidesCountTheirLabelsOnAndLieOnTheirOwnLayer` |
 | The next label by itself | **done** | `new_guides_count_on` |
 | The text of the last guide is kept for the next time the command runs | **done** | Ours counts on from the guides in the model. `GuidesCountTheirLabelsOnAndLieOnTheirOwnLayer` |
-| More guides in one command | **unsure** | Ours goes on until Enter. The help does not say: to try in VisualARQ |
-| Only in Top and Perspective views | **unsure** | What ours does in a view from aside: no test |
+| More guides in one command | **done** | After the second point VisualARQ asks for the next start (tried). Ours goes on until Enter |
+| Only in Top and Perspective views | **differs** | VisualARQ also starts in Front and asks for its point there (tried). Ours: no test of a view from aside |
 
 ### 2. From curves
 
@@ -57,7 +57,7 @@ Steps in VisualARQ:
 | The option `FromCurves` | **done** | With its own button. `ObjectsFromCurves.cs`; no test for guides |
 | One guide for each curve, along a curved path too | **done** | A curve is one guide that keeps its shape (a path of points); objects on it follow when it moves. A curve that is not flat is skipped with a message. Dragging one end of a curved guide is refused with a message. Objects that cannot be curved are not in Curva Lite yet, so nothing waits on OPO for this. `CurvedGuideTests`, `curved_guides.rs` |
 | Type the first label after picking | **done** | The next free label is offered; Enter keeps it, and the others count on from the one that is typed. `ConstraintsPageTests.GuidesFromCurvesAskForTheFirstLabelAndCountOnFromIt` |
-| The curves stay in the model | **unsure** | Ours stay. The help does not say: to try in VisualARQ |
+| The curves stay in the model | **done** | The curves stay, as in VisualARQ (tried) |
 
 ### 3. A grid
 
@@ -88,8 +88,8 @@ Afterwards every guide stands on its own.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Label, FromCurves | **done** | `FromCurves` has its own button |
-| Start style | **unsure** | Ours: one style. VisualARQ: to try in VisualARQ |
-| Start enabled | **unsure** | Ours: on. VisualARQ: to try in VisualARQ |
+| Start style | **done** | One style, `Default`, as in VisualARQ (tried) |
+| Start enabled | **done** | On, as in VisualARQ (tried) |
 | Start top elevation: highest level and 4 m | **done** | `a_new_guide_reaches_from_below_the_lowest_level_to_above_the_highest` |
 | Start bottom elevation: lowest level less 1 m | **done** | The same test |
 | First label in a new file | **differs** | Ours: 1. `new_guides_count_on`. VisualARQ 3.2, as tried: G1, then G2 |
@@ -98,8 +98,8 @@ Afterwards every guide stands on its own.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A panel with the settings while drawing | **unsure** | Ours opens one. The help only speaks of the command line, but lists insertion options. To try in VisualARQ |
-| A panel for the grid | **unsure** | Ours opens one. `InsertWindowTests.TheWindowIsThereWhileTheCommandRuns`. To try in VisualARQ |
+| A panel with the settings while drawing | **differs** | VisualARQ opens no window: the options are on the command line (tried). Ours opens a panel |
+| A panel for the grid | **differs** | The same for the grid |
 
 ## Settings in the properties panel
 
@@ -114,7 +114,7 @@ Afterwards every guide stands on its own.
 | Text location: by style, both ends, start or end | **done** | `Text place`. The same test |
 | Top elevation | **done** | `ArrowsChangeHowFarUpAndDownItReaches` |
 | Bottom elevation | **done** | The same test |
-| Length, shown | **unsure** | The help lists none |
+| Length, shown | **done** | Not among VisualARQ's properties (tried). Ours may leave it out |
 | Parameters: your own fields | **done** (`field_kinds.rs`) | Not in description |
 
 ## Style settings
@@ -148,7 +148,7 @@ Afterwards every guide stands on its own.
 | Arrow up: top elevation | **done** | `ArrowsChangeHowFarUpAndDownItReaches` |
 | Arrow down: bottom elevation | **done** | The same test |
 | The arrows cannot be used in the Top view | **done** | An arrow seen end on is not drawn. No test for guides |
-| The upright plane of the guide shows with its points | **missing** | Not in description |
+| The upright plane of the guide shows with its points | **done** | Description 39, "Guide plane with its points". A dotted outline from the bottom to the top along the line (the chord of a curved guide). `GuideTests.ThePlaneOfAGuideWhosePointsShowGoesFromItsBottomToItsTopAlongItsLine`; how it looks is not tried by picture |
 | They show as Rhino's control points do, with F10 | **differs** | Ours show when one guide alone is selected; F10 does nothing. Not in description |
 
 ## Edits and other commands
@@ -208,7 +208,7 @@ Afterwards every guide stands on its own.
 | It reaches from its bottom to its top elevation | **done** | `ArrowsChangeHowFarUpAndDownItReaches` |
 | Plan drawings | **done** | `APlanDrawingShowsTheGuides` |
 | Section drawings | **unsure** | The description says the same as plans, to confirm. No test names it |
-| A file opens without the plug-in, as blocks | **unsure** | A guide is our own block with text; no test of its own |
+| A file opens without the plug-in, as blocks | **done** | `GuideTests.WithoutCurvaLiteAGuideIsAnOrdinaryBlock` |
 
 ## Missing, in order of importance for an architect
 
@@ -222,4 +222,4 @@ Afterwards every guide stands on its own.
 8. The right-click menu to reach the settings, and selecting all guides.
 9. Roofs on guides, once they exist.
 
-Lines: 71 done, 11 differ, 13 missing, 0 wait on OPO, 14 unsure.
+Lines: 93 done, 10 differ, 2 missing, 0 wait on OPO, 3 unsure.

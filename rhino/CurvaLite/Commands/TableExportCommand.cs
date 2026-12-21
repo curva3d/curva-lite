@@ -35,7 +35,7 @@ public sealed class TableExportCommand : Command
             RhinoApp.WriteLine(chosen is null ? "No table was chosen." : "The table was removed from the panel.");
             return Result.Cancel;
         }
-        OptionToggle units = new(true, "No", "Yes");
+        OptionToggle units = new(false, "No", "Yes");
         OptionToggle comma = new(false, "Point", "Comma");
         using (GetOption ask = new())
         {

@@ -22,6 +22,21 @@ public sealed class TablePlacingTests : TablesTest
     }
 
     [Test]
+    public void WithoutCurvaLiteATableInTheModelIsAnOrdinaryBlock()
+    {
+        string file = File("plain-table.3dm");
+        ThreeDoors();
+        Type("_-Table _Style=Doors 20,0,0");
+        Guid table = Placed().Single().Block.Id;
+        Type($"_-Save {file} _Enter");
+        using File3dm plain = File3dm.Read(file);
+        InstanceReferenceGeometry block = (InstanceReferenceGeometry)plain.Objects.FindId(table).Geometry;
+        File3dmObject[] parts = [.. plain.AllInstanceDefinitions.FindId(block.ParentIdefId).GetObjectIds().Select(i => plain.Objects.FindId(i))];
+        Assert.That(parts, Is.Not.Empty);
+        Assert.That(parts.Select(p => p.Geometry), Is.All.InstanceOf<GeometryBase>());
+    }
+
+    [Test]
     public void ATableInTheModelIsMadeInOneStepAndKeepsWhatItShowedUntilUpdated()
     {
         (_, Guid[] doors) = ThreeDoors();
@@ -116,6 +131,19 @@ public sealed class TablePlacingTests : TablesTest
         Type($"_-TableExport _Units=_Yes _Decimal=_Point _Enter \"{excel}\"");
         Assert.That(System.IO.File.ReadAllBytes(excel).Take(2), Is.EqualTo("PK"u8.ToArray()), "a zip, as every .xlsx");
         Assert.That(History, Does.Contain("was written to"));
+    }
+
+    [Test]
+    public void ExportStartsWithNoUnitsAndAPoint()
+    {
+        ThreeDoors();
+        Type("_-Table 20,0,0");
+        Select(Placed().Single().Block.Id);
+        string csv = File("doors start.csv");
+        Type($"_-TableExport _Enter \"{csv}\"");
+        string[] lines = System.IO.File.ReadAllLines(csv);
+        Assert.That(lines[1], Does.Not.Contain(" m"), "no unit");
+        Assert.That(lines[1], Does.Contain("0.7"), "a point");
     }
 
     [Test]
