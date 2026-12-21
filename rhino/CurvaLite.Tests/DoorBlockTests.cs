@@ -74,6 +74,16 @@ public sealed class DoorBlockTests : MembersTest
     });
 
     [Test]
+    public void TheBlocksThatCurvaLiteMadeAreNotOfferedAsBlocksOfTheUser()
+    {
+        Wall(0, 0, 6, 0);
+        Make($"_-Door {DoorSize} 2,0 2,1 _Enter", ObjectKind.Door);
+        string[] names = OnRhino.Get(() => BlockLibrary.Names(Doc));
+        Assert.That(names, Does.Contain("Chair"));
+        Assert.That(names, Has.None.Contain("Curva Lite"), "its own blocks, which change with the objects");
+    }
+
+    [Test]
     public void AFloorPlanShowsTheBlockForPlansOfADoorAndEveryOtherViewTheBlockForTheModel()
     {
         Wall(0, 0, 6, 0);
