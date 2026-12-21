@@ -93,7 +93,7 @@ Tried: the command line has `FromCurves` at the start point, and `Undo` and, fro
 | Cleanup radius | Automatic, half the thickness | same | **done** |
 | Maximum extension | 1 m | 1 m | **done** |
 | `Undo` and `Close` while drawing | off | `Undo` from the first point, `Close` from the third | **done** (`GoingOnTests.UndoTakesTheLastWallBackWhileDrawing`, `CloseDrawsTheLastWallBackToTheStart`) |
-| Isocurves, plan visibility | not in the insert panel (tried) | none | **missing** |
+| Isocurves, plan visibility | not in the insert panel (tried) | none | isocurves **done** as an attribute of the style (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`); plan visibility: see its own lines |
 | Last used values come back for the next wall | Yes (tried). After a restart of Rhino its own starting values are back (tried twice) | Yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |
 
 ## The insert dialog
@@ -120,7 +120,7 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 
 ### Display
 
-- Isocurves: density, show or hide — **missing**. Not in description
+- Isocurves: density, show or hide — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
 - Plan visibility: hidden, projection, projection with what is overhead — **missing**. Starts as projection (tried). Description 31
 
 ### Geometry

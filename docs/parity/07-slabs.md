@@ -108,7 +108,7 @@ Tests: `SlabTests.ThePanelChangesSlabsAndShowsTheirSizes`.
 
 ### Display
 
-- Isocurves: density, and show or hide — **missing**. Not in description
+- Isocurves: density, and show or hide — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
 - Plan visibility: hidden, projection, projection with what is overhead — **missing**. Starts as projection with overhead (tried). Description 31
 
 ### Geometry
@@ -213,7 +213,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 - Add, subtract and extract solids — **done** (`SolidKindsTests.ASlabTakesAndGivesBackSolids`)
 - Split — **done** for a polyline (core `edit_tools.rs`, `ReachTests`). A true curve is refused with a message. Tried: a curve across its outline divides it. Description 22
 - Interferences — **done** in the core and the same code as walls (`SolidsTests`); not tried on a slab in Rhino
-- Select all slabs, same style — **missing**
+- Select all slabs, same style — **done** (`SelSameStyle`, `SelectionTests.SameStyleSelectsTheSlabsOfThatStyleOnly`)
 
 ## With other objects
 

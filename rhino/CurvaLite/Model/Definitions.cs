@@ -149,6 +149,23 @@ internal sealed class Definitions(RhinoDoc doc)
 
     private static readonly HashSet<(uint, string)> Told = [];
 
+    /// <summary>What a block looks like, so that a changed block gives its arrows another name.</summary>
+    private static string Stamp(InstanceDefinition? block)
+    {
+        if (block is not { IsDeleted: false })
+        {
+            return "none";
+        }
+        StringBuilder text = new(block.Id.ToString());
+        foreach (RhinoObject part in block.GetObjects())
+        {
+            BoundingBox box = part.Geometry.GetBoundingBox(true);
+            text.Append('|').Append(part.ObjectType).Append(part.Attributes.ObjectColor.ToArgb()).Append(part.Attributes.ColorSource)
+                .Append(box.Min.ToString()).Append(box.Max.ToString());
+        }
+        return text.ToString();
+    }
+
     /// <summary>The name for a shape on a layer in this document's unit.</summary>
     public string Name(Shape shape, int layer)
     {
@@ -171,7 +188,7 @@ internal sealed class Definitions(RhinoDoc doc)
         {
             // The block shows when it is in the document, and a triangle when it is not.
             content.Append("block").Append(block.Name).Append(JsonSerializer.Serialize(block.At)).Append(JsonSerializer.Serialize(block.Up))
-                .Append(block.Scale).Append(block.Mirrored).Append(doc.InstanceDefinitions.Find(block.Name)?.Id);
+                .Append(block.Scale).Append(block.Mirrored).Append(Stamp(doc.InstanceDefinitions.Find(block.Name)));
         }
         if (shape.Fills.Length > 0)
         {

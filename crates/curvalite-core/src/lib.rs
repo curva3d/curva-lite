@@ -11,6 +11,7 @@ pub mod attached;
 pub mod attributes;
 pub mod block_source;
 pub mod cleanup;
+mod coating;
 pub mod curtain_wall;
 pub mod curtain_wall_cells;
 mod curtain_wall_corner;

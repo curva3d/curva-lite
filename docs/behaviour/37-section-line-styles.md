@@ -20,7 +20,9 @@ click for the depth and the side, and the reference. This is the order of Visual
 2. Click near it. A new point comes at the nearest place on the line.
 
 The line looks the same at first. The jog appears when its point is dragged. The help speaks of one click; whether the command
-goes on until Enter **(to confirm)**.
+goes on until Enter: as tried in VisualARQ 3.2, the command asks for one point ("Select point") and ends after it. For the next
+jog it is run again. A section line that is selected before the command is used at once. With nothing selected it asks for a
+section, and the `_SelID` way of Rhino works there too.
 
 **Removing one.** Command `SectionRemoveJog`: select a section line, then click near a point. The nearest one goes, and its
 neighbours are joined by a straight line. The two ends cannot be removed **(to confirm)**.

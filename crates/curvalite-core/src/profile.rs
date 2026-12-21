@@ -137,6 +137,9 @@ pub struct ProfileStyle {
     /// The name of the steel section that the first size was taken from, such as `IPE 270`. Kept only so the window can show it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub section: Option<String>,
+    /// The thickness of the coating around a column, as a part of its own. Only a column can have one. Without it there is none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coating: Option<f64>,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
@@ -252,6 +255,7 @@ fn concrete(of: MemberKind, name: &str, size: [f64; 2], wall: f64) -> ProfileSty
         height: None,
         blocks: BlockSource::default(),
         section: None,
+        coating: None,
         attributes: StyleAttributes::default(),
         grasshopper: None,
         own: None,
@@ -313,7 +317,10 @@ impl Style for ProfileStyle {
 
     /// An older Curva Lite would drop the definition, and all sizes but the first.
     fn needs_newest(&self) -> bool {
-        self.grasshopper.is_some() || self.own.is_some() || !self.sizes.is_empty()
+        self.grasshopper.is_some()
+            || self.own.is_some()
+            || !self.sizes.is_empty()
+            || self.coating.is_some()
     }
 
     fn has_blocks(&self) -> bool {
@@ -353,6 +360,10 @@ impl Style for ProfileStyle {
             check_size("The thickness of the wall", Some(p.wall_thickness))?;
         }
         check_size("The style's height", self.height)?;
+        check_size("The thickness of the coating", self.coating)?;
+        if self.coating.is_some() && self.of != MemberKind::Column {
+            return Err(Error::new("Only a column style can have a coating."));
+        }
         if self.height.is_some() != (self.of == MemberKind::Column) {
             return Err(Error::new(
                 "A column style needs a height, and a beam style has none.",

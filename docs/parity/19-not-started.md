@@ -91,7 +91,7 @@ Steps in VisualARQ, the only way of making it:
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Name, description, style, tag | **done** |  |
-| Isocurves and plan visibility | **missing** | Not in description |
+| Isocurves and plan visibility | isocurves **done** as an attribute of the style (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`); plan visibility: see its own lines | Not in description |
 | Volume, shown | **missing** |  |
 | Position, typed or picked with a button | **missing** |  |
 | Rotation around its point | **done** | Starting value: to try in VisualARQ |
