@@ -38,7 +38,8 @@ jobs:
           global-json-file: global.json
 
       - name: Install Rust
-        run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --component clippy,rustfmt --no-self-update
+        # The licence list also names what is in the core for Mac, so it needs Rust's own libraries for it.
+        run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --component clippy,rustfmt --target aarch64-apple-darwin,x86_64-apple-darwin --no-self-update
 
       - name: Formatting
         run: cargo fmt --all --check
@@ -54,3 +55,83 @@ jobs:
 
       - name: Plug-in and its tests
         run: tools/build.ps1 -Configuration Release -Tests
+
+  # The core and the plug-in on both kinds of Mac. There is no Rhino on these machines, so nothing here has run in Rhino.
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - machine: macos-15
+            processor: arm64
+          - machine: macos-15-intel
+            processor: x86_64
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Install Rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin --no-self-update
+
+      - name: Processor
+        run: test "$(uname -m)" = "${{ matrix.processor }}"
+
+      - name: Tests
+        run: cargo test --workspace --locked
+
+      - name: Core for both processors
+        run: tools/mac-core.sh
+
+      - name: Plug-in
+        run: dotnet build rhino/CurvaLite/CurvaLite.csproj -c Release
+
+      - name: The core works from C#
+        run: dotnet run --project rhino/CoreCheck -c Release
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.processor == 'arm64'
+        with:
+          name: mac-core
+          path: target/release/libcurvalite.dylib
+          if-no-files-found: error
+
+  # One package for Windows and Mac. It is for trying out: nobody has tried it in Rhino for Mac.
+  package:
+    needs: [checks, mac]
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Install Rust
+        run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin --no-self-update
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mac-core
+          path: mac-core
+
+      - name: Package
+        run: tools/package.ps1 -MacCore mac-core/libcurvalite.dylib
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: curvalite-for-windows-and-mac-not-tried-on-mac
+          path: dist/*.yak
+          if-no-files-found: error

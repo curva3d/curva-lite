@@ -1,4 +1,4 @@
-# For cargo-about, which tools/licences.ps1 runs. It lists the Rust libraries in curvalite.dll.
+# For cargo-about, which tools/licences.ps1 runs. It lists the Rust libraries in the core.
 
 # Licences that fit GPL-3.0-or-later. A library that offers none of these stops the script. When a library
 # offers a choice, the first one here counts. Add one only after checking it against the list of the Free
@@ -14,7 +14,7 @@ accepted = [
     "Unlicense",
     "GPL-3.0-or-later",
 ]
-targets = ["x86_64-pc-windows-msvc"]
+targets = ["x86_64-pc-windows-msvc", "aarch64-apple-darwin", "x86_64-apple-darwin"]
 ignore-build-dependencies = true
 ignore-dev-dependencies = true
 
