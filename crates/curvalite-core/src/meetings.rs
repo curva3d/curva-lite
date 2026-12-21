@@ -8,6 +8,7 @@
 
 use opo_recipe::joins::{JoinKind, JoinOverride, WallEnd};
 
+use crate::joint_choice::{JoinSetting, permutation};
 use crate::opo::WallPlan;
 use crate::plan::nearest_on_segment;
 use crate::styles::LayerKind;
@@ -19,7 +20,8 @@ pub(crate) struct Arranged {
     pub overrides: Vec<JoinOverride>,
 }
 
-/// Puts the walls in the order of the rule and finds the ends that butt.
+/// Puts the walls in the order of the rule, changes it where the user chose another order for a corner, and finds the ends
+/// that butt or are set to another kind.
 pub(crate) fn arrange(walls: &[WallPlan], which: usize) -> Arranged {
     let mut order: Vec<usize> = (0..walls.len()).collect();
     // A stable sort keeps the order of drawing for walls that rank the same, and walls of one
@@ -31,14 +33,63 @@ pub(crate) fn arrange(walls: &[WallPlan], which: usize) -> Arranged {
             std::cmp::Reverse((thickness(w) * 1e6).round() as i64),
         )
     });
+    let chosen = choices(walls);
+    for (members, _, n) in chosen.iter().filter(|c| c.2 > 1) {
+        // The walls of the corner keep their places in the list, and take them in another order.
+        let mut slots: Vec<usize> = members
+            .iter()
+            .filter_map(|m| order.iter().position(|o| o == m))
+            .collect();
+        slots.sort_unstable();
+        let ranked: Vec<usize> = slots.iter().map(|&s| order[s]).collect();
+        for (slot, p) in slots.iter().zip(permutation(ranked.len(), n - 1)) {
+            order[*slot] = ranked[p];
+        }
+    }
     let sorted: Vec<WallPlan> = order.iter().map(|&i| walls[i].clone()).collect();
-    let which = order.iter().position(|&i| i == which).unwrap_or(0);
-    let overrides = butts(&sorted);
+    let at = |original: usize| order.iter().position(|&i| i == original).unwrap_or(0);
+    let which = at(which);
+    let mut overrides = butts(&sorted);
+    for (members, kind, _) in &chosen {
+        let kind = match kind {
+            JoinSetting::Automatic => continue,
+            JoinSetting::None => JoinKind::None,
+            JoinSetting::Mitre => JoinKind::Mitre,
+            JoinSetting::Butt => JoinKind::Butt,
+        };
+        let members: Vec<usize> = members.iter().map(|&m| at(m)).collect();
+        for &a in &members {
+            for &b in members.iter().filter(|&&b| b != a) {
+                for end in meeting_ends(&sorted[a], &sorted[b]) {
+                    overrides.retain(|o| !(o.wall == a && o.end == end));
+                    overrides.push(JoinOverride { wall: a, end, kind });
+                }
+            }
+        }
+    }
     Arranged {
         walls: sorted,
         which,
         overrides,
     }
+}
+
+/// The corners that the user chose a kind or an order for: the walls (as places in `walls`), the kind and the order.
+fn choices(walls: &[WallPlan]) -> Vec<(Vec<usize>, JoinSetting, u32)> {
+    let mut found: Vec<(Vec<usize>, JoinSetting, u32)> = Vec::new();
+    for meet in walls.iter().flat_map(|w| &w.meets) {
+        let mut members: Vec<usize> = walls
+            .iter()
+            .enumerate()
+            .filter(|(_, w)| w.id.is_some_and(|id| meet.with.contains(&id)))
+            .map(|(i, _)| i)
+            .collect();
+        members.sort_unstable();
+        if members.len() > 1 && !found.iter().any(|f| f.0 == members) {
+            found.push((members, meet.kind, meet.order));
+        }
+    }
+    found
 }
 
 /// Whether the middle layer of the wall is a core.
@@ -52,34 +103,37 @@ fn thickness(w: &WallPlan) -> f64 {
     w.layers.iter().map(|l| l.0).sum::<f64>() * w.scale
 }
 
+/// The ends of `a` that come to `b`.
+fn meeting_ends(a: &WallPlan, b: &WallPlan) -> Vec<WallEnd> {
+    let near = (thickness(a) + thickness(b)) / 2.0 + 1e-3;
+    let ends = [(0, WallEnd::Start), (1, WallEnd::End)];
+    ends.into_iter()
+        .filter(|&(at, _)| nearest_on_segment(a.line[at], b.line[0], b.line[1]).1 <= near)
+        .map(|(_, end)| end)
+        .collect()
+}
+
 /// A butt at each end of a wall that comes to a wall of another style at its own height.
 fn butts(walls: &[WallPlan]) -> Vec<JoinOverride> {
-    let mut ends = std::collections::BTreeSet::new();
+    let mut found: Vec<JoinOverride> = Vec::new();
     for (i, a) in walls.iter().enumerate() {
         for (j, b) in walls.iter().enumerate() {
             let same_style = a.layers == b.layers && a.scale == b.scale;
             if i == j || same_style || !overlap_in_height(a, b) {
                 continue;
             }
-            let near = (thickness(a) + thickness(b)) / 2.0 + 1e-3;
-            for (at, point) in a.line.iter().enumerate() {
-                if nearest_on_segment(*point, b.line[0], b.line[1]).1 <= near {
-                    ends.insert((i, at));
+            for end in meeting_ends(a, b) {
+                if !found.iter().any(|o| o.wall == i && o.end == end) {
+                    found.push(JoinOverride {
+                        wall: i,
+                        end,
+                        kind: JoinKind::Butt,
+                    });
                 }
             }
         }
     }
-    ends.into_iter()
-        .map(|(wall, at)| JoinOverride {
-            wall,
-            end: if at == 0 {
-                WallEnd::Start
-            } else {
-                WallEnd::End
-            },
-            kind: JoinKind::Butt,
-        })
-        .collect()
+    found
 }
 
 /// Whether the two walls stand at a common height.

@@ -797,25 +797,6 @@ fn defaults() -> Result<String> {
     }))
 }
 
-/// The own fields of the file, and of one object, with the values they show in the units of the file.
-fn field_answer(session: &Session, id: Option<Id>, layer: &str, unit: f64) -> Result<Json> {
-    let model = session.model();
-    let object = match id {
-        Some(id) => Some(field_view::object_lines(model, &id, layer, unit)?),
-        None => None,
-    };
-    let kinds: Vec<Json> = FieldKind::ALL
-        .iter()
-        .map(|kind| json!({ "kind": kind, "label": kind.label(), "unit": kind.has_unit() }))
-        .collect();
-    Ok(json!({
-        "document": field_view::document_lines(model, unit),
-        "object": object,
-        "kinds": kinds,
-        "objects": field_view::OBJECT_KINDS,
-    }))
-}
-
 /// Which list of styles.
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -844,4 +825,23 @@ fn drawing_styles(of: StylesOf, saved: &Json, edit: Option<Json>) -> Result<Stri
         StylesOf::Plan => go::<PlanStyle>(saved, edit),
         StylesOf::SectionView => go::<SectionViewStyle>(saved, edit),
     }
+}
+
+/// The own fields of the file, and of one object, with the values they show in the units of the file.
+fn field_answer(session: &Session, id: Option<Id>, layer: &str, unit: f64) -> Result<Json> {
+    let model = session.model();
+    let object = match id {
+        Some(id) => Some(field_view::object_lines(model, &id, layer, unit)?),
+        None => None,
+    };
+    let kinds: Vec<Json> = FieldKind::ALL
+        .iter()
+        .map(|kind| json!({ "kind": kind, "label": kind.label(), "unit": kind.has_unit() }))
+        .collect();
+    Ok(json!({
+        "document": field_view::document_lines(model, unit),
+        "object": object,
+        "kinds": kinds,
+        "objects": field_view::OBJECT_KINDS,
+    }))
 }

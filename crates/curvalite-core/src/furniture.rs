@@ -298,11 +298,11 @@ impl Furniture {
     /// Turning is about the position, so the outline turns with the block.
     pub fn base_offset(&self) -> [f64; 3] {
         let [w, d, h] = self.scaled_size();
-        let [ox, oy, oz] = self.style.origin.map(|o| o * self.unit_scale);
-        let [sx, sy, _] = self.block_scale();
+        let scale = self.block_scale();
+        let [ox, oy, oz] = std::array::from_fn(|i| self.style.origin[i] * scale[i]);
         let (x, y) = match self.settings.alignment.share() {
             None => (0.0, 0.0),
-            Some([ax, ay]) => (-(ox * sx + ax * w), -(oy * sy + ay * d)),
+            Some([ax, ay]) => (-(ox + ax * w), -(oy + ay * d)),
         };
         let z = match self.settings.vertical {
             _ if !self.kind.has_height() => 0.0,

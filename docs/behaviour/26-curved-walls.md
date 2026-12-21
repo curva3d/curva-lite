@@ -4,7 +4,7 @@ From VisualARQ's public help, what descriptions 01, 03 and 04 saw there, and wha
 15 December 2026. Points marked **(to confirm)** are our reading. What is not written here works as for straight walls.
 
 **OPO.** Its walls have straight paths only. Curved walls wait on opo issue 70. The wall joints below do not need curved
-walls, but wait on opo issue 69, for OPO to take the kind of joint.
+walls, and OPO takes the kind of joint since its issue 69. The command `WallJoint` sets it: select the walls that meet, then `Kind` and `SortOrder`. Each wall keeps its choices in `joints` (`joint_choice.rs`), one for each corner, named by the set of walls.
 
 ## Making them
 

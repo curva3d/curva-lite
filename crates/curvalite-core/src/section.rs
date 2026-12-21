@@ -347,7 +347,7 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         } => {
             let mut section = Section {
                 fields: Default::default(),
-                version: 1,
+                version: if jogs.is_empty() { 1 } else { VERSION },
                 id: *id,
                 start: *start,
                 end: *end,

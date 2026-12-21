@@ -41,6 +41,38 @@ pub enum LayerKind {
     Finish,
 }
 
+/// Where a layer turns round the edge of the wall and covers the layers inside it (docs/behaviour/03, "Ends and openings").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Wrap {
+    /// It does not.
+    #[default]
+    None,
+    /// Round openings.
+    Openings,
+    /// Round the ends of the wall.
+    Ends,
+    /// Both.
+    Both,
+}
+
+impl Wrap {
+    /// Whether it does not wrap.
+    pub fn is_none(&self) -> bool {
+        *self == Wrap::None
+    }
+
+    /// The word that OPO knows it by.
+    pub fn key(self) -> &'static str {
+        match self {
+            Wrap::None => "none",
+            Wrap::Openings => "openings",
+            Wrap::Ends => "ends",
+            Wrap::Both => "both",
+        }
+    }
+}
+
 /// One layer of a style.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Layer {
@@ -53,6 +85,9 @@ pub struct Layer {
     /// How it looks, where that is not as its style says.
     #[serde(default, skip_serializing_if = "Attributes::is_empty")]
     pub attributes: Attributes,
+    /// Where it wraps. Not for a core.
+    #[serde(default, skip_serializing_if = "Wrap::is_none")]
+    pub wrap: Wrap,
 }
 
 /// A wall style.
@@ -169,7 +204,8 @@ pub trait Layered: Style {
 
     /// Whether its layers look different, so that each is a solid of its own.
     fn is_split(&self) -> bool {
-        attributes::is_split(&self.attributes().own, &layer_attributes(self.layers()))
+        self.layers().iter().any(|l| !l.wrap.is_none())
+            || attributes::is_split(&self.attributes().own, &layer_attributes(self.layers()))
     }
 
     /// What most of it is: its core, when it has one.
@@ -250,6 +286,7 @@ fn layers(all: &[(&str, f64, LayerKind)]) -> Vec<Layer> {
         thickness,
         kind,
         attributes: Attributes::new(),
+        wrap: Wrap::None,
     };
     all.iter().map(layer).collect()
 }

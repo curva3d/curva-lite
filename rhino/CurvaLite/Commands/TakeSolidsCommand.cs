@@ -46,7 +46,7 @@ public abstract class TakeSolidsCommand : Command
                     RhinoApp.WriteLine("A solid does not touch the object, so it is left as it is.");
                     continue;
                 }
-                string blob = SolidPicking.InFrame(solid, known.Frame, model.Units);
+                string blob = SolidPicking.InFrame(solid, known.Frame, model.Units, model.UnitsOf(host));
                 items.Add(SolidEdits.Item(host, Guid.NewGuid(), Way, blob, SolidsOnShape.Volume([solid], model.Units.Scale)));
                 taken.Add(id);
             }

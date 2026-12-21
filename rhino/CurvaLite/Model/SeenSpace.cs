@@ -35,6 +35,13 @@ internal sealed record Piece(Limit[] Limits)
     public bool Fits(RhinoObject item) => Array.TrueForAll(Limits, l => IsAtLeast(SeenSpace.Reach(item, l.Keeps).Low, l.Place));
 
     /// <summary>
+    /// The limits that cut an object, without those that are already in force. The others keep all of it, so a clip against
+    /// them only costs time.
+    /// </summary>
+    public Limit[] Cutting(RhinoObject item, Limit[] done) => [.. Limits.Where(l =>
+        Array.IndexOf(done, l) < 0 && !IsAtLeast(SeenSpace.Reach(item, l.Keeps).Low, l.Place))];
+
+    /// <summary>
     /// Whether any of an object is in it, for more than its edge. Something flat belongs to the level that it lies on.
     /// </summary>
     public bool Has(RhinoObject item) => Array.TrueForAll(Limits, limit =>
@@ -108,8 +115,14 @@ internal static class SeenSpace
     /// <summary>The pieces that a view shows, from low to high. Null when it shows everything.</summary>
     public static Piece[]? In(RhinoDoc doc, RhinoViewport view)
     {
-        Band[]? bands = LevelViews.Bands(doc, view);
+        // This is asked for each object when a view is drawn, so the answer is looked up once.
+        (Band[]? bands, SeenPiece[]? places) = LevelViews.Look(doc, view);
         Limit[][]? section = SectionViews.PieceLimits(doc, view);
+        if (places is not null)
+        {
+            // Boundaries of buildings: what is shown differs from place to place.
+            return [.. places.SelectMany(p => (section ?? [[]]).Select(s => new Piece([.. Heights(new Band(p.Low, p.High)), .. Sides(p), .. s])))];
+        }
         return bands is null && section is null
             ? null
             : [.. (bands ?? [new Band(null, null)]).SelectMany(b => (section ?? [[]]).Select(s => new Piece([.. Heights(b), .. s])))];
@@ -172,6 +185,15 @@ internal static class SeenSpace
         }
         return range;
     }
+
+    /// <summary>The edges of the plan that a piece keeps, as planes that stand upright.</summary>
+    private static IEnumerable<Limit> Sides(SeenPiece piece) => piece.Sides.Select(s =>
+    {
+        // The core gives the direction as long as the edge. A limit needs one of length 1.
+        Vector3d keeps = new(s.Keeps[0], s.Keeps[1], 0);
+        keeps.Unitize();
+        return new Limit(new Point3d(s.Point[0], s.Point[1], 0), keeps, true);
+    });
 
     private static IEnumerable<Limit> Heights(Band band)
     {

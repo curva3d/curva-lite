@@ -81,7 +81,11 @@ internal sealed class ObjectsFromAreas(ObjectPrompt ask, ObjectKind kind, bool i
         // the name that is offered.
         if (kind == ObjectKind.Space && made.Count > 0)
         {
-            string name = SpaceCommand.AskName(ask);
+            if (SpaceCommand.AskName(ask) is not { } name)
+            {
+                made.Clear();
+                return;
+            }
             foreach (JsonObject space in made)
             {
                 space["settings"]!["name"] = name;

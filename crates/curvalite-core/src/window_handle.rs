@@ -98,6 +98,17 @@ fn range(a: f64, b: f64) -> [f64; 2] {
 
 /// The parts of a window with its handles made as the style says.
 pub(crate) fn made(parts: Vec<Part>, look: &HandleLook) -> Vec<Part> {
+    made_at(parts, look, None, None)
+}
+
+/// The same, where the middle of the handle (along the leaf and up) and the middle of the leaf (through the wall) are
+/// known and do not have to be found from the parts.
+pub(crate) fn made_at(
+    parts: Vec<Part>,
+    look: &HandleLook,
+    centre: Option<(f64, f64)>,
+    middle: Option<f64>,
+) -> Vec<Part> {
     if *look == HandleLook::default() {
         return parts;
     }
@@ -106,12 +117,13 @@ pub(crate) fn made(parts: Vec<Part>, look: &HandleLook) -> Vec<Part> {
         .iter()
         .filter(|p| !is_handle(p))
         .filter_map(|p| bounds(&p.body));
-    let middle = others
+    let found = others
         .map(|b| (b[0][1] + b[1][1]) / 2.0)
         .fold(None, |sum: Option<(f64, f64)>, y| {
             Some(sum.map_or((y, 1.0), |(s, n)| (s + y, n + 1.0)))
         })
         .map_or(0.0, |(s, n)| s / n);
+    let middle = middle.unwrap_or(found);
     parts
         .into_iter()
         .flat_map(|part| {
@@ -121,7 +133,7 @@ pub(crate) fn made(parts: Vec<Part>, look: &HandleLook) -> Vec<Part> {
             let Some(b) = bounds(&part.body) else {
                 return vec![part];
             };
-            let (x, z) = ((b[0][0] + b[1][0]) / 2.0, (b[0][2] + b[1][2]) / 2.0);
+            let (x, z) = centre.unwrap_or(((b[0][0] + b[1][0]) / 2.0, (b[0][2] + b[1][2]) / 2.0));
             // The side it is on: away from the middle of the window.
             let out = if (b[0][1] + b[1][1]) / 2.0 >= middle {
                 1.0

@@ -621,6 +621,7 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
         }
         if let Some(wall) = model.walls.get_mut(id) {
             wall.scale = rescaled(wall.scale);
+            wall.extended.iter_mut().for_each(|x| x.enlarge(factor));
             let s = &mut wall.settings;
             wall.start.iter_mut().chain(&mut wall.end).for_each(larger);
             s.height.iter_mut().for_each(larger);

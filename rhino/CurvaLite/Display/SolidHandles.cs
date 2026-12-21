@@ -64,8 +64,8 @@ internal static class SolidHandles
         place.TryGetInverse(out Transform back);
         // The move in the frame of the object, which turns with it.
         Vector3d by = back * (model.Units.Point(to) - handle.Place);
-        List<Brep> moved = SolidBlob.Decode(solid.Solid, model.Units);
+        List<Brep> moved = SolidBlob.Decode(solid.Solid, model.UnitsOf(handle.Id));
         moved.ForEach(b => b.Translate(by));
-        return SolidEdits.Replace([(handle.Id, solid.Id, SolidBlob.Encode(moved, model.Units), solid.Volume)]);
+        return SolidEdits.Replace([(handle.Id, solid.Id, SolidBlob.Encode(moved, model.UnitsOf(handle.Id)), solid.Volume)]);
     }
 }

@@ -541,6 +541,26 @@ Two new Rhino files, A and B, in metres. In A make a wall style `Brick 200` with
 | 20.18 | The same with a file in metres, Centimetres, without scaling, and answer No | The styles keep their numbers: the wall style is 0.3 mm… of the new unit, as the numbers say. A style that cannot have that size is refused with a message and keeps its real size | yes | |
 | 20.19 | Change the unit with a script (`-DocumentProperties`) | The command line says the styles keep their real sizes. `_-StylesScale 1000` then gives the other choice, in one undo step | no | |
 
+## Levels
+
+Not tried by hand yet (branch `agents/levels`, docs/behaviour 36, docs/parity 05). Level marks in views are built elsewhere.
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| L1 | Press New level in Levels | The list has columns Top offset and Bottom offset. The new level has -0.35 and -0.05 (unit of the file). Type -0.5 in the top offset, undo: -0.35 is back | yes | |
+| L2 | Select the building, press Add levels. Put 3 in the number and 3 in the start elevation, OK | The list in the window changes while you type. One undo takes all three levels away. Start elevation 0 shows the first elevation in red. Down counts the names down | yes | |
+| L3 | In Add levels type `x` in the number | The window says why, and OK does nothing | yes | |
+| L4 | Select a level, press Duplicate. Then a building | The copy is `... - Copy 01` at the same elevation. A building copy has its levels. One undo each | yes | |
+| L5 | Select a level, press Sub-level, then delete the level | A row set in further, 1 m above the level, no offsets. The sub-level leaves with its level | yes | |
+| L6 | Select a building, press Boundary: Rectangle with two corners, FromCurve with a closed convex polyline of 3 to 8 sides, None, Extract | Each does as named. A curve with a dent is refused with a message | yes | |
+| L7 | Two buildings with boundaries and boxes inside and outside. Select one, press Isolate building, then Show building, then Hide outside | Isolate building shows only its boxes. Show building shows its levels again. Hide outside hides what is in no boundary | yes | |
+| L8 | Right-click a building, then a level | Building: Show all, Show building, Add level, Add levels, Duplicate, Isolate building, Delete. Level: Show all, Isolate, Add sub-level, Duplicate, Delete | yes | |
+| L9 | Type `-Levels` | It lists the levels and asks what to do (AddBuilding, AddLevel, AddLevels with every option of the window, AddSubLevel, Duplicate, Change, Delete, Boundary, ShowBuilding, IsolateBuilding, Isolate, ShowAll, Environment). Names are `Level` or `Building/Level` | no | |
+| L10 | Look at the Documentation tab and the menu | The button Building boundary is after Levels in both | yes | |
+| L11 | Make a new level, turn Linked off, change its elevation | Walls on that level stay. A new level has Linked on | yes | |
+| L12 | Select three levels with Ctrl, click the visible switch of one. Then Linked, then Delete | All three change together. Each is one undo step | yes | |
+| L13 | Press From zero off, then on again | At the start it is on and the list shows elevations from zero in the model. Off shows them from the building. Nothing moves, and a typed elevation is read as shown. The choice is still there after saving and opening | yes | |
+## 20. Own profiles and the right-click menu of style windows
 ## 21. Own profiles and the right-click menu of style windows
 
 Draw an L-shaped closed curve in the Top view, 0.3 m wide, 0.4 m deep and 0.1 m thick. A wall with a window in it.

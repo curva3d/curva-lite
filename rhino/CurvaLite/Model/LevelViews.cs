@@ -13,10 +13,10 @@ namespace CurvaLite;
 /// </summary>
 internal static class LevelViews
 {
-    private const string CurrentKey = "CurvaLiteLevel", CutKey = "CurvaLiteCut", HiddenKey = "CurvaLiteHidden";
+    private const string CurrentKey = "CurvaLiteLevel", CutKey = "CurvaLiteCut", HiddenKey = "CurvaLiteHidden", EnvironmentKey = "CurvaLiteEnvironment";
 
     /// <summary>The last answer for each view, as this is asked each time it is drawn.</summary>
-    private static readonly Dictionary<Guid, (FileLevels Levels, string? Hidden, Guid? Cut, Band[]? Bands)> Answers = [];
+    private static readonly Dictionary<Guid, (FileLevels Levels, string? Hidden, string? CutText, bool IsOutsideHidden, Band[]? Bands, SeenPiece[]? Pieces)> Answers = [];
 
     /// <summary>How many answers are kept, for tests.</summary>
     internal static int Kept => Answers.Count;
@@ -53,23 +53,43 @@ internal static class LevelViews
     /// <summary>
     /// The heights that a view shows, from low to high and in the file's unit. Null when it hides nothing and has no cut.
     /// </summary>
-    public static Band[]? Bands(RhinoDoc doc, RhinoViewport view)
+    public static Band[]? Bands(RhinoDoc doc, RhinoViewport view) => Look(doc, view).Bands;
+
+    /// <summary>
+    /// What a view shows place by place, when a boundary of a building makes that differ from one place to another.
+    /// Null when the heights say all.
+    /// </summary>
+    public static SeenPiece[]? Pieces(RhinoDoc doc, RhinoViewport view) => Look(doc, view).Pieces;
+
+    /// <summary>Whether a view hides the area around the buildings.</summary>
+    public static bool IsOutsideHidden(RhinoViewport view) => view.GetUserString(EnvironmentKey) == "hidden";
+
+    internal static (Band[]? Bands, SeenPiece[]? Pieces) Look(RhinoDoc doc, RhinoViewport view)
     {
-        (string? hidden, Guid? cut) = (HiddenText(view), Named(view, CutKey));
-        if ((hidden is null && cut is null) || LevelStore.Find(doc) is not { } levels)
+        // The texts are compared as they are, so that nothing is parsed while they stay the same.
+        (string? hidden, string? cutText, bool isOutside) = (HiddenText(view), view.GetUserString(CutKey), IsOutsideHidden(view));
+        Guid? cut = null;
+        if ((hidden is null && string.IsNullOrEmpty(cutText) && !isOutside) || LevelStore.Find(doc) is not { } levels)
         {
-            return null;
+            return (null, null);
         }
-        if (Answers.TryGetValue(view.Id, out var last) && ReferenceEquals(last.Levels, levels) && last.Hidden == hidden && last.Cut == cut)
+        if (Answers.TryGetValue(view.Id, out var last) && ReferenceEquals(last.Levels, levels) && last.Hidden == hidden
+            && last.CutText == cutText && last.IsOutsideHidden == isOutside)
         {
-            return last.Bands;
+            return (last.Bands, last.Pieces);
         }
+        cut = Named(view, CutKey);
         double unit = Units.Of(doc).Scale;
-        Band[]? bands = [.. CoreSession.LevelView(levels.List, new LevelView(Hidden(view), null, cut), null).Bands
-            .Select(b => new Band(b.Low * unit, b.High * unit))];
+        SeenLevels seen = CoreSession.LevelView(levels.List, new LevelView(Hidden(view), null, cut, isOutside), null);
+        Band[]? bands = [.. seen.Bands.Select(b => new Band(b.Low * unit, b.High * unit))];
         bands = bands is [{ Low: null, High: null }] ? null : bands;
-        Answers[view.Id] = (levels, hidden, cut, bands);
-        return bands;
+        SeenPiece[]? pieces = seen.Pieces is { } list && list.Any(p => p.Sides.Length > 0)
+            ? [.. list.Select(p => new SeenPiece(
+                p.Low * unit, p.High * unit,
+                [.. p.Sides.Select(s => new SeenSide([s.Point[0] * unit, s.Point[1] * unit], s.Keeps))]))]
+            : null;
+        Answers[view.Id] = (levels, hidden, cutText, isOutside, bands, pieces);
+        return (bands, pieces);
     }
 
     /// <summary>The same for the active view, in metres: what a command can choose from.</summary>
@@ -83,11 +103,12 @@ internal static class LevelViews
     /// <exception cref="CoreException">The level is not in the list.</exception>
     public static void Edit(RhinoDoc doc, RhinoViewport view, JsonObject edit)
     {
-        LevelView before = new(Hidden(view), Current(doc, view)?.Id, Named(view, CutKey));
+        LevelView before = new(Hidden(view), Current(doc, view)?.Id, Named(view, CutKey), IsOutsideHidden(view));
         FileLevels levels = LevelStore.Of(doc);
         LevelView after = CoreSession.LevelView(levels.List, before, edit).View;
         view.SetUserString(HiddenKey, after.Hidden.Length > 0 ? string.Join(",", after.Hidden) : null);
         SetCut(view, after.Cut);
+        view.SetUserString(EnvironmentKey, after.EnvironmentHidden ? "hidden" : null);
         bool isChosen = edit["id"]?.GetValue<string>() == after.Current?.ToString();
         if (after.Current != before.Current || isChosen)
         {
@@ -108,6 +129,14 @@ internal static class LevelViews
     {
         double z = view.ConstructionPlane().OriginZ;
         view.SetProjection(DefinedViewportProjection.Top, "Top", true);
+        // As tried in VisualARQ 3.2: the view is called after its level and shows hidden lines.
+        string? name = LevelStore.Of(doc).List.Buildings.SelectMany(b => b.Levels).FirstOrDefault(l => l.Id == level.Id)?.Name;
+        view.Name = name is null ? "Top" : $"Top - {name}";
+        // By the English name, as the local name depends on the language of Rhino.
+        if (Rhino.Display.DisplayModeDescription.GetDisplayModes().FirstOrDefault(m => m.EnglishName == "Hidden") is { } hidden)
+        {
+            view.DisplayMode = hidden;
+        }
         MoveTo(view, z);
         SetCut(view, level.Id);
         view.ZoomExtents();

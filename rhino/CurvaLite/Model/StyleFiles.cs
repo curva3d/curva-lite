@@ -30,7 +30,7 @@ internal static class StyleFiles
             Dictionary<string, string?> lists = StyleStore.Kinds.ToDictionary(
                 k => k.Key(), k => file.Strings.GetValue($"{Section}\\{k}Styles") is { Length: > 0 } text ? text : null);
             (CarriedLayer[] layers, CarriedMaterial[] materials) = StyleCarry.Of(file);
-            return CoreSession.StylesFromLists(lists, layers, materials);
+            return StyleBlocks.Add(CoreSession.StylesFromLists(lists, layers, materials), file);
         }
         catch (IOException e)
         {
@@ -47,7 +47,7 @@ internal static class StyleFiles
         StylesText made = model.Core.StylesExport(only, StyleCarry.Layers(model.Doc), StyleCarry.Materials(model.Doc));
         try
         {
-            File.WriteAllText(path, made.Text);
+            File.WriteAllText(path, StyleBlocks.Add(made.Text, model.Doc));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -69,10 +69,10 @@ internal static class StyleFiles
         StylesPlan plan = model.Core.StylesPlan(text, only).Plan;
         model.Edit(CoreSession.ImportStyles(text, only));
         (int layers, int materials) = StyleCarry.Ensure(model.Doc, plan.Layers, plan.Materials);
-        return Tell(plan, layers, materials);
+        return Tell(plan, layers, materials, StyleBlocks.Ensure(model.Doc, text, only));
     }
 
-    private static string Tell(StylesPlan plan, int layers, int materials)
+    private static string Tell(StylesPlan plan, int layers, int materials, int blocks)
     {
         int added = plan.Kinds.Values.Sum(k => k.Added.Length), same = plan.Kinds.Values.Sum(k => k.Same.Length);
         string[][] renamed = [.. plan.Kinds.Values.SelectMany(k => k.Renamed)];
@@ -88,6 +88,10 @@ internal static class StyleFiles
         if (layers + materials > 0)
         {
             said.Add($"{layers} layers and {materials} materials were made for them.");
+        }
+        if (blocks > 0)
+        {
+            said.Add($"{blocks} blocks that they name were brought in.");
         }
         said.AddRange(plan.Notes);
         return string.Join(" ", said);

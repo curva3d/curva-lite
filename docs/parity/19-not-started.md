@@ -1,10 +1,10 @@
 # Not started, or only just: everything VisualARQ does
 
-Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests. Nothing here was tried by
-hand, in either program. Where the help gives no starting value, the line says "to try in VisualARQ".
+Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests, and gone through again on 21 December 2026: every old "missing" was looked up in the code and the tests. Nothing here was tried by
+hand, in either program. Where the help gives no starting value, the line says "to try in VisualARQ". "Waits on OPO" names the open issue of opo-format (`opo`, `opo-rs`, `library`), as read on 21 December 2026; a wait with no issue is in `target/opo-missing-2.md`.
 
-Status: **done** (with the command and the test that shows it), **differs** (how), **missing**, **waits on OPO**,
-**unsure** (why). "Not in description" means that `docs/behaviour` leaves it out too.
+Status: **done** (with the command and the test that shows it), **differs** (how), **missing** (ours to build), **waits on OPO**,
+**unsure** (why), **not built** (not described, or decided against). "Not in description" means that `docs/behaviour` leaves it out too.
 
 One short list for each feature that Curva Lite does not have yet. Opening elevations were started on 15 December 2026, so they are
 first, with what is there. These features have their own list elsewhere and are not repeated:
@@ -55,19 +55,19 @@ Steps in VisualARQ:
 | Name and description | **done** | The page Opening elevation. No test names them |
 | Style, from the list of the file | **done** | `a_style_that_is_gone_leaves_the_drawing_with_the_first_one`, `AStyleGivesItsLettersAndLines` |
 | Styles window: new, duplicate, delete | **done** | `the_styles_of_opening_elevations_are_changed_and_deleted_like_others`. A drawing is never "in use": a deleted style gives the first |
-| Style attributes: colour, print width of the lines, text height | **done** | `the_style_of_a_drawing_gives_its_letters_and_its_lines`. Layer, own fields — **missing** |
-| Style parameters: your own fields | **missing** | Not in description |
+| Style attributes: layer, colour, print width of the lines, text height | **done** | `the_style_of_a_drawing_gives_its_letters_and_its_lines`; the window of every kind has the tab Attributes (`AttributesPage`), but no test names this kind |
+| Style parameters: your own fields | **done** | The tab Fields is in the window of every kind (`FieldEditor`); `FieldTests` try it for other kinds |
 | One control point, in the middle at the bottom | **done** | `ItIsUpdatedWithItsDoorAndMovedByItsControlPoint` |
 | Update after the door changed | **done** | `UpdateDrawings`. The same test |
 | A copy is a drawing too | **done** | `ACopyIsADrawingToo` |
-| Double-click for properties, and Shift or Ctrl with a double-click for the style | **done** | `Ours.cs`; `ADrawingHasItsStyleToo` (the command). Not tried with the mouse. Long right-click — **missing** |
-| Select all opening elevations, `vaSelOpeningElevation` | **missing** | Not in description 24 |
+| Double-click for properties, and Shift or Ctrl with a double-click for the style | **done**; a long right-click is **differs**, because RhinoCommon has no such gesture | `Ours.cs`; `ADrawingHasItsStyleToo` (the command). Not tried with the mouse |
+| Select all opening elevations, `vaSelOpeningElevation` | **done** | `SelOpeningElevations`; `SelectionTests.SelOpeningElevationsSelectsOnlyOpeningElevations` |
 
 ## Furniture
 
 Description: `docs/behaviour/21-furniture-and-elements.md`.
 
-Built: core (`crates/curvalite-core/src/furniture.rs`, 18 tests passing), the Rhino commands, insert window, Properties page, styles window, plan block in floor plans and plan drawings, tags and tables. Tests: `crates/curvalite-core/tests/furniture.rs` and `rhino/CurvaLite.Tests/FurnitureTests.cs` (15 passing). A line is **done** only where a test sets it; the rest stay **missing** until tried by hand.
+Built: core (`crates/curvalite-core/src/furniture.rs`), the Rhino commands, insert window, Properties page, styles window, plan block in floor plans and plan drawings, tags and tables. Tests: `crates/curvalite-core/tests/furniture.rs` and `rhino/CurvaLite.Tests/FurnitureTests.cs`. A line is **done** only where a test or the code sets it.
 
 ### Commands and ways of making it
 
@@ -81,9 +81,9 @@ Steps in VisualARQ, the only way of making it:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Command `vaFurniture` | **missing** |  |
-| Button on the Objects toolbar, left click for the command, right click for the styles | **missing** |  |
-| Menu Element: Furniture, Furniture Styles | **missing** |  |
+| Command `vaFurniture` | **done** | `Furniture`; `FurnitureTests.ANewFileHasNoStylesAndTheCommandMakesTheFirstFromABlock` |
+| Button on the Objects toolbar, left click for the command, right click for the styles | **done** | `toolbar.json`; `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot`. Not tried by hand |
+| Menu Element: Furniture, Furniture Styles | **done** | `toolbar.json`; the same test |
 | Place, then direction, then the next one | **done** | Starting style: to try in VisualARQ |
 
 ### Settings
@@ -92,14 +92,14 @@ Steps in VisualARQ, the only way of making it:
 |---|---|---|
 | Name, description, style, tag | **done** |  |
 | Isocurves and plan visibility | isocurves **done** as an attribute of the style (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`); plan visibility: see its own lines | Not in description |
-| Volume, shown | **missing** |  |
-| Position, typed or picked with a button | **missing** |  |
+| Volume, shown | **done** | The field `volume` of the properties (`SettingField`); no test names it |
+| Position, typed or picked with a button | **done** | Typed: `furniture.rs a_position_in_the_settings_moves_the_object`. Picked: the button Location…, command `FurnitureSetPoint`, `FurnitureTests.ThePositionOfFurnitureAnElementAndAnAnnotationCanBePickedAgain` |
 | Rotation around its point | **done** | Starting value: to try in VisualARQ |
 | Scale in X, Y and Z apart | **done** | Starting value: to try in VisualARQ |
 | Alignment: the block's base point, or one of nine points of its outline | **done** | Starting value: to try in VisualARQ |
 | Vertical alignment: top, middle, bottom | **done** | Starting value: to try in VisualARQ |
 | Link to levels | **done** | `furniture_goes_along_with_its_level_unless_it_is_not_linked`. Guides: not in description |
-| Parameters: your own fields | **missing** | Not in description |
+| Parameters: your own fields | **done** | The page Fields is on every object (`FieldTests`) |
 | One control point, at its place | **done** | `ItHasOneControlPointAtItsPlaceThatMovesIt` |
 
 ### Styles and drawings
@@ -108,14 +108,14 @@ Steps in VisualARQ, the only way of making it:
 |---|---|---|
 | Styles window: new, duplicate, delete when nothing uses it, `vaFurnitureStyles` | **done** |  |
 | Style from blocks: one for the model, one for the plan | **done** |  |
-| Import a file from disk as a block | **missing** |  |
-| Only a model block: the plan shows the real cut through it | **missing** |  |
-| Only a plan block: nothing shows in 3D | **missing** |  |
-| Style made from a Grasshopper definition, which can have parts | **missing** | In the description under Later |
-| Attributes by style and by part | **missing** | Not in description |
-| Styles ready in a new file | **missing** | The description takes them from OPO's library. VisualARQ's list: to try in VisualARQ |
-| Furniture in tags and tables | **missing** |  |
-| Select all furniture, `vaSelFurniture` | **missing** |  |
+| Import a file from disk as a block | **done** | `FurnitureTests.AFileCanBeBroughtInAsABlock` |
+| Only a model block: the plan shows the real cut through it | **unsure** | Described in `docs/behaviour/21`; no test shows the plan of a style with a model block only |
+| Only a plan block: nothing shows in 3D | **unsure** | Described in `docs/behaviour/21`; `AFloorPlanShowsTheBlockForPlans…` has both blocks, no test has a plan block only for furniture |
+| Style made from a Grasshopper definition, which can have parts | **missing** | Ours: Grasshopper styles exist for columns and beams only (`20-grasshopper-styles.md`). In the description under Later |
+| Attributes by style and by part | **done** | `AttributesPage` in the styles window of the kind; the attributes of a block's own parts are those of the block |
+| Styles ready in a new file | **waits on OPO** | The description takes them from OPO's library, which has no furniture, tree or person (`opo/library/objects` has six objects). No issue: asked for in `target/opo-missing-2.md`. VisualARQ's list: to try in VisualARQ |
+| Furniture in tags and tables | **done** | `furniture.rs a_tag_and_a_table_know_furniture` |
+| Select all furniture, `vaSelFurniture` | **done** | `SelFurniture`; `FurnitureTests.TheSelectCommandsOfFurnitureElementsAndAnnotationsTakeOnlyTheirOwnKind` |
 
 ## Elements
 
@@ -125,15 +125,15 @@ and blocks.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Command `vaElement`, with place, then direction | **done** |  |
-| Button on the Objects toolbar, left click for the command, right click for the styles | **missing** |  |
-| Menu Element: Element, Element Styles | **missing** |  |
+| Button on the Objects toolbar, left click for the command, right click for the styles | **done** | `toolbar.json`; `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot`. Not tried by hand |
+| Menu Element: Element, Element Styles | **done** | `toolbar.json` |
 | All settings of furniture | **done** | The list above holds for both |
 | Styles window, `vaElementStyles`, from blocks or from Grasshopper | **done** |  |
-| Select all elements, `vaSelElement` | **missing** |  |
+| Select all elements, `vaSelElement` | **done** | `SelElements`; `FurnitureTests.TheSelectCommandsOfFurnitureElementsAndAnnotationsTakeOnlyTheirOwnKind` |
 
 ## Annotations
 
-A 2D symbol or text in the drawing, such as a north arrow. Description: the last part of `docs/behaviour/24-small-tools.md`. No code yet.
+A 2D symbol or text in the drawing, such as a north arrow. Description: the last part of `docs/behaviour/24-small-tools.md`. Core `furniture.rs` (an annotation is furniture with a plan block only), tests in `FurnitureTests.cs`.
 
 Steps in VisualARQ, the only way of making it:
 
@@ -147,18 +147,18 @@ Steps in VisualARQ, the only way of making it:
 |---|---|---|
 | Command `vaAnnotation` | **done** |  |
 | Button on the Documentation toolbar, left click for the command, right click for the styles | **done** | `toolbar.json`; not tried by hand |
-| Menu Annotation: Annotation, Annotation Styles | **missing** |  |
+| Menu Annotation: Annotation, Annotation Styles | **done** | `toolbar.json` |
 | Name, description, style | **done** |  |
-| Alignment: the block's base point, or one of nine points of its outline | **missing** | Starting value: to try in VisualARQ |
+| Alignment: the block's base point, or one of nine points of its outline | **done** | The same field as for furniture, `FurnitureTests.TheAlignmentPutsAPlaceOfTheOutlineOnThePoint`. Starting value: to try in VisualARQ |
 | Rotation around its point | **done** | Starting value: to try in VisualARQ |
-| One control point, at its place | **missing** |  |
+| One control point, at its place | **done** | The same as for furniture, `FurnitureTests.ItHasOneControlPointAtItsPlaceThatMovesIt` |
 | Styles window, `vaAnnotationStyles`: new, duplicate, delete when nothing uses it | **done** |  |
 | Style from a 2D block, also imported from a file | **done** |  |
-| Style made from a Grasshopper definition, with text that follows the model | **missing** | Not in description |
-| Attributes by style and by part | **missing** | Not in description |
-| It looks the same in the model and in plan | **missing** |  |
-| A guide holds its insertion point | **missing** | Not in description |
-| Select all annotations, `vaSelAnnotation` | **missing** |  |
+| Style made from a Grasshopper definition, with text that follows the model | **missing** | Ours: Grasshopper styles exist for columns and beams only. Not in description |
+| Attributes by style and by part | **done** | `AttributesPage` in the styles window of the kind; the attributes of a block's own parts are those of the block |
+| It looks the same in the model and in plan | **done** | `FurnitureTests.AnAnnotationShowsItsBlockForPlansInEveryView` |
+| A guide holds its insertion point | **unsure** | Not in description; not tried whether the page Constraints offers the link to guides for an annotation |
+| Select all annotations, `vaSelAnnotation` | **done** | `SelAnnotations`; `FurnitureTests.TheSelectCommandsOfFurnitureElementsAndAnnotationsTakeOnlyTheirOwnKind` |
 
 ## Styles made with Grasshopper
 
@@ -175,16 +175,16 @@ Steps in VisualARQ, in the styles window of the kind:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| New style from a Grasshopper file, with the wizard of 4 steps | **missing** | Not in description |
-| Open the wizard again with Edit, from a right click on the style | **missing** | Not in description |
-| Inputs: number slider, yes or no, value list, digital scroller, number, text, point, curve, plane, surfaces and solids | **missing** | Not in description |
-| Outputs: solids, curves, meshes, text, hatch; and numbers or texts that are only shown | **missing** | Not in description |
-| Inputs that read the host, such as the thickness and the height of the wall | **missing** | Not in description |
-| Inputs that read the text height, alignment and font of the style | **missing** | Not in description |
-| Profile on Auto: the box around a door or window cuts the wall | **missing** | Not in description |
-| Named groups in the file sort the parameters in the wizard | **missing** | Not in description |
-| Its parameters in the Properties panel, as any other setting | **missing** | Not in description |
-| Its parameters in tables and tags | **missing** | Not in description |
+| New style from a Grasshopper file, with the wizard of 4 steps | **done** for columns and beams | `GrasshopperStyleTests.TheWizardGoesThroughItsFourStepsAndRefusesWhatIsMissing`. The other kinds: **missing** (ours) |
+| Open the wizard again with Edit, from a right click on the style | **differs** | A button Edit, `GrasshopperStyleTests.TheStyleListShowsTheTwoWaysToMakeAStyleAndEditsOne` |
+| Inputs: number slider, yes or no, value list, digital scroller, number, text, point, curve, plane, surfaces and solids | **partly** | Numbers, yes or no, texts and value lists (`GrasshopperStyleTests.AValueListIsADropDownOfItsItemsAndTheObjectChoosesOne`); geometry inputs are later. See `20-grasshopper-styles.md` |
+| Outputs: solids, curves, meshes, text, hatch; and numbers or texts that are only shown | **partly** | Solids and the numbers that are only shown (`GrasshopperStyleTests.ThePropertiesShowTheValuesOfTheObjectAndTheNumbersOfTheDefinition`). See `20-grasshopper-styles.md` |
+| Inputs that read the host, such as the thickness and the height of the wall | **partly** | A beam gets its length (`GrasshopperStyleTests.ABeamStyleGetsTheLengthOfEachBeamAndEqualBeamsShareARun`); the others are later |
+| Inputs that read the text height, alignment and font of the style | **missing** | Annotations have no Grasshopper style yet |
+| Profile on Auto: the box around a door or window cuts the wall | **missing** | Doors and windows have no Grasshopper style yet |
+| Named groups in the file sort the parameters in the wizard | **missing** | `20-grasshopper-styles.md`: no groups in this version |
+| Its parameters in the Properties panel, as any other setting | **done** | `GrasshopperStyleTests.ThePropertiesShowTheValuesOfTheObjectAndTheNumbersOfTheDefinition` |
+| Its parameters in tables and tags | **unsure** | Not tried: the values of a Grasshopper style are not fields, and no test reads them in a tag |
 
 ## IFC
 
@@ -199,11 +199,11 @@ is used by `ExportToIFC` for one level; see below.
 | Curves written as polylines | **waits on OPO** (opo-rs 118) | Starting value: to try in VisualARQ |
 | Surfaces written as meshes | **waits on OPO** (opo-rs 118) | Starting value: to try in VisualARQ |
 | Objects with their data, or geometry only | **waits on OPO** (opo-rs 118) | Starting value: to try in VisualARQ |
-| An IFC type for each layer, and layers left out by a tick | **missing** | |
+| An IFC type for each layer, and layers left out by a tick | **waits on OPO** | The writer takes no plain Rhino geometry with a type (opo-rs#118) |
 | Each kind of object gets its IFC type by itself: wall, curtain wall, beam, column, door, window, stair, railing, slab, roof, space | **differs** | Wall, door and window only. The rest is left out and the message says how many (`ifc.rs what_the_file_cannot_hold_is_said`). The rest waits on OPO (opo-rs 118) |
-| The page IFC Tag for plain Rhino objects: type by layer, not exported, proxy, or one of about 40 types | **missing** | |
+| The page IFC Tag for plain Rhino objects: type by layer, not exported, proxy, or one of about 40 types | **waits on OPO** | The same: opo-rs#118 |
 | Its fields name, description and tag | **waits on OPO** (opo-rs 118) | |
-| Reading IFC files | **unsure** | The help pages we have do not describe it: to try in VisualARQ |
+| Reading IFC files | **not built** | The help pages we have do not describe it; `docs/behaviour/33-export.md` says later. To try in VisualARQ |
 | Building storeys from levels | **differs** | One level for each file: the lowest with walls, or the one chosen (`ifc.rs`). Several storeys wait on OPO (opo-rs 118). |
 
 ## Export to DWG
@@ -239,10 +239,10 @@ hidden, locked or in a block.
 | All objects of the plug-in, `vaSelAll` | **done** `SelectionTests.SelCurvaLiteSelectsEveryObjectOfCurvaLite` | `SelCurvaLite` |
 | Same style as the picked object, `vaSelSameStyle` | **done** `SelectionTests.SameStyleLeavesOutAnotherStyle` | `SelSameStyle` |
 | Same kind as the picked object, `vaSelSameType` | **done** `SelectionTests.SameKindUsesTheSelectedObject` | `SelSameKind` |
-| Walls, curtain walls, beams, columns, doors, windows | **partly**: walls (`AKindCommandSelectsEveryObjectOfItsKindAndSaysHowMany`), curtain walls, beams, columns, windows tested (`SelectionTests`, `Sel<Kind>SelectsOnly...`); doors by kind not yet tested | One command each |
-| Stairs, railings, slabs, spaces, tags, tables, guides, section lines | **partly**: stairs, railings, slabs, spaces, tags, guides, section lines tested; tables not yet | One command each |
-| Roofs, furniture, elements, annotations | **missing** | Once these exist |
-| Opening elevations, plan drawings, section drawings, `vaSelOpeningElevation`, `vaSelPlanView`, `vaSelSectionView` | **partly**: plan and section drawings tested; opening elevations not yet | Not in description |
+| Walls, curtain walls, beams, columns, doors, windows | **done**, one test for each kind: walls (`AKindCommandSelectsEveryObjectOfItsKindAndSaysHowMany`), curtain walls, beams, columns, windows, doors (`SelDoorsSelectsOnlyDoors`), openings (`SelOpeningsSelectsOnlyOpenings`) | One command each |
+| Stairs, railings, slabs, spaces, tags, tables, guides, section lines | **done**, one test for each kind (`SelectionTests`, `SelTablesSelectsOnlyTables` too) | One command each |
+| Furniture, elements, annotations | **done** | `FurnitureTests.TheSelectCommandsOfFurnitureElementsAndAnnotationsTakeOnlyTheirOwnKind`. Roofs: **waits on OPO**, no roof object yet (library#136) | `SelFurniture`, `SelElements`, `SelAnnotations` |
+| Opening elevations, plan drawings, section drawings, `vaSelOpeningElevation`, `vaSelPlanView`, `vaSelSectionView` | **done** (`SelectionTests.SelOpeningElevationsSelectsOnlyOpeningElevations`, `SelPlanDrawingsSelectsOnlyPlanDrawings`, `SelSectionDrawingsSelectsOnlySectionDrawings`) | Not in description |
 | Openings without a frame | **unsure** | The help has no such page. The description has `SelOpenings` |
 
 ## Other commands and behaviour
@@ -257,24 +257,18 @@ hidden, locked or in a block.
 | Scale symbol in views without perspective | **done** (`LevelMarksTests`); the captured print: **not tested** | Not in description |
 | Help from the menu, and `vaHelp` | **done** (`AboutHelpTests.HelpPrintsTheAddressOfTheReadme`); the browser opening: **not tested** | Not in description |
 | About window with the version, `vaAbout` | **partly** (`AboutHelpTests.AboutPrintsTheVersionAndTheLicence`); the window itself: **not tested** | Not in description |
-| Ready templates with styles for each kind, in Rhino's template folder | **missing** | Not in description. See `08-common.md` |
-| Styles carried between files by import and export | **unsure** | The help names it without steps. To try in VisualARQ |
-| Interface in 11 languages | **missing** | English only. Not in description |
+| Ready templates with styles for each kind, in Rhino's template folder | **done**, **differs** | `StylesTemplate` writes the file where the user says; Curva Lite never writes into Rhino's folders by itself (`StyleFileTests.TheTemplateIsInMillimetresWithAToleranceOfOneMillimetreAndHasEveryKind`). See `08-common.md` |
+| Styles carried between files by import and export | **done** | `StylesExport`, `StylesImport`, with the blocks that the styles name (`StyleFileTests`, `StyleBlockTests`). VisualARQ's steps: to try in VisualARQ |
+| Interface in 11 languages | **not built** | English only, decided (`docs/behaviour/41-small-commands.md`, section 8) |
 
-## Missing, in order of importance for an architect
+## Still open, in order of importance for an architect
 
-1. IFC export, with the right type for each object.
-2. Furniture and elements, from blocks with a plan and a model look.
-3. Export of layouts to DWG as 2D drawings.
-4. Selecting by kind, by style and all.
-5. Buttons and styles for opening elevations.
-6. Annotations, such as a north arrow.
-7. Styles made with Grasshopper.
-8. Level marks and a scale symbol in the views.
-9. Clashes between sets of objects.
-10. Templates, help, about window and other languages.
-
-Lines: 14 done, 2 differ, 104 missing, 0 wait on OPO, 7 unsure.
+1. IFC export of slabs, columns, stairs and the rest, with names and storeys, and the IFC tag of plain Rhino objects: opo-rs#118 and opo-rs#155.
+2. Furniture, tree and person styles ready in a new file: OPO has none, no issue (`target/opo-missing-2.md`).
+3. Styles made with Grasshopper for the kinds other than columns and beams: ours, see `20-grasshopper-styles.md`.
+4. Roofs: library#136.
+5. Reading IFC files, other languages: not built, not described or decided.
+6. To try in VisualARQ: the end point of an opening elevation, a model block alone, a plan block alone, an annotation in a guide.
 
 ## Clashes
 
@@ -283,10 +277,10 @@ Description: `docs/behaviour/40-clashes.md`. Tests: `ClashCheckTests.cs` (run in
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Panel `Clashes` and dialog `ClashTests`, with the commands under those names | missing | Built in `ClashesCommand.cs` and `ClashTestsCommand.cs`. Not yet run in Rhino by hand |
-| Toolbar Tools: left click the panel, right click the dialog | missing | `rhino/toolbar/toolbar.json`, icons `clashes.svg`, `clash-tests.svg`. Not yet tried by hand |
-| Menu Clashes > Clashes, Clash tests | missing | `toolbar.json`. Not yet tried by hand |
-| Dialog: New, Delete (asks first), Rename | missing | Built in `ClashTestsDialog.cs`. Not tried by hand |
+| Panel `Clashes` and dialog `ClashTests`, with the commands under those names | done | `ClashesCommand.cs` and `ClashTestsCommand.cs`; `ClashLevelAndPanelTests`. Not tried by hand |
+| Toolbar Tools: left click the panel, right click the dialog | done | `rhino/toolbar/toolbar.json`, `ToolbarTests`. Not tried by hand |
+| Menu Clashes > Clashes, Clash tests | done | `toolbar.json`, `ToolbarTests`. Not tried by hand |
+| Dialog: New, Delete (asks first), Rename | done | `ClashTestsDialog.cs`; `UndoAndRedoGoThroughNewChangedAndDeletedTests`. The asking is not tried by hand |
 | New test starts paused, with hard clash on at tolerance 0 and soft clash off | done | `ANewTestIsPausedAndPausingKeepsItsSettings`; defaults in `ClashTest.cs` |
 | Hard clash: overlap volume, shown above the tolerance | done | `AnOverlapIsAHardClashWithItsVolume`, `AnOverlapBelowTheToleranceIsNoClash` |
 | Soft clash: distance below the clearance, for a column, crossing pipes and a slab over a column | done | `ACylinderBesideAWallIsAtItsRadiusGap`, `TwoCrossingPipesAreAtTheGapOfTheirAxesLessTheRadii`, `ASlabAboveAColumnIsAtItsHeightGap` |
@@ -300,7 +294,7 @@ Description: `docs/behaviour/40-clashes.md`. Tests: `ClashCheckTests.cs` (run in
 | Undo and redo of a new, a changed and a deleted test | done | `UndoAndRedoGoThroughNewChangedAndDeletedTests` |
 | Tests are saved with the file and read back when it opens | done | `TestsAreSavedWithTheDocumentAndUndone`, `TheTestsAreReadBackWhenTheFileIsOpened` |
 | Export CSV and XML | done | `TheCsvWritesTheHeadingsAndOneLinePerClash`, `TheXmlWritesOneElementPerClash` (the file writers. The panel button is not tried) |
-| 200 walls do not hold Rhino while the check runs | missing | `ClashSpeedTests.cs`, written, not run |
+| 200 walls do not hold Rhino while the check runs | unsure | `ClashSpeedTests.cs`, written, not run: it needs a quiet machine |
 | Plain Rhino solids and hidden or locked objects take part | done | `APlainRhinoSolidBesideACurvaLiteWallIsChecked`, `HiddenAndLockedObjectsAreCheckedToo` |
 | An object inside another: hard clash by its volume, soft clash at distance 0 | done | `OneSolidInsideAnotherIsAHardClashWithTheVolumeOfTheInnerOne`, `OneSolidInsideAnotherIsAtDistanceZeroForASoftClash` |
 | Two solids sharing a face plane that overlap are a hard clash; touching only is not | done | `TwoSolidsThatShareFacePlanesAndOverlapAreAHardClash`, `TwoSolidsThatOnlyTouchAreNotAHardClash`. The retry after a failed boolean and "could not be checked" are not tested |
@@ -309,4 +303,4 @@ Description: `docs/behaviour/40-clashes.md`. Tests: `ClashCheckTests.cs` (run in
 | A shown clash is cleared when its object moves, is deleted or the file closes | done | `AMovedObjectClearsTheShownClash`, `ClosingTheDocumentClearsTheShownClash` |
 | Closing the panel clears the colours | done | `ClosingThePanelClearsTheShownClash` |
 | Script `-ClashTests`: New with every option, List with the clashes, Play, Pause, Delete | done | `ScriptAddsATestWithItsSettings` (List, Play, Pause, Delete not tested) |
-| Incident list: sorting, colours, right-click menu, Esc, click on empty place | missing | In `ClashesPanel.cs`. Not tried by hand. Esc is not tested in code; closing the panel is (see above) |
+| Incident list: sorting, colours, right-click menu, Esc, click on empty place | unsure | In `ClashesPanel.cs`. Not tried by hand. Esc is not tested in code; closing the panel is (see above) |

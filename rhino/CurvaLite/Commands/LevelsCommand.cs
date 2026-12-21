@@ -20,7 +20,11 @@ public sealed class LevelsCommand : Command
             Places.OpenPanel(typeof(LevelsPanel));
             return Result.Success;
         }
-        // A script cannot use a panel.
+        // A script cannot use a panel, so `-Levels` asks for everything on the command line.
+        if (mode == RunMode.Scripted && Guard.Run(() => LevelStore.Of(doc)))
+        {
+            return LevelsScript.Run(doc);
+        }
         try
         {
             FileLevels levels = LevelStore.Of(doc);

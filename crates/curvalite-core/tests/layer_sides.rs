@@ -61,6 +61,7 @@ fn saved(s: &Session) -> Saved {
         railings: s.model().railings.values().cloned().collect(),
         curtain_walls: s.model().curtain_walls.values().cloned().collect(),
         styles: Some(StyleList::new(&s.model().styles)),
+        window_styles: Some(StyleList::new(&s.model().window_styles)),
         ..Saved::default()
     }
 }

@@ -1,5 +1,11 @@
+using System.Buffers.Binary;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+
+// Microsoft's System.Drawing is for Windows only. Rhino for Mac brings its own, which should draw these too:
+// https://discourse.mcneel.com/t/system-drawing-common-not-compatible-with-macos-anymore/166565
+#pragma warning disable CA1416
 
 namespace CurvaLite.UI;
 
@@ -196,6 +202,19 @@ internal static class Icons
 
     private static Icon Draw(Size size, Action<Graphics, Pen, Brush> draw)
     {
+        try
+        {
+            return FromPicture(size, draw);
+        }
+        catch (Exception) when (!OperatingSystem.IsWindows())
+        {
+            // Nobody has tried this on a Mac yet. A panel without its icon is better than a plug-in that does not load.
+            return null!;
+        }
+    }
+
+    private static Icon FromPicture(Size size, Action<Graphics, Pen, Brush> draw)
+    {
         using Bitmap picture = new(Math.Max(size.Width, 16), Math.Max(size.Height, 16));
         using (Graphics g = Graphics.FromImage(picture))
         {
@@ -205,6 +224,22 @@ internal static class Icons
             using Brush fill = new SolidBrush(Color.FromArgb(175, 195, 210));
             draw(g, pen, fill);
         }
-        return Icon.FromHandle(picture.GetHicon());
+        using MemoryStream png = new();
+        picture.Save(png, ImageFormat.Png);
+        using MemoryStream file = new(IconFile(picture.Size, png.ToArray()));
+        return new Icon(file);
+    }
+
+    /// <summary>An .ico file with one picture. The usual way, a handle to an icon, is there on Windows only.</summary>
+    private static byte[] IconFile(Size size, byte[] png)
+    {
+        const int Header = 22;
+        byte[] file = new byte[Header + png.Length];
+        // An icon file (1) with one picture, its width and height (0 means 256), one colour plane and 32 bits for a pixel.
+        (file[2], file[4], file[6], file[7], file[10], file[12]) = (1, 1, (byte)size.Width, (byte)size.Height, 1, 32);
+        BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(14), png.Length);
+        BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(18), Header);
+        png.CopyTo(file, Header);
+        return file;
     }
 }
