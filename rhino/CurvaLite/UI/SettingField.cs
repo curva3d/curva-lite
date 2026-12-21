@@ -171,6 +171,10 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("maximum_extension", "Maximum extension", FieldKind.Length),
         LinkToLevel,
         PlanVisibility,
+        new("length", "Length", FieldKind.ShownLength),
+        new("area", "Area", FieldKind.ShownArea),
+        new("thickness", "Thickness", FieldKind.ShownLength),
+        new("volume", "Volume", FieldKind.ShownVolume),
     ];
 
     private static readonly SettingField[] DoorFields =
@@ -355,7 +359,14 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
      new("description", "Description", FieldKind.Text), new("scale", "Scale", FieldKind.Number)];
 
     private static readonly SettingField[] DrawingFields =
-        [new("title", "Title", FieldKind.Text), new("name", "Name", FieldKind.Text), new("description", "Description", FieldKind.Text)];
+        [new("title", "Title", FieldKind.Text), new("name", "Name", FieldKind.Text), new("description", "Description", FieldKind.Text), new("elevation", "Elevation", FieldKind.Length)];
+
+    /// <summary>How near lines of a plan or a section must be to join, and the angle under which edges count as one. Empty is the tolerance of the file.</summary>
+    private static readonly SettingField[] Tolerances =
+    [
+        new("tolerance", "Absolute tolerance", FieldKind.AutomaticLength),
+        new("angle_tolerance", "Angle tolerance", FieldKind.Angle),
+    ];
 
     /// <summary>The settings of a plan drawing.</summary>
     public static readonly IReadOnlyList<SettingField> PlanFields =
@@ -368,6 +379,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("drawing_style", "Style", FieldKind.PlanViewStyle),
         new("plan_type", "Plan type", FieldKind.Choice, ("floor", "Floor plan"), ("ceiling", "Ceiling plan")),
         new("scale", "Scale", FieldKind.Number),
+        .. Tolerances,
         new("show_boundary", "Show boundary", FieldKind.Toggle),
         new("auto_update", "Update by itself", FieldKind.Toggle),
     ];
@@ -378,7 +390,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     /// <summary>The settings of a section drawing.</summary>
     public static readonly IReadOnlyList<SettingField> SectionDrawingFields = [.. DrawingFields, new("section", "Section", FieldKind.Section),
         new("drawing_style", "Style", FieldKind.SectionViewStyle), new("show_projection", "Show projection", FieldKind.Toggle),
-        new("scale", "Scale", FieldKind.Number), new("auto_update", "Update by itself", FieldKind.Toggle)];
+        new("scale", "Scale", FieldKind.Number), new("auto_update", "Update by itself", FieldKind.Toggle), .. Tolerances];
 
     private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key)).Select(OfOpening)];
 
@@ -491,11 +503,11 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         {
             MemberSizes.Complete(doc, kind, all);
         }
-        if (kind is ObjectKind.Beam or ObjectKind.Railing or ObjectKind.CurtainWall)
+        if (kind is ObjectKind.Beam or ObjectKind.Railing or ObjectKind.CurtainWall or ObjectKind.Wall)
         {
             all["length"] = sizes?.Length;
         }
-        if (kind == ObjectKind.CurtainWall)
+        if (kind is ObjectKind.CurtainWall or ObjectKind.Wall)
         {
             (all["area"], all["thickness"]) = (sizes?.Area, sizes?.Thickness);
         }
@@ -655,6 +667,9 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("elevation", "Elevation", FieldKind.Length),
         LinkToLevel,
         PlanVisibility,
+        .. kind == ObjectKind.Column
+            ? (SettingField[])[new("insert_mark", "Insert mark in plan", FieldKind.Choice, ("none", "None"), ("triangle", "Triangle"), ("axes", "Axes"), ("circle", "Circle"))]
+            : [],
     ];
 
     /// <summary>A setting of a door as an opening has it: its style is an opening style.</summary>
@@ -773,6 +788,8 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         value = null;
         switch (Kind)
         {
+            case FieldKind.Angle when Key == "angle_tolerance" && (typed.Length == 0 || typed.StartsWith("Auto", StringComparison.OrdinalIgnoreCase)):
+                return true;
             case FieldKind.AutomaticLength or FieldKind.AutomaticCount when typed.Length == 0 || typed.StartsWith("Auto", StringComparison.OrdinalIgnoreCase):
                 return true;
             case FieldKind.Whole:

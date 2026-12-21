@@ -120,6 +120,9 @@ pub struct TableStyle {
     /// The font of its letters, or none for the file's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
+    /// The name of a Rhino annotation style whose font and text height the table takes, or none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub annotation_style: Option<String>,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
@@ -174,6 +177,7 @@ fn openings(name: &str, kind: &str) -> TableStyle {
         text_height: 2.5,
         line_colour: "#000000".into(),
         font: None,
+        annotation_style: None,
         attributes: StyleAttributes::default(),
     }
 }
@@ -201,6 +205,7 @@ static STARTING: LazyLock<[TableStyle; 3]> = LazyLock::new(|| {
         text_height: 2.5,
         line_colour: "#000000".into(),
         font: None,
+        annotation_style: None,
         attributes: StyleAttributes::default(),
     };
     [
@@ -222,6 +227,7 @@ impl Style for TableStyle {
 
     fn needs_newest(&self) -> bool {
         self.font.is_some()
+            || self.annotation_style.is_some()
             || self
                 .columns
                 .iter()

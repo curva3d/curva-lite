@@ -130,7 +130,7 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - New asks in steps for the parts and sizes — **missing**
 - New from a Grasshopper definition — **missing**. Not in description
 - Parts are added and deleted in a tree with a right-click menu or buttons — **missing**
-- Preview in plan and 3D, where a part can be clicked — **missing**
+- Preview in plan and 3D, where a part can be clicked — **differs**: drawn on an example in plan and in 3D (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`); a part cannot be clicked
 - Open it from an object: command, right-click menu, or a double click with Alt, Shift or Ctrl — **missing**: there is nothing to open (`PropertiesTests.AKindWithoutStylesSaysSo`)
 - Attributes: layer, visible or not, material, color, linetype, print color and width, section style; for the style and each part; by object, parent or layer — **missing**. Not in description
 - Own parameters — **missing**. Not in description

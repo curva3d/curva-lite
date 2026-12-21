@@ -5,7 +5,8 @@ using System.Text.Json.Serialization;
 namespace CurvaLite.Core;
 
 /// <summary>Which kinds of objects move with the guides of a style.</summary>
-internal sealed record GuideHolds(bool Walls, bool CurtainWalls, bool Columns, bool Beams, bool Slabs, bool Stairs, bool Railings, bool Others);
+internal sealed record GuideHolds(bool Walls, bool CurtainWalls, bool Columns, bool Beams, bool Slabs, bool Stairs, bool Railings, bool Others,
+    bool Furniture = true, bool Elements = true, bool Annotations = true);
 
 /// <summary>A guide style.</summary>
 /// <param name="Name">Its name.</param>

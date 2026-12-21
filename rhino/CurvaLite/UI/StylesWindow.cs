@@ -15,6 +15,8 @@ internal abstract class StylesWindow : Dialog<bool>
     private readonly ListBox list = new() { Size = new Size(200, 260) };
     private readonly TextBox name = new();
     private readonly Label message = new() { Wrap = WrapMode.Word, Height = 48 };
+    private readonly ExamplePicture picture = new();
+    private readonly Fold preview;
 
     protected StylesWindow(RhinoDoc doc, StyleDraft draft)
     {
@@ -33,6 +35,8 @@ internal abstract class StylesWindow : Dialog<bool>
                     ShowStyle();
                     return done ? null : Draft.Error;
                 }));
+        preview = new Fold("Preview", picture);
+        preview.Folded += ShowPicture;
         Title = $"{draft.Kind.Words()} styles";
         Padding = new Padding(12);
         Resizable = true;
@@ -252,12 +256,13 @@ internal abstract class StylesWindow : Dialog<bool>
                 new Label { Text = "Name", VerticalAlignment = VerticalAlignment.Center }, new TableCell(name, true)))
             { Spacing = new Size(6, 0) },
             new TableRow(tabs) { ScaleHeight = true },
+            preview,
             message,
         ])
         { Spacing = new Size(6, 6) };
         TableLayout left = new(
+            ButtonRow.Of(NewButton(), ButtonRow.Button("Duplicate", Duplicate), ButtonRow.Button("Rename", () => name.Focus(), "Type the new name in the Name box"), ButtonRow.Button("Delete", Delete)),
             new TableRow(list) { ScaleHeight = true },
-            ButtonRow.Of(NewButton(), ButtonRow.Button("Duplicate", Duplicate), ButtonRow.Button("Delete", Delete)),
             ButtonRow.Of(ButtonRow.Button("Import…", () => Carry(true)), ButtonRow.Button("Export…", () => Carry(false), "Writes the styles of this kind as they are in the file now.")))
         { Spacing = new Size(6, 6) };
         Content = new TableLayout(
@@ -296,6 +301,7 @@ internal abstract class StylesWindow : Dialog<bool>
         name.Text = Current?.Name ?? "";
         ShowParts();
         Looks.Show(Current);
+        ShowPicture();
         FieldList?.Refresh();
         IsLoading = false;
     }
@@ -304,6 +310,32 @@ internal abstract class StylesWindow : Dialog<bool>
     {
         Try(Edits.AddStyle(style, Draft.Kind));
         ShowList(Math.Max(0, SortedIndex(style.Name)));
+    }
+
+    /// <summary>The picture of the style, for tests.</summary>
+    internal ExamplePicture Picture => picture;
+
+    /// <summary>The part with the picture, for tests.</summary>
+    internal Fold Preview => preview;
+
+    /// <summary>Draw the chosen style on an example of its kind, in plan and in 3D, from what the core makes of it.</summary>
+    private void ShowPicture()
+    {
+        if (!preview.Expanded || Current is not { } style)
+        {
+            return;
+        }
+        try
+        {
+            JsonObject settings = SettingField.Starting(Draft.Kind);
+            settings["style"] = style.Name;
+            Looks looks = Example.Of(Draft.Doc, Draft.Kind, settings);
+            picture.Show(looks.Lines, looks.Refusal ?? "");
+        }
+        catch (Exception e) when (e is KeyNotFoundException or InvalidOperationException or NullReferenceException)
+        {
+            picture.Show([], "No picture for this style.");
+        }
     }
 
     /// <summary>Tell the user something about the style that is shown.</summary>

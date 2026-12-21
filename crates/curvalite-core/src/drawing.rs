@@ -109,6 +109,12 @@ pub struct DrawingSettings {
     /// The style of a plan or section drawing, whole. Without one nothing changes about the objects in it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub drawing_style: Option<Box<DrawingStyle>>,
+    /// How near two lines of the drawing must be to join, in metres, or none for the tolerance of the file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tolerance: Option<f64>,
+    /// The angle in degrees under which two edges count as one, or none for the angle of the file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub angle_tolerance: Option<f64>,
     /// The doors or windows of an opening elevation. It shows the first that is still in the model.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub openings: Vec<Id>,
@@ -132,6 +138,8 @@ impl Default for DrawingSettings {
             scale: 1.0,
             show_projection: true,
             drawing_style: None,
+            tolerance: None,
+            angle_tolerance: None,
             openings: Vec::new(),
             style: String::new(),
         }
@@ -262,6 +270,12 @@ pub struct DrawingView {
     /// Whether it looks up from the cut: a ceiling plan. It is still seen from above, as a plan.
     #[serde(skip_serializing_if = "is_false")]
     pub reflected: bool,
+    /// The tolerance of the drawing in metres, when it has its own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tolerance: Option<f64>,
+    /// Its angle tolerance in degrees, when it has its own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub angle_tolerance: Option<f64>,
 }
 
 /// What a drawing shows now.
@@ -347,6 +361,14 @@ impl Drawing {
         if let Some(style) = &self.settings.drawing_style {
             style.check()?;
         }
+        check_size("The tolerance", self.settings.tolerance)?;
+        if let Some(angle) = self.settings.angle_tolerance
+            && !(angle.is_finite() && angle > 0.0 && angle <= 90.0)
+        {
+            return Err(Error::new(
+                "The angle tolerance of a drawing is more than 0 and at most 90 degrees.",
+            ));
+        }
         check_size("The cut plane height", self.settings.cut_plane_height)
     }
 
@@ -356,6 +378,8 @@ impl Drawing {
         let own = self.settings.scale != 1.0
             || !self.settings.show_projection
             || self.settings.drawing_style.is_some()
+            || self.settings.tolerance.is_some()
+            || self.settings.angle_tolerance.is_some()
             || self.settings.auto_update;
         if self.outline.is_some() || is_ceiling || own {
             VERSION
@@ -595,16 +619,23 @@ impl Session {
                  stays as it is and cannot be updated. Choose another {other} in its properties."
             )))
         };
+        let tolerant = |mut view: DrawingView| {
+            view.tolerance = s.tolerance;
+            view.angle_tolerance = s.angle_tolerance;
+            view
+        };
         match drawing.kind {
             DrawingKind::Plan => match (levels.level_and_below(s.level), drawing.area) {
-                (Some((level, below)), Some(area)) => Ok(plan_view(drawing, area, &level, below)),
+                (Some((level, below)), Some(area)) => {
+                    Ok(tolerant(plan_view(drawing, area, &level, below)))
+                }
                 _ => lost("level", "level"),
             },
             DrawingKind::Section => {
                 let found = s.section.and_then(|id| self.model().sections.get(&id));
                 found.map_or_else(
                     || lost("section line", "section"),
-                    |l| Ok(section_view(l, s.show_projection)),
+                    |l| Ok(tolerant(section_view(l, s.show_projection))),
                 )
             }
             DrawingKind::OpeningElevation => Err(Error::new("An opening elevation is not a view.")),
@@ -807,6 +838,8 @@ fn plan_view(
         pieces: Vec::new(),
         outline: drawing.outline.clone(),
         reflected: ceiling,
+        tolerance: None,
+        angle_tolerance: None,
     }
 }
 
@@ -854,6 +887,8 @@ fn section_view(line: &Section, show_projection: bool) -> DrawingView {
         },
         outline: None,
         reflected: false,
+        tolerance: None,
+        angle_tolerance: None,
     }
 }
 
@@ -995,6 +1030,8 @@ fn changed(old: &DrawingSettings, new: &Map<String, Json>) -> Result<DrawingSett
             ("scale", serde_json::json!(1.0)),
             ("show_projection", Json::Bool(true)),
             ("drawing_style", Json::Null),
+            ("tolerance", Json::Null),
+            ("angle_tolerance", Json::Null),
         ] {
             map.entry(name).or_insert(value);
         }

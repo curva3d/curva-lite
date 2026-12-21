@@ -76,7 +76,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A style made by Grasshopper, along the line of the beam. Only these beams have parts | **missing** | Not in description |
+| A style made by Grasshopper, along the line of the beam. Only these beams have parts | **done** | `_GrasshopperStyle`, option Beam. `GrasshopperStyleTests` |
 
 ## Command-line options and starting values
 
@@ -115,7 +115,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Volume, shown | **done** | `ThePanelChangesThemAndShowsTheirSizes` |
 | Length along the axis, shown | **done** | `ThePanelChangesThemAndShowsTheirSizes` |
 | Cut length, the longest side after cutting, shown | **waits on OPO** | Needs cut ends: OPO issue 55. Not in description |
-| Profile: choose from the sizes kept in the style | **missing** | Our style holds one size. Tried as for columns: `docs/behaviour/29`, `34` |
+| Profile: choose from the sizes kept in the style | **done** | `MemberSizeTests.ABeamIsPlacedWithAChosenSize` |
 | Profile > Other: type your own sizes | **differs** | `Width` and `Depth` can be typed. Web, flange and wall thickness cannot |
 | Start cut plane: vertical, horizontal, perpendicular or Auto | **waits on OPO** | OPO issue 55. The description only says that joints come later |
 | End cut plane: the same four | **waits on OPO** | The same |
@@ -130,7 +130,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Elevation | **done** | Ours only: the height of the lower end. `ThePanelChangesThemAndShowsTheirSizes` |
 | Isocurve density | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
 | Show isocurves, on or off | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
-| Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Starts as projection with overhead, as tried. `docs/behaviour/31` |
+| Plan visibility: hidden, projection, or projection with what is overhead | **done** | `PlanVisibilityTests`. Starts as projection with overhead |
 | Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_beam_moves_or_is_stretched_and_a_column_moves` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `TheyGoAlongWithTheirLevel`, `levels_take_columns_and_beams_along` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
@@ -147,20 +147,20 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Delete a style, only when nothing uses it | **done** | Button Delete, which says why not. `AnImpossibleSizeOfABeamStyleIsRefusedWithAMessage` |
 | Rename a style | **done** | Type in Name. `TheWindowMakesRenamesChangesAndDeletesStyles` |
 | A change to a style changes every object that has it | **done** | OK makes one undo step. `ChangingAStyleChangesItsWallsInOneStep` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
-| A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **missing** | The model shows the changes while the window is open. Not in description |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **done** | Right-click menu: `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. The buttons are at the top, above the list, in the one window that every kind uses: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle` |
+| A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **differs** | The window draws the style on an example, in plan and in 3D, from the shape that the core makes, as the insert window does: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`. It does not turn, zoom or let parts be clicked |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
-| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Not in description |
+| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **done** | The wizard in steps, and `Steps…` to edit it again. `GrasshopperStyleTests` |
 | Parameters tab: your own fields, with values by style | **done** | `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne` |
-| Attributes by style and by part: layer and visibility | **missing** | Each kind goes on one layer. Not in description |
+| Attributes by style and by part: layer and visibility | **done** | `AttributeTests.EveryKindOfObjectFollowsItsStyle` |
 | Attributes: render material | **differs** | A style has a material by name, kept as data. It does not change how the beam renders |
-| Attributes: display colour, line type and scale, print colour, print width | **missing** | Those of the layer. Not in description |
-| Attributes: section style, the fill and outline where it is cut | **missing** | Not in description |
-| Each attribute can come from the object, its parent, the layer or the projection | **missing** | Not in description |
+| Attributes: display colour, line type and scale, print colour, print width | **done** | The tab Attributes. `AttributeTests` |
+| Attributes: section style, the fill and outline where it is cut | **done** | The section row of the tab. `AttributeTests` |
+| Each attribute can come from the object, its parent, the layer or the projection | **done** | The tab says for each attribute where it comes from. `AttributeTests` |
 | Profile: rectangle, circle, I section, rectangular and round tube, channel, angle | **done** | `every_kind_of_profile_has_its_size`, `EveryKindOfProfileGivesOneGoodSolid` |
 | Profile: library of the main European and North American steel sections | **differs** | By name, from FreeCAD's table (LGPL): IPE, HEA, HEB, angles, round and rectangular tubes, in the profile window as "Steel section". Without channels, and without North American shapes (the file has none of them). `steel_sections.rs`: `the_sizes_agree_with_a_published_table`, `SteelSectionTests` |
 | Profile: one of your own, at the end of the list | **waits on OPO** | See way 3 |
-| Several sizes in one style, to choose from when drawing | **missing** | One style has one size. `docs/behaviour/34` |
+| Several sizes in one style, to choose from when drawing | **done** | `MemberSizeTests.TheWindowAddsChangesAndDeletesASize` |
 | Line type of the beam line in plan; starts as dash-dot | **differs** | Ours is always dash-dot and cannot be changed. `TheLineOfABeamAboveLooksRightAtEveryScale`. Not in description |
 | An impossible size is refused with a message | **done** | `AnImpossibleSizeOfABeamStyleIsRefusedWithAMessage` |
 
@@ -180,17 +180,17 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 |---|---|---|
 | Open the properties: button or menu, then pick the object | **done** | `ObjectProperties` opens Rhino's Properties panel. `PropertiesTests.WithoutASelectionTheCommandsAskForAnObject` |
 | Open the properties: double-click the object | **done** | Opens Rhino's Properties panel. `PropertiesTests.ADoubleClickShowsTheProperties` |
-| Open the properties: long right-click, Beam > Properties | **missing** | Our code adds nothing to the right-click menu. Description 25 has it |
+| Open the properties: long right-click, Beam > Properties | **differs** | Rhino gives a plug-in no entry in its own right-click menu of objects, as far as we found. `Properties` and `StyleProperties` are on the toolbar and the menu |
 | Open its style: button or menu, then pick the object | **done** | `StyleProperties`. `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` |
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
-| Open its style: long right-click, Beam > Style Properties | **missing** | Not in description |
-| Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
+| Open its style: long right-click, Beam > Style Properties | **differs** | As above: `StyleProperties` on the toolbar and the menu |
+| Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **differs** | As above |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `docs/behaviour/24` describes `SelBeams`. `SelectionTests`; skipping hidden and locked ones is not tested |
 | Split at points, or with curves that cross it | **done** | `SplitObjects` at a point. `EditToolKindsTests.ABeamIsSplitAtAPointAndTwoBeamsMeetInAFillet`; a curve that crosses it is not tested for beams |
 | Fillet two beams; with radius, join, trim | **differs** | `FilletObjects` with radius 0 is tested: the ends meet. Other radii are not tested for beams. `EditToolKindsTests.ABeamIsSplitAtAPointAndTwoBeamsMeetInAFillet` |
 | Flip the direction | **done** | `FlipDirection`. `EditToolKindsTests` |
-| Add, subtract and extract solids | **missing** | `docs/behaviour/22` |
-| Add and remove interferences | **missing** | `docs/behaviour/22` |
+| Add, subtract and extract solids | **done** | `SolidKindsTests.ABeamTakesAndGivesBackSolids` |
+| Add and remove interferences | **unsure** | The command works on any object that can take a solid. Not tested with a beam |
 | Move, rotate, copy, mirror, undo as any Rhino object | **done** | `MovingColumnsAndBeams`, `RotatingColumnsAndBeams`, `MirroringColumnsAndBeams`, `moving_turning_and_mirroring_keep_the_shape` |
 
 ## With other objects
@@ -213,19 +213,14 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | In sections and section drawings | **done** | `ASectionShowsColumnsAndBeams` |
 | A file opens without the plug-in, as blocks | **done** | `WithoutCurvaLiteTheyAreOrdinaryBlocks` |
 
-## Missing, in order of importance for an architect
+## Still open
 
 1. Beams that are cut to fit where they meet, with the cut plane at each end and the maximum extension (waits on OPO, issue 55).
 2. Curved beams, from arcs and free curves (waits on OPO, issue 65).
-3. The library of standard steel sections.
-4. Several sizes in one style, picked when drawing.
+3. A picture of the style in the style window, and a tree of its parts (a large window of its own; not built).
+4. No line where a beam touches a wall, slab or roof with the same fill (needs the plan lines of walls and slabs, which are with others).
 5. Profiles of your own for door and window frames and railing parts (OPO takes no free outline).
-6. Split, fillet and flip.
-7. A new path or new end points from the panel.
-8. No line where a beam touches a wall or slab of the same fill.
-9. Line type of the beam line in plan, and layer, colour and fill per style.
-10. Cut length in the panel and in tables (waits on OPO, issue 55).
-11. The right-click menu to reach the settings, and selecting all beams.
-12. Grasshopper styles, parameters and IFC export.
+6. Cut length in the panel and in tables (waits on OPO, issue 55).
+7. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
 
-Lines: 68 done, 11 differ, 19 missing, 14 wait on OPO, 6 unsure.
+Lines: 81 done, 15 differ, 2 missing, 14 wait on OPO, 7 unsure.

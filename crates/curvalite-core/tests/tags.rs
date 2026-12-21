@@ -722,3 +722,23 @@ fn a_tag_style_has_a_font_and_an_alignment() {
     let bad = json!({ "name": "Bad", "text": "x", "text_height": 0.2, "frame": "none", "alignment": "up" });
     assert!(serde_json::from_value::<curvalite_core::tag::TagStyle>(bad).is_err());
 }
+
+/// A tag style can name a Rhino annotation style, which the drawing layer reads for the font and the height of the letters.
+#[test]
+fn a_tag_style_can_name_a_rhino_annotation_style() {
+    let mut s = tagged();
+    assert_eq!(seen(&s, TAG).drawn.annotation_style, None);
+    let styled = json!({
+        "name": "Noted", "text": "%<tag>%", "text_height": 0.2, "frame": "none", "annotation_style": "Notes 2.5"
+    });
+    s.apply(&[edit(json!({ "do": "add_tag_style", "style": styled }))])
+        .unwrap();
+    s.apply(&[change(&json!({ "style": "Noted" }))]).unwrap();
+    assert_eq!(
+        seen(&s, TAG).drawn.annotation_style.as_deref(),
+        Some("Notes 2.5")
+    );
+    let plain = json!({ "name": "Plain", "text": "%<tag>%", "text_height": 0.2, "frame": "none" });
+    let style: curvalite_core::tag::TagStyle = serde_json::from_value(plain).unwrap();
+    assert!(json!(style).get("annotation_style").is_none());
+}
