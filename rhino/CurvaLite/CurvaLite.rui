@@ -107,13 +107,15 @@
       <menu guid="6b66bb47-3182-fc2e-ea82-2f94a98c8a64">
         <text><locale_1033>Furniture</locale_1033></text>
         <menu_item guid="17e558a5-5ede-cdd2-0fdb-50210e443502"><macro_id>6a8e02a8-0f74-fbe4-163e-87c184f5960b</macro_id></menu_item>
-        <menu_item guid="bc7e35ba-ca7e-2db6-4a79-1479d8e55e3d" item_type="separator" />
+        <menu_item guid="07802f36-7c64-aee9-f5fd-be844e6c5037"><macro_id>9ac3500c-1dc7-ea42-7bb3-aa69862e9bdc</macro_id></menu_item>
+        <menu_item guid="677bed47-03fa-4d21-d378-d3795a2bd969" item_type="separator" />
         <menu_item guid="d949656d-9b0d-e89b-b536-575e300e915c"><macro_id>c0ffc413-12ef-07ec-8518-deba0b6dd5a2</macro_id></menu_item>
       </menu>
       <menu guid="6727e587-5a25-96b7-451c-dd692b2dba99">
         <text><locale_1033>Element</locale_1033></text>
         <menu_item guid="c61dc327-1519-fbb3-c66a-f61ba43ed5df"><macro_id>6f91afe1-4d1a-dda7-33f8-9c9d0453ad07</macro_id></menu_item>
-        <menu_item guid="42e13bc4-7ea6-9aeb-884e-29b3420e2d22" item_type="separator" />
+        <menu_item guid="670a692a-1ef0-34fb-30ce-ae12d2299dc0"><macro_id>416581cc-34b7-ac07-dcab-5ab6014bae46</macro_id></menu_item>
+        <menu_item guid="94c6b2f8-4dfa-517a-02c5-4da19946f71d" item_type="separator" />
         <menu_item guid="0f856276-123c-a41f-fa8a-5eddcf5f88eb"><macro_id>49b51851-7221-4137-2d37-9a8a0050a859</macro_id></menu_item>
       </menu>
       <menu_item guid="665c8f2d-1fd6-3404-b17d-1935d046550d" item_type="separator" />
@@ -156,7 +158,8 @@
       <menu guid="c20ef0e3-6d94-9cf0-7547-f8be65f60798">
         <text><locale_1033>Annotation</locale_1033></text>
         <menu_item guid="3ce28bac-6433-ab1a-40fd-7646499b2440"><macro_id>3170b246-9205-6ed6-0f4e-20f77e56bd1e</macro_id></menu_item>
-        <menu_item guid="12bcd549-8e1a-6e62-c2c5-a8714d41fc21" item_type="separator" />
+        <menu_item guid="6f68cf43-e01e-7b70-9956-fe0dfe1c469e"><macro_id>b1001a05-041e-a2ee-f04b-71669629c292</macro_id></menu_item>
+        <menu_item guid="550a8acf-930e-e779-483f-10b0138f4263" item_type="separator" />
         <menu_item guid="a656c2f2-12fd-664f-9608-fcbe73473559"><macro_id>d86b9e84-f814-e6c2-9e01-f81d177e81cc</macro_id></menu_item>
       </menu>
       <menu guid="2f54a50c-d7a9-4ff1-c787-45a964a5cb03">
@@ -364,10 +367,12 @@
       <tool_bar_item guid="3cd52536-8c53-23cf-7807-2e78da81cdc5">
         <left_macro_id>6a8e02a8-0f74-fbe4-163e-87c184f5960b</left_macro_id>
         <right_macro_id>c0ffc413-12ef-07ec-8518-deba0b6dd5a2</right_macro_id>
+        <link style="normal">ce49825f-5354-26eb-0739-09abc60cece5</link>
       </tool_bar_item>
       <tool_bar_item guid="0acffba7-4819-9e71-fe87-0b28ad90c79b">
         <left_macro_id>6f91afe1-4d1a-dda7-33f8-9c9d0453ad07</left_macro_id>
         <right_macro_id>49b51851-7221-4137-2d37-9a8a0050a859</right_macro_id>
+        <link style="normal">85ffdeee-f83f-b6e2-5007-ec286d79be21</link>
       </tool_bar_item>
     </tool_bar>
     <tool_bar guid="e43562ef-a355-8571-6b09-bf1f392c32b7">
@@ -395,6 +400,7 @@
       <tool_bar_item guid="f709cf11-a0ad-c3f5-253c-28c406bef55c">
         <left_macro_id>3170b246-9205-6ed6-0f4e-20f77e56bd1e</left_macro_id>
         <right_macro_id>d86b9e84-f814-e6c2-9e01-f81d177e81cc</right_macro_id>
+        <link style="normal">8c0c28bc-9cce-227e-3df9-fa95cc5e16fd</link>
       </tool_bar_item>
       <tool_bar_item guid="371b3cc2-73a2-b711-f2da-7f11ade6e163" button_style="spacer" />
       <tool_bar_item guid="cd73d382-52de-df64-c3c2-e791c9f176fe">
@@ -757,6 +763,36 @@
       </tool_bar_item>
       <tool_bar_item guid="43d63ed2-e92c-def8-8310-c897e893bb44">
         <left_macro_id>bfe71f32-2ee7-c0ce-9482-bb05ea519d8c</left_macro_id>
+      </tool_bar_item>
+    </tool_bar>
+    <tool_bar guid="ce49825f-5354-26eb-0739-09abc60cece5">
+      <text><locale_1033>Furniture</locale_1033></text>
+      <tool_bar_item guid="1665ad8a-9074-b6b1-1f14-cfb1bbc11166">
+        <left_macro_id>6a8e02a8-0f74-fbe4-163e-87c184f5960b</left_macro_id>
+        <right_macro_id>c0ffc413-12ef-07ec-8518-deba0b6dd5a2</right_macro_id>
+      </tool_bar_item>
+      <tool_bar_item guid="7d9d45a0-53b3-254d-269a-174ea2f337c1">
+        <left_macro_id>9ac3500c-1dc7-ea42-7bb3-aa69862e9bdc</left_macro_id>
+      </tool_bar_item>
+    </tool_bar>
+    <tool_bar guid="85ffdeee-f83f-b6e2-5007-ec286d79be21">
+      <text><locale_1033>Element</locale_1033></text>
+      <tool_bar_item guid="474194a7-00a9-06e4-e771-cb68216e7e35">
+        <left_macro_id>6f91afe1-4d1a-dda7-33f8-9c9d0453ad07</left_macro_id>
+        <right_macro_id>49b51851-7221-4137-2d37-9a8a0050a859</right_macro_id>
+      </tool_bar_item>
+      <tool_bar_item guid="2cee2a92-094f-4224-025d-c53de6d46f2c">
+        <left_macro_id>416581cc-34b7-ac07-dcab-5ab6014bae46</left_macro_id>
+      </tool_bar_item>
+    </tool_bar>
+    <tool_bar guid="8c0c28bc-9cce-227e-3df9-fa95cc5e16fd">
+      <text><locale_1033>Annotation</locale_1033></text>
+      <tool_bar_item guid="2ea159a4-1491-514a-1a62-5a8ca9d12e39">
+        <left_macro_id>3170b246-9205-6ed6-0f4e-20f77e56bd1e</left_macro_id>
+        <right_macro_id>d86b9e84-f814-e6c2-9e01-f81d177e81cc</right_macro_id>
+      </tool_bar_item>
+      <tool_bar_item guid="e86608e5-babf-f0ca-a1c7-db7e3cf775ad">
+        <left_macro_id>b1001a05-041e-a2ee-f04b-71669629c292</left_macro_id>
       </tool_bar_item>
     </tool_bar>
     <tool_bar guid="c979f82d-529c-672e-ec2b-f6bf938ad363">
@@ -1564,7 +1600,7 @@
     </macro_item>
     <macro_item guid="6a8e02a8-0f74-fbe4-163e-87c184f5960b" bitmap_id="e03f61e4-0d15-f471-6cce-c973c6389e73">
       <text><locale_1033>Furniture</locale_1033></text>
-      <tooltip><locale_1033>Left click: Place furniture from blocks. Right click: Furniture styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Place furniture from blocks. Hold: Furniture set position. Right click: Furniture styles</locale_1033></tooltip>
       <help_text><locale_1033>Place furniture from blocks</locale_1033></help_text>
       <button_text><locale_1033>Furniture</locale_1033></button_text>
       <menu_text><locale_1033>Furniture</locale_1033></menu_text>
@@ -1580,7 +1616,7 @@
     </macro_item>
     <macro_item guid="6f91afe1-4d1a-dda7-33f8-9c9d0453ad07" bitmap_id="d3e1c8ab-98d3-7eec-311d-93821b8c3e0f">
       <text><locale_1033>Element</locale_1033></text>
-      <tooltip><locale_1033>Left click: Place elements from blocks. Right click: Element styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Place elements from blocks. Hold: Element set position. Right click: Element styles</locale_1033></tooltip>
       <help_text><locale_1033>Place elements from blocks</locale_1033></help_text>
       <button_text><locale_1033>Element</locale_1033></button_text>
       <menu_text><locale_1033>Element</locale_1033></menu_text>
@@ -1596,7 +1632,7 @@
     </macro_item>
     <macro_item guid="3170b246-9205-6ed6-0f4e-20f77e56bd1e" bitmap_id="9a771094-63ef-84c3-7a19-29c2d3584ed7">
       <text><locale_1033>Annotation</locale_1033></text>
-      <tooltip><locale_1033>Left click: Place annotations from blocks. Right click: Annotation styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Place annotations from blocks. Hold: Annotation set position. Right click: Annotation styles</locale_1033></tooltip>
       <help_text><locale_1033>Place annotations from blocks</locale_1033></help_text>
       <button_text><locale_1033>Annotation</locale_1033></button_text>
       <menu_text><locale_1033>Annotation</locale_1033></menu_text>
@@ -1689,6 +1725,30 @@
       <button_text><locale_1033>Beam set start or end</locale_1033></button_text>
       <menu_text><locale_1033>Beam set start or end</locale_1033></menu_text>
       <script>! _BeamSetPoint</script>
+    </macro_item>
+    <macro_item guid="9ac3500c-1dc7-ea42-7bb3-aa69862e9bdc" bitmap_id="bcd8974c-01c4-3aef-3bf5-8836294d99e4">
+      <text><locale_1033>Furniture set position</locale_1033></text>
+      <tooltip><locale_1033>Give a piece of furniture a new position</locale_1033></tooltip>
+      <help_text><locale_1033>Give a piece of furniture a new position</locale_1033></help_text>
+      <button_text><locale_1033>Furniture set position</locale_1033></button_text>
+      <menu_text><locale_1033>Furniture set position</locale_1033></menu_text>
+      <script>! _FurnitureSetPoint</script>
+    </macro_item>
+    <macro_item guid="416581cc-34b7-ac07-dcab-5ab6014bae46" bitmap_id="7d31d4eb-ff3d-a6af-81db-afbfac071cd5">
+      <text><locale_1033>Element set position</locale_1033></text>
+      <tooltip><locale_1033>Give an element a new position</locale_1033></tooltip>
+      <help_text><locale_1033>Give an element a new position</locale_1033></help_text>
+      <button_text><locale_1033>Element set position</locale_1033></button_text>
+      <menu_text><locale_1033>Element set position</locale_1033></menu_text>
+      <script>! _ElementSetPoint</script>
+    </macro_item>
+    <macro_item guid="b1001a05-041e-a2ee-f04b-71669629c292" bitmap_id="317222a3-e762-8660-6dd5-f95af12f39e7">
+      <text><locale_1033>Annotation set position</locale_1033></text>
+      <tooltip><locale_1033>Give an annotation a new position</locale_1033></tooltip>
+      <help_text><locale_1033>Give an annotation a new position</locale_1033></help_text>
+      <button_text><locale_1033>Annotation set position</locale_1033></button_text>
+      <menu_text><locale_1033>Annotation set position</locale_1033></menu_text>
+      <script>! _AnnotationSetPoint</script>
     </macro_item>
     <macro_item guid="e2b59647-35e9-6228-efbc-b613e03ee14d" bitmap_id="4f2fe6d4-8e90-5ac4-5fb9-e3308cb1c908">
       <text><locale_1033>Railing set start or end</locale_1033></text>
@@ -2467,6 +2527,18 @@
     <icon guid="8e5a45d1-2daf-a3b0-44f0-064744966e4b" name="beam-point.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 3.5h13v4h-13z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M3.5 7.5v7M12.5 7.5v7" fill="none" stroke="#465a6e" stroke-linejoin="round" stroke-width="1.5" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 3.5h13v4h-13z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M3.5 7.5v7M12.5 7.5v7" fill="none" stroke="#d3dde6" stroke-linejoin="round" stroke-width="1.5" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><circle cx="11.5" cy="11.5" r="1.4" fill="#2a3138" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-width="1.1" /></svg></dark>
+    </icon>
+    <icon guid="bcd8974c-01c4-3aef-3bf5-8836294d99e4" name="furniture-point.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3 7h10v3H3z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M4 10v3.5M12 10v3.5M3 7V3.5h10V7" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3 7h10v3H3z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M4 10v3.5M12 10v3.5M3 7V3.5h10V7" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><circle cx="11.5" cy="11.5" r="1.4" fill="#2a3138" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-width="1.1" /></svg></dark>
+    </icon>
+    <icon guid="7d31d4eb-ff3d-a6af-81db-afbfac071cd5" name="element-point.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3 5l5-2.5L13 5v6l-5 2.5L3 11z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M3 5l5 2.5L13 5M8 7.5v6" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M3 5l5-2.5L13 5v6l-5 2.5L3 11z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M3 5l5 2.5L13 5M8 7.5v6" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><circle cx="11.5" cy="11.5" r="1.4" fill="#2a3138" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-width="1.1" /></svg></dark>
+    </icon>
+    <icon guid="317222a3-e762-8660-6dd5-f95af12f39e7" name="annotation-point.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M8 2.5l5.5 10h-11z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M8 6.5v3M8 11v.5" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M8 2.5l5.5 10h-11z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M8 6.5v3M8 11v.5" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><circle cx="11.5" cy="11.5" r="1.4" fill="#2a3138" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-width="1.1" /></svg></dark>
     </icon>
     <icon guid="4f2fe6d4-8e90-5ac4-5fb9-e3308cb1c908" name="railing-point.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1 2.5h14v2h-14z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M2.5 4.5v10M6.2 4.5v10M9.8 4.5v10M13.5 4.5v10" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
