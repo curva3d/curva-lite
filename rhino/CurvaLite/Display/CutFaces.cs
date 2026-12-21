@@ -150,7 +150,8 @@ internal static class CutFaces
             normal.Reverse();
         }
         double distance = normal * new Vector3d(ring[0]);
-        return $"{Math.Round(normal.X * 1e4)}:{Math.Round(normal.Y * 1e4)}:{Math.Round(normal.Z * 1e4)}:{Math.Round(distance / step)}";
+        // Whole numbers, because a hole runs the other way round and would write its zeros as "-0".
+        return $"{(long)Math.Round(normal.X * 1e4)}:{(long)Math.Round(normal.Y * 1e4)}:{(long)Math.Round(normal.Z * 1e4)}:{(long)Math.Round(distance / step)}";
     }
 
     private static CutFace Cut(RhinoObject item, (RhinoObject Solid, Transform Place)[] solids, Line[] layers, Limit limit, double tolerance, PlanHoles? holes)

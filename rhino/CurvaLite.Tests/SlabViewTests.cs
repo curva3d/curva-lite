@@ -151,11 +151,11 @@ public sealed class SlabViewTests : SlabsTest
     }
 
     [Test]
-    public void AWallOnASlabLeavesBothWhole()
+    public void AWallInASlabStaysWholeAndTakesItsPlaceFromTheSlab()
     {
         Guid slab = Slab(0, 0, 6, 4);
         Guid wall = Make("_-Wall _Elevation -0.29 0,0.15 6,0.15 _Enter _Enter", ObjectKind.Wall);
-        AssertVolume(slab, 24 * Thick);
+        AssertVolume(slab, (24 - (6 * 0.3)) * Thick);
         AssertVolume(wall, 6 * 0.3 * 2.7);
     }
 
