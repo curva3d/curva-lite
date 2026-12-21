@@ -93,4 +93,25 @@ public sealed class OpeningStyleWindowTests : MembersTest
         Assert.That(double.Parse(PanelTests.Shown(ObjectKind.Opening, opening, "area").Split(' ')[0]), Is.EqualTo(area).Within(0.03), shape);
         AssertRight();
     }
+
+    [Test]
+    public void ASizeOfTheStyleIsChosenInTheProfileAndATypedWidthMakesItOther()
+    {
+        Wall(0, 0, 4, 0);
+        OneAction(() => InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
+        {
+            w.Select("Standard");
+            w.AddSize();
+            w.Type("size_name", "Wide");
+            w.Type("size_width", "1.5");
+            w.Type("size_height", "0.6");
+        }));
+        Guid[] opening = [Opening(2, 0)];
+        PanelTests.Change(ObjectKind.Opening, opening, "profile", "Wide");
+        Assert.That((PanelTests.Shown(ObjectKind.Opening, opening, "width"), PanelTests.Shown(ObjectKind.Opening, opening, "height")), Is.EqualTo(("1.5", "0.6")));
+        Assert.That(PanelTests.Shown(ObjectKind.Opening, opening, "profile"), Is.EqualTo("Wide"));
+        PanelTests.Change(ObjectKind.Opening, opening, "width", "1.2");
+        Assert.That(PanelTests.Shown(ObjectKind.Opening, opening, "profile"), Is.EqualTo("Other"));
+        AssertRight();
+    }
 }
