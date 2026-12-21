@@ -32,6 +32,10 @@ public sealed class BuildingBoundaryCommand : Command
     private static Guid AskBuilding(RhinoDoc doc)
     {
         FileLevels levels = LevelStore.Of(doc);
+        if (levels.List.Buildings.Length == 0)
+        {
+            throw new CoreException("There is no building.");
+        }
         if (levels.List.Buildings.Length == 1)
         {
             return levels.List.Buildings[0].Id;

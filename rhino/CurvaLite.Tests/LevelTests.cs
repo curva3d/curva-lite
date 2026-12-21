@@ -59,8 +59,6 @@ public sealed class LevelTests : LevelsTest
         Assert.That(Type("Building", r => r.Height = "3"), Is.Empty, "a building has no height");
         On("Building", (p, _) =>
         {
-            p.Delete();
-            Assert.That(p.Message, Does.Contain("last building"));
             p.ToggleCut();
             Assert.That(p.Message, Does.Contain("Select a level"));
         });

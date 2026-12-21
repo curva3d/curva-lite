@@ -273,8 +273,7 @@ impl LevelList {
         let count = ids.len();
         ids.sort_unstable();
         ids.dedup();
-        !self.buildings.is_empty()
-            && ids.len() == count
+        ids.len() == count
             && self
                 .buildings
                 .iter()
@@ -403,9 +402,7 @@ impl LevelList {
             }
             LevelEdit::DeleteBuilding { id } => {
                 self.building(*id)?;
-                if self.buildings.len() == 1 {
-                    return Err(Error::new("The last building cannot be deleted."));
-                }
+                // The last building can go too (docs/behaviour/05): a model may have none.
                 self.buildings.retain(|b| b.id != *id);
             }
             LevelEdit::DeleteLevel { id } => {

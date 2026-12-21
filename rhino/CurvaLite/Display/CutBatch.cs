@@ -14,7 +14,8 @@ namespace CurvaLite.Display;
 internal static class CutBatch
 {
     /// <summary>Fewer objects of one look than this are drawn one by one, as Rhino does it, to keep their pictures.</summary>
-    internal static int Least = 40;
+    // Off (huge) since 0.1.2: the joined mesh is shaded and edged differently from Rhino's own drawing. See the picture test.
+    internal static int Least = int.MaxValue;
 
     private const int Most = 64;
 

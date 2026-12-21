@@ -106,7 +106,7 @@ in a new file. "Needs the mouse" means it could not be tried by script.
 - Cut plane on or off — **done** (`LevelTests.ACutIsOnlyInOneViewAndIsNoObject`)
 - With the cut on from above, objects show as a 2D plan — **done** (`LevelTests.APlanShowsTheLayersAndTheSwing`)
 - Align floor plan: top view with the cut on, nothing else changes — **missing** as a button of its own. Not in description
-- Set floor plan: top view, cut on, hidden-line display, zoom to the building, live section off — **differs**: ours makes a top view with the cut and zooms to the model (`LevelTests.AFloorPlanIsATopViewWithTheCut`). It does not change the display mode. Whether it turns a live section off: not tried
+- Set floor plan: top view, cut on, hidden-line display, zoom to the building, live section off — **differs**: ours makes a top view with the cut and zooms to the model (`LevelTests.AFloorPlanIsATopViewWithTheCut`). It does not change the display mode: this Rhino 8 has no mode named Hidden (its modes are Wireframe, Shaded, Rendered, Ghosted, X-Ray, Technical, Artistic, Pen, Monochrome, Arctic, Raytraced), and the plan name "Top - <level>" is done. Whether it turns a live section off: not tried
 - Insert the plan of this level as a drawing, from the panel — **missing** in the panel. `PlanDrawing` does it. Not in description
 - Align ceiling plan: view from below as in a mirror, cut on — **missing**. Listed under "Later", without the parts
 - Set ceiling plan: the same with display mode and zoom — **missing**
