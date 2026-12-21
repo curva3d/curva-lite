@@ -12,7 +12,7 @@ public sealed class OpeningStyleWindowTests : MembersTest
     [Test]
     public void TheWindowMakesDuplicatesRenamesAndDeletesStylesInOneStep()
     {
-        OneAction(() => InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
+        InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
         {
             w.Select("Standard");
             w.Duplicate();
@@ -22,7 +22,7 @@ public sealed class OpeningStyleWindowTests : MembersTest
             w.New();
             Assert.That(w.Chosen!.Name, Is.EqualTo("New style"));
             w.Delete();
-        }));
+        });
         Assert.That(Styles().Select(s => s.Name), Is.EqualTo(new[] { "Standard", "Niche" }));
         AssertRight();
     }
@@ -30,7 +30,7 @@ public sealed class OpeningStyleWindowTests : MembersTest
     [Test]
     public void ASizeIsAddedRenamedChangedAndDeletedAndTheLastOneStays()
     {
-        OneAction(() => InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
+        InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
         {
             w.Select("Standard");
             w.AddSize();
@@ -42,7 +42,7 @@ public sealed class OpeningStyleWindowTests : MembersTest
             w.SelectSize(0);
             w.DeleteSize();
             w.DeleteSize();
-        }));
+        });
         NamedSize[] sizes = Styles()[0].Sizes;
         Assert.That(sizes.Select(s => (s.Name, s.Width, s.Height)), Is.EqualTo(new[] { ("Wide", 1.5, 0.6) }), "the last size stays");
         AssertRight();
@@ -51,12 +51,12 @@ public sealed class OpeningStyleWindowTests : MembersTest
     [Test]
     public void AStyleThatGoesIntoSlabsAndCurtainWallsSaysSo()
     {
-        OneAction(() => InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
+        InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
         {
             w.Select("Standard");
             w.Type("slabs", "Yes");
             w.Type("walls", "No");
-        }));
+        });
         GoesInto goes = Styles()[0].GoesInto;
         Assert.That((goes.Walls, goes.Slabs), Is.EqualTo((false, true)));
         AssertRight();
@@ -67,12 +67,12 @@ public sealed class OpeningStyleWindowTests : MembersTest
     {
         Wall(0, 0, 4, 0);
         Opening(2, 0);
-        OneAction(() => InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
+        InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
         {
             w.Select("Standard");
             w.Delete();
             Assert.That(w.Message, Is.Not.Empty);
-        }));
+        });
         Assert.That(Styles().Select(s => s.Name), Is.EqualTo(new[] { "Standard" }));
     }
 
@@ -84,11 +84,11 @@ public sealed class OpeningStyleWindowTests : MembersTest
     public void AReadyShapeGivesTheHoleItsOutlineAndTheAreaAtItsSize(string shape, double area)
     {
         Wall(0, 0, 4, 0);
-        OneAction(() => InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
+        InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
         {
             w.Select("Standard");
             w.Type("shape", shape);
-        }));
+        });
         Guid[] opening = [Opening(2, 0)];
         Assert.That(double.Parse(PanelTests.Shown(ObjectKind.Opening, opening, "area").Split(' ')[0]), Is.EqualTo(area).Within(0.03), shape);
         AssertRight();
@@ -98,14 +98,14 @@ public sealed class OpeningStyleWindowTests : MembersTest
     public void ASizeOfTheStyleIsChosenInTheProfileAndATypedWidthMakesItOther()
     {
         Wall(0, 0, 4, 0);
-        OneAction(() => InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
+        InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
         {
             w.Select("Standard");
             w.AddSize();
             w.Type("size_name", "Wide");
             w.Type("size_width", "1.5");
             w.Type("size_height", "0.6");
-        }));
+        });
         Guid[] opening = [Opening(2, 0)];
         PanelTests.Change(ObjectKind.Opening, opening, "profile", "Wide");
         Assert.That((PanelTests.Shown(ObjectKind.Opening, opening, "width"), PanelTests.Shown(ObjectKind.Opening, opening, "height")), Is.EqualTo(("1.5", "0.6")));

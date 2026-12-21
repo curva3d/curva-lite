@@ -70,9 +70,14 @@ public sealed class SolidKindsTests : GuidesTest
     }
 
     [Test]
-    public void AnOpeningTakesAndGivesBackSolids()
+    public void ASolidCannotJoinAnOpeningThatHasNoBodyAndNothingChanges()
     {
         Wall(0, 0, 4, 0);
-        AddSubtractExtract(Opening(2, 0));
+        Guid opening = Opening(2, 0);
+        Guid box = Box(1.5, 2.5, -0.5, 0.5, 0, 1);
+        string before = State();
+        Type($"_-AddSolids {Run(opening)} {Run(box)}");
+        Assert.That(History, Does.Contain("nothing changed"));
+        Assert.That(State(), Is.EqualTo(before));
     }
 }
