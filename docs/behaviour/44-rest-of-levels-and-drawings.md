@@ -286,7 +286,8 @@ Drawings and section lines can have own fields, as in description 32: in the doc
 
 ## Still open
 
-Nothing above that is marked **(to confirm)** stops the building of it. Build our reading.
+Nothing above that is marked **(to confirm)** stops the building of it. Build our reading. The properties of drawings, their control
+points and the update by the section line come from the help only; they were not tried.
 
 ## Covers
 
