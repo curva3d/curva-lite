@@ -560,6 +560,26 @@ Not tried by hand yet (branch `agents/levels`, docs/behaviour 36, docs/parity 05
 | L11 | Make a new level, turn Linked off, change its elevation | Walls on that level stay. A new level has Linked on | yes | |
 | L12 | Select three levels with Ctrl, click the visible switch of one. Then Linked, then Delete | All three change together. Each is one undo step | yes | |
 | L13 | Press From zero off, then on again | At the start it is on and the list shows elevations from zero in the model. Off shows them from the building. Nothing moves, and a typed elevation is read as shown. The choice is still there after saving and opening | yes | |
+## Openings
+
+Not tried by hand yet (branch `agents/openings`, docs/behaviour 02, 29, 31, 38, docs/parity 04).
+
+| # | Do this | You should see | Mouse | Result |
+|---|---|---|---|---|
+| O1 | Draw a wall and an opening. Select the opening and look at Properties | The last two rows are Area and Volume, as text you cannot type. A 900 x 2100 mm opening in a 300 mm wall: 1.89 m² and 0.567 m³. With a cut depth of 100 mm the volume is a third of that | yes | |
+| O2 | Press Door set position (menu Door, or the Location button in Properties). Click another place along the wall. Do the same with a window and an opening | Each slides to the place, into the wall nearest the click. One undo step each | yes | |
+| O3 | Open Opening styles. Right-click the list: New, Duplicate, Rename, Delete. Add a size, name it, type its width and height | Each does as named, and a style that has openings cannot be deleted. The last size cannot be deleted | yes | |
+| O4 | In Opening styles choose the shape Circle, then Pointed arch, Round arch, Quarter arc, Rectangle. Then place an opening | The hole in the wall has that outline at the size of the opening. Own shape is shown for a shape taken from a curve | yes | |
+| O4b | Place an opening of shape Circle with its bottom on the floor, then undo and redo | The hole is round and nothing flickers. Known: with the bottom exactly on the floor the wall keeps its old block and Rhino says it could not build one (tests ignore this case) | yes | |
+| O5 | In Properties choose a named size in Profile of an opening, then type a width | The size gives width and height. A typed width makes the profile Other | yes | |
+| O6 | Select all openings with the button Select openings. Then select one and press Select same style | Only openings, and only those of that style | yes | |
+| O7 | Select an opening, press Add solids with a box, then Subtract, then Extract | Each is one undo step; the opening stays an opening | yes | |
+| O8 | Make a window at 1.8 m high above the cut in a floor plan with the cut on. In Properties set Plan visibility to Projection with overhead | The window shows dashed above the cut. With Projection it does not show | yes | |
+| O9 | Draw a slab of 10 x 10 m. In Opening styles set Goes into slabs to Yes for Standard. Draw an opening with a click in the slab and a second click for its direction | The opening lies flat. The slab has a hole of the size of the opening, in plan, section and 3D. With Goes into slabs at No (as it starts) the opening stands free and the slab is whole | yes | |
+| O10 | Draw a closed level curve on the slab and use Opening, FromCurves | One opening that lies where the curve is, with its shape, cutting the slab | yes | |
+| O11 | Move, rotate, copy and delete the slab. Move the opening off the slab. Delete the opening | The opening goes with the slab, the hole stays in it. Off the slab the opening is free and the slab is whole. Deleting the opening gives the slab back as it was | yes | |
+| O12 | Change the elevation of the slab in Properties | The opening follows it | no | |
+
 ## 20. Own profiles and the right-click menu of style windows
 ## 21. Own profiles and the right-click menu of style windows
 

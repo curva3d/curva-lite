@@ -52,27 +52,6 @@ fn part_boxes(d: &ChangedDoor, name: &str) -> Vec<[[f64; 3]; 2]> {
 }
 
 #[test]
-fn the_area_and_the_volume_of_a_door_a_window_and_an_opening_are_shown() {
-    for (kind, has_parts) in [("door", true), ("window", true), ("opening", false)] {
-        let mut settings = json!({});
-        if kind == "opening" {
-            settings = json!({ "width": 1.0, "height": 2.0 });
-        }
-        let s = drawn(kind, settings);
-        let d = shown(&s);
-        let (w, h) = door(&s, 2).size();
-        assert!((d.area - w * h).abs() < 1e-9, "{kind}: {}", d.area);
-        assert!(d.area > 0.3, "{kind}");
-        if has_parts {
-            assert!(d.volume > 0.0 && d.volume < d.area * 0.3, "{kind}: {}", d.volume);
-        } else {
-            // The hole in a wall of 300 mm.
-            assert!((d.volume - d.area * 0.3).abs() < 1e-6, "{kind}: {}", d.volume);
-        }
-    }
-}
-
-#[test]
 fn a_leaf_that_a_style_turns_round_opens_to_the_other_side() {
     let side = |invert: bool| {
         let mut s = drawn("door", json!({ "aperture": 0 }));

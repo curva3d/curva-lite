@@ -89,18 +89,18 @@ Tests: `PanelTests.EveryDoorSettingCanBeChanged`.
 ### Display
 
 - Isocurves — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
-- Plan visibility: hidden, projection, projection with what is overhead — **done** (`plan_visibility.rs`). Starts as projection (tried). Description 31
-- Plan cut elevation: at the cut of the level, at the middle of the door, or a height — **done** (`plan_cuts.rs`). Not in description
+- Plan visibility: hidden, projection, projection with what is overhead — **done**, starts as projection (`PlanVisibilityTests.DoorsHaveItInThePropertiesAndNotInTheInsertWindow`). Description 31
+- Plan cut elevation: at the cut of the level, at the middle of the door, or a height — **done** (`plan_cuts.rs`)
 
 ### Geometry
 
-- Volume and area, shown — **done** (`door_more.rs the_area_and_the_volume_of_a_door_a_window_and_an_opening_are_shown`, `DoorMoreTests`). Not in description, so our choice: the area is width times height of the opening, and the volume is that of the parts, or for an opening that of the hole in its wall
+- Volume and area, shown — **done** (`PanelTests.TheAreaAndTheVolumeOfAHoleAreShownForDoorsWindowsAndOpenings`)
 - Profile: sizes of the style, or "Other" — **done** (`hole_styles.rs a_typed_width_makes_the_size_other`, `PanelTests.ADoorsSizeIsTheSizeOfItsOpening`)
 - Cut depth: automatic, none or a depth — **missing**: ours is saved and does nothing (`docs/architecture.md`, "A door has no cut depth"). OPO can do it. Tried: none makes no hole; 100 cuts 100 mm deep, in the middle of the door; automatic cuts all
 
 ### Location
 
-- Position: a button to pick another point — **done** for the command and the core: Location… in the properties and `_DoorSetPoint`, `_WindowSetPoint`, `_OpeningSetPoint` (`DoorMoreTests.APositionPickedInTheModelMovesWhatIsInTheWallAlongItInOneStep`, which gives the point by script). Picking the point with the mouse needs the mouse and is not tried
+- Position: a button to pick another point — **done**: `DoorSetPoint`, in the Location button, on the toolbar and in the menu (`SetPointTests.ADoorOrAnOpeningSlidesToAPickedPlaceInItsWallInOneStep`)
 - Alignment: interior, center, exterior — **done**
 - Alignment offset — **done**
 - Horizontal alignment: left, center, right — **done**
@@ -192,8 +192,8 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - Copy, mirror, scale, delete, explode — **done** (`ChangingTests.CopyingADoorAlongItsWallCutsAnotherOpening`, `DoorSideTests.AMirroredDoorIsItsMirrorImage`, `ChangingTests.ScalingADoorChangesItsWidthAndHeight`)
 - Flip — **done** (core `edit_tools.rs`). Tried: the door turns half around in its place and its settings stay the same
 - Opening array — **done** (`HoleStyleTests.OpeningArrayCopiesAlongTheWallInOneUndoStep`)
-- Add, subtract and extract solids; interferences — **missing**
-- Select all doors, same style — **done** (`SelectionTests.SelDoorsSelectsOnlyDoors`)
+- Add, subtract and extract solids — **done** (`SolidKindsTests.ADoorTakesAndGivesBackSolids`). Interferences: **not tried**
+- Select all doors, same style — **done** (`SelectionTests.SelDoorsSelectsOnlyDoors`, `SelSameStyle`)
 
 ## With other objects
 
