@@ -72,3 +72,73 @@ fn a_window_of_an_old_file_that_keeps_no_style_of_its_own_looks_as_it_did() {
         (0.07, 0.024, false)
     );
 }
+
+/// A wall with a door of the first style changed with these values; what its hardware looks like.
+fn hardware(values: serde_json::Value) -> Vec<[[f64; 3]; 2]> {
+    let mut s = session();
+    let mut style = json!(s.model().door_styles[0]);
+    style
+        .as_object_mut()
+        .unwrap()
+        .extend(values.as_object().unwrap().clone());
+    let name = s.model().door_styles[0].name.clone();
+    let change = json!({ "do": "change_door_style", "name": name, "style": style });
+    s.apply(&[
+        add_wall(1, [0.0, 0.0], [4.0, 0.0]),
+        serde_json::from_value(
+            json!({ "do": "add_door", "id": id(2), "kind": "door", "at": [2.0, 0.0, 0.0],
+            "settings": json!(DoorKind::Door.starting_settings()) }),
+        )
+        .unwrap(),
+        serde_json::from_value(change).unwrap(),
+    ])
+    .unwrap();
+    let all = everything(&s);
+    all.doors[0]
+        .parts
+        .iter()
+        .filter(|p| p.part.as_deref() == Some("Hardware"))
+        .filter_map(|p| curvalite_core::preview::bounds(&p.body))
+        // The hinges are small and at the ends of the leaf; what is left is the handle, each side in one piece.
+        .filter(|b| (b[0][2] + b[1][2]) / 2.0 > 0.5 && (b[0][2] + b[1][2]) / 2.0 < 1.5)
+        .collect()
+}
+
+#[test]
+fn a_door_starts_with_one_lever_and_a_plate_on_the_interior_side() {
+    let one = hardware(json!({}));
+    let both = hardware(json!({ "handle_side": "both" }));
+    let plain = hardware(json!({ "handle_plate": "none" }));
+    assert!(both.len() > one.len(), "{} {}", both.len(), one.len());
+    assert_eq!(one.len(), plain.len() + 1, "a plate under the lever");
+    assert_eq!(plain.len(), 1, "one side only");
+    assert_eq!(both.len(), 4, "a lever and a plate on each side");
+}
+
+#[test]
+fn the_edge_offset_moves_the_handle_and_one_that_opo_cannot_make_is_still_kept() {
+    let x = |edge: f64| {
+        let b = hardware(
+            json!({ "handle_edge": edge, "handle_plate": "none", "handle_side": "interior" }),
+        );
+        let all = b.iter().fold(None::<[f64; 2]>, |a, p| {
+            let (lo, hi) = (p[0][0], p[1][0]);
+            Some(a.map_or([lo, hi], |a| [a[0].min(lo), a[1].max(hi)]))
+        });
+        let all = all.unwrap();
+        (all[0] + all[1]).abs() / 2.0
+    };
+    // 25 mm is less than OPO's smallest backset, so the handle is moved by hand; 55 mm is not.
+    assert!(x(0.025) > x(0.055) + 0.02, "{} {}", x(0.025), x(0.055));
+}
+
+#[test]
+fn a_stop_depth_is_kept_in_the_style_and_one_that_is_too_deep_is_refused() {
+    let mut s = session();
+    let mut style = json!(s.model().door_styles[0]);
+    assert_eq!(style["stop_depth"], json!(0.03));
+    style["stop_depth"] = json!(0.5);
+    let name = s.model().door_styles[0].name.clone();
+    let change = json!({ "do": "change_door_style", "name": name, "style": style });
+    assert!(s.apply(&[serde_json::from_value(change).unwrap()]).is_err());
+}

@@ -244,7 +244,8 @@ pub fn older_door_style(s: &mut Session) {
     let mut style = serde_json::json!(s.model().door_styles[0]);
     style.as_object_mut().unwrap().extend(
         serde_json::json!({ "frame_width": 0.017, "frame_depth": null, "stop_width": 0.015,
-            "leaf_thickness": 0.04, "handle": false, "handle_height": 1.0 })
+            "leaf_thickness": 0.04, "handle": false, "handle_height": 1.0,
+            "stop_depth": null, "handle_edge": null, "handle_side": "both", "handle_plate": "none" })
         .as_object()
         .unwrap()
         .clone(),
