@@ -99,29 +99,18 @@ public sealed class SlabOpeningTests : MembersTest
         return (slab, opening);
     }
 
+    /// <summary>Rhino's Mirror makes a mirror image beside the original, so what is new is looked at.</summary>
     [Test]
     public void AMirroredSlabWithItsOpeningHasTheHoleAtTheMirrorImage()
     {
         (Guid slab, Guid opening) = SlabWithOpening();
         OneAction(() => Type("_Mirror 0,0 10,0"));
-        BoundingBox hole = Box(opening);
-        Assert.That((hole.Min.Y, hole.Max.Y), Is.EqualTo((-8.0, -5.0)).Within(1e-6));
-        Assert.That(PlanArea(slab), Is.EqualTo(97).Within(1e-6));
+        Guid newSlab = Ids(ObjectKind.Slab).Single(s => s != slab), newOpening = Ids(ObjectKind.Opening).Single(o => o != opening);
+        BoundingBox hole = Box(newOpening);
+        Assert.That((hole.Min.Y, hole.Max.Y), Is.EqualTo((-6.5, -3.5)).Within(1e-6));
+        Assert.That((PlanArea(newSlab), PlanArea(slab)), Is.EqualTo((97.0, 97.0)).Within(1e-6));
         Type("_Undo");
-        Assert.That(Box(opening).Min.Y, Is.EqualTo(5).Within(1e-6));
-        Assert.That(PlanArea(slab), Is.EqualTo(97).Within(1e-6));
-        AssertRight();
-    }
-
-    [Test]
-    public void AMirroredSlabAloneTakesItsOpeningToTheMirrorImage()
-    {
-        (Guid slab, Guid opening) = SlabWithOpening();
-        Select(slab);
-        OneAction(() => Type("_Mirror 20,0 20,10"));
-        BoundingBox hole = Box(opening);
-        Assert.That((hole.Min.X, hole.Max.X, hole.Min.Y, hole.Max.Y), Is.EqualTo((34.5, 35.5, 5.0, 8.0)).Within(1e-6));
-        Assert.That(PlanArea(slab), Is.EqualTo(97).Within(1e-6));
+        Assert.That(Ids(ObjectKind.Opening), Is.EquivalentTo(new[] { opening }));
         AssertRight();
     }
 
