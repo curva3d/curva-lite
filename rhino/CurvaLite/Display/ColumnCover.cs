@@ -25,6 +25,9 @@ internal sealed class ColumnCover(IEnumerable<Curve> outlines, double tolerance)
     /// <summary>Into how many parts a bent piece is tried.</summary>
     private const int ChunkCount = 24;
 
+    /// <summary>How often a bent piece that is only partly covered is halved.</summary>
+    private const int MaxDepth = 8;
+
     private readonly (Curve Outline, BoundingBox Box)[] all = [.. outlines.Select(o => (o, Wider(o.GetBoundingBox(true), tolerance)))];
 
     /// <summary>The columns that a floor plan cuts and shows.</summary>
@@ -57,8 +60,8 @@ internal sealed class ColumnCover(IEnumerable<Curve> outlines, double tolerance)
         double z = line.PointAtStart.Z;
         Curve flat = line.DuplicateCurve();
         flat.Translate(0, 0, -z);
-        Curve[] pieces = [.. Pieces(flat, near, tolerance).SelectMany(Chunks)];
-        Curve[] left = [.. pieces.Where(p => !IsCovered(p, near))];
+        (Curve Piece, bool Covered)[] pieces = [.. Pieces(flat, near, tolerance).SelectMany(Chunks).SelectMany(p => Sorted(p, near, MaxDepth))];
+        Curve[] left = [.. pieces.Where(p => !p.Covered).Select(p => p.Piece)];
         if (left.Length == pieces.Length)
         {
             return [line];
@@ -83,15 +86,34 @@ internal sealed class ColumnCover(IEnumerable<Curve> outlines, double tolerance)
     }
 
     /// <summary>
+    /// A piece as covered and free parts. A bent piece that is only partly covered is halved, until the parts are as small as
+    /// the tolerance, so that the line between them falls where the column ends.
+    /// </summary>
+    private IEnumerable<(Curve Piece, bool Covered)> Sorted(Curve piece, Curve[] near, int depth)
+    {
+        bool[] each = [.. Samples.Select(f => IsOn(piece, f, near))];
+        if (each.All(c => c))
+        {
+            return [(piece, true)];
+        }
+        if (!each.Any(c => c) || piece is LineCurve || depth == 0 || piece.GetLength() < 4 * tolerance)
+        {
+            return [(piece, false)];
+        }
+        Curve[]? halves = piece.Split(piece.Domain.Mid);
+        return halves is { Length: 2 } ? halves.SelectMany(h => Sorted(h, near, depth - 1)) : [(piece, false)];
+    }
+
+    /// <summary>
     /// Whether a piece lies inside the columns or along their outlines. One point is not enough: Rhino can miss where a line only
     /// touches a column, and then the middle of a piece can be just that place.
     /// </summary>
-    private bool IsCovered(Curve piece, Curve[] near) => Array.TrueForAll(Samples, f =>
+    private bool IsOn(Curve piece, double f, Curve[] near)
     {
         Point3d at = piece.PointAt(piece.Domain.ParameterAt(f));
         // A round column is a polyline here, and the wall that it cuts has the true circle: they differ by a little.
         return near.Any(o => o.Contains(at, Plane.WorldXY, tolerance * Loose) != PointContainment.Outside);
-    });
+    }
 
     /// <summary>The same for lines that are drawn in a view.</summary>
     public Line[] Outside(IReadOnlyCollection<Line> lines) => all.Length == 0 ? [.. lines]

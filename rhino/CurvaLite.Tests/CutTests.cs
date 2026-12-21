@@ -47,4 +47,36 @@ public sealed class CutTests : MembersTest
         OneAction(() => Type("_Delete"));
         AssertVolume(wall, whole);
     }
+
+    [Test]
+    public void ASlabMovedOverAnotherIsCutAndUndoGivesBothBackWithoutAnOrder()
+    {
+        OnRhino.Do(() =>
+        {
+            Doc.Views.ActiveView = View("Top");
+            View("Top").ActiveViewport.SetConstructionPlane(new Plane(new Point3d(0, 0, 1), Vector3d.ZAxis));
+        });
+        Guid first = default, second = default;
+        OneAction(() => first = Make("_-FloorSlab 0,-1 4,1 _Enter", ObjectKind.Slab));
+        OneAction(() => second = Make("_-FloorSlab 10,-1 14,1 _Enter", ObjectKind.Slab));
+        double whole = Volume(first);
+        string[] records = [Record(first).Text, Record(second).Text];
+        AssertVolume(second, whole);
+        Select(second);
+        OneAction(() => Type("_Move 10,0 8,0"));
+        // The moved slab comes after the one it lies over, and loses the 2 m that they share.
+        AssertVolume(first, whole);
+        Assert.That(Volume(second), Is.LessThan(whole - 0.01), "the moved slab is cut");
+        double cut = Volume(second);
+        Assert.That(Record(second).Text, Does.Contain("\"order\""), "it holds its place in the order");
+        Type("_Undo");
+        AssertVolume(first, whole);
+        AssertVolume(second, whole);
+        Assert.That(Record(first).Text, Is.EqualTo(records[0]));
+        Assert.That(Record(second).Text, Is.EqualTo(records[1]).And.Not.Contain("\"order\""), "the order is gone");
+        Type("_Redo");
+        AssertVolume(first, whole);
+        AssertVolume(second, cut);
+        Assert.That(Record(second).Text, Does.Contain("\"order\""));
+    }
 }
