@@ -38,8 +38,11 @@ internal static class ReadyShapes
         return Choices.Select(c => c.Key).FirstOrDefault(k => Of(k) is { } ready && Same(ready, shape)) ?? "own";
     }
 
+    /// <summary>A corner on an arc. Rounded, so that a corner that should be 0 is not -1e-17: the shape would be saved as another one.</summary>
     private static double[] Arc(double x, double y, double radius, double degrees) =>
-        [x + (radius * Math.Cos(degrees * Math.PI / 180)), y + (radius * Math.Sin(degrees * Math.PI / 180))];
+        [Clean(x + (radius * Math.Cos(degrees * Math.PI / 180))), Clean(y + (radius * Math.Sin(degrees * Math.PI / 180)))];
+
+    private static double Clean(double value) => Math.Round(value, 9) + 0.0;
 
     /// <summary>Two arcs of a radius as large as the width, meeting at the top: the spring is as high as the arch is.</summary>
     private static double[][] Pointed()

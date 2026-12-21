@@ -108,7 +108,7 @@ public sealed class OpeningStyleWindowTests : MembersTest
         });
         Guid[] opening = [Opening(2, 0)];
         PanelTests.Change(ObjectKind.Opening, opening, "profile", "Wide");
-        Assert.That((PanelTests.Shown(ObjectKind.Opening, opening, "width"), PanelTests.Shown(ObjectKind.Opening, opening, "height")), Is.EqualTo(("1.5", "0.6")));
+        Assert.That((PanelTests.Shown(ObjectKind.Opening, opening, "width"), PanelTests.Shown(ObjectKind.Opening, opening, "height")), Is.EqualTo(("1.500 m", "0.600 m")));
         Assert.That(PanelTests.Shown(ObjectKind.Opening, opening, "profile"), Is.EqualTo("Wide"));
         PanelTests.Change(ObjectKind.Opening, opening, "width", "1.2");
         Assert.That(PanelTests.Shown(ObjectKind.Opening, opening, "profile"), Is.EqualTo("Other"));
