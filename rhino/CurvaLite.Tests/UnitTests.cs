@@ -111,6 +111,9 @@ public sealed class UnitTests : RhinoTest
         Select(wall);
         OneAction(() => Type($"_Move 0,0 0,{0.5 * f}"));
         AssertBox(wall, new Point3d(0, -0.5 * f, 0), new Point3d(4 * f, 1.5 * f, 3 * f));
+        // A change of the shape of the wall makes it again, with the solid in it.
+        OneAction(() => PanelTests.Change(ObjectKind.Wall, [wall], "height", (4 * f).ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        AssertBox(wall, new Point3d(0, -0.5 * f, 0), new Point3d(4 * f, 1.5 * f, 4 * f));
     }
 
     [Test]
