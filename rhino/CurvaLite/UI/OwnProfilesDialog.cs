@@ -55,5 +55,11 @@ internal sealed class OwnProfilesDialog : ValuesWindow<OwnProfile>
     }
 
     /// <inheritdoc/>
-    protected override IStyle? Blank() => null;
+    protected override IStyle? Blank() => Rectangle(Draft.FreeName("New profile"));
+
+    /// <inheritdoc/>
+    protected override IStyle Started(IStyle copy) => Rectangle(copy.Name);
+
+    /// <summary>A new profile starts as a rectangle of 300 x 300 mm.</summary>
+    private static OwnProfile Rectangle(string name) => new(name, [[0, 0], [0.3, 0], [0.3, 0.3], [0, 0.3]]);
 }

@@ -160,6 +160,24 @@ pub struct MemberSettings {
     pub link_to_level: bool,
     /// How it shows in a floor plan with its cut on.
     pub plan_visibility: PlanVisibility,
+    /// The mark at its insertion point in a floor plan. Only a column shows one.
+    #[serde(default)]
+    pub insert_mark: InsertMark,
+}
+
+/// The mark that a column has at its insertion point in a floor plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InsertMark {
+    /// No mark.
+    #[default]
+    None,
+    /// A triangle.
+    Triangle,
+    /// The two axes of the column.
+    Axes,
+    /// A circle.
+    Circle,
 }
 
 impl MemberSettings {
@@ -196,6 +214,7 @@ impl MemberSettings {
             elevation: 0.0,
             link_to_level: true,
             plan_visibility,
+            insert_mark: InsertMark::None,
         }
     }
 }

@@ -230,6 +230,7 @@
         <menu_item guid="a1c01f32-e106-9b99-4bbd-a02c5dccecca"><macro_id>dbc5bb2d-688c-8574-68ff-b88bb8fe6805</macro_id></menu_item>
         <menu_item guid="d635e1ea-7820-0f39-8e23-59569d6c575c" item_type="separator" />
         <menu_item guid="d1a63d8e-fd25-6973-31cc-f70d62abd992"><macro_id>78f3d1ab-938a-41f6-406f-6fb092bd3816</macro_id></menu_item>
+        <menu_item guid="ac10fffc-fe9a-2b50-22e9-c9ed5875cd1a"><macro_id>2f73b00b-7877-bc26-515d-99e05790c884</macro_id></menu_item>
         <menu_item guid="57311e1c-e678-e5ff-01e6-e655062389bb"><macro_id>bad623b2-6bad-d05c-d417-ef4e6e410228</macro_id></menu_item>
       </menu>
       <menu guid="6a3ff272-330f-0eb8-375e-67048bf03950">
@@ -560,6 +561,9 @@
       <tool_bar_item guid="5addee82-8267-0a85-2c40-773c12eb6699" button_style="spacer" />
       <tool_bar_item guid="9e8a2b04-c835-15c2-fefb-cc517c460dab">
         <left_macro_id>78f3d1ab-938a-41f6-406f-6fb092bd3816</left_macro_id>
+      </tool_bar_item>
+      <tool_bar_item guid="d4c65131-e092-64eb-0cbc-9e73aa563a2d">
+        <left_macro_id>2f73b00b-7877-bc26-515d-99e05790c884</left_macro_id>
       </tool_bar_item>
       <tool_bar_item guid="05ed2851-3ea2-5a2d-2edc-677a3be27093">
         <left_macro_id>bad623b2-6bad-d05c-d417-ef4e6e410228</left_macro_id>
@@ -1558,6 +1562,14 @@
       <menu_text><locale_1033>Profile from curve</locale_1033></menu_text>
       <script>! _ProfileFromCurve</script>
     </macro_item>
+    <macro_item guid="2f73b00b-7877-bc26-515d-99e05790c884" bitmap_id="4c2e0c23-4971-6862-fc03-e489f213c5d8">
+      <text><locale_1033>Profile extract</locale_1033></text>
+      <tooltip><locale_1033>Put the curve of an own profile in the model, to edit it</locale_1033></tooltip>
+      <help_text><locale_1033>Put the curve of an own profile in the model, to edit it</locale_1033></help_text>
+      <button_text><locale_1033>Profile extract</locale_1033></button_text>
+      <menu_text><locale_1033>Profile extract</locale_1033></menu_text>
+      <script>! _ProfileExtract</script>
+    </macro_item>
     <macro_item guid="bad623b2-6bad-d05c-d417-ef4e6e410228" bitmap_id="70eb6f6d-42f0-5468-2bbe-14d570588844">
       <text><locale_1033>Profiles</locale_1033></text>
       <tooltip><locale_1033>Own profiles: rename, give them another curve, or delete one that nothing uses</locale_1033></tooltip>
@@ -2443,6 +2455,10 @@
     <icon guid="745d453a-7986-49ce-dbda-c930d5bef31d" name="column-outline.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5.5 2.5h5v11h-5z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M3 2h10M2 14h12" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><path d="M9.2 9.7h4.6v3.6h-4.6z" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.4 1.6" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5.5 2.5h5v11h-5z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M3 2h10M2 14h12" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><path d="M9.2 9.7h4.6v3.6h-4.6z" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.4 1.6" /></svg></dark>
+    </icon>
+    <icon guid="4c2e0c23-4971-6862-fc03-e489f213c5d8" name="column-extract.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5.5 2.5h5v11h-5z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M3 2h10M2 14h12" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><path d="M9 11.5h5M12 9.5l2 2-2 2" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5.5 2.5h5v11h-5z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M3 2h10M2 14h12" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><path d="M9 11.5h5M12 9.5l2 2-2 2" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" /></svg></dark>
     </icon>
     <icon guid="70eb6f6d-42f0-5468-2bbe-14d570588844" name="column-list.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5.5 2.5h5v11h-5z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M3 2h10M2 14h12" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><path d="M9.2 9.7h.1M11 9.7h3M9.2 11.5h.1M11 11.5h3M9.2 13.3h.1M11 13.3h3" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" /></svg></light>
