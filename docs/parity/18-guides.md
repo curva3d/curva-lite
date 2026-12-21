@@ -148,7 +148,7 @@ Afterwards every guide stands on its own.
 | Arrow up: top elevation | **done** | `ArrowsChangeHowFarUpAndDownItReaches` |
 | Arrow down: bottom elevation | **done** | The same test |
 | The arrows cannot be used in the Top view | **done** | An arrow seen end on is not drawn. No test for guides |
-| The upright plane of the guide shows with its points | **missing** | Not in description |
+| The upright plane of the guide shows with its points | **done** | Description 39, "Guide plane with its points". A dotted outline from the bottom to the top along the line (the chord of a curved guide). `GuideTests.ThePlaneOfAGuideWhosePointsShowGoesFromItsBottomToItsTopAlongItsLine`; how it looks is not tried by picture |
 | They show as Rhino's control points do, with F10 | **differs** | Ours show when one guide alone is selected; F10 does nothing. Not in description |
 
 ## Edits and other commands
@@ -208,7 +208,7 @@ Afterwards every guide stands on its own.
 | It reaches from its bottom to its top elevation | **done** | `ArrowsChangeHowFarUpAndDownItReaches` |
 | Plan drawings | **done** | `APlanDrawingShowsTheGuides` |
 | Section drawings | **unsure** | The description says the same as plans, to confirm. No test names it |
-| A file opens without the plug-in, as blocks | **unsure** | A guide is our own block with text; no test of its own |
+| A file opens without the plug-in, as blocks | **done** | `GuideTests.WithoutCurvaLiteAGuideIsAnOrdinaryBlock` |
 
 ## Missing, in order of importance for an architect
 
@@ -222,4 +222,4 @@ Afterwards every guide stands on its own.
 8. The right-click menu to reach the settings, and selecting all guides.
 9. Roofs on guides, once they exist.
 
-Lines: 70 done, 12 differ, 13 missing, 0 wait on OPO, 14 unsure.
+Lines: 87 done, 8 differ, 2 missing, 0 wait on OPO, 11 unsure.

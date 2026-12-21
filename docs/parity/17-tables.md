@@ -190,7 +190,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 |---|---|---|
 | A last row with totals, on or off | **differs** | Ours shows it when a column has a total; there is no switch for the whole table |
 | Sum, average or count of different values, for each column | **done** | `Total`. `rooms_that_share_a_row_add_up_their_areas_and_keep_only_what_they_have_alike` |
-| Sum and average are off for text | **unsure** | Ours does not stop you. No test |
+| Sum and average are off for text | **differs** | The choice is still offered, but a column of text shows no sum and no average, and count works: `the_sum_and_the_average_of_a_column_of_text_show_nothing` |
 | Text around the total, such as `Total: %<sum>%` | **done** | `Total text` |
 | Border around the cell with the total | **done** | Column setting `Border`: a heavier border around that cell. `a_column_can_ask_for_a_border_around_its_total...`, `TableWizardTests.ABorderAroundATotalIsDrawnHeavier` |
 
@@ -257,7 +257,7 @@ The file does not follow the model. Export again and write over it.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | A table can stand in the model or on a layout | **done** | `ATableOnALayoutHasLettersOfItsSizeOnPaper` |
-| A file opens without the plug-in, as blocks | **unsure** | Placed tables are Rhino blocks; no test of its own |
+| A file opens without the plug-in, as blocks | **done** | `TablePlacingTests.WithoutCurvaLiteATableInTheModelIsAnOrdinaryBlock` |
 
 ## Missing, in order of importance for an architect
 
@@ -271,4 +271,4 @@ The file does not follow the model. Export again and write over it.
 8. Font, line types and print widths of a table, and a border around totals.
 9. The wizard for a new table style.
 
-Lines: 60 done, 22 differ, 19 missing, 0 wait on OPO, 13 unsure.
+Lines: 82 done, 21 differ, 0 missing, 0 wait on OPO, 10 unsure.

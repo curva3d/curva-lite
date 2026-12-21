@@ -22,6 +22,21 @@ public sealed class TablePlacingTests : TablesTest
     }
 
     [Test]
+    public void WithoutCurvaLiteATableInTheModelIsAnOrdinaryBlock()
+    {
+        string file = File("plain-table.3dm");
+        ThreeDoors();
+        Type("_-Table _Style=Doors 20,0,0");
+        Guid table = Placed().Single().Block.Id;
+        Type($"_-Save {file} _Enter");
+        using File3dm plain = File3dm.Read(file);
+        InstanceReferenceGeometry block = (InstanceReferenceGeometry)plain.Objects.FindId(table).Geometry;
+        File3dmObject[] parts = [.. plain.AllInstanceDefinitions.FindId(block.ParentIdefId).GetObjectIds().Select(i => plain.Objects.FindId(i))];
+        Assert.That(parts, Is.Not.Empty);
+        Assert.That(parts.Select(p => p.Geometry), Is.All.InstanceOf<GeometryBase>());
+    }
+
+    [Test]
     public void ATableInTheModelIsMadeInOneStepAndKeepsWhatItShowedUntilUpdated()
     {
         (_, Guid[] doors) = ThreeDoors();

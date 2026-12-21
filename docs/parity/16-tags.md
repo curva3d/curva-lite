@@ -183,4 +183,4 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 6. The right-click menu to reach the settings, and selecting all tags.
 7. Tags for roofs, furniture and elements, once these exist.
 
-Lines: 57 done, 4 differ, 13 missing, 0 wait on OPO, 10 unsure.
+Lines: 68 done, 7 differ, 1 missing, 0 wait on OPO, 7 unsure.

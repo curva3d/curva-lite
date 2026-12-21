@@ -225,4 +225,4 @@ Steps in VisualARQ: run Element set (or Element unset); select the objects; Ente
 8. A picture of the style in its window.
 9. Rooms in IFC (waits on OPO, library issue 141).
 
-Lines: 71 done, 8 differ, 10 missing, 1 wait on OPO, 12 unsure.
+Lines: 78 done, 13 differ, 1 missing, 1 wait on OPO, 8 unsure.
