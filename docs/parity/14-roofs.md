@@ -122,8 +122,8 @@ The roof follows the surfaces. Its type is Composite, and it cannot become a she
 | Description | **missing** |  |
 | Style, from the list of the file | **missing** |  |
 | Tag, the text that a tag shows | **missing** |  |
-| Isocurve density | **missing** | Not in description |
-| Show isocurves, on or off | **missing** | Not in description |
+| Isocurve density | **waits**: there are no roofs yet; the attribute exists for every style | Not in description |
+| Show isocurves, on or off | **waits**: there are no roofs yet; the attribute exists for every style | Not in description |
 | Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Starts as projection with overhead, as tried. `docs/behaviour/31` |
 
 ### Geometry

@@ -100,6 +100,7 @@ internal sealed class AttributesPage : Panel
         Own(LookName.LineTypeScale, "");
         Own(LookName.PrintColour, "");
         Own(LookName.PrintWidth, "Width in mm");
+        Own(LookName.Isocurves, "Isocurves per face");
         if (HasBody)
         {
             ShowSection(rows, set?.Of(LookName.SectionStyle).Section);
@@ -154,6 +155,8 @@ internal sealed class AttributesPage : Panel
         Source(rows, isPart, LookName.PrintWidth, "Print width",
             [ByLayer, new(Choice.Default, "Default", []), new(Choice.Hairline, "Hairline", []), new(Choice.NoPrint, "No print", []), new(Choice.Own, "A width", [])], 0.25);
         Number(rows, LookName.PrintWidth);
+        Source(rows, isPart, LookName.Isocurves, "Isocurves", [new(Choice.Own, "On, with a density", [])], 0.0);
+        Number(rows, LookName.Isocurves);
         if (HasBody)
         {
             Source(rows, isPart, LookName.SectionStyle, "Section style",

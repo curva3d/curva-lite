@@ -71,8 +71,8 @@ The window of the properties command and of a double click. In Curva Lite both o
 
 No object of ours has these, and no description names them.
 
-- Show isocurves, or not — **missing**
-- Density of isocurves — **missing**
+- Show isocurves, or not — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
+- Density of isocurves — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
 - Plan visibility: hidden in plan — **missing**
 - Plan visibility: shown when at or below the cut — **differs**: ours always does this. Tried: the start for walls, columns, doors, windows, curtain walls and railings
 - Plan visibility: also shown when above the cut but within its level, with the look set in the options — **missing**. Tried: the start for beams, slabs and stairs

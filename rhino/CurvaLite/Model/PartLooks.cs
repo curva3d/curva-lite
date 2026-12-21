@@ -144,6 +144,10 @@ internal sealed class PartLooks(RhinoDoc doc)
                 case LookName.SectionStyle:
                     Section(part, choice, of);
                     break;
+                case LookName.Isocurves:
+                    // Rhino's thin lines on a curved face: none when the style says nothing, else as many as it says.
+                    part.WireDensity = choice.From == Choice.Own ? (int)(choice.Number ?? 0) : part.WireDensity;
+                    break;
             }
         }
         // The colour on paper can be that of the material, which is known now.

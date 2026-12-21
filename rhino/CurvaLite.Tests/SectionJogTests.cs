@@ -27,10 +27,10 @@ public sealed class SectionJogTests : SectionsTest
         Guid id = Jogged();
         Assert.That(Jogs(id), Is.EqualTo(1), History);
         Select(id);
-        OneAction(() => Type("_SectionAddJog 5,1.5 _Enter"));
+        OneAction(() => Type("_SectionAddJog 5,1.5"));
         Assert.That(Jogs(id), Is.EqualTo(2), History);
         Select(id);
-        OneAction(() => Type("_SectionRemoveJog 4,0 _Enter"));
+        OneAction(() => Type("_SectionRemoveJog 4,0"));
         Assert.That(Jogs(id), Is.EqualTo(1), History);
         AssertRight();
     }
