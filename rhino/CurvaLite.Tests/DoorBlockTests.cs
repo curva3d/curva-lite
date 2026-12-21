@@ -119,6 +119,7 @@ public sealed class DoorBlockTests : MembersTest
         Use(ObjectKind.Opening, "Chair", null);
         Assert.That(Volume(wall), Is.EqualTo(with).Within(1e-6));
         Assert.That(Tracked(opening).Blocks!.Model, Is.EqualTo("Chair"));
-        Assert.That(Box(opening).Max.Z, Is.EqualTo(0.9).Within(1e-6));
+        // The block is stretched to the size of the opening, not left at its own height of 0.9 m: the top is at 2.1 m.
+        Assert.That(Box(opening).Max.Z, Is.EqualTo(2.1).Within(1e-6));
     }
 }

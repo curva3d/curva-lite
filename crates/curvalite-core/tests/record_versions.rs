@@ -4,7 +4,7 @@
 mod common;
 
 use common::curtain::{curtain, edit, made, record};
-use common::{add_wall, id, session};
+use common::{id, session};
 use curvalite_core::{DrawingEdit, LevelList, SectionSettings};
 use serde_json::json;
 
