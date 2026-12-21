@@ -20,8 +20,16 @@ internal static class LevelStates
 {
     private const string StatesKey = "CurvaLiteLevelStates", AllViewsKey = "CurvaLiteAllViews";
 
-    /// <summary>The states, in the order they were made.</summary>
-    public static LevelState[] All(RhinoDoc doc)
+    /// <summary>The states, in the order they were made. None when the saved text cannot be read: see <see cref="Unreadable"/>.</summary>
+    public static LevelState[] All(RhinoDoc doc) => Read(doc) ?? [];
+
+    /// <summary>Whether the file has level states that cannot be read. They are left as they are, and no change is written over them.</summary>
+    public static bool Unreadable(RhinoDoc doc) => Read(doc) is null;
+
+    /// <summary>What the window says when the states cannot be read.</summary>
+    internal const string CannotRead = "The level states of this file cannot be read, so they are left as they are. Update Curva Lite to use them.";
+
+    private static LevelState[]? Read(RhinoDoc doc)
     {
         try
         {
@@ -29,7 +37,7 @@ internal static class LevelStates
         }
         catch (JsonException)
         {
-            return [];
+            return null;
         }
     }
 
@@ -76,6 +84,13 @@ internal static class LevelStates
         }
     }
 
-    private static void Write(RhinoDoc doc, LevelState[] states) =>
+    private static void Write(RhinoDoc doc, LevelState[] states)
+    {
+        if (Unreadable(doc))
+        {
+            throw new CoreException(CannotRead);
+        }
         doc.Strings.SetString(StatesKey, states.Length == 0 ? "" : JsonSerializer.Serialize(states));
+    }
+
 }

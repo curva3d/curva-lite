@@ -126,7 +126,15 @@ internal sealed class LevelStatesDialog : Dialog
 
     internal void New()
     {
-        LevelState made = doc.Views.ActiveView is { } view ? LevelStates.New(doc, view.ActiveViewport) : new LevelState("", [], false);
+        LevelState? made = null;
+        if (doc.Views.ActiveView is { } view)
+        {
+            _ = Guard.Run(() => made = LevelStates.New(doc, view.ActiveViewport), why => message.Text = why);
+        }
+        if (made is null)
+        {
+            return;
+        }
         Fill(made.Name);
         // The name is open for typing at once.
         name.Focus();
@@ -149,8 +157,10 @@ internal sealed class LevelStatesDialog : Dialog
     {
         if (State() is { } state)
         {
-            LevelStates.Delete(doc, state.Name);
-            Fill(null);
+            if (Guard.Run(() => LevelStates.Delete(doc, state.Name), why => message.Text = why))
+            {
+                Fill(null);
+            }
         }
     }
 
@@ -189,6 +199,10 @@ internal sealed class LevelStatesDialog : Dialog
 
     private void Fill(string? selected)
     {
+        if (LevelStates.Unreadable(doc))
+        {
+            message.Text = LevelStates.CannotRead;
+        }
         list.Items.Clear();
         list.Items.AddRange(LevelStates.All(doc).Select(s => new ListItem { Text = s.Name }));
         Select(selected ?? "");

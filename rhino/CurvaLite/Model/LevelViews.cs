@@ -228,7 +228,12 @@ internal static class LevelViews
     private static IEnumerable<RhinoViewport> Others(RhinoDoc doc, RhinoViewport from) =>
         doc.Views.Select(v => v.ActiveViewport).Where(v => v.Id != from.Id && !IsCeiling(v));
 
-    /// <summary>With the switch for all views on, give the other model views what this one hides, and its cut.</summary>
+    /// <summary>
+    /// With the switch for all views on, give the other model views what this one hides, and its cut. A view that has a cut of
+    /// its own, such as a floor plan view of another level, keeps it: description 44 (the same levels in all views) says that
+    /// turning the cut on in one view turned it on in all four, and that turning it off changed nothing, so only a view without a
+    /// cut gets one, and a view never loses its own.
+    /// </summary>
     public static void Spread(RhinoDoc doc, RhinoViewport from)
     {
         if (!LevelStates.IsForAllViews(doc) || IsCeiling(from))
@@ -239,7 +244,10 @@ internal static class LevelViews
         {
             view.SetUserString(HiddenKey, from.GetUserString(HiddenKey));
             view.SetUserString(EnvironmentKey, from.GetUserString(EnvironmentKey));
-            view.SetUserString(CutKey, from.GetUserString(CutKey));
+            if (from.GetUserString(CutKey) is { } cut && view.GetUserString(CutKey) is null)
+            {
+                view.SetUserString(CutKey, cut);
+            }
             view.SetUserString(ReferencePlans.Key, from.GetUserString(ReferencePlans.Key));
         }
     }
