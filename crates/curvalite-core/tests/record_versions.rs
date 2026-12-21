@@ -145,7 +145,7 @@ mod after_0_1_2 {
     fn a_guide_style_with_an_annotation_style_or_a_hold_turned_off_has_the_next_version() {
         let s = session();
         let plain = s.model().guide_styles[0].clone();
-        let before = StyleList::new(&[plain.clone()]).version;
+        let before = StyleList::new(std::slice::from_ref(&plain)).version;
         assert!(before < 3);
         let mut own = plain.clone();
         own.annotation_style = Some("Notes".into());
