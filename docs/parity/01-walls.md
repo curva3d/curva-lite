@@ -170,7 +170,7 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Duplicate, rename — **done**
 - Delete, only when no wall uses it — **done** (`TheWindowRefusesWhatCannotBe`)
 - New — **differs**: a copy of the first style. VisualARQ asks in steps for the name, number of layers, the layers and the height. Not in description
-- New from a Grasshopper definition — **missing**. Not in description
+- New from a Grasshopper definition — **missing**: not in the first version, which has columns and beams only (`docs/behaviour/42`)
 - Open it from a wall — **differs**: the command and a double click with Alt, Shift or Ctrl do it (`PropertiesTests.Styled`). The right-click menu does not
 - Preview in plan and 3D in the window, where a layer can be clicked — **missing**. Ours previews on the walls in the model (`StyleTests.ThePreviewShowsTheLayers`)
 - Changes go to all walls of the style, in one step — **done** (`StyleTests.ChangingAStyleChangesItsWallsInOneStep`)
@@ -289,7 +289,7 @@ In VisualARQ a style that changes between core and normal does not redo all cuts
 - Joined walls have one outline in plan and section drawings — **done** (`JointTests.JoinedWallsHaveOneOutline`, `ASectionHasNoLineBetweenJoinedWalls`)
 - Layers in the drawing — **done** (`drawings.rs the_layers_of_a_wall_show_in_a_plan_and_in_a_section`)
 - A hatch, color and line for each layer — **done** (`CutHatchTests.EachLayerHasItsOwnHatchInASection`)
-- Wall above the cut shown dashed (plan visibility) — **done** (`PlanVisibilityTests.AWallAboveTheCutShowsItsOutlineAndChangingItsPlanVisibilityOutdatesThePlan`)
+- Wall above the cut shown dashed (plan visibility) — **done** with `Projection with overhead`; a wall starts as `Projection`, as tried (`PlanVisibilityTests.AWallAboveTheCutShowsItsOutlineAndChangingItsPlanVisibilityOutdatesThePlan`)
 
 ## Missing, in order of importance for an architect
 
