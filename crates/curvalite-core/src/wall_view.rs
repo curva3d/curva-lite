@@ -176,7 +176,9 @@ pub(crate) fn changed_walls(before: &State, after: &State, out: &mut Changes) ->
             area: record.length() * record.height()?,
             thickness: record.thickness()?,
             volume: record.solids.volume(
-                shape.ok().map_or(0.0, |s| crate::preview::volume(&s.solid) * record.scale.powi(3)),
+                shape.ok().map_or(0.0, |s| {
+                    crate::preview::volume(&s.solid) * record.scale.powi(3)
+                }),
                 base_stretch(record),
             ),
             layers: wall_layers(record)?,
