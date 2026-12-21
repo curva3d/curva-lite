@@ -134,8 +134,8 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_beam_moves_or_is_stretched_and_a_column_moves` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `TheyGoAlongWithTheirLevel`, `levels_take_columns_and_beams_along` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
-| Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **partly** (`field_kinds.rs`; style tab tried only for wall styles) | Not in description |
-| IFC export, as the right IFC type by itself | **missing** | Curva Lite has no IFC export. `docs/behaviour/33` |
+| Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **done** (`field_kinds.rs`; style tab: `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne`) | Not in description |
+| IFC export, as the right IFC type by itself | **waits on OPO** | OPO's writer takes only walls and what is in them (opo-rs issue 118). `ExportToIFC` leaves it out and says so: `ifc.rs: each_kind_that_is_not_written_is_named_in_the_message` |
 
 ## Style settings
 
@@ -151,7 +151,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **missing** | The model shows the changes while the window is open. Not in description |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
 | Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Not in description |
-| Parameters tab: your own fields, with values by style | **missing** | Not in description |
+| Parameters tab: your own fields, with values by style | **done** | `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne` |
 | Attributes by style and by part: layer and visibility | **missing** | Each kind goes on one layer. Not in description |
 | Attributes: render material | **differs** | A style has a material by name, kept as data. It does not change how the beam renders |
 | Attributes: display colour, line type and scale, print colour, print width | **missing** | Those of the layer. Not in description |
@@ -228,4 +228,4 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 11. The right-click menu to reach the settings, and selecting all beams.
 12. Grasshopper styles, parameters and IFC export.
 
-Lines: 59 done, 9 differ, 32 missing, 13 wait on OPO, 6 unsure.
+Lines: 68 done, 11 differ, 19 missing, 14 wait on OPO, 6 unsure.
