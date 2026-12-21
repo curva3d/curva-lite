@@ -123,7 +123,9 @@ public sealed class OpeningStyleWindowTests : MembersTest
     [Test]
     public void ACircleOnTheFloorIsTheSameWallWhetherItIsLiveOrReadFromTheFile()
     {
-        Wall(0, 0, 4, 0);
+        Guid first = Wall(0, 0, 4, 0);
+        string plainName = OnRhino.Get(() => ((Rhino.DocObjects.InstanceObject)Doc.Objects.FindId(first)).InstanceDefinition.Name);
+        double plainVolume = Volume(first);
         InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
         {
             w.Select("Standard");
@@ -141,7 +143,7 @@ public sealed class OpeningStyleWindowTests : MembersTest
             return (System.Text.Json.JsonSerializer.Serialize(a), System.Text.Json.JsonSerializer.Serialize(b),
                 ((Rhino.DocObjects.InstanceObject)Doc.Objects.FindId(wall)).InstanceDefinition.Name, names);
         });
-        Assert.That(names.Split(' ')[1] == names.Split(' ')[3] && names.Split(' ')[1] == block, Is.True, $"the block is named {block}; {names}");
+        Assert.That(names.Split(' ')[1] == names.Split(' ')[3] && names.Split(' ')[1] == block, Is.True, $"the block is named {block}; {names}; the plain wall was {plainName}; volume before {plainVolume} after {Volume(wall)}");
         int at = Enumerable.Range(0, Math.Min(live.Length, read.Length)).FirstOrDefault(i => live[i] != read[i], -1);
         Assert.That(live == read, Is.True, $"block {block}; {names}; first difference at {at}: live «{(at < 0 ? "" : live.Substring(Math.Max(0, at - 60), Math.Min(160, live.Length - Math.Max(0, at - 60))))}» read «{(at < 0 ? "" : read.Substring(Math.Max(0, at - 60), Math.Min(160, read.Length - Math.Max(0, at - 60))))}»");
     }

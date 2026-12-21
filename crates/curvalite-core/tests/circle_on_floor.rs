@@ -80,3 +80,27 @@ fn a_wall_built_again_from_its_records_is_the_wall_that_was_built_by_the_edits()
     again.load(walls, doors).unwrap();
     assert_eq!(everything_of(&again), solid);
 }
+
+/// What the edit that adds the opening answers is what is asked for afterwards: the block is written from the answer.
+#[test]
+fn the_answer_to_adding_the_circle_is_the_wall_that_is_asked_for_afterwards() {
+    let mut s = session();
+    let mut style = json!(s.model().opening_styles[0]);
+    style["name"] = json!("Round");
+    style["shape"] = circle();
+    s.apply(&[
+        add_wall(1, [0.0, 0.0], [4.0, 0.0]),
+        edit(json!({ "do": "add_opening_style", "style": style })),
+    ])
+    .unwrap();
+    let mut settings = json!(DoorKind::Opening.starting_settings());
+    settings["style"] = json!("Round");
+    let answer = s
+        .apply(&[edit(
+            json!({ "do": "add_door", "id": id(2), "kind": "opening", "at": [2.0, 0.1, 0.0], "settings": settings }),
+        )])
+        .unwrap();
+    let w = answer.walls.iter().find(|w| w.record.id == id(1)).expect("the wall changed");
+    let given = format!("{:?} {:?} {:?} {}", w.solid, w.layer_lines, w.parts, w.length);
+    assert_eq!(given, everything_of(&s));
+}
