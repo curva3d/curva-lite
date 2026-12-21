@@ -224,7 +224,10 @@ fn damaged_lists_are_replaced_and_newer_ones_are_left_alone() {
         *list.pointer_mut(pointer).unwrap() = value;
         LevelList::read(&list).unwrap() == LevelList::starting()
     };
-    assert!(!damaged("/buildings", json!([])), "no building is no damage");
+    assert!(
+        !damaged("/buildings", json!([])),
+        "no building is no damage"
+    );
     // A building without levels is no damage: the last level can be deleted.
     assert!(!damaged("/buildings/0/levels", json!([])));
     assert!(damaged("/buildings/0/levels/1/elevation", json!("high")));

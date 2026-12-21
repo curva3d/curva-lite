@@ -376,7 +376,9 @@ fn records_and_lists_of_older_versions_are_linked() {
 fn a_list_that_cannot_be_used_is_refused() {
     let mut s = model(&[at(11, 0.0, 0.0, None)]);
     let mut empty = levels();
-    empty.buildings.clear();
+    // A model may have no building; two buildings with one id is what cannot be used.
+    let first = empty.buildings[0].clone();
+    empty.buildings.push(first);
     let edit = Edit::FollowLevels {
         before: levels(),
         after: empty,
