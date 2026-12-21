@@ -633,6 +633,9 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("elevation", "Elevation", FieldKind.Length),
         LinkToLevel,
         PlanVisibility,
+        .. kind == ObjectKind.Column
+            ? (SettingField[])[new("insert_mark", "Insert mark in plan", FieldKind.Choice, ("none", "None"), ("triangle", "Triangle"), ("axes", "Axes"), ("circle", "Circle"))]
+            : [],
     ];
 
     /// <summary>A setting of a door as an opening has it: its style is an opening style.</summary>
