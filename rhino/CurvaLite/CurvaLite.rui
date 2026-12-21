@@ -222,6 +222,9 @@
         <menu_item guid="fc199fff-d5e3-b079-5ffc-233c307e09bb" item_type="separator" />
         <menu_item guid="16ecfe7d-734d-20d8-9d28-53ae3de0150c"><macro_id>09fffca1-f221-da2a-87f9-b2d5d63a8aec</macro_id></menu_item>
         <menu_item guid="a1c01f32-e106-9b99-4bbd-a02c5dccecca"><macro_id>dbc5bb2d-688c-8574-68ff-b88bb8fe6805</macro_id></menu_item>
+        <menu_item guid="d635e1ea-7820-0f39-8e23-59569d6c575c" item_type="separator" />
+        <menu_item guid="d1a63d8e-fd25-6973-31cc-f70d62abd992"><macro_id>78f3d1ab-938a-41f6-406f-6fb092bd3816</macro_id></menu_item>
+        <menu_item guid="57311e1c-e678-e5ff-01e6-e655062389bb"><macro_id>bad623b2-6bad-d05c-d417-ef4e6e410228</macro_id></menu_item>
       </menu>
       <menu guid="6a3ff272-330f-0eb8-375e-67048bf03950">
         <text><locale_1033>Select</locale_1033></text>
@@ -549,20 +552,27 @@
         <left_macro_id>dbc5bb2d-688c-8574-68ff-b88bb8fe6805</left_macro_id>
       </tool_bar_item>
       <tool_bar_item guid="5addee82-8267-0a85-2c40-773c12eb6699" button_style="spacer" />
+      <tool_bar_item guid="9e8a2b04-c835-15c2-fefb-cc517c460dab">
+        <left_macro_id>78f3d1ab-938a-41f6-406f-6fb092bd3816</left_macro_id>
+      </tool_bar_item>
+      <tool_bar_item guid="05ed2851-3ea2-5a2d-2edc-677a3be27093">
+        <left_macro_id>bad623b2-6bad-d05c-d417-ef4e6e410228</left_macro_id>
+      </tool_bar_item>
+      <tool_bar_item guid="6cbeba9d-136e-f25c-0ebc-665d6a707862" button_style="spacer" />
       <tool_bar_item guid="242519f2-bdb1-a41f-1143-669a9115e062">
         <left_macro_id>3c5b2016-0bf1-d0a3-1683-591589e42f08</left_macro_id>
       </tool_bar_item>
       <tool_bar_item guid="91fc083d-216b-4186-c60f-b6241782ddfd">
         <left_macro_id>9c5487e1-8a3c-2505-005e-4552d2b8e6c8</left_macro_id>
       </tool_bar_item>
-      <tool_bar_item guid="6cbeba9d-136e-f25c-0ebc-665d6a707862" button_style="spacer" />
+      <tool_bar_item guid="dff9157a-64e2-5301-4d67-52d944f96ddc" button_style="spacer" />
       <tool_bar_item guid="6c7bd9dd-a0b7-531d-51ac-5d4196c17b23">
         <left_macro_id>f7559215-52b1-7e26-dde7-1fd837f3bf72</left_macro_id>
       </tool_bar_item>
       <tool_bar_item guid="f3697e99-bc45-3f90-390c-a11b758588ff">
         <left_macro_id>9e85cc2d-0d6c-7a4d-ad35-2553b412e97e</left_macro_id>
       </tool_bar_item>
-      <tool_bar_item guid="dff9157a-64e2-5301-4d67-52d944f96ddc" button_style="spacer" />
+      <tool_bar_item guid="4f4129ad-0a74-d31c-67e1-5463395e54a6" button_style="spacer" />
       <tool_bar_item guid="6acf9e4f-6fda-5d8a-c9a9-a1efa252603c">
         <left_macro_id>0b41b8b0-04bc-c1d9-23dd-97af0a82ff6c</left_macro_id>
         <link style="normal">d01dab66-5759-b574-6904-e980bb68ed7c</link>
@@ -1500,6 +1510,22 @@
       <menu_text><locale_1033>Export to DWG</locale_1033></menu_text>
       <script>! _ExportToDWG</script>
     </macro_item>
+    <macro_item guid="78f3d1ab-938a-41f6-406f-6fb092bd3816" bitmap_id="745d453a-7986-49ce-dbda-c930d5bef31d">
+      <text><locale_1033>Profile from curve</locale_1033></text>
+      <tooltip><locale_1033>Make a profile from a flat closed curve, for columns and beams</locale_1033></tooltip>
+      <help_text><locale_1033>Make a profile from a flat closed curve, for columns and beams</locale_1033></help_text>
+      <button_text><locale_1033>Profile from curve</locale_1033></button_text>
+      <menu_text><locale_1033>Profile from curve</locale_1033></menu_text>
+      <script>! _ProfileFromCurve</script>
+    </macro_item>
+    <macro_item guid="bad623b2-6bad-d05c-d417-ef4e6e410228" bitmap_id="70eb6f6d-42f0-5468-2bbe-14d570588844">
+      <text><locale_1033>Profiles</locale_1033></text>
+      <tooltip><locale_1033>Own profiles: rename, give them another curve, or delete one that nothing uses</locale_1033></tooltip>
+      <help_text><locale_1033>Own profiles: rename, give them another curve, or delete one that nothing uses</locale_1033></help_text>
+      <button_text><locale_1033>Profiles</locale_1033></button_text>
+      <menu_text><locale_1033>Profiles</locale_1033></menu_text>
+      <script>! _Profiles</script>
+    </macro_item>
     <macro_item guid="9ceb525a-d948-35d0-eb40-2d441d329960" bitmap_id="5598b118-e0be-0823-4b94-a928742fab6a">
       <text><locale_1033>Table styles</locale_1033></text>
       <tooltip><locale_1033>Table styles</locale_1033></tooltip>
@@ -2321,6 +2347,14 @@
     <icon guid="9ce6d8f5-df93-3c50-c351-8f1088fccee0" name="plan-drawing-export.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 1.5h11v13h-11z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" /><path d="M4.5 12v-8h7v5M4.5 8h3.5" fill="none" stroke="#465a6e" stroke-linejoin="round" stroke-width="1.5" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><path d="M11.5 9v3.5M9.9 11.2l1.6 1.7 1.6-1.7M9.4 14.2h4.2" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 1.5h11v13h-11z" fill="#2a3138" stroke="#d3dde6" stroke-linejoin="round" /><path d="M4.5 12v-8h7v5M4.5 8h3.5" fill="none" stroke="#d3dde6" stroke-linejoin="round" stroke-width="1.5" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><path d="M11.5 9v3.5M9.9 11.2l1.6 1.7 1.6-1.7M9.4 14.2h4.2" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-linejoin="round" /></svg></dark>
+    </icon>
+    <icon guid="745d453a-7986-49ce-dbda-c930d5bef31d" name="column-outline.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5.5 2.5h5v11h-5z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M3 2h10M2 14h12" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><path d="M9.2 9.7h4.6v3.6h-4.6z" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.4 1.6" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5.5 2.5h5v11h-5z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M3 2h10M2 14h12" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><path d="M9.2 9.7h4.6v3.6h-4.6z" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.4 1.6" /></svg></dark>
+    </icon>
+    <icon guid="70eb6f6d-42f0-5468-2bbe-14d570588844" name="column-list.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5.5 2.5h5v11h-5z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M3 2h10M2 14h12" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><path d="M9.2 9.7h.1M11 9.7h3M9.2 11.5h.1M11 11.5h3M9.2 13.3h.1M11 13.3h3" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5.5 2.5h5v11h-5z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M3 2h10M2 14h12" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><path d="M9.2 9.7h.1M11 9.7h3M9.2 11.5h.1M11 11.5h3M9.2 13.3h.1M11 13.3h3" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-linejoin="round" /></svg></dark>
     </icon>
     <icon guid="5598b118-e0be-0823-4b94-a928742fab6a" name="table-styles.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h13v11h-13z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" /><path d="M1.5 2.5h13v3h-13z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M1.5 9.5h13M6.5 2.5v11" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><path d="M9.3 9.6h4.4M9.3 11.5h4.4M9.3 13.4h4.4" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" /></svg></light>

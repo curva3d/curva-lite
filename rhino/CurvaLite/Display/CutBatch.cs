@@ -24,9 +24,9 @@ internal static class CutBatch
 
     static CutBatch() => SeenSpace.BlocksChanged += Made.Clear;
 
-    /// <summary>Whether the objects can be joined at all in the mode of this display.</summary>
+    /// <summary>Whether the objects can be joined in the mode of this display: only Shaded, where the edges are known (black). The others draw one by one.</summary>
     public static bool IsPossible(DisplayPipeline display) =>
-        display.DisplayPipelineAttributes.ShadingEnabled && display.Viewport.DisplayMode.EnglishName is not ("Ghosted" or "X-Ray");
+        display.DisplayPipelineAttributes.EnglishName == "Shaded";
 
     /// <summary>
     /// Draw the groups of at least <see cref="Least"/> objects of one look, and give back all others.
@@ -56,7 +56,8 @@ internal static class CutBatch
             display.DrawMeshShaded(joined.Mesh, material is null ? new DisplayMaterial(color) : new DisplayMaterial(material));
             if (joined.Edges.Length > 0)
             {
-                display.DrawLines(joined.Edges, color, 1);
+                // Rhino draws the edges of solids black in Shaded, whatever the colour of the object.
+                display.DrawLines(joined.Edges, Color.Black, 1);
             }
         }
         return left;
