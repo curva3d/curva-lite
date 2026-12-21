@@ -2,6 +2,8 @@
   <PropertyGroup>
     <!-- Without "-windows", so that the same files run in Rhino for Mac. -->
     <TargetFramework>net8.0</TargetFramework>
+    <!-- Grasshopper's library names WinForms, which Rhino for Mac brings too. Without this, it does not build on a Mac. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Version>0.1.1</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Company>Curva Lite contributors</Company>

@@ -130,6 +130,9 @@ jobs:
       - name: Package
         run: tools/package.ps1 -MacCore mac-core/libcurvalite.dylib
 
+      - name: What is in it
+        run: tar -tvf (Get-Item dist/*.yak).FullName
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: curvalite-for-windows-and-mac-not-tried-on-mac
