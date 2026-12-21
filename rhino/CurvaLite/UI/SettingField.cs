@@ -199,7 +199,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
 
     private static readonly SettingField[] DoorsShown = [.. DoorFields, .. Shown];
 
-    private static readonly SettingField[] WindowFields = [.. DoorFields.Where(f => Starting(ObjectKind.Window).ContainsKey(f.Key)).Select(OfWindow), .. Shown];
+    private static readonly SettingField[] WindowFields = [.. DoorFields.Where(f => f.Key == "profile" || Starting(ObjectKind.Window).ContainsKey(f.Key)).Select(OfWindow), .. Shown];
 
     private static readonly SettingField[] SlabFields =
     [
@@ -525,13 +525,19 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     /// <summary>The names of the sizes of all door and opening styles, and <c>Other</c>, which is nothing.</summary>
     private static (string Value, string Label)[] ProfileNames(RhinoDoc doc) =>
     [
-        .. SizesOfStyles(doc, ObjectKind.Door).Concat(SizesOfStyles(doc, ObjectKind.Opening)).Select(s => s.Name).Distinct().Select(n => (n, n)),
+        .. SizesOfStyles(doc, ObjectKind.Door).Concat(SizesOfStyles(doc, ObjectKind.Opening)).Concat(SizesOfStyles(doc, ObjectKind.Window)).Select(s => s.Name).Distinct().Select(n => (n, n)),
         ("", "Other"),
     ];
 
     private static IEnumerable<NamedSize> SizesOfStyles(RhinoDoc doc, ObjectKind kind) => StyleStore.AllOf(doc, kind).SelectMany(s => SizesOf(s));
 
-    private static NamedSize[] SizesOf(IStyle? style) => style switch { DoorStyle d => d.Sizes, OpeningStyle o => o.Sizes, _ => [] };
+    private static NamedSize[] SizesOf(IStyle? style) => style switch
+    {
+        DoorStyle d => d.Sizes,
+        OpeningStyle o => o.Sizes,
+        WindowStyle w => [new NamedSize("Default", w.Width, w.Height), .. w.Sizes ?? []],
+        _ => [],
+    };
 
     /// <summary>
     /// Change a setting of a door or an opening that is not made yet. A size of the style gives its width and height, a typed width
@@ -540,11 +546,17 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     private static void SetOfHole(JsonObject settings, SettingField field, JsonNode? value, RhinoDoc doc)
     {
         settings[field.Key] = value;
-        if (!settings.ContainsKey("profile"))
+        bool window = field.From == ObjectKind.Window || field.Kind == FieldKind.WindowStyle;
+        if (window)
+        {
+            // A window keeps no profile until it has one, and the core leaves the key out of its record then.
+            settings.TryAdd("profile", null);
+        }
+        else if (!settings.ContainsKey("profile"))
         {
             return;
         }
-        ObjectKind kind = settings.ContainsKey("hinge") ? ObjectKind.Door : ObjectKind.Opening;
+        ObjectKind kind = window ? ObjectKind.Window : settings.ContainsKey("hinge") ? ObjectKind.Door : ObjectKind.Opening;
         string? style = settings["style"]?.GetValue<string>();
         NamedSize[] sizes = SizesOf(StyleStore.AllOf(doc, kind).FirstOrDefault(s => s.Name == style));
         void Take(NamedSize size) => (settings["profile"], settings["width"], settings["height"]) = (size.Name, size.Width, size.Height);
@@ -555,6 +567,18 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
                 break;
             case "width" or "height":
                 settings["profile"] = null;
+                break;
+            case "style" when window && settings["profile"] is not null:
+                // A style without that size leaves the window with its numbers, as `Other`.
+                if (sizes.FirstOrDefault(s => s.Name == settings["profile"]?.GetValue<string>()) is { } kept)
+                {
+                    Take(kept);
+                }
+                else
+                {
+                    settings["profile"] = null;
+                }
+
                 break;
             case "style" when settings["profile"] is not null && sizes.Length > 0:
                 Take(sizes.FirstOrDefault(s => s.Name == settings["profile"]?.GetValue<string>()) ?? sizes[0]);
@@ -570,6 +594,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         FieldKind.SectionLineStyle => [.. StyleLists.Names(doc, StylesOf.Section).Select(n => (n, n))],
         FieldKind.PlanViewStyle => [.. StyleLists.Names(doc, StylesOf.Plan).Select(n => (n, n))],
         FieldKind.SectionViewStyle => [.. StyleLists.Names(doc, StylesOf.SectionView).Select(n => (n, n))],
+        FieldKind.Profile when From is ObjectKind.Window => ProfileNames(doc),
         FieldKind.Profile when From is { } kind => MemberSizes.Names(doc, kind),
         FieldKind.Profile => ProfileNames(doc),
         FieldKind.Section => Models.Find(doc) is { } model ? Sections(model) : [],
@@ -648,6 +673,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     private static SettingField OfWindow(SettingField field) => field.Key switch
     {
         "style" => new(field.Key, field.Label, FieldKind.WindowStyle),
+        "profile" => new(field.Key, field.Label, FieldKind.Profile) { From = ObjectKind.Window },
         "width" or "height" => new(field.Key, field.Label, FieldKind.AutomaticLength) { From = ObjectKind.Window },
         // It turns the order of the leaves round, also of one that has no hinges.
         "hinge" => new(field.Key, "First leaf", FieldKind.Choice, ("start", "Start"), ("end", "End")),

@@ -43,6 +43,19 @@ internal abstract class HoleStylesDialog<T> : ValuesWindow<T>
 
     protected abstract T WithGoes(T style, GoesInto goes);
 
+    /// <summary>Whether the style says what it goes into: a window goes into walls only, and says nothing.</summary>
+    protected virtual bool HasGoes => true;
+
+    /// <inheritdoc/>
+    protected override void ShowParts()
+    {
+        base.ShowParts();
+        foreach ((string key, string label) in new[] { ("walls", "Goes into walls"), ("curtain_walls", "Goes into curtain walls"), ("slabs", "Goes into slabs"), ("roofs", "Goes into roofs") })
+        {
+            Show(key, label, HasGoes);
+        }
+    }
+
     /// <summary>The size that is shown, by its place in the list.</summary>
     internal void SelectSize(int index)
     {

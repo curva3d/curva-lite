@@ -6,7 +6,7 @@ using WindowStyle = CurvaLite.Core.WindowStyle;
 namespace CurvaLite.UI;
 
 /// <summary>The window with the window styles.</summary>
-internal sealed class WindowsDialog : ValuesWindow<WindowStyle>
+internal sealed class WindowsDialog : HoleStylesDialog<WindowStyle>
 {
     private const int MostLeaves = 3;
 
@@ -26,6 +26,7 @@ internal sealed class WindowsDialog : ValuesWindow<WindowStyle>
     {
         AddLength("width", "Width", s => s.Width, (s, v) => s with { Width = v });
         AddLength("height", "Height", s => s.Height, (s, v) => s with { Height = v });
+        // The sizes are beside Width and Height, which are the first of them.
         // A new leaf opens like the last one.
         AddChoice("leaves", "Leaves", Counts, s => $"{s.Leaves.Length}", (s, count) => s with
         {
@@ -83,4 +84,17 @@ internal sealed class WindowsDialog : ValuesWindow<WindowStyle>
         Show("handle_plate_direction", "Plate direction", s is { Handle: true, HandlePlate: "rectangle" });
         Show("sill_projection", "Sill projection", s is { InteriorSill: true } or { ExteriorSill: true });
     }
+
+    /// <summary>The window's own size is the first, <c>Default</c>; the others follow.</summary>
+    protected override NamedSize[] SizesOf(WindowStyle style) =>
+        [new NamedSize("Default", style.Width, style.Height), .. style.Sizes ?? []];
+
+    protected override WindowStyle WithSizes(WindowStyle style, NamedSize[] sizes) =>
+        style with { Width = sizes[0].Width, Height = sizes[0].Height, Sizes = sizes.Length > 1 ? sizes[1..] : null };
+
+    protected override bool HasGoes => false;
+
+    protected override GoesInto GoesOf(WindowStyle style) => new(true, false, false, false);
+
+    protected override WindowStyle WithGoes(WindowStyle style, GoesInto goes) => style;
 }
