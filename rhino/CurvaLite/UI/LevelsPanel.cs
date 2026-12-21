@@ -11,18 +11,30 @@ namespace CurvaLite.UI;
 
 /// <summary>The panel with the buildings and levels of the document, and what the active view does with them.</summary>
 [Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a10")]
-public sealed class LevelsPanel : Panel
+public sealed partial class LevelsPanel : Panel
 {
     /// <summary>What the rows were made from. When it is another one, they are made again.</summary>
     private sealed record Source(uint Doc, UnitSystem Unit, FileLevels? Levels, Guid? Current, Guid? Cut, string? Hidden);
 
-    private readonly GridView grid = new() { AllowMultipleSelection = false, ShowHeader = true };
+    private readonly GridView grid = new() { AllowMultipleSelection = true, ShowHeader = true };
     private readonly ObservableCollection<LevelRow> rows = [];
     private readonly Label message = new() { Wrap = WrapMode.Word, Height = 48 };
     private readonly ToggleButton cut = new()
     {
         Text = "Cut plane",
         ToolTip = "Hide everything above the cut plane of the selected level in the active view",
+    };
+
+    private readonly ToggleButton outside = new()
+    {
+        Text = "Hide outside",
+        ToolTip = "Hide what is outside the boundaries of all buildings in the active view",
+    };
+
+    private readonly ToggleButton fromZero = new()
+    {
+        Text = "From zero",
+        ToolTip = "Show elevations from zero in the model, or from the building. Nothing moves.",
     };
 
     private Source? source;
@@ -32,10 +44,28 @@ public sealed class LevelsPanel : Panel
     {
         MakeGrid();
         cut.Click += (_, _) => ToggleCut();
+        outside.Click += (_, _) => ToggleOutside();
+        fromZero.Click += (_, _) =>
+        {
+            if (Doc is { } doc)
+            {
+                ElevationBase.Set(doc, fromZero.Checked == true);
+                Follow(this, EventArgs.Empty);
+            }
+        };
+        MakeMenu();
         Content = new FittingPage(new TableLayout(
             ButtonRow.Flow(
                 ButtonRow.Button("New building", AddBuilding), ButtonRow.Button("New level", AddLevel),
                 ButtonRow.Button("Delete", Delete, "Take the selected row out of the list. Objects in the model stay.")),
+            ButtonRow.Flow(
+                ButtonRow.Button("Add levels", AddLevels, "Add several levels at once to the selected building"),
+                ButtonRow.Button("Sub-level", AddSubLevel, "Add a sub-level inside the selected level"),
+                ButtonRow.Button("Duplicate", Duplicate, "Copy the selected building or level. Objects are not copied."),
+                ButtonRow.Button("Show building", ShowBuilding, "Show all levels of the selected building in the active view"),
+                ButtonRow.Button("Isolate building", IsolateBuilding, "Show only the selected building in the active view. It needs a boundary."),
+                ButtonRow.Button("Boundary", SetBoundary, "Set the outline of the selected building"),
+                outside, fromZero),
             ButtonRow.Flow(
                 cut, ButtonRow.Button("Floor plan", ShowPlan, "Make the active view a top view, cut at the selected level"),
                 ButtonRow.Button("Isolate", Isolate, "Show only the selected level in the active view, and make it current"),
@@ -105,7 +135,19 @@ public sealed class LevelsPanel : Panel
 
     internal void Delete()
     {
-        if (Chosen is { } row)
+        LevelRow[] chosen = [.. Selected];
+        if (chosen.Length > 1 && Doc is { } doc)
+        {
+            // A building takes its levels along, so its levels are not deleted twice.
+            JsonObject[] edits = [.. chosen.Where(r => r.Level is null || !chosen.Any(b => b.Level is null && b.Building.Id == r.Building.Id))
+                .Select(r => r.Level is null ? LevelEdits.DeleteBuilding(r.Id) : LevelEdits.DeleteLevel(r.Id))];
+            Try(() =>
+            {
+                LevelStore.Edit(doc, edits);
+                Follow(this, EventArgs.Empty);
+            });
+        }
+        else if (Chosen is { } row)
         {
             Edit(row.Level is null ? LevelEdits.DeleteBuilding(row.Id) : LevelEdits.DeleteLevel(row.Id));
         }
@@ -174,6 +216,10 @@ public sealed class LevelsPanel : Panel
     /// <summary>A cell was typed in.</summary>
     private void Change(LevelRow row, string what, JsonNode? value)
     {
+        if (what is "visible" or "linked" && ChangeSelected(row, what, value))
+        {
+            return;
+        }
         if (value is null)
         {
             message.Text = "That is not a length.";
@@ -195,6 +241,12 @@ public sealed class LevelsPanel : Panel
             }
         });
     }
+
+    private bool Edit(IEnumerable<JsonObject> edits) => Doc is { } doc && Try(() =>
+    {
+        LevelStore.Edit(doc, edits);
+        Follow(this, EventArgs.Empty);
+    });
 
     private bool Edit(JsonObject edit) => Doc is { } doc && Try(() =>
     {
@@ -226,7 +278,12 @@ public sealed class LevelsPanel : Panel
         ShowCut();
     }
 
-    private void ShowCut() => cut.Checked = Chosen?.Place is { } level && level.Id == source?.Cut;
+    private void ShowCut()
+    {
+        cut.Checked = Chosen?.Place is { } level && level.Id == source?.Cut;
+        fromZero.Checked = Doc is not { } fz || ElevationBase.IsFromZero(fz);
+        outside.Checked = Doc?.Views.ActiveView is { } active && LevelViews.IsOutsideHidden(active.ActiveViewport);
+    }
 
     /// <summary>A cell with a check box, and an empty one where there is no switch. Eto's own cell shows a filled box there.</summary>
     internal static CustomCell Switch(Func<LevelRow, bool?> get, Action<LevelRow, bool?> set) => new()
@@ -269,6 +326,8 @@ public sealed class LevelsPanel : Panel
         grid.Columns.Add(Column("Elevation", Text(r => r.Elevation), 75));
         grid.Columns.Add(Column("Height", Text(r => r.Height), 75));
         grid.Columns.Add(Column("Cut plane height", Text(r => r.CutPlaneHeight), 105));
+        grid.Columns.Add(Column("Top offset", Text(r => r.TopOffset), 75));
+        grid.Columns.Add(Column("Bottom offset", Text(r => r.BottomOffset), 85));
         grid.SelectionChanged += (_, _) => ShowCut();
         grid.CellFormatting += (_, e) =>
         {

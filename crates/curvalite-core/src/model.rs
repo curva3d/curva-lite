@@ -131,6 +131,9 @@ pub struct WallSettings {
     pub link_to_level: bool,
     /// How it shows in a floor plan with its cut on.
     pub plan_visibility: PlanVisibility,
+    /// How it meets other walls where the user chose that, one choice for each corner.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub joints: Vec<crate::joint_choice::JoinChoice>,
 }
 
 impl Default for WallSettings {
@@ -149,6 +152,7 @@ impl Default for WallSettings {
             maximum_extension: 1.0,
             link_to_level: true,
             plan_visibility: PlanVisibility::Projection,
+            joints: Vec::new(),
         }
     }
 }
@@ -476,6 +480,21 @@ impl Model {
         set!(spaces, space);
         set!(tags, tag);
         set!(guides, guide);
+        // What Curva Lite 0.1.0 does not know needs a version after the one that it reads, so that it refuses the record
+        // and does not show it wrong or drop it at its next edit.
+        for guide in self.guides.values_mut().filter(|g| !g.path.is_empty()) {
+            guide.version = guide.version.max(guide::VERSION);
+        }
+        for wall in self
+            .curtain_walls
+            .values_mut()
+            .filter(|w| !w.cell_materials.is_empty())
+        {
+            wall.version = wall.version.max(curtain_wall::VERSION);
+        }
+        for stair in self.stairs.values_mut().filter(|s| s.needs_newest()) {
+            stair.version = stair.version.max(stair::VERSION);
+        }
         // One that reaches a slab needs the newest version, as an older one would build it at its old height.
         for member in self
             .members

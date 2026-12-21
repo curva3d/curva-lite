@@ -106,7 +106,7 @@ impl Guide {
             texts: label::lines(vec![name.to_owned()], [0.0, 0.0], height),
             frame: self.style.label,
             block: None,
-            font: None,
+            font: self.style.font.clone(),
             alignment: TagAlignment::Centre,
             height,
         };

@@ -6,6 +6,10 @@ namespace CurvaLite.Core;
 /// <summary>One layer of a style. Its kind is <c>core</c> or <c>finish</c>.</summary>
 internal sealed record StyleLayer(string Name, double Thickness, string Kind)
 {
+    /// <summary>Where the layer wraps round the wall: none, openings, ends or both.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Wrap { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, Choice>? Attributes { get; init; }
 }
@@ -300,4 +304,13 @@ internal sealed record SeenWalls(Band[]? Heights, Guid[] Hidden)
 }
 
 /// <summary>What a view does with the levels, and the heights that are left to see, from low to high.</summary>
-internal sealed record SeenLevels(LevelView View, Band[] Bands);
+internal sealed record SeenLevels(LevelView View, Band[] Bands, SeenPiece[]? Pieces = null);
+
+/// <summary>An edge of the plan that a piece keeps: the side of the line through a point that its direction points to.</summary>
+internal sealed record SeenSide(double[] Point, double[] Keeps);
+
+/// <summary>Heights, within some sides of the plan, that a view shows. Without sides it is everywhere.</summary>
+internal sealed record SeenPiece(double? Low, double? High, SeenSide[] Sides);
+
+/// <summary>A level that the window for several levels would make: its elevation is from its building, in metres.</summary>
+internal sealed record PlannedLevel(string Name, double Elevation, bool Clashes);

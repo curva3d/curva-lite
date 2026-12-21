@@ -141,7 +141,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | Duplicate, rename, and delete when nothing uses it | **done** | `a_style_change_reaches_its_tables_and_a_style_in_use_stays` |
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
 | Attributes: layer and visibility | **done** | In the table style window with the attributes of every style. `AttributeTests` (tables included) |
-| Attributes: text style and dimension style | **missing** | Ours has `Text height (mm)` only. Not in description |
+| Attributes: text style and dimension style | **differs** | Ours has the text height and a font (`a_table_style_can_have_a_font...`, `TableListTests.ATableStyleHasAFontForItsLetters`). The Rhino annotation style and a model scale: not in description |
 | Attributes: colour of the lines | **done** | `Line colour` |
 | Attributes: line type, line print width, line print colour | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Decimals follow the display precision of the document | **unsure** | Our table tests do not name it; labels of spaces do |
@@ -152,7 +152,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 |---|---|---|
 | Choose the object types from a list of boxes, one or more | **done** | In the steps of a new style. The style window still takes typed names for a style that is changed there. `TableWizardTests` |
 | Walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces | **done** | `KINDS` in `table.rs`; no single test of all |
-| Roofs, furniture, elements | **missing** | Those objects are not there yet |
+| Roofs, furniture, elements | **differs** | Tables list furniture, elements and annotations (`a_tag_and_a_table_know_furniture`). Roofs are not there yet |
 | Plain Rhino objects, by their parameters | **unsure** | The help on parameters says that they show in tables: to try in VisualARQ. Ours does not list them |
 
 ### Columns (property fields)
@@ -162,7 +162,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | Add and delete columns, and change their order | **done** | Buttons `Add`, `Remove`, `Up`, `Down`. `TheTableStylesWindowChangesColumnsSortAndRows` |
 | Title of a column | **done** | `Title` |
 | Value from a list, for each object type | **done** | `Shows` is a list of plain names, and `Other kinds` is typed. `TableListTests.ColumnsShowAValueChosenByItsPlainName` |
-| Value from one style only, or from a Grasshopper style | **missing** | Not in description |
+| Value from one style only, or from a Grasshopper style | **done** (a style from Grasshopper waits on OPO) | The value tab of the selected column: lines of a type, a style or All styles, and a value, with Add and Remove; the line for a style wins over All styles; the lines of a type that is not ticked come back with the tick. `TableListTests.TheValueTabHasLinesForATypeAndAStyle...`, `a_column_can_show_another_value_for_one_style...` |
 | Value from your own parameters, of object, style or document | **done** (`FieldTests.ATypedValueInATableRowBecomesTheObjectsOwnValue`; typing too) | In the description under Later |
 | Quantity column, how many objects share a row | **done** | Value `quantity`. `a_door_table_has_a_row_for_each_mark_with_how_many_there_are` |
 | Show the unit or not, for each column | **done** | `Unit` |
@@ -225,7 +225,7 @@ The file does not follow the model. Export again and write over it.
 |---|---|---|
 | Export a table from the panel | **done** | Button `Export`. `ExportWritesCsvForAPointOrACommaAndExcel` tests the command |
 | Export a placed table that you select | **done** | The same test |
-| Export from the right-click menu of a placed table | **missing** | Not in description |
+| Export from the right-click menu of a placed table | **differs** | Closed to plug-ins in Rhino. Reached from the Export button of the tables panel, the panel row menu, and the `Export` command with the table selected |
 | Window with units and separator | **differs** | Ours asks on the command line: `Units`, `Decimal` |
 | Units for each type, such as lengths and areas apart | **unsure** | The help says different unit types: to try in VisualARQ. Ours has one choice for all |
 | CSV | **done** | `a_csv_file_opens_in_excel_with_a_decimal_point_or_comma` |
@@ -237,11 +237,11 @@ The file does not follow the model. Export again and write over it.
 |---|---|---|
 | Open the properties: button or menu, then pick the object | **done** | `ObjectProperties` opens Rhino's Properties panel. `PropertiesTests.WithoutASelectionTheCommandsAskForAnObject` |
 | Open the properties: double-click the object | **done** | Opens Rhino's Properties panel. `PropertiesTests.ADoubleClickShowsTheProperties` |
-| Open the properties: long right-click, Table > Properties | **missing** | Our code adds nothing to the right-click menu. Description 25 has it |
+| Open the properties: long right-click, Table > Properties | **differs** | Rhino closes its right-click menu for objects to plug-ins, so there is none to add to. The same is reached with the double-click (Properties panel), Alt, Shift or Ctrl with a double-click (style), the toolbar buttons Object properties and Style properties, the `Sel...` commands, and the Properties panel pages. |
 | Open its style: button or menu, then pick the object | **done** | `StyleProperties`. `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` |
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
-| Open its style: long right-click, Table > Style Properties | **missing** | Not in description |
-| Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
+| Open its style: long right-click, Table > Style Properties | **differs** | Rhino closes its right-click menu for objects to plug-ins, so there is none to add to. The same is reached with the double-click (Properties panel), Alt, Shift or Ctrl with a double-click (style), the toolbar buttons Object properties and Style properties, the `Sel...` commands, and the Properties panel pages. |
+| Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **differs** | Rhino closes its right-click menu for objects to plug-ins, so there is none to add to. The same is reached with the double-click (Properties panel), Alt, Shift or Ctrl with a double-click (style), the toolbar buttons Object properties and Style properties, the `Sel...` commands, and the Properties panel pages. |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `SelTables`. `SelectionTests.SelTablesSelectsOnlyTables` |
 | Move, rotate, copy, delete, undo as any Rhino object | **done** | `TablePlacingTests.cs`, `ItsCornerIsItsControlPoint` |
 | Tables come back with their file | **done** | `TablesComeBackWithTheirFile` |

@@ -103,9 +103,11 @@ internal sealed class Definitions(RhinoDoc doc)
     /// <summary>The volume in cubic metres of what was made with solids attached, by the name of its definition.</summary>
     public Dictionary<string, double> Measured { get; } = [];
 
-    public static bool IsOurs(InstanceDefinition? definition) =>
-        definition is { IsDeleted: false } && (definition.Name.Contains(Mark, StringComparison.Ordinal)
-            || definition.Name.StartsWith(Prefix, StringComparison.Ordinal));
+    public static bool IsOurs(InstanceDefinition? definition) => definition is { IsDeleted: false } && IsOurName(definition.Name);
+
+    /// <summary>Whether a block name is one that Curva Lite gave: "Wall - Curva Lite HEX", or one that starts with the old prefix.</summary>
+    public static bool IsOurName(string? name) =>
+        name is not null && (name.Contains(Mark, StringComparison.Ordinal) || name.StartsWith(Prefix, StringComparison.Ordinal));
 
     /// <summary>Whether each layer of a wall or a slab is a solid of its own, because they look different.</summary>
     public static bool IsSplit(RhinoObject? item) => item is InstanceObject block

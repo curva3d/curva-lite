@@ -33,6 +33,9 @@ public sealed class WindowKindTests : WindowsTest
     {
         Wall(0, 0, 6, 0);
         Guid window = Window(3, 0);
+        // The starting style of VisualARQ 3.2 has a handle, so the style is made without one first.
+        Assert.That(PartsOf(window, "Hardware"), Is.Not.Empty);
+        InWindow((w, draft) => w.Type("handle", "No"));
         Assert.That(PartsOf(window, "Hardware"), Is.Empty);
         InWindow((w, draft) =>
         {

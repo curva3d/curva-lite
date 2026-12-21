@@ -139,7 +139,8 @@ internal sealed class RhinoChanges(DocumentModel model)
         {
             // Exploding takes a wall or door away too: what it leaves are ordinary solids.
             edits.Add(Edits.Delete(gone));
-            if (command?.Equals("Explode", StringComparison.OrdinalIgnoreCase) != true)
+            // Cut and Block take the line out of the model too, but a drawing that was made from it stays.
+            if (command is null || !new[] { "Explode", "Cut", "Block" }.Contains(command.TrimStart('-'), StringComparer.OrdinalIgnoreCase))
             {
                 Drawings.SectionDeleting.DeleteDrawingsOf(Doc, [.. gone.Where(id => model.Get(id) is { Kind: ObjectKind.Section })]);
             }

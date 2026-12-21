@@ -7,9 +7,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::attributes::{self, StyleAttributes};
 use crate::block_source::BlockSource;
+use crate::door_handle::HandleSide;
 use crate::hole::{DEFAULT_SIZE, GoesInto, NamedSize, check_sizes};
 use crate::model::{Door, check_size};
 use crate::styles::{DOOR_STYLE, Style, check_name};
+use crate::window_handle::{HandleLook, Plate};
 use crate::{Error, Result};
 
 /// A door style.
@@ -34,6 +36,18 @@ pub struct DoorStyle {
     pub handle: bool,
     /// Height of the handle above the floor.
     pub handle_height: f64,
+    /// How deep the stop is, or `None` for OPO's own. It shows where the frame is not a block.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stop_depth: Option<f64>,
+    /// From the inner edge of the frame to the middle of the handle, or `None` for OPO's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub handle_edge: Option<f64>,
+    /// Which side of the leaf has a handle.
+    #[serde(default, skip_serializing_if = "HandleSide::is_both")]
+    pub handle_side: HandleSide,
+    /// What the handle and the plate under it look like.
+    #[serde(flatten)]
+    pub look: HandleLook,
     /// Blocks that draw it instead of its parts.
     #[serde(default, skip_serializing_if = "BlockSource::is_empty")]
     pub blocks: BlockSource,
@@ -42,24 +56,50 @@ pub struct DoorStyle {
     pub attributes: StyleAttributes,
 }
 
-/// The sizes that OPO's door starts with.
+/// What a new file starts with: frame 50 x 100 mm, stop 20 mm, a leaf of 50 mm and a lever 900 mm above the floor.
 fn hinged() -> DoorStyle {
     DoorStyle {
         name: DOOR_STYLE.into(),
         sizes: vec![NamedSize::new(DEFAULT_SIZE, 0.9, 2.0)],
         goes_into: GoesInto::default(),
+        frame_width: 0.05,
+        frame_depth: Some(0.1),
+        stop_width: 0.02,
+        leaf_thickness: 0.05,
+        handle: true,
+        handle_height: 0.9,
+        stop_depth: Some(0.03),
+        handle_edge: Some(0.025),
+        handle_side: HandleSide::Interior,
+        look: HandleLook {
+            plate: Plate::Rectangle,
+            ..HandleLook::default()
+        },
+        blocks: BlockSource::default(),
+        attributes: StyleAttributes::default(),
+    }
+}
+
+/// What the first door style was before the starting values were those of the tries. A door of an older file that has no
+/// style of its own in its record still means this one.
+fn legacy() -> DoorStyle {
+    DoorStyle {
         frame_width: 0.017,
         frame_depth: None,
         stop_width: 0.015,
         leaf_thickness: 0.04,
         handle: false,
         handle_height: 1.0,
-        blocks: BlockSource::default(),
-        attributes: StyleAttributes::default(),
+        stop_depth: None,
+        handle_edge: None,
+        handle_side: HandleSide::Both,
+        look: HandleLook::default(),
+        ..hinged()
     }
 }
 
 static STARTING: LazyLock<[DoorStyle; 1]> = LazyLock::new(|| [hinged()]);
+static LEGACY: LazyLock<DoorStyle> = LazyLock::new(legacy);
 
 /// The door styles that a new file has.
 pub fn starting_door_styles() -> &'static [DoorStyle] {
@@ -70,6 +110,13 @@ impl Style for DoorStyle {
     const VERSION: u32 = 2;
     const PLAIN: u32 = 1;
     const PART: &'static str = "sizes and parts";
+
+    fn needs_newest(&self) -> bool {
+        self.stop_depth.is_some()
+            || self.handle_edge.is_some()
+            || !self.handle_side.is_both()
+            || self.look.is_new()
+    }
 
     fn of(&self) -> &'static str {
         "door"
@@ -111,6 +158,8 @@ impl Style for DoorStyle {
             return Err(Error::new("The stop width cannot be less than zero."));
         }
         self.blocks.check()?;
+        check_size("The stop depth", self.stop_depth)?;
+        check_size("The handle distance from the edge", self.handle_edge)?;
         check_size("The handle height", Some(self.handle_height))
     }
 }
@@ -134,7 +183,7 @@ impl Door {
     pub fn door_style(&self) -> Result<&DoorStyle> {
         match &self.door_style {
             Some(style) => Ok(style),
-            None if self.settings.style == DOOR_STYLE => Ok(&starting_door_styles()[0]),
+            None if self.settings.style == DOOR_STYLE => Ok(&LEGACY),
             None => Err(Error(format!(
                 "There is no door style named “{}”.",
                 self.settings.style
@@ -145,7 +194,7 @@ impl Door {
     /// Give it a door style. The first style, as every file starts with it, is not kept in the record.
     pub(crate) fn set_door_style(&mut self, style: &DoorStyle) {
         self.settings.style.clone_from(&style.name);
-        self.door_style = (style != &starting_door_styles()[0]).then(|| style.clone());
+        self.door_style = (style != &*LEGACY).then(|| style.clone());
     }
 }
 

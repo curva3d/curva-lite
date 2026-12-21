@@ -142,6 +142,9 @@ pub struct GuideStyle {
     /// How near to a guide a point has to be to lie on it, in metres. It starts as a millimetre.
     #[serde(default = "snap", skip_serializing_if = "is_snap")]
     pub snap_radius: f64,
+    /// The font of its labels, or none for the file's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
@@ -158,6 +161,7 @@ static STARTING: LazyLock<[GuideStyle; 1]> = LazyLock::new(|| {
         shows: Shows::EveryLevel,
         in_front: false,
         snap_radius: SNAP,
+        font: None,
         attributes: StyleAttributes::default(),
     }]
 });
@@ -194,7 +198,7 @@ impl Style for GuideStyle {
     }
 
     fn needs_newest(&self) -> bool {
-        !is_snap(&self.snap_radius)
+        !is_snap(&self.snap_radius) || self.font.is_some()
     }
 
     fn attributes_mut(&mut self) -> &mut StyleAttributes {

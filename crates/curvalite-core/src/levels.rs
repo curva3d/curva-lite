@@ -273,8 +273,7 @@ impl LevelList {
         let count = ids.len();
         ids.sort_unstable();
         ids.dedup();
-        !self.buildings.is_empty()
-            && ids.len() == count
+        ids.len() == count
             && self
                 .buildings
                 .iter()
@@ -358,7 +357,13 @@ impl LevelList {
             }
             LevelEdit::AddLevel { id, building } => {
                 self.check_new(&[*id])?;
-                self.building(*building)?.add_level(*id);
+                let building = self.building(*building)?;
+                let was_empty = building.levels.is_empty();
+                building.add_level(*id);
+                if was_empty {
+                    // A building with no level left gets `Level 00`, as tried in VisualARQ 3.2.
+                    building.levels[0].name = "Level 00".to_owned();
+                }
             }
             LevelEdit::ChangeBuilding {
                 id,
@@ -397,29 +402,12 @@ impl LevelList {
             }
             LevelEdit::DeleteBuilding { id } => {
                 self.building(*id)?;
-                if self.buildings.len() == 1 {
-                    return Err(Error::new("The last building cannot be deleted."));
-                }
+                // The last building can go too (docs/behaviour/05): a model may have none.
                 self.buildings.retain(|b| b.id != *id);
             }
             LevelEdit::DeleteLevel { id } => {
+                // The last level can go too, as in VisualARQ 3.2: a building may have no level.
                 let building = self.building_of(*id)?;
-                if building
-                    .levels
-                    .iter()
-                    .filter(|l| l.parent.is_none())
-                    .count()
-                    == 1
-                    && building
-                        .levels
-                        .iter()
-                        .any(|l| l.id == *id && l.parent.is_none())
-                {
-                    return Err(Error::new(
-                        "The last level of a building cannot be deleted. Delete the building \
-                         instead.",
-                    ));
-                }
                 let doomed = building.inside(*id);
                 building
                     .levels
@@ -650,9 +638,6 @@ impl Building {
                 self.name,
                 limits.lowest * 1e3
             )));
-        }
-        if self.levels.is_empty() {
-            return Err(Error::new("A building needs at least one level."));
         }
         Ok(())
     }

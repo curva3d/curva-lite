@@ -438,3 +438,56 @@ fn a_column_can_ask_for_a_border_around_its_total_and_a_style_without_one_stays_
     let t = shown(&s);
     assert_eq!(t.total_borders, [false, true, false, false, false]);
 }
+
+#[test]
+fn a_column_can_show_another_value_for_one_style_and_that_line_wins_over_the_one_for_its_kind() {
+    let mut s = three_doors();
+    let mut style: TableStyle = starting_table_styles()[0].clone();
+    style.name = "By style".into();
+    style.columns[0]
+        .by_kind
+        .insert("door".into(), "width".into());
+    let mut one = style.columns[0].clone();
+    assert_eq!(one.value_for("door", "Other"), "width");
+    assert_eq!(one.value_for("wall", "Other"), one.value);
+    one.by_kind.insert("door/Other".into(), "height".into());
+    assert_eq!(one.value_for("door", "Other"), "height");
+    assert_eq!(one.value_for("door", "Another"), "width");
+    // The style of these doors has no name, which the line "door/" then asks for.
+    style.columns[0]
+        .by_kind
+        .insert("door/".into(), "height".into());
+    s.apply(&[
+        edit(json!({ "do": "add_table_style", "style": style })),
+        add_table(TABLE, &json!({ "style": "By style" })),
+    ])
+    .unwrap();
+    let heights: Vec<String> = shown(&s).rows.iter().map(|r| r.cells[0].clone()).collect();
+    assert!(heights.iter().all(|h| !h.is_empty()), "{heights:?}");
+    assert!(
+        serde_json::to_value(&starting_table_styles()[0]).unwrap()["columns"][0]["by_kind"]
+            .as_object()
+            .is_some_and(|o| o.is_empty()),
+        "a style without a line for a style stays as it was"
+    );
+}
+
+#[test]
+fn a_table_style_can_have_a_font_and_one_without_keeps_the_older_version() {
+    let mut s = three_doors();
+    let mut style: TableStyle = starting_table_styles()[0].clone();
+    assert!(serde_json::to_value(&style).unwrap().get("font").is_none());
+    style.name = "Courier".into();
+    style.font = Some("Courier New".into());
+    s.apply(&[
+        edit(json!({ "do": "add_table_style", "style": style })),
+        add_table(TABLE, &json!({ "style": "Courier" })),
+    ])
+    .unwrap();
+    assert_eq!(shown(&s).font.as_deref(), Some("Courier New"));
+    s.apply(&[edit(
+        json!({ "do": "change_tables", "ids": [id(TABLE)], "settings": { "style": "Doors" } }),
+    )])
+    .unwrap();
+    assert_eq!(shown(&s).font, None);
+}

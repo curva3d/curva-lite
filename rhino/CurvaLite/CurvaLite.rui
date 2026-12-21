@@ -275,6 +275,7 @@
       <menu_item guid="fd305845-203a-677d-d260-3e3faeb79e6e" item_type="separator" />
       <menu_item guid="87574946-be49-97ce-8727-289e661e4520"><macro_id>3c5b2016-0bf1-d0a3-1683-591589e42f08</macro_id></menu_item>
       <menu_item guid="0c4c6ef8-bf29-4ac2-3bcb-48e9bb2d0ddd"><macro_id>9c5487e1-8a3c-2505-005e-4552d2b8e6c8</macro_id></menu_item>
+      <menu_item guid="f047ffb2-2833-cecd-3275-be330efd750a"><macro_id>0bf91532-b288-c729-efed-5326c9db1a32</macro_id></menu_item>
     </menu>
   </menus>
   <tool_bar_groups>
@@ -564,6 +565,9 @@
       </tool_bar_item>
       <tool_bar_item guid="91fc083d-216b-4186-c60f-b6241782ddfd">
         <left_macro_id>9c5487e1-8a3c-2505-005e-4552d2b8e6c8</left_macro_id>
+      </tool_bar_item>
+      <tool_bar_item guid="f94c3b61-efd8-7878-e657-787c50b98227">
+        <left_macro_id>0bf91532-b288-c729-efed-5326c9db1a32</left_macro_id>
       </tool_bar_item>
       <tool_bar_item guid="dff9157a-64e2-5301-4d67-52d944f96ddc" button_style="spacer" />
       <tool_bar_item guid="6c7bd9dd-a0b7-531d-51ac-5d4196c17b23">
@@ -1433,6 +1437,14 @@
       <button_text><locale_1033>Curva Lite help</locale_1033></button_text>
       <menu_text><locale_1033>Curva Lite help</locale_1033></menu_text>
       <script>! _CurvaLiteHelp</script>
+    </macro_item>
+    <macro_item guid="0bf91532-b288-c729-efed-5326c9db1a32" bitmap_id="cac4782d-9c85-495e-a131-6698a6d632ab">
+      <text><locale_1033>Show the Curva Lite toolbar</locale_1033></text>
+      <tooltip><locale_1033>Bring the toolbar of Curva Lite back</locale_1033></tooltip>
+      <help_text><locale_1033>Bring the toolbar of Curva Lite back</locale_1033></help_text>
+      <button_text><locale_1033>Show the Curva Lite toolbar</locale_1033></button_text>
+      <menu_text><locale_1033>Show the Curva Lite toolbar</locale_1033></menu_text>
+      <script>! _CurvaLiteToolbar</script>
     </macro_item>
     <macro_item guid="f7559215-52b1-7e26-dde7-1fd837f3bf72" bitmap_id="f1307d1a-102d-14ac-3496-a7a6ee9be2f7">
       <text><locale_1033>Clashes</locale_1033></text>
@@ -2339,6 +2351,10 @@
     <icon guid="6b92de51-a82d-1ada-4b36-7994312e6ffa" name="help.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M6 6.2a2 2 0 1 1 2.8 1.8c-.5.3-.8.6-.8 1.2v.5" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="8" cy="11.8" r="0.9" fill="#d9581b" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M6 6.2a2 2 0 1 1 2.8 1.8c-.5.3-.8.6-.8 1.2v.5" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="8" cy="11.8" r="0.9" fill="#ff9a5c" /></svg></dark>
+    </icon>
+    <icon guid="cac4782d-9c85-495e-a131-6698a6d632ab" name="show-toolbar.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="1.5" y="3.5" width="13" height="9" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" /><rect x="1.5" y="3.5" width="13" height="3" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><rect x="3.5" y="8" width="2.5" height="2.5" fill="#d9581b" /><rect x="7" y="8" width="2.5" height="2.5" fill="#465a6e" /><rect x="10.5" y="8" width="2.5" height="2.5" fill="#465a6e" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="1.5" y="3.5" width="13" height="9" fill="#2a3138" stroke="#d3dde6" stroke-linejoin="round" /><rect x="1.5" y="3.5" width="13" height="3" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><rect x="3.5" y="8" width="2.5" height="2.5" fill="#ff9a5c" /><rect x="7" y="8" width="2.5" height="2.5" fill="#d3dde6" /><rect x="10.5" y="8" width="2.5" height="2.5" fill="#d3dde6" /></svg></dark>
     </icon>
     <icon guid="f1307d1a-102d-14ac-3496-a7a6ee9be2f7" name="clashes.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 6.5h8v8h-8z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M6.5 1.5h8v8h-8z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" /><path d="M6.5 6.5h3v3h-3z" fill="#d9581b" /></svg></light>

@@ -140,6 +140,45 @@ public sealed class StyleTests : RhinoTest
     }
 
     [Test]
+    public void ALayerSaysWhereItWrapsAndStopsWrappingAgain()
+    {
+        Wall(Outside, 0, 0, 4, 0);
+        OneAction(() => InWindow(w =>
+        {
+            w.Select(Outside);
+            w.Rows[3].Wrap = "Both";
+            Assert.That(w.Rows[3].Wrap, Is.EqualTo("Both"));
+        }));
+        Assert.That(OnRhino.Get(() => StyleStore.Of(Doc).First(s => s.Name == Outside).Layers[3].Wrap), Is.EqualTo("both"));
+        OneAction(() => InWindow(w =>
+        {
+            w.Select(Outside);
+            w.Rows[3].Wrap = "None";
+        }));
+        Assert.That(OnRhino.Get(() => StyleStore.Of(Doc).First(s => s.Name == Outside).Layers[3].Wrap), Is.Null);
+    }
+
+
+    [Test]
+    public void WrappingAtTheEndsAndRoundADoorKeepsTheWallTheSameSize()
+    {
+        Guid wall = Wall(Outside, 0, 0, 4, 0);
+        Guid door = Make($"_-Door {DoorSize} 2,3 5,3 2,5 _Enter", ObjectKind.Door);
+        Select(door);
+        Type("_MoveObjectPoint _BaseCentre 2,0.1");
+        double before = Volume(wall);
+        Assert.That(before, Is.GreaterThan(0));
+        OneAction(() => InWindow(w =>
+        {
+            w.Select(Outside);
+            w.Rows[3].Wrap = "Both";
+        }));
+        string parts = string.Join("; ", OnRhino.Get(() => ((InstanceObject)Doc.Objects.FindId(wall)).InstanceDefinition.GetObjects().Select(o => o.Name + " " + o.Geometry.GetType().Name + " " + (o.Geometry is Brep b ? VolumeMassProperties.Compute(b)?.Volume.ToString("0.0000") : ""))));
+        Assert.That(Volume(wall), Is.EqualTo(before).Within(1e-4), "the layers together fill what the wall filled: " + parts);
+        int solids = OnRhino.Get(() => ((InstanceObject)Doc.Objects.FindId(wall)).InstanceDefinition.GetObjects().Count(o => o.Geometry is Brep));
+        Assert.That(solids, Is.EqualTo(4), "each layer is a solid");
+    }
+    [Test]
     public void TheWindowRefusesWhatCannotBe()
     {
         Guid wall = Wall(Partition, 0, 0, 4, 0);
