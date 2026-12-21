@@ -115,8 +115,10 @@ pub(crate) fn made(parts: Vec<Part>, style: &DoorStyle) -> Vec<Part> {
         .fold((f64::MAX, f64::MIN), |(l, h), b| {
             (l.min(b[0][2]), h.max(b[1][2]))
         });
-    // A hinge is a thin upright piece. The pieces of a handle are not so tall.
-    let near_end = |b: &[[f64; 3]; 2]| b[1][2] - b[0][2] > 0.08 && b[1][0] - b[0][0] < 0.03;
+    let near_end = |b: &[[f64; 3]; 2]| {
+        let z = middle_of(*b, 2);
+        z - leaf_low < 0.4 || leaf_high - z < 0.4
+    };
     // The hinges are at the ends of the leaf, and the handles are on the other side of it.
     let hinge_x: Vec<f64> = parts
         .iter()
@@ -197,7 +199,14 @@ pub(crate) fn opened(parts: Vec<Part>, degrees: f64, hinge_at_low: Option<bool>)
     };
     let leaf = boxes(&is_leaf);
     let frame = boxes(&|p: &Part| p.part.as_deref() == Some("Frame"));
-    let hinge_shape = |b: &[[f64; 3]; 2]| b[1][2] - b[0][2] > 0.08 && b[1][0] - b[0][0] < 0.03;
+    let (leaf_low, leaf_high) = leaf.iter().fold((f64::MAX, f64::MIN), |(l, h), b| {
+        (l.min(b[0][2]), h.max(b[1][2]))
+    });
+    // The hinges are at the ends of the leaf, and the handle is between them.
+    let hinge_shape = |b: &[[f64; 3]; 2]| {
+        let z = middle_of(*b, 2);
+        z - leaf_low < 0.4 || leaf_high - z < 0.4
+    };
     let (Some(low), Some(high)) = (
         leaf.iter().map(|b| b[0][0]).reduce(f64::min),
         leaf.iter().map(|b| b[1][0]).reduce(f64::max),
@@ -256,12 +265,18 @@ pub(crate) fn hinge_at_low(parts: &[Part]) -> Option<bool> {
             .map(|b| middle_of(b, 0))
             .collect()
     };
-    let hinges = ends(&|b| b[1][2] - b[0][2] > 0.08 && b[1][0] - b[0][0] < 0.03);
     let leaf: Vec<[[f64; 3]; 2]> = parts
         .iter()
         .filter(|p| p.part.as_deref() == Some("Leaf"))
         .filter_map(|p| bounds(&p.body))
         .collect();
+    let (floor, top) = leaf.iter().fold((f64::MAX, f64::MIN), |(l, h), b| {
+        (l.min(b[0][2]), h.max(b[1][2]))
+    });
+    let hinges = ends(&|b| {
+        let z = middle_of(*b, 2);
+        z - floor < 0.4 || top - z < 0.4
+    });
     let low = leaf.iter().map(|b| b[0][0]).reduce(f64::min)?;
     let high = leaf.iter().map(|b| b[1][0]).reduce(f64::max)?;
     let at = hinges.iter().sum::<f64>() / hinges.len().max(1) as f64;

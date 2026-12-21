@@ -60,5 +60,7 @@ public sealed class DoorHandleTests : MembersTest
         Check("after saving and opening");
         Assert.That(OnRhino.Get(() => First().HandlePlateDirection), Is.EqualTo("level"));
         AssertRight();
+        // The next test starts from a model of its own, not from the file that was opened here.
+        NewModel(UnitSystem.Meters);
     }
 }
