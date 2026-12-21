@@ -20,6 +20,9 @@ internal sealed class GuidesDialog : ValuesWindow<GuideStyle>
         string[] fonts = [.. Eto.Drawing.Fonts.AvailableFontFamilies.Select(f => f.Name).Order()];
         AddChoice("font", "Font", fonts.Select(name => new ProfileChoice(name, name, [])).Prepend(new ProfileChoice("", "Default (Arial)", [])),
             s => s.Font ?? "", (s, key) => s with { Font = key.Length == 0 ? null : key });
+        AddChoice("annotation_style", "Rhino annotation style",
+            AnnotationLook.Names(doc).Select(n => new ProfileChoice(n, n, [])).Prepend(new ProfileChoice("", "None", [])),
+            s => s.AnnotationStyle ?? "", (s, key) => s with { AnnotationStyle = key.Length == 0 ? null : key });
         AddToggle("walls", "Holds walls", s => s.Holds.Walls, (s, v) => s with { Holds = s.Holds with { Walls = v } });
         AddToggle("curtain_walls", "Holds curtain walls", s => s.Holds.CurtainWalls, (s, v) => s with { Holds = s.Holds with { CurtainWalls = v } });
         AddToggle("columns", "Holds columns", s => s.Holds.Columns, (s, v) => s with { Holds = s.Holds with { Columns = v } });
