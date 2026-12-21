@@ -68,6 +68,9 @@ internal enum HandleKind
     AreaCorner3,
     AreaCorner4,
 
+    /// <summary>A point of the curve that the area of a plan drawing came from.</summary>
+    AreaPoint,
+
     /// <summary>The top left corner of a table in the model or on a layout.</summary>
     TableCorner,
 
@@ -115,7 +118,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
     public string Name => Kind switch
     {
         HandleKind.SlabCorner or HandleKind.SpaceCorner => $"{RingName}Corner{Corner.Number + 1}",
-        HandleKind.StairPoint or HandleKind.RailingPoint or HandleKind.SolidPoint or HandleKind.SectionJog => OfPath.Name,
+        HandleKind.StairPoint or HandleKind.RailingPoint or HandleKind.SolidPoint or HandleKind.SectionJog or HandleKind.AreaPoint => OfPath.Name,
         _ => Kind.ToString(),
     };
 
