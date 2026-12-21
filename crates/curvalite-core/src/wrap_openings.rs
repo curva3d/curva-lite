@@ -208,3 +208,55 @@ fn split(own: &Body, strip: &Corners) -> Option<(Vec<Body>, Vec<Body>)> {
     }
     Some((inside.into_iter().collect(), left))
 }
+
+/// The lowest and highest corners of a hole that is a box, whichever way it runs.
+fn hole_box(hole: &Body) -> Option<Corners> {
+    let Body::Extrusion {
+        outer,
+        holes,
+        direction,
+    } = hole
+    else {
+        return None;
+    };
+    if !holes.is_empty() || outer.0.len() != 4 {
+        return None;
+    }
+    let (mut low, mut high) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
+    for c in &outer.0 {
+        let p = c.points[0];
+        for i in 0..3 {
+            for q in [p[i], p[i] + direction[i]] {
+                low[i] = low[i].min(q);
+                high[i] = high[i].max(q);
+            }
+        }
+    }
+    Some((low, high))
+}
+
+/// Whether a hole can take anything from a part. Rhino gives nothing back when it cuts a hole
+/// from a solid that it does not reach, so such holes are left out. Where that is not known, the
+/// hole is cut.
+pub fn reaches(part: &Body, hole: &Body) -> bool {
+    let (Some((hl, hh)), Some(pieces)) = (hole_box(hole), pieces(part)) else {
+        return true;
+    };
+    pieces
+        .iter()
+        .any(|(pl, ph)| (0..3).all(|i| pl[i].max(hl[i]) + 1e-9 < ph[i].min(hh[i])))
+}
+
+/// The boxes that a part is made of, if it is made of nothing else.
+fn pieces(part: &Body) -> Option<Vec<Corners>> {
+    match part {
+        Body::Union { of } => {
+            let mut all = Vec::new();
+            for one in of {
+                all.extend(pieces(one)?);
+            }
+            Some(all)
+        }
+        one => as_box(one).map(|b| vec![b]),
+    }
+}

@@ -173,7 +173,8 @@ public sealed class StyleTests : RhinoTest
             w.Select(Outside);
             w.Rows[3].Wrap = "Both";
         }));
-        Assert.That(Volume(wall), Is.EqualTo(before).Within(1e-4), "the layers together fill what the wall filled");
+        string parts = string.Join("; ", OnRhino.Get(() => ((InstanceObject)Doc.Objects.FindId(wall)).InstanceDefinition.GetObjects().Select(o => o.Name + " " + o.Geometry.GetType().Name + " " + (o.Geometry is Brep b ? VolumeMassProperties.Compute(b)?.Volume.ToString("0.0000") : ""))));
+        Assert.That(Volume(wall), Is.EqualTo(before).Within(1e-4), "the layers together fill what the wall filled: " + parts);
         int solids = OnRhino.Get(() => ((InstanceObject)Doc.Objects.FindId(wall)).InstanceDefinition.GetObjects().Count(o => o.Geometry is Brep));
         Assert.That(solids, Is.EqualTo(4), "each layer is a solid");
     }

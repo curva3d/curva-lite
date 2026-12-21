@@ -708,7 +708,17 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
             minus: minus.clone(),
         };
         for part in &mut shape.parts {
-            part.body = cut(part.body.clone());
+            let here: Vec<Body> = minus
+                .iter()
+                .filter(|m| crate::wrap_openings::reaches(&part.body, m))
+                .cloned()
+                .collect();
+            if !here.is_empty() {
+                part.body = Body::Difference {
+                    from: Box::new(part.body.clone()),
+                    minus: here,
+                };
+            }
         }
         shape.solid = cut(shape.solid);
     }

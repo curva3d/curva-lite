@@ -168,5 +168,7 @@ fn a_layer_that_wraps_at_openings_lines_the_hole() {
         !contains(&wrapped[3].body, [2.5, inner, 1.0]),
         "the hole stays open"
     );
+    // Rhino gives nothing back for a cut that touches nothing, so a layer that the hole does not reach is not cut.
+    assert!(!matches!(wrapped[1].body, Body::Difference { .. }));
     assert_eq!(common::openings(&s, 1), 1);
 }
