@@ -1,3 +1,4 @@
+using CurvaLite.Model;
 using CurvaLite.Core;
 using CurvaLite.UI;
 using NUnit.Framework;
@@ -22,7 +23,7 @@ public sealed class SlabOpeningTests : MembersTest
         Guid slab = Slab(0, 0, 10, 10);
         Guid opening = Make(Place, ObjectKind.Opening);
         AssertVolume(slab, 100 * Thick);
-        Assert.That(Setting(opening, "style")!.GetValue<string>(), Is.EqualTo("Standard"));
+        Assert.That(OnRhino.Get(() => ObjectRecord.Read((Rhino.DocObjects.InstanceObject)Doc.Objects.FindId(opening))!.Text), Does.Not.Contain("\"slab\""));
     }
 
     [Test]
@@ -76,8 +77,8 @@ public sealed class SlabOpeningTests : MembersTest
         GoIntoSlabs("Yes");
         Guid slab = Slab(0, 0, 10, 10);
         Guid curve = Square(4, 4, 6, 5);
-        Select();
-        Guid opening = Make($"_-Opening _FromCurves _SelID {curve} _Enter", ObjectKind.Opening);
+        Select(curve);
+        Guid opening = Make("_-Opening _FromCurves _Enter", ObjectKind.Opening);
         AssertVolume(slab, 98 * Thick);
         Assert.That(Box(opening).Min.X, Is.EqualTo(4).Within(1e-6));
     }
