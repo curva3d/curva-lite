@@ -3,7 +3,7 @@
 A free, open-source plug-in that adds architecture tools to Rhino: walls, doors, windows, levels,
 plans, sections and schedules.
 
-**Status:** an early test version, 0.1.0, is on the [releases page](https://github.com/curva3d/curva-lite/releases). Many
+**Status:** an early test version, 0.1.1, is on the [releases page](https://github.com/curva3d/curva-lite/releases). Many
 functions are still missing and file formats can change, so do not use it for real projects yet.
 
 - **For Rhino 8 on Windows.** Rhino 9 is not tested yet, and Mac comes later.
