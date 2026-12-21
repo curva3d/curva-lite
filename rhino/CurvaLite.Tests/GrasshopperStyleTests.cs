@@ -417,6 +417,14 @@ public sealed class GrasshopperStyleTests : MembersTest
     }
 
     [Test]
+    public void EscAtTheParametersMakesNoStyle()
+    {
+        System.IO.File.WriteAllBytes(File("esc.gh"), BoxFile("esc.gh"));
+        TypeThenEscape($"_-GrasshopperStyle \"{File("esc.gh")}\" Esc");
+        Assert.That(OnRhino.Get(() => StyleStore.AllOf(Doc, ObjectKind.Column).OfType<ProfileStyle>().Any(s => s.Name == "Esc")), Is.False);
+    }
+
+    [Test]
     public void TheHyphenatedCommandMakesTheStyleWithoutWindows()
     {
         System.IO.File.WriteAllBytes(File("typed.gh"), BoxFile("typed.gh"));
