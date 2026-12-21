@@ -227,6 +227,8 @@ public sealed class ChangingTests : RhinoTest
     {
         Guid wall = Wall(0, 0, 4, 0);
         Guid door = Door(1, 0);
+        // A door is 50% open at first, which puts the middle of its box outside the wall; this one is shut.
+        PanelTests.Change(ObjectKind.Door, [door], "aperture", "0");
         Select(wall);
         OneAction(() => Type(command));
         AssertVolume(wall, FourMetreWall - DoorOpening);
