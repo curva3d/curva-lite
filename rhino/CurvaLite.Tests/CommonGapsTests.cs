@@ -33,7 +33,7 @@ public sealed class CommonGapsTests : GuidesTest
     [Test]
     public void TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle()
     {
-        ObjectKind[] kinds = [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Column, ObjectKind.Stair, ObjectKind.Railing,
+        ObjectKind[] kinds = [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Roof, ObjectKind.Column, ObjectKind.Stair, ObjectKind.Railing,
             ObjectKind.CurtainWall, ObjectKind.Space, ObjectKind.Tag, ObjectKind.Door, ObjectKind.Window, ObjectKind.Guide];
         foreach (ObjectKind kind in kinds)
         {

@@ -110,6 +110,12 @@ pub struct Roof {
     /// Own fields and their values. Empty unless the user gave some.
     #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
     pub fields: crate::fields::ObjectValues,
+    /// Solids added to it and cut from it.
+    #[serde(
+        default,
+        skip_serializing_if = "crate::attached::Attachments::is_empty"
+    )]
+    pub solids: crate::attached::Attachments,
     /// Version of the saved data.
     #[serde(default = "version")]
     pub version: u32,
@@ -348,6 +354,7 @@ pub(crate) fn add(
         style: styles::find(&model.roof_styles, &settings.style)?.clone(),
         own_thickness: Vec::new(),
         fields: Default::default(),
+        solids: Default::default(),
     };
     model.roofs.insert(id, roof);
     Ok(())

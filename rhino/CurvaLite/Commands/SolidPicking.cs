@@ -11,7 +11,7 @@ internal static class SolidPicking
 {
     /// <summary>The kinds of object that can carry solids.</summary>
     private static readonly ObjectKind[] Carriers =
-        [ObjectKind.Wall, ObjectKind.Door, ObjectKind.Opening, ObjectKind.Window, ObjectKind.Slab, ObjectKind.Column, ObjectKind.Beam,
+        [ObjectKind.Wall, ObjectKind.Door, ObjectKind.Opening, ObjectKind.Window, ObjectKind.Slab, ObjectKind.Roof, ObjectKind.Column, ObjectKind.Beam,
          ObjectKind.Stair, ObjectKind.Railing, ObjectKind.CurtainWall];
 
     public static bool IsCarrier(RhinoObject item) => ObjectRecord.Read(item) is { } record && Carriers.Contains(record.Kind);

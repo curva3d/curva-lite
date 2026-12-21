@@ -380,3 +380,76 @@ fn a_roof_follows_its_level_when_the_level_moves() {
     .unwrap();
     assert!(near(record(&s, 1).settings.elevation, 2.0));
 }
+
+#[test]
+fn solids_added_to_a_roof_change_its_shape_and_its_volume() {
+    let mut s = roof(json!({ "form": "gable" }));
+    let before = shape(&s, 1).volume;
+    let changes = s
+        .apply(&[edit(
+            json!({ "do": "attach_solids", "items": [{ "object": id(1),
+            "solid": { "id": id(10), "way": "add", "solid": "blob", "volume": 0.5 } }] }),
+        )])
+        .unwrap();
+    assert!(changes.roofs[0].shape_changed);
+    assert_eq!(record(&s, 1).solids.items.len(), 1);
+    // Taken out again, the roof is as it was.
+    let back = s
+        .apply(&[edit(json!({ "do": "extract_solids", "objects": [id(1)] }))])
+        .unwrap();
+    assert!(back.roofs[0].shape_changed);
+    assert!(record(&s, 1).solids.is_empty());
+    assert!(near(shape(&s, 1).volume, before));
+}
+
+#[test]
+fn a_mirrored_shed_roof_rises_to_the_mirrored_side() {
+    let mut s = roof(json!({ "form": "shed" }));
+    let v0 = shape(&s, 1).volume;
+    let mirror = json!({ "kind": "mirror", "point": [0.0, 0.0], "direction": [0.0, 1.0] });
+    s.apply(&[edit(
+        json!({ "do": "transform", "ids": [id(1)], "by": mirror }),
+    )])
+    .unwrap();
+    // It rose to the left of its first edge (90 degrees): mirrored, to the right (270).
+    assert!(near(record(&s, 1).settings.rise_direction, 270.0));
+    assert!(near(shape(&s, 1).volume, v0));
+}
+
+#[test]
+fn a_section_shows_the_lines_between_the_layers_of_a_roof_along_its_slope() {
+    use curvalite_core::drawing::{DrawingView, Plane};
+    // A gable roof of 10 by 6 m cut across the ridge, 3 m in along x.
+    let s = roof(json!({ "form": "gable" }));
+    let view = DrawingView {
+        origin: [3.0, 0.0, 0.0],
+        x_axis: [0.0, 1.0, 0.0],
+        y_axis: [0.0, 0.0, 1.0],
+        cut: Plane {
+            point: [3.0, 0.0, 0.0],
+            keeps: [1.0, 0.0, 0.0],
+        },
+        depth: None,
+        has_projection: false,
+        width: 6.0,
+        height: None,
+        next_level: None,
+        level: None,
+        pieces: Vec::new(),
+        outline: None,
+        reflected: false,
+        tolerance: None,
+        angle_tolerance: None,
+    };
+    let lines = s.sloped_layer_lines(&view);
+    assert_eq!(lines.len(), 1);
+    // Two slopes, so a line for each layer on each of them.
+    let count = lines[0].lines.len();
+    assert!(count >= 2 && count.is_multiple_of(2), "{count}");
+    // They are not level: each one climbs towards the ridge.
+    let climbs = lines[0]
+        .lines
+        .iter()
+        .all(|l| (l[0][2] - l[1][2]).abs() > 0.1);
+    assert!(climbs, "{:?}", lines[0].lines);
+}

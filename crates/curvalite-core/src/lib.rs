@@ -87,6 +87,7 @@ pub mod railing_view;
 pub mod rebuild;
 pub mod roof;
 pub mod roof_edit;
+mod roof_section;
 pub mod roof_style;
 pub mod roof_view;
 pub mod room;

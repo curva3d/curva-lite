@@ -142,7 +142,11 @@ pub(crate) fn changed_roofs(before: &State, after: &State, out: &mut Changes) {
         out.roofs.push(ChangedRoof {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new))),
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+                || crate::attached::changed(
+                    before.model.roofs.get(id).map(|r| &r.solids),
+                    &record.solids,
+                ),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
             layer_lines: shape.map_or(Vec::new(), |s| s.layer_lines.clone()),
@@ -154,7 +158,9 @@ pub(crate) fn changed_roofs(before: &State, after: &State, out: &mut Changes) {
             }),
             ridge_length: shape.map_or(0.0, |s| s.ridge_length * k),
             slope: shape.map_or(record.settings.slope, |s| s.slope),
-            volume: shape.map_or(0.0, |s| volume(&s.solid) * k * k * k),
+            volume: record
+                .solids
+                .volume(shape.map_or(0.0, |s| volume(&s.solid) * k * k * k), None),
             corners: record.rings().map(|r| at_height(r, z)).collect(),
             layers: layers(record),
             parts: shape.map_or(Vec::new(), |s| s.parts.clone()),

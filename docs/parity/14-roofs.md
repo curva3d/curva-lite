@@ -50,8 +50,8 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 |---|---|---|
 | From closed curves with straight edges, any number of corners | **waits on OPO** | The pitched roof takes a rectangle only (an L with equal arms for a hip, which we do not offer). Any outline needs a straight skeleton: `target/opo-roofs.md` item 1 |
 | From closed curves with curved edges | **waits on OPO** | Item 6 there |
-| A type that does not fit the curve | **unsure** | To try in VisualARQ |
-| The curves stay in the model | **unsure** | To try in VisualARQ |
+| A type that does not fit the curve | **waits on OPO** | Roofs from any outline or curve need a straight skeleton in OPO; the three forms take a rectangle only |
+| The curves stay in the model | **waits on OPO** | Same: a roof from a curve is not made yet |
 
 ### 4. From surfaces
 

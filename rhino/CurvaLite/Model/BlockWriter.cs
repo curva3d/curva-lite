@@ -141,7 +141,7 @@ internal sealed class BlockWriter(DocumentModel model)
     {
         JsonElement[] slopes = r.Solid.GetProperty("kind").GetString() == "union" ? [.. r.Solid.GetProperty("of").EnumerateArray()] : [r.Solid];
         ShapePart[] parts = r.Parts.Length > 0 ? Parts(r.Parts) : [.. slopes.Select(p => new ShapePart("Roof", p))];
-        return new(ObjectKind.Roof, parts, 0, r.Scale) { Lines = r.LayerLines, Looks = r.Looks };
+        return new(ObjectKind.Roof, parts, 0, r.Scale) { Lines = r.LayerLines, Looks = r.Looks, Carried = CarriedSolids.Of(r.Record, r.Frame) };
     }
 
     /// <summary>Whether definitions may not run now: the file is only being looked at, and a file from somebody else runs nothing.</summary>

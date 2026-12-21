@@ -25,6 +25,7 @@ internal sealed class GuidesDialog : ValuesWindow<GuideStyle>
         AddToggle("columns", "Holds columns", s => s.Holds.Columns, (s, v) => s with { Holds = s.Holds with { Columns = v } });
         AddToggle("beams", "Holds beams", s => s.Holds.Beams, (s, v) => s with { Holds = s.Holds with { Beams = v } });
         AddToggle("slabs", "Holds slabs", s => s.Holds.Slabs, (s, v) => s with { Holds = s.Holds with { Slabs = v } });
+        AddToggle("roofs", "Holds roofs", s => s.Holds.Roofs, (s, v) => s with { Holds = s.Holds with { Roofs = v } });
         AddToggle("stairs", "Holds stairs", s => s.Holds.Stairs, (s, v) => s with { Holds = s.Holds with { Stairs = v } });
         AddToggle("railings", "Holds railings", s => s.Holds.Railings, (s, v) => s with { Holds = s.Holds with { Railings = v } });
         AddToggle("others", "Holds other objects", s => s.Holds.Others, (s, v) => s with { Holds = s.Holds with { Others = v } });

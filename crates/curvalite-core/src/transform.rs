@@ -265,6 +265,10 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
     for roof in model.roofs.values_mut() {
         if ids.contains(&roof.id) {
             roof.area = roof.area.mapped(|p| t.point(p));
+            // The rise is measured from the first edge, which the mirror flips with the rest.
+            if let Ready::Mirror { .. } = t {
+                roof.settings.rise_direction = (-roof.settings.rise_direction).rem_euclid(360.0);
+            }
             roof.settings.elevation = t.level(roof.settings.elevation);
         }
     }
