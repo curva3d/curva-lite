@@ -121,7 +121,7 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **done** | Right-click menu: `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. The buttons are at the top, above the list, in the one window that every kind uses: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle` |
 | A picture of the style in plan or 3D | **differs** | The window draws the style on an example, in plan and in 3D, from the shape that the core makes, as the insert window does: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`. It does not turn, zoom or let parts be clicked |
 | Attributes: layer and visibility | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
-| Attributes: text font, text height, alignment, and the Rhino annotation style | **differs** | Ours has `Text height` only. The Rhino annotation style is chosen for tags and tables, not yet for spaces. Not in description |
+| Attributes: text font, text height, alignment, and the Rhino annotation style | **done** | Ours has `Text height` only. The space style names a Rhino annotation style and takes its font and letter height (`spaces.rs a_space_style_can_name_a_rhino_annotation_style_and_one_without_keeps_the_older_version`). Alignment is not in ours. Not in description |
 | Attributes: model scale of the text | **missing** | Not in description |
 | Attributes: display colour, line type and scale, print colour, print width | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Attributes: hatch pattern, its turn, scale and colour | **done** | `Hatch`, `Hatch scale`, `Hatch turn`, `Hatch colour`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
@@ -225,4 +225,4 @@ Steps in VisualARQ: run Element set (or Element unset); select the objects; Ente
 8. A picture of the style in its window.
 9. Rooms in IFC (waits on OPO, library issue 141).
 
-Lines: 71 done, 8 differ, 10 missing, 1 wait on OPO, 12 unsure.
+Lines: 72 done, 7 differ, 10 missing, 1 wait on OPO, 12 unsure.

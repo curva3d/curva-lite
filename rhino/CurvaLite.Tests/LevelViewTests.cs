@@ -1,4 +1,5 @@
 using CurvaLite.Core;
+using CurvaLite.Display;
 using CurvaLite.UI;
 using NUnit.Framework;
 using Rhino.Display;
@@ -133,6 +134,40 @@ public sealed class LevelViewTests : LevelsTest
             LevelStore.Edit(Doc, LevelEdits.DeleteLevel(second));
             window.LoadChosen();
             Assert.That(LevelViews.Seen(View("Top").ActiveViewport).Hidden, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void ASurroundingsRowAppearsWithAnOutlineAndHidesTheOutside()
+    {
+        Guid building = OnRhino.Get(() => LevelStore.Of(Doc).List.Buildings[0].Id);
+        InPanel(p => Assert.That(p.Rows.Any(r => r.IsSurroundings), Is.False, "no outline, no row"));
+        OnRhino.Do(() => LevelActions.SetBoundary(Doc, building, [new(0, 0, 0), new(5, 0, 0), new(5, 5, 0), new(0, 5, 0)]));
+        Activate("Top");
+        InPanel(p =>
+        {
+            Assert.That(p.Rows[0].IsSurroundings);
+            Assert.That(p.Rows[0].Name, Is.EqualTo("Surroundings"));
+            p.Rows[0].Visible = false;
+        });
+        Assert.That(OnRhino.Get(() => LevelViews.IsOutsideHidden(View("Top").ActiveViewport)));
+    }
+
+    [Test]
+    public void OutlinesStartOffAndShowForTheSelectedBuildingOrForAllWhenSwitchedOn()
+    {
+        Guid building = OnRhino.Get(() => LevelStore.Of(Doc).List.Buildings[0].Id);
+        OnRhino.Do(() => LevelActions.SetBoundary(Doc, building, [new(0, 0, 0), new(5, 0, 0), new(5, 5, 0), new(0, 5, 0)]));
+        OnRhino.Do(() =>
+        {
+            Assert.That(BuildingOutlines.ShowsAll(Doc), Is.False);
+            BuildingOutlines.Chosen = null;
+            Assert.That(BuildingOutlines.Lines(Doc), Is.Empty);
+            BuildingOutlines.Chosen = building;
+            Assert.That(BuildingOutlines.Lines(Doc).Single(), Has.Length.EqualTo(5));
+            BuildingOutlines.Chosen = null;
+            BuildingOutlines.ShowAll(Doc, true);
+            Assert.That(BuildingOutlines.Lines(Doc), Has.Exactly(1).Items);
         });
     }
 }

@@ -1,4 +1,5 @@
 using CurvaLite.Commands;
+using CurvaLite.Display;
 using Eto.Forms;
 using Rhino;
 using Rhino.Display;
@@ -43,6 +44,16 @@ public sealed partial class LevelsPanel
     internal void ToggleAllViews() => WithView((doc, view) => LevelStates.SetForAllViews(doc, allViews.Checked == true, view));
 
     private void ShowAllViews() => allViews.Checked = Doc is { } doc && LevelStates.IsForAllViews(doc);
+
+    /// <summary>Show the outlines of all buildings all the time, or only that of the selected one.</summary>
+    internal void ToggleOutlines(bool isOn)
+    {
+        if (Doc is { } doc)
+        {
+            BuildingOutlines.ShowAll(doc, isOn);
+            doc.Views.Redraw();
+        }
+    }
 
     /// <summary>Open the small window of level states.</summary>
     internal void OpenStates()

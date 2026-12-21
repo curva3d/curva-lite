@@ -55,13 +55,13 @@ in a new file. "Needs the mouse" means it could not be tried by script.
 3. It stands 1 m above its level, with its cut plane at 1 m (tried 4 times; the help says 10 cm), no offsets, and the link switch of its level.
 
 - Sub-levels — **done** (`SeveralLevelsTests.ASubLevelStartsOneMetreAboveItsLevelAndCountsNoOffsets`)
-- Several sub-levels at once, with the same window — **missing**. Not in description
+- Several sub-levels at once, with the same window — **done**: Add sub-levels in the list menu and panel (tests: SeveralLevelsTests). Not in description
 
 ### Duplicate
 
 - A building with its levels — **done** (same test)
 - A level with its settings — **done** (`SeveralLevelsTests.ALevelAndABuildingCanBeCopied`). Tried: it keeps its elevation and is named "... - Copy 01"
-- A sub-level — **missing**. Not in description
+- A sub-level — **done**: Sub-level button and menu entry. Not in description
 
 ### Starting values
 
@@ -83,7 +83,7 @@ in a new file. "Needs the mouse" means it could not be tried by script.
 - Cut plane height — **done** (`LevelTests.ACutFollowsItsLevel`)
 - Top offset: how far the upper limit moves when levels are hidden; negative is down (tried) — **done** (`HiddenLevelTests`, `TheOffsetsAreColumnsOfTheList`)
 - Bottom offset — **missing**. Listed under "Later". Tried: the offsets do not change which level an object belongs to
-- A row for the surroundings of the buildings, which can be hidden — **missing**. Not in description
+- A row for the surroundings of the buildings, which can be hidden — **done**: first row of the list when a building has an outline, with its Visible switch only (test: LevelViewTests.ASurroundingsRowAppearsWithAnOutlineAndHidesTheOutside). Not in description
 - Delete a level or building; objects stay — **done** (`follow.rs adding_deleting_and_renaming_move_nothing`). Tried: VisualARQ asks first for a building, not for a level, and the sub-levels go along
 - The last level and the last building cannot be deleted — **differs**: VisualARQ deletes both (tried). Ours keeps them (`levels.rs the_last_level_and_the_last_building_stay`)
 - The current level is marked — **done**
@@ -105,24 +105,24 @@ in a new file. "Needs the mouse" means it could not be tried by script.
 
 - Cut plane on or off — **done** (`LevelTests.ACutIsOnlyInOneViewAndIsNoObject`)
 - With the cut on from above, objects show as a 2D plan — **done** (`LevelTests.APlanShowsTheLayersAndTheSwing`)
-- Align floor plan: top view with the cut on, nothing else changes — **missing** as a button of its own. Not in description
+- Align floor plan: top view with the cut on, nothing else changes — **done**: button Align floor plan and menu entry (test: LevelViewTests.AlignAFloorPlan...). Not in description
 - Set floor plan: top view, cut on, hidden-line display, zoom to the building, live section off — **differs**: ours makes a top view with the cut and zooms to the model (`LevelTests.AFloorPlanIsATopViewWithTheCut`). It does not change the display mode: this Rhino 8 has no mode named Hidden (its modes are Wireframe, Shaded, Rendered, Ghosted, X-Ray, Technical, Artistic, Pen, Monochrome, Arctic, Raytraced), and the plan name "Top - <level>" is done. Whether it turns a live section off: not tried
-- Insert the plan of this level as a drawing, from the panel — **missing** in the panel. `PlanDrawing` does it. Not in description
-- Align ceiling plan: view from below as in a mirror, cut on — **missing**. Listed under "Later", without the parts
-- Set ceiling plan: the same with display mode and zoom — **missing**
-- Insert a ceiling plan as a drawing — **missing**
-- One switch that keeps the levels the same in all views — **missing**. Not in description
+- Insert the plan of this level as a drawing, from the panel — **done**: button Plan drawing and menu entry Insert plan drawing start PlanDrawing with the level chosen. `PlanDrawing` does it. Not in description
+- Align ceiling plan: view from below as in a mirror, cut on — **done**: the view looks up (reflected top view), cut on, named Ceiling - level; the cut keeps what is above it up to the next level, which is our reading of "to confirm" (test: LevelViewTests.ACeilingPlan...). Listed under "Later", without the parts
+- Set ceiling plan: the same with display mode and zoom — **done**: also hidden-line display (Technical where Rhino has no Hidden mode) and zoom to the building outline, or to all objects without one
+- Insert a ceiling plan as a drawing — **done**: button Ceiling drawing and menu entry; PlanDrawing starts with the ceiling plan chosen
+- One switch that keeps the levels the same in all views — **done**: button Same in all views, off at start, kept in the file, ceiling views left out; turning it on copies the active view to the others (test: LevelViewTests.TheSameLevelsInAllViews...). Layouts are not model views, so are left alone. Not in description
 - Elevations measured from the building or from zero — **done** (`SeveralLevelsTests.ElevationsStartFromZeroAndTheChoiceIsKeptInTheFile`; the marks are built elsewhere): Tried: the list starts from zero, and the marks always show the height from the building. Not in description
-- Level states: save, load and delete what is hidden under a name — **missing**. Listed under "Later"
+- Level states: save, load and delete what is hidden under a name — **done**: States window with New, Load, Delete, names Level state 01.., no two alike, saved in the file; a state holds hidden levels and the surroundings, not the current level or the cut (test: LevelViewTests.ALevelStateKeeps...). Listed under "Later"
 
 ### Right-click menu of the list
 Tried. On a building: show all, show building boundaries, show building, isolate, set, extract and remove the boundary, duplicate, add level, add levels, delete. On a level: show all, show building boundaries, isolate, duplicate, add sub-level, add sub-levels, delete.
 
 - Show all — **differs**: a button, also turns the cut off (`level_view.rs isolate_shows_one_level_and_show_all_everything`)
 - Isolate a level — **differs**: a button (same test)
-- Isolate a building — **missing**. Not in description
-- Show a building — **missing**. Not in description
-- Set, extract and remove the boundary — **missing**
+- Isolate a building — **done**: menu entry and button. Not in description
+- Show a building — **done**: menu entry and button. Not in description
+- Set, extract and remove the boundary — **done**: menu entries and button
 - Add, duplicate and delete — **missing** in a menu; delete and add are buttons
 
 ## Boundary of a building
@@ -134,7 +134,7 @@ Tried. On a building: show all, show building boundaries, show building, isolate
 - From a curve — **missing**
 - Remove it — **missing**
 - Extract it as a curve in the model — **missing**. Not in description
-- It shows dotted on the ground while the building is selected — **missing**. Not in description
+- It shows dotted on the ground while the building is selected — **done**: dotted line at the elevation of the building; menu entry Show outlines (off at start) shows all (test: LevelViewTests.OutlinesStartOff...). Not in description
 - With it, hiding a level or building works only inside it — **missing**. Listed under "Later"
 
 ## Links of objects

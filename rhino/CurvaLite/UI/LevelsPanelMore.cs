@@ -1,3 +1,4 @@
+using CurvaLite.Display;
 using System.Text.Json.Nodes;
 using CurvaLite.Core;
 using Eto.Forms;
@@ -13,7 +14,7 @@ public sealed partial class LevelsPanel
         grid.SelectedRows = rows.Select((r, i) => (r, i)).Where(p => ids.Contains(p.r.Id)).Select(p => p.i).ToList();
 
     /// <summary>The rows that are selected, in the order of the list.</summary>
-    internal IEnumerable<LevelRow> Selected => grid.SelectedItems.OfType<LevelRow>().OrderBy(r => rows.IndexOf(r));
+    internal IEnumerable<LevelRow> Selected => grid.SelectedItems.OfType<LevelRow>().Where(r => !r.IsSurroundings).OrderBy(r => rows.IndexOf(r));
 
     /// <summary>
     /// A switch of one of several selected rows is set for all of them, in one step. Without more rows it is left to the caller.
@@ -162,6 +163,7 @@ public sealed partial class LevelsPanel
             void Entry(string text, Action action, bool isOn = true) =>
                 menu.Items.Add(new ButtonMenuItem((_, _) => action()) { Text = text, Enabled = isOn });
             Entry("Show all", ShowAll);
+            menu.Items.Add(new CheckMenuItem { Text = "Show outlines", Checked = Doc is { } d && BuildingOutlines.ShowsAll(d) }.With(item => item.CheckedChanged += (_, _) => ToggleOutlines(item.Checked)));
             switch (Chosen)
             {
                 case { Level: null } row:
