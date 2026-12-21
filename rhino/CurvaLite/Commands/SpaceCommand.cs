@@ -55,7 +55,11 @@ public sealed class SpaceCommand : Command
             {
                 continue;
             }
-            AskName(ask);
+            if (AskName(ask) is null)
+            {
+                // Esc at the name makes no space.
+                continue;
+            }
             if (ask.Make(In(point, answer.Level)) && ask.Model.Get(id) is { Space.Rings.Length: 0 })
             {
                 RhinoApp.WriteLine(NotClosed);
@@ -67,14 +71,19 @@ public sealed class SpaceCommand : Command
     /// The name of the space that the user has just placed. The name of the last one is offered, and Enter keeps it, so
     /// that each room gets its name right after its click, as in VisualARQ.
     /// </summary>
-    internal static string AskName(ObjectPrompt ask)
+    internal static string? AskName(ObjectPrompt ask)
     {
         string now = ask.Settings["name"]?.GetValue<string>() ?? "";
         using GetString get = new();
         get.SetCommandPrompt("Name of this space");
         get.SetDefaultString(now);
         get.AcceptNothing(true);
-        if (get.GetLiteralString() == GetResult.String && get.StringResult().Trim() is { Length: > 0 } typed)
+        GetResult got = get.GetLiteralString();
+        if (got == GetResult.Cancel)
+        {
+            return null;
+        }
+        if (got == GetResult.String && get.StringResult().Trim() is { Length: > 0 } typed)
         {
             ask.Settings["name"] = typed;
             return typed;

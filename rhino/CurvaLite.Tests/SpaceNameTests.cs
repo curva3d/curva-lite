@@ -24,6 +24,14 @@ public sealed class SpaceNameTests : GuidesTest
     }
 
     [Test]
+    public void EscAtTheNameOfASpaceMakesNoSpace()
+    {
+        Walls(0, 0, 6, 4);
+        TypeThenEscape("_-Space 2,2");
+        Assert.That(Ids(ObjectKind.Space), Is.Empty);
+    }
+
+    [Test]
     public void AClickInAWallDoesNotAskForAName()
     {
         Walls(0, 0, 6, 4);
