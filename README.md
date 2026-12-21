@@ -1,4 +1,7 @@
-<img src="docs/logo/curva.png" alt="The Curva logo" width="96">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo/curva-mark-white.png">
+  <img src="docs/logo/curva-mark-black.png" alt="The Curva logo" width="96">
+</picture>
 
 # Curva Lite
 
