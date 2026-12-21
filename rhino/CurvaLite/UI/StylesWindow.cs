@@ -215,7 +215,9 @@ internal abstract class StylesWindow : Dialog<bool>
         if (!IsLoading && Current is { } style && name.Text.Trim() != style.Name)
         {
             TryChange(style, style.Named(name.Text));
-            ShowList(Math.Max(0, SortedIndex(Draft.Styles.Any(s => s.Name == name.Text) ? name.Text : style.Name)));
+            // A refused name leaves the style where it is; a renamed one moves to its place in the list.
+            int place = SortedIndex(style.Name);
+            ShowList(Math.Max(0, place >= 0 ? place : SortedIndex(name.Text.Trim())));
         }
     }
 
