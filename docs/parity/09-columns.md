@@ -93,7 +93,7 @@ The help names no options for this command. It says that all settings are in the
 | Start alignment | **done** | Middle centre, as tried in VisualARQ 3.2 |
 | Start offset, rotation, mirrored | **done** | 0, 0, No. VisualARQ 3.2 the same, as tried |
 | Start load bearing | **done** | Yes, as tried in VisualARQ 3.2 |
-| Start insert mark | **differs** | Ours starts with no mark, so that files look the same. VisualARQ 3.2, as tried: a triangle. `InsertMarkTests.AColumnStartsWithoutAMarkAndTheSettingIsInItsPanelButNotInThatOfABeam` |
+| Start insert mark | **done** | A new column starts with the triangle; a record without the setting reads as none. `InsertMarkTests.AColumnStartsWithTheTriangleAndTheSettingIsInItsPanelButNotInThatOfABeam` |
 | Extend, option Direction: Top or Bottom | **differs** (core `extend.rs`) | Enter gives Top (tried) |
 | Extend, option Unextend | **differs** (core `extend.rs`) |  |
 | Unextend, option All, for all boundary objects | **done** | `ExtendCommand`, option All; core test `unextend_lets_go_of_all_or_of_the_ones_named` |
@@ -126,7 +126,7 @@ The help names no options for this command. It says that all settings are in the
 | Profile > Other: type your own sizes | **differs** | `Width` and `Depth` can be typed. Web, flange and wall thickness cannot |
 | Insertion point: pick a new one with the Point icon | **done** | Button Location… in the panel, command `ColumnSetPoint`, also a button and a menu entry. `SetPointTests.AColumnStandsOnAPickedPointInOneStep` |
 | Insertion point: its coordinates | **done** | X, Y and Z in one box; typing moves the column. Whether Z moves the whole column is to confirm: ours moves it by its point. `SetPointTests.ThePanelOfAColumnShowsItsInsertionPointAndMovesItWhenTyped` |
-| Insert mark in plan: none, triangle, axes or circle | **done** | A red triangle, axes or circle at the insertion point, in floor plans only, as large on the screen at every zoom. `InsertMarkTests`. Mark and its colour are our own choice |
+| Insert mark in plan: none, triangle, axes or circle | **done** | Red, about 14 pixels, in views that look straight down only. `InsertMarkTests`, and a picture of the view: `InsertMarkPictureTests`. Not in plan drawings or when printed: the description is not clear |
 | Alignment: nine places of the profile | **done** | `TheAlignmentSaysWhichPlaceOfTheProfileIsOnThePointOrLine`, `the_nine_alignments_put_their_place_on_the_line` |
 | Alignment offset, two distances | **done** | `Horizontal offset`, `Vertical offset`. `ThePanelChangesThemAndShowsTheirSizes` |
 | Rotation around the insertion point | **done** | `ThePanelChangesThemAndShowsTheirSizes` |
@@ -268,7 +268,6 @@ the old profile.
 2. Extend to a stair or a roof, and the sloped end that follows what is above (waits on OPO issue 55; roofs are with another branch).
 3. Only the covered part of a column extends (waits on OPO, no open issue).
 4. Profiles of your own for doors, windows and railing parts (OPO takes no free outline; no open issue).
-5. A choice of the mark with VisualARQ's start value, a triangle: ours starts with none so that files look the same.
-6. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
+5. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
 
-Lines: 101 done, 18 differ, 2 missing, 6 wait on OPO, 5 unsure.
+Lines: 102 done, 17 differ, 2 missing, 6 wait on OPO, 5 unsure.

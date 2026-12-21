@@ -8,16 +8,16 @@ namespace CurvaLite.Tests;
 public sealed class InsertMarkTests : MembersTest
 {
     [Test]
-    public void AColumnStartsWithoutAMarkAndTheSettingIsInItsPanelButNotInThatOfABeam()
+    public void AColumnStartsWithTheTriangleAndTheSettingIsInItsPanelButNotInThatOfABeam()
     {
-        Assert.That(SettingField.Starting(ObjectKind.Column)["insert_mark"]!.GetValue<string>(), Is.EqualTo("none"));
+        Assert.That(SettingField.Starting(ObjectKind.Column)["insert_mark"]!.GetValue<string>(), Is.EqualTo("triangle"));
         Assert.That(SettingField.Of(ObjectKind.Column).Select(f => f.Key), Does.Contain("insert_mark"));
         Assert.That(SettingField.Of(ObjectKind.Beam).Select(f => f.Key), Does.Not.Contain("insert_mark"));
         Guid column = Column(1, 2);
-        Assert.That(Setting(column, "insert_mark")!.GetValue<string>(), Is.EqualTo("none"));
+        Assert.That(Setting(column, "insert_mark")!.GetValue<string>(), Is.EqualTo("triangle"));
     }
 
-    [TestCase("Triangle", "triangle")]
+    [TestCase("None", "none")]
     [TestCase("Axes", "axes")]
     [TestCase("Circle", "circle")]
     public void TheMarkIsChangedInOneStepAndKeptWhenTheColumnMoves(string label, string kept)

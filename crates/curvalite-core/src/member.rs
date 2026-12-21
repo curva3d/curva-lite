@@ -214,7 +214,11 @@ impl MemberSettings {
             elevation: 0.0,
             link_to_level: true,
             plan_visibility,
-            insert_mark: InsertMark::None,
+            // A new column starts with the triangle; one saved without the setting has none.
+            insert_mark: match kind {
+                MemberKind::Column => InsertMark::Triangle,
+                MemberKind::Beam => InsertMark::None,
+            },
         }
     }
 }
