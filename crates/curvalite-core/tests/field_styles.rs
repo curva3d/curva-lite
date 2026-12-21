@@ -485,7 +485,8 @@ fn renaming_a_field_of_the_file_renames_its_value_in_the_styles_and_in_the_copy_
         .insert("Fire rating".into(), text("EI30"));
     let mut floor = s.model().slab_styles[0].clone();
     floor.name = "Rated floor".into();
-    floor.attributes
+    floor
+        .attributes
         .fields
         .values
         .insert("Fire rating".into(), text("EI60"));
@@ -510,19 +511,28 @@ fn renaming_a_field_of_the_file_renames_its_value_in_the_styles_and_in_the_copy_
         values.keys().cloned().collect::<Vec<_>>()
     };
     let own = s.model().walls[&id(1)].style().unwrap();
-    assert_eq!(keys(&own.attributes.fields.values), ["Resistance"], "the wall's copy");
-    assert!(s.model().styles.iter().all(|st| !st
-        .attributes
-        .fields
-        .values
-        .contains_key("Fire rating")));
+    assert_eq!(
+        keys(&own.attributes.fields.values),
+        ["Resistance"],
+        "the wall's copy"
+    );
+    assert!(
+        s.model()
+            .styles
+            .iter()
+            .all(|st| !st.attributes.fields.values.contains_key("Fire rating"))
+    );
     let floor = s
         .model()
         .slab_styles
         .iter()
         .find(|d| d.name == "Rated floor")
         .unwrap();
-    assert_eq!(keys(&floor.attributes.fields.values), ["Resistance"], "a slab style too");
+    assert_eq!(
+        keys(&floor.attributes.fields.values),
+        ["Resistance"],
+        "a slab style too"
+    );
     // Another kind that does not fit the value is refused, and nothing changes.
     let before = s.model().clone();
     let error = s

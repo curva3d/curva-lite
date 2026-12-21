@@ -34,7 +34,7 @@ public sealed class ExtractSolidsCommand : Command
             List<Brep> back = [];
             foreach (CarriedSolid solid in all.Where(s => which.Contains(s.Id)))
             {
-                List<Brep> parts = SolidBlob.Decode(solid.Solid, model.Units);
+                List<Brep> parts = SolidBlob.Decode(solid.Solid, model.UnitsOf(host));
                 parts.ForEach(p => p.Transform(model.Units.Place(known.Frame)));
                 back.AddRange(parts);
             }

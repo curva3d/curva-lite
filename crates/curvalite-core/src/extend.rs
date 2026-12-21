@@ -81,7 +81,9 @@ impl Extension {
         for face in &mut self.faces {
             face.z *= factor;
             let rings = std::iter::once(&mut face.boundary).chain(face.holes.iter_mut());
-            rings.flatten().for_each(|p| p.iter_mut().for_each(|v| *v *= factor));
+            rings
+                .flatten()
+                .for_each(|p| p.iter_mut().for_each(|v| *v *= factor));
         }
     }
 }

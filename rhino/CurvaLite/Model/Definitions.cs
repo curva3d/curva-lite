@@ -470,7 +470,7 @@ internal sealed class Definitions(RhinoDoc doc)
         List<Brep> Build(ShapePart part)
         {
             List<Brep> built = shape.Carried?.OwnShape is { } own && part.Name == "Wall"
-                ? SolidsOnShape.OwnWall(own, shape.Carried, part.Body, scale, unit)
+                ? SolidsOnShape.OwnWall(own, shape.Carried, part.Body, scale)
                 : SolidBuilder.Build(part.Body, scale);
             built.ForEach(b => AddMeshes(b, meshes));
             return built;
@@ -495,7 +495,7 @@ internal sealed class Definitions(RhinoDoc doc)
             {
                 double tolerance = doc.ModelAbsoluteTolerance;
                 List<(string Name, Brep Solid)> parts = [.. solids.OfType<Brep>().Zip(names, (s, n) => (n, s))];
-                parts = SolidsOnShape.Apply(carried, parts, unit, tolerance);
+                parts = SolidsOnShape.Apply(carried, parts, unit, scale, tolerance);
                 parts.ForEach(p => AddMeshes(p.Solid, meshes));
                 solids = [.. parts.Select(p => (GeometryBase)p.Solid)];
                 names = [.. parts.Select(p => p.Name)];

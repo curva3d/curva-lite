@@ -2,8 +2,8 @@
 
 use crate::fields::{self, FieldDef};
 use crate::model::Model;
-use crate::{Error, Result};
 use crate::styles::{Style, Styled};
+use crate::{Error, Result};
 
 /// Whether the style holds a value for the field of the file called `name`. A field of the style's
 /// own with that name is another field: its values stay.
@@ -89,11 +89,31 @@ pub fn style_uses(model: &Model, name: &str) -> usize {
             .count()
         + [
             model.door_styles.iter().filter(|s| holds(*s, name)).count(),
-            model.opening_styles.iter().filter(|s| holds(*s, name)).count(),
-            model.furniture_styles.iter().filter(|s| holds(*s, name)).count(),
-            model.element_styles.iter().filter(|s| holds(*s, name)).count(),
-            model.annotation_styles.iter().filter(|s| holds(*s, name)).count(),
-            model.table_styles.iter().filter(|s| holds(*s, name)).count(),
+            model
+                .opening_styles
+                .iter()
+                .filter(|s| holds(*s, name))
+                .count(),
+            model
+                .furniture_styles
+                .iter()
+                .filter(|s| holds(*s, name))
+                .count(),
+            model
+                .element_styles
+                .iter()
+                .filter(|s| holds(*s, name))
+                .count(),
+            model
+                .annotation_styles
+                .iter()
+                .filter(|s| holds(*s, name))
+                .count(),
+            model
+                .table_styles
+                .iter()
+                .filter(|s| holds(*s, name))
+                .count(),
         ]
         .iter()
         .sum::<usize>()
