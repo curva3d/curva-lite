@@ -44,6 +44,7 @@ public sealed partial class LevelsPanel : Panel
     {
         MakeGrid();
         cut.Click += (_, _) => ToggleCut();
+        allViews.Click += (_, _) => ToggleAllViews();
         outside.Click += (_, _) => ToggleOutside();
         fromZero.Click += (_, _) =>
         {
@@ -65,9 +66,14 @@ public sealed partial class LevelsPanel : Panel
                 ButtonRow.Button("Show building", ShowBuilding, "Show all levels of the selected building in the active view"),
                 ButtonRow.Button("Isolate building", IsolateBuilding, "Show only the selected building in the active view. It needs a boundary."),
                 ButtonRow.Button("Boundary", SetBoundary, "Set the outline of the selected building"),
-                outside, fromZero),
+                outside, fromZero, allViews, ButtonRow.Button("States…", OpenStates, "Keep what the active view hides under a name, and bring it back")),
             ButtonRow.Flow(
-                cut, ButtonRow.Button("Floor plan", ShowPlan, "Make the active view a top view, cut at the selected level"),
+                cut, ButtonRow.Button("Align floor plan", AlignFloorPlan, "Turn the active view to look from above at the selected level, with its cut on. Nothing else changes."),
+                ButtonRow.Button("Set floor plan", SetFloorPlan, "Make the active view a floor plan of the selected level: hidden lines, zoomed to its building"),
+                ButtonRow.Button("Align ceiling plan", AlignCeilingPlan, "Turn the active view to look up at the ceiling of the selected level, with its cut on"),
+                ButtonRow.Button("Set ceiling plan", SetCeilingPlan, "Make the active view a ceiling plan of the selected level"),
+                ButtonRow.Button("Plan drawing", () => InsertPlanDrawing(false), "Draw the floor plan of the selected level"),
+                ButtonRow.Button("Ceiling drawing", () => InsertPlanDrawing(true), "Draw the ceiling plan of the selected level"),
                 ButtonRow.Button("Isolate", Isolate, "Show only the selected level in the active view, and make it current"),
                 ButtonRow.Button("Show all", ShowAll, "Show every level in the active view, without a cut")),
             new TableRow(grid) { ScaleHeight = true },
@@ -165,7 +171,7 @@ public sealed partial class LevelsPanel : Panel
     internal void ToggleCut() => WithLevel((doc, view, level) =>
         LevelViews.SetCut(view, LevelViews.Cut(doc, view)?.Id == level.Id ? null : level.Id));
 
-    internal void ShowPlan() => WithLevel(LevelViews.MakePlan);
+    internal void ShowPlan() => SetFloorPlan();
 
     /// <summary>Show only the selected level.</summary>
     internal void Isolate() => WithLevel((doc, view, level) => LevelViews.Edit(doc, view, ViewEdits.Isolate(level.Id)));
@@ -283,6 +289,7 @@ public sealed partial class LevelsPanel : Panel
         cut.Checked = Chosen?.Place is { } level && level.Id == source?.Cut;
         fromZero.Checked = Doc is not { } fz || ElevationBase.IsFromZero(fz);
         outside.Checked = Doc?.Views.ActiveView is { } active && LevelViews.IsOutsideHidden(active.ActiveViewport);
+        ShowAllViews();
     }
 
     /// <summary>A cell with a check box, and an empty one where there is no switch. Eto's own cell shows a filled box there.</summary>

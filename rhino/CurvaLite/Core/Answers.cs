@@ -290,7 +290,7 @@ internal sealed record OwnCut(Guid Id, Guid? Wall, double Shift, double Low, dou
 internal sealed record Snap(Guid Wall, double At, double Distance);
 
 /// <summary>What a view does with the levels: which it hides, which is current and whose cut plane is on.</summary>
-internal sealed record LevelView(Guid[] Hidden, Guid? Current, Guid? Cut, bool EnvironmentHidden = false);
+internal sealed record LevelView(Guid[] Hidden, Guid? Current, Guid? Cut, bool EnvironmentHidden = false, bool Ceiling = false);
 
 /// <summary>Heights that a view shows, from zero in the model. Without a limit it goes on for ever.</summary>
 internal sealed record Band(double? Low, double? High);

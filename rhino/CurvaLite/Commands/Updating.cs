@@ -22,8 +22,7 @@ internal static class Updating
     /// <summary>Makes the selected drawings again, or all when nothing is selected.</summary>
     public static Result Drawings(RhinoDoc doc, RhinoObject[] selected)
     {
-        PlacedDrawing[] wanted = selected.Length == 0 ? DrawingMaker.All(doc)
-            : [.. selected.Select(PlacedDrawing.Of).OfType<PlacedDrawing>()];
+        PlacedDrawing[] wanted = selected.Length == 0 ? DrawingMaker.All(doc) : [.. WithSectionLines(doc, selected)];
         if (wanted.Length == 0)
         {
             RhinoApp.WriteLine("There is no plan or section drawing in this model.");
@@ -47,6 +46,24 @@ internal static class Updating
         doc.Views.Redraw();
         RhinoApp.WriteLine(made.Length == 1 ? "1 drawing updated." : $"{made.Length} drawings updated.");
         return Result.Success;
+    }
+
+    /// <summary>
+    /// The selected drawings, and every drawing made from a selected section line. A drawing counts once, also when its line is
+    /// selected too. A line without drawings says so.
+    /// </summary>
+    private static IEnumerable<PlacedDrawing> WithSectionLines(RhinoDoc doc, RhinoObject[] selected)
+    {
+        Guid[] lines = [.. selected.Select(o => o.Id).Where(id => Models.Find(doc)?.Objects.TryGetValue(id, out Tracked? found) == true && found.Kind == ObjectKind.Section)];
+        PlacedDrawing[] all = lines.Length == 0 ? [] : DrawingMaker.All(doc);
+        Guid? LineOf(PlacedDrawing d) => Guid.TryParse(d.Record.Settings()["section"]?.GetValue<string>(), out Guid line) ? line : null;
+        foreach (Guid line in lines.Where(l => !all.Any(d => LineOf(d) == l)))
+        {
+            RhinoApp.WriteLine("No drawing is made from this section line, so nothing is updated.");
+        }
+        return selected.Select(PlacedDrawing.Of).OfType<PlacedDrawing>()
+            .Concat(all.Where(d => LineOf(d) is { } line && lines.Contains(line)))
+            .DistinctBy(d => d.Block.Id);
     }
 
     /// <summary>Fills the rooms of the selected spaces again, or those of all spaces when nothing is selected.</summary>

@@ -13,7 +13,7 @@ namespace CurvaLite;
 /// </summary>
 internal static class LevelViews
 {
-    private const string CurrentKey = "CurvaLiteLevel", CutKey = "CurvaLiteCut", HiddenKey = "CurvaLiteHidden", EnvironmentKey = "CurvaLiteEnvironment";
+    private const string CurrentKey = "CurvaLiteLevel", CutKey = "CurvaLiteCut", HiddenKey = "CurvaLiteHidden", EnvironmentKey = "CurvaLiteEnvironment", CeilingKey = "CurvaLiteCeiling";
 
     /// <summary>The last answer for each view, as this is asked each time it is drawn.</summary>
     private static readonly Dictionary<Guid, (FileLevels Levels, string? Hidden, string? CutText, bool IsOutsideHidden, Band[]? Bands, SeenPiece[]? Pieces)> Answers = [];
@@ -29,7 +29,16 @@ internal static class LevelViews
         Named(view, CutKey) is { } level ? LevelStore.Find(doc)?.Place(level) : null;
 
     /// <summary>Cut a view at the cut plane of a level. Null turns the cut off.</summary>
-    public static void SetCut(RhinoViewport view, Guid? level) => view.SetUserString(CutKey, level?.ToString());
+    public static void SetCut(RhinoViewport view, Guid? level)
+    {
+        view.SetUserString(CutKey, level?.ToString());
+        if (level is null)
+        {
+            // Without a cut it is a plain view again, with the plain name.
+            view.SetUserString(CeilingKey, null);
+            view.Name = view.Name switch { var n when n.StartsWith("Top - ") => "Top", var n when n.StartsWith("Ceiling - ") => "Top Reflected", var n => n };
+        }
+    }
 
     /// <summary>
     /// The current level of a view: the one that its construction plane is at, and never a hidden one. Where levels of several
@@ -67,9 +76,10 @@ internal static class LevelViews
     internal static (Band[]? Bands, SeenPiece[]? Pieces) Look(RhinoDoc doc, RhinoViewport view)
     {
         // The texts are compared as they are, so that nothing is parsed while they stay the same.
-        (string? hidden, string? cutText, bool isOutside) = (HiddenText(view), view.GetUserString(CutKey), IsOutsideHidden(view));
+        bool isCeiling = IsCeiling(view);
+        (string? hidden, string? cutText, bool isOutside) = (HiddenText(view), view.GetUserString(CutKey) + (isCeiling ? "+" : ""), IsOutsideHidden(view));
         Guid? cut = null;
-        if ((hidden is null && string.IsNullOrEmpty(cutText) && !isOutside) || LevelStore.Find(doc) is not { } levels)
+        if ((hidden is null && string.IsNullOrEmpty(cutText?.TrimEnd('+')) && !isOutside) || LevelStore.Find(doc) is not { } levels)
         {
             return (null, null);
         }
@@ -80,7 +90,7 @@ internal static class LevelViews
         }
         cut = Named(view, CutKey);
         double unit = Units.Of(doc).Scale;
-        SeenLevels seen = CoreSession.LevelView(levels.List, new LevelView(Hidden(view), null, cut, isOutside), null);
+        SeenLevels seen = CoreSession.LevelView(levels.List, new LevelView(Hidden(view), null, cut, isOutside, isCeiling), null);
         Band[]? bands = [.. seen.Bands.Select(b => new Band(b.Low * unit, b.High * unit))];
         bands = bands is [{ Low: null, High: null }] ? null : bands;
         SeenPiece[]? pieces = seen.Pieces is { } list && list.Any(p => p.Sides.Length > 0)
@@ -103,12 +113,13 @@ internal static class LevelViews
     /// <exception cref="CoreException">The level is not in the list.</exception>
     public static void Edit(RhinoDoc doc, RhinoViewport view, JsonObject edit)
     {
-        LevelView before = new(Hidden(view), Current(doc, view)?.Id, Named(view, CutKey), IsOutsideHidden(view));
+        LevelView before = new(Hidden(view), Current(doc, view)?.Id, Named(view, CutKey), IsOutsideHidden(view), IsCeiling(view));
         FileLevels levels = LevelStore.Of(doc);
         LevelView after = CoreSession.LevelView(levels.List, before, edit).View;
         view.SetUserString(HiddenKey, after.Hidden.Length > 0 ? string.Join(",", after.Hidden) : null);
         SetCut(view, after.Cut);
         view.SetUserString(EnvironmentKey, after.EnvironmentHidden ? "hidden" : null);
+        Spread(doc, view);
         bool isChosen = edit["id"]?.GetValue<string>() == after.Current?.ToString();
         if (after.Current != before.Current || isChosen)
         {
@@ -127,19 +138,8 @@ internal static class LevelViews
     /// <summary>Turn a view into a floor plan. Its construction plane keeps its height, so its level stays current.</summary>
     public static void MakePlan(RhinoDoc doc, RhinoViewport view, LevelPlace level)
     {
-        double z = view.ConstructionPlane().OriginZ;
-        view.SetProjection(DefinedViewportProjection.Top, "Top", true);
-        // As tried in VisualARQ 3.2: the view is called after its level and shows hidden lines.
-        string? name = LevelStore.Of(doc).List.Buildings.SelectMany(b => b.Levels).FirstOrDefault(l => l.Id == level.Id)?.Name;
-        view.Name = name is null ? "Top" : $"Top - {name}";
-        // By the English name, as the local name depends on the language of Rhino.
-        if (Rhino.Display.DisplayModeDescription.GetDisplayModes().FirstOrDefault(m => m.EnglishName == "Hidden") is { } hidden)
-        {
-            view.DisplayMode = hidden;
-        }
-        MoveTo(view, z);
-        SetCut(view, level.Id);
-        view.ZoomExtents();
+        // Set floor plan: from above, cut, hidden-line display, zoomed to the building.
+        MakePlan(doc, view, level, false, true);
     }
 
     /// <summary>Whether a view looks straight down, so that it can show a floor plan.</summary>
@@ -168,6 +168,88 @@ internal static class LevelViews
                 MoveTo(view, to);
             }
         }
+    }
+
+    /// <summary>Whether a view looks up at a ceiling: a reflected ceiling plan. What its cut keeps is what is above it.</summary>
+    public static bool IsCeiling(RhinoViewport view) => view.GetUserString(CeilingKey) == "yes";
+
+    /// <summary>
+    /// A floor plan or a ceiling plan of a level in a view. Aligning turns the view from above (or from below as in a mirror) and cuts
+    /// it, and nothing else changes. Setting also takes the hidden-line display, zooms to the outline of the building, and turns the
+    /// live section off.
+    /// </summary>
+    public static void MakePlan(RhinoDoc doc, RhinoViewport view, LevelPlace level, bool isCeiling, bool isSet)
+    {
+        double z = view.ConstructionPlane().OriginZ;
+        string name = LevelStore.Of(doc).List.Buildings.SelectMany(b => b.Levels).FirstOrDefault(l => l.Id == level.Id)?.Name ?? "";
+        view.SetProjection(DefinedViewportProjection.Top, "Top", true);
+        if (isCeiling && !view.ChangeToParallelReflectedProjection())
+        {
+            throw new CoreException("Rhino could not make this view a ceiling view.");
+        }
+        view.Name = name.Length == 0 ? (isCeiling ? "Ceiling" : "Top") : $"{(isCeiling ? "Ceiling" : "Top")} - {name}";
+        view.SetUserString(CeilingKey, isCeiling ? "yes" : null);
+        MoveTo(view, z);
+        view.SetUserString(CutKey, level.Id.ToString());
+        if (!isSet)
+        {
+            return;
+        }
+        // By the English name, as the local name depends on the language of Rhino. Without a mode of that name, Technical.
+        DisplayModeDescription[] modes = DisplayModeDescription.GetDisplayModes();
+        if ((modes.FirstOrDefault(m => m.EnglishName == "Hidden") ?? modes.FirstOrDefault(m => m.EnglishName == "Technical")) is { } hidden)
+        {
+            view.DisplayMode = hidden;
+        }
+        Zoom(doc, view, level);
+    }
+
+    /// <summary>Zoom to the outline of the building of a level, or to all objects when it has none.</summary>
+    private static void Zoom(RhinoDoc doc, RhinoViewport view, LevelPlace level)
+    {
+        Building? building = LevelStore.Of(doc).List.Buildings.FirstOrDefault(b => b.Levels.Any(l => l.Id == level.Id));
+        if (building?.Boundary is { Length: > 2 } corners)
+        {
+            double unit = Units.Of(doc).Scale;
+            BoundingBox box = new(corners.Select(c => new Point3d(c[0] * unit, c[1] * unit, view.ConstructionPlane().OriginZ)));
+            view.ZoomBoundingBox(box);
+        }
+        else
+        {
+            view.ZoomExtents();
+        }
+    }
+
+    /// <summary>The model views that have no ceiling plan, that follow the active one when the switch for all views is on.</summary>
+    private static IEnumerable<RhinoViewport> Others(RhinoDoc doc, RhinoViewport from) =>
+        doc.Views.Select(v => v.ActiveViewport).Where(v => v.Id != from.Id && !IsCeiling(v));
+
+    /// <summary>With the switch for all views on, give the other model views what this one hides, and its cut.</summary>
+    public static void Spread(RhinoDoc doc, RhinoViewport from)
+    {
+        if (!LevelStates.IsForAllViews(doc) || IsCeiling(from))
+        {
+            return;
+        }
+        foreach (RhinoViewport view in Others(doc, from))
+        {
+            view.SetUserString(HiddenKey, from.GetUserString(HiddenKey));
+            view.SetUserString(EnvironmentKey, from.GetUserString(EnvironmentKey));
+            view.SetUserString(CutKey, from.GetUserString(CutKey));
+        }
+    }
+
+    /// <summary>What a view hides, and whether it hides the surroundings, to keep in a level state.</summary>
+    public static (Guid[] Hidden, bool IsOutsideHidden) Seen(RhinoViewport view) => (Hidden(view), IsOutsideHidden(view));
+
+    /// <summary>Give a view what a level state has. A level that is gone is left out, and one that is new shows. The cut and the current level stay.</summary>
+    public static void Load(RhinoDoc doc, RhinoViewport view, LevelState state)
+    {
+        HashSet<Guid> there = [.. LevelStore.Of(doc).List.Buildings.SelectMany(b => b.Levels).Select(l => l.Id)];
+        Guid[] hidden = [.. state.Hidden.Where(there.Contains)];
+        view.SetUserString(HiddenKey, hidden.Length > 0 ? string.Join(",", hidden) : null);
+        view.SetUserString(EnvironmentKey, state.IsOutsideHidden ? "hidden" : null);
+        Spread(doc, view);
     }
 
     private static Guid[] Hidden(RhinoViewport view) =>

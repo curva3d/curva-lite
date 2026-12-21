@@ -178,6 +178,12 @@ public sealed partial class LevelsPanel
                     break;
                 case { Level: not null }:
                     Entry("Isolate", Isolate);
+                    Entry("Align floor plan", AlignFloorPlan);
+                    Entry("Set floor plan", SetFloorPlan);
+                    Entry("Align ceiling plan", AlignCeilingPlan);
+                    Entry("Set ceiling plan", SetCeilingPlan);
+                    Entry("Insert plan drawing", () => InsertPlanDrawing(false));
+                    Entry("Insert ceiling plan drawing", () => InsertPlanDrawing(true));
                     Entry("Duplicate", Duplicate);
                     Entry("Add sub-level", AddSubLevel);
                     Entry("Add sub-levels", AddLevels);

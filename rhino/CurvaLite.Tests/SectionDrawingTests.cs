@@ -110,6 +110,26 @@ public sealed class SectionDrawingTests : DrawingsTest
     }
 
     [Test]
+    public void UpdateDrawingsMakesAgainEveryDrawingOfASelectedSectionLineOnceAndSaysWhenThereIsNone()
+    {
+        Guid box = AddBox(1, -0.5, 0, 2, 0.5, 1);
+        Guid line = Line(0, 0, 5, 0, 2, 4);
+        Select(line);
+        Guid drawn = Draw("_-SectionDrawing 12,0");
+        Select(box);
+        Type("_Move 0,0 0,0.2");
+        Assert.That(Note(drawn), Does.Contain("Out of date"));
+        Select(line, drawn);
+        OneAction(() => Type("_UpdateDrawings"));
+        Assert.That(Note(drawn), Does.Not.Contain("Out of date"));
+        Assert.That(History, Does.Contain("1 drawing updated"), "once, although the drawing is selected too");
+        Guid alone = Line(0, 5, 5, 5, 2, 4);
+        Select(alone);
+        Type("_UpdateDrawings");
+        Assert.That(History, Does.Contain("No drawing is made from this section line"));
+    }
+
+    [Test]
     public void WithoutASectionLineThereIsNothingToDraw()
     {
         Type("_-SectionDrawing");
