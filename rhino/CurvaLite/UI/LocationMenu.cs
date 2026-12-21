@@ -18,6 +18,9 @@ internal static class LocationMenu
         ObjectKind.Annotation => [("Pick position", "_AnnotationSetPoint")],
         ObjectKind.Beam => [("Pick path curve", "_BeamSetPath"), ("Pick start or end point", "_BeamSetPoint")],
         ObjectKind.Railing => [("Pick path curve", "_RailingSetPath"), ("Pick start or end point", "_RailingSetPoint")],
+        ObjectKind.Door => [("Pick position", "_DoorSetPoint")],
+        ObjectKind.Window => [("Pick position", "_WindowSetPoint")],
+        ObjectKind.Opening => [("Pick position", "_OpeningSetPoint")],
         ObjectKind.CurtainWall => [("Pick path curve", "_CurtainWallSetPath"), ("Pick start or end point", "_CurtainWallSetPoint")],
         _ => [],
     };

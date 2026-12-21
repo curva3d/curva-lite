@@ -198,7 +198,12 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         .. PlanCut,
     ];
 
-    private static readonly SettingField[] WindowFields = [.. DoorFields.Where(f => Starting(ObjectKind.Window).ContainsKey(f.Key)).Select(OfWindow)];
+    /// <summary>What is shown of a door, a window or an opening that is drawn: its hole.</summary>
+    private static readonly SettingField[] Shown = [new("area", "Area", FieldKind.ShownArea), new("volume", "Volume", FieldKind.ShownVolume)];
+
+    private static readonly SettingField[] DoorsShown = [.. DoorFields, .. Shown];
+
+    private static readonly SettingField[] WindowFields = [.. DoorFields.Where(f => Starting(ObjectKind.Window).ContainsKey(f.Key)).Select(OfWindow), .. Shown];
 
     private static readonly SettingField[] SlabFields =
     [
@@ -369,7 +374,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("drawing_style", "Style", FieldKind.SectionViewStyle), new("show_projection", "Show projection", FieldKind.Toggle),
         new("scale", "Scale", FieldKind.Number), new("auto_update", "Update by itself", FieldKind.Toggle), .. Tolerances];
 
-    private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key)).Select(OfOpening)];
+    private static readonly SettingField[] OpeningFields = [.. DoorFields.Where(f => Starting(ObjectKind.Opening).ContainsKey(f.Key)).Select(OfOpening), .. Shown];
 
     /// <summary>The kind of object whose style gives an automatic length its value. Null when no style does.</summary>
     public ObjectKind? From { get; init; }
@@ -412,7 +417,7 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
     public static IReadOnlyList<SettingField> Of(ObjectKind kind) => kind switch
     {
         ObjectKind.Wall => WallFields,
-        ObjectKind.Door => DoorFields,
+        ObjectKind.Door => DoorsShown,
         ObjectKind.Window => WindowFields,
         ObjectKind.Slab => SlabFields,
         ObjectKind.Column => ColumnFields,
@@ -488,6 +493,10 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         if (kind == ObjectKind.Space)
         {
             (all["area"], all["perimeter"]) = (sizes?.Area, sizes?.Perimeter);
+        }
+        if (kind is ObjectKind.Door or ObjectKind.Window or ObjectKind.Opening)
+        {
+            all["area"] = sizes?.Area;
         }
         if (kind is ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation)
         {

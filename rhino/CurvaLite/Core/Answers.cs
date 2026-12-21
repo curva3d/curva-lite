@@ -96,6 +96,12 @@ internal sealed record ChangedDoor(
 {
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+
+    /// <summary>The area of its hole seen from the front, and the volume it takes out of its wall. Shown only.</summary>
+    public double Area { get; init; }
+
+    /// <summary>See <see cref="Area"/>.</summary>
+    public double Volume { get; init; }
 }
 
 /// <summary>
