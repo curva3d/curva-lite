@@ -29,6 +29,9 @@ internal sealed partial class TablesDialog : ValuesWindow<TableStyle>
         string[] fonts = [.. Eto.Drawing.Fonts.AvailableFontFamilies.Select(f => f.Name).Order()];
         AddChoice("font", "Font", fonts.Select(name => new ProfileChoice(name, name, [])).Prepend(new ProfileChoice("", "Default (Arial)", [])),
             s => s.Font ?? "", (s, key) => s with { Font = key.Length == 0 ? null : key });
+        AddChoice("annotation_style", "Rhino annotation style",
+            AnnotationLook.Names(doc).Select(n => new ProfileChoice(n, n, [])).Prepend(new ProfileChoice("", "None", [])),
+            s => s.AnnotationStyle ?? "", (s, key) => s with { AnnotationStyle = key.Length == 0 ? null : key });
         AddColour("line_colour", "Line colour", s => s.LineColour, (s, v) => s with { LineColour = v });
         MakeGrid();
         Fill(

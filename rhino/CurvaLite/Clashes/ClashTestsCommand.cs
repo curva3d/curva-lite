@@ -69,6 +69,18 @@ public sealed class ClashTestsCommand : Command
     /// <summary>Asks each setting in turn. Enter keeps the starting value.</summary>
     private static Result New(RhinoDoc doc)
     {
+        try
+        {
+            return Ask(doc);
+        }
+        catch (OperationCanceledException)
+        {
+            return Result.Cancel;
+        }
+    }
+
+    private static Result Ask(RhinoDoc doc)
+    {
         string? name = Text("Name of the clash test");
         ClashTest test = new()
         {
@@ -129,7 +141,12 @@ public sealed class ClashTestsCommand : Command
         using GetString get = new();
         get.SetCommandPrompt(prompt);
         get.AcceptNothing(true);
-        return get.GetLiteralString() == GetResult.String && get.StringResult().Trim() is { Length: > 0 } text ? text : null;
+        GetResult got = get.GetLiteralString();
+        if (got == GetResult.Cancel)
+        {
+            throw new OperationCanceledException();
+        }
+        return got == GetResult.String && get.StringResult().Trim() is { Length: > 0 } text ? text : null;
     }
 
     /// <summary>Comma-separated names. Enter gives an empty list.</summary>
@@ -148,6 +165,11 @@ public sealed class ClashTestsCommand : Command
         get.SetCommandPrompt($"{prompt}");
         get.SetDefaultNumber(starting);
         get.AcceptNothing(true);
-        return get.Get() == GetResult.Number ? Math.Max(0, get.Number()) : starting;
+        GetResult got = get.Get();
+        if (got == GetResult.Cancel)
+        {
+            throw new OperationCanceledException();
+        }
+        return got == GetResult.Number ? Math.Max(0, get.Number()) : starting;
     }
 }

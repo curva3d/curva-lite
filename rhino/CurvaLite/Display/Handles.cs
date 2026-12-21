@@ -100,9 +100,14 @@ internal sealed class Handles : MouseCallback
             : PlacedTable.Of(selected[0]) is { } table ? [new Handle(table.Block.Id, HandleKind.TableCorner, table.Corner, Vector3d.Zero)] : [];
     }
 
+    /// <summary>Whether a view looks straight down or up, where an arrow that moves something up or down has no meaning.</summary>
+    private static bool LooksAlongZ(RhinoViewport viewport) => viewport.CameraDirection.IsParallelTo(Vector3d.ZAxis, 1e-3) != 0;
+
     /// <summary>The same for one view. An object that is wholly hidden there has none. A beam above the cut of a plan shows as a line.</summary>
     public static Handle[] Shown(RhinoDoc? doc, RhinoViewport viewport) =>
-        [.. Shown(doc).Where(h => doc!.Objects.FindId(h.Id) is { } item && (SeenSpace.Shows(item, viewport) || Lines.HasAbove(doc, viewport, item.Id)))];
+        [.. Shown(doc)
+            .Where(h => !(LooksAlongZ(viewport) && !h.Direction.IsZero && h.Direction.IsParallelTo(Vector3d.ZAxis, 1e-3) != 0))
+            .Where(h => doc!.Objects.FindId(h.Id) is { } item && (SeenSpace.Shows(item, viewport) || Lines.HasAbove(doc, viewport, item.Id)))];
 
     /// <summary>The control point at a place in a view.</summary>
     public static Handle? Hit(RhinoDoc doc, RhinoViewport viewport, System.Drawing.Point pixel)
@@ -119,7 +124,7 @@ internal sealed class Handles : MouseCallback
     /// <inheritdoc/>
     protected override void OnMouseDown(MouseCallbackEventArgs e)
     {
-        if (e.MouseButton == MouseButton.Left && e.ShiftKeyDown && !e.CtrlKeyDown && !Command.InCommand() && e.View?.Document is { } shiftDoc
+        if (e.MouseButton == MouseButton.Left && e.ShiftKeyDown && !e.IsCtrlDown() && !Command.InCommand() && e.View?.Document is { } shiftDoc
             && IsShowingAll(shiftDoc) && Hit(shiftDoc, e.View.ActiveViewport, e.ViewportPoint) is { Direction.IsZero: true } point)
         {
             // Shift picks points to move together.
@@ -128,7 +133,7 @@ internal sealed class Handles : MouseCallback
             shiftDoc.Views.Redraw();
             return;
         }
-        if (e.MouseButton != MouseButton.Left || e.ShiftKeyDown || e.CtrlKeyDown || Command.InCommand()
+        if (e.MouseButton != MouseButton.Left || e.ShiftKeyDown || e.IsCtrlDown() || Command.InCommand()
             || e.View?.Document is not { } doc)
         {
             return;

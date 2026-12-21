@@ -160,6 +160,24 @@ pub struct MemberSettings {
     pub link_to_level: bool,
     /// How it shows in a floor plan with its cut on.
     pub plan_visibility: PlanVisibility,
+    /// The mark at its insertion point in a floor plan. Only a column shows one.
+    #[serde(default)]
+    pub insert_mark: InsertMark,
+}
+
+/// The mark that a column has at its insertion point in a floor plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InsertMark {
+    /// No mark.
+    #[default]
+    None,
+    /// A triangle.
+    Triangle,
+    /// The two axes of the column.
+    Axes,
+    /// A circle.
+    Circle,
 }
 
 impl MemberSettings {
@@ -196,6 +214,11 @@ impl MemberSettings {
             elevation: 0.0,
             link_to_level: true,
             plan_visibility,
+            // A new column starts with the triangle; one saved without the setting has none.
+            insert_mark: match kind {
+                MemberKind::Column => InsertMark::Triangle,
+                MemberKind::Beam => InsertMark::None,
+            },
         }
     }
 }
@@ -377,6 +400,7 @@ impl Member {
     /// Make everything about it this many times larger, as after another unit.
     pub(crate) fn enlarge(&mut self, factor: f64, scale: f64) {
         self.scale = scale;
+        self.extended.iter_mut().for_each(|x| x.enlarge(factor));
         let s = &mut self.settings;
         let places = self.start.iter_mut().chain(self.end.iter_mut().flatten());
         for size in s.own_sizes_mut().into_iter().flatten() {

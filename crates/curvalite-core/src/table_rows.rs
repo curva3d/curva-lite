@@ -133,6 +133,9 @@ pub struct TableContent {
     /// The font of the letters, when the style has one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
+    /// The Rhino annotation style whose font and text height the table takes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub annotation_style: Option<String>,
     /// How it looks, where that is not as the object itself says.
     #[serde(skip_serializing_if = "Looks::is_empty")]
     pub looks: Looks,
@@ -564,6 +567,7 @@ impl Grid {
             text_height: style.text_height,
             line_colour: style.line_colour.clone(),
             font: style.font.clone(),
+            annotation_style: style.annotation_style.clone(),
             looks: style.looks(),
         }
     }

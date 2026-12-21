@@ -48,6 +48,7 @@ pub mod hole;
 pub mod hole_edit;
 pub mod hosting;
 pub mod ifc_export;
+pub mod joint_choice;
 mod joints;
 pub mod label;
 mod layer_solids;
@@ -122,6 +123,7 @@ mod wall_layer;
 mod wall_view;
 pub mod window;
 pub mod window_handle;
+mod wrap_openings;
 
 pub use curtain_wall::{CurtainWall, CurtainWallSettings};
 pub use drawing::{Drawing, DrawingEdit, DrawingSettings};

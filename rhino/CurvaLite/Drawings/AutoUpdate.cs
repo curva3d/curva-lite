@@ -43,15 +43,22 @@ internal static class AutoUpdate
         }
         isUpdating = true;
         uint record = doc.BeginUndoRecord("Update drawings");
+        int made = 0;
         try
         {
-            return Updating.Drawings(doc, [.. old.Select(d => (RhinoObject)d.Block)]) == Result.Success ? old.Length : 0;
+            made = Updating.Drawings(doc, [.. old.Select(d => (RhinoObject)d.Block)]) == Result.Success ? old.Length : 0;
         }
         finally
         {
             doc.EndUndoRecord(record);
             isUpdating = false;
         }
+        if (made > 0)
+        {
+            // The drawings belong to the change that made them out of date: one Undo takes back both, and one Redo brings both.
+            UndoChain.Link(doc, record);
+        }
+        return made;
     }
 
     private static bool IsAsking(PlacedDrawing drawing) =>
@@ -67,6 +74,11 @@ internal static class AutoUpdate
 
     private static void Idle()
     {
+        // While Rhino undoes or redoes a change together with its drawings, the drawings are not made again between the two halves.
+        if (UndoChain.IsBusy)
+        {
+            return;
+        }
         if (isUpdating || Command.InCommand() || RhinoDoc.ActiveDoc is not { } doc || !Dirty.Remove(doc.RuntimeSerialNumber))
         {
             return;

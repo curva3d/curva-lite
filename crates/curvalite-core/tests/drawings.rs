@@ -567,3 +567,43 @@ fn a_plan_shows_the_tags_of_objects_on_its_level_and_a_section_none() {
     s.apply(&[serde_json::from_value(name).unwrap()]).unwrap();
     assert!(!is_current(&s, &list, &before, &all));
 }
+
+#[test]
+fn a_drawing_has_its_own_tolerances_or_those_of_the_file() {
+    let (s, (list, ground)) = (session(), levels());
+    let d = plan(&s, &list, ground, [[0.0, 0.0], [9.0, 9.0]]).drawing;
+    assert!(
+        s.drawing(&list, Some(d.clone()), None, None, false)
+            .unwrap()
+            .view
+            .unwrap()
+            .tolerance
+            .is_none()
+    );
+    let edit = change(json!({ "tolerance": 0.005, "angle_tolerance": 2.0 }));
+    let made = s
+        .drawing(&list, Some(d.clone()), Some(&edit), None, false)
+        .unwrap();
+    let view = made.view.unwrap();
+    assert_eq!(
+        (view.tolerance, view.angle_tolerance),
+        (Some(0.005), Some(2.0))
+    );
+    // A drawing with its own tolerances is saved in the newer version, and one without keeps the old.
+    assert_eq!((d.version, made.drawing.version), (1, 2));
+    for bad in [
+        json!({ "tolerance": 0.0 }),
+        json!({ "angle_tolerance": 120.0 }),
+    ] {
+        let edit = change(bad);
+        assert!(
+            s.drawing(&list, Some(d.clone()), Some(&edit), None, false)
+                .is_err()
+        );
+    }
+    let none = change(json!({ "tolerance": null }));
+    let back = s
+        .drawing(&list, Some(made.drawing), Some(&none), None, false)
+        .unwrap();
+    assert!(back.view.unwrap().tolerance.is_none());
+}

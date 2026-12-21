@@ -130,7 +130,7 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - New asks in steps for the parts and sizes — **missing**
 - New from a Grasshopper definition — **missing**. Not in description
 - Parts are added and deleted in a tree with a right-click menu or buttons — **missing**
-- Preview in plan and 3D, where a part can be clicked — **missing**
+- Preview in plan and 3D, where a part can be clicked — **differs**: drawn on an example in plan and in 3D (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`); a part cannot be clicked
 - Open it from an object: command, right-click menu, or a double click with Alt, Shift or Ctrl — **missing**: there is nothing to open (`PropertiesTests.AKindWithoutStylesSaysSo`)
 - Attributes: layer, visible or not, material, color, linetype, print color and width, section style; for the style and each part; by object, parent or layer — **missing**. Not in description
 - Own parameters — **missing**. Not in description
@@ -200,7 +200,7 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - The hole in a wall, also through layers — **done** (`SolidTests`, `styles.rs a_door_interrupts_no_lines_and_an_opening_to_the_top_does`)
 - The hole in a curtain wall — **missing**
 - The hole in a slab or roof — **missing**
-- Layers of the wall that wrap around the hole — **waits on OPO** (opo 66, `layers.rs gap_nothing_wraps_round_an_opening`)
+- Layers of the wall that wrap around the hole — **differs** (`wraps.rs a_layer_that_wraps_at_openings_lines_the_hole`): only for a hole with straight sides; others are cut as before.
 - In a curved wall: see `01-walls.md`
 
 ## In plans, sections and drawings

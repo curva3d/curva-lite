@@ -165,8 +165,8 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 | Delete a style, only when nothing uses it | **done** | Button Delete, which says why not. `StylesAreMadeRenamedAndDeleted` in `StairStyleTests.cs` |
 | Rename a style | **done** | Type in Name. `TheWindowMakesRenamesChangesAndDeletesStyles` |
 | A change to a style changes every object that has it | **done** | OK makes one undo step. `ChangingAStyleChangesItsWallsInOneStep` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
-| A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **missing** | The model shows the changes while the window is open. Not in description |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **done** | Right-click menu: `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. The buttons are at the top, above the list, in the one window that every kind uses: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle` |
+| A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **differs** | The window draws the style on an example, in plan and in 3D, from the shape that the core makes, as the insert window does: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`. It does not turn, zoom or let parts be clicked |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
 | Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Not in description |
 | Parameters tab: your own fields, with values by style | **done** | `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne` (style value, then the value of one object goes first) |
@@ -273,4 +273,4 @@ curve appears at the top of the stair, to cut a slab with by hand.
 12. The right-click menu to reach the settings, and selecting all stairs.
 13. Grasshopper styles, parameters and IFC export.
 
-Lines: 83 done, 8 differ, 15 missing, 21 wait on OPO, 10 unsure.
+Lines: 84 done, 9 differ, 14 missing, 21 wait on OPO, 10 unsure.

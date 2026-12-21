@@ -170,13 +170,12 @@ fn set_values(model: &mut Model, id: Id, values: &ObjectValues) -> Result<()> {
 fn edit_document_field(model: &mut Model, old: &str, field: &FieldDef) -> Result<()> {
     let old_name = document_field(model, old)?.name.clone();
     let renamed = !old_name.eq_ignore_ascii_case(&field.name);
-    if renamed
-        || field.kind
-            != model
-                .document_fields
-                .find(old)
-                .map_or(field.kind, |d| d.kind)
-    {
+    let kind_changed = field.kind
+        != model
+            .document_fields
+            .find(old)
+            .map_or(field.kind, |d| d.kind);
+    if renamed || kind_changed {
         for values in all_values_mut(model) {
             if let Some(value) = values.remove(&old_name) {
                 if fields::value_fits(field.kind, &value) {
@@ -189,6 +188,9 @@ fn edit_document_field(model: &mut Model, old: &str, field: &FieldDef) -> Result
                 }
             }
         }
+    }
+    if renamed || kind_changed {
+        crate::field_strip::rename_style_values(model, &old_name, field)?;
     }
     model.document_fields.edit(old, field.clone())
 }

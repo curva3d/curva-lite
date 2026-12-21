@@ -131,6 +131,9 @@ pub struct WallSettings {
     pub link_to_level: bool,
     /// How it shows in a floor plan with its cut on.
     pub plan_visibility: PlanVisibility,
+    /// How it meets other walls where the user chose that, one choice for each corner.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub joints: Vec<crate::joint_choice::JoinChoice>,
 }
 
 impl Default for WallSettings {
@@ -149,6 +152,7 @@ impl Default for WallSettings {
             maximum_extension: 1.0,
             link_to_level: true,
             plan_visibility: PlanVisibility::Projection,
+            joints: Vec::new(),
         }
     }
 }

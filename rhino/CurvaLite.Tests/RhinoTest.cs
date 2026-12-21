@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using CurvaLite.Core;
@@ -45,6 +46,29 @@ public abstract class RhinoTest
             Doc.ModelUnitSystem = unit;
             Doc.ModelAbsoluteTolerance = 0.001 * RhinoMath.UnitScale(UnitSystem.Meters, unit);
         });
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool PostMessage(IntPtr window, uint message, IntPtr key, IntPtr place);
+
+    /// <summary>Start a command that is given too little to finish, then press Esc at its question. Esc goes only to this Rhino.</summary>
+    protected void TypeThenEscape(string macro)
+    {
+        using ManualResetEventSlim done = new();
+        RhinoApp.InvokeOnUiThread(() =>
+        {
+            RhinoApp.ClearCommandHistoryWindow();
+            RhinoApp.RunScript(Doc.RuntimeSerialNumber, macro, true);
+            done.Set();
+        });
+        Thread.Sleep(1500);
+        Assert.That(done.IsSet, Is.False, "the command asked for more");
+        IntPtr window = OnRhino.Now(RhinoApp.MainWindowHandle);
+        PostMessage(window, 0x100, 0x1b, 0x00010001);
+        PostMessage(window, 0x101, 0x1b, unchecked((int)0xC0010001));
+        Assert.That(done.Wait(TimeSpan.FromSeconds(30)), Is.True, "Esc ended the command");
+        OnRhino.WaitUntilIdle();
+        History = OnRhino.Get(() => RhinoApp.CommandHistoryWindowText);
     }
 
     /// <summary>Type something on Rhino's command line.</summary>

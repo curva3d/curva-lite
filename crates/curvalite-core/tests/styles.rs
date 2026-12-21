@@ -30,6 +30,7 @@ fn style(name: &str, layers: &[(f64, LayerKind)]) -> WallStyle {
                 thickness,
                 kind,
                 attributes: std::collections::BTreeMap::new(),
+                wrap: curvalite_core::styles::Wrap::None,
             })
             .collect(),
         attributes: curvalite_core::attributes::StyleAttributes::default(),

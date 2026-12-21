@@ -33,12 +33,12 @@ public sealed class CurvaLitePlugIn : PlugIn
     {
         try
         {
-            // Any answer shows that curvalite.dll is there and works.
+            // Any answer shows that the core is there and works.
             _ = CoreSession.Defaults;
         }
         catch (Exception e)
         {
-            errorMessage = $"Curva Lite could not start, because curvalite.dll did not load: {e.Message}";
+            errorMessage = $"Curva Lite could not start, because {NativeCore.FileName} did not load: {e.Message}";
             return LoadReturnCode.ErrorShowDialog;
         }
         Watcher.Start();
@@ -51,6 +51,7 @@ public sealed class CurvaLitePlugIn : PlugIn
         new SpaceOutlines().Enabled = true;
         new HiddenTags().Enabled = true;
         new PlanBlocks().Enabled = true;
+        new InsertMarks().Enabled = true;
         new UprightGuides().Enabled = true;
         pick.Enabled = true;
         doubleClicks.Enabled = true;

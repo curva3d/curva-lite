@@ -90,6 +90,16 @@ internal sealed class DocumentModel : IDisposable
 
     public Units Units => Units.Of(Doc);
 
+    /// <summary>
+    /// The unit that the solids an object carries are written in. They are kept as the object itself is described, so the
+    /// unit of the document times how much larger the object is than its description, as its parts are made too. Where a file
+    /// got another unit and kept its numbers, the two cancel out.
+    /// </summary>
+    public Units UnitsOf(Guid id) =>
+        Get(id) is { } known && Math.Abs(known.Record.Scale() - 1) > 1e-12
+            ? new Units(double.Parse((Units.Scale * known.Record.Scale()).ToString("G12", System.Globalization.CultureInfo.InvariantCulture), System.Globalization.CultureInfo.InvariantCulture))
+            : Units;
+
     /// <summary>Whether the document got another unit since the blocks were written.</summary>
     /// <summary>How many of the unit of the document were in a metre when the model was last made.</summary>
     public double WrittenScale => writtenScale;

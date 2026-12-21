@@ -78,6 +78,12 @@ pub struct ChangedWall {
     pub material: &'static str,
     /// Length of the drawn line.
     pub length: f64,
+    /// Its length times its height, without what doors and windows take away.
+    pub area: f64,
+    /// All its layers together.
+    pub thickness: f64,
+    /// Its volume, without the openings in it.
+    pub volume: f64,
     /// Its layers from the right, each with its thickness here.
     pub layers: Vec<crate::slab_view::SlabLayer>,
     /// Control points.
@@ -167,6 +173,14 @@ pub(crate) fn changed_walls(before: &State, after: &State, out: &mut Changes) ->
             stretch: base_stretch(record),
             material: opo::wall_material(record.style()?.main_kind()),
             length: record.length(),
+            area: record.length() * record.height()?,
+            thickness: record.thickness()?,
+            volume: record.solids.volume(
+                shape.ok().map_or(0.0, |s| {
+                    crate::preview::volume(&s.solid) * record.scale.powi(3)
+                }),
+                base_stretch(record),
+            ),
             layers: wall_layers(record)?,
             handles: wall_handles(record)?,
             // A solid that was given is one piece, whatever the layers of the style are.

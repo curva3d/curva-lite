@@ -124,7 +124,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 - New asks in steps for the parts and sizes — **missing**
 - New from a Grasshopper definition — **missing**. Not in description
 - Parts are added and deleted in a tree with a right-click menu or buttons — **missing**
-- Preview in plan and 3D, where a part can be clicked — **missing**
+- Preview in plan and 3D, where a part can be clicked — **differs**: drawn on an example in plan and in 3D (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`); a part cannot be clicked
 - Open it from an object — **differs**: the command and a double click with Alt, Shift or Ctrl do it (`PropertiesTests.Styled`). The right-click menu does not
 - Attributes: layer, visible or not, material, color, linetype, print color and width, section style; for the style and each part; by object, parent or layer — **missing**. Not in description
 - Own parameters — **missing**. Not in description
@@ -202,7 +202,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 
 - The hole in a wall — **done**
 - The hole in a curtain wall, slab or roof — **missing**
-- Layers of the wall that wrap around the hole — **waits on OPO** (opo 66, `layers.rs gap_nothing_wraps_round_an_opening`)
+- Layers of the wall that wrap around the hole — **differs** (`wraps.rs a_layer_that_wraps_at_openings_lines_the_hole`): only for a hole with straight sides; others are cut as before.
 
 ## In plans, sections and drawings
 

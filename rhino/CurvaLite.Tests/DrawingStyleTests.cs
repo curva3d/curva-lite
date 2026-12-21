@@ -76,6 +76,38 @@ public sealed class DrawingStyleTests : DrawingsTest
         Assert.That(Note(other), Does.Contain("Out of date"));
     }
 
+    private static void Settle()
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            OnRhino.WaitUntilIdle();
+        }
+    }
+
+    [Test]
+    public void AMoveAndTheDrawingThatFollowedItByItselfAreUndoneAndRedoneTogether()
+    {
+        Guid wall = Wall(0, 0, 4, 0);
+        Guid own = Plan(-1, -1, 5, 5, 10, 0, "_AutoUpdate");
+        Select(wall);
+        Type("_Move 0,0 0,1");
+        Settle();
+        Assert.That(Note(own), Is.EqualTo("Up to date."), "the drawing was made again at idle");
+        Assert.That(Box(wall).Min.Y, Is.GreaterThan(0.1), "moved");
+        double moved = Box(wall).Min.Y;
+        Type("_Undo");
+        Settle();
+        Assert.That(Box(wall).Min.Y, Is.EqualTo(moved - 1).Within(1e-6), "one Undo takes the move back, not only the drawing");
+        Assert.That(Note(own), Is.EqualTo("Up to date."), "and the drawing is not made again in a record of its own");
+        Type("_Redo");
+        Settle();
+        Assert.That(Box(wall).Min.Y, Is.EqualTo(moved).Within(1e-6), "Redo is not lost");
+        Assert.That(Note(own), Is.EqualTo("Up to date."));
+        Type("_Undo");
+        Settle();
+        Assert.That(Box(wall).Min.Y, Is.EqualTo(moved - 1).Within(1e-6), "and it can be undone again");
+    }
+
     [Test]
     public void DeletingASectionLineDeletesItsDrawingsInOneStep()
     {

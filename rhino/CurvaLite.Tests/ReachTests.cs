@@ -40,6 +40,22 @@ public sealed class ReachTests : MembersTest
     }
 
     [Test]
+    public void WithSeveralSlabsTheLowerOneAboveIsReachedAndAWallCanBecomeShorter()
+    {
+        Guid wall = Wall(0, 0, 4, 0);
+        Guid high = HighSlab();
+        Guid higher = Slab(-1, -1, 5, 3);
+        double thick = OnRhino.Get(() => Models.Find(Doc)!.Get(higher)!.Sizes!.Thickness!.Value);
+        Set(higher, "elevation", System.Text.Json.Nodes.JsonValue.Create(4.5 + thick)!);
+        OneAction(() => Extend("WallExtend", wall, higher, high));
+        Assert.That(TopOf(wall), Is.EqualTo(3.5).Within(1e-6), "of two above each other the lower one");
+        OneAction(() => Type($"_-WallUnextend _SelID {wall} _Enter _All"));
+        Set(high, "elevation", System.Text.Json.Nodes.JsonValue.Create(2.0 + thick)!);
+        OneAction(() => Extend("WallExtend", wall, high));
+        Assert.That(TopOf(wall), Is.EqualTo(2.0).Within(1e-6), "it is made shorter, too");
+    }
+
+    [Test]
     public void AColumnReachesASlabAndLetsGo()
     {
         Guid column = Column(1, 1);

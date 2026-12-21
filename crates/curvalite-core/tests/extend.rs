@@ -460,3 +460,37 @@ fn a_surface_that_covers_only_a_part_says_so_and_changes_nothing() {
     assert!(told.iter().any(|m| m.contains("part")), "{told:?}");
     assert!((top(&wall(&s, 1)) - 2.7).abs() < 1e-9);
 }
+
+#[test]
+fn an_elevation_that_the_user_types_does_not_make_the_extended_height_its_own() {
+    let mut s = setup();
+    extend(&mut s, 1, ExtendSide::Top, &[5]);
+    let mut m = Map::new();
+    m.insert("elevation".into(), json!(0.5));
+    s.apply(&[Edit::ChangeWalls {
+        ids: vec![id(1)],
+        settings: m,
+    }])
+    .unwrap();
+    unextend(&mut s, 1, None);
+    let w = wall(&s, 1);
+    assert_eq!(w.settings.elevation, 0.5);
+    assert_eq!(w.settings.height, None, "the height of the style again");
+}
+
+#[test]
+fn a_new_unit_keeps_what_an_extended_wall_goes_back_to() {
+    let mut s = setup();
+    extend(&mut s, 1, ExtendSide::Top, &[5]);
+    let change = Edit::ChangeUnit {
+        ids: vec![id(1)],
+        factor: 1000.0,
+    };
+    s.apply(&[change]).unwrap();
+    // The slab follows too, in the new unit; the wall then settles again and must not take its height for its own.
+    move_slab(&mut s, 5, 3600.0);
+    unextend(&mut s, 1, None);
+    let after = wall(&s, 1);
+    assert_eq!(after.settings.height, None, "the height of the style again");
+    assert_eq!(after.settings.elevation, 0.0);
+}

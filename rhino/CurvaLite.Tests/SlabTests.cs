@@ -62,6 +62,15 @@ public sealed class SlabTests : SlabsTest
     }
 
     [Test]
+    public void ACurveInsideAnotherGivesTwoSlabsThatOverlapAndNoHole()
+    {
+        Guid outer = Square(0, 0, 6, 6), inner = Square(2, 2, 4, 4);
+        OneAction(() => Type($"_-FloorSlab _FromCurves _SelID {outer} _SelID {inner} _Enter _Enter"));
+        AssertRight();
+        Assert.That(Ids(ObjectKind.Slab).Select(s => Math.Round(Volume(s) / Thick, 5)), Is.EquivalentTo(new[] { 36.0, 4 }));
+    }
+
+    [Test]
     public void ClosedCurvesGiveSlabsAndTheRestIsSkippedWithOneMessage()
     {
         Guid bent = Closed(new(0, 0, 1), new(4, 0, 1), new(4, 2, 1), new(2, 2, 1), new(2, 4, 1), new(0, 4, 1));

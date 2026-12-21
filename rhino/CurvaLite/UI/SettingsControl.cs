@@ -70,7 +70,8 @@ internal sealed class SettingsControl : Panel
             {
                 case TextBox box:
                     box.PlaceholderText = value is null ? Varies
-                        : field.Kind is FieldKind.AutomaticLength or FieldKind.AutomaticCount ? field.Automatic(document, settings, scale) : "";
+                        : field.Kind is FieldKind.AutomaticLength or FieldKind.AutomaticCount ? field.Automatic(document, settings, scale)
+                        : field.Key == "angle_tolerance" ? "Automatic" : "";
                     box.Text = value ?? "";
                     given[box] = box.Text;
                     break;

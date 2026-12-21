@@ -22,7 +22,7 @@ internal sealed record SortKey(int Column, bool Descending);
 /// <param name="TextHeight">The height of its letters on paper, in millimetres.</param>
 /// <param name="LineColour">The colour of its lines, as <c>#rrggbb</c>.</param>
 internal sealed record TableStyle(
-    string Name, string[] Kinds, TableColumn[] Columns, SortKey[] Sort, int[] Group, double TextHeight, string LineColour, string? Font = null) : IStyle
+    string Name, string[] Kinds, TableColumn[] Columns, SortKey[] Sort, int[] Group, double TextHeight, string LineColour, string? Font = null, string? AnnotationStyle = null) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
 
@@ -69,6 +69,9 @@ internal sealed record TableContent(string Name, string[] Titles, ShownRow[] Row
 
     /// <summary>The font of the letters, or null for Arial.</summary>
     public string? Font { get; init; }
+
+    /// <summary>The Rhino annotation style whose font and text height the table takes, or null.</summary>
+    public string? AnnotationStyle { get; init; }
 
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }

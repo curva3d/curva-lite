@@ -86,6 +86,31 @@ public sealed class CutHatchTests : SpacesTest
         Assert.That(Parts(drawing, PartKind.Layer).Length, Is.GreaterThanOrEqualTo(3), "the lines between the layers stay");
     }
 
+    [Test]
+    public void EachLayerOfASlabHasItsOwnHatchInASection()
+    {
+        Guid slab = Slab(0, -2, 4, 2);
+        InWindow(ObjectKind.Slab, draft => new StylesDialog(Doc, draft), (window, _) =>
+        {
+            window.Select(Floor);
+            foreach ((int layer, string pattern) in new[] { (0, "Grid"), (1, "Solid") })
+            {
+                window.Looks.Choose(StyleLooks.LayerPart(layer));
+                window.Looks.Type("section_style", "own");
+                window.Looks.Type("pattern", pattern);
+                Assert.That(window.Message, Is.Empty);
+            }
+        });
+        Limit limit = new(new Point3d(2, 0, 0), Vector3d.XAxis, false);
+        string[] found = OnRhino.Get(() => CutFaces.Of([Doc.Objects.FindId(slab)], limit)
+            .SelectMany(f => f.Face.Parts).Select(p => p.Look?.Key(Doc).Split(' ')[0] ?? "none").ToArray());
+        Assert.That(found, Does.Contain("Grid").And.Contain("Solid"));
+        Line(2, -3, 2, 3, 5, 0, "A");
+        Guid drawing = SectionOf("A", 10, 0);
+        Assert.That(Parts(drawing, PartKind.Hatch).Length, Is.GreaterThan(5), "the layer with a grid");
+        Assert.That(Parts(drawing, PartKind.Fill), Is.Not.Empty, "the layer with a solid hatch");
+    }
+
     /// <summary>With the same hatch the line between a wall and a column goes. The colour does not count.</summary>
     [TestCase("Hatch1", 0.1, 0, false)]
     [TestCase("Grid", 0.1, 0, true)]

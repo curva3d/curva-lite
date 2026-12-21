@@ -69,6 +69,9 @@ pub struct TagStyle {
     /// The font of the letters, or none for the file's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
+    /// The name of a Rhino annotation style whose font and text height the tag takes, or none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub annotation_style: Option<String>,
     /// How the lines of the text lie against each other.
     #[serde(default, skip_serializing_if = "is_centre")]
     pub alignment: TagAlignment,
@@ -89,6 +92,7 @@ static STARTING: LazyLock<[TagStyle; 1]> = LazyLock::new(|| {
         frame: TagFrame::Rounded,
         block: None,
         font: None,
+        annotation_style: None,
         alignment: TagAlignment::Centre,
         attributes: StyleAttributes::default(),
     }]
@@ -128,6 +132,7 @@ impl Style for TagStyle {
     fn needs_newest(&self) -> bool {
         self.block.is_some()
             || self.font.is_some()
+            || self.annotation_style.is_some()
             || !is_centre(&self.alignment)
             || self.frame == TagFrame::Block
     }
