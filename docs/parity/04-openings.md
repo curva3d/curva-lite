@@ -59,7 +59,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | Vertical alignment | Bottom | Bottom | **done** |
 | Elevation | 0, from the base of the wall | same | **done** |
 | Plan cut elevation | By level; also at the middle (tried) | none | **missing** |
-| Isocurves, plan visibility | not in the insert panel (tried) | none | **missing** |
+| Isocurves, plan visibility | not in the insert panel (tried) | none | isocurves **done** as an attribute of the style (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`); plan visibility: see its own lines |
 | Last used values come back | yes | yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |
 
 ## The insert dialog
@@ -76,7 +76,7 @@ Tests: `PanelTests.EveryOpeningSettingCanBeChanged`, `PanelTests.AnOpeningHasNoS
 - Type, shown — **differs**: the title of the page says it
 - Name, description, tag — **done**
 - Style — **missing**
-- Isocurves — **missing**. Not in description
+- Isocurves — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
 - Plan visibility — **missing**. Starts as projection (tried). Description 31
 - Plan cut elevation: at the cut of the level, at the middle, or a height — **missing**. Not in description
 - Volume and area, shown — **missing**. Not in description

@@ -128,8 +128,8 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Mirrored | **done** | `mirrored_turns_the_profile_in_its_place` |
 | Maximum extension: how far an end may grow to meet another beam | **waits on OPO** | OPO can already make an end longer. It is of use with the cut ends of OPO issue 55. Not in description |
 | Elevation | **done** | Ours only: the height of the lower end. `ThePanelChangesThemAndShowsTheirSizes` |
-| Isocurve density | **missing** | Not in description |
-| Show isocurves, on or off | **missing** | Not in description |
+| Isocurve density | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
+| Show isocurves, on or off | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
 | Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Starts as projection with overhead, as tried. `docs/behaviour/31` |
 | Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_beam_moves_or_is_stretched_and_a_column_moves` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `TheyGoAlongWithTheirLevel`, `levels_take_columns_and_beams_along` |

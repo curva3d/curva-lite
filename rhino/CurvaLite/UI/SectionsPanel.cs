@@ -62,8 +62,8 @@ public sealed class SectionsPanel : Panel
                 ButtonRow.Button("New", New, "Draw a section line"),
                 ButtonRow.Button("Delete", Delete, "Delete the selected section line")),
             ButtonRow.Flow(
-                ButtonRow.Button("Add jog", () => Jog("_SectionAddJog"), "Add jogs to the selected section line"),
-                ButtonRow.Button("Remove jog", () => Jog("_SectionRemoveJog"), "Remove jogs from the selected section line")),
+                ButtonRow.Button("Add jog", () => Jog("_SectionAddJog"), "Add a jog to the selected section line, at a click"),
+                ButtonRow.Button("Remove jog", () => Jog("_SectionRemoveJog"), "Remove the jog nearest to a click")),
             ButtonRow.Flow(
                 live, ButtonRow.Button("Align", Align, "Let the active view look straight at the section"),
                 ButtonRow.Button("Set", Set, "Align, zoom to the section and turn the floor plan cut of the view off")),

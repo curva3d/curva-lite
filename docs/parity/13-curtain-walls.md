@@ -129,8 +129,8 @@ The curtain wall takes the outline and the lean of the surface.
 | Start and end point: pick a new one with the Point icon | **done** | Button Location… and the command `SetPoint` of the kind, with option Start or End. `SetPointTests` |
 | Alignment: left, centre, right | **done** | `TheAlignmentSaysWhichSideLiesOnTheLine` |
 | Alignment offset | **done** | `its_front_is_to_the_right_and_alignment_moves_it_sideways` |
-| Isocurve density | **missing** | Not in description |
-| Show isocurves, on or off | **missing** | Not in description |
+| Isocurve density | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
+| Show isocurves, on or off | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
 | Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Starts as projection, as tried. `docs/behaviour/31` |
 | Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_curtain_wall_moves_or_is_stretched` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `ACurtainWallGoesAlongWithItsLevel` |

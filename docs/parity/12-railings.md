@@ -121,8 +121,8 @@ the baluster; draw the railing as in way 1 or 2.
 | Start and end point: pick a new one with the Point icon | **done** | Button Location… and the command `SetPoint` of the kind, with option Start or End. `SetPointTests` |
 | Alignment: left, centre, right of the path | **done** | `TheAlignmentSaysWhichSideLiesOnThePath` |
 | Alignment offset | **done** | `alignment_and_offset_move_it_beside_its_path` |
-| Isocurve density | **missing** | Not in description |
-| Show isocurves, on or off | **missing** | Not in description |
+| Isocurve density | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
+| Show isocurves, on or off | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
 | Plan visibility: hidden, projection, or projection with what is overhead | **missing** | Ours follows one fixed rule for all objects. Starts as projection, as tried. `docs/behaviour/31` |
 | Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_railing_moves_or_has_its_points_on_the_guide_moved` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `ARailingGoesAlongWithItsLevel` |

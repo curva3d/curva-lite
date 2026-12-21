@@ -6,7 +6,7 @@ Read it next to `docs/behaviour/25-toolbar-and-menu.md`.
 Statuses: **done** (with command and test), **differs** (how), **missing**, **waits on OPO**, **unsure**.
 "Tried" means tried in VisualARQ 3.2 on 15 December 2026. "Needs the mouse" means it could not be tried by script.
 
-Curva Lite has a toolbar and a menu since commit f07e087, but no entries in the right-click menu. In the tables a row is done when
+Curva Lite has a toolbar and a menu, but no entries in the right-click menu: RhinoCommon has no way for a plug-in to add to the right-click menu of an object or to the menu of a viewport title. In the tables a row is done when
 everything it names has a button or an entry. It differs when only a part has. The tests for all rows are
 `ToolbarTests.EveryButtonAndMenuEntryRunsACommandOfCurvaLite` and
 `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot`.
@@ -14,7 +14,7 @@ The column "What it can run today" says what is behind it:
 
 - a command: the button starts it;
 - `Wall`, option `FromCurves`: the button starts the command in that way at once;
-- nothing yet: there is no button until the command exists.
+- nothing yet: there is no button until the command exists (roofs and the spiral stair).
 
 ## How the toolbars work
 
@@ -34,25 +34,25 @@ The column "What it can run today" says what is behind it:
 | Curtain wall / styles | `CurtainWall` / `CurtainWallStyles` | **done** |
 | Beam / styles | `Beam` / `BeamStyles` | **done** |
 | Column / styles | `Column` / `ColumnStyles` | **done** |
-| Door / styles | `Door` / nothing yet: there is no `DoorStyles` | **differs** |
+| Door / styles | `Door` / `DoorStyles` | **done** |
 | Window / styles | `Window` / `WindowStyles` | **done** |
-| Opening / styles | `Opening` / nothing yet: there is no `OpeningStyles` | **differs** |
+| Opening / styles | `Opening` / `OpeningStyles` | **done** |
 | Stair / styles | `Stair` / `StairStyles` | **done** |
 | Railing / styles | `Railing` / `RailingStyles` | **done** |
 | Slab / styles | `FloorSlab` / `SlabStyles` | **done** |
 | Roof / styles | nothing yet | **missing** |
-| Furniture / styles | nothing yet | **missing** |
-| Element / styles | nothing yet | **missing** |
+| Furniture / styles | `Furniture` / `FurnitureStyles` | **done** |
+| Element / styles | `Element` / `ElementStyles` | **done** |
 
 ### Row of the wall button
 
 | Button: left / right | What it can run today | Status |
 |---|---|---|
 | Wall / wall styles | `Wall` / `WallStyles` | **done** |
-| From curves / set path | `Wall`, option `FromCurves` / nothing yet | **differs** |
+| From curves / set path | `Wall`, option `FromCurves` / `WallSetPath` | **done** |
 | Turn around | `FlipDirection` | **done** |
-| Extend / unextend | `WallExtend`, `WallUnextend` (and for columns and curtain walls) | **done** |
-| From solid / set custom solid | nothing yet | **missing** |
+| Extend / unextend | `WallExtend`, `WallUnextend` | **done** |
+| From solid / set custom solid | `WallFromSolid` / `WallSetCustomSolid` | **done** |
 
 ### Row of the curtain wall button
 
@@ -60,8 +60,8 @@ The column "What it can run today" says what is behind it:
 |---|---|---|
 | Curtain wall / styles | `CurtainWall` / `CurtainWallStyles` | **done** |
 | From curves | `CurtainWall`, option `FromCurves` | **done** |
-| From surfaces | nothing yet | **missing** |
-| Extend / unextend | `WallExtend`, `WallUnextend` (and for columns and curtain walls) | **done** |
+| From surfaces | `CurtainWall`, option `FromSurfaces` | **done** |
+| Extend / unextend | `CurtainWallExtend`, `CurtainWallUnextend` (and for columns and curtain walls) | **done** |
 
 ### Row of the beam button
 
@@ -75,15 +75,15 @@ The column "What it can run today" says what is behind it:
 | Button: left / right | What it can run today | Status |
 |---|---|---|
 | Column / styles | `Column` / `ColumnStyles` | **done** |
-| Extend / unextend | nothing yet. Tried: the command extends, and has `Unextend` as an option. Which click of the button does what needs the mouse | **missing** |
+| Extend / unextend | `ColumnExtend`, `ColumnUnextend` | **done** |
 
 ### Row of the stair button
 
 | Button: left / right | What it can run today | Status |
 |---|---|---|
 | Stair / styles | `Stair` / `StairStyles` | **done** |
-| Spiral stair | nothing yet: `Stair` has no such option | **missing** |
-| Outline of the free height | nothing yet. `SlabSubtractStair` cuts it into a slab, but gives no curve | **missing** |
+| Spiral stair | nothing yet: `Stair` has no such option, and the engine has no spiral stair. A request for OPO | **missing** |
+| Outline of the free height | `StairClearanceContour` | **done** |
 
 ### Row of the railing button
 
@@ -132,14 +132,14 @@ The column "What it can run today" says what is behind it:
 
 | Button: left / right | What it can run today | Status |
 |---|---|---|
-| Annotation / styles | nothing yet | **missing** |
+| Annotation / styles | `Annotation` / `AnnotationStyles` | **done** |
 | Space / styles | `Space` / `SpaceStyles` | **done** |
 | Tag / styles | `Tag` / `TagStyles` | **done** |
-| Section / styles | `SectionLine` / nothing yet: there are no section line styles | **differs** |
+| Section / styles | `SectionLine` / `SectionStyles` | **done** |
 | Guide / styles | `Guide` / `GuideStyles` | **done** |
-| Opening elevation / styles | `OpeningElevation` / nothing yet | **missing** |
-| Plan view / styles | `PlanDrawing` / nothing yet | **differs** |
-| Section view / styles | `SectionDrawing` / nothing yet | **differs** |
+| Opening elevation / styles | `OpeningElevation` / `OpeningElevationStyles` | **done** |
+| Plan view / styles | `PlanDrawing` / `PlanViewStyles` | **done** |
+| Section view / styles | `SectionDrawing` / `SectionViewStyles` | **done** |
 | Level manager | `Levels` | **done** |
 | Section manager | `Sections` | **done** |
 | Table report / table styles | `Tables` / `TableStyles` | **done** |
@@ -166,43 +166,43 @@ The column "What it can run today" says what is behind it:
 
 | Button: left / right | What it can run today | Status |
 |---|---|---|
-| Update selected objects | nothing for a selection. A row with `UpdateDrawings`, `UpdateSpaces` and `UpdateTables`, which each do a part | **differs** |
+| Update selected objects | `Update`, and a row with `UpdateDrawings`, `UpdateSpaces` and `UpdateTables` | **done** |
 | Opening array | `OpeningArray`, `HoleStyleTests` | **done** |
 | Profile from curve / profile manager | `ProfileFromCurve`, `Profiles` | **done** |
 | Object properties / style properties | `ObjectProperties` / `StyleProperties` | **done** |
-| Document parameters | nothing yet | **missing** |
-| Clashes panel / clash tests | nothing yet | **missing** |
-| Export to DWG | nothing yet | **missing** |
-| Select all objects (opens the row of select buttons) | nothing yet | **missing** |
+| Document parameters | `Fields` (the fields of the file, described in 32) | **done** |
+| Clashes panel / clash tests | `Clashes` / `ClashTests` | **done** |
+| Export to DWG | `ExportToDwg` | **done** |
+| Select all objects (opens the row of select buttons) | `SelCurvaLite`, row `select` | **done** |
 
 ### Row of the select button
 
-None of these has a command in Curva Lite yet. All are described in `docs/behaviour/24-small-tools.md`.
+Each has a command of its name, `Sel...`, and a button in the row `select` (`ToolbarTests`). Described in `docs/behaviour/24-small-tools.md`.
 
-- Everything of the plug-in: **missing**
-- Walls: **missing**
-- Curtain walls: **missing**
-- Beams: **missing**
-- Columns: **missing**
-- Doors: **missing**
-- Windows: **missing**
-- Stairs: **missing**
-- Railings: **missing**
-- Slabs: **missing**
-- Roofs: **missing**
-- Furniture: **missing**
-- Elements: **missing**
-- Spaces: **missing**
-- Tables: **missing**
-- Tags: **missing**
-- Opening elevations: **missing**
-- Sections: **missing**
-- Plan drawings: **missing**
-- Section drawings: **missing**
-- Annotations: **missing**
-- Guides: **missing**
-- Same kind: **missing**
-- Same style: **missing**
+- Everything of the plug-in: **done**
+- Walls: **done**
+- Curtain walls: **done**
+- Beams: **done**
+- Columns: **done**
+- Doors: **done**
+- Windows: **done**
+- Stairs: **done**
+- Railings: **done**
+- Slabs: **done**
+- Roofs: **missing**: there are no roofs, so no command and no button
+- Furniture: **done**
+- Elements: **done**
+- Spaces: **done**
+- Tables: **done**
+- Tags: **done**
+- Opening elevations: **done**
+- Sections: **done**
+- Plan drawings: **done**
+- Section drawings: **done**
+- Annotations: **done**
+- Guides: **done**
+- Same kind: **done**
+- Same style: **done**
 
 VisualARQ's list has no button for openings, but it has the command (tried). Ours can have one.
 
@@ -212,33 +212,33 @@ One menu with a group for each kind. What the help names in each group, in its o
 
 | Group | Entries | What it can run today | Status |
 |---|---|---|---|
-| Wall | Wall; From curves; Set path; Extend; Unextend; From solid; Set custom solid; Wall styles | `Wall`, its `FromCurves`, `WallStyles` | **differs** |
+| Wall | Wall; From curves; Set path; Extend; Unextend; From solid; Set custom solid; Wall styles | all of them | **done** |
 | Curtain wall | Curtain wall; From curves; From surfaces; Extend; Unextend; Styles | `CurtainWall`, its `FromCurves`, `CurtainWallStyles` | **differs** |
 | Beam | Beam; From curves; Styles | all three | **done** |
-| Column | Column; Extend; Unextend; Styles | `Column`, `ColumnStyles` | **differs** |
-| Door | Door; Styles | `Door` | **differs** |
+| Column | Column; Extend; Unextend; Styles | all four | **done** |
+| Door | Door; Styles | both | **done** |
 | Window | Window; Styles | both | **done** |
-| Opening | Opening; Opening array; Styles | `Opening` | **differs** |
-| Stair | Stair; Spiral stair; Clearance outline; Styles | `Stair`, `StairStyles` | **differs** |
+| Opening | Opening; Opening array; Styles | all three | **done** |
+| Stair | Stair; Spiral stair; Clearance outline; Styles | all but the spiral stair, which `Stair` has no option for | **differs** |
 | Railing | Railing; From curves; Styles | all three | **done** |
 | Slab | Slab; From curve; From surface; Add boundary; Subtract boundary; Subtract stair clearance; Styles | all seven | **done** |
-| Roof | From boundary; From curve; From surface; Add boundary; Subtract boundary; Explode to roof slabs; Change slope angle; Styles | nothing | **missing** |
-| Element | Element; Element styles; Furniture; Furniture styles. Furniture has no group of its own | nothing | **missing** |
-| Edit tools | Add, subtract and extract solids; Add and remove interferences; Flip direction; Split; Fillet | the solids and interferences, in the Tools tab and the Solids menu | **differs** |
-| Annotation | Annotation; Styles | nothing | **missing** |
+| Roof | From boundary; From curve; From surface; Add boundary; Subtract boundary; Explode to roof slabs; Change slope angle; Styles | nothing | **missing**: no roofs in the engine yet |
+| Element | Element; Element styles; Furniture; Furniture styles. Furniture has no group of its own | all four, and ours has a group for furniture too | **done** |
+| Edit tools | Add, subtract and extract solids; Add and remove interferences; Flip direction; Split; Fillet | the menus Edit tools and Solids | **done** |
+| Annotation | Annotation; Styles | both | **done** |
 | Space | Space; From curve; From planar surface; Element set; Element unset; Styles | all six | **done** |
 | Tag | Tag; Styles | both | **done** |
-| Section | Section; Styles | `SectionLine` | **differs** |
+| Section | Section; Styles | `SectionLine`, `SectionStyles`, and the jogs | **done** |
 | Guide | Guide; From curves; Guide grid; Styles | all four | **done** |
-| Opening elevation | Opening elevation; Styles | `OpeningElevation` | **missing** |
-| 2D views | Plan view; Plan view styles; Section view; Section view styles | `PlanDrawing`, `SectionDrawing` | **differs** |
+| Opening elevation | Opening elevation; Styles | both | **done** |
+| 2D views | Plan view; Plan view styles; Section view; Section view styles | all four | **done** |
 | Table | Table; Table report; Export; Styles | `Table`, `Tables`, `TableExport`, `TableStyles` | **done** |
-| Profile | From curve; Profile manager | nothing | **missing** |
-| Properties | Object properties; Style properties; Document parameters | `ObjectProperties`, `StyleProperties` | **differs** |
-| Select | One entry for each kind; Same type; Same style | nothing | **missing** |
-| Clashes | Clashes; Clash tests | nothing | **missing** |
-| Loose entries | Update; Export to DWG; IFC export options | the three update commands | **differs** |
-| Help | Help pages; support; website; a window with version, licence and user | nothing | **missing** |
+| Profile | From curve; Profile manager | `ProfileFromCurve`, `Profiles` | **done** |
+| Properties | Object properties; Style properties; Document parameters | `ObjectProperties`, `StyleProperties`, `Fields` | **done** |
+| Select | One entry for each kind; Same type; Same style | all, except roofs | **done** |
+| Clashes | Clashes; Clash tests | both | **done** |
+| Loose entries | Update; Export to DWG; IFC export options | all three | **done** |
+| Help | Help pages; support; website; a window with version, licence and user | `CurvaLiteHelp` and `CurvaLiteAbout`; the website and support are named in the help page | **differs** |
 
 Where `Levels` and `Sections` stand in this menu is not in the help. It names only Rhino's menu of panels and the menu of
 a viewport title. Needs the mouse.
@@ -246,19 +246,21 @@ a viewport title. Needs the mouse.
 ## Rhino's own menus
 
 - Menu of panels: Levels, Sections and Tables are there because Curva Lite registers them as panels — **done** (`CurvaLitePlugIn.cs`; `Levels`, `Sections` and `Tables` open them). No test looks at the menu itself.
-- Menu of a viewport title: Levels, Sections and the choice of a level as the view: **missing**. Not in description.
+- Menu of a viewport title: Levels, Sections and the choice of a level as the view: **differs**: RhinoCommon has no way for a plug-in to add to it. The panels and `SetLevelView` do the same.
 
 ## Long right click on an object
 
 VisualARQ adds one group with the name of the object to Rhino's menu.
 
-- The group itself, with the name of the kind: **missing**
-- Properties: **missing**
-- Style properties: **missing**
-- Flip direction: **missing**
-- What belongs to the kind (the help shows a picture for walls only). Needs the mouse for each kind: **missing**
-- Section line: add jog, remove jog, turn the viewing direction around. Only the last has a command (`ReverseSection`): **missing**. Not in description.
-- Table: export: **missing** (`TableExport` is on the command line). Not in description.
+RhinoCommon has no way for a plug-in to add to the right-click menu of an object, so each line below is **differs**: the same things are on the properties page (button More), in the menu bar and in the toolbar.
+
+- The group itself, with the name of the kind: **differs**: the menu bar has one group for each kind
+- Properties: **differs**: `ObjectProperties`, and a double click
+- Style properties: **differs**: `StyleProperties`, and Alt, Shift or Ctrl with a double click
+- Flip direction: **differs**: `FlipDirection`
+- What belongs to the kind (the help shows a picture for walls only): **differs**: the rows of the toolbar
+- Section line: add jog, remove jog, turn the viewing direction around: **differs**: `SectionAddJog`, `SectionRemoveJog` and `ReverseSection` are commands, buttons, menu entries and buttons in the Sections panel.
+- Table: export: **differs**: `TableExport` is a command, a button and a menu entry.
 
 ## Keys and clicks
 
@@ -269,25 +271,10 @@ VisualARQ adds one group with the name of the object to Rhino's menu.
 
 ## What description 25 left out
 
-Written before the toolbar was built. Those marked * have nothing behind them yet, so no button now.
-
-1. The menu groups have other names and places than the toolbar rows: "Element" holds furniture, "Opening" holds the opening array, plan and section drawings share one group, and there are groups for tables, profiles, properties and selecting.
-2. Table: the button opens the panel. Placing a table and exporting one are in the menu and in the panel. Ours need `Table` and `TableExport` there.
-3. Document parameters*, clashes panel and clash tests*, export to DWG*, IFC export options*.
-4. The menu of a viewport title, with Levels, Sections and setting the view to a level.
-5. The right-click entries for section lines (jogs*, turning around) and tables (export).
-6. `SpaceSetOutline` belongs with spaces. In VisualARQ it is a typed command and a button in the settings: the help gives it no button of its own.
-7. `3Point` for slabs and `FromCurves` for openings* have no button in VisualARQ either, only an option.
-8. Loose small toolbars, so that a row can stay open on the screen.
-9. Help and About at the end of the menu. An About window with the version is needed for reports of problems.
-10. `UpdateDrawings`, `UpdateSpaces` and `UpdateTables` need a place until there is one `Update`.
+All of it is built, except: roofs and the spiral stair (no engine for them), the menu of a viewport title and the right-click menu of objects (not possible in RhinoCommon).
 
 ## Missing, in order of importance for an architect
 
-1. The entries in the right-click menu.
-2. The selection buttons.
-3. Buttons for what does not exist: door and opening styles, flip, extend, spiral stair, roof, furniture.
-4. One `Update` for everything selected.
-5. The tab with edit tools.
-6. Help and About.
-7. A button for `OpeningElevation`, when it is finished.
+1. Roofs, with their row, group and selection button: they need the engine first.
+2. The spiral stair.
+3. A check by hand of the toolbar after a real install.

@@ -86,7 +86,7 @@ internal sealed record StyleAttributes
 internal static class LookName
 {
     public const string Layer = "layer", Visible = "visible", Material = "material", Colour = "colour", LineType = "line_type",
-        LineTypeScale = "line_type_scale", PrintColour = "print_colour", PrintWidth = "print_width", SectionStyle = "section_style";
+        LineTypeScale = "line_type_scale", PrintColour = "print_colour", PrintWidth = "print_width", SectionStyle = "section_style", Isocurves = "isocurves";
 }
 
 /// <summary>A part of a style that has attributes of its own.</summary>
