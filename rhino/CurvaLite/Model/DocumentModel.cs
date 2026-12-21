@@ -252,6 +252,20 @@ internal sealed class DocumentModel : IDisposable
         outdated = [.. outdated.Union(framed)];
     }
 
+    /// <summary>A block of the user changed: the section lines with an arrow of it are made again, when Rhino is idle.</summary>
+    public void SectionsFollowBlock(string? name)
+    {
+        Guid[] lines = [.. objects.Where(o => o.Value.Kind == ObjectKind.Section).Select(o => o.Key)];
+        if (lines.Length == 0)
+        {
+            return;
+        }
+        Guid[] arrowed = [.. Core.Shapes(lines).Sections
+            .Where(s => s.Blocks.Any(b => string.IsNullOrEmpty(name) || string.Equals(b.Name, name, StringComparison.OrdinalIgnoreCase)))
+            .Select(s => s.Record.GetProperty("id").GetGuid())];
+        outdated = [.. outdated.Union(arrowed)];
+    }
+
     /// <summary>Note that a layer looks different now.</summary>
     public void LayerChanged(Guid layer) => changedLayers.Add(layer);
 

@@ -39,8 +39,7 @@ internal static class Selecting
     public static Result Select(RhinoDoc doc, IEnumerable<RhinoObject> items, string singular, string plural)
     {
         RhinoObject[] found = [.. items];
-        // The new selection replaces the old one.
-        doc.Objects.UnselectAll();
+        // As tried in VisualARQ 3.2, the new objects are added to those selected already.
         foreach (RhinoObject item in found)
         {
             doc.Objects.Select(item.Id, true);
@@ -72,12 +71,16 @@ internal static class Selecting
         RhinoObject[] chosen = Selected(doc);
         if (chosen.Length == 0)
         {
-            if (ObjectPicking.One(doc, "Select an object of Curva Lite", item => SelectionKind.Of(model, item) is not null)
-                is not { } picked || doc.Objects.FindId(picked) is not { } one)
+            // As tried in VisualARQ 3.2: objects, one after the other until Enter. What is picked stays selected.
+            using Rhino.Input.Custom.GetObject get = new() { SubObjectSelect = false };
+            get.SetCommandPrompt("Select objects");
+            get.SetCustomGeometryFilter((item, _, _) => SelectionKind.Of(model, item) is not null);
+            get.EnableUnselectObjectsOnExit(false);
+            if (get.GetMultiple(1, 0) != Rhino.Input.GetResult.Object)
             {
                 return Result.Cancel;
             }
-            chosen = [one];
+            chosen = [.. get.Objects().Select(o => o.Object()).OfType<RhinoObject>()];
         }
         // Each object of the model says its style; a kind without one, such as a door, has none.
         (SelectionKind Kind, string? Style)[] wanted = [.. chosen.Select(item => (

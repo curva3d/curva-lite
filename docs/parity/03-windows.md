@@ -61,7 +61,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | Maximum aperture | 50% (tried) | no setting | **missing** |
 | Aperture | 0% (tried) | no setting | **missing** |
 | Plan cut elevation | By level; also at the middle (tried) | none | **done** (`plan_cuts.rs`) |
-| Isocurves, plan visibility | not in the insert panel (tried) | none | **missing** |
+| Isocurves, plan visibility | not in the insert panel (tried) | none | isocurves **done** as an attribute of the style (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`); plan visibility: see its own lines |
 | Last used values come back for the next command | yes | yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |
 
 ## The insert dialog
@@ -83,9 +83,9 @@ Tests: `WindowTests.ThePanelChangesWindows`.
 
 ### Display
 
-- Isocurves — **missing**. Not in description
-- Plan visibility: hidden, projection, projection with what is overhead — **done** (`plan_visibility.rs a_high_window_shows_above_the_cut_when_it_should`). Starts as projection (tried). Description 31
-- Plan cut elevation: at the cut of the level, at the middle of the window, or a height. With it a high window shows in plan — **done** (`plan_cuts.rs a_high_window_is_cut_in_its_middle`). Not in description
+- Isocurves — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
+- Plan visibility: hidden, projection, projection with what is overhead — **done** (`plan_visibility.rs`). Starts as projection (tried). Description 31
+- Plan cut elevation: at the cut of the level, at the middle of the window, or a height. With it a high window shows in plan — **done** (`plan_cuts.rs`). Not in description
 
 ### Geometry
 
@@ -105,7 +105,7 @@ Tests: `WindowTests.ThePanelChangesWindows`.
 ### Opening
 
 - Opening side — **done** (`DoorSideTests`, `windows.rs a_leaf_opens_to_the_side_the_user_chose_with_its_hinges_where_they_are`)
-- Maximum aperture — **missing**
+- Maximum aperture — **waits on OPO** (library 133: no value for it in window-casement; request text in target\opo-request-doors.md)
 - Aperture — **waits on OPO** (library 133): no leaf that is open in 3D. In plan it could be there without it
 
 ### Other pages

@@ -66,7 +66,7 @@ Tried: the command line has only `FromCurves`. The help also speaks of inserting
 | Maximum aperture | 50% (tried) | 50% | **done** |
 | Aperture | 0% (tried) | 0% | **done** (`model.rs starting_values_match_the_description`) |
 | Plan cut elevation | By level; also at the middle (tried) | none | **done** (`plan_cuts.rs`) |
-| Isocurves, plan visibility | not in the insert panel (tried) | none | **missing** |
+| Isocurves, plan visibility | not in the insert panel (tried) | none | isocurves **done** as an attribute of the style (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`); plan visibility: see its own lines |
 | Last used values come back | yes | yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |
 
 ## The insert dialog
@@ -88,7 +88,7 @@ Tests: `PanelTests.EveryDoorSettingCanBeChanged`.
 
 ### Display
 
-- Isocurves — **missing**. Not in description
+- Isocurves — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
 - Plan visibility: hidden, projection, projection with what is overhead — **done** (`plan_visibility.rs`). Starts as projection (tried). Description 31
 - Plan cut elevation: at the cut of the level, at the middle of the door, or a height — **done** (`plan_cuts.rs`). Not in description
 
@@ -167,10 +167,11 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 
 ### Handle
 
-- One on each side of a leaf; lever, knob or embedded — **missing**
-- Plate behind it: rectangle, circle or square, upright or level — **missing**
-- Height: from the top, middle or bottom, with an offset — **missing**
-- Across: from the edge or the middle, with an offset — **missing**
+- One on each side of a leaf, or on one side; lever, knob or embedded — **done** (`starting_styles.rs a_door_starts_with_one_lever_and_a_plate_on_the_interior_side`). The interior side is the one the closed leaf is on
+- Plate behind it: rectangle or square, upright or level — **done** (same test). Circle — **missing**: it needs curves
+- Height: from the floor — **done**. From the top, middle or bottom, with an offset — **missing**
+- Across: from the frame edge — **done** (`starting_styles.rs the_edge_offset_moves_the_handle_and_one_that_opo_cannot_make_is_still_kept`); OPO takes 40 mm at least, so a smaller distance moves the handle by hand. From the middle — **missing**
+- Stop depth, from 10 to 60 mm — **done** (`starting_styles.rs a_stop_depth_is_kept_in_the_style_and_one_that_is_too_deep_is_refused`)
 
 ### Glass
 

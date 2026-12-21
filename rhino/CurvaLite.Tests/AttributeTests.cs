@@ -351,6 +351,22 @@ public sealed class AttributeTests : GuidesTest
             (ObjectPlotWeightSource.PlotWeightFromParent, ObjectColorSource.ColorFromParent, ObjectLinetypeSource.LinetypeFromParent)));
     }
 
+    [Test]
+    public void IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity()
+    {
+        Guid column = Column(1, 1);
+        int Density(params (string, string)[] typed)
+        {
+            Look(ObjectKind.Column, ColumnStyle, "", typed);
+            return Parts(column).First(p => p.Shape is Brep).Look.WireDensity;
+        }
+        int off = Parts(column).First(p => p.Shape is Brep).Look.WireDensity;
+        Assert.That(off, Is.LessThanOrEqualTo(0), "none, as a column has them");
+        Assert.That(Density(("isocurves", "own"), ("isocurves_own", "4")), Is.EqualTo(4));
+        Assert.That(Density(("isocurves_own", "0")), Is.Zero);
+        Assert.That(Density(("isocurves", "by_object")), Is.EqualTo(off));
+    }
+
     [TestCaseSource(nameof(Kinds))]
     public void EveryKindOfObjectFollowsItsStyle(object of)
     {

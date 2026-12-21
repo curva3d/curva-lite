@@ -342,6 +342,11 @@ fn build_member(engine: &Engine, member: &Member, old: Option<&BuiltMember>) -> 
         mirrored: s.mirrored && member.style.own.is_none() && !profile.kind.is_symmetrical(),
         length: size(member.length()),
         own: member.style.own.clone(),
+        coating: member
+            .style
+            .coating
+            .filter(|_| member.kind == crate::profile::MemberKind::Column)
+            .map(size),
     };
     let shape = match old.filter(|o| o.plan == plan) {
         _ if member.style.grasshopper.is_some() => {

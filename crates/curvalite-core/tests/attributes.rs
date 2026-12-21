@@ -232,3 +232,31 @@ fn every_kind_of_style_has_attributes_and_saves_them() {
         assert!(s.apply(&[change(&wrong)]).is_err(), "{action}");
     }
 }
+
+#[test]
+fn isocurves_are_off_as_they_start_and_take_a_whole_density() {
+    let mut s = session();
+    s.apply(&[wall(1, [0.0, 0.0], [5.0, 0.0], json!({}))])
+        .unwrap();
+    fn with(s: &Session, attribute: Value) -> Edit {
+        change_wall(s, &[], &json!({ "isocurves": attribute }))
+    }
+    for refused in [
+        json!({ "own": 1001 }),
+        json!({ "own": -1 }),
+        json!({ "own": 2.5 }),
+        json!({ "own": "many" }),
+        json!("by_layer"),
+        json!("hidden"),
+    ] {
+        let result = s.apply(&[with(&s, refused.clone())]);
+        assert!(result.is_err(), "{refused}");
+    }
+    for density in [0, 1, 7, 1000] {
+        let edit = with(&s, json!({ "own": density }));
+        assert!(s.apply(&[edit]).is_ok(), "{density}");
+    }
+    let edit = with(&s, json!({ "own": 3 }));
+    let made = s.apply(&[edit]).unwrap();
+    assert!(json!(made).to_string().contains("isocurves"));
+}

@@ -161,4 +161,36 @@ public sealed class DrawingStyleTests : DrawingsTest
         Assert.That(PartsOfKind(drawn, PartKind.Cut).Select(p => p.Attributes.ObjectColor).Distinct(), Is.EqualTo(new[] { Color.FromArgb(0, 255, 0) }));
         Assert.That(PartsOfKind(drawn, PartKind.Title).All(p => p.Attributes.ObjectColor == Color.FromArgb(0, 0, 255)));
     }
+
+    [Test]
+    public void AllPlanDrawingsOrAllSectionDrawingsCanBeSelected()
+    {
+        AddBox(1, -0.5, 0, 2, 0.5, 2);
+        Line(0, 0, 5, 0, 2, 4, "A");
+        Guid plan = Plan(-1, -1, 5, 5, 10, 0);
+        Guid section = SectionOf("A", 20, 0);
+        Type("_-SelPlanDrawings");
+        Assert.That(History, Does.Contain("1 plan drawing selected."));
+        Assert.That(OnRhino.Get(() => (Doc.Objects.FindId(plan).IsSelected(false) > 0, Doc.Objects.FindId(section).IsSelected(false) > 0)), Is.EqualTo((true, false)));
+        OnRhino.Do(() => Doc.Objects.UnselectAll());
+        Type("_-SelSectionDrawings");
+        Assert.That(OnRhino.Get(() => (Doc.Objects.FindId(plan).IsSelected(false) > 0, Doc.Objects.FindId(section).IsSelected(false) > 0)), Is.EqualTo((false, true)));
+    }
+
+    [Test]
+    public void APointOfTheCurveOfAnAreaCanBeMoved()
+    {
+        AddBox(0.2, 0.2, 0, 0.8, 0.8, 3);
+        Guid curve = OnRhino.Get(() => Doc.Objects.AddPolyline([new Rhino.Geometry.Point3d(0, 0, 0), new Rhino.Geometry.Point3d(4, 0, 0),
+            new Rhino.Geometry.Point3d(0, 3, 0), new Rhino.Geometry.Point3d(0, 0, 0)]));
+        Select(curve);
+        Guid drawn = Draw("_-PlanDrawing _FromCurve 12,0");
+        double[][] Outline() => System.Text.Json.JsonSerializer.Deserialize<double[][]>(
+            System.Text.Json.JsonDocument.Parse(OnRhino.Get(() => Placed(drawn).Record.Text)).RootElement.GetProperty("outline").GetRawText())!;
+        Assert.That(Outline()[1], Is.EqualTo(new[] { 4.0, 0.0 }).Within(1e-6));
+        Select(drawn);
+        OneAction(() => Type("_MoveObjectPoint Point2 18,0"));
+        Assert.That(Outline()[1], Is.EqualTo(new[] { 6.0, 0.0 }).Within(1e-6), History);
+        Assert.That(Note(drawn), Is.EqualTo("Up to date."));
+    }
 }

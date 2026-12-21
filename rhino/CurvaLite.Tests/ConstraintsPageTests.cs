@@ -59,6 +59,15 @@ public sealed class ConstraintsPageTests : GuidesTest
     }
 
     [Test]
+    public void ANewGuideStyleStartsWithAThousandthOfAnUnitAndTheFirstKeepsAMillimetre()
+    {
+        InWindow(ObjectKind.Guide, draft => new GuidesDialog(Doc, draft), (w, draft) => w.New());
+        GuideStyle[] styles = OnRhino.Get(() => StyleStore.AllOf(Doc, ObjectKind.Guide).Cast<GuideStyle>().ToArray());
+        Assert.That(styles.Single(s => s.Name == "New style").SnapRadius, Is.EqualTo(0.001 / OnRhino.Get(() => Units.Of(Doc).Scale)).Within(1e-12));
+        Assert.That(styles[0].SnapRadius, Is.EqualTo(0.001).Within(1e-12));
+    }
+
+    [Test]
     public void TheSnapRadiusOfAStyleSaysHowNearAnObjectMustBe()
     {
         Guid guide = Guide(0, -1, 0, 7);

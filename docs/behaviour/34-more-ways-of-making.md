@@ -168,7 +168,10 @@ winders.
 ## Railings one after the other
 
 After Enter, the command asks for the start of the next railing, until Enter or Esc. Ours ends after the first one now. All
-railings of one command are made one by one, so undo takes back one at a time **(to confirm)**.
+railings of one command are made one by one, so undo takes back one at a time. As tried in VisualARQ 3.2 by clicks in the
+view, this is not what VisualARQ does: after the second point it asks for more points of the same railing, with Undo as an
+option, and Enter ends the railing and the command together. One undo then takes the railing away. So ours, which ends after
+the first railing, already matches VisualARQ, and the paragraph above is our own wish, not VisualARQ's behaviour.
 
 ## Another path or other end points
 
