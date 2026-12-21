@@ -187,43 +187,59 @@ fn the_choice_stays_in_the_saved_wall_and_when_the_walls_are_moved_apart_and_bac
     assert!(shared < 1e-6 && (a - 5.15 * 0.3).abs() < 1e-3, "{a}");
 }
 
+/// Three walls from (0, 0) with the third one going to `third`, joined by a butt of this sort
+/// order: the area of each wall, and the most that two of them have in common.
+fn three(third: [f64; 2], order: u32) -> (Vec<i64>, f64) {
+    let mut s = session();
+    s.apply(&[
+        add_wall(1, [0.0, 0.0], [5.0, 0.0]),
+        add_wall(2, [0.0, 0.0], [0.0, 4.0]),
+        add_wall(3, [0.0, 0.0], third),
+    ])
+    .unwrap();
+    let settings = serde_json::json!({"joints": [
+        {"walls": [id(1), id(2), id(3)], "kind": "butt", "order": order}]});
+    s.apply(&[curvalite_core::Edit::ChangeWalls {
+        ids: vec![id(1), id(2), id(3)],
+        settings: settings.as_object().unwrap().clone(),
+    }])
+    .unwrap();
+    let all = everything(&s).walls;
+    let plans: Vec<_> = (1..=3u128)
+        .map(|n| plan_at(all.iter().find(|w| w.record.id == id(n)).unwrap(), 1.0))
+        .collect();
+    let most = [(0, 1), (0, 2), (1, 2)]
+        .iter()
+        .map(|&(i, j)| plans[i].intersection(&plans[j]).unsigned_area())
+        .fold(0.0, f64::max);
+    let areas = plans
+        .iter()
+        .map(|p| (p.unsigned_area() * 1000.0).round() as i64)
+        .collect();
+    (areas, most)
+}
+
 #[test]
-// A butt of three walls can leave a little in common at a sharp corner; here we look only at who runs through.
-fn the_sort_order_of_three_walls_goes_through_their_orders() {
+fn the_sort_order_of_three_walls_at_square_angles_picks_who_runs_through() {
     let mut triples = Vec::new();
-    for order in 1..=6u32 {
-        let mut s = session();
-        s.apply(&[
-            add_wall(1, [0.0, 0.0], [5.0, 0.0]),
-            add_wall(2, [0.0, 0.0], [0.0, 4.0]),
-            add_wall(3, [0.0, 0.0], [-3.0, -3.0]),
-        ])
-        .unwrap();
-        let settings = serde_json::json!({"joints": [
-            {"walls": [id(1), id(2), id(3)], "kind": "butt", "order": order}]});
-        s.apply(&[curvalite_core::Edit::ChangeWalls {
-            ids: vec![id(1), id(2), id(3)],
-            settings: settings.as_object().unwrap().clone(),
-        }])
-        .unwrap();
-        let all = everything(&s).walls;
-        let plans: Vec<_> = (1..=3u128)
-            .map(|n| plan_at(all.iter().find(|w| w.record.id == id(n)).unwrap(), 1.0))
-            .collect();
-        for (i, j) in [(0, 1), (0, 2), (1, 2)] {
-            let shared = plans[i].intersection(&plans[j]).unsigned_area();
-            if shared > 1e-6 {
-                eprintln!("order {order}: walls {i} and {j} share {shared}");
-            }
-        }
-        triples.push(
-            plans
-                .iter()
-                .map(|p| (p.unsigned_area() * 1000.0).round() as i64)
-                .collect::<Vec<_>>(),
-        );
+    for order in 1..=6 {
+        let (areas, most) = three([0.0, -3.0], order);
+        assert!(most < 1e-6, "order {order}: {most} in common");
+        triples.push(areas);
     }
     triples.sort();
     triples.dedup();
-    assert!(triples.len() >= 3, "{triples:?}");
+    // Two of the walls are in line, so six orders give two different shapes: the line runs through, or the third wall does.
+    assert_eq!(triples.len(), 2, "{triples:?}");
+}
+
+/// What OPO's butt does now where it is not what we want: three walls with one at 45° share
+/// a little space, whatever the sort order. The test fails when that changes; then the gap in
+/// docs/parity/01-walls.md can go.
+#[test]
+fn gap_a_butt_of_three_walls_at_a_sharp_angle_shares_a_little_space() {
+    for order in 1..=6 {
+        let (_, most) = three([-3.0, -3.0], order);
+        assert!(most > 0.02, "order {order}: {most}");
+    }
 }

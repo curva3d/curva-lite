@@ -132,7 +132,7 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 - Height of this wall — **done**
 - Thickness of each layer of this one wall — **done** (`ReachTests.TheThicknessOfOneLayerOfOneWallCanBeTyped`, core `wall_layers.rs`)
 - Top and bottom offset of each layer of this one wall — **waits on OPO** (library 154). Tried: a positive number goes up and a negative one down, at the top and at the bottom. Not in description
-- Sort order, for joints of two or more walls — **done** (`meetings.rs`, `meetings.rs a_butt_lets_the_first_wall_run_through_and_the_order_swaps_them`): one number for the corner, 1 for the rule of `docs/behaviour/03`, each next one the next order of the walls of the corner; set with `WallJoint`. Tried: one number for the joint, 1 to 2 for two walls and 1 to 6 for three. Description 26
+- Sort order, for joints of two or more walls — **differs** (`meetings.rs a_butt_lets_the_first_wall_run_through_and_the_order_swaps_them`, `the_sort_order_of_three_walls_at_square_angles_picks_who_runs_through`). Three walls with one at a sharp angle share a little space with a butt, whatever the order (`gap_a_butt_of_three_walls_at_a_sharp_angle_shares_a_little_space`, for OPO): one number for the corner, 1 for the rule of `docs/behaviour/03`, each next one the next order of the walls of the corner; set with `WallJoint`. Tried: one number for the joint, 1 to 2 for two walls and 1 to 6 for three. Description 26
 
 ### Location
 
