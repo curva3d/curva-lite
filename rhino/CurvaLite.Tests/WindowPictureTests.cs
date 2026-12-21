@@ -17,7 +17,7 @@ public sealed class WindowPictureTests : WindowsTest
         Edit(
             Edits.AddStyle(Starting(TwoLeaves) with { Name = "Tilt", Leaves = ["tilt"] }, ObjectKind.Window),
             Edits.AddStyle(Starting(TwoLeaves) with { Name = "Three", Leaves = ["side_start", "fixed", "side_end"], Width = 2.4 }, ObjectKind.Window),
-            Edits.AddStyle(Starting(OneLeaf) with { Name = "Bars", BarRows = 2, BarColumns = 1 }, ObjectKind.Window));
+            Edits.AddStyle(Starting(OneLeaf) with { Name = "Bars", LeafDepth = 0.1, GlassThickness = 0.024, BarRows = 2, BarColumns = 1 }, ObjectKind.Window));
         Type("_-Wall _Style Outside_wall_350_mm 0,0 14,0 _Enter _Enter");
         (string Style, double X)[] all = [("One_leaf", 1), ("Two_leaves", 3), ("Fixed_pane", 5), ("Tilt", 7), ("Three", 9.5), ("Bars", 12)];
         foreach ((string style, double x) in all)
