@@ -121,9 +121,9 @@ fn is_on(on: &bool) -> bool {
 }
 
 impl Holds {
-    /// Whether every kind of object moves with the guide, as it did before furniture, elements and annotations.
+    /// Whether every kind of object moves with the guide, as it did before furniture, elements, annotations and roofs.
     pub(crate) fn is_all(&self) -> bool {
-        self.furniture && self.elements && self.annotations
+        self.furniture && self.elements && self.annotations && self.roofs
     }
 }
 

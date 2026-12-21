@@ -470,6 +470,7 @@ impl Model {
         }
         self.slabs.values_mut().for_each(Slab::set_version);
         self.roofs.values_mut().for_each(Roof::set_version);
+        self.records_of_roofs_need_the_latest_version();
         self.sections
             .values_mut()
             .for_each(crate::section::Section::set_version);
@@ -745,6 +746,33 @@ pub(crate) fn check_percent(what: &str, v: f64) -> Result<()> {
         Ok(())
     } else {
         Err(Error(format!("{what} must be between 0% and 100%.")))
+    }
+}
+
+impl Model {
+    /// A tag of a roof and a table of roofs hold what 0.1.2 does not know, so they have the next version of their kind and
+    /// 0.1.2 refuses them. Nothing else is touched.
+    fn records_of_roofs_need_the_latest_version(&mut self) {
+        let roofs = &self.roofs;
+        for tag in self
+            .tags
+            .values_mut()
+            .filter(|t| roofs.contains_key(&t.element))
+        {
+            tag.version = tag.version.max(crate::tag::LATEST);
+        }
+        let of_roofs: Vec<&str> = self
+            .table_styles
+            .iter()
+            .filter(|s| s.kinds.iter().any(|k| k == "roof"))
+            .map(|s| s.name.as_str())
+            .collect();
+        for table in &mut self.tables {
+            let picked = table.settings.objects.iter().any(|o| roofs.contains_key(o));
+            if picked || of_roofs.contains(&table.settings.style.as_str()) {
+                table.version = table.version.max(crate::table::LATEST);
+            }
+        }
     }
 }
 

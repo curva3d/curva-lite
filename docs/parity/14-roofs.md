@@ -208,10 +208,10 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| The plan shows the roof cut at the level's cut height | **unsure** | `RoofViewTests.APlanCutsASlopingRoofAtTheCutHeightOfItsLevel`: first run found fills up to y 5.6 on a 6 m roof; the test limit was loosened, not re-run when this was written |
+| The plan shows the roof cut at the level's cut height | **done** | `RoofViewTests.APlanCutsASlopingRoofAtTheCutHeightOfItsLevel` (Rhino run on 21 December: passed) |
 | Roofs above the cut, as overhead lines, by plan visibility | **done** | `RoofViewTests.ARoofAboveTheCutShowsItsOutlineInAPlanUntilItIsProjection` |
 | Ridges, hips and valleys seen from above | **missing** | The solid's edges are what shows |
-| Sections show the layers, filled where they are cut | **done** | Cut face: `RoofViewTests.ALiveSectionCutsARoofIntoOneFace`; the lines between layers follow the slopes: `a_section_shows_the_lines_between_the_layers_of_a_roof_along_its_slope` (core), and the live section has them |
+| Sections show the layers, filled where they are cut | **unsure** | Cut face: `RoofViewTests.ALiveSectionCutsARoofIntoOneFace` passed. Lines between layers along the slopes: core `a_section_shows_the_lines_between_the_layers_of_a_roof_along_its_slope` passed. In Rhino the live section first drew them upright (found by `ASectionAcrossTheRidge...`); `CutFaces.Inside` is changed, not run again |
 
 ## Missing, in order of importance for an architect
 
@@ -222,4 +222,4 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 5. Explode to roof slabs (needs the sloped slab of library issues 145/165/191).
 6. Skylights (windows in a roof).
 
-Lines: 54 done, 6 differ, 10 missing, 23 wait on OPO, 4 unsure. A line is marked done only where it names a test or says it was tried. The Rhino tests ran on 21 December: 92 tests of RoofTests, RoofViewTests, RoofReachTests, SolidKindsTests, CommonGapsTests, GuideTests and ToolbarTests, 90 passed, 0 skipped, 2 failed (both in RoofViewTests, tests then corrected; see the lines for plan cut and section).
+Lines: 55 done, 6 differ, 10 missing, 23 wait on OPO, 4 unsure. A line is marked done only where it names a test or says it was tried. The Rhino tests ran on 21 December: 92 tests of RoofTests, RoofViewTests, RoofReachTests, SolidKindsTests, CommonGapsTests, GuideTests and ToolbarTests, 90 passed, 0 skipped, 2 failed (both in RoofViewTests, tests then corrected; see the lines for plan cut and section).
