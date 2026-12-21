@@ -128,3 +128,18 @@ fn of_two_slabs_with_a_core_the_one_listed_first_keeps_the_space() {
         "the rest stays"
     );
 }
+
+#[test]
+fn a_slab_added_later_reports_the_wall_it_cuts_as_changed() {
+    let mut s = session();
+    s.apply(&[styled(1, OUTSIDE, [0.0, 0.0], [4.0, 0.0])])
+        .unwrap();
+    let c = s.apply(&[slab(2, 1.0)]).unwrap();
+    let wall = c
+        .walls
+        .iter()
+        .find(|w| w.record.id == id(1))
+        .expect("the wall is reported");
+    assert!(wall.shape_changed, "its solid has changed");
+    assert!(wall.solid.is_some());
+}
