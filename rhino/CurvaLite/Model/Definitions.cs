@@ -103,9 +103,11 @@ internal sealed class Definitions(RhinoDoc doc)
     /// <summary>The volume in cubic metres of what was made with solids attached, by the name of its definition.</summary>
     public Dictionary<string, double> Measured { get; } = [];
 
-    public static bool IsOurs(InstanceDefinition? definition) =>
-        definition is { IsDeleted: false } && (definition.Name.Contains(Mark, StringComparison.Ordinal)
-            || definition.Name.StartsWith(Prefix, StringComparison.Ordinal));
+    public static bool IsOurs(InstanceDefinition? definition) => definition is { IsDeleted: false } && IsOurName(definition.Name);
+
+    /// <summary>Whether a block name is one that Curva Lite gave: "Wall - Curva Lite HEX", or one that starts with the old prefix.</summary>
+    public static bool IsOurName(string? name) =>
+        name is not null && (name.Contains(Mark, StringComparison.Ordinal) || name.StartsWith(Prefix, StringComparison.Ordinal));
 
     /// <summary>Whether each layer of a wall or a slab is a solid of its own, because they look different.</summary>
     public static bool IsSplit(RhinoObject? item) => item is InstanceObject block
@@ -470,7 +472,7 @@ internal sealed class Definitions(RhinoDoc doc)
         List<Brep> Build(ShapePart part)
         {
             List<Brep> built = shape.Carried?.OwnShape is { } own && part.Name == "Wall"
-                ? SolidsOnShape.OwnWall(own, shape.Carried, part.Body, scale, unit)
+                ? SolidsOnShape.OwnWall(own, shape.Carried, part.Body, scale)
                 : SolidBuilder.Build(part.Body, scale);
             built.ForEach(b => AddMeshes(b, meshes));
             return built;
@@ -495,7 +497,7 @@ internal sealed class Definitions(RhinoDoc doc)
             {
                 double tolerance = doc.ModelAbsoluteTolerance;
                 List<(string Name, Brep Solid)> parts = [.. solids.OfType<Brep>().Zip(names, (s, n) => (n, s))];
-                parts = SolidsOnShape.Apply(carried, parts, unit, tolerance);
+                parts = SolidsOnShape.Apply(carried, parts, unit, scale, tolerance);
                 parts.ForEach(p => AddMeshes(p.Solid, meshes));
                 solids = [.. parts.Select(p => (GeometryBase)p.Solid)];
                 names = [.. parts.Select(p => p.Name)];

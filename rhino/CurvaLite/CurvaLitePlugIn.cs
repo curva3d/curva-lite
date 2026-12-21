@@ -10,6 +10,7 @@ using Rhino.UI;
 [assembly: Guid("6e0f6c0e-6d0b-4f43-9d0f-2b6e4f6a8c11")]
 [assembly: PlugInDescription(DescriptionType.Organization, "Curva Lite contributors")]
 [assembly: PlugInDescription(DescriptionType.WebSite, "https://github.com/curva3d/curva-lite")]
+[assembly: PlugInDescription(DescriptionType.Icon, "CurvaLite.Curva.ico")]
 
 namespace CurvaLite;
 
@@ -32,12 +33,12 @@ public sealed class CurvaLitePlugIn : PlugIn
     {
         try
         {
-            // Any answer shows that curvalite.dll is there and works.
+            // Any answer shows that the core is there and works.
             _ = CoreSession.Defaults;
         }
         catch (Exception e)
         {
-            errorMessage = $"Curva Lite could not start, because curvalite.dll did not load: {e.Message}";
+            errorMessage = $"Curva Lite could not start, because {NativeCore.FileName} did not load: {e.Message}";
             return LoadReturnCode.ErrorShowDialog;
         }
         Watcher.Start();
@@ -50,6 +51,7 @@ public sealed class CurvaLitePlugIn : PlugIn
         new SpaceOutlines().Enabled = true;
         new HiddenTags().Enabled = true;
         new PlanBlocks().Enabled = true;
+        new InsertMarks().Enabled = true;
         new UprightGuides().Enabled = true;
         pick.Enabled = true;
         doubleClicks.Enabled = true;
@@ -58,6 +60,7 @@ public sealed class CurvaLitePlugIn : PlugIn
         Panels.RegisterPanel(this, typeof(TablesPanel), "Tables", Icons.Tables(new System.Drawing.Size(32, 32)), PanelType.System);
         Panels.RegisterPanel(this, typeof(ClashesPanel), "Clashes", Icons.Clashes(new System.Drawing.Size(32, 32)), PanelType.System);
         Panels.RegisterPanel(this, typeof(InsertPanel), "Insert object", Icons.Make(ObjectKind.Wall, new System.Drawing.Size(32, 32)), PanelType.System);
+        OurToolbar.ShowAfterUpdate(Settings);
         return LoadReturnCode.Success;
     }
 

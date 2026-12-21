@@ -16,6 +16,9 @@ internal static class UndoChain
     private static (RhinoDoc Doc, string Command)? next;
     private static bool isFollowing;
 
+    /// <summary>Whether Rhino is between the two halves of an undo or a redo that was chained.</summary>
+    public static bool IsBusy => next is not null || isFollowing;
+
     /// <summary>This record belongs to the one before it.</summary>
     public static void Link(RhinoDoc doc, uint record) => Linked.Add((doc.RuntimeSerialNumber, record));
 
@@ -29,7 +32,7 @@ internal static class UndoChain
             // Rhino redoes with the record of the undo command, and the other way round.
             Link(doc, doc.CurrentUndoRecordSerialNumber);
         }
-        else if (Linked.Contains((doc.RuntimeSerialNumber, e.UndoSerialNumber)))
+        if (Linked.Contains((doc.RuntimeSerialNumber, e.UndoSerialNumber)))
         {
             next = (doc, e.IsBeginUndo ? "_Undo" : "_Redo");
         }

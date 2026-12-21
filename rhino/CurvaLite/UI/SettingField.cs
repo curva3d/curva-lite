@@ -168,6 +168,10 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("maximum_extension", "Maximum extension", FieldKind.Length),
         LinkToLevel,
         PlanVisibility,
+        new("length", "Length", FieldKind.ShownLength),
+        new("area", "Area", FieldKind.ShownArea),
+        new("thickness", "Thickness", FieldKind.ShownLength),
+        new("volume", "Volume", FieldKind.ShownVolume),
     ];
 
     private static readonly SettingField[] DoorFields =
@@ -465,11 +469,11 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         {
             MemberSizes.Complete(doc, kind, all);
         }
-        if (kind is ObjectKind.Beam or ObjectKind.Railing or ObjectKind.CurtainWall)
+        if (kind is ObjectKind.Beam or ObjectKind.Railing or ObjectKind.CurtainWall or ObjectKind.Wall)
         {
             all["length"] = sizes?.Length;
         }
-        if (kind == ObjectKind.CurtainWall)
+        if (kind is ObjectKind.CurtainWall or ObjectKind.Wall)
         {
             (all["area"], all["thickness"]) = (sizes?.Area, sizes?.Thickness);
         }
@@ -629,6 +633,9 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
         new("elevation", "Elevation", FieldKind.Length),
         LinkToLevel,
         PlanVisibility,
+        .. kind == ObjectKind.Column
+            ? (SettingField[])[new("insert_mark", "Insert mark in plan", FieldKind.Choice, ("none", "None"), ("triangle", "Triangle"), ("axes", "Axes"), ("circle", "Circle"))]
+            : [],
     ];
 
     /// <summary>A setting of a door as an opening has it: its style is an opening style.</summary>

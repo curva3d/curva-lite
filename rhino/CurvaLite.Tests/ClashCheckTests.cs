@@ -366,6 +366,13 @@ public sealed class ClashCheckTests : RhinoTest
         Assert.That(test.Running, Is.False);
     }
 
+    [Test]
+    public void EscAtAQuestionOfANewTestAddsNothing()
+    {
+        TypeThenEscape("_-ClashTests New Walls Yes 0.01 Yes");
+        Assert.That(OnRhino.Get(() => ClashTestStore.Load(Doc).Count), Is.Zero);
+    }
+
     private static void WaitWhileChecking(Guid test)
     {
         for (int waited = 0; waited < 300 && OnRhino.Get(() => ClashService.IsChecking(Doc, test)); waited++)

@@ -20,6 +20,7 @@ pub mod curtain_wall_view;
 mod cut;
 mod cuts;
 pub mod door;
+pub mod door_handle;
 mod door_reach;
 pub mod door_style;
 pub mod drawing;

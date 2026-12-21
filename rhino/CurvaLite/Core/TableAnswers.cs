@@ -22,7 +22,7 @@ internal sealed record SortKey(int Column, bool Descending);
 /// <param name="TextHeight">The height of its letters on paper, in millimetres.</param>
 /// <param name="LineColour">The colour of its lines, as <c>#rrggbb</c>.</param>
 internal sealed record TableStyle(
-    string Name, string[] Kinds, TableColumn[] Columns, SortKey[] Sort, int[] Group, double TextHeight, string LineColour) : IStyle
+    string Name, string[] Kinds, TableColumn[] Columns, SortKey[] Sort, int[] Group, double TextHeight, string LineColour, string? Font = null) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
 
@@ -66,6 +66,9 @@ internal sealed record TableContent(string Name, string[] Titles, ShownRow[] Row
 {
     /// <summary>For each column, whether the cell with its total has a heavier border. Null when no column has one.</summary>
     public bool[]? TotalBorders { get; init; }
+
+    /// <summary>The font of the letters, or null for Arial.</summary>
+    public string? Font { get; init; }
 
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }

@@ -94,7 +94,11 @@ public sealed class GrasshopperStyleCommand : Command
         {
             return Result.Cancel;
         }
-        style = Choose(style);
+        if (Choose(style) is not { } chosen)
+        {
+            return Result.Cancel;
+        }
+        style = chosen;
         if (!style.Pieces.Any(p => p.Preview))
         {
             RhinoApp.WriteLine("Tick at least one piece for Preview.");
@@ -105,14 +109,14 @@ public sealed class GrasshopperStyleCommand : Command
     }
 
     /// <summary>Options for each parameter: who changes an input, and what each piece and output shows. Enter finishes.</summary>
-    private static GhStyle Choose(GhStyle style)
+    private static GhStyle? Choose(GhStyle style)
     {
         int[] who = [.. style.Inputs.Select(i => Math.Max(0, Array.FindIndex(Who, w => w.Equals(i.Editable, StringComparison.OrdinalIgnoreCase))))];
         OptionToggle[] model = [.. style.Pieces.Select(p => new OptionToggle(p.Model, "No", "Yes"))];
         OptionToggle[] preview = [.. style.Pieces.Select(p => new OptionToggle(p.Preview, "No", "Yes"))];
         OptionToggle[] shown = [.. style.Outputs.Select(o => new OptionToggle(o.Shown, "No", "Yes"))];
         GetOption get = new();
-        get.SetCommandPrompt("Parameters (Enter to make the style)");
+        get.SetCommandPrompt("Parameters (Enter to make the style, Esc to cancel)");
         get.AcceptNothing(true);
         while (true)
         {
@@ -131,7 +135,12 @@ public sealed class GrasshopperStyleCommand : Command
             {
                 get.AddOptionToggle("Show" + OptionId(style.Outputs[i].Name), ref shown[i]);
             }
-            if (get.Get() != GetResult.Option)
+            GetResult got = get.Get();
+            if (got == GetResult.Cancel)
+            {
+                return null;
+            }
+            if (got != GetResult.Option)
             {
                 break;
             }

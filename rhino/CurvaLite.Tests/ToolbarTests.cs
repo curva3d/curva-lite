@@ -123,6 +123,15 @@ public sealed class ToolbarTests : TagsTest
         Assert.That(OnRhino.Get(() => files[0].ToolbarCount), Is.EqualTo(Saved.Bars.Count));
     }
 
+    /// <summary>Rhino says on the command line when it shows a toolbar. The answer of the script itself is always yes.</summary>
+    [Test]
+    public void ACommandBringsTheToolbarBack()
+    {
+        Type("CurvaLiteToolbar");
+        Assert.That(History, Does.Contain("Toolbar 'CurvaLite.Objects' shown"));
+        Assert.That(OnRhino.Get(() => RhinoApp.ToolbarFiles.Count(f => f.Name == "CurvaLite")), Is.EqualTo(1));
+    }
+
     [Test]
     public void TheMenuIsInRhinosMenuBarWithEveryEntry()
     {

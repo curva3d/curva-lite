@@ -16,7 +16,7 @@ internal static class BlockLibrary
 
     /// <summary>The names of the blocks that the user made or brought in.</summary>
     public static string[] Names(RhinoDoc doc) =>
-        [.. doc.InstanceDefinitions.GetList(true).Where(d => !d.IsDeleted && !d.Name.StartsWith(Own, StringComparison.Ordinal)).Select(d => d.Name).Order()];
+        [.. doc.InstanceDefinitions.GetList(true).Where(d => !d.IsDeleted && !Definitions.IsOurName(d.Name)).Select(d => d.Name).Order()];
 
     /// <summary>
     /// The outline of a block at scale 1, for a style: its size and where its lower left corner at the bottom lies from the

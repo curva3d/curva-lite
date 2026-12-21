@@ -121,14 +121,14 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 ### Display
 
 - Isocurves: density, show or hide — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
-- Plan visibility: hidden, projection, projection with what is overhead — **missing**. Starts as projection (tried). Description 31
+- Plan visibility: hidden, projection, projection with what is overhead — **done** (`PlanVisibilityTests.AHiddenWallIsInNoFloorPlanAndInNoPlanDrawing`, `AWallAboveTheCutShowsItsOutlineAndChangingItsPlanVisibilityOutdatesThePlan`). Starts as projection (tried)
 
 ### Geometry
 
-- Volume, shown — **missing**. Not in description
-- Area, shown: upright, along the middle of the wall — **missing**. Tried: length times height without the holes; with several walls the sum, and so for length and volume. Description 03
-- Length, shown — **missing**. Not in description
-- Thickness, shown — **missing**. Not in description
+- Volume, shown — **done** (`PanelTests.TheLengthAreaThicknessAndVolumeOfAWallAreShownAndCannotBeTyped`). Not in description
+- Area, shown: upright, along the middle of the wall — **done** (`PanelTests.TheLengthAreaThicknessAndVolumeOfAWallAreShownAndCannotBeTyped`). Tried: length times height without the holes; with several walls the sum, and so for length and volume. Description 03
+- Length, shown — **done** (`PanelTests.TheLengthAreaThicknessAndVolumeOfAWallAreShownAndCannotBeTyped`). Not in description
+- Thickness, shown — **done** (`PanelTests.TheLengthAreaThicknessAndVolumeOfAWallAreShownAndCannotBeTyped`). Not in description
 - Height of this wall — **done**
 - Thickness of each layer of this one wall — **done** (`ReachTests.TheThicknessOfOneLayerOfOneWallCanBeTyped`, core `wall_layers.rs`)
 - Top and bottom offset of each layer of this one wall — **waits on OPO** (library 154). Tried: a positive number goes up and a negative one down, at the top and at the bottom. Not in description
@@ -137,8 +137,8 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 ### Location
 
 - Elevation — **done**
-- Path curve: a button to pick another curve — **missing**
-- Start and end point, picked or typed — **unsure**: the help names them for railings, and for walls only the curve. Ours can be dragged, not typed. Needs the mouse
+- Path curve: a button to pick another curve — **done** as the command `WallSetPath` (`EditToolTests.AWallTakesThePathOfACurve`)
+- Start and end point, picked or typed — **differs**: the help names them for railings, and for walls only the curve. Ours can be dragged, not typed. Needs the mouse `WallSetPath` takes a new curve, and the points can be dragged (`MouseTests`)
 - Alignment: left, center, right — **done**
 - Alignment offset — **done**
 - Cleanup radius — **done**
@@ -159,7 +159,7 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 - Link to guides — **differs**: our switch is the other way round, `Let go from guides` on a page of its own (`GuideTests.WhatWasLetGoStays`)
 - Own parameters — **done** (`FieldTests.AStyleHasAValueAndOneObjectCanHaveAnotherOfItsOwn`, `SeveralObjectsShowVariesAndTypingChangesAllOfThem`)
 - IFC tag — **missing** (`docs/behaviour/33-export.md`)
-- Section style of this one wall — **missing**
+- Section style of this one wall — **done**: Rhino's own page on the block; a hatch set there shows in the view and in drawings (`CutHatchTests.AHatchLiesTheSameInTheViewAndInThePlanDrawing`)
 
 ## Style settings
 
@@ -170,18 +170,18 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Duplicate, rename — **done**
 - Delete, only when no wall uses it — **done** (`TheWindowRefusesWhatCannotBe`)
 - New — **differs**: a copy of the first style. VisualARQ asks in steps for the name, number of layers, the layers and the height. Not in description
-- New from a Grasshopper definition — **missing**. Not in description
+- New from a Grasshopper definition — **missing**: not in the first version, which has columns and beams only (`docs/behaviour/42`)
 - Open it from a wall — **differs**: the command and a double click with Alt, Shift or Ctrl do it (`PropertiesTests.Styled`). The right-click menu does not
 - Preview in plan and 3D in the window, where a layer can be clicked — **missing**. Ours previews on the walls in the model (`StyleTests.ThePreviewShowsTheLayers`)
 - Changes go to all walls of the style, in one step — **done** (`StyleTests.ChangingAStyleChangesItsWallsInOneStep`)
 
 ### The style
 
-- Height — **missing** in the window: the style has a height, but no box to change it (`StylesDialog` against `styles.rs`)
+- Height — **done** (`StyleTests.TheHeightOfAStyleIsTypedInItsWindowAndItsWallsFollowInOneStep`)
 - Total thickness, shown — **done**
 - Wrapping at the ends: none, exterior, interior — **differs** (`wraps.rs a_layer_that_wraps_at_ends_covers_the_ends_of_the_layers_inside_it`): each layer says it itself (none, ends, openings, both), as in the description of the style, and not for the whole wall. OPO draws it, and the wall holds as much as before. Tried in Rhino (`StyleTests.WrappingAtTheEndsAndRoundADoorKeepsTheWallTheSameSize`: the wall keeps its volume, one solid for each layer).
 - Wrapping at openings: none, exterior, interior — **differs** (`wraps.rs a_layer_that_wraps_at_openings_lines_the_hole`): the same per layer. A strip as wide as the layer lines the sides and the head of a hole with straight sides; the layers inside stop short of it. Holes with curved or slanted sides, and the strip below a raised window, are cut as before. Tried in Rhino (`StyleTests.WrappingAtTheEndsAndRoundADoorKeepsTheWallTheSameSize`: the wall keeps its volume, one solid for each layer).
-- Attributes: layer, visible or not, render material, color, linetype and its scale, print color and width, section style; each by object, parent or layer — **missing**. Description 03 puts them off
+- Attributes: layer, visible or not, render material, color, linetype and its scale, print color and width, section style; each by object, parent or layer — **done** (`AttributeTests.EveryKindOfObjectFollowsItsStyle`, `EachPartOfAStyleHasItsOwnLook`)
 - Own parameters — **done** (`FieldTests.AStyleHasAValueAndOneObjectCanHaveAnotherOfItsOwn`; style windows tab Fields)
 
 ### Each layer
@@ -195,7 +195,7 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Wrapping of this layer: none, ends, openings, both; not for core — **differs** (`wraps.rs`): the Styles window has a column Wraps for each layer; the core is not stopped from choosing it (it does nothing for a core). Tried in Rhino (`StyleTests.WrappingAtTheEndsAndRoundADoorKeepsTheWallTheSameSize`: the wall keeps its volume, one solid for each layer).
 - Top offset, so that a layer stops lower or higher — **waits on OPO** (library 154). Tried: positive is longer, negative shorter
 - Bottom offset — **waits on OPO** (library 154). Tried: positive is shorter, negative longer
-- Attributes of each layer, with its own hatch — **missing**. Tried: each layer showed the hatch of its own Rhino layer, or that of the wall with "by parent", in plan, live section and drawings
+- Attributes of each layer, with its own hatch — **done** (`CutHatchTests.EachLayerHasItsOwnHatchInASection`). Tried: each layer showed the hatch of its own Rhino layer, or that of the wall with "by parent", in plan, live section and drawings
 
 ## Control points and arrows
 
@@ -203,7 +203,7 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Side arrows: longer or shorter without turning — **done** (`ChangingTests.DraggingASideArrowStretchesWithoutTurning`)
 - Arrow up: height — **done** (`ChangingTests.DraggingTheTopArrowChangesTheHeight`)
 - Arrow down: the height of the path — **done** (`ChangingTests.DraggingTheBottomArrowMovesTheWallUp`)
-- No up and down arrow in a view from above — **unsure**: no test looks at it
+- No up and down arrow in a view from above — **done** (`ChangingTests.NoUpAndDownArrowShowsInAViewFromAbove`): the arrows of height are neither drawn nor picked there
 - Points of a curved path — **waits on OPO** (opo 70), as there are no curved walls
 - Arrow to unextend, at the middle of the top of an extended wall — **done** (`ReachTests.TheArrowOfAnExtendedWallLetsGoOfIt`)
 - They come on when one wall is selected — **done** (`ChangingTests.SelectingAWallOrDoorShowsItsControlPoints`)
@@ -217,7 +217,7 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 2. Select the new curve: flat and without a kink. Tried: a free curve and a circle go, a polyline with a corner is refused, a line cannot be selected.
 3. The wall takes its shape and place. Doors and windows go to the nearest point of it (tried).
 
-- All of it — **missing**
+- All of it — **done** (`EditToolTests.AWallTakesThePathOfACurve`)
 
 ### Extend
 
@@ -225,19 +225,19 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 2. Choose `Top`, `Bottom` or `Unextend`. Enter gives `Top` (tried).
 3. Select what they reach: surface, polysurface, wall, stair, slab or roof; several are possible. Enter.
 
-- The steps — **missing**
-- The edge follows the shape of what is above or below; what is not covered keeps its height (tried, with a step) — **missing** where it is level, **waits on OPO** (library 152) where it slopes or steps
-- It changes when the other object changes (tried) — **missing**
-- Several at different heights; the lower one where two lie above each other; also to make it shorter (tried) — **missing**
-- Deleting the other object gives back the own height — **missing**
+- The steps — **done** (`ReachTests.AWallReachesASlabAndFollowsItAndLetsGo`)
+- The edge follows the shape of what is above or below; what is not covered keeps its height (tried, with a step) — **done** where it is level (`ReachTests.AWallReachesAPlainSurfaceAndFollowsItWhenItMovesOrGoes`), **waits on OPO** (library 152) where it slopes or steps
+- It changes when the other object changes (tried) — **done** (`ReachTests.AWallReachesASlabAndFollowsItAndLetsGo`)
+- Several at different heights; the lower one where two lie above each other; also to make it shorter (tried) — **done** (`ReachTests.WithSeveralSlabsTheLowerOneAboveIsReachedAndAWallCanBecomeShorter`)
+- Deleting the other object gives back the own height — **done** (`ReachTests.AWallReachesAPlainSurfaceAndFollowsItWhenItMovesOrGoes`)
 
 ### Unextend
 
 1. Choose the `Unextend` option of the extend command, or the button.
 2. Select extended walls, or choose `All` (tried). Enter.
 
-- The command — **missing**
-- The arrow, dragged down — **missing**
+- The command — **done** (`WallUnextend`, `ReachTests.AWallReachesASlabAndFollowsItAndLetsGo`)
+- The arrow, dragged down — **done** (`ReachTests.TheArrowOfAnExtendedWallLetsGoOfIt`)
 
 ### Shared edits
 
@@ -245,12 +245,11 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Scale — **done** (`ChangingTests.ScalingAWallKeepsItsThicknessAndItsDoorSize`)
 - Explode — **done** (`ChangingTests.ExplodingMakesOrdinarySolids`)
 - Flip — **done** (`EditToolTests.FlippingAWallSwapsItsEndsInOneStep`, core `edit_tools.rs`). Tried: the wall stays in place, its layers change sides, alignment left becomes right, and doors do not change
-- Split, with points or curves — **done** for points (`EditToolTests.SplittingAtAPointMakesTwoWalls`), curves by the crossing in the view **unsure**: no Rhino test.  Tried with curves: both parts keep name, tag, style and height, and a door goes with the part that has its middle. With points it failed in VisualARQ, in four tries
+- Split, with points or curves — **done** for points (`EditToolTests.SplittingAtAPointMakesTwoWalls`), curves by the crossing in the view **done** (`ReachTests.AWallIsSplitWhereACurveCrossesItInTheView`).  Tried with curves: both parts keep name, tag, style and height, and a door goes with the part that has its middle. With points it failed in VisualARQ, in four tries
 - Fillet with radius 0 to join two walls at a corner — **done** (`EditToolTests.TwoWallsMeetInACornerWithAFilletOfNoRadius`); with a radius **waits on OPO**
 - Add, subtract and extract solids — **done** (`SolidsTests`)
 - Interferences — **done** (`SolidsTests`)
-- Fillet, also with radius 0 to join two walls at a corner — **missing**
-- Select all walls, same style — **missing**
+- Select all walls, same style — **done** (`SelSameStyle`, `SelectionTests.SameStyleLeavesOutAnotherStyle`)
 
 ## With other objects
 
@@ -289,8 +288,8 @@ In VisualARQ a style that changes between core and normal does not redo all cuts
 - Cut in floor plans and live sections, with the lines of the layers — **done** (`JointTests.LayerLinesRunOn`, `LiveSectionTests`)
 - Joined walls have one outline in plan and section drawings — **done** (`JointTests.JoinedWallsHaveOneOutline`, `ASectionHasNoLineBetweenJoinedWalls`)
 - Layers in the drawing — **done** (`drawings.rs the_layers_of_a_wall_show_in_a_plan_and_in_a_section`)
-- A hatch, color and line for each layer — **missing**
-- Wall above the cut shown dashed (plan visibility) — **missing**
+- A hatch, color and line for each layer — **done** (`CutHatchTests.EachLayerHasItsOwnHatchInASection`)
+- Wall above the cut shown dashed (plan visibility) — **done** with `Projection with overhead`; a wall starts as `Projection`, as tried (`PlanVisibilityTests.AWallAboveTheCutShowsItsOutlineAndChangingItsPlanVisibilityOutdatesThePlan`)
 
 ## Missing, in order of importance for an architect
 

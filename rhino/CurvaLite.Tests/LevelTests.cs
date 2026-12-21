@@ -19,7 +19,7 @@ public sealed class LevelTests : LevelsTest
     {
         OnRhino.Do(() => Doc.Modified = false);
         Assert.That(Shown(), Is.EqualTo("Building||0 m||\nFloor 1|✓|0 m||1.4 m"));
-        Type("_-Levels");
+        Type("_-Levels _Enter");
         Assert.That(History, Does.Contain("Building: 0 m").And.Contain("Floor 1: 0 m"));
         Assert.That(OnRhino.Get(() => (Doc.Modified, Doc.Strings.Count)), Is.EqualTo((false, 0)));
     }
@@ -59,18 +59,38 @@ public sealed class LevelTests : LevelsTest
         Assert.That(Type("Building", r => r.Height = "3"), Is.Empty, "a building has no height");
         On("Building", (p, _) =>
         {
-            p.Delete();
-            Assert.That(p.Message, Does.Contain("last building"));
             p.ToggleCut();
             Assert.That(p.Message, Does.Contain("Select a level"));
         });
         Assert.That(State(), Is.EqualTo(before));
         On("Floor 2", (p, _) => p.Delete());
+        // The last level goes without asking, as in VisualARQ 3.2. Adding one then makes Level 00.
         On("Floor 1", (p, _) =>
         {
             p.Delete();
-            Assert.That(p.Message, Does.Contain("last level"));
+            Assert.That(p.Message, Is.Empty);
         });
+        Assert.That(OnRhino.Get(() => LevelStore.Of(Doc).List.Buildings[0].Levels.Length), Is.EqualTo(0));
+        On("Building", (p, _) => p.AddLevel());
+        Assert.That(Shown(), Does.Contain("Level 00|✓|0 m|"));
+    }
+
+    [Test]
+    public void TheLastLevelCanGoAndItsPlanAndObjectsAreLeftAlone()
+    {
+        Wall(0, 0, 4, 0);
+        Activate("Front");
+        On("Floor 1", (p, _) => p.ShowPlan());
+        int objects = OnRhino.Get(() => Doc.Objects.Count);
+        On("Floor 1", (p, _) => p.Delete());
+        OnRhino.Do(() =>
+        {
+            RhinoViewport view = Doc.Views.ActiveView.ActiveViewport;
+            Assert.That(LevelViews.Cut(Doc, view), Is.Null, "the cut of a level that is gone is gone");
+            Assert.That(LevelViews.Bands(Doc, view) ?? [], Is.Empty);
+            Assert.That(Doc.Objects.Count, Is.EqualTo(objects), "nothing in the model changes");
+        });
+        Assert.That(Shown(), Is.EqualTo("Building||0 m||"));
     }
 
     [Test]
@@ -407,6 +427,14 @@ public sealed class LevelTests : LevelsTest
             RhinoViewport view = Doc.Views.ActiveView.ActiveViewport;
             Assert.That(LevelViews.IsPlan(view), Is.True);
             Assert.That(LevelViews.Cut(Doc, view)?.CutZ, Is.EqualTo(1.4));
+            // As tried in VisualARQ 3.2: named after its level, and in the Hidden mode.
+            Assert.That(view.Name, Is.EqualTo("Top - Floor 1"));
+            string modes = string.Join(", ", Rhino.Display.DisplayModeDescription.GetDisplayModes().Select(m => $"{m.EnglishName}/{m.LocalName}"));
+            // Rhino 8 here has no mode called Hidden, so only where it has one does the plan change to it.
+            if (modes.Contains("Hidden/"))
+            {
+                Assert.That(view.DisplayMode.EnglishName, Is.EqualTo("Hidden"), modes);
+            }
             Assert.That(view.ConstructionPlane().ZAxis.IsParallelTo(Vector3d.ZAxis), Is.EqualTo(1));
             view.GetFrustumNearPlane(out _);
             Assert.That(view.IsVisible(new BoundingBox(0, -0.1, 0, 4, 0.1, 1)), Is.True);
@@ -472,7 +500,7 @@ public sealed class LevelTests : LevelsTest
             p.AddLevel();
             p.ToggleCut();
         });
-        Type("_-Levels");
+        Type("_-Levels _Enter");
         Assert.That(History, Does.Contain("newer version"));
         Assert.That(OnRhino.Get(() => Doc.Strings.GetValue("CurvaLite", "Levels")), Is.EqualTo(newer));
     }

@@ -289,6 +289,11 @@ pub struct Stair {
 }
 
 impl Stair {
+    /// Whether it has what Curva Lite 0.1.0 does not know: a first step other than 1, or comfort limits other than the starting ones.
+    pub(crate) fn needs_newest(&self) -> bool {
+        self.settings.first_step != 1 || self.style.limits() != COMFORTABLE
+    }
+
     /// This stair as it was saved, in the newest version, with the same steps.
     pub(crate) fn updated(mut self) -> Stair {
         if self.version < PLAIN {

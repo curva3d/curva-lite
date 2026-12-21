@@ -108,7 +108,7 @@ internal static class TableBlocks
         double height = content.TextHeight * millimetre;
         string[][] lines = [content.Titles, .. content.Rows.Select(r => r.Cells), .. content.Total is { } total ? [total] : Array.Empty<string[]>()];
         int columns = content.Titles.Length;
-        GeometryBase[][][] letters = [.. lines.Select(line => line.Select(text => Letters(doc, text, height)).ToArray())];
+        GeometryBase[][][] letters = [.. lines.Select(line => line.Select(text => Letters(doc, text, height, content.Font)).ToArray())];
         double[] widths = [.. Enumerable.Range(0, columns).Select(c => letters.Max(line => c < line.Length ? Width(line[c]) : 0) + (2 * Margin * height))];
         double rowHeight = height * 2;
         double[] lefts = [0, .. widths.Select((_, i) => widths.Take(i + 1).Sum())];
@@ -159,8 +159,8 @@ internal static class TableBlocks
     }
 
     /// <summary>The letters of a text that starts at the origin, with its middle on the x axis.</summary>
-    private static GeometryBase[] Letters(RhinoDoc doc, string text, double height) => text.Trim().Length == 0 ? []
-        : FilledText.Of(doc, LevelText.Make(text.Replace('\n', ' '), Plane.WorldXY, height, TextJustification.MiddleLeft));
+    private static GeometryBase[] Letters(RhinoDoc doc, string text, double height, string? font) => text.Trim().Length == 0 ? []
+        : FilledText.Of(doc, LevelText.Make(text.Replace('\n', ' '), Plane.WorldXY, height, TextJustification.MiddleLeft, font));
 
     private static double Width(GeometryBase[] letters)
     {

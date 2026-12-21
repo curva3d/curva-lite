@@ -314,6 +314,7 @@ impl CurtainWall {
     /// Make everything about it this many times larger, as after another unit.
     pub(crate) fn enlarge(&mut self, factor: f64, scale: f64) {
         self.scale = scale;
+        self.extended.iter_mut().for_each(|x| x.enlarge(factor));
         let s = &mut self.settings;
         let sizes = [&mut s.elevation, &mut s.alignment_offset];
         let all = sizes.into_iter().chain(&mut s.height);

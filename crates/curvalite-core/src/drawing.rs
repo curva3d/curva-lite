@@ -353,7 +353,11 @@ impl Drawing {
     /// The version that an older Curva Lite can still read: 2 when it has what that would get wrong.
     fn needed_version(&self) -> u32 {
         let is_ceiling = self.settings.plan_type == PlanType::Ceiling;
-        if self.outline.is_some() || is_ceiling {
+        let own = self.settings.scale != 1.0
+            || !self.settings.show_projection
+            || self.settings.drawing_style.is_some()
+            || self.settings.auto_update;
+        if self.outline.is_some() || is_ceiling || own {
             VERSION
         } else {
             1
