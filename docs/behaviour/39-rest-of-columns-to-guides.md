@@ -99,6 +99,7 @@ Answers: `09` lines 96, 127, 128, 129, 259, 260.
   triangle, as tried in VisualARQ 3.2 (`09` line 96). There is no setting for its size there. No mark showed at all for a column of
   500 x 500 mm with the triangle or the circle: not in a floor plan view with the cut on, nor in a plan drawing. When it shows, and how
   large it is, is still **(to confirm)**.
+- In Curva Lite a NEW column starts with the triangle, as in VisualARQ. A column saved before the setting existed has no such setting in its record, and reads as none, so that old files look the same. The mark is red and as large on the screen at every zoom (about 14 pixels). It shows in views that look straight down, and not in a perspective view or any other view. It is not in plan drawings and not when printed yet; that waits for what the description says about them.
 - In the properties panel the mark is a list in the Location group. In the plan drawing it is drawn in the same way, as
   described in `31` and `34`.
 - **Insertion point, picked**: in the Location group, a Point button. Pick a new point in the model. The column moves so

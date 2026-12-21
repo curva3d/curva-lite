@@ -196,3 +196,26 @@ fn a_level_that_is_not_there_is_refused() {
         assert!(LevelView::default().apply(&levels(), &edit).is_err());
     }
 }
+
+#[test]
+fn a_ceiling_view_with_a_cut_shows_everything_above_the_cut_that_is_not_hidden() {
+    let list = levels();
+    let view = LevelView {
+        cut: Some(id(FLOOR_1)),
+        ceiling: true,
+        ..LevelView::default()
+    };
+    let plain = LevelView {
+        cut: Some(id(FLOOR_1)),
+        ..LevelView::default()
+    };
+    let (up, down) = (seen(&view, &list), seen(&plain, &list));
+    assert_ne!(up, down);
+    assert_eq!(up.len(), 1);
+    // From the cut upwards without an end: the floors above stay.
+    assert!(up[0].0 > -99.0 && up[0].1 == 99.0, "{up:?}");
+    assert!(
+        json!(view).get("ceiling").is_some() && json!(plain).get("ceiling").is_none(),
+        "a view that is not a ceiling is saved as before"
+    );
+}

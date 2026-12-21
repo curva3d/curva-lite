@@ -25,6 +25,29 @@ public sealed class GuideTests : GuidesTest
     }
 
     [Test]
+    public void ThePlaneOfAGuideWhosePointsShowGoesFromItsBottomToItsTopAlongItsLine()
+    {
+        Guid guide = Guide(2, 0, 2, 10);
+        Rhino.Geometry.Point3d[]? corners = OnRhino.Get(() => CurvaLite.Display.Handles.Drawing.Plane(CurvaLite.Models.Find(Doc)!, guide));
+        Assert.That(corners, Is.Not.Null);
+        Assert.That(corners!.Select(c => (c.X, c.Y)), Is.EqualTo(new[] { (2.0, 0.0), (2.0, 10.0), (2.0, 10.0), (2.0, 0.0) }).Within(1e-6));
+        Assert.That(corners![2].Z, Is.GreaterThan(corners[0].Z));
+        Assert.That((corners[0].Z, corners[1].Z, corners[2].Z, corners[3].Z), Is.EqualTo((corners[0].Z, corners[0].Z, corners[2].Z, corners[2].Z)));
+    }
+
+    [Test]
+    public void WithoutCurvaLiteAGuideIsAnOrdinaryBlock()
+    {
+        string file = System.IO.Path.Combine(System.Environment.GetEnvironmentVariable("CURVALITE_TEST_FOLDER")!, "plain-guide.3dm");
+        Guid guide = Guide(0, 0, 0, 10);
+        Type($"_-Save {file} _Enter");
+        using Rhino.FileIO.File3dm plain = Rhino.FileIO.File3dm.Read(file);
+        Rhino.Geometry.InstanceReferenceGeometry block = (Rhino.Geometry.InstanceReferenceGeometry)plain.Objects.FindId(guide).Geometry;
+        Rhino.FileIO.File3dmObject[] parts = [.. plain.AllInstanceDefinitions.FindId(block.ParentIdefId).GetObjectIds().Select(i => plain.Objects.FindId(i))];
+        Assert.That(parts, Is.Not.Empty);
+    }
+
+    [Test]
     public void AGridHasItsRowsAndColumns()
     {
         OnRhino.Do(GuideGridCommand.Instance.ResetOptions);

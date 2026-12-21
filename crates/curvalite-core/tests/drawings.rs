@@ -458,9 +458,16 @@ fn another_unit_makes_the_area_larger() {
     let (s, (list, ground)) = (session(), levels());
     let mut d = plan(&s, &list, ground, [[1.0, 1.0], [2.0, 3.0]]).drawing;
     d.settings.cut_plane_height = Some(1.5);
+    d.settings.tolerance = Some(0.01);
+    d.settings.angle_tolerance = Some(5.0);
     d.enlarge(2.0);
     assert_eq!(d.area, Some([[2.0, 2.0], [4.0, 6.0]]));
     assert_eq!(d.settings.cut_plane_height, Some(3.0));
+    // A length goes with the unit; an angle does not.
+    assert_eq!(
+        (d.settings.tolerance, d.settings.angle_tolerance),
+        (Some(0.02), Some(5.0))
+    );
 }
 
 #[test]
@@ -566,4 +573,44 @@ fn a_plan_shows_the_tags_of_objects_on_its_level_and_a_section_none() {
     let name = json!({ "do": "change_walls", "ids": [id(1)], "settings": { "name": "North" } });
     s.apply(&[serde_json::from_value(name).unwrap()]).unwrap();
     assert!(!is_current(&s, &list, &before, &all));
+}
+
+#[test]
+fn a_drawing_has_its_own_tolerances_or_those_of_the_file() {
+    let (s, (list, ground)) = (session(), levels());
+    let d = plan(&s, &list, ground, [[0.0, 0.0], [9.0, 9.0]]).drawing;
+    assert!(
+        s.drawing(&list, Some(d.clone()), None, None, false)
+            .unwrap()
+            .view
+            .unwrap()
+            .tolerance
+            .is_none()
+    );
+    let edit = change(json!({ "tolerance": 0.005, "angle_tolerance": 2.0 }));
+    let made = s
+        .drawing(&list, Some(d.clone()), Some(&edit), None, false)
+        .unwrap();
+    let view = made.view.unwrap();
+    assert_eq!(
+        (view.tolerance, view.angle_tolerance),
+        (Some(0.005), Some(2.0))
+    );
+    // A drawing with its own tolerances is saved in the newer version, and one without keeps the old.
+    assert_eq!((d.version, made.drawing.version), (1, 3));
+    for bad in [
+        json!({ "tolerance": 0.0 }),
+        json!({ "angle_tolerance": 120.0 }),
+    ] {
+        let edit = change(bad);
+        assert!(
+            s.drawing(&list, Some(d.clone()), Some(&edit), None, false)
+                .is_err()
+        );
+    }
+    let none = change(json!({ "tolerance": null }));
+    let back = s
+        .drawing(&list, Some(made.drawing), Some(&none), None, false)
+        .unwrap();
+    assert!(back.view.unwrap().tolerance.is_none());
 }

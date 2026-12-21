@@ -42,6 +42,30 @@ public sealed class CurtainWallStyleTests : CurtainWallsTest
     }
 
     [Test]
+    public void ASplitStyleGivesEachPartCellsOfItsOwn()
+    {
+        Guid wall = Curtain("0,0", "6,0");
+        OneAction(() => InWindow((w, draft) => w.Type("height", "6")));
+        int whole = Panels(wall).Length;
+        OneAction(() => InWindow((w, draft) =>
+        {
+            w.Type("split", "stacked");
+            Assert.That(draft.Error, Is.Null);
+            w.Type("parts", "50%, 1 m; rest, 2 m");
+            Assert.That(draft.Error, Is.Null);
+        }));
+        Assert.That(StyleNamed(Glass).Split!.Stacked);
+        Assert.That(StyleNamed(Glass).Split!.Parts, Has.Length.EqualTo(2));
+        Assert.That(Panels(wall).Length, Is.Not.EqualTo(whole));
+        Assert.That(Box(wall).Max.Z, Is.EqualTo(6).Within(1e-5));
+        InWindow((w, draft) =>
+        {
+            w.Type("parts", "1 m, 1 m; rest, 1 m");
+            Assert.That(draft.Error, Does.Contain("at least 2400 mm"));
+        });
+    }
+
+    [Test]
     public void TheDepthOfCapsIsOnlyShownWhenThereAreCaps() => InWindow((w, _) =>
     {
         bool IsShown() => w.Values.Any(v => v.Label == "Cap depth");

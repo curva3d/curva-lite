@@ -78,6 +78,12 @@ pub struct ChangedWall {
     pub material: &'static str,
     /// Length of the drawn line.
     pub length: f64,
+    /// Its length times its height, without what doors and windows take away.
+    pub area: f64,
+    /// All its layers together.
+    pub thickness: f64,
+    /// Its volume, without the openings in it.
+    pub volume: f64,
     /// Its layers from the right, each with its thickness here.
     pub layers: Vec<crate::slab_view::SlabLayer>,
     /// Control points.
@@ -112,6 +118,10 @@ pub struct ChangedDoor {
     pub not_shown: Vec<&'static str>,
     /// The blocks of the file that a window is drawn from. Empty for what is drawn from its parts.
     pub blocks: crate::block_source::BlockSource,
+    /// The area of its hole seen from the front, in real sizes.
+    pub area: f64,
+    /// The volume that its hole takes out of its wall.
+    pub volume: f64,
     /// How its parts look, where that is not as the object itself says.
     #[serde(skip_serializing_if = "Looks::is_empty")]
     pub looks: Looks,
@@ -167,6 +177,14 @@ pub(crate) fn changed_walls(before: &State, after: &State, out: &mut Changes) ->
             stretch: base_stretch(record),
             material: opo::wall_material(record.style()?.main_kind()),
             length: record.length(),
+            area: record.length() * record.height()?,
+            thickness: record.thickness()?,
+            volume: record.solids.volume(
+                shape.ok().map_or(0.0, |s| {
+                    crate::preview::volume(&s.solid) * record.scale.powi(3)
+                }),
+                base_stretch(record),
+            ),
             layers: wall_layers(record)?,
             handles: wall_handles(record)?,
             // A solid that was given is one piece, whatever the layers of the style are.
@@ -210,6 +228,8 @@ pub(crate) fn changed_doors(before: &State, after: &State, out: &mut Changes) {
             in_wall: new.in_wall,
             handles: door_handles(record, &new.frame),
             not_shown: not_shown(record, host_thickness(&after.model, record)),
+            area: record.hole_area(),
+            volume: record.hole_volume(host_thickness(&after.model, record)),
             blocks: blocks_of(record),
             looks,
         });
@@ -256,6 +276,9 @@ fn door_handles(door: &Door, frame: &Frame) -> DoorHandles {
 
 /// The thickness of the wall a door is in.
 fn host_thickness(model: &Model, door: &Door) -> Option<f64> {
+    if let Some(host) = &door.slab {
+        return model.slabs.get(&host.slab).map(|s| s.thickness());
+    }
     let wall = model.walls.get(&door.host.as_ref()?.wall)?;
     wall.thickness().ok()
 }
@@ -272,7 +295,8 @@ fn not_shown(door: &Door, wall: Option<f64>) -> Vec<&'static str> {
         return hidden.then_some("cut_depth").into_iter().collect();
     }
     [
-        (rules::is_open(s), "aperture"),
+        // A door of the old look is drawn closed whatever its aperture.
+        (rules::is_open(s) && door.door_style.is_none(), "aperture"),
         (s.cut_depth.is_some(), "cut_depth"),
     ]
     .into_iter()

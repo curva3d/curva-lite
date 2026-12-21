@@ -203,6 +203,7 @@ public sealed class TagTests : TagsTest
         Beam("10,5,3", "14,5,3");
         Make("_-FloorSlab 20,0 24,3 _Enter", ObjectKind.Slab);
         Make("_-Stair 30,0 35,0 _Enter _Enter", ObjectKind.Stair);
+        Make("_-Roof 80,0 84,3 _Enter", ObjectKind.Roof);
         Make("_-Railing 40,0 44,0 _Enter _Enter", ObjectKind.Railing);
         Make("_-CurtainWall 50,0 54,0 _Enter _Enter", ObjectKind.CurtainWall);
         // Furniture, elements and annotations come from a block, which the first command takes for the style.

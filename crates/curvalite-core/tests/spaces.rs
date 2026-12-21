@@ -473,3 +473,22 @@ fn a_preview_shows_the_room_and_changes_nothing() {
     assert!(!drawn.hatch.pattern.is_empty() && !drawn.texts.is_empty());
     assert!(s.model().spaces.is_empty());
 }
+
+#[test]
+fn a_space_style_can_name_a_rhino_annotation_style_and_one_without_keeps_the_older_version() {
+    let mut s = hall();
+    assert!(seen(&s, 9).drawn.annotation_style.is_none());
+    let mut own = json!(s.model().space_styles[0]);
+    assert!(own.get("annotation_style").is_none());
+    own["name"] = json!("Noted");
+    own["annotation_style"] = json!("Notes 2.5");
+    s.apply(&[
+        edit(json!({ "do": "add_space_style", "style": own })),
+        change(&json!({ "style": "Noted" })),
+    ])
+    .unwrap();
+    assert_eq!(
+        seen(&s, 9).drawn.annotation_style.as_deref(),
+        Some("Notes 2.5")
+    );
+}

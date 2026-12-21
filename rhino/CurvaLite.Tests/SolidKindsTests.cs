@@ -44,6 +44,9 @@ public sealed class SolidKindsTests : GuidesTest
     public void ASlabTakesAndGivesBackSolids() => AddSubtractExtract(Slab(0, 0, 4, 3));
 
     [Test]
+    public void ARoofTakesAndGivesBackSolids() => AddSubtractExtract(Make("_-Roof _Type _Gable 0,0 4,3 _Enter", ObjectKind.Roof));
+
+    [Test]
     public void AColumnTakesAndGivesBackSolids() => AddSubtractExtract(Column(1, 1));
 
     [Test]

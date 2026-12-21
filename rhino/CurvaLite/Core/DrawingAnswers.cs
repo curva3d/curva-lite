@@ -16,6 +16,12 @@ internal sealed record DrawingView(
     /// <summary>Whether it looks up from the cut, as a reflected ceiling plan.</summary>
     public bool Reflected { get; init; }
 
+    /// How near two lines of the drawing must be to join, in metres, when the drawing has its own.
+    public double? Tolerance { get; init; }
+
+    /// The angle in degrees under which two edges count as one, when the drawing has its own.
+    public double? AngleTolerance { get; init; }
+
     /// <summary>The pieces of a section line with jogs, each with its four planes. Without jogs it is empty.</summary>
     public DrawingPlane[][] Pieces { get; init; } = [];
 }

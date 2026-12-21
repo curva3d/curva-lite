@@ -28,6 +28,20 @@ public sealed class ClosingTests : SpacesTest
         Assert.That(OnRhino.Get(() => (SpatialElements.Kept, LevelViews.Kept, DrawingLayers.Waiting)), Is.EqualTo((0, 0, 0)));
     }
 
+    [Test]
+    public void TheCutsOfTheReferencePlansAndTheChosenOutlineGoWithTheirFile()
+    {
+        OnRhino.Do(() =>
+        {
+            _ = Display.ReferencePlans.Cut(Doc, Guid.NewGuid(), 0.5);
+            Display.BuildingOutlines.Chosen = Guid.NewGuid();
+            _ = Display.BuildingOutlines.Lines(Doc);
+            Assert.That((Display.ReferencePlans.Kept, Display.BuildingOutlines.Kept), Is.GreaterThanOrEqualTo((1, 1)));
+        });
+        NewModel(UnitSystem.Meters);
+        Assert.That(OnRhino.Get(() => (Display.ReferencePlans.Kept, Display.BuildingOutlines.Kept, Display.BuildingOutlines.Chosen)), Is.EqualTo((0, 0, (Guid?)null)));
+    }
+
     /// <summary>Rhino can report the objects of a file as deleted after it said that the file closed.</summary>
     [Test]
     public void AnObjectThatGoesAfterItsFileClosedMakesNoNewModel()

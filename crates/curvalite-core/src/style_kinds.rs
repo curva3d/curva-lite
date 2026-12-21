@@ -68,6 +68,7 @@ pub(crate) fn kinds() -> Vec<Box<dyn Kind>> {
     kinds![
         ("wall", styles),
         ("slab", slab_styles),
+        ("roof", roof_styles),
         ("column", column_styles),
         ("beam", beam_styles),
         ("window", window_styles),

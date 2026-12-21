@@ -19,6 +19,18 @@ internal sealed class ColumnCover(IEnumerable<Curve> outlines, double tolerance)
     /// <summary>Where a piece is tested, as parts of its length.</summary>
     private static readonly double[] Samples = [0.25, 0.5, 0.75];
 
+    /// <summary>How much further from an outline a point counts as on it, as a multiple of the tolerance.</summary>
+    private const double Loose = 10;
+
+    /// <summary>The largest angle between an outline and a piece that runs along it, in radians.</summary>
+    private const double Along = 0.35;
+
+    /// <summary>Into how many parts a bent piece is tried.</summary>
+    private const int ChunkCount = 24;
+
+    /// <summary>How often a bent piece that is only partly covered is halved.</summary>
+    private const int MaxDepth = 8;
+
     private readonly (Curve Outline, BoundingBox Box)[] all = [.. outlines.Select(o => (o, Wider(o.GetBoundingBox(true), tolerance)))];
 
     /// <summary>The columns that a floor plan cuts and shows.</summary>
@@ -51,8 +63,8 @@ internal sealed class ColumnCover(IEnumerable<Curve> outlines, double tolerance)
         double z = line.PointAtStart.Z;
         Curve flat = line.DuplicateCurve();
         flat.Translate(0, 0, -z);
-        Curve[] pieces = Pieces(flat, near, tolerance);
-        Curve[] left = [.. pieces.Where(p => !IsCovered(p, near))];
+        (Curve Piece, bool Covered)[] pieces = [.. Pieces(flat, near, tolerance).SelectMany(Chunks).SelectMany(p => Sorted(p, near, MaxDepth))];
+        Curve[] left = [.. pieces.Where(p => !p.Covered).Select(p => p.Piece)];
         if (left.Length == pieces.Length)
         {
             return [line];
@@ -63,14 +75,51 @@ internal sealed class ColumnCover(IEnumerable<Curve> outlines, double tolerance)
     }
 
     /// <summary>
+    /// A bent piece in parts of equal size. Where a wall has the true circle of a round column and the column a polygon, the
+    /// cuts between them can fall off a little, and then a piece is half on the column and half off it.
+    /// </summary>
+    private static IEnumerable<Curve> Chunks(Curve piece)
+    {
+        if (piece is LineCurve || piece.GetLength() < 1e-9)
+        {
+            return [piece];
+        }
+        Curve[]? parts = piece.Split([.. Enumerable.Range(1, ChunkCount - 1).Select(i => piece.Domain.ParameterAt((double)i / ChunkCount))]);
+        return parts is { Length: > 0 } ? parts : [piece];
+    }
+
+    /// <summary>
+    /// A piece as covered and free parts. A bent piece that is only partly covered is halved, until the parts are as small as
+    /// the tolerance, so that the line between them falls where the column ends.
+    /// </summary>
+    private IEnumerable<(Curve Piece, bool Covered)> Sorted(Curve piece, Curve[] near, int depth)
+    {
+        bool[] each = [.. Samples.Select(f => IsOn(piece, f, near))];
+        if (each.All(c => c))
+        {
+            return [(piece, true)];
+        }
+        if (!each.Any(c => c) || piece is LineCurve || depth == 0 || piece.GetLength() < 4 * tolerance)
+        {
+            return [(piece, false)];
+        }
+        Curve[]? halves = piece.Split(piece.Domain.Mid);
+        return halves is { Length: 2 } ? halves.SelectMany(h => Sorted(h, near, depth - 1)) : [(piece, false)];
+    }
+
+    /// <summary>
     /// Whether a piece lies inside the columns or along their outlines. One point is not enough: Rhino can miss where a line only
     /// touches a column, and then the middle of a piece can be just that place.
     /// </summary>
-    private bool IsCovered(Curve piece, Curve[] near) => Array.TrueForAll(Samples, f =>
+    private bool IsOn(Curve piece, double f, Curve[] near)
     {
-        Point3d at = piece.PointAt(piece.Domain.ParameterAt(f));
-        return near.Any(o => o.Contains(at, Plane.WorldXY, tolerance) != PointContainment.Outside);
-    });
+        double t = piece.Domain.ParameterAt(f);
+        Point3d at = piece.PointAt(t);
+        // A round column is a polyline here, and the wall that it cuts has the true circle: they differ by a little. That counts
+        // only for what runs along the column, or the face of a wall would end short of it.
+        return near.Any(o => o.Contains(at, Plane.WorldXY, tolerance) != PointContainment.Outside
+            || (o.ClosestPoint(at, out double there, tolerance * Loose) && o.TangentAt(there).IsParallelTo(piece.TangentAt(t), Along) != 0));
+    }
 
     /// <summary>The same for lines that are drawn in a view.</summary>
     public Line[] Outside(IReadOnlyCollection<Line> lines) => all.Length == 0 ? [.. lines]

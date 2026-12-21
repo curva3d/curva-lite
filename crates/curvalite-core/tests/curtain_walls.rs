@@ -402,7 +402,7 @@ fn a_saved_model_and_an_undo_bring_it_back() {
         s.model().curtain_wall_styles
     );
     let mut newer = walls[0].clone();
-    newer["version"] = json!(3);
+    newer["version"] = json!(4);
     let file = edit(json!({ "do": "restore", "curtain_walls": [newer] }));
     assert!(other.load_all(&file).unwrap_err().0.contains("newer"));
     // A choice of a later version keeps its name, and cannot be drawn.
@@ -545,4 +545,92 @@ fn it_goes_along_with_its_level() {
     assert!(near(record(&s, 2).settings.elevation, 4.0));
     assert!(near(record(&s, 2).height(), 3.0));
     assert!(near(record(&s, 3).settings.elevation, 3.0));
+}
+
+fn panes(length: f64, height: f64, split: Json) -> Result<usize, String> {
+    let made = own(length, height, &json!({ "split": split }))?;
+    Ok(of(&pieces(&made), "glass").len())
+}
+
+#[test]
+fn a_split_wall_has_a_grid_in_each_part() {
+    let parts = |a: Json, b: Json| json!([a, b]);
+    let part = |size: Json, width: f64| json!({ "size": size, "cell_width": width });
+    // One above the other: half of 6 m with cells of about 1.5 m, and what is left with 3 m ones.
+    let stacked = json!({ "stacked": true, "parts": parts(
+        part(json!({ "percent": 50.0 }), 1.5), part(json!({ "length": 1.0 }), 3.0)) });
+    assert_eq!(panes(6.0, 6.0, stacked).unwrap(), 4 + 2);
+    // Side by side: the first 3 m with cells of about 1.5 m, and the rest with one cell.
+    let beside = json!({ "stacked": false, "parts": parts(
+        part(json!({ "length": 3.0 }), 1.5), part(json!({ "percent": 10.0 }), 3.0)) });
+    assert_eq!(panes(6.0, 3.0, beside).unwrap(), 2 + 1);
+}
+
+#[test]
+fn parts_that_do_not_fit_or_are_not_two_are_refused() {
+    let part = |size: Json| json!({ "size": size, "cell_width": 1.5 });
+    let one = json!({ "stacked": true, "parts": [part(json!({ "percent": 50.0 }))] });
+    assert!(panes(6.0, 6.0, one).is_err());
+    let big = json!({ "stacked": true, "parts": [part(json!({ "length": 9.0 })), part(json!({ "percent": 10.0 }))] });
+    assert!(panes(6.0, 6.0, big).unwrap_err().contains("do not fit"));
+    let zero = json!({ "stacked": true, "parts": [part(json!({ "percent": 0.0 })), part(json!({ "percent": 10.0 }))] });
+    assert!(panes(6.0, 6.0, zero).is_err());
+}
+
+#[test]
+fn a_part_one_above_the_other_is_at_least_a_storey_high() {
+    let part = |size: Json| json!({ "size": size, "cell_width": 1.5 });
+    let low = json!({ "stacked": true, "parts": [part(json!({ "length": 1.0 })), part(json!({ "percent": 10.0 }))] });
+    assert!(
+        panes(6.0, 6.0, low)
+            .unwrap_err()
+            .contains("at least 2400 mm")
+    );
+}
+
+#[test]
+fn a_wall_made_longer_or_higher_keeps_the_size_of_its_cells_and_gets_more_of_them() {
+    // Type 1, a fixed number of cells, waits on OPO (library issue 140): the number is not kept.
+    let cells = |length: f64, height: f64| {
+        let made = own(length, height, &json!({})).unwrap();
+        let all = pieces(&made);
+        let [columns, rows] = grid(&all);
+        (columns.len() - 1, rows.len() - 1)
+    };
+    assert_eq!(cells(6.0, 3.0), (4, 1));
+    assert_eq!(cells(12.0, 3.0), (8, 1));
+    assert_eq!(cells(6.0, 6.0).0, 4);
+    assert!(cells(6.0, 6.0).1 > 1);
+}
+
+#[test]
+fn a_split_style_needs_the_version_that_an_older_curva_lite_refuses_and_nothing_else_changes() {
+    use curvalite_core::styles::StyleList;
+    let version = |s: &Session| {
+        serde_json::to_value(&s.model().curtain_walls[&id(1)]).unwrap()["version"]
+            .as_u64()
+            .unwrap()
+    };
+    let mut s = made(&[curtain(1, [0.0, 0.0], SIX, &json!({}))]);
+    assert_eq!(StyleList::new(&s.model().curtain_wall_styles).version, 1);
+    let before = version(&s);
+    assert_eq!(before, 1);
+    let part = |size: Json| json!({ "size": size, "cell_width": 1.5 });
+    let split = json!({ "stacked": false, "parts": [part(json!({ "length": 3.0 })), part(json!({ "percent": 10.0 }))] });
+    s.apply(&[
+        add_style("Own", &json!({ "split": split })),
+        edit(
+            json!({ "do": "change_curtain_walls", "ids": [id(1)], "settings": { "style": "Own" } }),
+        ),
+    ])
+    .unwrap();
+    assert_eq!(version(&s), 3);
+    assert_eq!(StyleList::new(&s.model().curtain_wall_styles).version, 3);
+    s.apply(&[
+        edit(json!({ "do": "change_curtain_walls", "ids": [id(1)], "settings": { "style": "Glass" } })),
+        edit(json!({ "do": "delete_curtain_wall_style", "name": "Own" })),
+    ])
+    .unwrap();
+    assert_eq!(version(&s), before);
+    assert_eq!(StyleList::new(&s.model().curtain_wall_styles).version, 1);
 }

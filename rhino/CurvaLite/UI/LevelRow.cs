@@ -9,7 +9,8 @@ namespace CurvaLite.UI;
 /// which is null when it cannot be read.
 /// </summary>
 internal sealed class LevelRow(
-    Building building, Level? level, LevelPlace? place, bool isCurrent, bool isHidden, RhinoDoc doc, Action<LevelRow, string, JsonNode?> change)
+    Building building, Level? level, LevelPlace? place, bool isCurrent, bool isHidden, RhinoDoc doc, Action<LevelRow, string, JsonNode?> change,
+    bool isSurroundings = false)
 {
     public Building Building => building;
 
@@ -18,12 +19,15 @@ internal sealed class LevelRow(
 
     public LevelPlace? Place => place;
 
-    public Guid Id => level?.Id ?? building.Id;
+    public Guid Id => isSurroundings ? Guid.Empty : level?.Id ?? building.Id;
+
+    /// <summary>The first row of the list when a building has an outline: everything outside all outlines. It has a name and the switch Visible only.</summary>
+    public bool IsSurroundings => isSurroundings;
 
     /// <summary>The name. Levels are set in below their building.</summary>
     public string Name
     {
-        get => level is null ? building.Name : (level.Parent is null ? $"     {level.Name}" : $"          {level.Name}");
+        get => isSurroundings ? "Surroundings" : level is null ? building.Name : (level.Parent is null ? $"     {level.Name}" : $"          {level.Name}");
         set => Set("name", value, Name, () => value.Trim());
     }
 
@@ -32,7 +36,7 @@ internal sealed class LevelRow(
     /// <summary>Whether the active view shows it. A building has no switch.</summary>
     public bool? Visible
     {
-        get => level is null ? null : !isHidden;
+        get => isSurroundings ? !isHidden : level is null ? null : !isHidden;
         set => Set("visible", value, Visible);
     }
 
@@ -48,7 +52,7 @@ internal sealed class LevelRow(
 
     public string Elevation
     {
-        get => SettingField.ShowExactly(level is null ? building.Elevation : level.Elevation + Shift, doc);
+        get => isSurroundings ? "" : SettingField.ShowExactly(level is null ? building.Elevation : level.Elevation + Shift, doc);
         set => Set("elevation", value, Elevation, () => SettingField.ReadLength(value!, doc, out double metres) ? metres - Shift : null);
     }
 

@@ -29,7 +29,9 @@ internal sealed class LevelMarks : DisplayConduit
         {
             return;
         }
-        Guid? current = LevelViews.Current(doc, view)?.Id;
+        // The current level of the active view is the highlighted one in all side views, so that levels can be compared.
+        RhinoViewport active = doc.Views.ActiveView is { } found && found is not RhinoPageView ? found.ActiveViewport : view;
+        Guid? current = LevelViews.Current(doc, active)?.Id;
         double unit = Units.Of(doc).Scale;
         double right = view.Size.Width;
         // The current level is in the orange of the icons. The others are dark enough to read on a grey background.

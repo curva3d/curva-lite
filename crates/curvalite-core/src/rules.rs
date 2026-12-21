@@ -91,14 +91,31 @@ pub fn swing_angle(settings: &DoorSettings) -> f64 {
     180.0 * settings.maximum_aperture / 100.0
 }
 
+/// How many degrees the leaf stands open in the model. At 100% a swing leaf has turned half around, and the
+/// maximum aperture is the limit of the aperture (description 29 and 38).
+pub fn open_degrees(settings: &DoorSettings) -> f64 {
+    180.0 * settings.aperture.min(settings.maximum_aperture) / 100.0
+}
+
 /// Whether the leaf stands open. The aperture is a share of the maximum.
 pub fn is_open(settings: &DoorSettings) -> bool {
     settings.maximum_aperture > 0.0 && settings.aperture > 0.0
 }
 
+/// The side that the leaf of a door opens to: that of the object, or the other when its style turns the leaf round.
+pub(crate) fn leaf_side(door: &Door) -> Side {
+    let turned =
+        door.kind == DoorKind::Door && door.door_style.as_ref().is_some_and(|s| s.invert_opening);
+    match (door.settings.opens_to, turned) {
+        (Side::Left, true) => Side::Right,
+        (Side::Right, true) => Side::Left,
+        (side, false) => side,
+    }
+}
+
 /// Which mirror image a door is. An opening is the same from all sides.
 pub fn mirrored(door: &Door) -> Mirrored {
-    match (door.kind, door.settings.opens_to, door.settings.hinge) {
+    match (door.kind, leaf_side(door), door.settings.hinge) {
         (DoorKind::Door, Side::Left, End::End) => Mirrored::Along,
         (DoorKind::Door, Side::Right, End::Start) => Mirrored::Across,
         _ => Mirrored::No,
@@ -110,7 +127,7 @@ pub fn mirrored(door: &Door) -> Mirrored {
 pub fn is_turned(door: &Door) -> bool {
     let s = &door.settings;
     match door.kind {
-        DoorKind::Door => (s.opens_to, s.hinge) == (Side::Right, End::End),
+        DoorKind::Door => (leaf_side(door), s.hinge) == (Side::Right, End::End),
         DoorKind::Opening => false,
         DoorKind::Window => s.opens_to == Side::Left,
     }

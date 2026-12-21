@@ -6,9 +6,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::curtain_wall::CurtainWall;
 use crate::guide::Guide;
+use crate::hole;
 use crate::member::Member;
 use crate::model::{Alignment, Door, Id, Model, Wall, check_place};
-use crate::plan::{Point, add, cross, distance, dot, flat, length, offset, scale, sub, unit};
+use crate::plan::{
+    Point, add, cross, distance, dot, flat, left_of, length, offset, scale, sub, unit,
+};
 use crate::profile::MemberKind;
 use crate::railing::Railing;
 use crate::section::Section;
@@ -262,6 +265,16 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
             slab.settings.elevation = t.level(slab.settings.elevation);
         }
     }
+    for roof in model.roofs.values_mut() {
+        if ids.contains(&roof.id) {
+            roof.area = roof.area.mapped(|p| t.point(p));
+            // The rise is measured from the first edge, which the mirror flips with the rest.
+            if let Ready::Mirror { .. } = t {
+                roof.settings.rise_direction = (-roof.settings.rise_direction).rem_euclid(360.0);
+            }
+            roof.settings.elevation = t.level(roof.settings.elevation);
+        }
+    }
     for item in model.furniture.values_mut() {
         if ids.contains(&item.id) {
             transform_furniture(item, &t);
@@ -332,12 +345,19 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
             door_with_wall(door, &t, selected);
         } else if selected {
             let before = door.clone();
-            door_alone(door, &t);
+            if door.slab.is_some() {
+                door_in_slab(door, &t);
+            } else {
+                door_alone(door, &t);
+            }
             // Free doors that move together with walls keep their place among them.
-            let keeps_place = before.host.is_none() && !walls.is_empty();
+            let keeps_place = (before.host.is_none() && !walls.is_empty()) || before.slab.is_some();
             if !keeps_place {
                 snap_again(all, door, &before, &t);
             }
+        } else if door.slab.as_ref().is_some_and(|h| ids.contains(&h.slab)) {
+            // An opening in a slab goes where the slab goes.
+            door_in_slab(door, &t);
         }
     }
     Ok(())
@@ -539,6 +559,34 @@ fn door_alone(door: &mut Door, t: &Ready) {
     door.direction = unit(t.vector(door.direction)).unwrap_or(door.direction);
 }
 
+/// An opening in a slab: its hole is where the slab goes, and keeps its size in plan when the slab is stretched upwards. The
+/// record keeps the middle of the base, with the hole to the left of it, so the hole is moved by its middle. A mirror turns the
+/// direction round as well, so that the left is the left of the mirror image, and mirrors a shape that is not symmetric.
+fn door_in_slab(door: &mut Door, t: &Ready) {
+    let (width, depth) = door.size();
+    let centre = add(door.place(), scale(left_of(door.direction), depth / 2.0));
+    let new = (
+        width * t.stretch(door.direction),
+        depth * t.stretch(left_of(door.direction)),
+    );
+    let mirrored = matches!(t, Ready::Mirror { .. });
+    if mirrored && let Some(shape) = door.outline() {
+        door.shape = Some(hole::mirrored(&shape));
+    }
+    door.set_size(new);
+    if (new.0 - width).abs() > 1e-9 || (new.1 - depth).abs() > 1e-9 {
+        door.settings.profile = None;
+    }
+    let mut direction = unit(t.vector(door.direction)).unwrap_or(door.direction);
+    if mirrored {
+        direction = [-direction[0], -direction[1]];
+    }
+    let middle = t.point(centre);
+    let base = sub(middle, scale(left_of(direction), new.1 / 2.0));
+    door.point = [base[0], base[1], t.level(door.point[2])];
+    door.direction = direction;
+}
+
 /// Put a door that was transformed alone into the wall at its new place, at the same height.
 fn snap_again(walls: &BTreeMap<Id, Wall>, door: &mut Door, before: &Door, t: &Ready) {
     let moved = door.point;
@@ -584,6 +632,9 @@ pub fn change_unit(model: &mut Model, ids: &[Id], factor: f64) -> Result<()> {
         }
         if let Some(slab) = model.slabs.get_mut(id) {
             slab.enlarge(factor, rescaled(slab.scale));
+        }
+        if let Some(roof) = model.roofs.get_mut(id) {
+            roof.enlarge(factor, rescaled(roof.scale));
         }
         if let Some(member) = model.members.get_mut(id) {
             member.enlarge(factor, rescaled(member.scale));
@@ -661,10 +712,17 @@ pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()
             if let Some(host) = &mut door.host {
                 host.wall = new_id(&host.wall).unwrap_or(host.wall);
             }
+            // An opening that lies in a slab that is copied with it lies in the copy, not in the original.
+            if let Some(host) = &mut door.slab {
+                host.slab = new_id(&host.slab).unwrap_or(host.slab);
+            }
             model.doors.insert(*new, door);
         } else if let Some(mut slab) = model.slabs.get(old).cloned() {
             slab.id = *new;
             model.slabs.insert(*new, slab);
+        } else if let Some(mut roof) = model.roofs.get(old).cloned() {
+            roof.id = *new;
+            model.roofs.insert(*new, roof);
         } else if let Some(mut member) = model.members.get(old).cloned() {
             member.id = *new;
             model.members.insert(*new, member);

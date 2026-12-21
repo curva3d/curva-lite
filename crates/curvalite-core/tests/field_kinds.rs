@@ -12,12 +12,13 @@ use curvalite_core::{DoorSettings, Edit, Session};
 use serde_json::json;
 
 /// One object of every kind: its number, and the name of its kind as the fields give it.
-const KINDS: [(u128, &str); 17] = [
+const KINDS: [(u128, &str); 18] = [
     (1, "wall"),
     (5, "door"),
     (6, "opening"),
     (7, "window"),
     (10, "slab"),
+    (23, "roof"),
     (11, "column"),
     (12, "beam"),
     (13, "stair"),
@@ -47,6 +48,8 @@ fn everything_once() -> Session {
     }
     edits.extend([
         edit(json!({ "do": "add_slab", "id": id(10), "settings": {},
+            "outline": { "kind": "area", "area": { "boundary": square, "holes": [] } } })),
+        edit(json!({ "do": "add_roof", "id": id(23), "settings": {},
             "outline": { "kind": "area", "area": { "boundary": square, "holes": [] } } })),
         edit(
             json!({ "do": "add_member", "id": id(11), "kind": "column", "start": [0.0, 0.0, 0.0],
@@ -101,8 +104,8 @@ fn the_list_of_kinds_is_the_list_the_loop_goes_through() {
     let names: Vec<&str> = KINDS.iter().map(|k| k.1).collect();
     assert_eq!(
         names,
-        OBJECT_KINDS[..17],
-        "the plain Rhino object, the 18th, has no record"
+        OBJECT_KINDS[..18],
+        "the plain Rhino object, the 19th, has no record"
     );
 }
 

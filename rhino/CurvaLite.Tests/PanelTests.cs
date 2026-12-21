@@ -158,9 +158,26 @@ public sealed class PanelTests : RhinoTest
     public void AnOpeningHasNoSettingsOfADoorsLeaf() => OnRhino.Do(() =>
     {
         string[] keys = [.. SettingField.Of(ObjectKind.Opening).Select(f => f.Key)];
-        Assert.That(keys, Does.Contain("width").And.Contain("cut_depth").And.Contain("link_to_level"));
-        Assert.That(keys.Intersect(["opens_to", "hinge", "maximum_aperture", "aperture"]), Is.Empty);
+        Assert.That(keys, Does.Not.Contain("opens_to").And.Not.Contain("hinge").And.Not.Contain("aperture").And.Not.Contain("maximum_aperture"));
+        // What is shown of its hole comes last.
+        Assert.That(keys[^2..], Is.EqualTo(new[] { "area", "volume" }));
+        Assert.That(keys, Does.Contain("width").And.Contain("cut_depth").And.Contain("elevation"));
     });
+
+    [Test]
+    public void TheAreaAndTheVolumeOfAHoleAreShownForDoorsWindowsAndOpenings()
+    {
+        Wall(0, 0, 4, 0);
+        Guid[] opening = [Opening(2, 0)];
+        Change(ObjectKind.Opening, opening, "width", "1");
+        Change(ObjectKind.Opening, opening, "height", "2");
+        Assert.That(Shown(ObjectKind.Opening, opening, "area"), Does.StartWith("2"));
+        Assert.That(Shown(ObjectKind.Opening, opening, "volume"), Does.StartWith("0.6"));
+        Change(ObjectKind.Opening, opening, "cut_depth", "0.1");
+        Assert.That(Shown(ObjectKind.Opening, opening, "volume"), Does.StartWith("0.2"));
+        Guid[] door = [Door(3, 0)];
+        Assert.That(Shown(ObjectKind.Door, door, "area"), Does.Not.StartWith("("), "a door has its area too");
+    }
 
     [Test]
     public void ADoorsSizeIsTheSizeOfItsOpening()
@@ -208,5 +225,23 @@ public sealed class PanelTests : RhinoTest
         AssertRight();
         Assert.That(Ids(ObjectKind.Wall), Has.Length.EqualTo(1));
         Assert.That(OnRhino.Get(() => Application.Instance.Windows.OfType<SettingsForm>().Count(w => w.Visible)), Is.Zero);
+    }
+
+    [Test]
+    public void TheLengthAreaThicknessAndVolumeOfAWallAreShownAndCannotBeTyped()
+    {
+        Guid wall = Wall(0, 0, 4, 0);
+        string Shown(string key) => PanelTests.Shown(ObjectKind.Wall, [wall], key);
+        Assert.That((Shown("length"), Shown("area"), Shown("thickness")), Is.EqualTo(("4.000 m", "10.8 m²", "0.300 m")));
+        Assert.That(Shown("volume"), Does.StartWith("3.24"));
+        Door(2, 0);
+        Assert.That(Shown("area"), Is.EqualTo("10.8 m²"), "the area is of the wall as if it had no opening");
+        Assert.That(Shown("volume"), Does.Not.StartWith("3.24").And.StartWith("2."), "the volume loses what the door takes");
+        OnRhino.Do(() =>
+        {
+            SettingsPage page = new(ObjectKind.Wall);
+            page.Show(Doc, [wall]);
+            Assert.That(new[] { "length", "area", "thickness", "volume" }.Select(k => page.Settings.Control(k)), Is.All.InstanceOf<Label>());
+        });
     }
 }

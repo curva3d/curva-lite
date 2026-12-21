@@ -24,6 +24,7 @@ internal sealed record SelectionKind(string Singular, Func<DocumentModel, RhinoO
     public static readonly SelectionKind Stair = OfModel("stair", ObjectKind.Stair);
     public static readonly SelectionKind Railing = OfModel("railing", ObjectKind.Railing);
     public static readonly SelectionKind Slab = OfModel("slab", ObjectKind.Slab);
+    public static readonly SelectionKind Roof = OfModel("roof", ObjectKind.Roof);
     public static readonly SelectionKind Space = OfModel("space", ObjectKind.Space);
     public static readonly SelectionKind Tag = OfModel("tag", ObjectKind.Tag);
     public static readonly SelectionKind Guide = OfModel("guide", ObjectKind.Guide);
@@ -40,7 +41,7 @@ internal sealed record SelectionKind(string Singular, Func<DocumentModel, RhinoO
     /// <summary>Every kind, in the order of the commands.</summary>
     public static readonly SelectionKind[] All =
     [
-        Wall, CurtainWall, Beam, Column, Door, Window, Opening, Stair, Railing, Slab, Space, Tag, Guide, SectionLine,
+        Wall, CurtainWall, Beam, Column, Door, Window, Opening, Stair, Railing, Slab, Roof, Space, Tag, Guide, SectionLine,
         Furniture, Element, Annotation,
         Table, PlanDrawing, SectionDrawing, OpeningElevation,
     ];

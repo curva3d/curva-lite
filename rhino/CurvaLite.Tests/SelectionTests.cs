@@ -371,6 +371,19 @@ public sealed class SelectionTests : SlabsTest
     }
 
     [Test]
+    public void SameStyleSelectsTheOpeningsOfThatStyleOnly()
+    {
+        Wall(0, 0, 4, 0);
+        Guid first = Opening(1, 0);
+        Guid same = Opening(2, 0);
+        Guid window = Make("_-Window 3,0 3,1 _Enter", ObjectKind.Window);
+        Select(first);
+        Type("_-SelSameStyle");
+        Assert.That(IsSelected(same), Is.True);
+        Assert.That(IsSelected(window), Is.False);
+    }
+
+    [Test]
     public void SelOpeningElevationsSelectsOnlyOpeningElevations()
     {
         Wall(0, 0, 4, 0);

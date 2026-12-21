@@ -487,3 +487,8 @@ pub(crate) fn inside(area: &Area) -> Option<Point> {
     let point = middle.or_else(|| near_zero.interior_point())?;
     Some(add([point.x(), point.y()], origin))
 }
+
+/// Whether pieces of two objects share space, and not only an edge or a corner.
+pub(crate) fn lie_over(pieces: &[Area], others: &[Area]) -> bool {
+    minus(pieces, others, 1.0).touched.contains(&true)
+}

@@ -100,9 +100,14 @@ internal sealed class Handles : MouseCallback
             : PlacedTable.Of(selected[0]) is { } table ? [new Handle(table.Block.Id, HandleKind.TableCorner, table.Corner, Vector3d.Zero)] : [];
     }
 
+    /// <summary>Whether a view looks straight down or up, where an arrow that moves something up or down has no meaning.</summary>
+    private static bool LooksAlongZ(RhinoViewport viewport) => viewport.CameraDirection.IsParallelTo(Vector3d.ZAxis, 1e-3) != 0;
+
     /// <summary>The same for one view. An object that is wholly hidden there has none. A beam above the cut of a plan shows as a line.</summary>
     public static Handle[] Shown(RhinoDoc? doc, RhinoViewport viewport) =>
-        [.. Shown(doc).Where(h => doc!.Objects.FindId(h.Id) is { } item && (SeenSpace.Shows(item, viewport) || Lines.HasAbove(doc, viewport, item.Id)))];
+        [.. Shown(doc)
+            .Where(h => !(LooksAlongZ(viewport) && !h.Direction.IsZero && h.Direction.IsParallelTo(Vector3d.ZAxis, 1e-3) != 0))
+            .Where(h => doc!.Objects.FindId(h.Id) is { } item && (SeenSpace.Shows(item, viewport) || Lines.HasAbove(doc, viewport, item.Id)))];
 
     /// <summary>The control point at a place in a view.</summary>
     public static Handle? Hit(RhinoDoc doc, RhinoViewport viewport, System.Drawing.Point pixel)
@@ -141,7 +146,7 @@ internal sealed class Handles : MouseCallback
     }
 
     /// <summary>Draws them above everything else.</summary>
-    private sealed class Drawing : DisplayConduit
+    internal sealed class Drawing : DisplayConduit
     {
         /// <inheritdoc/>
         protected override void DrawOverlay(DrawEventArgs e)
@@ -166,6 +171,34 @@ internal sealed class Handles : MouseCallback
                 else
                 {
                     DrawArrow(e.Display, line, color);
+                }
+            }
+            DrawGuidePlanes(e, color);
+        }
+
+        /// <summary>The four corners of the upright plane of a guide, from its bottom to its top along its line.</summary>
+        internal static Point3d[]? Plane(DocumentModel model, Guid id)
+        {
+            if (model.Get(id)?.GuideHandles is not { } g)
+            {
+                return null;
+            }
+            Point3d At(double[] along, double[] height) => model.Units.Point([along[0], along[1], height[2]]);
+            return [At(g.Start, g.Bottom), At(g.End, g.Bottom), At(g.End, g.Top), At(g.Start, g.Top)];
+        }
+
+        /// <summary>The upright plane of a guide whose points show: from its bottom to its top, along its line. A curved guide shows its chord.</summary>
+        private static void DrawGuidePlanes(DrawEventArgs e, Color color)
+        {
+            if (e.RhinoDoc is not { } doc || Models.Find(doc) is not { } model)
+            {
+                return;
+            }
+            foreach (Guid id in Shown(doc, e.Viewport).Where(h => h.Kind == HandleKind.GuideTop).Select(h => h.Id).Distinct())
+            {
+                if (Plane(model, id) is { } corners)
+                {
+                    e.Display.DrawDottedPolyline(corners, color, true);
                 }
             }
         }

@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::curtain_wall::{CurtainWall, CurtainWallStyle, starting_curtain_wall_styles};
-pub use crate::door::{Depth, Door, DoorKind, DoorSettings, Horizontal, Host, Vertical};
+pub use crate::door::{Depth, Door, DoorKind, DoorSettings, Horizontal, Host, SlabHost, Vertical};
 use crate::door_style::{DoorStyle, starting_door_styles};
 use crate::elevation_style::{ElevationStyle, starting_elevation_styles};
 use crate::furniture::{Furniture, FurnitureStyle};
@@ -17,6 +17,8 @@ use crate::plan::{Point, distance, unit};
 use crate::plan_visibility::PlanVisibility;
 use crate::profile::{MemberKind, ProfileStyle};
 use crate::railing::{Railing, RailingStyle, starting_railing_styles};
+use crate::roof::Roof;
+use crate::roof_style::{RoofStyle, starting_roof_styles};
 use crate::section::Section;
 use crate::slab::Slab;
 use crate::space::{Space, SpaceStyle, starting_space_styles};
@@ -33,8 +35,9 @@ use crate::{Error, Result, attributes, curtain_wall, guide, member, railing, spa
 pub type Id = uuid::Uuid;
 
 /// The newest version of the saved data that can be read. An older Curva Lite refuses a newer
-/// one, so raise it when an older one would get something wrong.
-pub const VERSION: u32 = 7;
+/// one, so raise it when an older one would get something wrong. Records that have nothing newer than
+/// `VERSION_OF_LOOKS` still say that, so a file stays as it was until the user makes something new in it.
+pub const VERSION: u32 = 8;
 /// The version of a model without openings: every Curva Lite can read it.
 pub(crate) const FIRST_VERSION: u32 = 1;
 /// The version of a model with openings. Version 1 does not know them, so it would close the hole
@@ -57,7 +60,15 @@ pub(crate) const FIRST_LAYER_RIGHT: u32 = 6;
 /// next change. A window or an opening with a shape of its own, a handle, a cut depth, or a leaf that slides or hangs
 /// at the top needs it too. So does a wall that reaches a slab, or that has a thickness of its own.
 /// All that is new since 0.1.0 shares this one version.
-const WITH_LOOKS: u32 = 7;
+pub const VERSION_OF_LOOKS: u32 = 7;
+const WITH_LOOKS: u32 = VERSION_OF_LOOKS;
+/// The version of a model with an opening that lies in a slab, written after 0.1.2. Version 7 would drop the link to the slab
+/// with the next change, and the slab would be whole again.
+const WITH_SLAB_OPENINGS: u32 = 8;
+
+/// The version of a model with a round plate, a handle counted from the middle or the top, or a leaf turned round by
+/// its style. 0.1.2 writes the version before it. It shares the version 8 that was raised after 0.1.2 for an opening in a slab.
+const WITH_NEWER_HANDLES: u32 = WITH_SLAB_OPENINGS;
 
 /// The shortest wall that can be drawn.
 pub const SHORTEST_WALL: f64 = 0.01;
@@ -223,6 +234,8 @@ pub struct Model {
     pub styles: Vec<WallStyle>,
     /// The slab styles, in the order the user sees.
     pub slab_styles: Vec<SlabStyle>,
+    /// The roof styles, in the order the user sees.
+    pub roof_styles: Vec<RoofStyle>,
     /// The column styles, in the order the user sees.
     pub column_styles: Vec<ProfileStyle>,
     /// The beam styles, in the order the user sees.
@@ -259,6 +272,8 @@ pub struct Model {
     pub doors: BTreeMap<Id, Door>,
     /// The slabs.
     pub slabs: BTreeMap<Id, Slab>,
+    /// The roofs.
+    pub roofs: BTreeMap<Id, Roof>,
     /// The columns and beams.
     pub members: BTreeMap<Id, Member>,
     /// The stairs.
@@ -298,6 +313,7 @@ impl Model {
         Model {
             styles: self.styles.clone(),
             slab_styles: self.slab_styles.clone(),
+            roof_styles: self.roof_styles.clone(),
             column_styles: self.column_styles.clone(),
             beam_styles: self.beam_styles.clone(),
             window_styles: self.window_styles.clone(),
@@ -325,6 +341,7 @@ impl Default for Model {
         Model {
             styles: starting_styles().to_vec(),
             slab_styles: starting_slab_styles().to_vec(),
+            roof_styles: starting_roof_styles().to_vec(),
             column_styles: MemberKind::Column.starting_styles().to_vec(),
             beam_styles: MemberKind::Beam.starting_styles().to_vec(),
             window_styles: starting_window_styles().to_vec(),
@@ -343,6 +360,7 @@ impl Default for Model {
             walls: BTreeMap::new(),
             doors: BTreeMap::new(),
             slabs: BTreeMap::new(),
+            roofs: BTreeMap::new(),
             members: BTreeMap::new(),
             stairs: BTreeMap::new(),
             railings: BTreeMap::new(),
@@ -372,6 +390,7 @@ impl Model {
     pub(crate) fn ids(&self) -> impl Iterator<Item = &Id> {
         let walls = self.walls.keys().chain(self.doors.keys());
         let others = self.slabs.keys().chain(self.members.keys());
+        let others = others.chain(self.roofs.keys());
         let all = walls.chain(others).chain(self.stairs.keys());
         let all = all.chain(self.railings.keys());
         let all = all.chain(self.curtain_walls.keys());
@@ -385,6 +404,7 @@ impl Model {
         self.walls.remove(id);
         self.doors.remove(id);
         self.slabs.remove(id);
+        self.roofs.remove(id);
         self.members.remove(id);
         self.stairs.remove(id);
         self.railings.remove(id);
@@ -412,7 +432,9 @@ impl Model {
         };
         let has_solids = self.walls.values().any(|w| !w.solids.is_empty())
             || self.doors.values().any(|d| !d.solids.is_empty());
-        let version = if has_solids
+        let version = if self.doors.values().any(|d| d.slab.is_some()) {
+            WITH_SLAB_OPENINGS
+        } else if has_solids
             || self.walls.values().any(has_looks)
             || self.doors.values().any(|d| window_has(d) || hole_styles(d))
             || self.doors.values().any(Door::has_new_window_features)
@@ -432,6 +454,12 @@ impl Model {
         } else {
             FIRST_VERSION
         };
+        // What 0.1.2 does not know needs the version that came after it.
+        let version = if self.doors.values().any(Door::has_newer_features) {
+            WITH_NEWER_HANDLES
+        } else {
+            version
+        };
         let walls = self.walls.values_mut().map(|w| &mut w.version);
         let doors = self.doors.values_mut().map(|d| &mut d.version);
         // What comes from a newer version stays as it is, so that it is refused.
@@ -439,9 +467,26 @@ impl Model {
             *old = version;
         }
         self.slabs.values_mut().for_each(Slab::set_version);
+        self.roofs.values_mut().for_each(Roof::set_version);
+        self.records_of_roofs_need_the_latest_version();
         self.sections
             .values_mut()
             .for_each(crate::section::Section::set_version);
+        // A record at the version of the panels and splits is worked out again; it goes back when the style loses them.
+        for railing in self
+            .railings
+            .values_mut()
+            .filter(|r| r.version == railing::LATEST)
+        {
+            railing.version = FIRST_VERSION;
+        }
+        for wall in self
+            .curtain_walls
+            .values_mut()
+            .filter(|w| w.version == curtain_wall::LATEST)
+        {
+            wall.version = FIRST_VERSION;
+        }
         // The others stand alone, so each says for itself whether an older one can read it.
         macro_rules! set {
             ($objects:ident, $module:ident) => {
@@ -477,6 +522,21 @@ impl Model {
         with_solids!(stairs, stair);
         with_solids!(railings, railing);
         with_solids!(curtain_walls, curtain_wall);
+        // A panel of a railing and a split curtain wall style need the version that an older Curva Lite refuses.
+        for railing in self
+            .railings
+            .values_mut()
+            .filter(|r| r.style.needs_latest())
+        {
+            railing.version = railing::LATEST;
+        }
+        for wall in self
+            .curtain_walls
+            .values_mut()
+            .filter(|w| w.style.needs_latest())
+        {
+            wall.version = curtain_wall::LATEST;
+        }
         set!(spaces, space);
         set!(tags, tag);
         set!(guides, guide);
@@ -684,6 +744,33 @@ pub(crate) fn check_percent(what: &str, v: f64) -> Result<()> {
         Ok(())
     } else {
         Err(Error(format!("{what} must be between 0% and 100%.")))
+    }
+}
+
+impl Model {
+    /// A tag of a roof and a table of roofs hold what 0.1.2 does not know, so they have the next version of their kind and
+    /// 0.1.2 refuses them. Nothing else is touched.
+    fn records_of_roofs_need_the_latest_version(&mut self) {
+        let roofs = &self.roofs;
+        for tag in self
+            .tags
+            .values_mut()
+            .filter(|t| roofs.contains_key(&t.element))
+        {
+            tag.version = tag.version.max(crate::tag::LATEST);
+        }
+        let of_roofs: Vec<&str> = self
+            .table_styles
+            .iter()
+            .filter(|s| s.kinds.iter().any(|k| k == "roof"))
+            .map(|s| s.name.as_str())
+            .collect();
+        for table in &mut self.tables {
+            let picked = table.settings.objects.iter().any(|o| roofs.contains_key(o));
+            if picked || of_roofs.contains(&table.settings.style.as_str()) {
+                table.version = table.version.max(crate::table::LATEST);
+            }
+        }
     }
 }
 

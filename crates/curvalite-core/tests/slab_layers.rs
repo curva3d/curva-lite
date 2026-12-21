@@ -15,7 +15,7 @@ fn edit(value: Json) -> Edit {
 fn two() -> Session {
     let mut s = session();
     for n in [1, 2] {
-        let outline = json!({ "kind": "rectangle", "from": [0, 0], "to": [4, 3], "along": [1, 0] });
+        let outline = json!({ "kind": "rectangle", "from": [f64::from(n as i32) * 10.0, 0.0], "to": [f64::from(n as i32) * 10.0 + 4.0, 3.0], "along": [1, 0] });
         s.apply(&[edit(
             json!({ "do": "add_slab", "id": id(n), "outline": outline }),
         )])

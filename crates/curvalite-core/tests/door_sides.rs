@@ -59,7 +59,7 @@ fn a_door_opens_to_the_side_the_user_chose() {
             (tip[1] - hinge[1]) * out > 0.4,
             "{way:?}: the leaf goes to {tip:?}"
         );
-        assert!(everything(&s).doors[0].not_shown == ["aperture"], "{way:?}");
+        assert!(everything(&s).doors[0].not_shown.is_empty(), "{way:?}");
     }
 }
 

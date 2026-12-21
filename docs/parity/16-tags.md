@@ -62,8 +62,8 @@ Steps in VisualARQ:
 |---|---|---|
 | Point | **done** | `ATagGoesWhereTheUserClicks` |
 | Start style | **differs** | Ours: Door or window tag: shows the Tag field in a rounded frame, text 150 mm. VisualARQ 3.2 has one style, Default, as tried. What it shows was not looked at |
-| Start fixed position: off | **unsure** | Ours: off. VisualARQ: to try in VisualARQ |
-| Start orientation | **unsure** | Ours: horizontal. VisualARQ: to try in VisualARQ |
+| Start fixed position: off | **done** | Off, as in VisualARQ (tried) |
+| Start orientation | **done** | Horizontal, as in VisualARQ (tried) |
 | Start contents: those of the style | **done** | `a_tag_has_the_text_of_its_style_or_its_own` |
 
 ## The insert dialog
@@ -88,8 +88,8 @@ Steps in VisualARQ:
 | Orientation: horizontal, vertical or along the path of the object | **done** | `a_tag_can_run_along_its_object` |
 | Contents: own text, with values of the object in it | **done** | Named `Text` in ours. `a_tag_has_the_text_of_its_style_or_its_own` |
 | Contents with several lines, by `\n` | **done** | No test names it |
-| Contents in a box where you can type long text | **unsure** | Ours is one text field. To try side by side |
-| Link to levels or guides | **unsure** | The help does not say it for tags. Ours follows its object |
+| Contents in a box where you can type long text | **differs** | VisualARQ: a large box in the style, several lines; in one tag `By style` (tried). Ours: one text field |
+| Link to levels or guides | **differs** | VisualARQ has both, on at the start; what they do for a tag was not tried. Ours follows its object, which is enough |
 | Parameters: your own fields | **done** (`FieldTests.TagsShowTheValueOfTheObjectOrOfItsStyleAndFollowChanges`) | Not in description, under Later there |
 
 ### Values that can stand in the text
@@ -115,11 +115,11 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 | New style | **done** | Adds one at once, as VisualARQ does. `StylesAreMadeRenamedAndDeleted` in `TagStyleTests.cs` |
 | Duplicate, rename, and delete when nothing uses it | **done** | The same test |
 | A change to a style changes every tag that has it | **done** | `EveryValueOfAStyleCanBeChangedInItsWindow` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
-| A picture of the style | **missing** | The model shows the changes while the window is open. Not in description |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **done** | Right-click menu: `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. The buttons are at the top, above the list, in the one window that every kind uses: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle` |
+| A picture of the style | **differs** | The window draws the style on an example, in plan and in 3D, from the shape that the core makes, as the insert window does: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`. It does not turn, zoom or let parts be clicked |
 | Attributes: layer and visibility | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Attributes: font, text height, alignment | **done** | Font from a list of the fonts of the computer, text height, and the alignment of the lines (left, centre, right). `TagTextStyleTests.AFontChangesTheLetters`, `TheLinesLieAtTheirLeftEndsTheirMiddlesOrTheirRightEnds`, `TheStyleWindowHasTheFontAndTheAlignment` |
-| Attributes: the Rhino annotation style | **missing** | Not in description |
+| Attributes: the Rhino annotation style | **done** | The style names one and the tag takes its font and the height of its letters: `CommonGapsTests.ATagTakesTheFontAndTheHeightOfARhinoAnnotationStyle`, `tags.rs a_tag_style_can_name_a_rhino_annotation_style` |
 | Attributes: model scale of the text | **differs** | Ours keeps its size in the model; on a layout it keeps that size too: `ATagKeepsItsSizeOnALayout`. A scale to type: not in description |
 | Attributes: display colour, line type and scale, print colour, print width | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Frame: rounded, rectangle or hexagon | **done** | `TheFrameGoesAroundTheText` |
@@ -127,7 +127,7 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 | Frame: from your own block | **done** | `From block` and a list of the blocks of the file, only when the file has one. The block keeps its size and has its base point at the middle of the text; lines, hatches and text count, solids are left out; a block that is gone leaves no frame. `TagFrameTests.ABlockFramesTheTextWithItsBasePointAtTheMiddleOfTheText`, `TheBlockTurnsWithTheTagAndSolidsAreLeftOut`, `TextAndHatchesOfTheBlockAreDrawnToo`, `ABlockThatIsGoneLeavesNoFrameAndTheStyleNeedsABlock`, `TheStyleWindowOffersBlocksOnlyWhenTheFileHasOne`, `ATagInABlockLooksRight`. Changing the block in Rhino does not change the tags until they are made again: missing |
 | Contents: text with values in it | **done** | `Text`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Parameters tab: your own fields, with values by style | **partly** (tag style tab not tried) | Not in description |
-| Ready styles: one for doors and windows | **unsure** | Ours has one that shows the Tag field. What VisualARQ has for other objects: to try in VisualARQ |
+| Ready styles: one for doors and windows | **done** | VisualARQ has one, `Default`, with a round border and the tag field as contents (tried). Ours has one that shows the Tag field |
 
 ## Control points and arrows
 
@@ -159,7 +159,7 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Tags on every kind of VisualARQ object | **done** | `EveryKindOfObjectCanHaveATag`. Not for guides, which have labels |
-| Tags on plain Rhino objects, with their own parameters | **unsure** | The help names only VisualARQ objects. Ours does not take them. To try in VisualARQ |
+| Tags on plain Rhino objects, with their own parameters | **done** | A box is not taken by VisualARQ (tried); ours does not take it either. A box with own parameters: not tried (to confirm) |
 | Tags on furniture, elements, roofs, annotations | **differs** | Furniture, elements and annotations can have a tag: `TagTests.EveryKindOfObjectCanHaveATag`, `a_tag_and_a_table_know_furniture`. Roofs are not there yet, see `14-roofs.md` |
 | Several tags on one object | **done** | `more_tags_of_one_object_do_not_lie_on_each_other` |
 
@@ -183,4 +183,4 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 6. The right-click menu to reach the settings, and selecting all tags.
 7. Tags for roofs, furniture and elements, once these exist.
 
-Lines: 55 done, 3 differ, 15 missing, 0 wait on OPO, 10 unsure.
+Lines: 72 done, 9 differ, 1 missing, 0 wait on OPO, 1 unsure.

@@ -41,6 +41,7 @@ internal static class Edits
         {
             ObjectKind.Wall => "change_walls",
             ObjectKind.Slab => "change_slabs",
+            ObjectKind.Roof => "change_roofs",
             ObjectKind.Column or ObjectKind.Beam => "change_members",
             ObjectKind.Section => "change_sections",
             ObjectKind.Stair => "change_stairs",
@@ -109,6 +110,20 @@ internal static class Edits
     /// <param name="to">Where to.</param>
     public static JsonObject MoveSlabCorner(Guid id, int ring, int corner, double[] to) =>
         Make("move_slab_corner", id, ("ring", ring), ("corner", corner), ("to", Flat(to)));
+
+    /// <summary>Draw a roof between two corners, or from an edge and a width.</summary>
+    public static JsonObject AddRoof(Guid id, JsonObject outline, JsonObject settings) =>
+        Make("add_roof", id, ("outline", outline.DeepClone()), ("settings", settings.DeepClone()));
+
+    /// <param name="id">The roof.</param>
+    /// <param name="corner">Which corner of its rectangle, from 0.</param>
+    /// <param name="to">Where to.</param>
+    public static JsonObject MoveRoofCorner(Guid id, int corner, double[] to) =>
+        Make("move_roof_corner", id, ("corner", corner), ("to", Flat(to)));
+
+    /// <summary>Give a layer of roofs its own thickness, or with nothing that of the style again.</summary>
+    public static JsonObject SetRoofLayer(IEnumerable<Guid> roofs, int layer, double? thickness) =>
+        new() { ["do"] = "set_roof_layer", ["ids"] = Ids(roofs), ["layer"] = layer, ["thickness"] = thickness };
 
     /// <summary>Make slabs larger or smaller by these areas.</summary>
     public static JsonObject ChangeAreas(IEnumerable<Guid> slabs, bool isAdded, IEnumerable<JsonObject> areas) => new()
@@ -213,7 +228,7 @@ internal static class Edits
         JsonArray Of(params ObjectKind[] kinds) => new([.. records.Where(r => kinds.Contains(r.Kind)).Select(r => JsonNode.Parse(r.Text))]);
         return
         [
-            ("walls", Of(ObjectKind.Wall)), ("doors", Of(ObjectKind.Door, ObjectKind.Opening, ObjectKind.Window)), ("slabs", Of(ObjectKind.Slab)),
+            ("walls", Of(ObjectKind.Wall)), ("doors", Of(ObjectKind.Door, ObjectKind.Opening, ObjectKind.Window)), ("slabs", Of(ObjectKind.Slab)), ("roofs", Of(ObjectKind.Roof)),
             ("members", Of(ObjectKind.Column, ObjectKind.Beam)), ("stairs", Of(ObjectKind.Stair)),
             ("railings", Of(ObjectKind.Railing)), ("curtain_walls", Of(ObjectKind.CurtainWall)), ("spaces", Of(ObjectKind.Space)), ("tags", Of(ObjectKind.Tag)),
             ("sections", Of(ObjectKind.Section)), ("guides", Of(ObjectKind.Guide)),
@@ -284,6 +299,7 @@ internal static class Edits
     private static string StyleOf(ObjectKind kind) => kind switch
     {
         ObjectKind.Slab => "slab_style",
+        ObjectKind.Roof => "roof_style",
         ObjectKind.Column or ObjectKind.Beam => "profile_style",
         ObjectKind.Window => "window_style",
         ObjectKind.Door => "door_style",

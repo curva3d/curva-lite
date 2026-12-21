@@ -103,6 +103,14 @@ pub(crate) fn follow_levels(
             settings.elevation = sum(settings.elevation, level.by);
         }
     }
+    for roof in model.roofs.values_mut() {
+        let settings = &mut roof.settings;
+        if let Some(level) = level_of(&buildings, settings.elevation)
+            && settings.link_to_level
+        {
+            settings.elevation = sum(settings.elevation, level.by);
+        }
+    }
     for object in model.furniture.values_mut() {
         if let Some(level) = level_of(&buildings, object.point[2])
             && object.settings.link_to_level

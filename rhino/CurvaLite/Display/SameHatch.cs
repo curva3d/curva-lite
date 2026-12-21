@@ -23,7 +23,7 @@ internal sealed record HatchedPart(Guid Item, ObjectKind? Kind, bool IsFinish, C
 /// <param name="near">How far apart the same edge can be.</param>
 internal sealed class SameHatch(HatchedPart[] all, double near)
 {
-    private static readonly ObjectKind[] Kinds = [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Column, ObjectKind.Beam];
+    private static readonly ObjectKind[] Kinds = [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Roof, ObjectKind.Column, ObjectKind.Beam];
 
     /// <summary>How far apart the same edge can be, in metres.</summary>
     private const double Near = 0.0005;

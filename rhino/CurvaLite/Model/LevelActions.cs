@@ -119,6 +119,9 @@ internal static class LevelActions
         throw new CoreException("This level is not in the list.");
     }
 
+    /// <summary>The levels and sub-levels inside a level, at any depth.</summary>
+    internal static Guid[] SubLevels(RhinoDoc doc, Guid level) => [.. Inside(Find(doc, level).Item1, level).Select(l => l.Id)];
+
     private static IEnumerable<Level> Inside(Building building, Guid level)
     {
         HashSet<Guid> ids = [level];

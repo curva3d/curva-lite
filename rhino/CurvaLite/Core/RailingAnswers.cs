@@ -6,10 +6,10 @@ namespace CurvaLite.Core;
 /// <summary>A railing style. Without a top rail, <c>TopRail</c> is null; otherwise it is the rail's diameter.</summary>
 internal sealed record RailingStyle(
     string Name, double Height, double? TopRail, double PostSpacing, double PostSize, string Infill, double ClearGap,
-    double InfillDiameter, double BottomGap) : IStyle
+    double InfillDiameter, double BottomGap, double PanelThickness = 0.012) : IStyle
 {
     /// <summary>How the core names the kinds of infill.</summary>
-    public const string Balusters = "balusters", Bars = "bars";
+    public const string Balusters = "balusters", Bars = "bars", Glass = "glass", Mesh = "mesh";
 
     public IStyle Named(string name) => this with { Name = name };
 

@@ -110,6 +110,8 @@ internal sealed class Linework
     private readonly WallJoints joints;
     private readonly int solidPattern;
     private readonly double tolerance;
+    /// <summary>The angle under which edges count as one, when the drawing has its own. Else Rhino's lines stay as they are.</summary>
+    private readonly double? angle;
     private readonly double cut;
     private readonly double? depth;
     private readonly double unit;
@@ -127,7 +129,8 @@ internal sealed class Linework
         this.view = view;
         (unit, isCut, joints) = (units.Scale, [.. content.Cut], new WallJoints(content.Joints, units.Scale));
         // Rhino keeps the number when the file gets another unit: 0.01 mm becomes 0.01 m, which is too coarse here.
-        tolerance = Math.Min(doc.ModelAbsoluteTolerance, 0.001 * unit);
+        tolerance = view.Tolerance is { } given ? given * unit : Math.Min(doc.ModelAbsoluteTolerance, 0.001 * unit);
+        angle = view.AngleTolerance is { } degrees ? RhinoMath.ToRadians(degrees) : null;
         spaces = new PlanSpaces(doc, content.Spaces, view);
         tags = new PlanTags(doc, content.Tags, view);
         guides = new PlanGuides(doc, content.Guides, view);
@@ -154,7 +157,7 @@ internal sealed class Linework
         foreach (RhinoObject item in content.Shown.Select(doc.Objects.FindId).Where(o => o is not null))
         {
             // The lines around the sides of a slab lie under its edges in a plan.
-            bool isPlanOfSlab = IsPlan && kinds[item.Id] == ObjectKind.Slab;
+            bool isPlanOfSlab = IsPlan && kinds[item.Id] is ObjectKind.Slab or ObjectKind.Roof;
             // A step whose top is in the cut belongs to the lower part of a stair, so it has to be clear of the cut.
             Transform place = IsPlan && kinds[item.Id] == ObjectKind.Stair ? Transform.Translation(0, 0, -5 * tolerance) * seen : seen;
             if (shifted.TryGetValue(item.Id, out PlacedCut? moved))
@@ -174,7 +177,7 @@ internal sealed class Linework
         }
         foreach (ObjectLines of in content.Lines)
         {
-            Add(of, kinds.GetValueOrDefault(of.Id) is ObjectKind.Wall or ObjectKind.Slab ? PartKind.Layer : PartKind.Symbol);
+            Add(of, kinds.GetValueOrDefault(of.Id) is ObjectKind.Wall or ObjectKind.Slab or ObjectKind.Roof ? PartKind.Layer : PartKind.Symbol);
         }
         foreach (ObjectLines of in content.Overhead)
         {
@@ -377,7 +380,7 @@ internal sealed class Linework
                     .. edges.Select(s => Flat(s.CurveGeometry)).SelectMany(c => joints.WithoutSeams(edges.Key as Guid?, c))
                         .Where(c => c.GetLength() > tolerance && !IsUnder(c, heavy, near)),
                 ];
-                found.AddRange(Curve.JoinCurves(own, tolerance));
+                found.AddRange(Curve.JoinCurves(own, tolerance).Select(Smoothed));
                 if (stop.IsCancellationRequested)
                 {
                     return null;
@@ -386,6 +389,10 @@ internal sealed class Linework
             return [.. found];
         }
     }
+
+    /// <summary>A line without the corners that are flatter than the angle tolerance of the drawing.</summary>
+    private Curve Smoothed(Curve line) =>
+        angle is { } limit && line.Simplify(CurveSimplifyOptions.All, tolerance, limit) is { } simpler ? simpler : line;
 
     private HiddenLineDrawingParameters Parameters()
     {

@@ -15,13 +15,15 @@ use crate::{Error, Result, attributes};
 
 /// The newest version of a saved slab that can be read. Versions of Curva Lite without slabs do not
 /// see them, and nothing else depends on them, so walls and doors need no other version.
-pub(crate) const VERSION: u32 = 3;
+pub(crate) const VERSION: u32 = 4;
 /// The version of a slab in one piece, as its style says, that carries the building. An older Curva
 /// Lite can read it. It would drop the rest without a word, so anything else is version 2.
 const PLAIN: u32 = 1;
 const WITH_PIECES: u32 = 2;
 /// The version of a slab whose style has attributes of its own. Version 2 would drop those.
 const WITH_LOOKS: u32 = 3;
+/// The version of a slab that has an order of making, which cuts it against other slabs. Version 3 would drop it.
+const WITH_ORDER: u32 = 4;
 
 pub(crate) const NO_SLAB: &str = "The slab is not in the model.";
 
@@ -119,6 +121,15 @@ pub struct Slab {
     /// Solids that belong to it besides its own shape.
     #[serde(default, skip_serializing_if = "Attachments::is_empty")]
     pub solids: Attachments,
+    /// When it was made, counted up in the model from 1: of two slabs, the one made first keeps the space that both share
+    /// (docs/behaviour/27). Slabs made in one go share a number and stay whole against each other, and so do old ones, which
+    /// have none (0): a file is not cut by what it was not made with.
+    #[serde(default, skip_serializing_if = "is_unordered")]
+    pub order: u64,
+}
+
+fn is_unordered(order: &u64) -> bool {
+    *order == 0
 }
 
 impl Serialize for Slab {
@@ -166,7 +177,7 @@ pub enum Outline {
 }
 
 impl Outline {
-    fn area(&self) -> Result<Area> {
+    pub(crate) fn area(&self) -> Result<Area> {
         let no_direction = || Error::new("The slab has no direction.");
         let boundary = match self {
             Outline::Rectangle { from, to, along } => {
@@ -248,7 +259,9 @@ impl Slab {
             let is_plain =
                 self.more.is_empty() && self.own_thickness.is_empty() && self.settings.load_bearing;
             let has_more = !self.fields.is_empty() || !self.solids.is_empty();
-            self.version = if has_more || !attributes::is_plain(&self.style) {
+            self.version = if self.order > 0 {
+                WITH_ORDER
+            } else if has_more || !attributes::is_plain(&self.style) {
                 WITH_LOOKS
             } else if is_plain {
                 PLAIN
@@ -425,6 +438,7 @@ fn add(model: &mut Model, id: Id, outline: &Outline, settings: &SlabSettings) ->
         scale: 1.0,
         settings: settings.clone(),
         solids: Attachments::default(),
+        order: 0,
         own_thickness: Vec::new(),
         style: styles::find(&model.slab_styles, &settings.style)?.clone(),
     };

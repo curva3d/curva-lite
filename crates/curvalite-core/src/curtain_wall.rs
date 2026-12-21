@@ -23,6 +23,8 @@ use crate::{Error, Result};
 pub(crate) const VERSION: u32 = 2;
 /// The version of a curtain wall whose style has no attributes of its own. An older Curva Lite can read it.
 pub(crate) const PLAIN: u32 = 1;
+/// The version of a curtain wall whose style is split into parts: 0.1.2 would lose the split without a word.
+pub(crate) const LATEST: u32 = VERSION + 1;
 
 /// The starting curtain wall style.
 pub const CURTAIN_WALL_STYLE: &str = "Glass";
@@ -78,6 +80,10 @@ pub struct CurtainWallStyle {
     pub glass_gap: f64,
     /// Which members run on where they meet.
     pub through: Through,
+    /// Parts of its own, one above the other or side by side, each with cells of its own. `None` for one
+    /// grid over all of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub split: Option<Split>,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
@@ -100,6 +106,7 @@ static STARTING: LazyLock<[CurtainWallStyle; 2]> = LazyLock::new(|| {
         glass_thickness: 0.032,
         glass_gap: 0.0,
         through: Through::Mullions,
+        split: None,
         attributes: StyleAttributes::default(),
     };
     let spandrels = CurtainWallStyle {
@@ -135,6 +142,11 @@ impl Style for CurtainWallStyle {
     const VERSION: u32 = VERSION;
     const PLAIN: u32 = PLAIN;
     const PART: &'static str = "values";
+    const LATEST: u32 = LATEST;
+
+    fn needs_latest(&self) -> bool {
+        self.split.is_some()
+    }
 
     fn of(&self) -> &'static str {
         "curtain wall"
@@ -163,6 +175,9 @@ impl Style for CurtainWallStyle {
     /// OPO says how large each part can be. That needs its objects, so it is asked later.
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
+        if let Some(split) = &self.split {
+            split.check()?;
+        }
         attributes::check(self)?;
         if let Through::Other(name) = &self.through {
             return Err(Error(format!(
@@ -193,6 +208,35 @@ impl Style for CurtainWallStyle {
         }
         Ok(())
     }
+}
+
+/// How a style divides a curtain wall into parts. The last part is what is left, so its own size is only
+/// a hint.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Split {
+    /// Parts one above the other when true, side by side when false.
+    pub stacked: bool,
+    /// The parts, from the bottom up or from the start of the line.
+    pub parts: Vec<SplitPart>,
+}
+
+/// One part of a split curtain wall.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SplitPart {
+    /// How high or how long it is.
+    pub size: PartSize,
+    /// The width that its cells are nearest to.
+    pub cell_width: f64,
+}
+
+/// The size of a part: a percentage of the whole, or a length.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PartSize {
+    /// Percent of the height or of the length of the curtain wall.
+    Percent(f64),
+    /// A length.
+    Length(f64),
 }
 
 /// The settings of a curtain wall.
@@ -294,7 +338,7 @@ impl CurtainWall {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if crate::attached::too_new(self.version, VERSION) {
+        if crate::attached::too_new(self.version, LATEST) {
             return Err(Error::new(crate::model::NEWER));
         }
         let s = &self.settings;
@@ -459,4 +503,69 @@ fn set_cells(
         own.sort_by_key(|c| (c.column, c.row));
     }
     Ok(())
+}
+
+impl Split {
+    /// Whether the parts can be made at all.
+    fn check(&self) -> Result<()> {
+        if self.parts.len() < 2 {
+            return Err(Error::new("A split curtain wall needs at least two parts."));
+        }
+        for part in &self.parts {
+            match part.size {
+                PartSize::Percent(p) if !(p.is_finite() && p > 0.0 && p < 100.0) => {
+                    return Err(Error::new(
+                        "The size of a part is a percentage between 0 and 100.",
+                    ));
+                }
+                PartSize::Length(l) => check_size("The size of a part", Some(l))?,
+                PartSize::Percent(_) => {}
+            }
+            check_size("The width of the cells of a part", Some(part.cell_width))?;
+        }
+        Ok(())
+    }
+
+    /// Where each part starts and ends along a whole of this size, in order. The last part is what is
+    /// left.
+    pub(crate) fn spans(&self, whole: f64) -> Result<Vec<[f64; 2]>> {
+        let mut at = 0.0;
+        let mut spans = Vec::new();
+        let last = self.parts.len() - 1;
+        for (i, part) in self.parts.iter().enumerate() {
+            let size = match part.size {
+                PartSize::Percent(p) => whole * p / 100.0,
+                PartSize::Length(l) => l,
+            };
+            let end = if i == last { whole } else { at + size };
+            if end - at < LEAST_PANEL || end > whole - LEAST_PANEL * f64::from(u8::from(i < last)) {
+                return Err(Error::new(
+                    "The parts of the curtain wall do not fit in it. Make the first ones smaller.",
+                ));
+            }
+            spans.push([at, end]);
+            at = end;
+        }
+        Ok(spans)
+    }
+}
+
+impl Split {
+    /// A height at which every part of a style that is split one above the other is a storey at least,
+    /// to find out whether OPO can make it. The wall that it is used on is checked by itself.
+    pub(crate) fn room_for_checking(&self, height: f64) -> f64 {
+        if !self.stacked {
+            return height;
+        }
+        let mut lengths = 0.0;
+        let mut need = 6.0_f64.max(height);
+        for part in &self.parts {
+            match part.size {
+                PartSize::Percent(p) if p > 0.0 => need = need.max(6.0 * 100.0 / p),
+                PartSize::Length(l) => lengths += l,
+                PartSize::Percent(_) => {}
+            }
+        }
+        need.min(1000.0) + lengths + 6.0
+    }
 }

@@ -43,6 +43,10 @@ internal sealed class ExamplePicture : Drawable
             graphics.DrawText(SystemFonts.Default(), new SolidBrush(text), RectangleF.Inflate(box, new SizeF(-Border, -Border)), message);
             return;
         }
+        // The picture has a ground of its own. Without one it is white lines on the white of a window that does not follow Rhino.
+        bool dark = Rhino.Runtime.HostUtils.RunningInDarkMode;
+        graphics.FillRectangle(dark ? new Color(0.17f, 0.17f, 0.18f) : Colors.White, box);
+        graphics.DrawRectangle(dark ? new Color(0.4f, 0.4f, 0.4f) : new Color(0.7f, 0.7f, 0.7f), new RectangleF(box.X, box.Y, box.Width - 1, box.Height - 1));
         float half = box.Width / 2;
         DrawLines(graphics, new RectangleF(box.X, box.Y, half, box.Height), p => new Point2d(p.X, -p.Y), text);
         // From the front, the right and above, with upright lines upright.

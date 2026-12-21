@@ -50,7 +50,7 @@ fn names(s: &Session) -> Vec<String> {
 fn every_kind_of_style_is_written_and_read_again() {
     let s = session();
     let file = file_of(&s);
-    assert_eq!(file.kinds.len(), 15, "{:?}", file.kinds.keys());
+    assert_eq!(file.kinds.len(), 16, "{:?}", file.kinds.keys());
     let again = StylesFile::parse(&file.text()).unwrap();
     assert_eq!(again, file);
     // A new file takes in nothing that it has already.
@@ -186,7 +186,7 @@ fn kinds_that_this_version_does_not_know_are_left_out_with_a_note() {
 #[test]
 fn the_template_has_every_kind() {
     let file = style_transfer::starting();
-    assert_eq!(file.kinds.len(), 15);
+    assert_eq!(file.kinds.len(), 16);
     StylesFile::parse(&file.text()).unwrap();
 }
 
