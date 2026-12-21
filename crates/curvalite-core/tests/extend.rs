@@ -323,7 +323,7 @@ fn older_versions_leave_what_reaches_a_slab_alone() {
         (vec![1, 1], 1, 1),
         "nothing reaches a slab yet"
     );
-    assert_eq!(curvalite_core::model::VERSION, 7);
+    assert_eq!(curvalite_core::model::VERSION, 8);
     for who in [1, 2, 3] {
         extend(&mut s, who, ExtendSide::Top, &[5]);
     }

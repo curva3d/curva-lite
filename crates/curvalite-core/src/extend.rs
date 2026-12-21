@@ -163,7 +163,7 @@ fn covers(slab: &Slab, points: &[Point]) -> bool {
 }
 
 /// The heights of the underside and the top of a slab.
-fn slab_faces(slab: &Slab) -> (f64, f64) {
+pub(crate) fn slab_faces(slab: &Slab) -> (f64, f64) {
     let (at, thickness) = (slab.settings.elevation, slab.thickness());
     match slab.settings.alignment {
         SlabAlignment::Top => (at - thickness, at),

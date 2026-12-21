@@ -95,6 +95,7 @@ pub mod section_style;
 pub mod session;
 mod set_path;
 pub mod slab;
+mod slab_hole;
 pub mod slab_view;
 pub mod space;
 mod space_room;

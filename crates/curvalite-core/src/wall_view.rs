@@ -262,6 +262,9 @@ fn door_handles(door: &Door, frame: &Frame) -> DoorHandles {
 
 /// The thickness of the wall a door is in.
 fn host_thickness(model: &Model, door: &Door) -> Option<f64> {
+    if let Some(host) = &door.slab {
+        return model.slabs.get(&host.slab).map(|s| s.thickness());
+    }
     let wall = model.walls.get(&door.host.as_ref()?.wall)?;
     wall.thickness().ok()
 }

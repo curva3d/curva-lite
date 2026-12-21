@@ -334,10 +334,13 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
             let before = door.clone();
             door_alone(door, &t);
             // Free doors that move together with walls keep their place among them.
-            let keeps_place = before.host.is_none() && !walls.is_empty();
+            let keeps_place = (before.host.is_none() && !walls.is_empty()) || before.slab.is_some();
             if !keeps_place {
                 snap_again(all, door, &before, &t);
             }
+        } else if door.slab.as_ref().is_some_and(|h| ids.contains(&h.slab)) {
+            // An opening in a slab goes where the slab goes.
+            door_alone(door, &t);
         }
     }
     Ok(())
