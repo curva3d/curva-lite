@@ -37,8 +37,8 @@ Each command selects objects. It does not change them, so it has no undo step.
 - Hidden objects are not selected.
 - Locked objects are not selected.
 - Objects inside a block are not selected.
-- Nothing of the kind in the model: nothing is selected and a message says so **(to confirm in VisualARQ)**.
-- The new selection replaces the old one **(to confirm in VisualARQ)**.
+- Nothing of the kind in the model: nothing is selected and a message says so. VisualARQ 3.2 says that no objects were added to the selection, as tried with walls, doors and openings in an empty model.
+- The new selection is added to what was selected before, as tried in VisualARQ 3.2: with one wall selected, selecting all doors left the wall selected too.
 
 ### Select all of a kind (no prompt)
 
@@ -48,7 +48,7 @@ Each command selects objects. It does not change them, so it has no undo step.
 | `SelCurtainWalls` | All curtain walls | `vaSelCurtainWall` |
 | `SelDoors` | All doors | `vaSelDoor` |
 | `SelWindows` | All windows | `vaSelWindow` |
-| `SelOpenings` | All openings | none in the help **(to confirm)** |
+| `SelOpenings` | All openings | `vaSelOpening`: not in the help, but VisualARQ 3.2 has the command, as tried |
 | `SelSlabs` | All slabs | `vaSelSlab` |
 | `SelRoofs` | All roofs | `vaSelRoof` |
 | `SelColumns` | All columns | `vaSelColumn` |
@@ -79,7 +79,7 @@ Lines in the help that are the same for each one: a button on Select, a menu lin
 | `SelCurvaLite` | Every Curva Lite object in the model, of every kind | `vaSelAll` |
 
 - It does not select plain Rhino objects.
-- Tags, tables and guides are included **(to confirm)**: the help says "VisualARQ objects" and does not list them.
+- Tags, tables and guides are included **(to confirm)**: the help says "VisualARQ objects" and does not list them. As tried in VisualARQ 3.2, `vaSelAll` took a table, a section line and a section view drawing along with the walls, and left a plain Rhino line out. Tags and guides were not tried.
 
 ### Walls: options
 
@@ -92,17 +92,17 @@ Lines in the help that are the same for each one: a button on Select, a menu lin
 | `ContainedDoors` | The doors in the picked walls | **(to confirm)** |
 | `ContainedWindows` | The windows in the picked walls | **(to confirm)** |
 
-- With no picked wall the options ask for walls first **(to confirm in VisualARQ)**.
+- With no picked wall the options ask for walls first **(to confirm in VisualARQ)**. In one try in VisualARQ 3.2, `vaSelWall` typed with nothing selected selected all walls at once and showed no options on the command line, so the options were not reached.
 - Whether the walls that join the joined walls are also picked **(to confirm)**.
 
 ### Pick one, select others of the same
 
 | Command | Prompt | Selects | Picked object |
 |---|---|---|---|
-| `SelSameStyle` | "Select object" | All others of the same kind with the same style | Stays selected **(to confirm)** |
-| `SelSameKind` | "Select object" | All others of the same kind | Stays selected **(to confirm)** |
+| `SelSameStyle` | "Select objects" | All others of the same kind with the same style | Stays selected, as tried |
+| `SelSameKind` | "Select objects" | All others of the same kind | Stays selected, as tried |
 
-Help names: `vaSelSameStyle` and `vaSelSameType`.
+Help names: `vaSelSameStyle` and `vaSelSameType`. As tried in VisualARQ 3.2: with an object already selected, the command works at once on it. With nothing selected it asks for objects, and after the first pick it asks for more until Enter. With one of three walls of the same style picked, all three were selected.
 
 Steps:
 
@@ -139,7 +139,7 @@ others show their plan drawing. The display mode, the zoom and dynamic sections:
 ### Undo and refusals
 
 - Changing the view is not a change of the model. It has no undo step **(to confirm)**.
-- No building or level in the file: "This file has no level." **(to confirm in VisualARQ)**
+- No building or level in the file: "This file has no level." As tried in VisualARQ 3.2: `Level` asks for a building with nothing to choose; Enter there says that the building does not exist and asks again, until Esc. `Model` in a file with no level ends at once with no message. Our message, given at once, is our choice.
 - Picking a level that is not in the list: the command asks again.
 
 ### Note on the Levels panel
@@ -213,9 +213,9 @@ Opens a small window. It shows:
 | Line | Shows |
 |---|---|
 | Version | `0.1.0` now. The version is only raised by the owner. |
-| Rhino version | The version of Rhino in use **(to confirm)** |
+| Rhino version | The version of Rhino in use. Our choice: VisualARQ 3.2's About does not show it, as tried. |
 
-- VisualARQ's About shows licence, user name, organisation and serial number. Curva Lite has none of these yet. Leave them out **(to confirm with the owner)**.
+- VisualARQ's About shows licence, user name, organisation and serial number. As tried in VisualARQ 3.2: a window with no title text that shows the version with its build date, the kind of licence, the serial number, the maker's copyright and a link to third-party licences. Curva Lite has none of these yet. Leave them out **(to confirm with the owner)**. A link to the licences of the parts we use is worth having too.
 - The window closes with OK or Esc.
 - No undo step.
 

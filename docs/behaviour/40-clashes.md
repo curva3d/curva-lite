@@ -35,7 +35,7 @@ The dialog has three parts: a toolbar, a list of tests on the left, and the sett
 
 | Button | What it does |
 |---|---|
-| New | Adds a test to the list. The test appears in the list at once. Its starting name: **(to confirm in VisualARQ)**. |
+| New | Adds a test to the list. The test appears in the list at once. Its starting name is `New clash test`, as tried in VisualARQ 3.2. There, `New...` opens a menu with one line, Clash test. The window shows the tests as a tree under "Clash tests", with the tabs General, Selection A, Selection B and Parameters. |
 | Delete | Deletes the selected test from the list. Asks first **(to confirm in VisualARQ)**. |
 | Rename | Changes the name of the selected test. The name can also be typed in the list of the panel. |
 
@@ -43,10 +43,10 @@ The dialog has three parts: a toolbar, a list of tests on the left, and the sett
 
 | Setting | Kind | Starting value |
 |---|---|---|
-| Hard clash | On or off | **(to confirm in VisualARQ)** |
-| Clash tolerance | A volume. Only overlaps above this volume are shown. | **(to confirm in VisualARQ)** |
-| Soft clash | On or off | **(to confirm in VisualARQ)** |
-| Clearance | A distance. Objects closer than this are shown. | **(to confirm in VisualARQ)** |
+| Hard clash | On or off | On, as tried in VisualARQ 3.2 |
+| Clash tolerance | A volume. Only overlaps above this volume are shown. | 0, as tried |
+| Soft clash | On or off | On, as tried |
+| Clearance | A distance. Objects closer than this are shown. | 0, as tried |
 | Description | Text. For notes only. | Empty |
 
 - A test can have hard clash, soft clash, or both on.
@@ -58,7 +58,7 @@ Each set has its own tab. Both tabs work the same way.
 
 | Choice | Result |
 |---|---|
-| All objects | Every object in the model is in the set. New objects join the set at once. This is the starting choice **(to confirm in VisualARQ)**. |
+| All objects | Every object in the model is in the set. New objects join the set at once. It is the starting choice for both sets, Selection A and Selection B, as tried in VisualARQ 3.2. |
 | Manual selection | The button Select objects becomes active. |
 | Select objects | Click in Rhino to pick objects for the set. Enter ends the pick. Picks replace the earlier picks **(to confirm)**. |
 | Clear selection | Empties the picked objects of the set. |
