@@ -494,34 +494,44 @@ impl Session {
         for e in edits {
             apply(&mut model, e)?;
         }
-        // Slabs made together are made at the same time, and later than any that are there.
+        // A slab that is new, or that lies somewhere else, comes after those that it lies over, as one drawn there. Slabs
+        // that are made or changed in one go stay whole against each other.
         let made = model.slabs.values().map(|s| s.order).max().unwrap_or(0) + 1;
-        let added: Vec<Id> = edits
-            .iter()
-            .filter_map(|e| match e {
-                Edit::AddSlab { id, .. } => Some(*id),
-                _ => None,
+        let edited: Vec<Id> = model
+            .slabs
+            .values()
+            .filter(|s| {
+                before.model.slabs.get(&s.id).is_none_or(|old| {
+                    old.pieces().ne(s.pieces()) || old.settings.elevation != s.settings.elevation
+                })
             })
+            .map(|s| s.id)
             .collect();
         // Only a slab that lies over another one has an order: it decides who keeps the space. The others stay as
         // they are saved, so that an older Curva Lite reads them.
-        let boxes: Vec<(Id, crate::cuts::Box3)> = model
-            .slabs
-            .values()
-            .map(|s| (s.id, crate::rebuild::slab_box(s)))
-            .collect();
-        let mut ordered = false;
-        for slab in model.slabs.values_mut().filter(|s| added.contains(&s.id)) {
+        let mut ordered = Vec::new();
+        for slab in model.slabs.values().filter(|s| edited.contains(&s.id)) {
             let mine = crate::rebuild::slab_box(slab);
-            let lies_over = boxes.iter().any(|(id, b)| {
-                *id != slab.id && !added.contains(id) && crate::cuts::overlap(&mine, b)
+            let lies_over = model.slabs.values().any(|other| {
+                other.id != slab.id
+                    && !edited.contains(&other.id)
+                    && other.order >= slab.order
+                    && crate::cuts::overlap(&mine, &crate::rebuild::slab_box(other))
+                    && crate::area::lie_over(
+                        &slab.pieces().cloned().collect::<Vec<_>>(),
+                        &other.pieces().cloned().collect::<Vec<_>>(),
+                    )
             });
             if lies_over {
-                slab.order = made;
-                ordered = true;
+                ordered.push(slab.id);
             }
         }
-        if ordered {
+        for id in &ordered {
+            if let Some(slab) = model.slabs.get_mut(id) {
+                slab.order = made;
+            }
+        }
+        if !ordered.is_empty() {
             model.set_versions();
         }
         check_changed(&before.model.walls, &model.walls, Wall::check)?;

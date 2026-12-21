@@ -300,7 +300,9 @@ pub fn flat_at(b: &opo_engine::Body, z: f64) -> geo::MultiPolygon<f64> {
 pub fn contains(b: &Body, p: [f64; 3]) -> bool {
     match b {
         Body::Extrusion {
-            outer, direction, ..
+            outer,
+            holes,
+            direction,
         } => {
             // The outline lies square to one axis, and the solid runs along it.
             let axis = (0..3)
@@ -312,7 +314,13 @@ pub fn contains(b: &Body, p: [f64; 3]) -> bool {
                 .iter()
                 .map(|c| (c.points[0][flat[0]], c.points[0][flat[1]]))
                 .collect();
-            let polygon = geo::Polygon::new(geo::LineString::from(ring), vec![]);
+            let ring_of = |l: &opo_engine::Loop| -> geo::LineString<f64> {
+                l.0.iter()
+                    .map(|c| (c.points[0][flat[0]], c.points[0][flat[1]]))
+                    .collect()
+            };
+            let holes: Vec<_> = holes.iter().map(ring_of).collect();
+            let polygon = geo::Polygon::new(geo::LineString::from(ring), holes);
             let from = outer.0[0].points[0][axis];
             let (low, high) = (
                 from.min(from + direction[axis]),

@@ -267,3 +267,17 @@ fn only_records_with_an_order_need_the_newer_version() {
         "walls keep their version"
     );
 }
+
+#[test]
+fn an_edit_of_something_else_gives_no_order_to_slabs_that_already_overlap() {
+    let mut s = session();
+    s.apply(&[plain_slab(2, 0.0), plain_slab(3, 2.0)]).unwrap();
+    // Another slab far away, and a wall: neither is over them.
+    s.apply(&[
+        plain_slab(4, 50.0),
+        styled(1, "Outside wall 350 mm", [50.0, 5.0], [54.0, 5.0]),
+    ])
+    .unwrap();
+    let orders: Vec<u64> = s.model().slabs.values().map(|s| s.order).collect();
+    assert_eq!(orders, [0, 0, 0]);
+}
