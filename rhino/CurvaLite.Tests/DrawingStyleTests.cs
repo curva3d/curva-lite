@@ -76,6 +76,38 @@ public sealed class DrawingStyleTests : DrawingsTest
         Assert.That(Note(other), Does.Contain("Out of date"));
     }
 
+    private static void Settle()
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            OnRhino.WaitUntilIdle();
+        }
+    }
+
+    [Test]
+    public void AMoveAndTheDrawingThatFollowedItByItselfAreUndoneAndRedoneTogether()
+    {
+        Guid wall = Wall(0, 0, 4, 0);
+        Guid own = Plan(-1, -1, 5, 5, 10, 0, "_AutoUpdate");
+        Select(wall);
+        Type("_Move 0,0 0,1");
+        Settle();
+        Assert.That(Note(own), Is.EqualTo("Up to date."), "the drawing was made again at idle");
+        Assert.That(Box(wall).Min.Y, Is.GreaterThan(0.1), "moved");
+        double moved = Box(wall).Min.Y;
+        Type("_Undo");
+        Settle();
+        Assert.That(Box(wall).Min.Y, Is.EqualTo(moved - 1).Within(1e-6), "one Undo takes the move back, not only the drawing");
+        Assert.That(Note(own), Is.EqualTo("Up to date."), "and the drawing is not made again in a record of its own");
+        Type("_Redo");
+        Settle();
+        Assert.That(Box(wall).Min.Y, Is.EqualTo(moved).Within(1e-6), "Redo is not lost");
+        Assert.That(Note(own), Is.EqualTo("Up to date."));
+        Type("_Undo");
+        Settle();
+        Assert.That(Box(wall).Min.Y, Is.EqualTo(moved - 1).Within(1e-6), "and it can be undone again");
+    }
+
     [Test]
     public void DeletingASectionLineDeletesItsDrawingsInOneStep()
     {
@@ -160,5 +192,37 @@ public sealed class DrawingStyleTests : DrawingsTest
         Assert.That(DrawingSetting(drawn, "drawing_style")!["name"]!.GetValue<string>(), Is.EqualTo("New style"), History);
         Assert.That(PartsOfKind(drawn, PartKind.Cut).Select(p => p.Attributes.ObjectColor).Distinct(), Is.EqualTo(new[] { Color.FromArgb(0, 255, 0) }));
         Assert.That(PartsOfKind(drawn, PartKind.Title).All(p => p.Attributes.ObjectColor == Color.FromArgb(0, 0, 255)));
+    }
+
+    [Test]
+    public void AllPlanDrawingsOrAllSectionDrawingsCanBeSelected()
+    {
+        AddBox(1, -0.5, 0, 2, 0.5, 2);
+        Line(0, 0, 5, 0, 2, 4, "A");
+        Guid plan = Plan(-1, -1, 5, 5, 10, 0);
+        Guid section = SectionOf("A", 20, 0);
+        Type("_-SelPlanDrawings");
+        Assert.That(History, Does.Contain("1 plan drawing selected."));
+        Assert.That(OnRhino.Get(() => (Doc.Objects.FindId(plan).IsSelected(false) > 0, Doc.Objects.FindId(section).IsSelected(false) > 0)), Is.EqualTo((true, false)));
+        OnRhino.Do(() => Doc.Objects.UnselectAll());
+        Type("_-SelSectionDrawings");
+        Assert.That(OnRhino.Get(() => (Doc.Objects.FindId(plan).IsSelected(false) > 0, Doc.Objects.FindId(section).IsSelected(false) > 0)), Is.EqualTo((false, true)));
+    }
+
+    [Test]
+    public void APointOfTheCurveOfAnAreaCanBeMoved()
+    {
+        AddBox(0.2, 0.2, 0, 0.8, 0.8, 3);
+        Guid curve = OnRhino.Get(() => Doc.Objects.AddPolyline([new Rhino.Geometry.Point3d(0, 0, 0), new Rhino.Geometry.Point3d(4, 0, 0),
+            new Rhino.Geometry.Point3d(0, 3, 0), new Rhino.Geometry.Point3d(0, 0, 0)]));
+        Select(curve);
+        Guid drawn = Draw("_-PlanDrawing _FromCurve 12,0");
+        double[][] Outline() => System.Text.Json.JsonSerializer.Deserialize<double[][]>(
+            System.Text.Json.JsonDocument.Parse(OnRhino.Get(() => Placed(drawn).Record.Text)).RootElement.GetProperty("outline").GetRawText())!;
+        Assert.That(Outline()[1], Is.EqualTo(new[] { 4.0, 0.0 }).Within(1e-6));
+        Select(drawn);
+        OneAction(() => Type("_MoveObjectPoint Point2 18,0"));
+        Assert.That(Outline()[1], Is.EqualTo(new[] { 6.0, 0.0 }).Within(1e-6), History);
+        Assert.That(Note(drawn), Is.EqualTo("Up to date."));
     }
 }

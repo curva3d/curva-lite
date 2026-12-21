@@ -10,9 +10,10 @@ Rhino  <->  C# layer  <->  curvalite.dll (Rust)  <->  OPO engine + opo/ object f
 | Part | Where | Job |
 |---|---|---|
 | Core | `crates/curvalite-core` | Every building rule and calculation. Knows nothing about Rhino. |
-| C interface | `crates/curvalite-ffi` | Builds `curvalite.dll`. Two functions, JSON in and JSON out. |
+| C interface | `crates/curvalite-ffi` | Builds `curvalite.dll`, and `libcurvalite.dylib` for [Mac](mac.md). Two functions, JSON in and JSON out. |
 | OPO objects | `opo/` | The definitions of walls, doors, windows and everything else that OPO shapes, with their licences. Ships next to the DLL as a folder. |
 | Rhino layer | `rhino/CurvaLite` | The plug-in (`.rhp`). Builds Rhino objects from what the core says. |
+| Check of the core | `rhino/CoreCheck` | A small program that loads the core as the plug-in does, for a computer without Rhino. Not shipped. |
 | Rhino tests | `rhino/CurvaLite.Tests` | A second plug-in that runs the tests inside Rhino. Not shipped. |
 
 ## Inside the core
@@ -935,7 +936,7 @@ A solid (`solid`, `body`) is one of:
 
 | Folder | Job |
 |---|---|
-| `Core/` | Calls `curvalite.dll`: requests, answers and edits |
+| `Core/` | Calls the Rust core: requests, answers and edits |
 | `Model/` | Blocks, records, and finding out what Rhino's own commands did |
 | `Commands/` | `Wall`, `Door`, `Opening`, `FloorSlab`, `SlabAdd`, `SlabSubtract`, `Column`, `Beam`, `Window`, `Stair`, `SlabSubtractStair`, `Railing`, `CurtainWall`, `Space`, `SpaceSetOutline`, `UpdateSpaces`, `SpatialElementSet`, `SpatialElementUnset`, `Tag`, `Tables`, `Table`, `UpdateTables`, `TableExport`, `WallStyles`, `SlabStyles`, `ColumnStyles`, `BeamStyles`, `WindowStyles`, `StairStyles`, `RailingStyles`, `CurtainWallStyles`, `SpaceStyles`, `TagStyles`, `TableStyles`, `Levels`, `SectionLine`, `ReverseSection`, `Sections`, `PlanDrawing`, `SectionDrawing`, `UpdateDrawings`, `ObjectProperties`, `StyleProperties`, the hidden `MoveObjectPoint` that moves a control point, and the hidden, unfinished `OpeningElevation`. `ObjectPrompt` asks for points with the settings, the panel and the preview, for every command that draws an object. `DrawingPrompts.FromStarts` is what `Wall`, `Beam` and `CurtainWall` share. A value typed with an option, as in `_Height=3`, is read at once; an option without one asks for it. |
 | `Display/` | The live preview, the control points, the cut of a view and what the mouse can pick in it |
@@ -1453,6 +1454,14 @@ accepts that change; their build is described in `opo/README.md`. The spec that 
 come from it did not change.
 
 `properties.rs walls_of_any_height_never_overlap` is random and failed once in about 5000 plans. With `PROPTEST_CASES=20000` it was found and shrunk (case `52aefe49`): six walls of different heights, and walls 4 and 6 shared 0.0008 m² between 2.15 m and 3.58 m. The fault was ours, not OPO's: walls 4 and 5 meet in a corner of 27 degrees, whose mitre tip reaches 0.07 m past the end of the wall, into wall 6, and the cleanup did not give wall 6 to the engine together with the two that form the corner. Given all three, the engine leaves no overlap (`tests/wall_overlap.rs`). `cleanup::neighbours` now counts a wall in the way of the tip of a sharp corner as near. An empty outline from OPO is dropped by `tidy`.
+
+### The choice of a joint
+
+Each wall holds `settings.joints`: for each corner that the user chose something for, the set of wall ids, the kind (`automatic`, `none`, `mitre`, `butt`) and the sort order (from 1). The list is left out of a record while it is empty, so old files do not change; `edit::changed` takes `joints` as a setting that may be missing. The choice names walls, not places, so it is still there when the walls are moved apart and come back. `rebuild.rs wall_plan` gives it to OPO's join with the wall (`WallPlan::meets`), and `meetings.rs arrange` turns it into the order of the list (the sort order is the n-th order of the walls of the corner, in the order of a dictionary) and into the `JoinOverride` of each end that comes to another wall of the corner. Automatic keeps the rule of docs/behaviour/03. The command is `WallJoint`; the edits are made by `JointEdits.cs`.
+
+### Layers that wrap
+
+Each layer of a wall style has `wrap` (`none`, `openings`, `ends`, `both`; left out of the file while `none`, so old files do not change). `rebuild.rs wall_plan` gives it to OPO's join with the wall (`WallPlan::wraps`, in the order of `layers`), and `opo.rs layer_values` says it in the `wrap` of each layer that OPO evaluates, which is how OPO draws what wraps round the free ends of a wall. A wall with a wrapping layer is split into layer solids, as one whose layers look different is. OPO does not cut our holes, so `wrap_openings.rs` does the strips round the openings: for each hole that is a straight box, a strip of the layer's thickness round it, taken from the layers inside it and given to the wrapping layer (boxes are cut exactly; other layer solids are cut with nested differences).
 
 ### Two versions of one object, side by side
 

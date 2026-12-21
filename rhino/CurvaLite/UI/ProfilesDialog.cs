@@ -55,6 +55,9 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
             // Only a column can be drawn from blocks. The base point of the block stands on the point of the column.
             AddChoice("model_block", "Block for the model", BlockLibrary.Choices(doc), s => s.Blocks?.Model ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, true, key) });
             AddChoice("plan_block", "Block for plans", BlockLibrary.Choices(doc), s => s.Blocks?.Plan ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, false, key) });
+            // Off in the starting styles and in old ones. Switched on it starts at 20 mm, and has a section style and a layer of its own.
+            AddToggle("coating", "Coating", s => s.Coating is not null, (s, on) => s with { Coating = on ? 0.02 : null });
+            AddLength("coating_thickness", "Coating thickness", s => s.Coating ?? 0.02, (s, v) => s with { Coating = v });
         }
         AddChoice("material", "Material", choices.Materials, s => s.Material, (s, key) => s with { Material = key });
         Fill(Table(), new TableRow(styleInputs), new TableRow { ScaleHeight = true });
@@ -85,7 +88,7 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
         (style with { Profile = style.Profile with { Kind = kind } }).WithSizes([.. style.AllSizes.Select(s => s with { Section = null })]);
 
     /// <summary>The sizes that are shown, with their names, for tests.</summary>
-    internal IEnumerable<(string Label, string Value)> ShownSizes => Values.Where(s => s.Label is not ("Profile" or "Material" or "Size" or "Size name" or "Steel section" or "Own profile" or "Block for the model" or "Block for plans" or ""));
+    internal IEnumerable<(string Label, string Value)> ShownSizes => Values.Where(s => s.Label is not ("Profile" or "Material" or "Size" or "Size name" or "Steel section" or "Own profile" or "Block for the model" or "Block for plans" or "Coating" or "Coating thickness" or ""));
 
     /// <summary>The names of the sizes of the style, for tests.</summary>
     internal IEnumerable<string> SizeNames => Chosen?.AllSizes.Select(s => s.Name) ?? [];
@@ -212,6 +215,8 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
         {
             Show("model_block", "Block for the model", true);
             Show("plan_block", "Block for plans", true);
+            Show("coating", "Coating", true);
+            Show("coating_thickness", "Coating thickness", Chosen?.Coating is not null);
         }
     }
 }

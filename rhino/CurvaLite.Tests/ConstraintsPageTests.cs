@@ -59,6 +59,15 @@ public sealed class ConstraintsPageTests : GuidesTest
     }
 
     [Test]
+    public void ANewGuideStyleStartsWithAThousandthOfAnUnitAndTheFirstKeepsAMillimetre()
+    {
+        InWindow(ObjectKind.Guide, draft => new GuidesDialog(Doc, draft), (w, draft) => w.New());
+        GuideStyle[] styles = OnRhino.Get(() => StyleStore.AllOf(Doc, ObjectKind.Guide).Cast<GuideStyle>().ToArray());
+        Assert.That(styles.Single(s => s.Name == "New style").SnapRadius, Is.EqualTo(0.001 / OnRhino.Get(() => Units.Of(Doc).Scale)).Within(1e-12));
+        Assert.That(styles[0].SnapRadius, Is.EqualTo(0.001).Within(1e-12));
+    }
+
+    [Test]
     public void TheSnapRadiusOfAStyleSaysHowNearAnObjectMustBe()
     {
         Guid guide = Guide(0, -1, 0, 7);
@@ -78,6 +87,19 @@ public sealed class ConstraintsPageTests : GuidesTest
         Assert.That(((GuideStyle)OnRhino.Get(() => StyleStore.AllOf(Doc, ObjectKind.Guide).Single())).SnapRadius, Is.EqualTo(0.005).Within(1e-9));
         MoveWithRhino([guide], 2);
         Assert.That(Box(near).Min.X, Is.EqualTo(2.004).Within(1e-6), "now 4 mm is near enough");
+    }
+
+    [Test]
+    public void TheLabelsOfAStyleTakeItsFont()
+    {
+        Guide(0, -1, 0, 7);
+        OneAction(() => InWindow(ObjectKind.Guide, draft => new GuidesDialog(Doc, draft), (w, draft) =>
+        {
+            Assert.That(w.Values.Select(v => v.Label), Does.Contain("Font"));
+            w.Type("font", "Courier New");
+            Assert.That(draft.Error, Is.Null);
+        }));
+        Assert.That(((GuideStyle)OnRhino.Get(() => StyleStore.AllOf(Doc, ObjectKind.Guide).Single())).Font, Is.EqualTo("Courier New"));
     }
 
     [Test]

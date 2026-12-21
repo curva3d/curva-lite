@@ -98,3 +98,60 @@ fn only_the_chosen_objects_are_written() {
     let _ = std::fs::remove_file(&path);
     assert_eq!((done.walls, done.doors, done.windows), (1, 1, 0));
 }
+
+/// Every kind that the writer cannot take yet is counted in the message, and the walls are still written.
+#[test]
+fn each_kind_that_is_not_written_is_named_in_the_message() {
+    let square = json!([[0.0, 10.0], [2.0, 10.0], [2.0, 13.0], [0.0, 13.0]]);
+    let kinds: [(&str, Edit); 6] = [
+        (
+            "slab",
+            edit(json!({ "do": "add_slab", "id": id(10), "settings": {},
+                "outline": { "kind": "area", "area": { "boundary": square, "holes": [] } } })),
+        ),
+        (
+            "column",
+            edit(
+                json!({ "do": "add_member", "id": id(11), "kind": "column", "start": [0.0, 0.0, 0.0],
+                "settings": { "height": 3.0 } }),
+            ),
+        ),
+        (
+            "beam",
+            edit(
+                json!({ "do": "add_member", "id": id(12), "kind": "beam", "start": [0.0, 0.0, 0.0],
+                "end": [4.0, 0.0, 0.0], "settings": {} }),
+            ),
+        ),
+        (
+            "stair",
+            edit(
+                json!({ "do": "add_stair", "id": id(13), "start": [0.0, 0.0, 0.0],
+                "towards": [5.0, 0.0], "settings": { "height": 2.8 } }),
+            ),
+        ),
+        (
+            "railing",
+            edit(json!({ "do": "add_railing", "id": id(14), "settings": {},
+                "points": [[0.0, 0.0, 0.0], [4.0, 0.0, 0.0]] })),
+        ),
+        (
+            "curtain wall",
+            common::curtain::curtain(15, [0.0, 0.0], [5.0, 0.0], &json!({ "height": 3.0 })),
+        ),
+    ];
+    for (name, add) in kinds {
+        let mut s = house();
+        s.apply(&[add]).unwrap();
+        let (done, text) = write(&s, name);
+        assert_eq!(count(&text, "IFCWALL"), 2, "{name}: the walls are written");
+        assert!(
+            done.left_out
+                .iter()
+                .any(|l| l.starts_with(&format!("1 {name}"))),
+            "{name}: {:?}",
+            done.left_out
+        );
+        assert!(done.message.contains("Left out"), "{name}");
+    }
+}

@@ -130,6 +130,9 @@ pub struct TableContent {
     pub text_height: f64,
     /// The colour of the lines, as `#rrggbb`.
     pub line_colour: String,
+    /// The font of the letters, when the style has one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
     /// How it looks, where that is not as the object itself says.
     #[serde(skip_serializing_if = "Looks::is_empty")]
     pub looks: Looks,
@@ -274,6 +277,10 @@ impl Model {
         kind: &str,
     ) -> Listed {
         let values = Values::of(self, built, &id);
+        let style_name = match values.get("style.name") {
+            Some(Value::Text(name)) => name,
+            _ => String::new(),
+        };
         let settings = self.settings_of(&id);
         let mut listed = Listed {
             id,
@@ -282,7 +289,7 @@ impl Model {
             names: Vec::new(),
         };
         for column in &style.columns {
-            let name = column.by_kind.get(kind).unwrap_or(&column.value).clone();
+            let name = column.value_for(kind, &style_name).to_string();
             let cell = match name.as_str() {
                 QUANTITY => Cell::count(1),
                 _ => values
@@ -556,6 +563,7 @@ impl Grid {
             },
             text_height: style.text_height,
             line_colour: style.line_colour.clone(),
+            font: style.font.clone(),
             looks: style.looks(),
         }
     }

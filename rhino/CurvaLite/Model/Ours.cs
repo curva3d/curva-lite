@@ -17,7 +17,10 @@ internal sealed record Ours(Guid Id, string Name, ObjectKind? Kind, string? Styl
         if (model.Get(item.Id) is { } known)
         {
             ObjectKind? kind = StyleStore.Kinds.Contains(known.Kind) ? known.Kind : null;
-            return new(item.Id, known.Kind.Words(), kind, known.Record.Settings()["style"]?.GetValue<string>());
+            string? named = known.Kind == ObjectKind.Section
+                ? JsonNode.Parse(known.Record.Text)?["style"]?["name"]?.GetValue<string>()
+                : known.Record.Settings()["style"]?.GetValue<string>();
+            return new(item.Id, known.Kind.Words(), kind, named);
         }
         if (PlacedTable.Of(item) is { } table)
         {

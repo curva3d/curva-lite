@@ -38,6 +38,13 @@ fn set(n: u128, settings: Json) -> Edit {
     edit(json!({ "do": "change_doors", "ids": [id(n)], "settings": settings }))
 }
 
+/// A session whose window styles are those that these tests were written for.
+fn session() -> Session {
+    let mut s = common::session();
+    older_window_styles(&mut s);
+    s
+}
+
 /// A wall along x of 4 m, with a window in it at 2 m, 0.9 m up.
 fn with_window(settings: Json) -> Session {
     let mut s = session();

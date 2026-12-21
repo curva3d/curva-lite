@@ -90,6 +90,16 @@ internal sealed class DocumentModel : IDisposable
 
     public Units Units => Units.Of(Doc);
 
+    /// <summary>
+    /// The unit that the solids an object carries are written in. They are kept as the object itself is described, so the
+    /// unit of the document times how much larger the object is than its description, as its parts are made too. Where a file
+    /// got another unit and kept its numbers, the two cancel out.
+    /// </summary>
+    public Units UnitsOf(Guid id) =>
+        Get(id) is { } known && Math.Abs(known.Record.Scale() - 1) > 1e-12
+            ? new Units(double.Parse((Units.Scale * known.Record.Scale()).ToString("G12", System.Globalization.CultureInfo.InvariantCulture), System.Globalization.CultureInfo.InvariantCulture))
+            : Units;
+
     /// <summary>Whether the document got another unit since the blocks were written.</summary>
     /// <summary>How many of the unit of the document were in a metre when the model was last made.</summary>
     public double WrittenScale => writtenScale;
@@ -250,6 +260,20 @@ internal sealed class DocumentModel : IDisposable
             .Where(t => t.Drawn.Block is { Length: > 0 } used && (string.IsNullOrEmpty(name) || string.Equals(used, name, StringComparison.OrdinalIgnoreCase)))
             .Select(t => ObjectRecord.From(ObjectKind.Tag, t.Record).Id)];
         outdated = [.. outdated.Union(framed)];
+    }
+
+    /// <summary>A block of the user changed: the section lines with an arrow of it are made again, when Rhino is idle.</summary>
+    public void SectionsFollowBlock(string? name)
+    {
+        Guid[] lines = [.. objects.Where(o => o.Value.Kind == ObjectKind.Section).Select(o => o.Key)];
+        if (lines.Length == 0)
+        {
+            return;
+        }
+        Guid[] arrowed = [.. Core.Shapes(lines).Sections
+            .Where(s => s.Blocks.Any(b => string.IsNullOrEmpty(name) || string.Equals(b.Name, name, StringComparison.OrdinalIgnoreCase)))
+            .Select(s => s.Record.GetProperty("id").GetGuid())];
+        outdated = [.. outdated.Union(arrowed)];
     }
 
     /// <summary>Note that a layer looks different now.</summary>

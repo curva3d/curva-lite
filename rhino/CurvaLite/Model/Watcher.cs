@@ -160,7 +160,7 @@ internal static class Watcher
         }
     }
 
-    /// <summary>The user changed, deleted or brought back a block of their own: the tags that are framed by blocks are made again at idle.</summary>
+    /// <summary>The user changed, deleted or brought back a block of their own: the tags framed by blocks and the section lines with arrows of blocks are made again at idle.</summary>
     private static void BlockChanged(Rhino.DocObjects.Tables.InstanceDefinitionTableEventArgs e)
     {
         RhinoDoc? doc = e.Document ?? RhinoDoc.ActiveDoc;
@@ -168,9 +168,10 @@ internal static class Watcher
         InstanceDefinition? block = doc is not null && index >= 0 && index < doc.InstanceDefinitions.Count ? doc.InstanceDefinitions[index] : null;
         if (e.EventType is Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Added or Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Modified
             or Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Deleted or Rhino.DocObjects.Tables.InstanceDefinitionTableEventType.Undeleted
-            && block?.Name?.StartsWith(Definitions.Prefix, StringComparison.Ordinal) != true && Models.Find(doc) is { } model)
+            && !Definitions.IsOurName(block?.Name) && Models.Find(doc) is { } model)
         {
             model.TagsFollowBlock(block?.Name);
+            model.SectionsFollowBlock(block?.Name);
         }
     }
 

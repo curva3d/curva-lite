@@ -1,0 +1,108 @@
+//! A record that has what Curva Lite 0.1.0 does not know has a version that 0.1.0 refuses, so that it does not
+//! show it wrong and drop it at its next edit. A record without any of it keeps its version.
+
+mod common;
+
+use common::curtain::{curtain, edit, made, record};
+use common::{id, session};
+use curvalite_core::{DrawingEdit, LevelList, SectionSettings};
+use serde_json::json;
+
+#[test]
+fn a_curved_guide_needs_the_newer_version_and_a_straight_one_does_not() {
+    let mut s = session();
+    let straight = edit(
+        json!({ "do": "add_guide", "id": id(1), "start": [0, 0], "end": [4, 0], "settings": {} }),
+    );
+    let curved = edit(
+        json!({ "do": "add_guide", "id": id(2), "start": [0, 0], "end": [4, 4],
+        "path": [[0, 0], [3, 1], [4, 4]], "settings": {} }),
+    );
+    s.apply(&[straight, curved]).unwrap();
+    assert_eq!(s.model().guides[&id(1)].version, 1);
+    assert_eq!(s.model().guides[&id(2)].version, 2);
+}
+
+#[test]
+fn a_curtain_wall_with_a_panel_of_its_own_material_needs_the_newer_version() {
+    let mut s = made(&[curtain(1, [0.0, 0.0], [6.0, 0.0], &json!({}))]);
+    assert_eq!(record(&s, 1).version, 1);
+    s.apply(&[edit(
+        json!({ "do": "set_curtain_wall_cells", "id": id(1), "cells": [[1, 0]],
+        "material": "reinforced_concrete" }),
+    )])
+    .unwrap();
+    assert_eq!(record(&s, 1).version, 2);
+}
+
+#[test]
+fn a_stair_with_another_first_step_or_comfort_limits_needs_the_newer_version() {
+    let add = |n: u128| {
+        edit(
+            json!({ "do": "add_stair", "id": id(n), "start": [0.0, 0.0, 0.0], "turns": [],
+            "towards": [5.0, 0.0], "settings": { "steps": 12 } }),
+        )
+    };
+    let mut s = session();
+    s.apply(&[add(1)]).unwrap();
+    let plain = s.model().stairs[&id(1)].version;
+    s.apply(&[edit(
+        json!({ "do": "change_stairs", "ids": [id(1)], "settings": { "first_step": 0 } }),
+    )])
+    .unwrap();
+    assert!(s.model().stairs[&id(1)].version > plain, "first step");
+    s.apply(&[edit(
+        json!({ "do": "change_stairs", "ids": [id(1)], "settings": { "first_step": 1 } }),
+    )])
+    .unwrap();
+    let name = s.model().stair_styles[0].name.clone();
+    let mut style = json!(s.model().stair_styles[0]);
+    style["comfort_highest"] = json!(0.9);
+    s.apply(&[edit(
+        json!({ "do": "change_stair_style", "name": name, "style": style }),
+    )])
+    .unwrap();
+    assert!(s.model().stairs[&id(1)].version > plain, "comfort limits");
+}
+
+#[test]
+fn a_drawing_with_a_scale_no_projection_or_an_update_of_its_own_needs_the_newer_version() {
+    for (what, value) in [
+        ("scale", json!(2.0)),
+        ("show_projection", json!(false)),
+        ("auto_update", json!(true)),
+    ] {
+        let mut s = session();
+        s.apply(&[curvalite_core::Edit::AddSection {
+            id: id(1),
+            start: [0.0, 0.0],
+            end: [4.0, 0.0],
+            towards: Some([1.0, 3.0]),
+            settings: SectionSettings {
+                reference: "A".into(),
+                ..SectionSettings::default()
+            },
+            jogs: vec![],
+            style: None,
+        }])
+        .unwrap();
+        let new: DrawingEdit =
+            serde_json::from_value(json!({"do": "new_section", "section": id(1)})).unwrap();
+        let first = s
+            .drawing(&LevelList::starting(), None, Some(&new), None, false)
+            .unwrap();
+        assert_eq!(first.drawing.version, 1, "{what}");
+        let change: DrawingEdit =
+            serde_json::from_value(json!({"do": "change", "settings": { what: value }})).unwrap();
+        let next = s
+            .drawing(
+                &LevelList::starting(),
+                Some(first.drawing),
+                Some(&change),
+                None,
+                false,
+            )
+            .unwrap();
+        assert_eq!(next.drawing.version, 2, "{what}");
+    }
+}

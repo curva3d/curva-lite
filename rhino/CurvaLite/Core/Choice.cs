@@ -86,7 +86,7 @@ internal sealed record StyleAttributes
 internal static class LookName
 {
     public const string Layer = "layer", Visible = "visible", Material = "material", Colour = "colour", LineType = "line_type",
-        LineTypeScale = "line_type_scale", PrintColour = "print_colour", PrintWidth = "print_width", SectionStyle = "section_style";
+        LineTypeScale = "line_type_scale", PrintColour = "print_colour", PrintWidth = "print_width", SectionStyle = "section_style", Isocurves = "isocurves";
 }
 
 /// <summary>A part of a style that has attributes of its own.</summary>
@@ -100,6 +100,8 @@ internal static class StyleLooks
     private static readonly StylePart[] Window = Same("Frame", "Sash", "Glazing", "Glazing bars", "Sill", "Hardware"),
         Door = Same("Frame", "Leaf", "Hardware"), Railing = Same("Posts", "Top rail", "Infill"), CurtainWall = Same("Frame members", "Panels");
 
+    private static readonly StylePart[] Coating = Same("Coating");
+
     /// <summary>The name of a layer of a wall or a slab as a part.</summary>
     public static string LayerPart(int index) => $"Layer {index + 1}";
 
@@ -111,6 +113,7 @@ internal static class StyleLooks
     {
         LayerStyle layers => [.. layers.Layers.Select((l, i) => new StylePart(LayerPart(i), $"{LayerPart(i)}: {l.Name}"))],
         WindowStyle => Window,
+        ProfileStyle { Coating: not null } => Coating,
         DoorStyle => Door,
         RailingStyle => Railing,
         CurtainWallStyle => CurtainWall,

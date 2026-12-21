@@ -14,6 +14,9 @@ use crate::{Error, Result};
 /// The largest scale and width that can be given.
 const MOST: f64 = 1e6;
 
+/// The most isocurves that a face can have.
+const MOST_ISOCURVES: u64 = 1000;
+
 /// Something about how an object looks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -36,6 +39,8 @@ pub enum Attribute {
     PrintWidth,
     /// The hatch and the outline where it is cut.
     SectionStyle,
+    /// Rhino's thin lines on curved faces: off as it starts, or on with a density from 0 up.
+    Isocurves,
 }
 
 /// Where the value of an attribute comes from.
@@ -148,7 +153,7 @@ pub fn layer_part(index: usize) -> String {
 }
 
 impl Attribute {
-    const ALL: [Attribute; 9] = [
+    const ALL: [Attribute; 10] = [
         Attribute::Layer,
         Attribute::Visible,
         Attribute::Material,
@@ -158,6 +163,7 @@ impl Attribute {
         Attribute::PrintColour,
         Attribute::PrintWidth,
         Attribute::SectionStyle,
+        Attribute::Isocurves,
     ];
 
     /// Its name for the user.
@@ -172,6 +178,7 @@ impl Attribute {
             Attribute::PrintColour => "print colour",
             Attribute::PrintWidth => "print width",
             Attribute::SectionStyle => "section style",
+            Attribute::Isocurves => "isocurves",
         }
     }
 
@@ -190,7 +197,10 @@ impl Attribute {
         match choice {
             Choice::ByObject => true,
             Choice::ByParent => is_part,
-            Choice::ByLayer => !matches!(self, Layer | Attribute::LineTypeScale),
+            Choice::ByLayer => !matches!(
+                self,
+                Layer | Attribute::LineTypeScale | Attribute::Isocurves
+            ),
             Choice::ByObjectLayer => false,
             Choice::ByMaterial => matches!(self, Colour | PrintColour),
             Choice::ByDisplay => self == PrintColour,
@@ -208,6 +218,9 @@ impl Attribute {
             }
             (Attribute::LineTypeScale | Attribute::PrintWidth, Choice::Own(v)) => {
                 v.as_f64().is_some_and(is_size)
+            }
+            (Attribute::Isocurves, Choice::Own(v)) => {
+                v.as_u64().is_some_and(|n| n <= MOST_ISOCURVES)
             }
             (Attribute::SectionStyle, Choice::Own(v)) => {
                 SectionStyle::deserialize(v).is_ok_and(|s| s.is_usable())

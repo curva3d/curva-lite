@@ -212,7 +212,7 @@ Opens a small window. It shows:
 
 | Line | Shows |
 |---|---|
-| Version | `0.1.0` now. The version is only raised by the owner. |
+| Version | `0.1.2` now. The version is only raised by the owner. |
 | Rhino version | The version of Rhino in use. Our choice: VisualARQ 3.2's About does not show it, as tried. |
 
 - VisualARQ's About shows licence, user name, organisation and serial number. As tried in VisualARQ 3.2: a window with no title text that shows the version with its build date, the kind of licence, the serial number, the maker's copyright and a link to third-party licences. Curva Lite has none of these yet. Leave them out **(to confirm with the owner)**. A link to the licences of the parts we use is worth having too.

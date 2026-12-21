@@ -198,3 +198,28 @@ fn profiles_travel_with_exported_styles_and_a_scale_makes_them_larger() {
     assert!((p.outer[1][0] - 0.36).abs() < 1e-9, "{:?}", p.outer);
     assert!((p.size()[1] - 0.48).abs() < 1e-9);
 }
+
+#[test]
+fn a_column_from_an_own_profile_takes_a_coating_around_its_outline() {
+    let l = l_shape("L");
+    let mut coated = style_with("column", "Ell coated", &l);
+    if let Edit::AddProfileStyle { style } = &mut coated {
+        style.coating = Some(0.02);
+    }
+    let mut s = made(&[add(&l), coated]);
+    s.apply(&[edit(json!({
+        "do": "add_member", "id": id(1), "kind": "column", "start": [1.0, 1.0, 0.0],
+        "settings": { "style": "Ell coated" }
+    }))])
+    .unwrap();
+    let c = s.shapes(&[id(1)]).unwrap().members.remove(0);
+    let ring = c.coating.expect("a coating around the outline");
+    let [low, high] = curvalite_core::preview::bounds(&ring).unwrap();
+    // The L is 0.3 wide and 0.4 deep, and the coating is 20 mm on each side of it.
+    assert!((high[0] - low[0] - 0.34).abs() < 1e-6, "{low:?} {high:?}");
+    assert!((high[1] - low[1] - 0.44).abs() < 1e-6, "{low:?} {high:?}");
+    assert!(
+        (c.volume - 0.06 * 3.5).abs() < 1e-6,
+        "the column keeps its own volume"
+    );
+}

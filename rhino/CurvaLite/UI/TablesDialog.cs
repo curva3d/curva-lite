@@ -26,6 +26,9 @@ internal sealed partial class TablesDialog : ValuesWindow<TableStyle>
         AddText("group", "Share rows by", s => string.Join(", ", s.Group.Select(c => Header(s, c))),
             (s, v) => s with { Group = [.. Words(v).Select(t => Column(s, t))] });
         AddNumber("text_height", "Text height (mm)", s => s.TextHeight, (s, v) => s with { TextHeight = v });
+        string[] fonts = [.. Eto.Drawing.Fonts.AvailableFontFamilies.Select(f => f.Name).Order()];
+        AddChoice("font", "Font", fonts.Select(name => new ProfileChoice(name, name, [])).Prepend(new ProfileChoice("", "Default (Arial)", [])),
+            s => s.Font ?? "", (s, key) => s with { Font = key.Length == 0 ? null : key });
         AddColour("line_colour", "Line colour", s => s.LineColour, (s, v) => s with { LineColour = v });
         MakeGrid();
         Fill(
@@ -36,6 +39,7 @@ internal sealed partial class TablesDialog : ValuesWindow<TableStyle>
             ButtonRow.Of(
                 ButtonRow.Button("Add", AddColumn), ButtonRow.Button("Remove", () => WithRow(RemoveColumn)),
                 ButtonRow.Button("Up", () => WithRow(i => MoveColumn(i, -1))), ButtonRow.Button("Down", () => WithRow(i => MoveColumn(i, 1)))),
+            MakeValueTab(),
             MakeLists());
     }
 
@@ -80,6 +84,7 @@ internal sealed partial class TablesDialog : ValuesWindow<TableStyle>
         {
             rows.Add(new TableColumnRow(column, ColumnsChanged));
         }
+        ShowValueLines();
         ShowLists();
         SayWhatIsUnknown();
     }

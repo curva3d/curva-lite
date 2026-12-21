@@ -12,16 +12,20 @@ internal sealed class StyleDraft(DocumentModel model, PreviewConduit preview, Ob
 {
     private readonly List<JsonObject> edits = [];
 
-    private readonly List<(CarriedLayer[] Layers, CarriedMaterial[] Materials)> carried = [];
+    private readonly List<(CarriedLayer[] Layers, CarriedMaterial[] Materials, string Text, JsonObject? Only)> carried = [];
 
     /// <summary>The document.</summary>
     public DocumentModel Model => model;
 
     /// <summary>Remember layers and materials that imported styles name, to make them when the changes are made.</summary>
-    public void Carry(CarriedLayer[] layers, CarriedMaterial[] materials) => carried.Add((layers, materials));
+    public void Carry(CarriedLayer[] layers, CarriedMaterial[] materials, string text = "{}", JsonObject? only = null) => carried.Add((layers, materials, text, only));
 
     /// <summary>Make what imported styles need, in the undo step of the changes.</summary>
-    public void MakeCarried() => carried.ForEach(c => StyleCarry.Ensure(model.Doc, c.Layers, c.Materials));
+    public void MakeCarried() => carried.ForEach(c =>
+    {
+        StyleCarry.Ensure(model.Doc, c.Layers, c.Materials);
+        StyleBlocks.Ensure(model.Doc, c.Text, c.Only);
+    });
 
     /// <summary>Whether one of the changes is about how objects look.</summary>
     private bool hasLooks;

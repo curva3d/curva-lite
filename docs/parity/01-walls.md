@@ -93,7 +93,7 @@ Tried: the command line has `FromCurves` at the start point, and `Undo` and, fro
 | Cleanup radius | Automatic, half the thickness | same | **done** |
 | Maximum extension | 1 m | 1 m | **done** |
 | `Undo` and `Close` while drawing | off | `Undo` from the first point, `Close` from the third | **done** (`GoingOnTests.UndoTakesTheLastWallBackWhileDrawing`, `CloseDrawsTheLastWallBackToTheStart`) |
-| Isocurves, plan visibility | not in the insert panel (tried) | none | **missing** |
+| Isocurves, plan visibility | not in the insert panel (tried) | none | isocurves **done** as an attribute of the style (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`); plan visibility: see its own lines |
 | Last used values come back for the next wall | Yes (tried). After a restart of Rhino its own starting values are back (tried twice) | Yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |
 
 ## The insert dialog
@@ -120,7 +120,7 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 
 ### Display
 
-- Isocurves: density, show or hide — **missing**. Not in description
+- Isocurves: density, show or hide — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
 - Plan visibility: hidden, projection, projection with what is overhead — **missing**. Starts as projection (tried). Description 31
 
 ### Geometry
@@ -132,7 +132,7 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 - Height of this wall — **done**
 - Thickness of each layer of this one wall — **done** (`ReachTests.TheThicknessOfOneLayerOfOneWallCanBeTyped`, core `wall_layers.rs`)
 - Top and bottom offset of each layer of this one wall — **waits on OPO** (library 154). Tried: a positive number goes up and a negative one down, at the top and at the bottom. Not in description
-- Sort order, for joints of two or more walls — **missing**: OPO takes the list order (opo 69, closed). Ours follows the rule of `docs/behaviour/03` (core, thicker, drawn first) and cannot be set by hand. Tried: one number for the joint, 1 to 2 for two walls and 1 to 6 for three. Description 26
+- Sort order, for joints of two or more walls — **differs** (`meetings.rs a_butt_lets_the_first_wall_run_through_and_the_order_swaps_them`, `the_sort_order_of_three_walls_at_square_angles_picks_who_runs_through`). Three walls with one at a sharp angle share a little space with a butt, whatever the order (`gap_a_butt_of_three_walls_at_a_sharp_angle_shares_a_little_space`, for OPO): one number for the corner, 1 for the rule of `docs/behaviour/03`, each next one the next order of the walls of the corner; set with `WallJoint`. Tried: one number for the joint, 1 to 2 for two walls and 1 to 6 for three. Description 26
 
 ### Location
 
@@ -150,8 +150,8 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 2. Press the button in the panel.
 3. Choose None, Miter or Butt.
 
-- The button and the three types — **missing**: OPO can do it now (opo 69, closed; `JoinOverride`), the button and the setting of each wall end are ours to build. Tried: with all walls of a corner selected, the panel has a page for the joint, with automatic as a fourth type and the start. Description 26
-- Automatic: miter for the same style, butt for different styles — **differs**: both are built (`meetings.rs`, OPO `build_scene_with_joins`). Tested: the thicker wall runs through whichever was drawn first, and a corner of one style stays a mitre (`meetings.rs`). Not tested: a wall with a core before one without, finish layers without a partner (this line stays open until it is). Tried: at a butt a wall with a core goes before one without, then the thicker one, then the one drawn first; each layer of the other one stops at the layer that matches it
+- The button and the three types — **differs**: the command `WallJoint` (select the walls, then Kind and SortOrder) sets it (`WallJointTests`, `meetings.rs`: none, mitre, butt, automatic, kept apart and back). There is no page in the Properties panel yet and no button in the panel. Tried: with all walls of a corner selected, the panel has a page for the joint, with automatic as a fourth type and the start. Description 26
+- Automatic: miter for the same style, butt for different styles — **differs**: both are built (`meetings.rs`, OPO `build_scene_with_joins`). Tested: the thicker wall runs through whichever was drawn first, and a corner of one style stays a mitre (`meetings.rs`). A wall with a core runs through one without, though thicker and drawn first (`meetings.rs a_wall_with_a_core_runs_through_one_without`). Not tested: finish layers without a partner (this line stays open until it is). Tried: at a butt a wall with a core goes before one without, then the thicker one, then the one drawn first; each layer of the other one stops at the layer that matches it
 
 ### Other pages
 
@@ -179,8 +179,8 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 
 - Height — **missing** in the window: the style has a height, but no box to change it (`StylesDialog` against `styles.rs`)
 - Total thickness, shown — **done**
-- Wrapping at the ends: none, exterior, interior — **waits on OPO** (opo 66): a layer cannot wrap (`layers.rs gap_nothing_wraps_round_the_end_of_a_wall`). Tried: starts at exterior
-- Wrapping at openings: none, exterior, interior — **waits on OPO** (opo 66, `layers.rs gap_nothing_wraps_round_an_opening`). Tried: starts at exterior
+- Wrapping at the ends: none, exterior, interior — **differs** (`wraps.rs a_layer_that_wraps_at_ends_covers_the_ends_of_the_layers_inside_it`): each layer says it itself (none, ends, openings, both), as in the description of the style, and not for the whole wall. OPO draws it, and the wall holds as much as before. Tried in Rhino (`StyleTests.WrappingAtTheEndsAndRoundADoorKeepsTheWallTheSameSize`: the wall keeps its volume, one solid for each layer).
+- Wrapping at openings: none, exterior, interior — **differs** (`wraps.rs a_layer_that_wraps_at_openings_lines_the_hole`): the same per layer. A strip as wide as the layer lines the sides and the head of a hole with straight sides; the layers inside stop short of it. Holes with curved or slanted sides, and the strip below a raised window, are cut as before. Tried in Rhino (`StyleTests.WrappingAtTheEndsAndRoundADoorKeepsTheWallTheSameSize`: the wall keeps its volume, one solid for each layer).
 - Attributes: layer, visible or not, render material, color, linetype and its scale, print color and width, section style; each by object, parent or layer — **missing**. Description 03 puts them off
 - Own parameters — **done** (`FieldTests.AStyleHasAValueAndOneObjectCanHaveAnotherOfItsOwn`; style windows tab Fields)
 
@@ -192,7 +192,7 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - The order — **differs**: in VisualARQ the first layer is on the right of the wall, in all of 11 walls tried, so it lists from the inside to the outside. Ours has the first layer on the left
 - Type: core or normal — **differs**: ours are Core and Finish, with no effect on joints yet
 - Function, for information: none, structure, insulation, finish, decoration — **missing**. Tried: starts at none. Not in description
-- Wrapping of this layer: none, ends, openings, both; not for core — **waits on OPO** (opo 66). Tried: starts at both
+- Wrapping of this layer: none, ends, openings, both; not for core — **differs** (`wraps.rs`): the Styles window has a column Wraps for each layer; the core is not stopped from choosing it (it does nothing for a core). Tried in Rhino (`StyleTests.WrappingAtTheEndsAndRoundADoorKeepsTheWallTheSameSize`: the wall keeps its volume, one solid for each layer).
 - Top offset, so that a layer stops lower or higher — **waits on OPO** (library 154). Tried: positive is longer, negative shorter
 - Bottom offset — **waits on OPO** (library 154). Tried: positive is shorter, negative longer
 - Attributes of each layer, with its own hatch — **missing**. Tried: each layer showed the hatch of its own Rhino layer, or that of the wall with "by parent", in plan, live section and drawings
@@ -301,7 +301,7 @@ In VisualARQ a style that changes between core and normal does not redo all cuts
 5. Extend to a slab or to a level plain surface or solid, and unextend. A sloping face, a stair, a roof and another wall wait on OPO.
 6. The height in the wall style, and length, area, volume and thickness in the panel.
 7. Fillet, split, flip and set path.
-8. Wrapping at ends and openings (opo 66). Core to core at a T is done.
+8. Wrapping at ends and openings is built, per layer; core to core at a T is done.
 9. Thickness of each layer of one wall, and its top and bottom offset (library 154).
 10. Walls from solids.
 11. `Undo` and `Close` while drawing.

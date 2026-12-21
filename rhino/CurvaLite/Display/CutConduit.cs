@@ -19,6 +19,9 @@ internal sealed class CutConduit : DisplayConduit
     private const double PixelsPerMillimetre = 96 / 25.4;
 
     private readonly List<PlanLine> drawn = [];
+
+    /// <summary>Objects that more than one piece shows or that a limit cuts, to draw once for each piece after all others.</summary>
+    private readonly List<(RhinoObject Item, Piece[] Parts)> later = [];
     private readonly PlanLines lines = new();
 
     /// <summary>The cut plane of the floor plan that is drawn now, or null in another view.</summary>
@@ -55,6 +58,7 @@ internal sealed class CutConduit : DisplayConduit
         Unclip(e.Display, planes);
         planes = [];
         hasPlanes = isOnTop = false;
+        later.Clear();
         drawn.Clear();
         planCut = null;
         columns = ColumnCover.None;
@@ -122,6 +126,7 @@ internal sealed class CutConduit : DisplayConduit
         {
             return;
         }
+        DrawLater(e.Display);
         // Previews, control points and the gumball can be where something is hidden, and must stay visible.
         Unclip(e.Display, planes);
         planes = [];
@@ -390,17 +395,26 @@ internal sealed class CutConduit : DisplayConduit
         }
         // The planes of the whole view do the outer limits already.
         Limit[] done = hasPlanes ? around : [];
-        bool fits = parts.Length == 1 && new Piece([.. parts[0].Limits.Except(done)]).Fits(item);
-        if (fits)
+        // An object that is kept whole by all other limits of its piece is left to Rhino, and one that is cut is only clipped
+        // against the limits that cut it.
+        Limit[][] cutting = [.. parts.Select(p => p.Cutting(item, done))];
+        if (parts.Length == 1 && cutting[0].Length == 0)
         {
+            return true;
+        }
+        if (hasPlanes && IsPlain(item, e.Viewport))
+        {
+            // The planes change once for each piece, after the other objects, and not once for each object.
+            later.Add((item, [.. parts]));
+            e.DrawObject = false;
             return true;
         }
         isDrawingPart = true;
         try
         {
-            foreach (Piece part in parts)
+            foreach (Limit[] limits in cutting)
             {
-                List<int> own = Clip(e.Display, part.Limits);
+                List<int> own = Clip(e.Display, limits);
                 e.Display.DrawObject(item);
                 if (item.IsSelected(false) > 0)
                 {
@@ -416,6 +430,50 @@ internal sealed class CutConduit : DisplayConduit
         // Rhino takes this back when it draws a part, so it comes last.
         e.DrawObject = false;
         return true;
+    }
+
+    /// <summary>
+    /// Whether an object can be drawn later than the others without a change: not selected, not see-through, not a block
+    /// (which can have looks of its own), and in a mode that has no transparency of its own.
+    /// </summary>
+    private static bool IsPlain(RhinoObject item, RhinoViewport view) =>
+        item is not InstanceObject && item.IsSelected(false) == 0 && !item.IsLocked
+        && view.DisplayMode.EnglishName is not ("Ghosted" or "X-Ray")
+        && !(item.GetMaterial(true)?.Transparency > 0);
+
+    private void DrawLater(DisplayPipeline display)
+    {
+        if (later.Count == 0)
+        {
+            return;
+        }
+        Limit[] done = hasPlanes ? around : [];
+        isDrawingPart = true;
+        try
+        {
+            foreach (Piece piece in pieces!)
+            {
+                (RhinoObject Item, Piece[] Parts)[] mine = [.. later.Where(l => Array.IndexOf(l.Parts, piece) >= 0)];
+                if (mine.Length == 0)
+                {
+                    continue;
+                }
+                Limit[] own = [.. piece.Limits.Where(l => Array.IndexOf(done, l) < 0)];
+                List<int> added = Clip(display, own);
+                string key = string.Join(";", own.Select(l => $"{l.Point.X:R},{l.Point.Y:R},{l.Point.Z:R},{l.Keeps.X:R},{l.Keeps.Y:R},{l.Keeps.Z:R}"));
+                // Many objects of one look are drawn together; the others one by one.
+                foreach (RhinoObject item in CutBatch.Draw(display, key, [.. mine.Select(m => m.Item)]))
+                {
+                    display.DrawObject(item);
+                }
+                Unclip(display, added);
+            }
+        }
+        finally
+        {
+            isDrawingPart = false;
+            later.Clear();
+        }
     }
 
     /// <summary>Draw the edges of a selected object in their colour. Rhino does not when an object is drawn from here.</summary>

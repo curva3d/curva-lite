@@ -87,14 +87,14 @@ internal static class SolidPicking
     public static bool Touch(RhinoDoc doc, IEnumerable<Brep> these, IEnumerable<Brep> those) =>
         these.Any(a => those.Any(b => SolidsOnShape.Touches(a, b, doc.ModelAbsoluteTolerance)));
 
-    /// <summary>A solid of the model in the frame of an object, in metres, as the core keeps it.</summary>
-    public static string InFrame(Brep solid, Core.Frame frame, Units units)
+    /// <summary>A solid of the model in the frame of an object, in the metres of the object, as the core keeps it. <paramref name="written"/> is the unit of the object when it is not that of the document.</summary>
+    public static string InFrame(Brep solid, Core.Frame frame, Units units, Units? written = null)
     {
         using Brep copy = solid.DuplicateBrep();
         if (units.Place(frame).TryGetInverse(out Transform back))
         {
             copy.Transform(back);
         }
-        return SolidBlob.Encode([copy], units);
+        return SolidBlob.Encode([copy], written ?? units);
     }
 }

@@ -151,6 +151,29 @@ public sealed class LiveSectionTests : SectionsTest
     }
 
     [Test]
+    public void ADetailOfALayoutCanShowALiveSection()
+    {
+        Guid line = Line(0, 0, 4, 0, 2, 3, "S1");
+        Rhino.Display.RhinoPageView page = null!;
+        Guid detail = Guid.Empty;
+        OnRhino.Do(() =>
+        {
+            page = Doc.Views.AddPageView("Sheet", 297, 210);
+            detail = page.AddDetailView("Detail", new Rhino.Geometry.Point2d(10, 10), new Rhino.Geometry.Point2d(287, 200), Rhino.Display.DefinedViewportProjection.Top).Id;
+            Doc.Views.ActiveView = page;
+            page.SetActiveDetail("Detail", true);
+        });
+        InSections(p =>
+        {
+            p.Select(line);
+            p.ToggleLive();
+            Assert.That(p.Message, Is.Empty, "the panel works in an active detail");
+        });
+        Assert.That(OnRhino.Get(() => SectionViews.Live(Doc, ((Rhino.DocObjects.DetailViewObject)Doc.Objects.FindId(detail)).Viewport)?.Record.Id), Is.EqualTo(line));
+        OnRhino.Do(() => page.Close());
+    }
+
+    [Test]
     public void OneViewHasASectionAndAnotherACut()
     {
         Guid line = Line(0, 0, 10, 0, 5, 4);

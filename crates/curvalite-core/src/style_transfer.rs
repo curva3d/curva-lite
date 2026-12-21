@@ -221,13 +221,6 @@ impl StylesFile {
                 "The styles of kind “{key}” are not known to this version of Curva Lite, so they were left out."
             ));
         }
-        for list in self.kinds.values() {
-            if mentions_blocks(list) {
-                plan.notes
-                    .push("Blocks that a style names are left out for now.".into());
-                break;
-            }
-        }
         carried.layers.sort();
         carried.layers.dedup();
         carried.materials.sort();
@@ -247,17 +240,6 @@ impl StylesFile {
         plan.used.insert("layers".into(), carried.layers);
         plan.used.insert("materials".into(), carried.materials);
         Ok(plan)
-    }
-}
-
-/// Whether a list of styles has a field that names a block.
-fn mentions_blocks(list: &Value) -> bool {
-    match list {
-        Value::Object(map) => map
-            .iter()
-            .any(|(k, v)| k == "block" || k == "block_name" || mentions_blocks(v)),
-        Value::Array(all) => all.iter().any(mentions_blocks),
-        _ => false,
     }
 }
 
