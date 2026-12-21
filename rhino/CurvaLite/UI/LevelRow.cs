@@ -23,7 +23,7 @@ internal sealed class LevelRow(
     /// <summary>The name. Levels are set in below their building.</summary>
     public string Name
     {
-        get => level is null ? building.Name : $"     {level.Name}";
+        get => level is null ? building.Name : (level.Parent is null ? $"     {level.Name}" : $"          {level.Name}");
         set => Set("name", value, Name, () => value.Trim());
     }
 
@@ -43,10 +43,13 @@ internal sealed class LevelRow(
         set => Set("linked", value, Linked);
     }
 
+    /// <summary>What is added to the elevation of a level to show it from zero. A building is always from zero.</summary>
+    private double Shift => level is not null && ElevationBase.IsFromZero(doc) ? building.Elevation : 0;
+
     public string Elevation
     {
-        get => SettingField.ShowExactly(level?.Elevation ?? building.Elevation, doc);
-        set => SetLength("elevation", value, Elevation);
+        get => SettingField.ShowExactly(level is null ? building.Elevation : level.Elevation + Shift, doc);
+        set => Set("elevation", value, Elevation, () => SettingField.ReadLength(value!, doc, out double metres) ? metres - Shift : null);
     }
 
     /// <summary>The distance to the next level. Empty for the top level and for a building.</summary>
@@ -60,6 +63,20 @@ internal sealed class LevelRow(
     {
         get => level is null ? "" : SettingField.ShowExactly(level.CutPlaneHeight, doc);
         set => SetLength("cut_plane_height", value, CutPlaneHeight);
+    }
+
+    /// <summary>How far the upper limit of the level moves when levels are hidden. Empty for a building.</summary>
+    public string TopOffset
+    {
+        get => level is null ? "" : SettingField.ShowExactly(level.TopOffset, doc);
+        set => SetLength("top_offset", value, TopOffset);
+    }
+
+    /// <summary>The same for the lower limit.</summary>
+    public string BottomOffset
+    {
+        get => level is null ? "" : SettingField.ShowExactly(level.BottomOffset, doc);
+        set => SetLength("bottom_offset", value, BottomOffset);
     }
 
     private void Set(string what, bool? chosen, bool? shown)

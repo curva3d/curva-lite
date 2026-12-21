@@ -16,6 +16,15 @@ internal static class ViewEdits
     /// <summary>Show only this level and make it current.</summary>
     public static JsonObject Isolate(Guid level) => Make("isolate", level);
 
+    /// <summary>Show all levels of a building again.</summary>
+    public static JsonObject ShowBuilding(Guid building) => Make("show_building", building);
+
+    /// <summary>Show one building and nothing around it. It needs a boundary.</summary>
+    public static JsonObject IsolateBuilding(Guid building) => Make("isolate_building", building);
+
+    /// <summary>Show or hide what is outside the boundaries of all buildings.</summary>
+    public static JsonObject Environment(bool isShown) => new() { ["do"] = "environment", ["shown"] = isShown };
+
     /// <summary>Show everything, without a cut.</summary>
     public static JsonObject ShowAll() => new() { ["do"] = "show_all" };
 
