@@ -11,7 +11,7 @@ public sealed class AboutHelpTests : RhinoTest
     {
         Assert.That(AboutFacts.Version, Is.EqualTo("0.1.1"));
         Type("-CurvaLiteAbout");
-        Assert.That(History, Does.Contain("Curva Lite 0.1.0").And.Contain("GPL-3.0-or-later").And.Contain(AboutFacts.Website));
+        Assert.That(History, Does.Contain("Curva Lite 0.1.1").And.Contain("GPL-3.0-or-later").And.Contain(AboutFacts.Website));
     }
 
     [Test]
