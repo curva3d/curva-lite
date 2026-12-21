@@ -70,6 +70,18 @@ public sealed class PlanVisibilityTests : SpacesTest
     }
 
     [Test]
+    public void AWallAboveTheCutShowsItsOutlineAndChangingItsPlanVisibilityOutdatesThePlan()
+    {
+        Guid wall = Wall(0, 0, 4, 0);
+        PanelTests.Change(ObjectKind.Wall, [wall], "elevation", "2.8");
+        Guid plan = Plan(-1, -1, 5, 5, 10, 0);
+        Assert.That(Parts(plan, PartKind.OutlineAbove).OfType<Curve>().Sum(c => c.GetLength()), Is.EqualTo(8.6).Within(1e-6), "the outline of 4 by 0.3 m");
+        Assert.That(Parts(plan, PartKind.Fill), Is.Empty, "it is not cut");
+        PanelTests.Change(ObjectKind.Wall, [wall], "plan_visibility", "Projection");
+        Assert.That(Note(plan), Does.Contain("Out of date"));
+    }
+
+    [Test]
     public void TheFileHasOneLookForWhatIsAbove()
     {
         Guid beam = Beam("0,0,2.8", "4,0,2.8");

@@ -12,6 +12,7 @@ internal sealed class StylesDialog : StylesWindow
     private readonly RhinoDoc doc;
     private readonly GridView grid = new() { Size = new Size(360, 200), AllowMultipleSelection = false };
     private readonly Label total = new();
+    private readonly TextBox height = new();
     private readonly ObservableCollection<LayerRow> rows = [];
 
     public StylesDialog(RhinoDoc doc, StyleDraft draft)
@@ -31,7 +32,30 @@ internal sealed class StylesDialog : StylesWindow
             ButtonRow.Of(
                 ButtonRow.Button("Add", () => AddLayer(grid.SelectedRow)), ButtonRow.Button("Remove", () => WithRow(RemoveLayer)),
                 ButtonRow.Button("Up", () => WithRow(i => MoveLayer(i, -1))), ButtonRow.Button("Down", () => WithRow(i => MoveLayer(i, 1)))),
+            new TableRow(new TableLayout(new TableRow(new Label { Text = "Height", Visible = draft.Kind != ObjectKind.Slab }, height)) { Spacing = new Size(6, 0) }),
             total);
+        height.Visible = draft.Kind != ObjectKind.Slab;
+        height.LostFocus += (_, _) => TypeHeight(height.Text);
+        height.KeyDown += (_, e) =>
+        {
+            if (e.Key == Keys.Enter)
+            {
+                TypeHeight(height.Text);
+            }
+        };
+    }
+
+    /// <summary>Type the height of the walls of the style. Anything that is not a length is refused with the reason.</summary>
+    internal void TypeHeight(string text)
+    {
+        if (Chosen is { Height: not null } style && SettingField.ReadLength(text, doc, out double metres) && Math.Abs(metres - style.Height.Value) > 1e-9)
+        {
+            TryChange(style, style with { Height = metres });
+        }
+        else if (Chosen is { Height: not null } && !SettingField.ReadLength(text, doc, out _))
+        {
+            ShowStyle();
+        }
     }
 
     /// <summary>What lies at an end of the list. A slab says it in the line above, and an empty row takes no room.</summary>
@@ -106,8 +130,11 @@ internal sealed class StylesDialog : StylesWindow
         }
     }
 
-    private void ShowTotal() =>
+    private void ShowTotal()
+    {
+        height.Text = Chosen?.Height is { } metres ? SettingField.ShowExactly(metres, doc) : "";
         total.Text = $"Thickness: {SettingField.ShowExactly(Chosen?.Thickness ?? 0, doc)}";
+    }
 
     private void MakeGrid()
     {

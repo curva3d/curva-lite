@@ -162,6 +162,31 @@ public sealed class StyleTests : RhinoTest
     }
 
     [Test]
+    public void TheHeightOfAStyleIsTypedInItsWindowAndItsWallsFollowInOneStep()
+    {
+        Guid wall = Wall(Partition, 0, 0, 4, 0);
+        Assert.That(Box(wall).Max.Z, Is.EqualTo(2.7).Within(1e-5));
+        OneAction(() => InWindow(w =>
+        {
+            w.Select(Partition);
+            w.TypeHeight("3.2");
+            Assert.That(w.Message, Is.Empty);
+            Assert.That(w.Chosen!.Height, Is.EqualTo(3.2).Within(1e-9));
+        }));
+        AssertRight();
+        Assert.That(Box(wall).Max.Z, Is.EqualTo(3.2).Within(1e-5));
+        string before = State();
+        InWindow(w =>
+        {
+            w.Select(Partition);
+            w.TypeHeight("-1");
+            w.TypeHeight("tall");
+            Assert.That(w.Chosen!.Height, Is.EqualTo(3.2).Within(1e-9), "a height that cannot be used changes nothing");
+        });
+        Assert.That(State(), Is.EqualTo(before));
+    }
+
+    [Test]
     public void TheWindowSaysWhyTheOnlyLayerOrTheNameCannotGo() => InWindow(w =>
     {
         w.Select(Generic);
