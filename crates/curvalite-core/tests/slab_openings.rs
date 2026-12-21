@@ -201,3 +201,31 @@ fn the_slab_is_drawn_with_the_hole_and_the_opening_shows_its_edge() {
     assert!((o.area - 2.0).abs() < 1e-9);
     assert!((o.volume - 2.0 * all.slabs[0].thickness).abs() < 1e-9);
 }
+
+#[test]
+fn only_a_model_with_an_opening_in_a_slab_has_the_newest_version() {
+    use curvalite_core::model::VERSION_OF_LOOKS;
+    let mut s = slab_session(true);
+    assert_eq!(
+        s.model().slabs[&id(SLAB)].version,
+        1,
+        "a plain slab is as it was"
+    );
+    s.apply(&[curve(0.0)]).unwrap();
+    assert_eq!(VERSION, 8);
+    assert_eq!(
+        door(&s, OPENING).version,
+        VERSION,
+        "0.1.2 would drop the slab"
+    );
+    // Without it the records are as before, byte for byte: a free one has the version of its time.
+    s.apply(&[Edit::Delete {
+        ids: vec![id(OPENING)],
+    }])
+    .unwrap();
+    s.apply(&[curve(2.0)]).unwrap();
+    assert!(door(&s, OPENING).slab.is_none());
+    assert!(door(&s, OPENING).version <= VERSION_OF_LOOKS);
+    let json = serde_json::to_string(&door(&s, OPENING)).unwrap();
+    assert!(!json.contains("\"slab\""), "{json}");
+}
