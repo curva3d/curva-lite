@@ -32,7 +32,7 @@ $testId = '7d2b9a54-3c1e-4e8a-b7f6-91c05e2d4a33'
 $testsId = 'c0a1d5d4-6a0e-4c53-8a35-5d1f3a2f9e22'
 $workName = 'curvalite-test-'
 if (-not $PackageFolder) { $PackageFolder = "$root\dist" }
-$source = "$root\rhino\CurvaLite\bin\Release\net8.0-windows"
+$source = "$root\rhino\CurvaLite\bin\Release\net8.0"
 
 Add-Type -Namespace CurvaLiteTest -Name Windows -MemberDefinition @"
 private delegate bool Each(System.IntPtr window, System.IntPtr data);
@@ -109,7 +109,9 @@ New-Item -ItemType Directory $work, "$work\user\AppData\Roaming", "$work\user\Ap
 $plugin = 'plugin'
 if ($Packaged) {
     $version = ([xml](Get-Content "$root\rhino\Directory.Build.props")).Project.PropertyGroup.Version
-    $package = "$PackageFolder\curvalite-$version-rh8-win.yak"
+    # The newest one, for Windows alone or for Windows and Mac.
+    $package = Get-ChildItem "$PackageFolder\curvalite-$version-rh8-*.yak" | Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName
+    if (-not $package) { throw "There is no package of version $version in $PackageFolder." }
     $installed = 'user\AppData\Roaming\McNeel\Rhinoceros\packages\8.0\curvalite'
     New-Item -ItemType Directory "$work\$installed" | Out-Null
     # The Package Manager writes here which version is the installed one.
@@ -125,7 +127,7 @@ if (Test-Path $licence) {
 }
 $short = (New-Object -ComObject Scripting.FileSystemObject).GetFolder($work).ShortPath
 $long = (Get-Item $work).FullName.Replace('\', '/')
-$tests = "$root\rhino\CurvaLite.Tests\bin\Release\net8.0-windows"
+$tests = "$root\rhino\CurvaLite.Tests\bin\Release\net8.0"
 Copy-Item $tests "$work\tests" -Recurse
 # Rhino has to find a package by itself.
 $list = if ($Packaged) { '' } else { "(u'$testId', u'$long/plugin/CurvaLite.rhp'), " }

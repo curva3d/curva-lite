@@ -32,10 +32,13 @@ internal sealed record DwgSettings(FileDwgWriteOptions.AutocadVersion Version, b
 /// <summary>File names for the layouts, and the versions that can be chosen.</summary>
 internal static class DwgNames
 {
+    /// <summary>What Windows refuses in a file name. A Mac takes most of it, but the files also go to people with Windows.</summary>
+    private static readonly char[] Refused = [.. "\"<>|:*?\\/", .. Enumerable.Range(0, 32).Select(i => (char)i)];
+
     /// <summary>One file per layout, named after it, with characters that Windows refuses taken out.</summary>
     internal static string FileFor(string folder, RhinoPageView layout)
     {
-        string name = string.Concat((layout.PageName ?? "Layout").Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)).Trim();
+        string name = string.Concat((layout.PageName ?? "Layout").Select(c => Refused.Contains(c) ? '_' : c)).Trim();
         return Path.Combine(folder, (name.Length == 0 ? "Layout" : name) + ".dwg");
     }
 

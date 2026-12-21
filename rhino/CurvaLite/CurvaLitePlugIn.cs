@@ -32,12 +32,12 @@ public sealed class CurvaLitePlugIn : PlugIn
     {
         try
         {
-            // Any answer shows that curvalite.dll is there and works.
+            // Any answer shows that the core is there and works.
             _ = CoreSession.Defaults;
         }
         catch (Exception e)
         {
-            errorMessage = $"Curva Lite could not start, because curvalite.dll did not load: {e.Message}";
+            errorMessage = $"Curva Lite could not start, because {NativeCore.FileName} did not load: {e.Message}";
             return LoadReturnCode.ErrorShowDialog;
         }
         Watcher.Start();
