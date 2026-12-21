@@ -18,6 +18,7 @@ mod curtain_wall_corner;
 pub mod curtain_wall_surface;
 pub mod curtain_wall_view;
 mod cut;
+mod cuts;
 pub mod door;
 pub mod door_handle;
 mod door_reach;

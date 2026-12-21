@@ -200,6 +200,8 @@ pub struct SlabPlan {
     pub alignment: SlabAlignment,
     /// Whether its layers look different, so that each is a solid of its own.
     pub is_split: bool,
+    /// What touches it, which cuts it and is cut by it.
+    pub near: crate::cuts::Near,
 }
 
 /// The shape of a slab, with its boundary at height 0.
@@ -531,6 +533,33 @@ impl Engine {
             area,
             thickness,
         })
+    }
+
+    /// One piece of a slab as OPO evaluates it, standing `elevation` above the frame it is in.
+    pub(crate) fn evaluate_slab_piece(
+        &self,
+        slab: &crate::cuts::SlabCut,
+        piece: &Area,
+    ) -> Result<Evaluated<'_>> {
+        let reference = match slab.alignment {
+            SlabAlignment::Top => "top",
+            SlabAlignment::Centre => "centre",
+            SlabAlignment::Bottom => "bottom",
+        };
+        let values = map([
+            (
+                "layers",
+                layer_values(&slab.layers, &[], 1.0, slab_material),
+            ),
+            ("reference", json!(reference)),
+            ("elevation_offset", json!(slab.elevation)),
+        ]);
+        check_limits(&self.slab, &values)?;
+        let slots = map([
+            ("boundary", json!(piece.boundary)),
+            ("holes", json!(piece.holes)),
+        ]);
+        Ok(self.slab.evaluate(&self.library, &values, &slots, None)?)
     }
 
     /// The shape of a door.

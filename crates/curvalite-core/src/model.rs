@@ -432,7 +432,9 @@ impl Model {
         };
         let has_solids = self.walls.values().any(|w| !w.solids.is_empty())
             || self.doors.values().any(|d| !d.solids.is_empty());
-        let version = if self.doors.values().any(|d| d.slab.is_some()) {
+        let version = if self.doors.values().any(|d| d.slab.is_some())
+            || self.slabs.values().any(|s| s.order > 0)
+        {
             WITH_SLAB_OPENINGS
         } else if has_solids
             || self.walls.values().any(has_looks)

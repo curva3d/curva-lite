@@ -270,12 +270,12 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 
 ### Columns, beams, slabs, roofs, stairs
 
-- A column takes its volume out of the wall — **waits on OPO** (opo 68): both stay whole in 3D. In plans the wall's lines inside the column are left out (`ColumnCoverTests`). Tried: from normal and from core layers
+- A column takes its volume out of the wall — **done** (`cuts.rs a_column_takes_its_space_from_every_layer_of_a_wall`, `CutTests`): the wall loses it in 3D. In plans the wall's lines inside the column are left out (`ColumnCoverTests`). Tried: from normal and from core layers
 - A beam that touches: no line where cut the same — **missing**. Tried: both stay whole in 3D
-- Core layers of a slab win from the normal layers of the wall — **waits on OPO** (opo 68). Tried. A roof does not cut a wall nor a wall a roof, with any mix of core and normal (tried about 6 times), though the help says so
-- Core layers of the wall win from core layers of a slab — **waits on OPO** (opo 68). Tried in both orders; the help says the opposite
+- Core layers of a slab win from the normal layers of the wall — **done** (`cuts.rs the_core_of_a_slab_cuts_the_finish_layers_of_a_wall_and_the_core_of_a_wall_cuts_the_slab`, `CutTests`). Tried. A roof does not cut a wall nor a wall a roof, with any mix of core and normal (tried about 6 times), though the help says so
+- Core layers of the wall win from core layers of a slab — **done** (`cuts.rs`, the same test: the wall keeps its core, the core of the slab loses it). Tried in both orders; the help says the opposite
 - Normal layers of a wall and of a slab both stay whole — **done** (`slabs.rs slabs_and_walls_leave_each_other_whole`). Tried in both orders
-- Core layers of the wall win from normal layers of a slab — **waits on OPO** (opo 68). Tried
+- Core layers of the wall win from normal layers of a slab — **done** (`cuts.rs`, `CutTests`). Tried
 - No line between wall and slab layers that are cut the same — **missing**
 - Walls and stairs both stay whole, as ours do — **done**, without a test. Tried once for a stair with a slab, once each for a normal and a core layer; the help says that they cut each other
 - A curtain wall and a beam leave the wall whole, as ours do — **done**, without a test. Tried

@@ -220,15 +220,15 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 ### Other slabs
 
 - Layers that are cut the same way have no line between them — **missing**: described for walls, slabs and beams, but there are no joints between slabs
-- Between layers of the same type the older slab cuts the newer one (tried) — **waits on OPO** (opo 68)
-- Core layers win from normal layers, also when made later (tried) — **waits on OPO** (opo 68)
+- Between layers of the same type the older slab cuts the newer one (tried) — **differs** (`cuts.rs of_two_slabs_with_a_core_the_one_listed_first_keeps_the_space`): the one listed first keeps it, and the list is by id, not by when they were made
+- Core layers win from normal layers, also when made later (tried) — **done** (OPO decides; tried with a core and finish layers of a wall: `cuts.rs`). Not tried for two slabs with finish layers only
 
 ### Walls
 
 - No line between layers that are cut the same way — **missing**
-- Core layers of the slab win from normal layers of the wall (tried) — **waits on OPO** (opo 68; `slabs.rs slabs_and_walls_leave_each_other_whole` shows both stay whole)
+- Core layers of the slab win from normal layers of the wall (tried) — **done** (`cuts.rs`, `CutTests`)
 - Normal layers of both stay whole (tried in both orders) — **done** (same test)
-- Core layers of the wall win from every layer of the slab, also from its core (tried in both orders; the help says the slab's core wins) — **waits on OPO** (opo 68)
+- Core layers of the wall win from every layer of the slab, also from its core (tried in both orders; the help says the slab's core wins) — **done** (`cuts.rs`, `CutTests`)
 
 ### Roofs, stairs and beams
 

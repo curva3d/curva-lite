@@ -494,6 +494,21 @@ impl Session {
         for e in edits {
             apply(&mut model, e)?;
         }
+        // Slabs made together are made at the same time, and later than any that are there.
+        let made = model.slabs.values().map(|s| s.order).max().unwrap_or(0) + 1;
+        let added: Vec<Id> = edits
+            .iter()
+            .filter_map(|e| match e {
+                Edit::AddSlab { id, .. } => Some(*id),
+                _ => None,
+            })
+            .collect();
+        for slab in model.slabs.values_mut().filter(|s| added.contains(&s.id)) {
+            slab.order = made;
+        }
+        if !added.is_empty() {
+            model.set_versions();
+        }
         check_changed(&before.model.walls, &model.walls, Wall::check)?;
         check_changed(&before.model.doors, &model.doors, Door::check)?;
         check_changed(&before.model.slabs, &model.slabs, Slab::check)?;

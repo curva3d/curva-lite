@@ -121,6 +121,13 @@ column is done.
 
 - Library 152: a wall with a stepped or sloped top. OPO's wall has one height. Step 10 needs it to follow a sloping slab, a roof or a
   stair.
+  Checked on 21 Dec against the OPO that Curva Lite uses (f730a50): the wall template has `top_mode` (storey or unconnected), `base_offset`,
+  `top_offset` and one `height`, all for the whole wall. The scene of the engine reads one `bottom` and one `top` for each wall. Missing: a top
+  that is a line along the wall (height at stations, with steps or slopes) or a surface, and the same top for each layer, so that cuts, joins and
+  openings follow it. Until then a wall that reaches a slab or a roof that slopes keeps one height (`ReachTests`).
+- Library 154: top and bottom offset for each layer of a wall (positive top goes up, positive bottom goes in). Checked the same way: a layer of the
+  wall template has `material`, `thickness`, `function`, `core` and `wrap`, and no offset along the height. Missing: the two values in the layer,
+  taken into the layer solids, the cuts of description 27 and the joins.
 - Library 153: windows with arcs in their outline: round, quarter arc, pointed and round arch. Steps 16 and 17 need them. Opo issue 65
   only names openings in passing, and library issue 151 asks for doors.
 - Library 154: layers of a wall that end lower or higher than the wall (P01 "Each layer"; B03 "The values of one wall"). OPO's layers have

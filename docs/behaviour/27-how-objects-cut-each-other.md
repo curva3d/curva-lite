@@ -97,8 +97,11 @@ any hatch. Until section styles exist, the same material counts as the same look
 - Changing one object in a model with 100 walls and 10 slabs stays under 0.05 seconds, as for walls.
 
 OPO's decision 0028 makes one solid of a wall and draws its layers where it is cut. Cutting layer by layer fits that:
-the one solid gets steps where its layers end at different places. Opo issue 68 asks
-OPO to work this out, and Curva Lite waits for it. Stairs, and roofs against walls, need nothing from OPO, as they stay whole.
+the one solid gets steps where its layers end at different places. OPO works this out since its issue 68 for walls and
+slabs: Curva Lite gives it the walls and slabs that touch each other (`cuts.rs`) and takes the layers back. Slabs go in the
+order of their ids until they have an order of making. A column takes its space from every layer of a wall, which Curva Lite
+does itself (`rebuild.rs columns_in`), from the solid of the column in the frame of the wall. Beams, stairs, curtain walls and
+roofs against walls stay whole, as tried; only the lines where a beam touches go (still missing).
 Where two normal layers both stay whole, the two solids overlap, as in VisualARQ. That is decided.
 
 ## Later
