@@ -15,6 +15,8 @@ use crate::{Error, Result};
 
 /// The newest version of saved tables and table styles that can be read.
 pub(crate) const VERSION: u32 = 2;
+/// The version of a record that has what the published 0.1.2 does not know, so that 0.1.2 refuses it and drops nothing.
+pub(crate) const LATEST: u32 = VERSION + 1;
 /// The version of a table that has nothing that version 1 did not have, so that an older Curva Lite reads it whole.
 pub(crate) const PLAIN: u32 = 1;
 
@@ -221,12 +223,16 @@ pub fn starting_table_styles() -> &'static [TableStyle] {
 
 impl Style for TableStyle {
     const VERSION: u32 = 2;
+    const LATEST: u32 = LATEST;
     const PLAIN: u32 = 1;
     const HAS_BODY: bool = false;
 
+    fn needs_latest(&self) -> bool {
+        self.annotation_style.is_some()
+    }
+
     fn needs_newest(&self) -> bool {
         self.font.is_some()
-            || self.annotation_style.is_some()
             || self
                 .columns
                 .iter()

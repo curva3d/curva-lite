@@ -14,6 +14,8 @@ use crate::{Error, Result};
 
 /// The newest version of a saved tag that can be read.
 pub(crate) const VERSION: u32 = 2;
+/// The version of a record that has what the published 0.1.2 does not know, so that 0.1.2 refuses it and drops nothing.
+pub(crate) const LATEST: u32 = VERSION + 1;
 /// The version of a tag whose style has no attributes of its own. An older Curva Lite can read it.
 pub(crate) const PLAIN: u32 = 1;
 
@@ -105,6 +107,7 @@ pub fn starting_tag_styles() -> &'static [TagStyle] {
 
 impl Style for TagStyle {
     const VERSION: u32 = VERSION;
+    const LATEST: u32 = LATEST;
     const PLAIN: u32 = PLAIN;
     const HAS_BODY: bool = false;
     const PART: &'static str = "values";
@@ -129,10 +132,13 @@ impl Style for TagStyle {
         &self.attributes
     }
 
+    fn needs_latest(&self) -> bool {
+        self.annotation_style.is_some()
+    }
+
     fn needs_newest(&self) -> bool {
         self.block.is_some()
             || self.font.is_some()
-            || self.annotation_style.is_some()
             || !is_centre(&self.alignment)
             || self.frame == TagFrame::Block
     }
@@ -236,7 +242,7 @@ impl Tag {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > VERSION {
+        if self.version > LATEST {
             return Err(Error::new(crate::model::NEWER));
         }
         if self.style.name != self.settings.style {
@@ -277,6 +283,7 @@ impl Styled for Tag {
     fn set_style(&mut self, style: &TagStyle) {
         self.settings.style.clone_from(&style.name);
         self.style = style.clone();
+        self.version = crate::styles::record_version(style);
     }
 }
 
@@ -325,7 +332,7 @@ fn add(model: &mut Model, edit: &Edit) -> Result<()> {
     let style = styles::find(&model.tag_styles, &settings.style)?.clone();
     let mut tag = Tag {
         fields: Default::default(),
-        version: VERSION,
+        version: crate::styles::record_version(&style),
         id: *id,
         element: *element,
         point: [0.0; 3],
