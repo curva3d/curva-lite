@@ -162,6 +162,7 @@ $env:CURVALITE_TEST_OUTPUT = "$work\output.txt"
 $env:CURVALITE_TEST_WHERE = $Where
 $env:CURVALITE_TEST_FOLDER = $short
 $env:CURVALITE_TEST_CLIPBOARD = if ($Clipboard) { '1' } else { '' }
+if ($Pictures) { New-Item -ItemType Directory -Force $Pictures | Out-Null }
 $env:CURVALITE_TEST_PICTURES = $Pictures
 $env:CURVALITE_TEST_SHOWN = if ($Shown) { '1' } else { '' }
 $problem = $null

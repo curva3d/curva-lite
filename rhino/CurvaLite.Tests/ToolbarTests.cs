@@ -128,7 +128,14 @@ public sealed class ToolbarTests : TagsTest
     public void ACommandBringsTheToolbarBack()
     {
         Type("CurvaLiteToolbar");
-        Assert.That(History, Does.Contain("Toolbar 'CurvaLite.Objects' shown"));
+        // The toolbar comes when the command has ended.
+        string said = "";
+        for (int i = 0; i < 50 && !said.Contains("shown in"); i++)
+        {
+            Thread.Sleep(200);
+            said = OnRhino.Get(() => RhinoApp.CommandHistoryWindowText);
+        }
+        Assert.That(said, Does.Contain("Toolbar 'CurvaLite.Objects' shown"));
         Assert.That(OnRhino.Get(() => RhinoApp.ToolbarFiles.Count(f => f.Name == "CurvaLite")), Is.EqualTo(1));
     }
 
