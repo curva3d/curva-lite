@@ -11,7 +11,7 @@ plans, sections and schedules.
 **Status:** early test versions are on the [releases page](https://github.com/curva3d/curva-lite/releases). Many functions are
 still missing and file formats can change, so do not use it for real projects yet.
 
-- **For Rhino 8 on Windows.** Rhino 9 is not tested yet, and Mac comes later.
+- **For Rhino 8 on Windows and Mac.** Nobody has tried it in Rhino for Mac yet, and Rhino 9 is not tested.
 - **Easy to install.** See below.
 - **Built on [OPO](https://github.com/opo-format/opo)**, the open format for architectural objects
   that [Curva](https://github.com/curva3d/curva) also uses.
