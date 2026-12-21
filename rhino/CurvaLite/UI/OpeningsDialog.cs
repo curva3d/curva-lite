@@ -10,6 +10,7 @@ internal sealed class OpeningsDialog : HoleStylesDialog<OpeningStyle>
     public OpeningsDialog(RhinoDoc doc, StyleDraft draft)
         : base(doc, draft)
     {
+        AddChoice("shape", "Shape", ReadyShapes.Choices, s => ReadyShapes.KeyOf(s.Shape), (s, key) => key == "own" ? s : s with { Shape = ReadyShapes.Of(key) });
         AddChoice("model_block", "Block for the model", BlockLibrary.Choices(doc), s => s.Blocks?.Model ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, true, key) });
         AddChoice("plan_block", "Block for plans", BlockLibrary.Choices(doc), s => s.Blocks?.Plan ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, false, key) });
         Fill(Table(), new TableRow { ScaleHeight = true });

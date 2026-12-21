@@ -1,0 +1,96 @@
+using CurvaLite.Core;
+using CurvaLite.UI;
+using NUnit.Framework;
+
+namespace CurvaLite.Tests;
+
+/// <summary>The window of the opening styles: new, duplicate, rename, delete, several sizes, and what a style goes into.</summary>
+public sealed class OpeningStyleWindowTests : MembersTest
+{
+    private static OpeningStyle[] Styles() => OnRhino.Get(() => StyleStore.AllOf(Doc, ObjectKind.Opening).Cast<OpeningStyle>().ToArray());
+
+    [Test]
+    public void TheWindowMakesDuplicatesRenamesAndDeletesStylesInOneStep()
+    {
+        OneAction(() => InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
+        {
+            w.Select("Standard");
+            w.Duplicate();
+            Assert.That(w.Chosen!.Name, Is.EqualTo("Standard copy"));
+            w.Select("Standard copy", "Niche");
+            w.Rename();
+            w.New();
+            Assert.That(w.Chosen!.Name, Is.EqualTo("New style"));
+            w.Delete();
+        }));
+        Assert.That(Styles().Select(s => s.Name), Is.EqualTo(new[] { "Standard", "Niche" }));
+        AssertRight();
+    }
+
+    [Test]
+    public void ASizeIsAddedRenamedChangedAndDeletedAndTheLastOneStays()
+    {
+        OneAction(() => InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
+        {
+            w.Select("Standard");
+            w.AddSize();
+            w.Type("size_name", "Wide");
+            w.Type("size_width", "1.5");
+            w.Type("size_height", "0.6");
+            w.AddSize();
+            w.DeleteSize();
+            w.SelectSize(0);
+            w.DeleteSize();
+            w.DeleteSize();
+        }));
+        NamedSize[] sizes = Styles()[0].Sizes;
+        Assert.That(sizes.Select(s => (s.Name, s.Width, s.Height)), Is.EqualTo(new[] { ("Wide", 1.5, 0.6) }), "the last size stays");
+        AssertRight();
+    }
+
+    [Test]
+    public void AStyleThatGoesIntoSlabsAndCurtainWallsSaysSo()
+    {
+        OneAction(() => InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
+        {
+            w.Select("Standard");
+            w.Type("slabs", "Yes");
+            w.Type("walls", "No");
+        }));
+        GoesInto goes = Styles()[0].GoesInto;
+        Assert.That((goes.Walls, goes.Slabs), Is.EqualTo((false, true)));
+        AssertRight();
+    }
+
+    [Test]
+    public void AStyleInUseCannotBeDeleted()
+    {
+        Wall(0, 0, 4, 0);
+        Opening(2, 0);
+        OneAction(() => InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
+        {
+            w.Select("Standard");
+            w.Delete();
+            Assert.That(w.Message, Is.Not.Empty);
+        }));
+        Assert.That(Styles().Select(s => s.Name), Is.EqualTo(new[] { "Standard" }));
+    }
+
+    [TestCase("circle", 1.483)]
+    [TestCase("round_arch", 1.687)]
+    [TestCase("quarter_arc", 1.483)]
+    [TestCase("pointed_arch", 1.414)]
+    [TestCase("rectangle", 1.89)]
+    public void AReadyShapeGivesTheHoleItsOutlineAndTheAreaAtItsSize(string shape, double area)
+    {
+        Wall(0, 0, 4, 0);
+        OneAction(() => InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
+        {
+            w.Select("Standard");
+            w.Type("shape", shape);
+        }));
+        Guid[] opening = [Opening(2, 0)];
+        Assert.That(double.Parse(PanelTests.Shown(ObjectKind.Opening, opening, "area").Split(' ')[0]), Is.EqualTo(area).Within(0.03), shape);
+        AssertRight();
+    }
+}
