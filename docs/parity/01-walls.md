@@ -179,8 +179,8 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 
 - Height — **missing** in the window: the style has a height, but no box to change it (`StylesDialog` against `styles.rs`)
 - Total thickness, shown — **done**
-- Wrapping at the ends: none, exterior, interior — **differs** (`wraps.rs a_layer_that_wraps_at_ends_covers_the_ends_of_the_layers_inside_it`): each layer says it itself (none, ends, openings, both), as in the description of the style, and not for the whole wall. OPO draws it, and the wall holds as much as before. Not tried in Rhino.
-- Wrapping at openings: none, exterior, interior — **differs** (`wraps.rs a_layer_that_wraps_at_openings_lines_the_hole`): the same per layer. A strip as wide as the layer lines the sides and the head of a hole with straight sides; the layers inside stop short of it. Holes with curved or slanted sides, and the strip below a raised window, are cut as before. Not tried in Rhino.
+- Wrapping at the ends: none, exterior, interior — **differs** (`wraps.rs a_layer_that_wraps_at_ends_covers_the_ends_of_the_layers_inside_it`): each layer says it itself (none, ends, openings, both), as in the description of the style, and not for the whole wall. OPO draws it, and the wall holds as much as before. Tried in Rhino (`StyleTests.WrappingAtTheEndsAndRoundADoorKeepsTheWallTheSameSize`: the wall keeps its volume, one solid for each layer).
+- Wrapping at openings: none, exterior, interior — **differs** (`wraps.rs a_layer_that_wraps_at_openings_lines_the_hole`): the same per layer. A strip as wide as the layer lines the sides and the head of a hole with straight sides; the layers inside stop short of it. Holes with curved or slanted sides, and the strip below a raised window, are cut as before. Tried in Rhino (`StyleTests.WrappingAtTheEndsAndRoundADoorKeepsTheWallTheSameSize`: the wall keeps its volume, one solid for each layer).
 - Attributes: layer, visible or not, render material, color, linetype and its scale, print color and width, section style; each by object, parent or layer — **missing**. Description 03 puts them off
 - Own parameters — **done** (`FieldTests.AStyleHasAValueAndOneObjectCanHaveAnotherOfItsOwn`; style windows tab Fields)
 
@@ -192,7 +192,7 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - The order — **differs**: in VisualARQ the first layer is on the right of the wall, in all of 11 walls tried, so it lists from the inside to the outside. Ours has the first layer on the left
 - Type: core or normal — **differs**: ours are Core and Finish, with no effect on joints yet
 - Function, for information: none, structure, insulation, finish, decoration — **missing**. Tried: starts at none. Not in description
-- Wrapping of this layer: none, ends, openings, both; not for core — **differs** (`wraps.rs`): the Styles window has a column Wraps for each layer; the core is not stopped from choosing it (it does nothing for a core). Not tried in Rhino.
+- Wrapping of this layer: none, ends, openings, both; not for core — **differs** (`wraps.rs`): the Styles window has a column Wraps for each layer; the core is not stopped from choosing it (it does nothing for a core). Tried in Rhino (`StyleTests.WrappingAtTheEndsAndRoundADoorKeepsTheWallTheSameSize`: the wall keeps its volume, one solid for each layer).
 - Top offset, so that a layer stops lower or higher — **waits on OPO** (library 154). Tried: positive is longer, negative shorter
 - Bottom offset — **waits on OPO** (library 154). Tried: positive is shorter, negative longer
 - Attributes of each layer, with its own hatch — **missing**. Tried: each layer showed the hatch of its own Rhino layer, or that of the wall with "by parent", in plan, live section and drawings
