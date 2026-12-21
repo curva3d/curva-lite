@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Text.Json.Nodes;
 using Grasshopper.Kernel;
 using Grasshopper.Kernel.Parameters;
@@ -31,16 +33,17 @@ internal static class GhRunner
 
     private static readonly Dictionary<string, GhResult> Kept = [];
 
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    [DllImport("user32.dll"), SupportedOSPlatform("windows")]
     private static extern short GetAsyncKeyState(int key);
 
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    [DllImport("user32.dll"), SupportedOSPlatform("windows")]
     private static extern IntPtr GetForegroundWindow();
 
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    [DllImport("user32.dll"), SupportedOSPlatform("windows")]
     private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
 
     /// <summary>Whether the window in front belongs to Rhino: a key pressed in another program is not for us.</summary>
+    [SupportedOSPlatform("windows")]
     internal static bool RhinoIsInFront()
     {
         IntPtr front = GetForegroundWindow();
@@ -48,7 +51,8 @@ internal static class GhRunner
     }
 
     /// <summary>Whether Esc is down. Rhino cannot tell while this thread is busy solving, so the key itself is asked.</summary>
-    private static bool EscapePressed() => (GetAsyncKeyState(0x1B) & 0x8000) != 0 && RhinoIsInFront();
+    private static bool EscapePressed() =>
+        OperatingSystem.IsWindows() ? (GetAsyncKeyState(0x1B) & 0x8000) != 0 && RhinoIsInFront() : GH_Document.IsEscapeKeyDown();
 
     /// <summary>How many times a definition really ran, for tests.</summary>
     internal static int Runs { get; private set; }
