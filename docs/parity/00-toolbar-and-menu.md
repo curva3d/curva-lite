@@ -82,7 +82,7 @@ The column "What it can run today" says what is behind it:
 | Button: left / right | What it can run today | Status |
 |---|---|---|
 | Stair / styles | `Stair` / `StairStyles` | **done** |
-| Spiral stair | nothing yet: `Stair` has no such option, and the engine has no spiral stair. A request for OPO | **missing** |
+| Spiral stair | nothing yet: `Stair` has no such option, and the engine has no spiral stair. A request for OPO | **waits on OPO** |
 | Outline of the free height | `StairClearanceContour` | **done** |
 
 ### Row of the railing button

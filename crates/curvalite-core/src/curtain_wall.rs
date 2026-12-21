@@ -23,6 +23,8 @@ use crate::{Error, Result};
 pub(crate) const VERSION: u32 = 2;
 /// The version of a curtain wall whose style has no attributes of its own. An older Curva Lite can read it.
 pub(crate) const PLAIN: u32 = 1;
+/// The version of a curtain wall whose style is split into parts: 0.1.2 would lose the split without a word.
+pub(crate) const LATEST: u32 = crate::model::VERSION;
 
 /// The starting curtain wall style.
 pub const CURTAIN_WALL_STYLE: &str = "Glass";
@@ -140,8 +142,9 @@ impl Style for CurtainWallStyle {
     const VERSION: u32 = VERSION;
     const PLAIN: u32 = PLAIN;
     const PART: &'static str = "values";
+    const LATEST: u32 = LATEST;
 
-    fn needs_newest(&self) -> bool {
+    fn needs_latest(&self) -> bool {
         self.split.is_some()
     }
 
@@ -335,7 +338,7 @@ impl CurtainWall {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if crate::attached::too_new(self.version, VERSION) {
+        if crate::attached::too_new(self.version, LATEST) {
             return Err(Error::new(crate::model::NEWER));
         }
         let s = &self.settings;

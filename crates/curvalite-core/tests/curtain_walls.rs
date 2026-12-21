@@ -602,3 +602,33 @@ fn a_wall_made_longer_or_higher_keeps_the_size_of_its_cells_and_gets_more_of_the
     assert_eq!(cells(6.0, 6.0).0, 4);
     assert!(cells(6.0, 6.0).1 > 1);
 }
+
+#[test]
+fn a_split_style_needs_the_version_that_an_older_curva_lite_refuses_and_nothing_else_changes() {
+    use curvalite_core::styles::StyleList;
+    let version = |s: &Session| {
+        serde_json::to_value(&s.model().curtain_walls[&id(1)]).unwrap()["version"]
+            .as_u64()
+            .unwrap()
+    };
+    let mut s = made(&[curtain(1, [0.0, 0.0], SIX, &json!({}))]);
+    assert_eq!(StyleList::new(&s.model().curtain_wall_styles).version, 1);
+    let before = version(&s);
+    assert_eq!(before, 1);
+    let part = |size: Json| json!({ "size": size, "cell_width": 1.5 });
+    let split = json!({ "stacked": false, "parts": [part(json!({ "length": 3.0 })), part(json!({ "percent": 10.0 }))] });
+    s.apply(&[
+        add_style("Own", &json!({ "split": split })),
+        edit(json!({ "do": "change_curtain_walls", "ids": [id(1)], "settings": { "style": "Own" } })),
+    ])
+    .unwrap();
+    assert_eq!(version(&s), 8);
+    assert_eq!(StyleList::new(&s.model().curtain_wall_styles).version, 8);
+    s.apply(&[
+        edit(json!({ "do": "change_curtain_walls", "ids": [id(1)], "settings": { "style": "Glass" } })),
+        edit(json!({ "do": "delete_curtain_wall_style", "name": "Own" })),
+    ])
+    .unwrap();
+    assert_eq!(version(&s), before);
+    assert_eq!(StyleList::new(&s.model().curtain_wall_styles).version, 1);
+}

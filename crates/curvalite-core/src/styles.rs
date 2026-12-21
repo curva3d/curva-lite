@@ -129,6 +129,12 @@ pub trait Style: Clone + PartialEq + 'static {
     /// The version of a list in which no style has attributes of its own. An older Curva Lite can
     /// read it. It would drop the attributes without a word.
     const PLAIN: u32;
+    /// The version of a list with a style that only a newer Curva Lite understands, which an older one refuses.
+    const LATEST: u32 = Self::VERSION;
+    /// Whether this style needs `LATEST`.
+    fn needs_latest(&self) -> bool {
+        false
+    }
     /// Whether this style needs the newest version for other reasons than attributes.
     fn needs_newest(&self) -> bool {
         false
@@ -267,7 +273,9 @@ impl<S: Style> StyleList<S> {
     /// These styles, to save.
     pub fn new(styles: &[S]) -> StyleList<S> {
         StyleList {
-            version: if styles
+            version: if styles.iter().any(S::needs_latest) {
+                S::LATEST
+            } else if styles
                 .iter()
                 .all(|s| attributes::is_plain(s) && !s.needs_newest())
             {
@@ -593,7 +601,7 @@ pub(crate) fn delete<'a, O: Styled + 'a>(
 /// Replace the styles by those of a file. Damaged ones are left out: objects have their style in
 /// their own record too.
 pub(crate) fn restore<S: Style>(styles: &mut Vec<S>, list: &StyleList<S>) -> Result<()> {
-    if list.version > S::VERSION {
+    if list.version > S::LATEST {
         return Err(Error::new(crate::model::NEWER));
     }
     let first = styles.first().and_then(|s| s.starting_like().first());
@@ -638,10 +646,10 @@ impl Model {
         stairs.retain(|s| s.version <= stair::VERSION);
         adopt_all(&mut self.stair_styles, stairs);
         let mut railings: Vec<&mut Railing> = self.railings.values_mut().collect();
-        railings.retain(|r| r.version <= railing::VERSION);
+        railings.retain(|r| r.version <= railing::LATEST);
         adopt_all(&mut self.railing_styles, railings);
         let mut walls: Vec<&mut CurtainWall> = self.curtain_walls.values_mut().collect();
-        walls.retain(|w| w.version <= curtain_wall::VERSION);
+        walls.retain(|w| w.version <= curtain_wall::LATEST);
         adopt_all(&mut self.curtain_wall_styles, walls);
         let mut spaces: Vec<&mut Space> = self.spaces.values_mut().collect();
         spaces.retain(|s| s.version <= space::VERSION);

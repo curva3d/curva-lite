@@ -20,6 +20,8 @@ use crate::{Error, Result};
 pub(crate) const VERSION: u32 = 2;
 /// The version of a railing whose style has no attributes of its own. An older Curva Lite can read it.
 pub(crate) const PLAIN: u32 = 1;
+/// The version of a railing that holds a panel or a thickness of a panel: 0.1.2 would lose them without a word.
+pub(crate) const LATEST: u32 = crate::model::VERSION;
 
 /// The starting railing style.
 pub const RAILING_STYLE: &str = "Balusters";
@@ -121,6 +123,11 @@ impl RailingStyle {
 impl Style for RailingStyle {
     const VERSION: u32 = VERSION;
     const PLAIN: u32 = PLAIN;
+    const LATEST: u32 = LATEST;
+
+    fn needs_latest(&self) -> bool {
+        matches!(self.infill, Infill::Glass | Infill::Mesh) || !is_panel(&self.panel_thickness)
+    }
     const PART: &'static str = "values";
 
     fn of(&self) -> &'static str {
@@ -292,7 +299,7 @@ impl Railing {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if crate::attached::too_new(self.version, VERSION) {
+        if crate::attached::too_new(self.version, LATEST) {
             return Err(Error::new(crate::model::NEWER));
         }
         let s = &self.settings;

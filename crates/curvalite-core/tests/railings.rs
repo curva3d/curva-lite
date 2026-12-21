@@ -628,3 +628,36 @@ fn the_opening_under_the_top_rail_is_what_opo_leaves() {
     assert!(opening("Balusters").abs() < 1e-6);
     assert!((opening("Horizontal bars") - 0.188).abs() < 1e-6);
 }
+
+#[test]
+fn a_panel_needs_the_version_that_an_older_curva_lite_refuses_and_nothing_else_changes() {
+    use curvalite_core::styles::StyleList;
+    let version = |s: &Session| {
+        let saved = serde_json::to_value(&s.model().railings[&id(1)]).unwrap();
+        saved["version"].as_u64().unwrap()
+    };
+    let mut s = made(&[railing(1, &straight(3.0), &json!({}))]);
+    // Without panels it is as before: the styles that a file starts with, and the record.
+    assert_eq!(StyleList::new(&s.model().railing_styles).version, 1);
+    let before = version(&s);
+    assert_eq!(before, 1);
+    for (infill, thickness) in [("glass", 0.012), ("mesh", 0.012), ("balusters", 0.02)] {
+        let mut own = style("Own", &json!({ "infill": infill }));
+        own["panel_thickness"] = json!(thickness);
+        s.apply(&[
+            edit(json!({ "do": "add_railing_style", "style": own })),
+            edit(json!({ "do": "change_railings", "ids": [id(1)], "settings": { "style": "Own" } })),
+        ])
+        .unwrap();
+        assert_eq!(version(&s), 8, "{infill} {thickness}");
+        assert_eq!(StyleList::new(&s.model().railing_styles).version, 8);
+        // Taking the style off again brings the version back.
+        s.apply(&[
+            edit(json!({ "do": "change_railings", "ids": [id(1)], "settings": { "style": "Balusters" } })),
+            edit(json!({ "do": "delete_railing_style", "name": "Own" })),
+        ])
+        .unwrap();
+        assert_eq!(version(&s), before, "{infill} {thickness}");
+        assert_eq!(StyleList::new(&s.model().railing_styles).version, 1);
+    }
+}

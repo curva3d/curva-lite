@@ -449,6 +449,13 @@ impl Model {
         self.sections
             .values_mut()
             .for_each(crate::section::Section::set_version);
+        // A record at the version of the panels and splits is worked out again; it goes back when the style loses them.
+        for railing in self.railings.values_mut().filter(|r| r.version == VERSION) {
+            railing.version = FIRST_VERSION;
+        }
+        for wall in self.curtain_walls.values_mut().filter(|w| w.version == VERSION) {
+            wall.version = FIRST_VERSION;
+        }
         // The others stand alone, so each says for itself whether an older one can read it.
         macro_rules! set {
             ($objects:ident, $module:ident) => {
@@ -484,6 +491,13 @@ impl Model {
         with_solids!(stairs, stair);
         with_solids!(railings, railing);
         with_solids!(curtain_walls, curtain_wall);
+        // A panel of a railing and a split curtain wall style need the version that an older Curva Lite refuses.
+        for railing in self.railings.values_mut().filter(|r| r.style.needs_latest()) {
+            railing.version = railing::LATEST;
+        }
+        for wall in self.curtain_walls.values_mut().filter(|w| w.style.needs_latest()) {
+            wall.version = curtain_wall::LATEST;
+        }
         set!(spaces, space);
         set!(tags, tag);
         set!(guides, guide);
