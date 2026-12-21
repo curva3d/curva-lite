@@ -1,3 +1,4 @@
+using CurvaLite.Display;
 using System.Collections.ObjectModel;
 using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
@@ -14,7 +15,7 @@ namespace CurvaLite.UI;
 public sealed partial class LevelsPanel : Panel
 {
     /// <summary>What the rows were made from. When it is another one, they are made again.</summary>
-    private sealed record Source(uint Doc, UnitSystem Unit, FileLevels? Levels, Guid? Current, Guid? Cut, string? Hidden);
+    private sealed record Source(uint Doc, UnitSystem Unit, FileLevels? Levels, Guid? Current, Guid? Cut, string? Hidden, bool IsOutsideHidden = false);
 
     private readonly GridView grid = new() { AllowMultipleSelection = true, ShowHeader = true };
     private readonly ObservableCollection<LevelRow> rows = [];
@@ -44,6 +45,7 @@ public sealed partial class LevelsPanel : Panel
     {
         MakeGrid();
         cut.Click += (_, _) => ToggleCut();
+        allViews.Click += (_, _) => ToggleAllViews();
         outside.Click += (_, _) => ToggleOutside();
         fromZero.Click += (_, _) =>
         {
@@ -65,9 +67,14 @@ public sealed partial class LevelsPanel : Panel
                 ButtonRow.Button("Show building", ShowBuilding, "Show all levels of the selected building in the active view"),
                 ButtonRow.Button("Isolate building", IsolateBuilding, "Show only the selected building in the active view. It needs a boundary."),
                 ButtonRow.Button("Boundary", SetBoundary, "Set the outline of the selected building"),
-                outside, fromZero),
+                outside, fromZero, allViews, ButtonRow.Button("States…", OpenStates, "Keep what the active view hides under a name, and bring it back")),
             ButtonRow.Flow(
-                cut, ButtonRow.Button("Floor plan", ShowPlan, "Make the active view a top view, cut at the selected level"),
+                cut, ButtonRow.Button("Align floor plan", AlignFloorPlan, "Turn the active view to look from above at the selected level, with its cut on. Nothing else changes."),
+                ButtonRow.Button("Set floor plan", SetFloorPlan, "Make the active view a floor plan of the selected level: hidden lines, zoomed to its building"),
+                ButtonRow.Button("Align ceiling plan", AlignCeilingPlan, "Turn the active view to look up at the ceiling of the selected level, with its cut on"),
+                ButtonRow.Button("Set ceiling plan", SetCeilingPlan, "Make the active view a ceiling plan of the selected level"),
+                ButtonRow.Button("Plan drawing", () => InsertPlanDrawing(false), "Draw the floor plan of the selected level"),
+                ButtonRow.Button("Ceiling drawing", () => InsertPlanDrawing(true), "Draw the ceiling plan of the selected level"),
                 ButtonRow.Button("Isolate", Isolate, "Show only the selected level in the active view, and make it current"),
                 ButtonRow.Button("Show all", ShowAll, "Show every level in the active view, without a cut")),
             new TableRow(grid) { ScaleHeight = true },
@@ -89,7 +96,7 @@ public sealed partial class LevelsPanel : Panel
 
     private static RhinoDoc? Doc => RhinoDoc.ActiveDoc;
 
-    private LevelRow? Chosen => grid.SelectedItem as LevelRow;
+    private LevelRow? Chosen => grid.SelectedItem is LevelRow { IsSurroundings: false } row ? row : null;
 
     /// <summary>Show the list again when something else changed it, such as undo or another view.</summary>
     internal void Follow(object? sender, EventArgs e)
@@ -102,7 +109,7 @@ public sealed partial class LevelsPanel : Panel
         FileLevels? levels = LevelStore.Find(doc);
         Source now = new(doc.RuntimeSerialNumber, doc.ModelUnitSystem, levels,
             view is null ? null : LevelViews.Current(doc, view)?.Id, view is null ? null : LevelViews.Cut(doc, view)?.Id,
-            view is null ? null : LevelViews.HiddenText(view));
+            view is null ? null : LevelViews.HiddenText(view), view is not null && LevelViews.IsOutsideHidden(view));
         if (now == source)
         {
             return;
@@ -120,7 +127,7 @@ public sealed partial class LevelsPanel : Panel
     internal void Select(Guid id)
     {
         int index = rows.ToList().FindIndex(r => r.Id == id);
-        grid.SelectedRow = index >= 0 ? index : Math.Min(1, rows.Count - 1);
+        grid.SelectedRow = index >= 0 ? index : Math.Max(0, rows.ToList().FindIndex(r => r.Level is not null));
     }
 
     internal void AddBuilding() => Add(LevelEdits.AddBuilding);
@@ -165,7 +172,7 @@ public sealed partial class LevelsPanel : Panel
     internal void ToggleCut() => WithLevel((doc, view, level) =>
         LevelViews.SetCut(view, LevelViews.Cut(doc, view)?.Id == level.Id ? null : level.Id));
 
-    internal void ShowPlan() => WithLevel(LevelViews.MakePlan);
+    internal void ShowPlan() => SetFloorPlan();
 
     /// <summary>Show only the selected level.</summary>
     internal void Isolate() => WithLevel((doc, view, level) => LevelViews.Edit(doc, view, ViewEdits.Isolate(level.Id)));
@@ -224,6 +231,10 @@ public sealed partial class LevelsPanel : Panel
         {
             message.Text = "That is not a length.";
         }
+        else if (what == "visible" && row.IsSurroundings)
+        {
+            WithView((doc, view) => LevelViews.Edit(doc, view, ViewEdits.Environment(value.GetValue<bool>())));
+        }
         else if (what == "visible")
         {
             WithView((doc, view) => LevelViews.Edit(doc, view, value.GetValue<bool>() ? ViewEdits.Show(row.Id) : ViewEdits.Hide(row.Id)));
@@ -265,6 +276,10 @@ public sealed partial class LevelsPanel : Panel
         rows.Clear();
         RhinoViewport? view = doc.Views.ActiveView?.ActiveViewport;
         FileLevels? levels = source?.Levels;
+        if (levels?.List.Buildings.Any(b => b.Boundary is { Length: > 0 }) == true && levels.List.Buildings[0] is { } first)
+        {
+            rows.Add(new LevelRow(first, null, null, false, view is not null && LevelViews.IsOutsideHidden(view), doc, Change, true));
+        }
         foreach (Building building in levels?.List.Buildings ?? [])
         {
             rows.Add(new LevelRow(building, null, null, false, false, doc, Change));
@@ -280,9 +295,11 @@ public sealed partial class LevelsPanel : Panel
 
     private void ShowCut()
     {
+        BuildingOutlines.Chosen = Chosen is { Level: null } building ? building.Building.Id : null;
         cut.Checked = Chosen?.Place is { } level && level.Id == source?.Cut;
         fromZero.Checked = Doc is not { } fz || ElevationBase.IsFromZero(fz);
         outside.Checked = Doc?.Views.ActiveView is { } active && LevelViews.IsOutsideHidden(active.ActiveViewport);
+        ShowAllViews();
     }
 
     /// <summary>A cell with a check box, and an empty one where there is no switch. Eto's own cell shows a filled box there.</summary>

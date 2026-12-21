@@ -23,6 +23,9 @@ internal sealed class DrawingOptions(RhinoDoc doc, StylesOf of)
     /// <summary>Whether it is a ceiling plan.</summary>
     public bool IsCeiling { get; private set; }
 
+    /// <summary>Start with a ceiling plan chosen, as the panel of levels asks.</summary>
+    internal void StartAsCeiling() => IsCeiling = true;
+
     /// <summary>Whether the edge of the area shows, or null for what a new drawing starts with.</summary>
     public bool? ShowBoundary { get; private set; }
 

@@ -241,7 +241,7 @@ Windows of `PlanViewStyles` and `SectionViewStyles`; tests `DrawingStyleTests.Th
 - Move, rotate, copy, save, other units — **done** (`DrawingChangeTests.MovingRotatingAndCopyingWorkAsForAnyObject`, `SavedAndOpenedItIsStillUpToDate`)
 - Update the selected ones, or all — **done** (`UpdateDrawings`)
 - A section drawing updates by itself when its line moves — **done** as an option of the drawing, off to start with (`DrawingStyleTests.ADrawingThatUpdatesByItselfDoesSoAndOthersDoNot`)
-- Update by selecting the section line — **missing**. Not in description
+- Update by selecting the section line — **done**: `UpdateDrawings` takes selected section lines too, every drawing of the line once, with a message when the line has none (`SectionDrawingTests.UpdateDrawingsMakesAgain...`)
 - Select all plan drawings, all section drawings — **done** (`DrawingStyleTests.AllPlanDrawingsOrAllSectionDrawingsCanBeSelected`)
 
 ## What the drawings show
@@ -257,7 +257,6 @@ Windows of `PlanViewStyles` and `SectionViewStyles`; tests `DrawingStyleTests.Th
 ## Missing, in order of importance for an architect
 
 1. The place of a section drawing and of its title, and "own parameters": not in description.
-2. Update of a drawing by selecting its section line: not in description.
 3. A check by hand of everything marked done here: jogs, block arrows, drawing styles, ceiling plans.
 
 ## Steps 36 and 37: built in the core and in Rhino

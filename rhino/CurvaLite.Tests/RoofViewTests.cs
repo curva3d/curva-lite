@@ -41,6 +41,23 @@ public sealed class RoofViewTests : SpacesTest
     }
 
     [Test]
+    public void ASectionAcrossTheRidgeDrawsTheLinesBetweenTheLayersAlongTheSlopes()
+    {
+        Guid roof = Roof(0, 0, 10, 6, "_Type _Gable");
+        // The ridge runs along x, so a section along y at x = 5 goes across it and looks to the left, as the Right view does.
+        Guid line = Line(5, -1, 5, 7, 3, 3);
+        OnRhino.Do(() =>
+        {
+            SectionViews.Set(Doc, View("Right").ActiveViewport, Models.Find(Doc)!.Get(line)!);
+            Limit limit = SeenSpace.In(Doc, View("Right").ActiveViewport)!.SelectMany(p => p.Limits).First(l => Math.Abs(l.Keeps.X) > 0.9
+                && Math.Abs(l.Point.X - 5) < 0.01);
+            CutFace face = CutFaces.Of([Doc.Objects.FindId(roof)], limit).Single().Face;
+            Assert.That(face.Layers, Has.Length.GreaterThanOrEqualTo(2), "a line for each slope");
+            Assert.That(face.Layers.All(l => Math.Abs(l.From.Z - l.To.Z) > 0.5), Is.True, "they climb with the slopes");
+        });
+    }
+
+    [Test]
     public void APlanCutsASlopingRoofAtTheCutHeightOfItsLevel()
     {
         Roof(0, 0, 10, 6, "_Type _Gable _Slope 45");
@@ -77,15 +94,20 @@ public sealed class RoofViewTests : SpacesTest
             Assert.That(known.Kind, Is.EqualTo(ObjectKind.Roof));
         });
         Picture(window, "roof-panel.png");
-        OnRhino.Do(() =>
+        // The styles window of each kind with layers, so that the roof's can be compared with the others.
+        foreach (ObjectKind kind in new[] { ObjectKind.Roof, ObjectKind.Slab, ObjectKind.Wall })
         {
-            using PreviewConduit preview = new(Doc);
-            StylesDialog dialog = new(Doc, new StyleDraft(Models.For(Doc), preview, ObjectKind.Roof));
-            Control content = dialog.Content;
-            dialog.Content = null;
-            window = new Form { Content = content, ClientSize = new Eto.Drawing.Size(640, 520), ShowActivated = false, Title = dialog.Title };
-            window.Show();
-        });
-        Picture(window, "roof-styles.png");
+            OnRhino.Do(() =>
+            {
+                using PreviewConduit preview = new(Doc);
+                StylesDialog dialog = new(Doc, new StyleDraft(Models.For(Doc), preview, kind));
+                Control content = dialog.Content;
+                dialog.Content = null;
+                window = new Form { Content = content, ClientSize = new Eto.Drawing.Size(800, 640), ShowActivated = false, Title = dialog.Title };
+                window.Show();
+                Assert.That(dialog.Picture.Drawn.Sum(d => d.Lines.Length), Is.GreaterThan(0), kind.ToString());
+            });
+            Picture(window, $"styles-{kind.ToString().ToLowerInvariant()}.png");
+        }
     }
 }

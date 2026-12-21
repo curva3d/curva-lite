@@ -590,7 +590,7 @@ fn a_drawing_has_its_own_tolerances_or_those_of_the_file() {
         (Some(0.005), Some(2.0))
     );
     // A drawing with its own tolerances is saved in the newer version, and one without keeps the old.
-    assert_eq!((d.version, made.drawing.version), (1, 2));
+    assert_eq!((d.version, made.drawing.version), (1, 3));
     for bad in [
         json!({ "tolerance": 0.0 }),
         json!({ "angle_tolerance": 120.0 }),

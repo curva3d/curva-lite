@@ -106,3 +106,58 @@ fn a_drawing_with_a_scale_no_projection_or_an_update_of_its_own_needs_the_newer_
         assert_eq!(next.drawing.version, 2, "{what}");
     }
 }
+
+/// What the published 0.1.2 does not know makes the next version of the module, and nothing else changes it.
+mod after_0_1_2 {
+    use super::*;
+    use curvalite_core::styles::StyleList;
+
+    #[test]
+    fn a_space_style_with_an_annotation_style_has_the_next_version() {
+        let s = session();
+        let mut style = s.model().space_styles[0].clone();
+        let before = StyleList::new(&[style.clone()]).version;
+        style.annotation_style = Some("Notes".into());
+        assert_eq!(StyleList::new(&[style]).version, 3);
+        assert!(before < 3);
+    }
+
+    #[test]
+    fn a_tag_style_with_an_annotation_style_has_the_next_version() {
+        let s = session();
+        let mut style = s.model().tag_styles[0].clone();
+        let before = StyleList::new(&[style.clone()]).version;
+        style.annotation_style = Some("Notes".into());
+        assert_eq!(StyleList::new(&[style]).version, 3);
+        assert!(before < 3);
+    }
+
+    #[test]
+    fn a_table_style_with_an_annotation_style_has_the_next_version() {
+        let mut style = curvalite_core::table::starting_table_styles()[0].clone();
+        let before = StyleList::new(&[style.clone()]).version;
+        style.annotation_style = Some("Notes".into());
+        assert_eq!(StyleList::new(&[style]).version, 3);
+        assert!(before < 3);
+    }
+
+    #[test]
+    fn a_guide_style_with_an_annotation_style_or_a_hold_turned_off_has_the_next_version() {
+        let s = session();
+        let plain = s.model().guide_styles[0].clone();
+        let before = StyleList::new(&[plain.clone()]).version;
+        assert!(before < 3);
+        let mut own = plain.clone();
+        own.annotation_style = Some("Notes".into());
+        assert_eq!(StyleList::new(&[own]).version, 3);
+        for hold in 0..3 {
+            let mut off = plain.clone();
+            match hold {
+                0 => off.holds.furniture = false,
+                1 => off.holds.elements = false,
+                _ => off.holds.annotations = false,
+            }
+            assert_eq!(StyleList::new(&[off]).version, 3, "hold {hold}");
+        }
+    }
+}

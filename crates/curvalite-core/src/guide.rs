@@ -19,6 +19,8 @@ use crate::{Error, Result};
 
 /// The newest version of a saved guide that can be read.
 pub(crate) const VERSION: u32 = 2;
+/// The version of a record that has what the published 0.1.2 does not know, so that 0.1.2 refuses it and drops nothing.
+pub(crate) const LATEST: u32 = VERSION + 1;
 /// The version of a guide whose style has no attributes of its own. An older Curva Lite can read it.
 pub(crate) const PLAIN: u32 = 1;
 
@@ -118,6 +120,13 @@ fn is_on(on: &bool) -> bool {
     *on
 }
 
+impl Holds {
+    /// Whether every kind of object moves with the guide, as it did before furniture, elements and annotations.
+    pub(crate) fn is_all(&self) -> bool {
+        self.furniture && self.elements && self.annotations
+    }
+}
+
 impl Default for Holds {
     fn default() -> Self {
         Holds {
@@ -165,6 +174,9 @@ pub struct GuideStyle {
     /// The font of its labels, or none for the file's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
+    /// The name of a Rhino annotation style whose font and text height the labels take, or none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub annotation_style: Option<String>,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
@@ -182,6 +194,7 @@ static STARTING: LazyLock<[GuideStyle; 1]> = LazyLock::new(|| {
         in_front: false,
         snap_radius: SNAP,
         font: None,
+        annotation_style: None,
         attributes: StyleAttributes::default(),
     }]
 });
@@ -193,6 +206,7 @@ pub fn starting_guide_styles() -> &'static [GuideStyle] {
 
 impl Style for GuideStyle {
     const VERSION: u32 = VERSION;
+    const LATEST: u32 = LATEST;
     const PLAIN: u32 = PLAIN;
     const HAS_BODY: bool = false;
     const PART: &'static str = "values";
@@ -219,6 +233,10 @@ impl Style for GuideStyle {
 
     fn needs_newest(&self) -> bool {
         !is_snap(&self.snap_radius) || self.font.is_some()
+    }
+
+    fn needs_latest(&self) -> bool {
+        self.annotation_style.is_some() || !self.holds.is_all()
     }
 
     fn attributes_mut(&mut self) -> &mut StyleAttributes {
@@ -376,7 +394,7 @@ impl Guide {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > VERSION {
+        if self.version > LATEST {
             return Err(Error::new(crate::model::NEWER));
         }
         if self.style.name != self.settings.style {
@@ -427,6 +445,7 @@ impl Styled for Guide {
     fn set_style(&mut self, style: &GuideStyle) {
         self.settings.style.clone_from(&style.name);
         self.style = style.clone();
+        self.version = crate::styles::record_version(style);
     }
 }
 
@@ -610,7 +629,7 @@ fn new_guide(
     let style = styles::find(&model.guide_styles, &settings.style)?.clone();
     Ok(Guide {
         fields: Default::default(),
-        version: VERSION,
+        version: crate::styles::record_version(&style),
         id,
         start: [0.0; 2],
         end: [0.0; 2],
