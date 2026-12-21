@@ -50,7 +50,7 @@ The dialog has three parts: a toolbar, a list of tests on the left, and the sett
 | Description | Text. For notes only. | Empty |
 
 - A test can have hard clash, soft clash, or both on.
-- The help does not say what happens when both are off. Our choice: the test refuses to run and says "Turn on hard clash or soft clash." **(to confirm in VisualARQ)**
+- The help does not say what happens when both are off. Our choice: the test refuses to run and says "Turn on hard clash or soft clash." **(to confirm in VisualARQ)** As tried in VisualARQ 3.2: unticking a switch greys out its value (tolerance or clearance), and the window takes OK with both off, with no message. Running such a test was not tried.
 
 ### Selection A and Selection B tabs
 
@@ -96,8 +96,8 @@ The button Add/Edit Filters opens the Clash Selection Filter dialog. It has thre
 | Case | Message |
 |---|---|
 | Hard and soft clash both off | "Turn on hard clash or soft clash." (our text, see above) |
-| Manual selection with nothing picked | "Pick objects for this set, or choose All objects." **(to confirm in VisualARQ)** |
-| Clearance or tolerance below zero | Refused. The value stays as it was **(to confirm in VisualARQ)**. |
+| Manual selection with nothing picked | "Pick objects for this set, or choose All objects." **(to confirm in VisualARQ)** VisualARQ 3.2 gives no message: the window took OK with Manual selection and no objects, as tried. Ours is our choice. |
+| Clearance or tolerance below zero | Refused. The value stays as it was, with no message, as tried in VisualARQ 3.2 (-5 typed in the tolerance gave 0 again). |
 
 ## 3. The clashes panel
 
