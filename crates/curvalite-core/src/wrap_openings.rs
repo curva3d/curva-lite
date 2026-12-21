@@ -10,6 +10,9 @@ use crate::layer_solids::together;
 use crate::opo::WallPlan;
 use crate::styles::{LayerKind, Wrap};
 
+/// The lowest and the highest corner of a box.
+type Corners = ([f64; 3], [f64; 3]);
+
 /// How far a strip reaches across the wall, far more than any wall is thick.
 const ACROSS: f64 = 100.0;
 
@@ -76,7 +79,7 @@ pub fn wrap_openings(parts: &mut [Part], wall: &WallPlan, holes: &[Body]) {
 
 /// The box round a hole, `by` larger on each side along the wall and upwards, and running across
 /// the whole wall. `None` for a hole that is not a box.
-fn around(hole: &Body, by: f64) -> Option<(Body, ([f64; 3], [f64; 3]))> {
+fn around(hole: &Body, by: f64) -> Option<(Body, Corners)> {
     let Body::Extrusion {
         outer,
         holes,
@@ -121,7 +124,7 @@ fn around(hole: &Body, by: f64) -> Option<(Body, ([f64; 3], [f64; 3]))> {
 }
 
 /// A body that is an upright box lined up with the wall: its lowest and highest corners.
-fn as_box(body: &Body) -> Option<([f64; 3], [f64; 3])> {
+fn as_box(body: &Body) -> Option<Corners> {
     let Body::Extrusion {
         outer,
         holes,
@@ -168,7 +171,7 @@ fn upright(low: [f64; 3], high: [f64; 3]) -> Option<Body> {
 }
 
 /// A box cut in two by the box of a strip: what is in the strip, and what is left of it.
-fn split(own: &Body, strip: &([f64; 3], [f64; 3])) -> Option<(Vec<Body>, Vec<Body>)> {
+fn split(own: &Body, strip: &Corners) -> Option<(Vec<Body>, Vec<Body>)> {
     if let Body::Union { of } = own {
         let (mut inside, mut left) = (Vec::new(), Vec::new());
         for one in of {

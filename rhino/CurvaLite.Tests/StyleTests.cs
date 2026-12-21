@@ -140,6 +140,25 @@ public sealed class StyleTests : RhinoTest
     }
 
     [Test]
+    public void ALayerSaysWhereItWrapsAndStopsWrappingAgain()
+    {
+        Wall(Outside, 0, 0, 4, 0);
+        OneAction(() => InWindow(w =>
+        {
+            w.Select(Outside);
+            w.Rows[3].Wrap = "Both";
+            Assert.That(w.Rows[3].Wrap, Is.EqualTo("Both"));
+        }));
+        Assert.That(OnRhino.Get(() => StyleStore.Of(Doc).First(s => s.Name == Outside).Layers[3].Wrap), Is.EqualTo("both"));
+        OneAction(() => InWindow(w =>
+        {
+            w.Select(Outside);
+            w.Rows[3].Wrap = "None";
+        }));
+        Assert.That(OnRhino.Get(() => StyleStore.Of(Doc).First(s => s.Name == Outside).Layers[3].Wrap), Is.Null);
+    }
+
+    [Test]
     public void TheWindowRefusesWhatCannotBe()
     {
         Guid wall = Wall(Partition, 0, 0, 4, 0);
