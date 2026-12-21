@@ -1,0 +1,100 @@
+//! Walls and slabs cut each other, layer by layer (docs/behaviour/27).
+
+mod common;
+
+use common::{contains, id, middle, session, styled};
+use curvalite_core::{Edit, Session};
+use serde_json::json;
+
+const OUTSIDE: &str = "Outside wall 350 mm";
+
+fn slab(n: u128, elevation: f64) -> Edit {
+    let boundary = [[0.0, -1.0], [4.0, -1.0], [4.0, 1.0], [0.0, 1.0]];
+    serde_json::from_value(json!({
+        "do": "add_slab", "id": id(n),
+        "outline": { "kind": "area", "area": { "boundary": boundary, "holes": [] } },
+        "settings": { "elevation": elevation }
+    }))
+    .unwrap()
+}
+
+/// A wall of 4 m along x at y = 0, with a core of 200 mm between finishes, and a slab of 4 by 2 m
+/// round it with its top at 1 m: screed 60 mm, insulation 30 mm and a core of 200 mm below.
+fn crossing() -> Session {
+    let mut s = session();
+    s.apply(&[styled(1, OUTSIDE, [0.0, 0.0], [4.0, 0.0]), slab(2, 1.0)])
+        .unwrap();
+    s
+}
+
+#[test]
+fn the_core_of_a_slab_cuts_the_finish_layers_of_a_wall_and_the_core_of_a_wall_cuts_the_slab() {
+    let s = crossing();
+    let wall = common::shape(&s, 1).parts;
+    let slab = s.shapes(&[id(2)]).unwrap().slabs.remove(0).parts;
+    assert_eq!(wall.len(), 4, "a solid for each layer of the wall");
+    assert_eq!(slab.len(), 3, "and of the slab");
+    // The layers of the wall from its right: plaster, blocks, insulation, render.
+    let (plaster, blocks, insulation, render) =
+        (&wall[0].body, &wall[1].body, &wall[2].body, &wall[3].body);
+    let y = |b| middle(b);
+    let (core_y, ins_y) = (y(blocks), y(insulation));
+    let at = |b, y, z| contains(b, [2.0, y, z]);
+    // Above and below the slab nothing is cut.
+    assert!(at(insulation, ins_y, 2.0) && at(insulation, ins_y, 0.2));
+    // Through the core of the slab (0.71 to 0.91 m) only the core of the wall goes on.
+    assert!(at(blocks, core_y, 0.8), "core against core: the wall");
+    for (b, name) in [
+        (plaster, "plaster"),
+        (insulation, "insulation"),
+        (render, "render"),
+    ] {
+        assert!(!at(b, y(b), 0.8), "the core of the slab cuts the {name}");
+    }
+    // Between the screed and the insulation of the slab, two finishes: both stay whole.
+    assert!(
+        at(insulation, ins_y, 0.92),
+        "finish against finish: nobody gives way"
+    );
+    // The slab: the core of the wall takes its space from every layer of it. Its frame starts at
+    // (0, -1) and its top is at 1 m.
+    let probe = |b: &opo_engine::Body, y: f64, z: f64| contains(b, [2.0, y + 1.0, z - 1.0]);
+    let (screed, insulation_slab, concrete) = (&slab[0].body, &slab[1].body, &slab[2].body);
+    assert!(
+        probe(concrete, 0.8, 0.8),
+        "away from the wall the core is whole"
+    );
+    assert!(!probe(concrete, core_y, 0.8), "core against core: the wall");
+    assert!(!probe(screed, core_y, 0.97) && !probe(insulation_slab, core_y, 0.925));
+    assert!(
+        probe(screed, 0.8, 0.97),
+        "away from the wall the screed is whole"
+    );
+    assert!(
+        probe(screed, y(plaster), 0.97),
+        "screed against the plaster of the wall: finish against finish, nobody gives way"
+    );
+}
+
+#[test]
+fn a_slab_and_a_wall_that_do_not_touch_stay_as_they_were() {
+    let mut s = session();
+    s.apply(&[styled(1, OUTSIDE, [0.0, 0.0], [4.0, 0.0]), slab(2, 5.0)])
+        .unwrap();
+    assert!(common::shape(&s, 1).parts.is_empty());
+    assert!(s.shapes(&[id(2)]).unwrap().slabs[0].parts.is_empty());
+}
+
+#[test]
+fn moving_the_slab_away_gives_the_wall_its_layers_back() {
+    let mut s = crossing();
+    s.apply(&[Edit::Transform {
+        ids: vec![id(2)],
+        by: curvalite_core::Transform::Move {
+            by: [0.0, 0.0, 10.0],
+        },
+    }])
+    .unwrap();
+    let whole = common::shape(&s, 1);
+    assert!(whole.parts.is_empty(), "the wall is whole again");
+}
