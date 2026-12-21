@@ -31,7 +31,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 - Step 4, and the second point in a wall — **differs**: ours does not ask, as an opening has no leaf
 - The offset option — no such option was seen (tried), so there is nothing to make
 - In a curtain wall — **waits**: description 15 lists doors, windows and openings in a curtain wall under "Later"
-- In a slab — **missing**. Tried: the style has slabs as a choice, off at first (**done**: the window of the style has it, `OpeningStyleWindowTests.AStyleThatGoesIntoSlabsAndCurtainWallsSaysSo`). With it on, an opening from a level curve lies in the slab and cuts it. That needs an opening that lies flat and a slab that takes its hole from it, which does not exist yet. Description 29
+- In a slab — **done** for openings (`slab_openings.rs`, `SlabOpeningTests`): off at first as the style starts (`OpeningStyleWindowTests.AStyleThatGoesIntoSlabsAndCurtainWallsSaysSo`); with it on, a level curve on a slab, or a click on it (the direction is asked as for a free one), gives an opening that lies flat in the slab and cuts it through. The slab takes the hole when it is built, so its record keeps its own holes; the opening moves, rotates and is deleted with the slab, follows its height, and is free again when it is moved off the slab. The click is the middle of the hole and the curve is where the curve is (VisualARQ puts it half its height beside the curve). **Differs**: the hole goes through the whole slab, whatever the cut depth says. Doors and windows are not laid flat yet. Description 29
 - In a roof — **missing**, there are no roofs. Tried: with roofs on in the style, a curve in the slope gives an opening that cuts the roof
 
 ### 2. From curves
@@ -144,8 +144,8 @@ Nothing here exists. Description 02 names only a frame that comes later, so the 
 
 ## Missing, in order of importance for an architect
 
-1. Openings in slabs: an opening that lies flat, and a slab that takes its hole from it.
-2. Openings in curtain walls and roofs: description 15 puts curtain walls under "Later"; roofs are built elsewhere.
+1. Openings in curtain walls: **waits on OPO**, which can give whole cells another object but cannot cut a hole of any size or place (`target/opo-openings.md`). Roofs are built elsewhere.
+2. Doors and windows that lie in a slab: not done; only openings.
 3. A frame of an opening style, exact arcs, and shapes from curves with arcs: wait on OPO (library 151 and 153).
 4. Window styles with several named sizes and a Profile list for windows.
 5. Whether VisualARQ counts the first one in the opening array; the opening side: needs the mouse.

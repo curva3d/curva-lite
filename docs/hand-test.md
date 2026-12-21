@@ -575,6 +575,10 @@ Not tried by hand yet (branch `agents/openings`, docs/behaviour 02, 29, 31, 38, 
 | O6 | Select all openings with the button Select openings. Then select one and press Select same style | Only openings, and only those of that style | yes | |
 | O7 | Select an opening, press Add solids with a box, then Subtract, then Extract | Each is one undo step; the opening stays an opening | yes | |
 | O8 | Make a window at 1.8 m high above the cut in a floor plan with the cut on. In Properties set Plan visibility to Projection with overhead | The window shows dashed above the cut. With Projection it does not show | yes | |
+| O9 | Draw a slab of 10 x 10 m. In Opening styles set Goes into slabs to Yes for Standard. Draw an opening with a click in the slab and a second click for its direction | The opening lies flat. The slab has a hole of the size of the opening, in plan, section and 3D. With Goes into slabs at No (as it starts) the opening stands free and the slab is whole | yes | |
+| O10 | Draw a closed level curve on the slab and use Opening, FromCurves | One opening that lies where the curve is, with its shape, cutting the slab | yes | |
+| O11 | Move, rotate, copy and delete the slab. Move the opening off the slab. Delete the opening | The opening goes with the slab, the hole stays in it. Off the slab the opening is free and the slab is whole. Deleting the opening gives the slab back as it was | yes | |
+| O12 | Change the elevation of the slab in Properties | The opening follows it | no | |
 
 ## 20. Own profiles and the right-click menu of style windows
 ## 21. Own profiles and the right-click menu of style windows
