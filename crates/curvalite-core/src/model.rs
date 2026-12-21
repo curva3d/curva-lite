@@ -34,7 +34,7 @@ pub type Id = uuid::Uuid;
 
 /// The newest version of the saved data that can be read. An older Curva Lite refuses a newer
 /// one, so raise it when an older one would get something wrong.
-pub const VERSION: u32 = 8;
+pub const VERSION: u32 = 7;
 /// The version of a model without openings: every Curva Lite can read it.
 pub(crate) const FIRST_VERSION: u32 = 1;
 /// The version of a model with openings. Version 1 does not know them, so it would close the hole
@@ -58,9 +58,6 @@ pub(crate) const FIRST_LAYER_RIGHT: u32 = 6;
 /// at the top needs it too. So does a wall that reaches a slab, or that has a thickness of its own.
 /// All that is new since 0.1.0 shares this one version.
 const WITH_LOOKS: u32 = 7;
-/// The version of a model with an opening that lies in a slab. Version 7 would let it go free as soon as it is changed, and the slab
-/// would be whole again.
-const WITH_SLAB_OPENINGS: u32 = 8;
 
 /// The shortest wall that can be drawn.
 pub const SHORTEST_WALL: f64 = 0.01;
@@ -415,9 +412,8 @@ impl Model {
         };
         let has_solids = self.walls.values().any(|w| !w.solids.is_empty())
             || self.doors.values().any(|d| !d.solids.is_empty());
-        let version = if self.doors.values().any(|d| d.slab.is_some()) {
-            WITH_SLAB_OPENINGS
-        } else if has_solids
+        let version = if has_solids
+            || self.doors.values().any(|d| d.slab.is_some())
             || self.walls.values().any(has_looks)
             || self.doors.values().any(|d| window_has(d) || hole_styles(d))
             || self.doors.values().any(Door::has_new_window_features)
