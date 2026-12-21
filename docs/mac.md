@@ -1,7 +1,7 @@
 # Curva Lite on a Mac
 
 **Not tried in Rhino for Mac.** Nobody in the project has a Mac with Rhino. What this page says about Rhino for Mac comes
-from McNeel's guides and forum. GitHub's Macs, which have no Rhino, are set up to test the core and to build the plug-in.
+from McNeel's guides and forum. GitHub's Macs, which have no Rhino, test the core on both processors, build the plug-in, and call the core from C#.
 
 Everything has to work in Rhino 8 for Mac as well as on Windows. Rhino 8 for Mac needs macOS 12.4 or newer, on an Apple or an
 Intel processor ([McNeel](https://www.rhino3d.com/8/system-requirements/)). Its .NET is version 8 from Rhino 8.20 on

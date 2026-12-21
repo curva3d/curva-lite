@@ -24,4 +24,8 @@ install_name_tool -id @rpath/libcurvalite.dylib "$core"
 codesign --force --sign - "$core"
 codesign --verify --strict "$core"
 lipo "$core" -verify_arch arm64 x86_64
+if grep -aq "$HOME" "$core"; then
+    echo "The core names a folder of this computer." >&2
+    exit 1
+fi
 echo "$PWD/$core"
