@@ -584,6 +584,10 @@ fn openings(model: &Model) -> Result<BTreeMap<Id, Vec<Opening>>> {
         }
         let thickness = wall.thickness()?;
         let (along, up) = middle_of_opening(door);
+        // A hole that touches an edge of the wall in one point is a tenth of a millimetre further in.
+        let (nudge_along, nudge_up) =
+            crate::hole_touch::nudge(door, (wall.length(), wall.height()?), (at + along, up));
+        let (along, up) = (along + nudge_along, up + nudge_up);
         let middle = rules::middle_of_wall(&wall.settings, thickness);
         all.entry(wall.id).or_default().push(Opening {
             values: door_values(door, Some(thickness)),

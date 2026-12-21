@@ -47,6 +47,7 @@ pub mod guide_view;
 pub mod hole;
 pub mod hole_edit;
 mod hole_size;
+mod hole_touch;
 pub mod hosting;
 pub mod ifc_export;
 pub mod joint_choice;

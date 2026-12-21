@@ -77,7 +77,7 @@ public sealed class OpeningStyleWindowTests : MembersTest
         Assert.That(Styles().Select(s => s.Name), Is.EqualTo(new[] { "Standard" }));
     }
 
-    [TestCase("circle", 1.483, IgnoreReason = "A circle whose bottom is on the floor touches the bottom of its wall in one point. OPO gives the same wall every time (tests in circle_on_floor.rs), but Rhino cannot build a solid from it, so the wall block stays the one without the hole (found in run 33). The core should lift such a hole by a tenth of a millimetre; not done, as it could not be tried in Rhino.")]
+    [TestCase("circle", 1.483)]
     [TestCase("round_arch", 1.687)]
     [TestCase("quarter_arc", 1.483)]
     [TestCase("pointed_arch", 1.414)]
@@ -120,7 +120,7 @@ public sealed class OpeningStyleWindowTests : MembersTest
     /// The circle on the floor gave a wall block whose name was not that of the wall made again. This says where the live
     /// wall and the wall read from the file differ, so that the cause is found: OPO, or what the name is made of.
     /// </summary>
-    [Test, Ignore("Diagnostic of run 33: shows that the block of the wall stays the plain one, with the same volume, when the circle touches the floor.")]
+    [Test]
     public void ACircleOnTheFloorIsTheSameWallWhetherItIsLiveOrReadFromTheFile()
     {
         Guid first = Wall(0, 0, 4, 0);
@@ -146,5 +146,25 @@ public sealed class OpeningStyleWindowTests : MembersTest
         Assert.That(names.Split(' ')[1] == names.Split(' ')[3] && names.Split(' ')[1] == block, Is.True, $"the block is named {block}; {names}; the plain wall was {plainName}; volume before {plainVolume} after {Volume(wall)}");
         int at = Enumerable.Range(0, Math.Min(live.Length, read.Length)).FirstOrDefault(i => live[i] != read[i], -1);
         Assert.That(live == read, Is.True, $"block {block}; {names}; first difference at {at}: live «{(at < 0 ? "" : live.Substring(Math.Max(0, at - 60), Math.Min(160, live.Length - Math.Max(0, at - 60))))}» read «{(at < 0 ? "" : read.Substring(Math.Max(0, at - 60), Math.Min(160, read.Length - Math.Max(0, at - 60))))}»");
+    }
+
+    /// <summary>A hole that touches the edge of its wall in one point is cut a tenth of a millimetre further in, so that Rhino can make the wall.</summary>
+    [TestCase("floor")]
+    [TestCase("top")]
+    [TestCase("end")]
+    public void ACircleThatTouchesTheEdgeOfItsWallInOnePointStillCutsIt(string where)
+    {
+        Guid wall = Wall(0, 0, 4, 0);
+        InWindow(ObjectKind.Opening, draft => new OpeningsDialog(Doc, draft), (w, _) =>
+        {
+            w.Select("Standard");
+            w.Type("shape", "circle");
+        });
+        double top = Box(wall).Max.Z, volume = Volume(wall);
+        (string elevation, string x) = where switch { "floor" => ("0", "2"), "top" => (Text(top - 2.1), "2"), _ => ("0.5", "0.45") };
+        Guid opening = Make($"_-Opening {OpeningSize} _Elevation=\"{elevation} m\" {x},0 _Enter", ObjectKind.Opening);
+        Assert.That(Volume(wall), Is.LessThan(volume - 0.3), "the wall has the hole");
+        Assert.That(History, Does.Not.Contain("could not"), History);
+        Assert.That(Setting(opening, "elevation")!.GetValue<double>(), Is.EqualTo(double.Parse(elevation, System.Globalization.CultureInfo.InvariantCulture)).Within(1e-9), "what was typed stays");
     }
 }
