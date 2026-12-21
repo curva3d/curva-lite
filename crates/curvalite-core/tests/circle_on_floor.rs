@@ -26,7 +26,10 @@ fn circle() -> Json {
 /// All that is drawn of the wall.
 fn everything_of(s: &Session) -> String {
     let w = shape(s, 1);
-    format!("{:?} {:?} {:?} {}", w.solid, w.layer_lines, w.parts, w.length)
+    format!(
+        "{:?} {:?} {:?} {}",
+        w.solid, w.layer_lines, w.parts, w.length
+    )
 }
 
 fn build(elevation: f64) -> (Session, String) {
@@ -100,7 +103,14 @@ fn the_answer_to_adding_the_circle_is_the_wall_that_is_asked_for_afterwards() {
             json!({ "do": "add_door", "id": id(2), "kind": "opening", "at": [2.0, 0.1, 0.0], "settings": settings }),
         )])
         .unwrap();
-    let w = answer.walls.iter().find(|w| w.record.id == id(1)).expect("the wall changed");
-    let given = format!("{:?} {:?} {:?} {}", w.solid, w.layer_lines, w.parts, w.length);
+    let w = answer
+        .walls
+        .iter()
+        .find(|w| w.record.id == id(1))
+        .expect("the wall changed");
+    let given = format!(
+        "{:?} {:?} {:?} {}",
+        w.solid, w.layer_lines, w.parts, w.length
+    );
     assert_eq!(given, everything_of(&s));
 }
