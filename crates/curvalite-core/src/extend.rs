@@ -72,6 +72,20 @@ pub struct Extension {
     pub applied: [f64; 2],
 }
 
+impl Extension {
+    /// Make every size in it this many times larger: the file got another unit and kept its numbers.
+    pub(crate) fn enlarge(&mut self, factor: f64) {
+        self.own_elevation *= factor;
+        self.own_height.iter_mut().for_each(|h| *h *= factor);
+        self.applied.iter_mut().for_each(|v| *v *= factor);
+        for face in &mut self.faces {
+            face.z *= factor;
+            let rings = std::iter::once(&mut face.boundary).chain(face.holes.iter_mut());
+            rings.flatten().for_each(|p| p.iter_mut().for_each(|v| *v *= factor));
+        }
+    }
+}
+
 /// One extendable object: what it stands on, and where.
 struct Ends<'a> {
     elevation: &'a mut f64,
@@ -200,9 +214,13 @@ fn settle(e: &mut Ends, slabs: &BTreeMap<Id, Slab>) {
     };
     let height_now = e.height.unwrap_or(e.style_height);
     let [elevation, height] = x.applied;
-    if (*e.elevation - elevation).abs() > SAME || (height_now - height).abs() > SAME {
-        // The user changed it since: that is its own height now.
-        (x.own_elevation, x.own_height) = (*e.elevation, *e.height);
+    // What the user changed since is its own now, each of the two alone: an elevation typed over an extended
+    // object must not make the height that it was extended to its own.
+    if (*e.elevation - elevation).abs() > SAME {
+        x.own_elevation = *e.elevation;
+    }
+    if (height_now - height).abs() > SAME {
+        x.own_height = *e.height;
     }
     x.top.retain(|id| slabs.contains_key(id));
     x.bottom.retain(|id| slabs.contains_key(id));
