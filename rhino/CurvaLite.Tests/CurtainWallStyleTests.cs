@@ -51,7 +51,7 @@ public sealed class CurtainWallStyleTests : CurtainWallsTest
         {
             w.Type("split", "stacked");
             Assert.That(draft.Error, Is.Null);
-            w.Type("parts", "50%, 1 m; rest, 3 m");
+            w.Type("parts", "50%, 1 m; rest, 2 m");
             Assert.That(draft.Error, Is.Null);
         }));
         Assert.That(StyleNamed(Glass).Split!.Stacked);
