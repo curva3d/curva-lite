@@ -220,7 +220,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 ### Other slabs
 
 - Layers that are cut the same way have no line between them — **missing**: described for walls, slabs and beams, but there are no joints between slabs
-- Between layers of the same type the older slab cuts the newer one (tried) — **differs** (`cuts.rs of_two_slabs_with_a_core_the_one_listed_first_keeps_the_space`): the one listed first keeps it, and the list is by id, not by when they were made
+- Between layers of the same type the older slab cuts the newer one (tried) — **done** (`cuts.rs of_two_slabs_with_a_core_the_one_listed_first_keeps_the_space`): each slab has an `order` of making, written to the file only when it has one; slabs made together and old slabs have none, and stay whole against each other (`slabs_made_in_one_go_stay_whole`). A copy counts as newer
 - Core layers win from normal layers, also when made later (tried) — **done** (OPO decides; tried with a core and finish layers of a wall: `cuts.rs`). Not tried for two slabs with finish layers only
 
 ### Walls

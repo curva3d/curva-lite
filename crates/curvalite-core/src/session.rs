@@ -503,10 +503,25 @@ impl Session {
                 _ => None,
             })
             .collect();
+        // Only a slab that lies over another one has an order: it decides who keeps the space. The others stay as
+        // they are saved, so that an older Curva Lite reads them.
+        let boxes: Vec<(Id, crate::cuts::Box3)> = model
+            .slabs
+            .values()
+            .map(|s| (s.id, crate::rebuild::slab_box(s)))
+            .collect();
+        let mut ordered = false;
         for slab in model.slabs.values_mut().filter(|s| added.contains(&s.id)) {
-            slab.order = made;
+            let mine = crate::rebuild::slab_box(slab);
+            let lies_over = boxes.iter().any(|(id, b)| {
+                *id != slab.id && !added.contains(id) && crate::cuts::overlap(&mine, b)
+            });
+            if lies_over {
+                slab.order = made;
+                ordered = true;
+            }
         }
-        if !added.is_empty() {
+        if ordered {
             model.set_versions();
         }
         check_changed(&before.model.walls, &model.walls, Wall::check)?;

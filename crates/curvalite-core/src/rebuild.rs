@@ -933,7 +933,7 @@ fn wall_box(wall: &Wall, line: &CleanLine) -> Result<Box3> {
 }
 
 /// The box that a slab takes up in the model, with room above and below for its thickness.
-fn slab_box(slab: &Slab) -> Box3 {
+pub(crate) fn slab_box(slab: &Slab) -> Box3 {
     let (mut low, mut high) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
     for p in slab.rings().flat_map(|r| r.iter()) {
         for i in 0..2 {

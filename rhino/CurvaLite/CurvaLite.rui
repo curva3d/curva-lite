@@ -1781,30 +1781,6 @@
       <menu_text><locale_1033>Column set insertion point</locale_1033></menu_text>
       <script>! _ColumnSetPoint</script>
     </macro_item>
-    <macro_item guid="e55f0152-f5cf-4213-1ced-f381eb304aa6" bitmap_id="86fc1cc9-e25c-bf6f-6b44-a5386f252a20">
-      <text><locale_1033>Door set position</locale_1033></text>
-      <tooltip><locale_1033>Give a door a new position</locale_1033></tooltip>
-      <help_text><locale_1033>Give a door a new position</locale_1033></help_text>
-      <button_text><locale_1033>Door set position</locale_1033></button_text>
-      <menu_text><locale_1033>Door set position</locale_1033></menu_text>
-      <script>! _DoorSetPoint</script>
-    </macro_item>
-    <macro_item guid="b41878b2-d285-e5a6-3c5e-6823f059eaf0" bitmap_id="d67350f8-e092-f865-f925-460095b397a0">
-      <text><locale_1033>Window set position</locale_1033></text>
-      <tooltip><locale_1033>Give a window a new position</locale_1033></tooltip>
-      <help_text><locale_1033>Give a window a new position</locale_1033></help_text>
-      <button_text><locale_1033>Window set position</locale_1033></button_text>
-      <menu_text><locale_1033>Window set position</locale_1033></menu_text>
-      <script>! _WindowSetPoint</script>
-    </macro_item>
-    <macro_item guid="d6c3906a-ba35-c61f-5d31-b7db606ec566" bitmap_id="2234b467-2b55-4c97-1396-26b5d47af852">
-      <text><locale_1033>Opening set position</locale_1033></text>
-      <tooltip><locale_1033>Give an opening a new position</locale_1033></tooltip>
-      <help_text><locale_1033>Give an opening a new position</locale_1033></help_text>
-      <button_text><locale_1033>Opening set position</locale_1033></button_text>
-      <menu_text><locale_1033>Opening set position</locale_1033></menu_text>
-      <script>! _OpeningSetPoint</script>
-    </macro_item>
     <macro_item guid="817fed3e-a9a4-fe3f-42a7-ff838f788885" bitmap_id="8e5a45d1-2daf-a3b0-44f0-064744966e4b">
       <text><locale_1033>Beam set start or end</locale_1033></text>
       <tooltip><locale_1033>Give a beam a new start or end point</locale_1033></tooltip>
@@ -1852,6 +1828,30 @@
       <button_text><locale_1033>Curtain wall set start or end</locale_1033></button_text>
       <menu_text><locale_1033>Curtain wall set start or end</locale_1033></menu_text>
       <script>! _CurtainWallSetPoint</script>
+    </macro_item>
+    <macro_item guid="e55f0152-f5cf-4213-1ced-f381eb304aa6" bitmap_id="86fc1cc9-e25c-bf6f-6b44-a5386f252a20">
+      <text><locale_1033>Door set position</locale_1033></text>
+      <tooltip><locale_1033>Give a door another place</locale_1033></tooltip>
+      <help_text><locale_1033>Give a door another place</locale_1033></help_text>
+      <button_text><locale_1033>Door set position</locale_1033></button_text>
+      <menu_text><locale_1033>Door set position</locale_1033></menu_text>
+      <script>! _DoorSetPoint</script>
+    </macro_item>
+    <macro_item guid="b41878b2-d285-e5a6-3c5e-6823f059eaf0" bitmap_id="d67350f8-e092-f865-f925-460095b397a0">
+      <text><locale_1033>Window set position</locale_1033></text>
+      <tooltip><locale_1033>Give a window another place</locale_1033></tooltip>
+      <help_text><locale_1033>Give a window another place</locale_1033></help_text>
+      <button_text><locale_1033>Window set position</locale_1033></button_text>
+      <menu_text><locale_1033>Window set position</locale_1033></menu_text>
+      <script>! _WindowSetPoint</script>
+    </macro_item>
+    <macro_item guid="d6c3906a-ba35-c61f-5d31-b7db606ec566" bitmap_id="2234b467-2b55-4c97-1396-26b5d47af852">
+      <text><locale_1033>Opening set position</locale_1033></text>
+      <tooltip><locale_1033>Give an opening another place</locale_1033></tooltip>
+      <help_text><locale_1033>Give an opening another place</locale_1033></help_text>
+      <button_text><locale_1033>Opening set position</locale_1033></button_text>
+      <menu_text><locale_1033>Opening set position</locale_1033></menu_text>
+      <script>! _OpeningSetPoint</script>
     </macro_item>
     <macro_item guid="069109b3-fe34-71a6-2881-b77d0f6e0b2f" bitmap_id="dbf6ccbe-6db6-aa91-35ba-e39484e9202d">
       <text><locale_1033>Wall extend</locale_1033></text>
@@ -2627,18 +2627,6 @@
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5.5 2.5h5v11h-5z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M3 2h10M2 14h12" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M5.5 2.5h5v11h-5z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M3 2h10M2 14h12" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><circle cx="11.5" cy="11.5" r="1.4" fill="#2a3138" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-width="1.1" /></svg></dark>
     </icon>
-    <icon guid="86fc1cc9-e25c-bf6f-6b44-a5386f252a20" name="door-point.svg">
-      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 14.5v-12h2v12z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M4.5 2.5a10 12 0 0 1 10 12" fill="none" stroke="#465a6e" stroke-linejoin="round" /><path d="M1 14.5h14" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
-      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 14.5v-12h2v12z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M4.5 2.5a10 12 0 0 1 10 12" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><path d="M1 14.5h14" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><circle cx="11.5" cy="11.5" r="1.4" fill="#2a3138" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-width="1.1" /></svg></dark>
-    </icon>
-    <icon guid="d67350f8-e092-f865-f925-460095b397a0" name="window-point.svg">
-      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h13v11h-13z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M3.5 4.5h3.5v7h-3.5zM9 4.5h3.5v7h-3.5z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
-      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h13v11h-13z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M3.5 4.5h3.5v7h-3.5zM9 4.5h3.5v7h-3.5z" fill="#2a3138" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><circle cx="11.5" cy="11.5" r="1.4" fill="#2a3138" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-width="1.1" /></svg></dark>
-    </icon>
-    <icon guid="2234b467-2b55-4c97-1396-26b5d47af852" name="opening-point.svg">
-      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h13v12h-13z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M5.5 6.5h5v8h-5z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" stroke-dasharray="1.5 1" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
-      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h13v12h-13z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M5.5 6.5h5v8h-5z" fill="#2a3138" stroke="#d3dde6" stroke-linejoin="round" stroke-dasharray="1.5 1" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><circle cx="11.5" cy="11.5" r="1.4" fill="#2a3138" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-width="1.1" /></svg></dark>
-    </icon>
     <icon guid="8e5a45d1-2daf-a3b0-44f0-064744966e4b" name="beam-point.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 3.5h13v4h-13z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M3.5 7.5v7M12.5 7.5v7" fill="none" stroke="#465a6e" stroke-linejoin="round" stroke-width="1.5" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 3.5h13v4h-13z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M3.5 7.5v7M12.5 7.5v7" fill="none" stroke="#d3dde6" stroke-linejoin="round" stroke-width="1.5" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><circle cx="11.5" cy="11.5" r="1.4" fill="#2a3138" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-width="1.1" /></svg></dark>
@@ -2662,6 +2650,18 @@
     <icon guid="b88b0695-05d6-eb05-cabb-b1984f8cc528" name="curtain-wall-point.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 1.5h13v13h-13z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" /><path d="M1.5 10.5h13v4h-13z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M5.5 1.5v13M10.5 1.5v13M1.5 6h13" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 1.5h13v13h-13z" fill="#2a3138" stroke="#d3dde6" stroke-linejoin="round" /><path d="M1.5 10.5h13v4h-13z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M5.5 1.5v13M10.5 1.5v13M1.5 6h13" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><circle cx="11.5" cy="11.5" r="1.4" fill="#2a3138" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-width="1.1" /></svg></dark>
+    </icon>
+    <icon guid="86fc1cc9-e25c-bf6f-6b44-a5386f252a20" name="door-point.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 14.5v-12h2v12z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M4.5 2.5a10 12 0 0 1 10 12" fill="none" stroke="#465a6e" stroke-linejoin="round" /><path d="M1 14.5h14" fill="none" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 14.5v-12h2v12z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M4.5 2.5a10 12 0 0 1 10 12" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><path d="M1 14.5h14" fill="none" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><circle cx="11.5" cy="11.5" r="1.4" fill="#2a3138" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-width="1.1" /></svg></dark>
+    </icon>
+    <icon guid="d67350f8-e092-f865-f925-460095b397a0" name="window-point.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h13v11h-13z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M3.5 4.5h3.5v7h-3.5zM9 4.5h3.5v7h-3.5z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h13v11h-13z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M3.5 4.5h3.5v7h-3.5zM9 4.5h3.5v7h-3.5z" fill="#2a3138" stroke="#d3dde6" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><circle cx="11.5" cy="11.5" r="1.4" fill="#2a3138" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-width="1.1" /></svg></dark>
+    </icon>
+    <icon guid="2234b467-2b55-4c97-1396-26b5d47af852" name="opening-point.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h13v12h-13z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><path d="M5.5 6.5h5v8h-5z" fill="#ffffff" stroke="#465a6e" stroke-linejoin="round" stroke-dasharray="1.5 1" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><circle cx="11.5" cy="11.5" r="1.4" fill="#ffffff" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-width="1.1" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 2.5h13v12h-13z" fill="#5d7689" stroke="#d3dde6" stroke-linejoin="round" /><path d="M5.5 6.5h5v8h-5z" fill="#2a3138" stroke="#d3dde6" stroke-linejoin="round" stroke-dasharray="1.5 1" /><circle cx="11.5" cy="11.5" r="4.5" fill="#ff9a5c" /><circle cx="11.5" cy="11.5" r="1.4" fill="#2a3138" /><path d="M11.5 7.6v1.6M11.5 13.8v1.6M7.6 11.5h1.6M13.8 11.5h1.6" fill="none" stroke="#2a3138" stroke-linecap="round" stroke-width="1.1" /></svg></dark>
     </icon>
     <icon guid="dbf6ccbe-6db6-aa91-35ba-e39484e9202d" name="wall-add.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 1.5h13v4h-9v9h-4z" fill="#afc3d2" stroke="#465a6e" stroke-linejoin="round" /><circle cx="11.5" cy="11.5" r="4.5" fill="#d9581b" /><path d="M11.5 9v5M9 11.5h5" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" /></svg></light>
