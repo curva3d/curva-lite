@@ -14,13 +14,13 @@ The column "What it can run today" says what is behind it:
 
 - a command: the button starts it;
 - `Wall`, option `FromCurves`: the button starts the command in that way at once;
-- nothing yet: there is no button until the command exists (roofs and the spiral stair).
+- nothing yet: there is no button until the command exists (the spiral stair, and the roof boundary tools).
 
 ## How the toolbars work
 
 - Rhino toolbars that can be moved, docked and changed: **done** (`ToolbarTests.RhinoLoadsTheFileByItself`)
 - They appear by themselves after installing, and can be opened again from Rhino's own list of toolbars: **done** (same test). Not tried after a real install
-- One group with four tabs (objects, edit, documentation, tools), plus the small toolbars as loose ones: **differs**: three tabs, as there are no edit tools yet
+- One group with four tabs (objects, edit, documentation, tools), plus the small toolbars as loose ones: **differs**: Objects, Documentation, Select and Tools; the edit tools are in Tools (`rhino/toolbar/toolbar.json`; not checked by a test of its own)
 - A left click and often a second command on the right click: **done** (`ToolbarTests.TheRightClickIsForStylesAndTheTooltipNamesBothClicks`)
 - A tooltip that names both: **done** (same test)
 - A triangle on a button with a row, opened by holding the left button down: **done** (`ToolbarTests.EveryRowStartsWithTheButtonThatOpensIt`)
@@ -40,7 +40,7 @@ The column "What it can run today" says what is behind it:
 | Stair / styles | `Stair` / `StairStyles` | **done** |
 | Railing / styles | `Railing` / `RailingStyles` | **done** |
 | Slab / styles | `FloorSlab` / `SlabStyles` | **done** |
-| Roof / styles | nothing yet | **missing** |
+| Roof / styles | `Roof` / `RoofStyles` | **done** (`ToolbarTests.AButtonMakesItsObjectFromPoints`, `ToolbarTests.TheRightClickIsForStylesAndTheTooltipNamesBothClicks`) |
 | Furniture / styles | `Furniture` / `FurnitureStyles` | **done** |
 | Element / styles | `Element` / `ElementStyles` | **done** |
 
@@ -82,7 +82,7 @@ The column "What it can run today" says what is behind it:
 | Button: left / right | What it can run today | Status |
 |---|---|---|
 | Stair / styles | `Stair` / `StairStyles` | **done** |
-| Spiral stair | nothing yet: `Stair` has no such option, and the engine has no spiral stair. A request for OPO | **waits on OPO** |
+| Spiral stair | nothing: `Stair` has no such option, and the engine has no spiral stair. A request for OPO (re-read on 21 December 2026) | **waits on OPO** |
 | Outline of the free height | `StairClearanceContour` | **done** |
 
 ### Row of the railing button
@@ -107,13 +107,13 @@ The column "What it can run today" says what is behind it:
 
 | Button: left / right | What it can run today | Status |
 |---|---|---|
-| Roof / styles | nothing yet | **missing** |
-| From curve | nothing yet | **missing** |
-| From surface | nothing yet | **missing** |
+| Roof / styles | `Roof` / `RoofStyles` | **done** (`ToolbarTests.EveryRowStartsWithTheButtonThatOpensIt`) |
+| From curve | nothing: OPO's roof is a rectangle | **waits on OPO** (`14-roofs.md`) |
+| From surface | nothing: same reason | **waits on OPO** (`14-roofs.md`) |
 | Add boundary | nothing yet | **missing** |
 | Subtract boundary | nothing yet | **missing** |
-| Explode into slabs | nothing yet | **missing** |
-| Change slope angle | nothing yet | **missing** |
+| Explode into slabs | nothing: needs a sloped slab | **waits on OPO** (`14-roofs.md`) |
+| Change slope angle | `RoofChangeSlopeAngle` | **done** (`ToolbarTests.EveryButtonAndMenuEntryRunsACommandOfCurvaLite`) |
 
 ## Tab 2: edit tools
 
@@ -189,7 +189,7 @@ Each has a command of its name, `Sel...`, and a button in the row `select` (`Too
 - Stairs: **done**
 - Railings: **done**
 - Slabs: **done**
-- Roofs: **missing**: there are no roofs, so no command and no button
+- Roofs: **done** (`Roof`, `Roof _3Point`, `RoofStyles`, `RoofChangeSlopeAngle`, `SelRoofs`; `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot`)
 - Furniture: **done**
 - Elements: **done**
 - Spaces: **done**
@@ -222,7 +222,7 @@ One menu with a group for each kind. What the help names in each group, in its o
 | Stair | Stair; Spiral stair; Clearance outline; Styles | all but the spiral stair, which `Stair` has no option for | **differs** |
 | Railing | Railing; From curves; Styles | all three | **done** |
 | Slab | Slab; From curve; From surface; Add boundary; Subtract boundary; Subtract stair clearance; Styles | all seven | **done** |
-| Roof | From boundary; From curve; From surface; Add boundary; Subtract boundary; Explode to roof slabs; Change slope angle; Styles | nothing | **missing**: no roofs in the engine yet |
+| Roof | From boundary; From curve; From surface; Add boundary; Subtract boundary; Explode to roof slabs; Change slope angle; Styles | Roof, Roof from three points, Change slope angle, Styles | **differs**: curve, surface and explode wait on OPO; add and subtract boundary are missing |
 | Element | Element; Element styles; Furniture; Furniture styles. Furniture has no group of its own | all four, and ours has a group for furniture too | **done** |
 | Edit tools | Add, subtract and extract solids; Add and remove interferences; Flip direction; Split; Fillet | the menus Edit tools and Solids | **done** |
 | Annotation | Annotation; Styles | both | **done** |

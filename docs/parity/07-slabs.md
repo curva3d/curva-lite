@@ -141,7 +141,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 - Delete, only when no slab uses it — **done** (`StyleTests.TheWindowRefusesWhatCannotBe`)
 - Changes go to every slab with the style — **done**
 - Open it from a slab — **differs**: the command and a double click with Alt, Shift or Ctrl do it (`PropertiesTests.Styled`). The right-click menu does not
-- Preview of the style in plan and 3D — **missing** in the window. Ours shows the change on the slabs in the model
+- Preview of the style in plan and 3D — **differs**: the window draws the style on an example (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`; pictures in `RoofViewTests.PicturesOfARoofItsPanelAndItsStyles`), and the change shows on the slabs in the model
 - New from a Grasshopper definition — **missing**: not in the first version, which has columns and beams only (`docs/behaviour/42`)
 
 ### The style

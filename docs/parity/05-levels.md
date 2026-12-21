@@ -106,7 +106,7 @@ in a new file. "Needs the mouse" means it could not be tried by script.
 - Cut plane on or off — **done** (`LevelTests.ACutIsOnlyInOneViewAndIsNoObject`)
 - With the cut on from above, objects show as a 2D plan — **done** (`LevelTests.APlanShowsTheLayersAndTheSwing`)
 - Align floor plan: top view with the cut on, nothing else changes — **done**: button Align floor plan and menu entry (test: LevelViewTests.AlignAFloorPlan...). Not in description
-- Set floor plan: top view, cut on, hidden-line display, zoom to the building, live section off — **differs**: ours makes a top view with the cut and zooms to the model (`LevelTests.AFloorPlanIsATopViewWithTheCut`). It does not change the display mode: this Rhino 8 has no mode named Hidden (its modes are Wireframe, Shaded, Rendered, Ghosted, X-Ray, Technical, Artistic, Pen, Monochrome, Arctic, Raytraced), and the plan name "Top - <level>" is done. Whether it turns a live section off: not tried
+- Set floor plan: top view, cut on, hidden-line display, zoom to the building, live section off — **differs**: ours makes a top view with the cut, takes the display mode Hidden or, where Rhino has none, Technical, and zooms to the outline of the building or to all objects (`LevelViews.MakePlan`; `LevelTests.AFloorPlanIsATopViewWithTheCut`, `SetLevelViewTests.ALevelMakesAFloorPlanWithItsCutAndModelGoesBack`). It does not turn a live section off
 - Insert the plan of this level as a drawing, from the panel — **done**: button Plan drawing and menu entry Insert plan drawing start PlanDrawing with the level chosen. `PlanDrawing` does it. Not in description
 - Align ceiling plan: view from below as in a mirror, cut on — **done**: the view looks up (reflected top view), cut on, named Ceiling - level; the cut keeps what is above it up to the next level, which is our reading of "to confirm" (test: LevelViewTests.ACeilingPlan...). Listed under "Later", without the parts
 - Set ceiling plan: the same with display mode and zoom — **done**: also hidden-line display (Technical where Rhino has no Hidden mode) and zoom to the building outline, or to all objects without one
@@ -134,8 +134,8 @@ Tried. On a building: show all, show building boundaries, show building, isolate
 - From a curve — **done**: `BuildingBoundary` FromCurve makes a copy that does not follow the curve (test: LevelViewTests.AnOutlineFromACurve...)
 - Remove it — **done**: menu entry and `BuildingBoundary` None
 - Extract it as a curve in the model — **done**: menu entry and `BuildingBoundary` Extract
-- It shows dotted on the ground while the building is selected — **done**: dotted line at the elevation of the building; menu entry Show outlines (off at start) shows all (test: LevelViewTests.OutlinesStartOff...). Not in description
-- With it, hiding a level or building works only inside it — **missing**. Listed under "Later"
+- It shows dotted on the ground while the building is selected — **done**: dotted line at the elevation of the building; menu entry Show outlines (on at the start: `LevelViewTests.OutlinesStartOnAndShowForTheSelectedBuildingAloneWhenSwitchedOff`) shows all (same test). Not in description
+- With it, hiding a level or building works only inside it — **done** (`more_levels.rs hiding_in_a_building_with_a_boundary_hides_inside_it_only`; `LevelViewTests.ASurroundingsRowAppearsWithAnOutlineAndHidesTheOutside`)
 
 ## Links of objects
 
@@ -159,7 +159,7 @@ Tried. On a building: show all, show building boundaries, show building, isolate
 
 - Marks with name and elevation in front and side views, the current one highlighted — **done**: the current level of the active view is highlighted in all side views. Tried in Front and Right: a triangle with the elevation above it and the name below, at the right edge, with a dashed line across the view, always the same size on the screen. None in Top and Perspective. Printing was not tried
 - Those marks on or off in the options — **done**: Options page switch, on at the start. They start on; the switch was not found (tried). Not in description
-- The name of the level as the name of the view — **differs**: ours is called Top (`LevelViews.MakePlan`). Not in description
+- The name of the level as the name of the view — **done**: Top - level, and Ceiling - level for a ceiling plan; the plain name comes back when the cut goes (`LevelViewTests.ACeilingPlanLooksUpAtWhatIsAboveTheCutAndTheCutGoingGivesThePlainNameBack`)
 - Levels as a choice for plan drawings — **done** (`TypedOptionTests.APlanDrawingReadsItsLevel`)
 
 ## Missing, in order of importance for an architect

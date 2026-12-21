@@ -158,10 +158,10 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 |---|---|---|
 | Open the properties: button or menu, then pick the object | **done** | `RoofReachTests.TheCommandsForPropertiesAndStyleTakeARoofWithOrWithoutASelection` |
 | Open the properties: double-click the object | **done** | `RoofReachTests.ADoubleClickOnARoofShowsItsProperties` (a click on its edge in the top view) |
-| Open the properties: long right-click | **missing** | Not in description |
+| Open the properties: long right-click | **differs** | RhinoCommon has no right-click menu for plug-ins; the double-click does it (`RoofReachTests.ADoubleClickOnARoofShowsItsProperties`) |
 | Open its style: button or menu, then pick the object | **done** | `RoofReachTests.TheCommandsForPropertiesAndStyleTakeARoofWithOrWithoutASelection` |
-| Open its style: Alt, Shift or Ctrl with a double-click | **missing** | Not in description |
-| Short cuts in the right-click menu and `More...` | **missing** | Not in description |
+| Open its style: Alt, Shift or Ctrl with a double-click | **done** for Shift | `RoofReachTests.ShiftWithADoubleClickOnARoofOpensItsStyle`. Alt and Ctrl not tested |
+| Short cuts in the right-click menu and `More...` | **differs** | No right-click menu for plug-ins; the properties page has the button More |
 | Select all of this kind | **done** | `SelRoofs`; `RoofTests.SelRoofsSelectsOnlyRoofs` |
 
 ### Add a boundary / Subtract a boundary

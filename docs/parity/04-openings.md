@@ -32,7 +32,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 - The offset option — no such option was seen (tried), so there is nothing to make
 - In a curtain wall — **waits**: description 15 lists doors, windows and openings in a curtain wall under "Later"
 - In a slab — **done** for openings (`slab_openings.rs`, `SlabOpeningTests`): off at first as the style starts (`OpeningStyleWindowTests.AStyleThatGoesIntoSlabsAndCurtainWallsSaysSo`); with it on, a level curve on a slab, or a click on it (the direction is asked as for a free one), gives an opening that lies flat in the slab and cuts it through. The slab takes the hole when it is built, so its record keeps its own holes; the opening moves, rotates and is deleted with the slab, follows its height, and is free again when it is moved off the slab. The click is the middle of the hole and the curve is where the curve is (VisualARQ puts it half its height beside the curve). **Differs**: the hole goes through the whole slab, whatever the cut depth says. Doors and windows are not laid flat yet. Description 29
-- In a roof — **missing**, there are no roofs. Tried: with roofs on in the style, a curve in the slope gives an opening that cuts the roof
+- In a roof — **missing**, a roof cannot be cut by an opening yet; roofs exist (`14-roofs.md`). Tried: with roofs on in the style, a curve in the slope gives an opening that cuts the roof
 
 ### 2. From curves
 

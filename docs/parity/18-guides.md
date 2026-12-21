@@ -138,7 +138,7 @@ Afterwards every guide stands on its own.
 | Label: text location, both ends, start, end | **done** | `Text place` |
 | Label shape: none, rounded, rectangle, hexagon | **done** | `Label shape`. `GuidesLookRight` |
 | Type: which kinds of objects the style holds | **done** | `a_style_holds_only_the_kinds_it_names` |
-| Types roofs, furniture, elements, annotations apart | **missing** | Those objects are not there yet |
+| Types roofs, furniture, elements, annotations apart | **done** | `furniture_elements_and_annotations_on_a_guide_move_with_it_and_a_style_can_let_them_go`, `a_roof_with_an_edge_on_a_guide_is_stretched_and_stays_a_rectangle`; the switch for roofs: `RoofReachTests.TheWindowOfGuideStylesHasASwitchForRoofs` |
 
 ## Control points and arrows
 
@@ -179,7 +179,7 @@ Afterwards every guide stands on its own.
 | Stairs: path | **done** | `a_stair_on_a_guide_moves_as_a_whole` |
 | Railings: path | **done** | `a_railing_moves_or_has_its_points_on_the_guide_moved` |
 | Slabs: an edge or a corner | **done** | `a_slab_with_an_edge_or_a_corner_on_a_guide_is_stretched` |
-| Roofs: an edge or a corner | **missing** | No roofs yet, see `14-roofs.md` |
+| Roofs: an edge or a corner | **done** | `a_roof_with_an_edge_on_a_guide_is_stretched_and_stays_a_rectangle`, `RoofReachTests.AGuideHoldsAnEdgeOfARoofUnlessItsStyleLetsItGo` |
 | Columns: insertion point | **done** | `a_beam_moves_or_is_stretched_and_a_column_moves` |
 | Furniture, elements and annotations: insertion point | **done** | A style of guides holds each of the three or lets it go: `CommonGapsTests.AGuideHoldsFurnitureUnlessItsStyleLetsItGo`, `guides.rs furniture_elements_and_annotations_on_a_guide_move_with_it_and_a_style_can_let_them_go` |
 | Extrusions, meshes, surfaces and polysurfaces: an edge or a corner; they move, they are not stretched | **done** | `plain_objects_with_an_edge_or_a_corner_on_a_guide_move` |
