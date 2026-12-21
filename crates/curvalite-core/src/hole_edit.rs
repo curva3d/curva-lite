@@ -370,6 +370,11 @@ pub(crate) fn adopt_styles(model: &mut Model) {
 
 impl Door {
     /// Whether its style goes into walls: if not, it stands free wherever it is put.
+    /// Whether its style goes into slabs: an opening that is put in one lies in it and cuts it. Off as styles start.
+    pub(crate) fn goes_into_slabs(&self) -> bool {
+        self.kind == DoorKind::Opening && self.opening_style().is_ok_and(|s| s.goes_into.slabs)
+    }
+
     pub(crate) fn goes_into_walls(&self) -> bool {
         match self.kind {
             DoorKind::Door => self.door_style().is_ok_and(|s| s.goes_into.walls),

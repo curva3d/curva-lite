@@ -591,7 +591,7 @@ mod tests {
         };
         apply(&mut model, &edit).unwrap();
         model.set_versions();
-        assert_eq!(model.walls[&id].version, crate::model::VERSION);
+        assert_eq!(model.walls[&id].version, crate::model::VERSION_OF_LOOKS);
         assert!(!too_new(crate::model::VERSION, crate::model::VERSION));
         assert!(too_new(crate::model::VERSION + 1, crate::model::VERSION));
         let back = SolidsEdit::ExtractSolids {
