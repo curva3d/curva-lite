@@ -32,6 +32,9 @@ pub struct DrawnSpace {
     pub border: bool,
     /// Whether the hatch goes on below the label.
     pub hatch_below_label: bool,
+    /// The Rhino annotation style whose font and text height the label takes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub annotation_style: Option<String>,
 }
 
 /// The control points of a space.
@@ -125,6 +128,7 @@ impl Space {
             ),
             border: style.border,
             hatch_below_label: style.hatch_below_label,
+            annotation_style: style.annotation_style.clone(),
         }
     }
 

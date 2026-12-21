@@ -44,6 +44,7 @@ impl Model {
             .map(|o| o.settings.plan_visibility)
             .or_else(|| self.doors.get(id).map(|o| o.settings.plan_visibility))
             .or_else(|| self.slabs.get(id).map(|o| o.settings.plan_visibility))
+            .or_else(|| self.roofs.get(id).map(|o| o.settings.plan_visibility))
             .or_else(|| self.members.get(id).map(|o| o.settings.plan_visibility))
             .or_else(|| self.stairs.get(id).map(|o| o.settings.plan_visibility))
             .or_else(|| self.railings.get(id).map(|o| o.settings.plan_visibility))
@@ -102,6 +103,9 @@ pub(crate) fn outlines_above(
         if let Ok(shape) = o.shape.as_ref() {
             add(id, &o.frame, o.scale, edges([&shape.solid]));
         }
+    }
+    for (id, o, shape) in built.roof_shapes().filter(|(id, _, _)| shows(id)) {
+        add(id, &o.frame, o.scale, edges([&shape.solid]));
     }
     for (id, o) in built
         .members

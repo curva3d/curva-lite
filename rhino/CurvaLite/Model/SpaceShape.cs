@@ -25,9 +25,13 @@ internal sealed record SpaceShape(Brep[] Floor, Curve[] Outline, Curve? Border, 
     {
         // Rhino keeps the number when the file gets another unit: 0.01 mm becomes 0.01 m, which is too coarse here.
         double tolerance = Math.Min(doc.ModelAbsoluteTolerance, 0.001 * Units.Of(doc).Scale);
-        GeometryBase[] letters = FilledText.Of(doc, space.Texts, scale);
+        // A Rhino annotation style gives the font and the height of the letters.
+        AnnotationLook? noted = AnnotationLook.Of(doc, space.AnnotationStyle);
+        double change = noted is null || space.Texts.Length == 0 || !(space.Texts[0].Height > 0) ? 1 : noted.Height / space.Texts[0].Height;
+        SectionText[] texts = change == 1 ? space.Texts : [.. space.Texts.Select(t => t with { At = [.. t.At.Select(a => a * change)], Height = t.Height * change })];
+        GeometryBase[] letters = FilledText.Of(doc, texts, scale, noted?.Font, "centre");
         Curve[] outline = [.. space.Rings.Select(r => new PolylineCurve(r.Select(p => new Point3d(p[0], p[1], 0) * scale)))];
-        Rectangle3d? around = Around(letters, space.Texts.FirstOrDefault()?.Height * scale ?? 0);
+        Rectangle3d? around = Around(letters, texts.FirstOrDefault()?.Height * scale ?? 0);
         Brep[] floor = space.Hatch.Pattern.Length > 0 && outline.Length > 0 ? Brep.CreatePlanarBreps(outline, tolerance) ?? [] : [];
         if (!space.HatchBelowLabel && around is { } label && Brep.CreatePlanarBreps(label.ToNurbsCurve(), tolerance) is [Brep hole])
         {

@@ -491,3 +491,23 @@ fn a_table_style_can_have_a_font_and_one_without_keeps_the_older_version() {
     .unwrap();
     assert_eq!(shown(&s).font, None);
 }
+
+#[test]
+fn a_table_style_can_name_a_rhino_annotation_style_and_one_without_keeps_the_older_version() {
+    let mut s = three_doors();
+    let mut style: TableStyle = starting_table_styles()[0].clone();
+    assert!(
+        serde_json::to_value(&style)
+            .unwrap()
+            .get("annotation_style")
+            .is_none()
+    );
+    style.name = "Noted".into();
+    style.annotation_style = Some("Notes 2.5".into());
+    s.apply(&[
+        edit(json!({ "do": "add_table_style", "style": style })),
+        add_table(TABLE, &json!({ "style": "Noted" })),
+    ])
+    .unwrap();
+    assert_eq!(shown(&s).annotation_style.as_deref(), Some("Notes 2.5"));
+}

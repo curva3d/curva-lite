@@ -15,6 +15,8 @@ use crate::{Error, Result};
 
 /// The newest version of saved tables and table styles that can be read.
 pub(crate) const VERSION: u32 = 2;
+/// The version of a record that has what the published 0.1.2 does not know, so that 0.1.2 refuses it and drops nothing.
+pub(crate) const LATEST: u32 = VERSION + 1;
 /// The version of a table that has nothing that version 1 did not have, so that an older Curva Lite reads it whole.
 pub(crate) const PLAIN: u32 = 1;
 
@@ -25,12 +27,13 @@ pub const DOOR_TABLE: &str = "Doors";
 pub const QUANTITY: &str = "quantity";
 
 /// The kinds of objects that a table can list.
-pub const KINDS: [&str; 15] = [
+pub const KINDS: [&str; 16] = [
     "wall",
     "door",
     "opening",
     "window",
     "slab",
+    "roof",
     "column",
     "beam",
     "stair",
@@ -119,6 +122,9 @@ pub struct TableStyle {
     /// The font of its letters, or none for the file's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
+    /// The name of a Rhino annotation style whose font and text height the table takes, or none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub annotation_style: Option<String>,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
@@ -173,6 +179,7 @@ fn openings(name: &str, kind: &str) -> TableStyle {
         text_height: 2.5,
         line_colour: "#000000".into(),
         font: None,
+        annotation_style: None,
         attributes: StyleAttributes::default(),
     }
 }
@@ -200,6 +207,7 @@ static STARTING: LazyLock<[TableStyle; 3]> = LazyLock::new(|| {
         text_height: 2.5,
         line_colour: "#000000".into(),
         font: None,
+        annotation_style: None,
         attributes: StyleAttributes::default(),
     };
     [
@@ -216,8 +224,13 @@ pub fn starting_table_styles() -> &'static [TableStyle] {
 
 impl Style for TableStyle {
     const VERSION: u32 = 2;
+    const LATEST: u32 = LATEST;
     const PLAIN: u32 = 1;
     const HAS_BODY: bool = false;
+
+    fn needs_latest(&self) -> bool {
+        self.annotation_style.is_some()
+    }
 
     fn needs_newest(&self) -> bool {
         self.font.is_some()

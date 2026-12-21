@@ -139,9 +139,9 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | New style: a wizard with name, object types, fields and quantity field | **done** | Four steps with Back and Next: name, kinds in boxes, columns, quantity and the columns that share a row, with a preview line. `New` in the table styles window. `TableWizardTests.EachStepSaysWhatIsMissingAndBackKeepsWhatWasChosen`, `TheQuantityStepSharesRowsOnlyWithAQuantityColumnAndThePreviewSaysSo` |
 | Run the wizard again with Edit | **done** | The button `Steps…` goes through the steps again with what the style has. `TableWizardTests.NewAsksTheStepsAndAddsTheStyleAndStepsChangeTheChosenOne` |
 | Duplicate, rename, and delete when nothing uses it | **done** | `a_style_change_reaches_its_tables_and_a_style_in_use_stays` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **done** | Right-click menu: `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. The buttons are at the top, above the list, in the one window that every kind uses: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle` |
 | Attributes: layer and visibility | **done** | In the table style window with the attributes of every style. `AttributeTests` (tables included) |
-| Attributes: text style and dimension style | **differs** | Ours has the text height and a font (`a_table_style_can_have_a_font...`, `TableListTests.ATableStyleHasAFontForItsLetters`). The Rhino annotation style and a model scale: not in description |
+| Attributes: text style and dimension style | **differs** | Ours has the text height and a font (`a_table_style_can_have_a_font...`, `TableListTests.ATableStyleHasAFontForItsLetters`). The Rhino annotation style is chosen and gives the font and the height (`CommonGapsTests.ATableStyleHasTheSameChoiceOfAnAnnotationStyle`, `tables.rs a_table_style_can_name_a_rhino_annotation_style_and_one_without_keeps_the_older_version`). A model scale: not in description |
 | Attributes: colour of the lines | **done** | `Line colour` |
 | Attributes: line type, line print width, line print colour | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Decimals follow the display precision of the document | **unsure** | Our table tests do not name it; labels of spaces do |
@@ -271,4 +271,4 @@ The file does not follow the model. Export again and write over it.
 8. Font, line types and print widths of a table, and a border around totals.
 9. The wizard for a new table style.
 
-Lines: 59 done, 22 differ, 19 missing, 0 wait on OPO, 13 unsure.
+Lines: 60 done, 22 differ, 19 missing, 0 wait on OPO, 13 unsure.

@@ -31,6 +31,9 @@ internal sealed class SpacesDialog : ValuesWindow<SpaceStyle>
         AddLength("text_height", "Text height", s => s.TextHeight, (s, v) => s with { TextHeight = v });
         AddToggle("border", "Border around label", s => s.Border, (s, v) => s with { Border = v });
         AddToggle("hatch_below_label", "Hatch below label", s => s.HatchBelowLabel, (s, v) => s with { HatchBelowLabel = v });
+        AddChoice("annotation_style", "Rhino annotation style",
+            AnnotationLook.Names(doc).Select(n => new ProfileChoice(n, n, [])).Prepend(new ProfileChoice("", "None", [])),
+            s => s.AnnotationStyle ?? "", (s, key) => s with { AnnotationStyle = key.Length == 0 ? null : key });
         Fill(Table(), new Eto.Forms.TableRow { ScaleHeight = true });
     }
 

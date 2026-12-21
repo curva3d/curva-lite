@@ -69,7 +69,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 - Opens with the command and closes with it — **done** (`WindowTests.ItWorksWithThePanelOpen`)
 - Dockable, with groups that fold — **done** (`InsertWindowTests.ThePanelTakesTheSettingsWhenItIsOpen`, `TheSettingsAreInFourGroupsInTheSameOrder`)
 - Preview of the style in plan and 3D — **done** (`InsertWindowTests.EveryKindHasAPictureThatLeavesTheModelAlone`)
-- Profile: a list of the sizes of the style, with "Other" to type a size — **missing**: ours has width and height, empty for those of the style. Not in description
+- Profile: a list of the sizes of the style, with "Other" to type a size — **done**: the style has its own size, `Default`, and named sizes beside it (`window_sizes.rs`, `WindowSizeTests`). A window starts as `Other`, following its style, until it takes one
 
 ## Settings in the properties panel
 
@@ -90,7 +90,7 @@ Tests: `WindowTests.ThePanelChangesWindows`.
 ### Geometry
 
 - Volume and area, shown — **done** (`PanelTests.TheAreaAndTheVolumeOfAHoleAreShownForDoorsWindowsAndOpenings`; the same code for windows)
-- Profile: sizes of the style, or "Other" — **missing** as a list. A size for one window works (`windows.rs a_window_takes_the_size_of_its_style_until_it_has_its_own`)
+- Profile: sizes of the style, or "Other" — **done** (`window_sizes.rs a_window_takes_the_size_of_the_profile_that_it_is_given`, `WindowSizeTests.ASizeOfAWindowStyleIsChosenInTheProfileAndATypedWidthMakesItOther`)
 - Cut depth: a depth and "None" — **done**: `a_window_can_be_cut_only_part_of_the_way_into_its_wall`, `a_cut_depth_of_none_leaves_the_wall_whole_behind_the_window`, `ACutDepthOfNoneLeavesTheWallWholeBehindTheWindow`
 
 ### Location
@@ -124,7 +124,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 - New asks in steps for the parts and sizes — **missing**
 - New from a Grasshopper definition — **missing**. Not in description
 - Parts are added and deleted in a tree with a right-click menu or buttons — **missing**
-- Preview in plan and 3D, where a part can be clicked — **missing**
+- Preview in plan and 3D, where a part can be clicked — **differs**: drawn on an example in plan and in 3D (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`); a part cannot be clicked
 - Open it from an object — **differs**: the command and a double click with Alt, Shift or Ctrl do it (`PropertiesTests.Styled`). The right-click menu does not
 - Attributes: layer, visible or not, material, color, linetype, print color and width, section style; for the style and each part; by object, parent or layer — **missing**. Not in description
 - Own parameters — **missing**. Not in description
@@ -142,7 +142,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 - Place of the leaves in the frame: interior, center, exterior — **missing**. Tried: starts at interior. Not in description
 - List of named sizes: add, delete, rename, edit — **missing**: ours has one width and height for each style. Tried as for doors. Description 29
 - Which objects it goes into: walls, curtain walls, slabs, roofs — **missing**. Walls and curtain walls start on, the others off (tried). Description 29
-- Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **missing**. Listed under "Later"
+- Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **done** (`furniture.rs a_window_style_takes_a_block`, `FurnitureTests`)
 
 ### Frame
 
@@ -158,7 +158,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 
 - One or more — **waits on OPO** (library 151): at most three
 - Fixed leaf — **done**
-- Turn the opening side of one leaf around — **missing**. Not in description
+- Turn the opening side of one leaf around — **done**: each leaf of the style is "side to the start" or "side to the end" of the wall, which is its opening side (`windows.rs a_leaf_opens_to_the_side_the_user_chose_with_its_hinges_where_they_are`, `WindowKindTests`)
 - Width of a leaf: automatic, a percentage, or fixed — **waits on OPO** (library 151): ours are always equal. Not in description
 - Thickness — **done**: "Sash depth"
 - Width of the edge of the leaf — **done**: "Sash width". VisualARQ has it as the frame of the glass
@@ -166,7 +166,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 ### Handle
 
 - A simple handle with its height — **done**: `handles_come_when_the_style_has_one_and_sit_at_their_height`
-- Lever, knob or set into the leaf; square or rectangular plate, upright or level — **done**: `a_knob_an_embedded_grip_and_a_plate_are_handles_too`, `EveryKindOfHandleIsMade`. Round plate, own side, across and offsets — **missing**
+- Lever, knob or set into the leaf; square or rectangular plate, upright or level — **done**: `a_knob_an_embedded_grip_and_a_plate_are_handles_too`, `EveryKindOfHandleIsMade`. Round plate — **done** (`starting_styles.rs`). The height of the handle from the bottom, the middle or the top of the leaf — **done** (`door_more.rs the_handle_of_a_window_can_be_counted_from_its_middle_or_its_top`, `DoorMoreTests`). Own side, across and offsets for windows — **missing**
 
 ### Glass
 

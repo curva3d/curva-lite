@@ -32,6 +32,7 @@ use crate::opo_stair::{StairPlan, StairShape};
 use crate::opo_window::WindowPlan;
 use crate::plan::{Point, dot, flat, left_of, offset, scale, sub, unit};
 use crate::railing::Railing;
+use crate::roof_view::{BuiltRoof, build_roof};
 use crate::slab::Slab;
 use crate::stair::Stair;
 use crate::stair_layout::Layout;
@@ -211,6 +212,8 @@ pub struct Built {
     pub doors: BTreeMap<Id, BuiltDoor>,
     /// The slabs.
     pub slabs: BTreeMap<Id, BuiltSlab>,
+    /// The roofs.
+    pub roofs: BTreeMap<Id, BuiltRoof>,
     /// The columns and beams.
     pub members: BTreeMap<Id, BuiltMember>,
     /// The stairs.
@@ -328,6 +331,8 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
     };
     walls.par_extend(changed.into_par_iter().map(make));
     let slabs = model.slabs.par_iter();
+    let roofs = model.roofs.par_iter();
+    let roofs = roofs.map(|(id, r)| (*id, build_roof(engine, r, old.roofs.get(id))));
     let slabs = slabs.map(|(id, s)| {
         let near = slab_near.get(id).cloned().unwrap_or_default();
         (*id, build_slab(engine, model, s, old.slabs.get(id), near))
@@ -341,6 +346,7 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
         walls,
         doors,
         slabs: slabs.collect(),
+        roofs: roofs.collect(),
         members,
         stairs: stairs.collect(),
         railings: railings.collect(),
@@ -661,6 +667,10 @@ fn openings(model: &Model) -> Result<BTreeMap<Id, Vec<Opening>>> {
         }
         let thickness = wall.thickness()?;
         let (along, up) = middle_of_opening(door);
+        // A hole that touches an edge of the wall in one point is a tenth of a millimetre further in.
+        let (nudge_along, nudge_up) =
+            crate::hole_touch::nudge(door, (wall.length(), wall.height()?), (at + along, up));
+        let (along, up) = (along + nudge_along, up + nudge_up);
         let middle = rules::middle_of_wall(&wall.settings, thickness);
         all.entry(wall.id).or_default().push(Opening {
             values: door_values(door, Some(thickness)),
@@ -690,6 +700,12 @@ fn host<'a>(model: &'a Model, door: &Door) -> Option<(&'a Wall, f64)> {
 
 /// What OPO makes the door from.
 pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
+    // A door of the old look stays closed in the model, as older files drew it.
+    let open = if door.kind == DoorKind::Door && door.door_style.is_some() {
+        rules::open_degrees(&door.settings)
+    } else {
+        0.0
+    };
     let (angle, recess) = match door.kind {
         DoorKind::Door => (rules::swing_angle(&door.settings), None),
         DoorKind::Opening => (0.0, wall.and_then(|t| rules::recess(&door.settings, t))),
@@ -702,6 +718,7 @@ pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
         height: round(height / door.scale),
         wall: wall.map(|t| round(t / door.scale)),
         angle,
+        open,
         recess: recess.map(|(depth, side)| (round(depth / door.scale), side)),
         mirrored: rules::mirrored(door),
         window: window_plan(door, wall),

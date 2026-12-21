@@ -19,7 +19,7 @@ internal sealed record SpaceHatch(string Pattern, double Scale, double Rotation,
 /// <summary>A space style. The text of the label has values in it, such as %&lt;area&gt;%.</summary>
 internal sealed record SpaceStyle(
     string Name, SpaceHatch Hatch, bool OutlineInPlan, bool OutlineElsewhere, string Text, double TextHeight, bool Border,
-    bool HatchBelowLabel) : IStyle
+    bool HatchBelowLabel, string? AnnotationStyle = null) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
 
@@ -41,7 +41,7 @@ internal sealed record SpaceStyleList(int Version, SpaceStyle[] Styles) : IStyle
 /// </summary>
 internal sealed record DrawnSpace(
     double[][][] Rings, SpaceHatch Hatch, bool OutlineInPlan, bool OutlineElsewhere, SectionText[] Texts, bool Border,
-    bool HatchBelowLabel);
+    bool HatchBelowLabel, string? AnnotationStyle = null);
 
 /// <summary>
 /// The points a user drags, in metres. A space from a curve or a surface has the corners of its outline instead of the point

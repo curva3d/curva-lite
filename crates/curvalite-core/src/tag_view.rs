@@ -33,6 +33,9 @@ pub struct DrawnTag {
     /// The font of the letters, or none for the file's own.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
+    /// The Rhino annotation style whose font and text height the tag takes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub annotation_style: Option<String>,
     /// How the lines lie against each other.
     #[serde(skip_serializing_if = "is_centre")]
     pub alignment: TagAlignment,
@@ -93,6 +96,7 @@ fn look(tag: &Tag, state: &State) -> ChangedTag {
             frame: tag.style.frame,
             block: tag.style.block.clone(),
             font: tag.style.font.clone(),
+            annotation_style: tag.style.annotation_style.clone(),
             alignment: tag.style.alignment,
             height,
         },

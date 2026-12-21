@@ -234,6 +234,10 @@ public abstract class RhinoTest
                     Assert.That(blocks.Any(b => b.Id != block.Id && model.Get(b.Id)!.Kind == ObjectKind.Wall
                         && b.Geometry.GetBoundingBox(true).Contains(line)), Is.True, "inside another wall");
                 }
+                else if (known.Kind == ObjectKind.Roof && part.Attributes.Name == "Layer")
+                {
+                    Assert.That(part.Geometry, Is.InstanceOf<Curve>());
+                }
                 else if (known.Kind == ObjectKind.Slab && part.Attributes.Name == "Layer")
                 {
                     Assert.That(part.Geometry, Is.InstanceOf<Curve>().With.Property("IsClosed").True);

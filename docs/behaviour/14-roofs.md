@@ -1,6 +1,6 @@
 # Roofs
 
-Waits on OPO, which has only flat roofs. From VisualARQ's public help, read on 14 December 2026. Not tried out
+Built on OPO's pitched roof (shed, gable and hip over a rectangle, one slope for all); the rest waits on OPO: see `docs/parity/14-roofs.md`. From VisualARQ's public help, read on 14 December 2026. Not tried out
 there yet, unless the text says so. Points marked **(to confirm)** are our reading.
 
 A roof is a set of sloping slabs over a closed boundary. They meet at the ridge, the hips and the valleys.

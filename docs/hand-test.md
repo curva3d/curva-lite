@@ -579,6 +579,8 @@ Not tried by hand yet (branch `agents/openings`, docs/behaviour 02, 29, 31, 38, 
 | O10 | Draw a closed level curve on the slab and use Opening, FromCurves | One opening that lies where the curve is, with its shape, cutting the slab | yes | |
 | O11 | Move, rotate, copy and delete the slab. Move the opening off the slab. Delete the opening | The opening goes with the slab, the hole stays in it. Off the slab the opening is free and the slab is whole. Deleting the opening gives the slab back as it was | yes | |
 | O12 | Change the elevation of the slab in Properties | The opening follows it | no | |
+| O13 | In the window styles, choose One leaf, press Add size, name it Wide and give it 1.8 x 1 m; then place a window and choose Profile Wide in Properties | The window is 1.8 x 1 m; typing another width changes Profile to Other | no | |
+| O14 | Draw an opening with a circle style that stands on the floor, then one that reaches the top of the wall, then one that reaches the end of the wall | The wall is cut in each case, with no message that it could not be made | no | |
 
 ## 20. Own profiles and the right-click menu of style windows
 ## 21. Own profiles and the right-click menu of style windows
@@ -597,6 +599,10 @@ Draw an L-shaped closed curve in the Top view, 0.3 m wide, 0.4 m deep and 0.1 m 
 | 21.8 | `DoorStyles` and `OpeningStyles`: choose a block for the model and one for plans; place a door | The door shows as the block, the hole stays in the wall; plans show the plan block; delete the block: the plain door comes back | yes | |
 | 21.9 | Select the window, `OpeningArray`, and follow its prompts | Copies in the wall, one undo step | yes | |
 | 21.10 | Right click the list of any styles window (walls, doors, windows, slabs, columns, tags, tables and so on) | A menu with New, Duplicate, Rename and Delete that do what the buttons do | yes | |
+| 21.11 | Select a door, then Location… > Pick position, and click a point on another wall | The door moves there, keeps its size and cuts that wall. One undo step. The same for a window and an opening | no | |
+| 21.12 | `DoorStyles`, Hinged: choose Handle height from Top of the leaf, height 100 mm, Plate Round | The handle is 100 mm from the top of the leaf, on a round plate | yes | |
+| 21.13 | `DoorStyles`, Hinged: switch on Leaf opens the other way | The leaf and its swing are on the other side of the wall | yes | |
+| 21.14 | Select a door, set Aperture to 50% | The leaf stands open at a right angle in 3D, with its handle. At 0% it is shut again. The volume and area show in the properties | yes | |
 
 ## All together
 

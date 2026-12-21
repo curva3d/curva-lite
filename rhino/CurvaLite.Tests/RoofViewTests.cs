@@ -1,0 +1,91 @@
+using CurvaLite.Core;
+using CurvaLite.Display;
+using CurvaLite.Drawings;
+using CurvaLite.UI;
+using Eto.Forms;
+using NUnit.Framework;
+using Rhino.Geometry;
+
+namespace CurvaLite.Tests;
+
+/// <summary>What plans, live sections and drawings show of roofs, and pictures of roofs, their panel and their styles.</summary>
+public sealed class RoofViewTests : SpacesTest
+{
+    private Guid Roof(double x1, double y1, double x2, double y2, string options = "") =>
+        Make($"_-Roof {options} {Text(x1)},{Text(y1)} {Text(x2)},{Text(y2)} _Enter", ObjectKind.Roof);
+
+    [Test]
+    public void ARoofAboveTheCutShowsItsOutlineInAPlanUntilItIsProjection()
+    {
+        Guid roof = Roof(0, 0, 4, 3, "_Elevation 2.8");
+        Guid plan = Plan(-1, -1, 5, 5, 10, 0);
+        Assert.That(HasLine(plan, PartKind.OutlineAbove, 3, 1));
+        PanelTests.Change(ObjectKind.Roof, [roof], "plan_visibility", "Projection");
+        Assert.That(Note(plan), Does.Contain("Out of date"));
+    }
+
+    [Test]
+    public void ALiveSectionCutsARoofIntoOneFace()
+    {
+        Guid roof = Roof(0, 0, 10, 6, "_Type _Gable");
+        Guid line = Line(-1, 3, 11, 3, 5, 5);
+        OnRhino.Do(() =>
+        {
+            SectionViews.Set(Doc, View("Front").ActiveViewport, Models.Find(Doc)!.Get(line)!);
+            Limit limit = SeenSpace.In(Doc, View("Front").ActiveViewport)!.SelectMany(p => p.Limits).First(l => Math.Abs(l.Keeps.Y) > 0.9
+                && Math.Abs(l.Point.Y - 3) < 0.01);
+            CutFace face = CutFaces.Of([Doc.Objects.FindId(roof)], limit).Single().Face;
+            Assert.That(face.Outlines, Has.Length.EqualTo(1));
+            Assert.That(face.Layers, Is.Not.Empty);
+        });
+    }
+
+    [Test]
+    public void APlanCutsASlopingRoofAtTheCutHeightOfItsLevel()
+    {
+        Roof(0, 0, 10, 6, "_Type _Gable _Slope 45");
+        Guid plan = Plan(-1, -1, 11, 7, 14, 0);
+        BoundingBox fills = Parts(plan, PartKind.Fill).Select(p => p.GetBoundingBox(true)).Aggregate(BoundingBox.Empty, BoundingBox.Union);
+        Assert.That(fills.IsValid, Is.True, "something is cut");
+        // The eaves are at the lowest and the ridge is above the cut, so the cut is a band on each slope.
+        Assert.That(fills.Min.Y, Is.InRange(0.0, 2.5));
+        Assert.That(fills.Max.Y, Is.InRange(3.5, 6.0));
+        Assert.That(IsFilled(plan, 5, 3), Is.False, "the ridge is above the cut");
+    }
+
+    [Test]
+    public void PicturesOfARoofItsPanelAndItsStyles()
+    {
+        _ = Folder;
+        Guid roof = Roof(0, 0, 10, 6);
+        Roof(12, 0, 22, 6, "_Type _Gable");
+        Roof(24, 0, 34, 6, "_Type _Shed _Slope 15");
+        BoundingBox all = Ids(ObjectKind.Roof).Select(Box).Aggregate(BoundingBox.Union);
+        all.Inflate(0.5);
+        Show("Perspective", all);
+        Save("roofs-3d", "Perspective", "Shaded");
+        Show("Top", all);
+        Save("roofs-top", "Top", "Wireframe");
+        Form window = null!;
+        OnRhino.Do(() =>
+        {
+            Tracked known = Models.Find(Doc)!.Get(roof)!;
+            SettingsPage page = new(ObjectKind.Roof);
+            page.Show(Doc, [roof]);
+            window = new Form { Title = "Roof", Content = (Control)page.PageControl, ClientSize = new Eto.Drawing.Size(360, 700), ShowActivated = false };
+            window.Show();
+            Assert.That(known.Kind, Is.EqualTo(ObjectKind.Roof));
+        });
+        Picture(window, "roof-panel.png");
+        OnRhino.Do(() =>
+        {
+            using PreviewConduit preview = new(Doc);
+            StylesDialog dialog = new(Doc, new StyleDraft(Models.For(Doc), preview, ObjectKind.Roof));
+            Control content = dialog.Content;
+            dialog.Content = null;
+            window = new Form { Content = content, ClientSize = new Eto.Drawing.Size(640, 520), ShowActivated = false, Title = dialog.Title };
+            window.Show();
+        });
+        Picture(window, "roof-styles.png");
+    }
+}

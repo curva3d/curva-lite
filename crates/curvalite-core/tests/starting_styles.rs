@@ -142,3 +142,60 @@ fn a_stop_depth_is_kept_in_the_style_and_one_that_is_too_deep_is_refused() {
     let change = json!({ "do": "change_door_style", "name": name, "style": style });
     assert!(s.apply(&[serde_json::from_value(change).unwrap()]).is_err());
 }
+
+/// The handle of the first door style with these values: the bounds of each piece that is not a hinge.
+fn handle_pieces(values: serde_json::Value) -> Vec<[[f64; 3]; 2]> {
+    let mut s = session();
+    let mut style = json!(s.model().door_styles[0]);
+    style
+        .as_object_mut()
+        .unwrap()
+        .extend(values.as_object().unwrap().clone());
+    let name = s.model().door_styles[0].name.clone();
+    s.apply(&[
+        add_wall(1, [0.0, 0.0], [4.0, 0.0]),
+        serde_json::from_value(
+            json!({ "do": "add_door", "id": id(2), "kind": "door", "at": [2.0, 0.0, 0.0],
+            "settings": json!(DoorKind::Door.starting_settings()) }),
+        )
+        .unwrap(),
+        serde_json::from_value(json!({ "do": "change_door_style", "name": name, "style": style }))
+            .unwrap(),
+    ])
+    .unwrap();
+    everything(&s).doors[0]
+        .parts
+        .iter()
+        .filter(|p| p.part.as_deref() == Some("Hardware"))
+        .filter_map(|p| curvalite_core::preview::bounds(&p.body))
+        .filter(|b| b[1][0] - b[0][0] > 0.03)
+        .collect()
+}
+
+#[test]
+fn the_height_of_a_handle_counts_from_the_top_the_middle_or_the_bottom_of_the_leaf() {
+    let z = |from: &str, height: f64| {
+        let p = handle_pieces(json!({ "handle_from": from, "handle_height": height,
+            "handle_plate": "none", "handle_side": "interior" }));
+        assert_eq!(p.len(), 1, "{from}");
+        (p[0][0][2] + p[0][1][2]) / 2.0
+    };
+    let (top, middle, bottom) = (z("top", 0.1), z("middle", 0.0), z("bottom", 0.9));
+    assert!(top > middle && middle > bottom, "{top} {middle} {bottom}");
+    assert!((top - 1.82).abs() < 0.03, "{top}");
+    assert!((middle - 1.0).abs() < 0.06, "{middle}");
+    assert!((bottom - 0.9).abs() < 0.06, "{bottom}");
+    // An offset in the other direction.
+    assert!(z("middle", -0.2) < middle - 0.15);
+}
+
+#[test]
+fn a_round_plate_is_a_block_of_many_sides_as_wide_as_it_is_high() {
+    let plain = handle_pieces(json!({ "handle_plate": "none", "handle_side": "interior" }));
+    let round = handle_pieces(json!({ "handle_plate": "round", "handle_side": "interior" }));
+    assert_eq!(round.len(), plain.len() + 1);
+    let plate = round.iter().find(|b| {
+        (b[1][0] - b[0][0] - 0.09).abs() < 0.002 && (b[1][2] - b[0][2] - 0.09).abs() < 0.002
+    });
+    assert!(plate.is_some(), "{round:?}");
+}

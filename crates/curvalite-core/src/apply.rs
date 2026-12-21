@@ -152,6 +152,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             crate::own_profile::apply(model, edit)?;
         }
         Edit::Hole(edit) => hole_edit::apply(model, edit)?,
+        Edit::Roof(edit) => crate::roof_edit::apply(model, edit)?,
         Edit::Field(edit) => crate::field_edit::apply(model, edit)?,
         Edit::Tool(edit) => edit_tools::apply(model, edit)?,
         Edit::Solids(edit) => crate::attached::apply(model, edit)?,
@@ -190,6 +191,7 @@ fn new_ids(edit: &Edit) -> Vec<Id> {
         | Edit::AddSection { id, .. } => vec![*id],
         Edit::Guide(GuideEdit::AddGuideGrid { ids, .. }) => ids.clone(),
         Edit::Hole(edit) => hole_edit::new_ids(edit),
+        Edit::Roof(crate::roof_edit::RoofEdit::AddRoof { id, .. }) => vec![*id],
         Edit::Tool(tool) => tool.new_ids(),
         _ => Vec::new(),
     }

@@ -209,7 +209,8 @@ impl Door {
                     .sizes
                     .clone(),
             ),
-            DoorKind::Window => None,
+            // The window has a copy of its style, which says what sizes it can take.
+            DoorKind::Window => self.style.as_ref().map(|s| s.all_sizes()),
         }
     }
 }
@@ -251,6 +252,12 @@ pub(crate) fn settle(
             .profile
             .as_deref()
             .and_then(|n| find_size(&sizes, n).ok());
+        // A new window that names a size and has no numbers of its own takes the numbers of that size.
+        if let Some(size) = own.filter(|_| {
+            door.is_window() && door.settings.width.is_none() && door.settings.height.is_none()
+        }) {
+            (door.settings.width, door.settings.height) = (Some(size.width), Some(size.height));
+        }
         if own.is_none_or(|s| {
             !(same(door.settings.width, s.width) && same(door.settings.height, s.height))
         }) {
@@ -268,7 +275,8 @@ pub(crate) fn settle(
         if door.settings.profile.is_some()
             && find_size(&sizes, door.settings.profile.as_deref().unwrap_or("")).is_err()
         {
-            door.settings.profile = Some(first.name.clone());
+            // A window keeps its numbers: it is `Other` then.
+            door.settings.profile = (door.kind != DoorKind::Window).then(|| first.name.clone());
         }
         door.follow_sizes(&sizes);
     }

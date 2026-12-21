@@ -72,7 +72,7 @@ pub enum DoorKind {
 /// The settings that an opening does not have. Its record leaves them out.
 const NOT_OPENING: [&str; 4] = ["opens_to", "hinge", "maximum_aperture", "aperture"];
 /// The same for a window: nothing in OPO's window shows them.
-const NOT_WINDOW: [&str; 3] = ["maximum_aperture", "aperture", "profile"];
+const NOT_WINDOW: [&str; 2] = ["maximum_aperture", "aperture"];
 
 impl DoorKind {
     /// What the user calls it.
@@ -292,6 +292,13 @@ impl Serialize for Door {
             Door::serialize(self, serde_json::value::Serializer).map_err(S::Error::custom)?;
         if let Some(settings) = record.get_mut("settings") {
             self.kind.strip(settings);
+            // A window has a profile only when it has taken one of the sizes of its style: older versions do not know it.
+            if self.kind == DoorKind::Window
+                && self.settings.profile.is_none()
+                && let Some(all) = settings.as_object_mut()
+            {
+                all.remove("profile");
+            }
             // The first style is not stored: older versions do not know the style of an opening.
             if self.kind == DoorKind::Opening
                 && self.opening_style.is_none()

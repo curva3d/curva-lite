@@ -18,8 +18,12 @@ internal sealed record TagShape(GeometryBase[] Frame, GeometryBase[] Letters)
 
     public static TagShape Make(RhinoDoc doc, DrawnTag tag, double scale)
     {
-        GeometryBase[] letters = FilledText.Of(doc, tag.Texts, scale, tag.Font, tag.Alignment);
-        double height = tag.Height * scale;
+        // A Rhino annotation style gives the font and the height of the letters; the texts are made larger or smaller to match.
+        AnnotationLook? noted = AnnotationLook.Of(doc, tag.AnnotationStyle);
+        double change = noted is null ? 1 : noted.Height / tag.Height;
+        SectionText[] texts = noted is null ? tag.Texts : [.. tag.Texts.Select(t => t with { At = [.. t.At.Select(a => a * change)], Height = t.Height * change })];
+        GeometryBase[] letters = FilledText.Of(doc, texts, scale, noted?.Font ?? tag.Font, tag.Alignment);
+        double height = tag.Height * change * scale;
         BoundingBox box = BoundingBox.Empty;
         foreach (GeometryBase letter in letters)
         {
@@ -27,7 +31,7 @@ internal sealed record TagShape(GeometryBase[] Frame, GeometryBase[] Letters)
         }
         double half = box.IsValid ? Math.Max(Math.Abs(box.Min.X), Math.Abs(box.Max.X)) : 0;
         // The lines count and not the letters, so that frames with other texts are as high.
-        double up = (tag.Texts.Length == 0 ? 0 : tag.Texts.Max(t => Math.Abs(t.At[1])) * scale) + (height / 2) + (Margin * height);
+        double up = (texts.Length == 0 ? 0 : texts.Max(t => Math.Abs(t.At[1])) * scale) + (height / 2) + (Margin * height);
         GeometryBase[] frame = tag.Frame == "block"
             ? OfBlock(doc, tag.Block)
             : Around(tag.Frame, half, up, Margin * height) is { } curve ? [curve] : [];
