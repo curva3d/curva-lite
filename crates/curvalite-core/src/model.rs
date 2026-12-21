@@ -453,7 +453,11 @@ impl Model {
         for railing in self.railings.values_mut().filter(|r| r.version == VERSION) {
             railing.version = FIRST_VERSION;
         }
-        for wall in self.curtain_walls.values_mut().filter(|w| w.version == VERSION) {
+        for wall in self
+            .curtain_walls
+            .values_mut()
+            .filter(|w| w.version == VERSION)
+        {
             wall.version = FIRST_VERSION;
         }
         // The others stand alone, so each says for itself whether an older one can read it.
@@ -492,10 +496,18 @@ impl Model {
         with_solids!(railings, railing);
         with_solids!(curtain_walls, curtain_wall);
         // A panel of a railing and a split curtain wall style need the version that an older Curva Lite refuses.
-        for railing in self.railings.values_mut().filter(|r| r.style.needs_latest()) {
+        for railing in self
+            .railings
+            .values_mut()
+            .filter(|r| r.style.needs_latest())
+        {
             railing.version = railing::LATEST;
         }
-        for wall in self.curtain_walls.values_mut().filter(|w| w.style.needs_latest()) {
+        for wall in self
+            .curtain_walls
+            .values_mut()
+            .filter(|w| w.style.needs_latest())
+        {
             wall.version = curtain_wall::LATEST;
         }
         set!(spaces, space);

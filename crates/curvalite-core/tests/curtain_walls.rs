@@ -619,7 +619,9 @@ fn a_split_style_needs_the_version_that_an_older_curva_lite_refuses_and_nothing_
     let split = json!({ "stacked": false, "parts": [part(json!({ "length": 3.0 })), part(json!({ "percent": 10.0 }))] });
     s.apply(&[
         add_style("Own", &json!({ "split": split })),
-        edit(json!({ "do": "change_curtain_walls", "ids": [id(1)], "settings": { "style": "Own" } })),
+        edit(
+            json!({ "do": "change_curtain_walls", "ids": [id(1)], "settings": { "style": "Own" } }),
+        ),
     ])
     .unwrap();
     assert_eq!(version(&s), 8);

@@ -646,7 +646,9 @@ fn a_panel_needs_the_version_that_an_older_curva_lite_refuses_and_nothing_else_c
         own["panel_thickness"] = json!(thickness);
         s.apply(&[
             edit(json!({ "do": "add_railing_style", "style": own })),
-            edit(json!({ "do": "change_railings", "ids": [id(1)], "settings": { "style": "Own" } })),
+            edit(
+                json!({ "do": "change_railings", "ids": [id(1)], "settings": { "style": "Own" } }),
+            ),
         ])
         .unwrap();
         assert_eq!(version(&s), 8, "{infill} {thickness}");
