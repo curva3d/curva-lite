@@ -19,6 +19,9 @@ internal sealed class ColumnCover(IEnumerable<Curve> outlines, double tolerance)
     /// <summary>Where a piece is tested, as parts of its length.</summary>
     private static readonly double[] Samples = [0.25, 0.5, 0.75];
 
+    /// <summary>How much further from an outline a point counts as on it, as a multiple of the tolerance.</summary>
+    private const double Loose = 10;
+
     private readonly (Curve Outline, BoundingBox Box)[] all = [.. outlines.Select(o => (o, Wider(o.GetBoundingBox(true), tolerance)))];
 
     /// <summary>The columns that a floor plan cuts and shows.</summary>
@@ -69,7 +72,8 @@ internal sealed class ColumnCover(IEnumerable<Curve> outlines, double tolerance)
     private bool IsCovered(Curve piece, Curve[] near) => Array.TrueForAll(Samples, f =>
     {
         Point3d at = piece.PointAt(piece.Domain.ParameterAt(f));
-        return near.Any(o => o.Contains(at, Plane.WorldXY, tolerance) != PointContainment.Outside);
+        // A round column is a polyline here, and the wall that it cuts has the true circle: they differ by a little.
+        return near.Any(o => o.Contains(at, Plane.WorldXY, tolerance * Loose) != PointContainment.Outside);
     });
 
     /// <summary>The same for lines that are drawn in a view.</summary>

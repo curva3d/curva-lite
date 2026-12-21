@@ -206,7 +206,7 @@ fn slabs_made_in_one_go_stay_whole() {
         assert!(parts.is_empty(), "slab {n} is whole");
     }
     let orders: Vec<u64> = s.model().slabs.values().map(|s| s.order).collect();
-    assert_eq!(orders, [1, 1]);
+    assert_eq!(orders, [0, 0], "they need none");
 }
 
 /// What a model of 0.1.2 holds: a wall and a slab that cross, with no order of making in the slab.
@@ -214,10 +214,10 @@ fn old_model() -> serde_json::Value {
     let mut s = session();
     s.apply(&[styled(1, OUTSIDE, [0.0, 0.0], [4.0, 0.0]), slab(2, 1.0)])
         .unwrap();
-    let mut slab = serde_json::to_value(s.model().slabs.values().next().unwrap()).unwrap();
+    let mut slab = serde_json::to_value(&s.model().slabs[&id(2)]).unwrap();
     slab.as_object_mut().unwrap().remove("order");
-    slab["version"] = json!(3);
-    let wall = serde_json::to_value(s.model().walls.values().next().unwrap()).unwrap();
+    slab["version"] = json!(1);
+    let wall = serde_json::to_value(&s.model().walls[&id(1)]).unwrap();
     json!({ "do": "restore", "walls": [wall], "slabs": [slab] })
 }
 
@@ -234,35 +234,36 @@ fn a_model_of_0_1_2_is_cut_when_opened_and_nothing_in_its_records_changes() {
     // The records are what they were: no order, the same versions.
     let saved = |s: &Session| {
         (
-            serde_json::to_value(s.model().walls.values().next().unwrap()).unwrap(),
-            serde_json::to_value(s.model().slabs.values().next().unwrap()).unwrap(),
-            s.model().version,
+            serde_json::to_value(&s.model().walls[&id(1)]).unwrap(),
+            serde_json::to_value(&s.model().slabs[&id(2)]).unwrap(),
         )
     };
-    let (wall_before, slab_before, version) = saved(&s);
+    let (wall_before, slab_before) = saved(&s);
     assert_eq!(slab_before, file["slabs"][0]);
     assert!(slab_before.get("order").is_none());
     // An edit elsewhere leaves them alone too, and so does an edit of a slab that is not new.
     s.apply(&[styled(9, OUTSIDE, [0.0, 20.0], [4.0, 20.0])])
         .unwrap();
-    let (wall_after, slab_after, version_after) = saved(&s);
-    assert_eq!(
-        (wall_before, slab_before, version),
-        (wall_after, slab_after, version_after)
-    );
+    let (wall_after, slab_after) = saved(&s);
+    assert_eq!((wall_before, slab_before), (wall_after, slab_after));
 }
 
 #[test]
 fn only_records_with_an_order_need_the_newer_version() {
-    let mut s = session();
-    s.apply(&[slab(2, 1.0)]).unwrap();
-    let slab = s.model().slabs.values().next().unwrap();
-    assert_eq!(slab.order, 1);
-    assert_eq!(slab.version, 4);
-    assert_eq!(s.model().version, 8, "an older Curva Lite refuses it");
-    let mut plain = session();
-    plain
-        .apply(&[styled(1, OUTSIDE, [0.0, 0.0], [4.0, 0.0])])
+    // A slab that lies over nothing has no order, so that an older Curva Lite reads it.
+    let mut alone = session();
+    alone
+        .apply(&[styled(1, OUTSIDE, [0.0, 0.0], [4.0, 0.0]), slab(2, 1.0)])
         .unwrap();
-    assert!(plain.model().version < 8);
+    assert_eq!(alone.model().slabs[&id(2)].order, 0);
+    assert!(alone.model().walls[&id(1)].version < 8);
+    // One that lies over another has, and so it does not come to an older one.
+    alone.apply(&[slab(3, 1.0)]).unwrap();
+    let (first, second) = (&alone.model().slabs[&id(2)], &alone.model().slabs[&id(3)]);
+    assert_eq!((first.order, first.version < 4), (0, true));
+    assert_eq!((second.order, second.version), (1, 4));
+    assert!(
+        alone.model().walls[&id(1)].version < 8,
+        "walls keep their version"
+    );
 }
