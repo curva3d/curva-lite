@@ -3,6 +3,7 @@ using CurvaLite.UI;
 using NUnit.Framework;
 using Rhino.DocObjects;
 using CurvaLite.Display;
+using CurvaLite.Drawings;
 using Rhino.Geometry;
 
 namespace CurvaLite.Tests;
@@ -96,5 +97,27 @@ public sealed class CoatingTests : MembersTest
         }));
         Assert.That(PartNames(column), Is.EqualTo(new[] { "Coating", "Column" }));
         AssertBox(column, new(-0.17, -0.17, 0), new(0.17, 0.17, 3));
+    }
+
+    [Test]
+    public void InASectionDrawingTheCoatingHasItsOwnHatchAndTheColumnHasNone()
+    {
+        Guid column = Column(0, 0);
+        Line(0, -3, 0, 3, 5, 0, "A");
+        Guid before = SectionOf("A", 10, 0);
+        Assert.That(Parts(before, PartKind.Hatch), Is.Empty, "no hatch without the coating");
+        InWindow(ObjectKind.Column, (w, _) =>
+        {
+            w.Select(ColumnStyle);
+            w.Type("coating", "Yes");
+            w.Type("coating_thickness", "0.1");
+            w.Looks.Choose("Coating");
+            w.Looks.Type("section_style", "own");
+            w.Looks.Type("pattern", "Hatch1");
+            w.Looks.Type("pattern_scale", "0.02");
+        });
+        Guid after = SectionOf("A", 20, 0);
+        Assert.That(Parts(after, PartKind.Hatch).Length, Is.GreaterThan(3), "the ring is hatched");
+        Assert.That(column, Is.Not.EqualTo(Guid.Empty));
     }
 }
