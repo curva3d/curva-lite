@@ -7,14 +7,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::attributes::{self, Attributes, Looks, StyleAttributes};
 use crate::curtain_wall::{self, CurtainWall};
-use crate::guide::{self, Guide};
+use crate::guide::Guide;
 use crate::member::{self, Member};
 use crate::model::{Door, FIRST_LAYER_RIGHT, Model, VERSION, VERSION_OF_LOOKS, Wall};
 use crate::railing::{self, Railing};
 use crate::slab::Slab;
-use crate::space::{self, Space};
+use crate::space::Space;
 use crate::stair::{self, Stair};
-use crate::tag::{self, Tag};
+use crate::tag::Tag;
 use crate::{Error, Result};
 
 /// The starting wall style. It is in every file.
@@ -126,18 +126,18 @@ pub struct SlabStyle {
 pub trait Style: Clone + PartialEq + 'static {
     /// The newest version of a saved list that can be read.
     const VERSION: u32;
+    /// The version of a list or record with what the published 0.1.2 does not know. Only styles that have such things raise it.
+    const LATEST: u32 = Self::VERSION;
     /// The version of a list in which no style has attributes of its own. An older Curva Lite can
     /// read it. It would drop the attributes without a word.
     const PLAIN: u32;
-    /// The version of a list with attributes, or with a style that needs more than the plain version. It is the newest
-    /// one unless a newer one was added since.
-    const NEWEST: u32 = Self::VERSION;
     /// Whether this style needs the newest version for other reasons than attributes.
     fn needs_newest(&self) -> bool {
         false
     }
-    /// Whether this style has something that Curva Lite 0.1.2 does not know, so that only `VERSION` can read it.
-    fn needs_newer(&self) -> bool {
+    /// Whether it has something that the published 0.1.2 does not know. Its list and the records that copy it then have
+    /// `LATEST`, so that 0.1.2 refuses them and does not drop it without a word.
+    fn needs_latest(&self) -> bool {
         false
     }
     /// Whether its objects are solids, which have a material and can be cut.
@@ -261,6 +261,15 @@ pub(crate) trait Styled {
     fn set_style(&mut self, style: &Self::Style);
 }
 
+/// The version of a record that copies a style: the latest when the style has what 0.1.2 does not know.
+pub(crate) fn record_version<S: Style>(style: &S) -> u32 {
+    if style.needs_latest() {
+        S::LATEST
+    } else {
+        S::VERSION
+    }
+}
+
 /// The styles of one kind of object in a file, as they are saved in it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StyleList<S = WallStyle> {
@@ -274,15 +283,15 @@ impl<S: Style> StyleList<S> {
     /// These styles, to save.
     pub fn new(styles: &[S]) -> StyleList<S> {
         StyleList {
-            version: if styles.iter().any(|s| s.needs_newer()) {
-                S::VERSION
+            version: if styles.iter().any(Style::needs_latest) {
+                S::LATEST
             } else if styles
                 .iter()
                 .all(|s| attributes::is_plain(s) && !s.needs_newest())
             {
                 S::PLAIN
             } else {
-                S::NEWEST
+                S::VERSION
             },
             styles: styles.to_vec(),
         }
@@ -602,7 +611,7 @@ pub(crate) fn delete<'a, O: Styled + 'a>(
 /// Replace the styles by those of a file. Damaged ones are left out: objects have their style in
 /// their own record too.
 pub(crate) fn restore<S: Style>(styles: &mut Vec<S>, list: &StyleList<S>) -> Result<()> {
-    if list.version > S::VERSION {
+    if list.version > S::LATEST {
         return Err(Error::new(crate::model::NEWER));
     }
     let first = styles.first().and_then(|s| s.starting_like().first());
@@ -656,13 +665,13 @@ impl Model {
         walls.retain(|w| w.version <= curtain_wall::VERSION);
         adopt_all(&mut self.curtain_wall_styles, walls);
         let mut spaces: Vec<&mut Space> = self.spaces.values_mut().collect();
-        spaces.retain(|s| s.version <= space::VERSION);
+        spaces.retain(|s| s.version <= crate::space::LATEST);
         adopt_all(&mut self.space_styles, spaces);
         let mut tags: Vec<&mut Tag> = self.tags.values_mut().collect();
-        tags.retain(|t| t.version <= tag::VERSION);
+        tags.retain(|t| t.version <= crate::tag::LATEST);
         adopt_all(&mut self.tag_styles, tags);
         let mut guides: Vec<&mut Guide> = self.guides.values_mut().collect();
-        guides.retain(|g| g.version <= guide::VERSION);
+        guides.retain(|g| g.version <= crate::guide::LATEST);
         adopt_all(&mut self.guide_styles, guides);
         let mut windows: Vec<&mut Door> = self.doors.values_mut().collect();
         windows.retain(|d| d.is_window() && d.version <= VERSION);

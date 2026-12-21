@@ -117,8 +117,8 @@ pub fn starting_door_styles() -> &'static [DoorStyle] {
 }
 
 impl Style for DoorStyle {
-    const VERSION: u32 = 3;
-    const NEWEST: u32 = 2;
+    const VERSION: u32 = 2;
+    const LATEST: u32 = 3;
     const PLAIN: u32 = 1;
     const PART: &'static str = "sizes and parts";
 
@@ -129,7 +129,7 @@ impl Style for DoorStyle {
             || self.look.is_new()
     }
 
-    fn needs_newer(&self) -> bool {
+    fn needs_latest(&self) -> bool {
         !self.handle_from.is_floor() || self.look.is_round() || self.invert_opening
     }
 

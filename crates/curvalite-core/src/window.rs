@@ -190,8 +190,8 @@ pub fn starting_window_styles() -> &'static [WindowStyle] {
 }
 
 impl Style for WindowStyle {
-    const VERSION: u32 = 3;
-    const NEWEST: u32 = 2;
+    const VERSION: u32 = 2;
+    const LATEST: u32 = 3;
     const PLAIN: u32 = 1;
     const PART: &'static str = "sizes and leaves";
 
@@ -204,7 +204,7 @@ impl Style for WindowStyle {
             || self.leaves.iter().any(new_leaf)
     }
 
-    fn needs_newer(&self) -> bool {
+    fn needs_latest(&self) -> bool {
         self.look.is_round() || !self.handle_from.is_floor() || !self.sizes.is_empty()
     }
 
@@ -440,7 +440,7 @@ impl Door {
     /// a handle from the middle or the top, nor a leaf that opens the other way.
     pub(crate) fn has_newer_features(&self) -> bool {
         let window = self.style.as_ref().filter(|_| self.is_window());
-        window.is_some_and(Style::needs_newer) || self.door_style.as_ref().is_some_and(Style::needs_newer)
+        window.is_some_and(Style::needs_latest) || self.door_style.as_ref().is_some_and(Style::needs_latest)
     }
 }
 
