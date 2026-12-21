@@ -161,7 +161,10 @@ fn the_last_building_stays_and_the_last_level_can_go() {
     // The last level goes too, without asking. The building stays, and a new level is Level 00 at its elevation.
     let empty = list.apply(&delete(10)).unwrap();
     assert!(empty.buildings[0].levels.is_empty());
-    let add = LevelEdit::AddLevel { id: id(70), building: id(TOWER) };
+    let add = LevelEdit::AddLevel {
+        id: id(70),
+        building: id(TOWER),
+    };
     let again = empty.apply(&add).unwrap();
     let level = &again.buildings[0].levels[0];
     assert_eq!((level.name.as_str(), level.elevation), ("Level 00", 0.0));
@@ -220,7 +223,8 @@ fn damaged_lists_are_replaced_and_newer_ones_are_left_alone() {
         LevelList::read(&list).unwrap() == LevelList::starting()
     };
     assert!(damaged("/buildings", json!([])));
-    assert!(damaged("/buildings/0/levels", json!([])));
+    // A building without levels is no damage: the last level can be deleted.
+    assert!(!damaged("/buildings/0/levels", json!([])));
     assert!(damaged("/buildings/0/levels/1/elevation", json!("high")));
     assert!(damaged("/buildings/0/levels/1/id", json!(id(GROUND))));
     assert!(LevelList::read(&json!("nothing")).unwrap() == LevelList::starting());
