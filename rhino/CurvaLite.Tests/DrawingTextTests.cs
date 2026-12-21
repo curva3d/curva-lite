@@ -44,7 +44,8 @@ public sealed class DrawingTextTests : StairsTest
         using System.Drawing.Bitmap paper = Paper(centre, scale, 600);
         double number = Height(paper, centre, scale, Moved(SecondNumber, 11, 1));
         double plan = Height(paper, centre, scale, new BoundingBox(10, -0.65, 0, 10.2, -0.1, 0));
-        double section = Height(paper, centre, scale, new BoundingBox(10, 4.35, 0, 10.4, 4.9, 0));
+        // The title starts under the left end of what is drawn, 1 m from where the drawing begins.
+        double section = Height(paper, centre, scale, new BoundingBox(10.9, 4.35, 0, 11.3, 4.9, 0));
         TestContext.Out.WriteLine($"1:{scale}, scaling {isScaled}: number {number:0.00} mm, titles {plan:0.00} and {section:0.00} mm");
         Assert.That(number, Is.EqualTo(NumberHeight * 1000 / scale).Within(0.15), "the number of a step");
         Assert.That(new[] { plan, section }, Is.All.EqualTo(TitleHeight * 1000 / scale).Within(0.15), "the titles");
