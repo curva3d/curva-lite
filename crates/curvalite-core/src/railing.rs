@@ -21,7 +21,7 @@ pub(crate) const VERSION: u32 = 2;
 /// The version of a railing whose style has no attributes of its own. An older Curva Lite can read it.
 pub(crate) const PLAIN: u32 = 1;
 /// The version of a railing that holds a panel or a thickness of a panel: 0.1.2 would lose them without a word.
-pub(crate) const LATEST: u32 = crate::model::VERSION;
+pub(crate) const LATEST: u32 = VERSION + 1;
 
 /// The starting railing style.
 pub const RAILING_STYLE: &str = "Balusters";

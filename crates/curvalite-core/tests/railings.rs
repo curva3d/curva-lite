@@ -500,7 +500,7 @@ fn a_saved_model_and_an_undo_bring_it_back() {
         .unwrap();
     assert_eq!(third.model().railing_styles, s.model().railing_styles);
     let mut newer = json!(railings[0]);
-    newer["version"] = json!(9);
+    newer["version"] = json!(4);
     let file = edit(json!({ "do": "restore", "railings": [newer] }));
     assert!(other.load_all(&file).unwrap_err().0.contains("newer"));
     // An undo restores the record and removes what was new.
@@ -651,8 +651,8 @@ fn a_panel_needs_the_version_that_an_older_curva_lite_refuses_and_nothing_else_c
             ),
         ])
         .unwrap();
-        assert_eq!(version(&s), 8, "{infill} {thickness}");
-        assert_eq!(StyleList::new(&s.model().railing_styles).version, 8);
+        assert_eq!(version(&s), 3, "{infill} {thickness}");
+        assert_eq!(StyleList::new(&s.model().railing_styles).version, 3);
         // Taking the style off again brings the version back.
         s.apply(&[
             edit(json!({ "do": "change_railings", "ids": [id(1)], "settings": { "style": "Balusters" } })),

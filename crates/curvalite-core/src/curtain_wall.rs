@@ -24,7 +24,7 @@ pub(crate) const VERSION: u32 = 2;
 /// The version of a curtain wall whose style has no attributes of its own. An older Curva Lite can read it.
 pub(crate) const PLAIN: u32 = 1;
 /// The version of a curtain wall whose style is split into parts: 0.1.2 would lose the split without a word.
-pub(crate) const LATEST: u32 = crate::model::VERSION;
+pub(crate) const LATEST: u32 = VERSION + 1;
 
 /// The starting curtain wall style.
 pub const CURTAIN_WALL_STYLE: &str = "Glass";

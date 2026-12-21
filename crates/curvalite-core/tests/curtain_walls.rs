@@ -402,7 +402,7 @@ fn a_saved_model_and_an_undo_bring_it_back() {
         s.model().curtain_wall_styles
     );
     let mut newer = walls[0].clone();
-    newer["version"] = json!(9);
+    newer["version"] = json!(4);
     let file = edit(json!({ "do": "restore", "curtain_walls": [newer] }));
     assert!(other.load_all(&file).unwrap_err().0.contains("newer"));
     // A choice of a later version keeps its name, and cannot be drawn.
@@ -624,8 +624,8 @@ fn a_split_style_needs_the_version_that_an_older_curva_lite_refuses_and_nothing_
         ),
     ])
     .unwrap();
-    assert_eq!(version(&s), 8);
-    assert_eq!(StyleList::new(&s.model().curtain_wall_styles).version, 8);
+    assert_eq!(version(&s), 3);
+    assert_eq!(StyleList::new(&s.model().curtain_wall_styles).version, 3);
     s.apply(&[
         edit(json!({ "do": "change_curtain_walls", "ids": [id(1)], "settings": { "style": "Glass" } })),
         edit(json!({ "do": "delete_curtain_wall_style", "name": "Own" })),

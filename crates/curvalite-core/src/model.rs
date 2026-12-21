@@ -450,13 +450,17 @@ impl Model {
             .values_mut()
             .for_each(crate::section::Section::set_version);
         // A record at the version of the panels and splits is worked out again; it goes back when the style loses them.
-        for railing in self.railings.values_mut().filter(|r| r.version == VERSION) {
+        for railing in self
+            .railings
+            .values_mut()
+            .filter(|r| r.version == railing::LATEST)
+        {
             railing.version = FIRST_VERSION;
         }
         for wall in self
             .curtain_walls
             .values_mut()
-            .filter(|w| w.version == VERSION)
+            .filter(|w| w.version == curtain_wall::LATEST)
         {
             wall.version = FIRST_VERSION;
         }
