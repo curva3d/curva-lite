@@ -155,13 +155,29 @@ public sealed class PanelTests : RhinoTest
     }
 
     [Test]
-    public void AnOpeningHasNoSettingsOfADoorsLeaf() => OnRhino.Do(() => Assert.That(
-        SettingField.Of(ObjectKind.Opening).Select(f => f.Key),
-        Is.EqualTo(new[]
-        {
-            "name", "description", "tag", "width", "height", "cut_depth", "alignment", "alignment_offset",
-            "horizontal_alignment", "vertical_alignment", "elevation", "link_to_level",
-        })));
+    public void AnOpeningHasNoSettingsOfADoorsLeaf() => OnRhino.Do(() =>
+    {
+        string[] keys = [.. SettingField.Of(ObjectKind.Opening).Select(f => f.Key)];
+        Assert.That(keys, Does.Not.Contain("opens_to").And.Not.Contain("hinge").And.Not.Contain("aperture").And.Not.Contain("maximum_aperture"));
+        // What is shown of its hole comes last.
+        Assert.That(keys[^2..], Is.EqualTo(new[] { "area", "volume" }));
+        Assert.That(keys, Does.Contain("width").And.Contain("cut_depth").And.Contain("elevation"));
+    });
+
+    [Test]
+    public void TheAreaAndTheVolumeOfAHoleAreShownForDoorsWindowsAndOpenings()
+    {
+        Wall(0, 0, 4, 0);
+        Guid[] opening = [Opening(2, 0)];
+        Change(ObjectKind.Opening, opening, "width", "1");
+        Change(ObjectKind.Opening, opening, "height", "2");
+        Assert.That(Shown(ObjectKind.Opening, opening, "area"), Does.StartWith("2"));
+        Assert.That(Shown(ObjectKind.Opening, opening, "volume"), Does.StartWith("0.6"));
+        Change(ObjectKind.Opening, opening, "cut_depth", "0.1");
+        Assert.That(Shown(ObjectKind.Opening, opening, "volume"), Does.StartWith("0.2"));
+        Guid[] door = [Door(3, 0)];
+        Assert.That(Shown(ObjectKind.Door, door, "area"), Does.Not.StartWith("("), "a door has its area too");
+    }
 
     [Test]
     public void ADoorsSizeIsTheSizeOfItsOpening()
