@@ -659,10 +659,10 @@ impl Model {
         stairs.retain(|s| s.version <= stair::VERSION);
         adopt_all(&mut self.stair_styles, stairs);
         let mut railings: Vec<&mut Railing> = self.railings.values_mut().collect();
-        railings.retain(|r| r.version <= railing::VERSION);
+        railings.retain(|r| r.version <= railing::LATEST);
         adopt_all(&mut self.railing_styles, railings);
         let mut walls: Vec<&mut CurtainWall> = self.curtain_walls.values_mut().collect();
-        walls.retain(|w| w.version <= curtain_wall::VERSION);
+        walls.retain(|w| w.version <= curtain_wall::LATEST);
         adopt_all(&mut self.curtain_wall_styles, walls);
         let mut spaces: Vec<&mut Space> = self.spaces.values_mut().collect();
         spaces.retain(|s| s.version <= crate::space::LATEST);

@@ -20,6 +20,8 @@ use crate::{Error, Result};
 pub(crate) const VERSION: u32 = 2;
 /// The version of a railing whose style has no attributes of its own. An older Curva Lite can read it.
 pub(crate) const PLAIN: u32 = 1;
+/// The version of a railing that holds a panel or a thickness of a panel: 0.1.2 would lose them without a word.
+pub(crate) const LATEST: u32 = VERSION + 1;
 
 /// The starting railing style.
 pub const RAILING_STYLE: &str = "Balusters";
@@ -34,6 +36,10 @@ pub enum Infill {
     Balusters,
     /// Round bars along the path.
     Bars,
+    /// A panel of glass between the posts.
+    Glass,
+    /// A panel of mesh or sheet between the posts.
+    Mesh,
     /// One of a later version. Its name is kept, so that saving does not lose it.
     #[serde(untagged)]
     Other(String),
@@ -60,9 +66,23 @@ pub struct RailingStyle {
     pub infill_diameter: f64,
     /// The space under the infill.
     pub bottom_gap: f64,
+    /// Thickness of a glass or mesh panel. Only a style with such an infill uses it.
+    #[serde(default = "panel", skip_serializing_if = "is_panel")]
+    pub panel_thickness: f64,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
+}
+
+/// The thickness of a panel that a style starts with.
+const PANEL: f64 = 0.012;
+
+fn panel() -> f64 {
+    PANEL
+}
+
+fn is_panel(v: &f64) -> bool {
+    (v - PANEL).abs() < 1e-12
 }
 
 static STARTING: LazyLock<[RailingStyle; 2]> = LazyLock::new(|| {
@@ -76,6 +96,7 @@ static STARTING: LazyLock<[RailingStyle; 2]> = LazyLock::new(|| {
         clear_gap: 0.1,
         infill_diameter: 0.016,
         bottom_gap: 0.05,
+        panel_thickness: PANEL,
         attributes: StyleAttributes::default(),
     };
     let bars = RailingStyle {
@@ -102,6 +123,11 @@ impl RailingStyle {
 impl Style for RailingStyle {
     const VERSION: u32 = VERSION;
     const PLAIN: u32 = PLAIN;
+    const LATEST: u32 = LATEST;
+
+    fn needs_latest(&self) -> bool {
+        matches!(self.infill, Infill::Glass | Infill::Mesh) || !is_panel(&self.panel_thickness)
+    }
     const PART: &'static str = "values";
 
     fn of(&self) -> &'static str {
@@ -144,6 +170,7 @@ impl Style for RailingStyle {
         check_size("The size of a post", Some(self.post_size))?;
         check_size("The gap", Some(self.clear_gap))?;
         check_size("The diameter of the infill", Some(self.infill_diameter))?;
+        check_size("The thickness of the panel", Some(self.panel_thickness))?;
         if !(self.bottom_gap.is_finite() && self.bottom_gap >= 0.0) {
             return Err(Error::new(
                 "The gap under the infill cannot be less than zero.",
@@ -272,7 +299,7 @@ impl Railing {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if crate::attached::too_new(self.version, VERSION) {
+        if crate::attached::too_new(self.version, LATEST) {
             return Err(Error::new(crate::model::NEWER));
         }
         let s = &self.settings;

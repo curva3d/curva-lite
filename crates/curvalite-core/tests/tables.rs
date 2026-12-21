@@ -511,3 +511,30 @@ fn a_table_style_can_name_a_rhino_annotation_style_and_one_without_keeps_the_old
     .unwrap();
     assert_eq!(shown(&s).annotation_style.as_deref(), Some("Notes 2.5"));
 }
+
+#[test]
+fn the_sum_and_the_average_of_a_column_of_text_show_nothing() {
+    // The description says that sum and average are off for text: nothing is added up, and the
+    // count of different values is the one total that text has.
+    use curvalite_core::table::Total;
+    let mut s = three_doors();
+    for (name, total, wanted) in [
+        ("Text sum", Total::Sum, ""),
+        ("Text average", Total::Average, ""),
+        ("Text count", Total::Count, "2"),
+    ] {
+        let mut style: TableStyle = starting_table_styles()[0].clone();
+        style.name = name.into();
+        style.columns[0].total = total;
+        style.columns[0].total_text = String::new();
+        s.apply(&[
+            edit(json!({ "do": "add_table_style", "style": style })),
+            add_table(TABLE, &json!({ "style": name })),
+        ])
+        .unwrap();
+        let t = shown(&s);
+        assert_eq!(t.total.unwrap()[0], wanted, "{name}");
+        s.apply(&[edit(json!({ "do": "delete_tables", "ids": [id(TABLE)] }))])
+            .unwrap();
+    }
+}

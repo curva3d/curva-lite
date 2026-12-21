@@ -3,7 +3,7 @@
 mod common;
 
 use common::*;
-use curvalite_core::model::VERSION_OF_LOOKS;
+use curvalite_core::model::VERSION;
 use curvalite_core::{Edit, Session};
 use serde_json::{Value as Json, json};
 
@@ -129,12 +129,14 @@ fn only_what_uses_the_new_things_has_a_newer_version_and_a_record() {
     );
     let plain = door(&s, 2).version;
     with_sizes(&mut s);
-    assert_eq!(door(&s, 2).version, VERSION_OF_LOOKS.max(plain));
+    // The published 0.1.2 would drop the sizes without a word, so it has to refuse them.
+    assert!(plain < VERSION);
+    assert_eq!(door(&s, 2).version, VERSION);
     s.apply(&[edit(
         json!({ "do": "change_doors", "ids": [id(2)], "settings": { "profile": "Wide" } }),
     )])
     .unwrap();
-    assert_eq!(door(&s, 2).version, VERSION_OF_LOOKS);
+    assert_eq!(door(&s, 2).version, VERSION);
     assert!(
         serde_json::to_string(&door(&s, 2))
             .unwrap()

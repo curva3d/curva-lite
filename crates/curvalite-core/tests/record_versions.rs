@@ -116,7 +116,7 @@ mod after_0_1_2 {
     fn a_space_style_with_an_annotation_style_has_the_next_version() {
         let s = session();
         let mut style = s.model().space_styles[0].clone();
-        let before = StyleList::new(&[style.clone()]).version;
+        let before = StyleList::new(std::slice::from_ref(&style)).version;
         style.annotation_style = Some("Notes".into());
         assert_eq!(StyleList::new(&[style]).version, 3);
         assert!(before < 3);
@@ -126,7 +126,7 @@ mod after_0_1_2 {
     fn a_tag_style_with_an_annotation_style_has_the_next_version() {
         let s = session();
         let mut style = s.model().tag_styles[0].clone();
-        let before = StyleList::new(&[style.clone()]).version;
+        let before = StyleList::new(std::slice::from_ref(&style)).version;
         style.annotation_style = Some("Notes".into());
         assert_eq!(StyleList::new(&[style]).version, 3);
         assert!(before < 3);
@@ -135,7 +135,7 @@ mod after_0_1_2 {
     #[test]
     fn a_table_style_with_an_annotation_style_has_the_next_version() {
         let mut style = curvalite_core::table::starting_table_styles()[0].clone();
-        let before = StyleList::new(&[style.clone()]).version;
+        let before = StyleList::new(std::slice::from_ref(&style)).version;
         style.annotation_style = Some("Notes".into());
         assert_eq!(StyleList::new(&[style]).version, 3);
         assert!(before < 3);

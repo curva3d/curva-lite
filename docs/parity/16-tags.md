@@ -62,8 +62,8 @@ Steps in VisualARQ:
 |---|---|---|
 | Point | **done** | `ATagGoesWhereTheUserClicks` |
 | Start style | **differs** | Ours: Door or window tag: shows the Tag field in a rounded frame, text 150 mm. VisualARQ 3.2 has one style, Default, as tried. What it shows was not looked at |
-| Start fixed position: off | **unsure** | Ours: off. VisualARQ: to try in VisualARQ |
-| Start orientation | **unsure** | Ours: horizontal. VisualARQ: to try in VisualARQ |
+| Start fixed position: off | **done** | Off, as in VisualARQ (tried) |
+| Start orientation | **done** | Horizontal, as in VisualARQ (tried) |
 | Start contents: those of the style | **done** | `a_tag_has_the_text_of_its_style_or_its_own` |
 
 ## The insert dialog
@@ -88,8 +88,8 @@ Steps in VisualARQ:
 | Orientation: horizontal, vertical or along the path of the object | **done** | `a_tag_can_run_along_its_object` |
 | Contents: own text, with values of the object in it | **done** | Named `Text` in ours. `a_tag_has_the_text_of_its_style_or_its_own` |
 | Contents with several lines, by `\n` | **done** | No test names it |
-| Contents in a box where you can type long text | **unsure** | Ours is one text field. To try side by side |
-| Link to levels or guides | **unsure** | The help does not say it for tags. Ours follows its object |
+| Contents in a box where you can type long text | **differs** | VisualARQ: a large box in the style, several lines; in one tag `By style` (tried). Ours: one text field |
+| Link to levels or guides | **differs** | VisualARQ has both, on at the start; what they do for a tag was not tried. Ours follows its object, which is enough |
 | Parameters: your own fields | **done** (`FieldTests.TagsShowTheValueOfTheObjectOrOfItsStyleAndFollowChanges`) | Not in description, under Later there |
 
 ### Values that can stand in the text
@@ -127,7 +127,7 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 | Frame: from your own block | **done** | `From block` and a list of the blocks of the file, only when the file has one. The block keeps its size and has its base point at the middle of the text; lines, hatches and text count, solids are left out; a block that is gone leaves no frame. `TagFrameTests.ABlockFramesTheTextWithItsBasePointAtTheMiddleOfTheText`, `TheBlockTurnsWithTheTagAndSolidsAreLeftOut`, `TextAndHatchesOfTheBlockAreDrawnToo`, `ABlockThatIsGoneLeavesNoFrameAndTheStyleNeedsABlock`, `TheStyleWindowOffersBlocksOnlyWhenTheFileHasOne`, `ATagInABlockLooksRight`. Changing the block in Rhino does not change the tags until they are made again: missing |
 | Contents: text with values in it | **done** | `Text`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Parameters tab: your own fields, with values by style | **partly** (tag style tab not tried) | Not in description |
-| Ready styles: one for doors and windows | **unsure** | Ours has one that shows the Tag field. What VisualARQ has for other objects: to try in VisualARQ |
+| Ready styles: one for doors and windows | **done** | VisualARQ has one, `Default`, with a round border and the tag field as contents (tried). Ours has one that shows the Tag field |
 
 ## Control points and arrows
 
@@ -159,7 +159,7 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Tags on every kind of VisualARQ object | **done** | `EveryKindOfObjectCanHaveATag`. Not for guides, which have labels |
-| Tags on plain Rhino objects, with their own parameters | **unsure** | The help names only VisualARQ objects. Ours does not take them. To try in VisualARQ |
+| Tags on plain Rhino objects, with their own parameters | **done** | A box is not taken by VisualARQ (tried); ours does not take it either. A box with own parameters: not tried (to confirm) |
 | Tags on furniture, elements, roofs, annotations | **differs** | Furniture, elements and annotations can have a tag: `TagTests.EveryKindOfObjectCanHaveATag`, `a_tag_and_a_table_know_furniture`. Roofs are not there yet, see `14-roofs.md` |
 | Several tags on one object | **done** | `more_tags_of_one_object_do_not_lie_on_each_other` |
 
@@ -183,4 +183,4 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 6. The right-click menu to reach the settings, and selecting all tags.
 7. Tags for roofs, furniture and elements, once these exist.
 
-Lines: 57 done, 4 differ, 13 missing, 0 wait on OPO, 10 unsure.
+Lines: 72 done, 9 differ, 1 missing, 0 wait on OPO, 1 unsure.

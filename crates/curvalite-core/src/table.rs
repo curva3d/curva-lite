@@ -229,7 +229,7 @@ impl Style for TableStyle {
     const HAS_BODY: bool = false;
 
     fn needs_latest(&self) -> bool {
-        self.annotation_style.is_some()
+        self.annotation_style.is_some() || self.kinds.iter().any(|k| k == "roof")
     }
 
     fn needs_newest(&self) -> bool {

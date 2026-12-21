@@ -60,6 +60,8 @@ impl Engine {
         let infill = match &s.infill {
             Infill::Balusters => "balusters",
             Infill::Bars => "rails",
+            Infill::Glass => "glass",
+            Infill::Mesh => "mesh",
             Infill::Other(_) => {
                 return Err(Error::new(
                     "This version of Curva Lite cannot make this infill.",
@@ -79,9 +81,17 @@ impl Engine {
         size("height", "The railing's height", plan.height)?;
         size("post_spacing", "The distance between posts", s.post_spacing)?;
         size("post_size", "The size of a post", s.post_size)?;
-        size("clear_gap", "The gap", s.clear_gap)?;
-        let what = "The diameter of the infill";
-        size("infill_diameter", what, s.infill_diameter)?;
+        if matches!(s.infill, Infill::Glass | Infill::Mesh) {
+            size(
+                "panel_thickness",
+                "The thickness of the panel",
+                s.panel_thickness,
+            )?;
+        } else {
+            size("clear_gap", "The gap", s.clear_gap)?;
+            let what = "The diameter of the infill";
+            size("infill_diameter", what, s.infill_diameter)?;
+        }
         size("bottom_gap", "The gap under the infill", s.bottom_gap)?;
         if let Some(diameter) = s.top_rail {
             let what = "The diameter of the top rail";

@@ -33,9 +33,9 @@ internal sealed class StylesDialog : StylesWindow
             ButtonRow.Of(
                 ButtonRow.Button("Add", () => AddLayer(grid.SelectedRow)), ButtonRow.Button("Remove", () => WithRow(RemoveLayer)),
                 ButtonRow.Button("Up", () => WithRow(i => MoveLayer(i, -1))), ButtonRow.Button("Down", () => WithRow(i => MoveLayer(i, 1)))),
-            new TableRow(new TableLayout(new TableRow(new Label { Text = "Height", Visible = draft.Kind != ObjectKind.Slab }, height)) { Spacing = new Size(6, 0) }),
+            new TableRow(new TableLayout(new TableRow(new Label { Text = "Height", Visible = HasHeight(draft.Kind) }, height)) { Spacing = new Size(6, 0) }),
             total);
-        height.Visible = draft.Kind != ObjectKind.Slab;
+        height.Visible = HasHeight(draft.Kind);
         height.LostFocus += (_, _) => TypeHeight(height.Text);
         height.KeyDown += (_, e) =>
         {
@@ -47,6 +47,9 @@ internal sealed class StylesDialog : StylesWindow
     }
 
     /// <summary>Type the height of the walls of the style. Anything that is not a length is refused with the reason.</summary>
+    /// <summary>Only the styles of walls have a height. Slabs and roofs are as high as their layers are thick.</summary>
+    private static bool HasHeight(ObjectKind kind) => kind == ObjectKind.Wall;
+
     internal void TypeHeight(string text)
     {
         if (Chosen is { Height: not null } style && SettingField.ReadLength(text, doc, out double metres) && Math.Abs(metres - style.Height.Value) > 1e-9)

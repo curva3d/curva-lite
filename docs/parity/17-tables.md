@@ -71,11 +71,11 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Start style | **unsure** | Ours: Doors, the first in the list. VisualARQ: to try in VisualARQ |
+| Start style | **differs** | VisualARQ has two ready styles, `Openings` first and `Spaces` (tried). Ours: Doors first |
 | Start choice of objects | **done** | Dynamic. VisualARQ 3.2 the same, as tried |
-| Scale in the model | **unsure** | Ours only: 100, so 100 times the size on paper. VisualARQ: to try in VisualARQ |
-| Export: units shown | **unsure** | Ours: yes. VisualARQ: to try in VisualARQ |
-| Export: decimal separator | **unsure** | Ours: point. VisualARQ: to try in VisualARQ |
+| Scale in the model | **differs** | VisualARQ: the scale of the annotation style, 1 with Rhino's own (tried). Ours: 100, so that it can be read at once |
+| Export: units shown | **done** | All off at the start, as in VisualARQ (tried). `ExportStartsWithNoUnitsAndAPoint` |
+| Export: decimal separator | **done** | Point at the start, or comma, as in VisualARQ (tried) |
 
 ## The insert dialog
 
@@ -92,7 +92,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | Description | **done** | A table with a description has record version 2; one without keeps version 1. `TablePageTests`, `tables.rs` |
 | Style | **differs** | Only in the panel |
 | Dynamic, on or off | **done** | Also on the page. Off keeps the objects it lists now. `TablePageTests.ATableThatIsNotDynamicKeepsTheObjectsItHas` |
-| Tag, plan visibility, isocurves | **unsure** | The help lists none for tables |
+| Tag, plan visibility, isocurves | **done** | None for tables in VisualARQ (tried). Do not build |
 | Link to levels or guides | **unsure** | The help lists none |
 
 ## The Table Report panel
@@ -153,7 +153,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | Choose the object types from a list of boxes, one or more | **done** | In the steps of a new style. The style window still takes typed names for a style that is changed there. `TableWizardTests` |
 | Walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces | **done** | `KINDS` in `table.rs`; no single test of all |
 | Roofs, furniture, elements | **differs** | Tables list furniture, elements and annotations (`a_tag_and_a_table_know_furniture`). Roofs are not there yet |
-| Plain Rhino objects, by their parameters | **unsure** | The help on parameters says that they show in tables: to try in VisualARQ. Ours does not list them |
+| Plain Rhino objects, by their parameters | **missing** | VisualARQ lists points, curves, surfaces, polysurfaces, extrusions, meshes, blocks and annotations (tried). Whether their own parameters show: help only. Ours lists none of them |
 
 ### Columns (property fields)
 
@@ -190,7 +190,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 |---|---|---|
 | A last row with totals, on or off | **differs** | Ours shows it when a column has a total; there is no switch for the whole table |
 | Sum, average or count of different values, for each column | **done** | `Total`. `rooms_that_share_a_row_add_up_their_areas_and_keep_only_what_they_have_alike` |
-| Sum and average are off for text | **unsure** | Ours does not stop you. No test |
+| Sum and average are off for text | **differs** | The choice is still offered, but a column of text shows no sum and no average, and count works: `the_sum_and_the_average_of_a_column_of_text_show_nothing` |
 | Text around the total, such as `Total: %<sum>%` | **done** | `Total text` |
 | Border around the cell with the total | **done** | Column setting `Border`: a heavier border around that cell. `a_column_can_ask_for_a_border_around_its_total...`, `TableWizardTests.ABorderAroundATotalIsDrawnHeavier` |
 
@@ -227,7 +227,7 @@ The file does not follow the model. Export again and write over it.
 | Export a placed table that you select | **done** | The same test |
 | Export from the right-click menu of a placed table | **differs** | Closed to plug-ins in Rhino. Reached from the Export button of the tables panel, the panel row menu, and the `Export` command with the table selected |
 | Window with units and separator | **differs** | Ours asks on the command line: `Units`, `Decimal` |
-| Units for each type, such as lengths and areas apart | **unsure** | The help says different unit types: to try in VisualARQ. Ours has one choice for all |
+| Units for each type, such as lengths and areas apart | **differs** | VisualARQ: four switches in the export, for lengths, areas, volumes and angles (tried). Ours: one choice for all |
 | CSV | **done** | `a_csv_file_opens_in_excel_with_a_decimal_point_or_comma` |
 | Excel | **differs** | Ours writes the newer `.xlsx`; VisualARQ writes `.xls` |
 
@@ -257,7 +257,7 @@ The file does not follow the model. Export again and write over it.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | A table can stand in the model or on a layout | **done** | `ATableOnALayoutHasLettersOfItsSizeOnPaper` |
-| A file opens without the plug-in, as blocks | **unsure** | Placed tables are Rhino blocks; no test of its own |
+| A file opens without the plug-in, as blocks | **done** | `TablePlacingTests.WithoutCurvaLiteATableInTheModelIsAnOrdinaryBlock` |
 
 ## Missing, in order of importance for an architect
 
@@ -271,4 +271,4 @@ The file does not follow the model. Export again and write over it.
 8. Font, line types and print widths of a table, and a border around totals.
 9. The wizard for a new table style.
 
-Lines: 60 done, 22 differ, 19 missing, 0 wait on OPO, 13 unsure.
+Lines: 85 done, 24 differ, 1 missing, 0 wait on OPO, 3 unsure.

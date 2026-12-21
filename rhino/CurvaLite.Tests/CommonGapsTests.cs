@@ -125,6 +125,24 @@ public sealed class CommonGapsTests : GuidesTest
         Assert.That(OnRhino.Get(() => ((TableStyle)StyleStore.AllOf(Doc, ObjectKind.Table).First()).AnnotationStyle), Is.EqualTo("Notes"));
     }
 
+    [Test]
+    public void SpaceAndGuideStylesHaveTheSameChoiceOfAnAnnotationStyle()
+    {
+        OnRhino.Do(() => Doc.DimStyles.Add(new DimensionStyle { Name = "Notes", TextHeight = 0.0025 * Units.Of(Doc).Scale }, false));
+        InWindow(ObjectKind.Space, draft => new SpacesDialog(Doc, draft), (w, _) =>
+        {
+            w.Type("annotation_style", "Notes");
+            Assert.That(w.Message, Is.Empty);
+        });
+        InWindow(ObjectKind.Guide, draft => new GuidesDialog(Doc, draft), (w, _) =>
+        {
+            w.Type("annotation_style", "Notes");
+            Assert.That(w.Message, Is.Empty);
+        });
+        Assert.That(OnRhino.Get(() => ((SpaceStyle)StyleStore.AllOf(Doc, ObjectKind.Space).First()).AnnotationStyle), Is.EqualTo("Notes"));
+        Assert.That(OnRhino.Get(() => ((GuideStyle)StyleStore.AllOf(Doc, ObjectKind.Guide).First()).AnnotationStyle), Is.EqualTo("Notes"));
+    }
+
     private static double Z(Guid id) => OnRhino.Get(() => (((InstanceObject)Doc.Objects.FindId(id)).InstanceXform * Point3d.Origin).Z);
 
     [Test]

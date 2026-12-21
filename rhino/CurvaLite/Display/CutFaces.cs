@@ -208,7 +208,9 @@ internal static class CutFaces
     /// <param name="along">The level direction in the plane of the cut. An upright edge has none of its own, only a rounding error.</param>
     private static IEnumerable<Line> Inside(Line line, List<Polyline> outlines, Vector3d along)
     {
-        if (Math.Abs(line.Direction.Z) < line.Length / 2)
+        // Only a line that stands upright is cut to the face. One that slopes, as in a roof, or lies level is already where it goes.
+        double run = Math.Sqrt((line.FromX - line.ToX) * (line.FromX - line.ToX) + (line.FromY - line.ToY) * (line.FromY - line.ToY));
+        if (run > 1e-4 * line.Length)
         {
             return [line];
         }
