@@ -56,7 +56,7 @@ Tried: the command line has only `FromCurves`. The help also speaks of inserting
 |---|---|---|---|
 | `FromCurves` | off | `Door _FromCurves`: rectangles only; core `hole_styles.rs`; other shapes wait on OPO (library 151) | **differs** |
 | Style | its template decides | "Hinged" | **done** (`HoleStyleTests`, `hole_styles.rs`): many styles |
-| Profile or size | "Default", the name of the only size of the first style: 900 x 2000 mm (tried) | 900 x 2000 mm | **done** (`GoingOnTests.NewObjectsStartWithTheseSizes`, `model.rs starting_values_match_the_description`). The list of sizes is missing, see "The insert dialog" |
+| Profile or size | "Default", the name of the only size of the first style: 900 x 2000 mm (tried) | 900 x 2000 mm | **done** (`GoingOnTests.NewObjectsStartWithTheseSizes`, `model.rs starting_values_match_the_description`). |
 | Cut depth | Auto; also None or a depth (tried) | Automatic | **differs**: the same start, but the setting does nothing, see "Geometry" |
 | Alignment | Center (measured) | Centre | **done** |
 | Alignment offset | 0 (measured) | 0 | **done** |

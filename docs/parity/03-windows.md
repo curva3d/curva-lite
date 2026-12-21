@@ -69,7 +69,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 - Opens with the command and closes with it — **done** (`WindowTests.ItWorksWithThePanelOpen`)
 - Dockable, with groups that fold — **done** (`InsertWindowTests.ThePanelTakesTheSettingsWhenItIsOpen`, `TheSettingsAreInFourGroupsInTheSameOrder`)
 - Preview of the style in plan and 3D — **done** (`InsertWindowTests.EveryKindHasAPictureThatLeavesTheModelAlone`)
-- Profile: a list of the sizes of the style, with "Other" to type a size — **missing**: ours has width and height, empty for those of the style. Not in description
+- Profile: a list of the sizes of the style, with "Other" to type a size — **done**: the style has its own size, `Default`, and named sizes beside it (`window_sizes.rs`, `WindowSizeTests`). A window starts as `Other`, following its style, until it takes one
 
 ## Settings in the properties panel
 
@@ -90,7 +90,7 @@ Tests: `WindowTests.ThePanelChangesWindows`.
 ### Geometry
 
 - Volume and area, shown — **done** (`PanelTests.TheAreaAndTheVolumeOfAHoleAreShownForDoorsWindowsAndOpenings`; the same code for windows)
-- Profile: sizes of the style, or "Other" — **missing** as a list. A size for one window works (`windows.rs a_window_takes_the_size_of_its_style_until_it_has_its_own`)
+- Profile: sizes of the style, or "Other" — **done** (`window_sizes.rs a_window_takes_the_size_of_the_profile_that_it_is_given`, `WindowSizeTests.ASizeOfAWindowStyleIsChosenInTheProfileAndATypedWidthMakesItOther`)
 - Cut depth: a depth and "None" — **done**: `a_window_can_be_cut_only_part_of_the_way_into_its_wall`, `a_cut_depth_of_none_leaves_the_wall_whole_behind_the_window`, `ACutDepthOfNoneLeavesTheWallWholeBehindTheWindow`
 
 ### Location

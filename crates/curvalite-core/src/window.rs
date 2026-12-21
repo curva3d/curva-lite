@@ -9,7 +9,7 @@ use crate::attributes::{self, StyleAttributes};
 use crate::block_source::BlockSource;
 use crate::door_handle::HandleFrom;
 use crate::edit::Edit;
-use crate::hole::{self, Shape};
+use crate::hole::{self, DEFAULT_SIZE, NamedSize, Shape, check_sizes};
 use crate::model::{Door, DoorKind, DoorSettings, Model, check_size};
 use crate::styles::{self, Style, Styled, check_name};
 use crate::window_handle::HandleLook;
@@ -105,6 +105,9 @@ pub struct WindowStyle {
     /// How high the handle is above the bottom of the leaf, or 0 for the middle.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub handle_height: f64,
+    /// Sizes besides the one of `width` and `height`, which is `Default`: a window takes one by its name.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sizes: Vec<NamedSize>,
     /// A shape with straight sides instead of a rectangle, as large as `width` and `height`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shape: Option<Shape>,
@@ -145,6 +148,7 @@ fn starting(name: &str, leaves: &[Leaf]) -> WindowStyle {
         handle: leaves.iter().any(|l| !matches!(l, Leaf::Fixed)),
         handle_height: 0.0,
         handle_from: HandleFrom::Floor,
+        sizes: Vec::new(),
         shape: None,
         look: HandleLook {
             plate: if leaves.iter().any(|l| !matches!(l, Leaf::Fixed)) {
@@ -193,14 +197,15 @@ impl Style for WindowStyle {
 
     fn needs_newest(&self) -> bool {
         let new_leaf = |l: &Leaf| matches!(l, Leaf::Awning | Leaf::SlidingStart | Leaf::SlidingEnd);
-        self.handle
+        !self.sizes.is_empty()
+            || self.handle
             || self.shape.is_some()
             || self.look.is_new()
             || self.leaves.iter().any(new_leaf)
     }
 
     fn needs_newer(&self) -> bool {
-        self.look.is_round() || !self.handle_from.is_floor()
+        self.look.is_round() || !self.handle_from.is_floor() || !self.sizes.is_empty()
     }
 
     fn of(&self) -> &'static str {
@@ -243,6 +248,9 @@ impl Style for WindowStyle {
         self.blocks.check()?;
         if let Some(shape) = &self.shape {
             hole::check(shape)?;
+        }
+        if !self.sizes.is_empty() {
+            check_sizes(&self.all_sizes())?;
         }
         if self.handle_from == HandleFrom::Middle && self.handle_height.is_finite() {
             return Ok(());
@@ -358,7 +366,16 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         Edit::AddWindowStyle { style } => styles::add(styles, &fitted(style)),
         Edit::ChangeWindowStyle { name, style } => {
             let windows = doors.values_mut().filter(|d| d.is_window());
-            styles::change(styles, windows, name, &fitted(style))
+            let style = fitted(style);
+            styles::change(styles, windows, name, &style)?;
+            let sizes = style.all_sizes();
+            for window in doors
+                .values_mut()
+                .filter(|d| d.is_window() && d.settings.style == style.name)
+            {
+                window.follow_sizes(&sizes);
+            }
+            Ok(())
         }
         Edit::DeleteWindowStyle { name } => {
             let windows = doors.values().filter(|d| d.is_window());
@@ -409,7 +426,9 @@ impl Door {
             return false;
         };
         let new_leaf = |l: &Leaf| matches!(l, Leaf::Awning | Leaf::SlidingStart | Leaf::SlidingEnd);
-        self.shape.is_some()
+        self.settings.profile.is_some()
+            || !style.sizes.is_empty()
+            || self.shape.is_some()
             || self.settings.cut_depth.is_some()
             || style.handle
             || style.look.is_new()
@@ -422,5 +441,15 @@ impl Door {
     pub(crate) fn has_newer_features(&self) -> bool {
         let window = self.style.as_ref().filter(|_| self.is_window());
         window.is_some_and(Style::needs_newer) || self.door_style.as_ref().is_some_and(Style::needs_newer)
+    }
+}
+
+impl WindowStyle {
+    /// Its sizes by name: the one of its own width and height, which is `Default`, and then the others.
+    pub fn all_sizes(&self) -> Vec<NamedSize> {
+        let own = NamedSize::new(DEFAULT_SIZE, self.width, self.height);
+        std::iter::once(own)
+            .chain(self.sizes.iter().cloned())
+            .collect()
     }
 }

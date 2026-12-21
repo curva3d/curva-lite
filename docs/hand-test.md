@@ -579,6 +579,8 @@ Not tried by hand yet (branch `agents/openings`, docs/behaviour 02, 29, 31, 38, 
 | O10 | Draw a closed level curve on the slab and use Opening, FromCurves | One opening that lies where the curve is, with its shape, cutting the slab | yes | |
 | O11 | Move, rotate, copy and delete the slab. Move the opening off the slab. Delete the opening | The opening goes with the slab, the hole stays in it. Off the slab the opening is free and the slab is whole. Deleting the opening gives the slab back as it was | yes | |
 | O12 | Change the elevation of the slab in Properties | The opening follows it | no | |
+| O13 | In the window styles, choose One leaf, press Add size, name it Wide and give it 1.8 x 1 m; then place a window and choose Profile Wide in Properties | The window is 1.8 x 1 m; typing another width changes Profile to Other | no | |
+| O14 | Draw an opening with a circle style that stands on the floor, then one that reaches the top of the wall, then one that reaches the end of the wall | The wall is cut in each case, with no message that it could not be made | no | |
 
 ## 20. Own profiles and the right-click menu of style windows
 ## 21. Own profiles and the right-click menu of style windows

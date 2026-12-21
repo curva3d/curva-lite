@@ -147,5 +147,4 @@ Nothing here exists. Description 02 names only a frame that comes later, so the 
 1. Openings in curtain walls: **waits on OPO**, which can give whole cells another object but cannot cut a hole of any size or place (`target/opo-openings.md`). Roofs are built elsewhere.
 2. Doors and windows that lie in a slab: not done; only openings.
 3. A frame of an opening style, exact arcs, and shapes from curves with arcs: wait on OPO (library 151 and 153).
-4. Window styles with several named sizes and a Profile list for windows.
-5. Whether VisualARQ counts the first one in the opening array; the opening side: needs the mouse.
+4. Whether VisualARQ counts the first one in the opening array; the opening side: needs the mouse.
