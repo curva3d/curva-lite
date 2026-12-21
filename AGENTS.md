@@ -89,10 +89,11 @@ command does everything VisualARQ's does. A feature is not done when its main pa
 
 ## Versions
 
-The owner's rule, 14 December 2026:
+The owner's rules, 14 and 21 December 2026:
 
-- The version is 0.1.0. Only the owner decides when it goes up. Never raise it yourself, also not for a new
-  feature or a new package.
+- The version was 0.1.0. On 21 December 2026 the owner said each new release may go up by 0.0.1, so the
+  release of that day is 0.1.1, the next one 0.1.2, and so on. Raise it only for a release, never by more
+  than 0.0.1, and never 0.2.0 or higher without the owner.
 - 1.0.0 is for when Curva Lite does everything VisualARQ does.
 
 ## When stuck

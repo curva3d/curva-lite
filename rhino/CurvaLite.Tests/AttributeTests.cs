@@ -351,6 +351,22 @@ public sealed class AttributeTests : GuidesTest
             (ObjectPlotWeightSource.PlotWeightFromParent, ObjectColorSource.ColorFromParent, ObjectLinetypeSource.LinetypeFromParent)));
     }
 
+    [Test]
+    public void IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity()
+    {
+        Guid column = Column(1, 1);
+        int Density(params (string, string)[] typed)
+        {
+            Look(ObjectKind.Column, ColumnStyle, "", typed);
+            return Parts(column).First(p => p.Shape is Brep).Look.WireDensity;
+        }
+        int off = Parts(column).First(p => p.Shape is Brep).Look.WireDensity;
+        Assert.That(off, Is.LessThanOrEqualTo(0), "none, as a column has them");
+        Assert.That(Density(("isocurves", "own"), ("isocurves_own", "4")), Is.EqualTo(4));
+        Assert.That(Density(("isocurves_own", "0")), Is.Zero);
+        Assert.That(Density(("isocurves", "by_object")), Is.EqualTo(off));
+    }
+
     [TestCaseSource(nameof(Kinds))]
     public void EveryKindOfObjectFollowsItsStyle(object of)
     {
@@ -513,4 +529,38 @@ public sealed class AttributeTests : GuidesTest
     }
 
     private static string OneLeafStyle() => Setting(Ids(ObjectKind.Window)[0], "style")!.GetValue<string>();
+
+    /// <summary>An own field of the style, with a value for all objects of it, in the window of styles of every kind that has a body.</summary>
+    [TestCase(ObjectKind.Slab, "slab")]
+    [TestCase(ObjectKind.Column, "column")]
+    [TestCase(ObjectKind.Beam, "beam")]
+    [TestCase(ObjectKind.Stair, "stair")]
+    [TestCase(ObjectKind.Railing, "railing")]
+    [TestCase(ObjectKind.CurtainWall, "curtain wall")]
+    public void AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne(object of, string name)
+    {
+        ObjectKind kind = (ObjectKind)of;
+        (Guid id, string style) = One(kind);
+        InWindow(kind, draft => WindowOf(kind, draft), (window, _) =>
+        {
+            window.Select(style);
+            Assert.That(window.FieldList!.Add(new FieldDefinition("Fire rating", "General", "text", "", [name], [])), Is.Null);
+            Assert.That(window.FieldList.Type("Fire rating", "EI30"), Is.Null);
+            Assert.That(window.Message, Is.Empty);
+        });
+        string Shown() => OnRhino.Get(() =>
+        {
+            FieldsPage page = new();
+            page.Show(Doc, [id]);
+            return page.Values.GetValueOrDefault("Fire rating", "(no field)");
+        });
+        Assert.That(Shown(), Is.EqualTo("EI30"), "the value of the style");
+        OnRhino.Do(() =>
+        {
+            FieldsPage page = new();
+            page.Show(Doc, [id]);
+            Assert.That(page.Type("Fire rating", "EI60"), Is.Null);
+        });
+        Assert.That(Shown(), Is.EqualTo("EI60"), "the value of the object goes first");
+    }
 }

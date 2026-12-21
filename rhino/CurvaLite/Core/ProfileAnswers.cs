@@ -39,6 +39,10 @@ internal sealed record ProfileStyle(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BlockSource? Blocks = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OwnProfile? Own = null) : IStyle
 {
+    /// <summary>The thickness of the coating around a column, in metres, or null for none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Coating { get; init; }
+
     public IStyle Named(string name) => this with { Name = name };
 
     /// <summary>Its sizes, or null when it has only that of its profile.</summary>
@@ -90,6 +94,9 @@ internal sealed record ChangedMember(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, string Material, double Length,
     double Volume, double[][] Ends, BlockSource? Blocks = null)
 {
+    /// <summary>The coating around a column, a solid of its own that is the part Coating. Null without one.</summary>
+    public JsonElement? Coating { get; init; }
+
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
 

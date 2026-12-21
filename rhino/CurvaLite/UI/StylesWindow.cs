@@ -68,11 +68,14 @@ internal abstract class StylesWindow : Dialog<bool>
 
     internal void New()
     {
-        if ((Draft.Styles.Count > 0 ? Draft.Styles[0].Named(Draft.FreeName("New style")) : Blank()) is { } style)
+        if ((Draft.Styles.Count > 0 ? Started(Draft.Styles[0].Named(Draft.FreeName("New style"))) : Blank()) is { } style)
         {
             Add(style);
         }
     }
+
+    /// <summary>A copy of the first style, as a new style starts. Kinds with values of their own in the units of the file change them here.</summary>
+    protected virtual IStyle Started(IStyle copy) => copy;
 
     /// <summary>Whether a style is made and changed in steps, with a wizard.</summary>
     protected virtual bool HasSteps => false;

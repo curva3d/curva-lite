@@ -72,6 +72,29 @@ public sealed class SelectionTests : SlabsTest
     }
 
     [Test]
+    public void ASelectCommandAddsToWhatIsSelectedAndKeepsThePickedObject()
+    {
+        Guid wall = Wall(0, 0, 4, 0);
+        Guid opening = Opening(1, 0);
+        Select(opening);
+        Type("_-SelWalls _Enter");
+        Assert.That(IsSelected(wall), Is.True);
+        Assert.That(IsSelected(opening), Is.True, "what was selected stays");
+    }
+
+    [Test]
+    public void SameKindWithNothingSelectedAsksForObjectsUntilEnter()
+    {
+        Guid first = Wall(0, 0, 4, 0);
+        Guid second = Wall(0, 1, 4, 1);
+        Guid opening = Opening(1, 0);
+        Type($"_-SelSameKind _SelID {first} _Enter");
+        Assert.That(IsSelected(first), Is.True, "the picked object stays selected");
+        Assert.That(IsSelected(second), Is.True);
+        Assert.That(IsSelected(opening), Is.False);
+    }
+
+    [Test]
     public void SameStyleLeavesOutAnotherStyle()
     {
         Guid plain = Wall(0, 0, 4, 0);
@@ -79,6 +102,18 @@ public sealed class SelectionTests : SlabsTest
         Select(plain);
         Type("_-SelSameStyle");
         Assert.That(History, Does.Contain("1 object selected."));
+        Assert.That(IsSelected(other), Is.False);
+    }
+
+    [Test]
+    public void SameStyleSelectsTheSlabsOfThatStyleOnly()
+    {
+        Guid first = Slab(0, 0, 4, 4);
+        Guid same = Slab(6, 0, 10, 4);
+        Guid other = Slab(12, 0, 16, 4, "_Style=Concrete_200_mm");
+        Select(first);
+        Type("_-SelSameStyle");
+        Assert.That(IsSelected(same), Is.True);
         Assert.That(IsSelected(other), Is.False);
     }
 

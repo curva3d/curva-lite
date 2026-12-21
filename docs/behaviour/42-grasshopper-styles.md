@@ -72,19 +72,19 @@ The wizard has four steps. Next and Back move between them. Cancel closes it and
 | Recent list | Picks one of the recent files. |
 
 - Pick a file, and the wizard reads it. Reading it can take a moment.
-- Next is off until a file is read **(to confirm)**.
+- Next is off until a file is read. As tried in VisualARQ 3.2: the wizard opens from the small arrow beside New in the style list of a kind (for columns the menu reads "Column style" and "Grasshopper Column style"). It is its own window, named the Grasshopper style wizard. Its first page has a welcome text, a "Definition file" box that is also a list of recent files, and Browse. With no file, Next stays off and pressing it does nothing.
 
 ### Step 2: name and link
 
 | Setting | Kind | Starting value |
 |---|---|---|
-| Style name | Text | Empty. Name needed before Next **(to confirm in VisualARQ)**. |
-| Definition units | A unit list, as in the rest of Curva Lite | The document unit **(to confirm in VisualARQ)**. Our first version: the document unit only. |
+| Style name | Text | As tried in VisualARQ 3.2: the name of the file without `.gh` (`box.gh` gave `box`). A name is needed: with the box empty, Next shows a message that the name is not valid and asks for another, and the wizard stays on this step. **Differs from what we had (empty).** |
+| Definition units | A unit list, as in the rest of Curva Lite | As tried in VisualARQ 3.2: a list of all Rhino units (26 lines) plus "Custom units" with a name and units per meter, off unless chosen. In a millimetre model it started at Millimeters, so it may be the document unit; a model in other units was not tried. Our first version: the document unit only. |
 | Insert point | A point parameter from the file, or None | None |
 
-- None: the origin of the Grasshopper file is the base point of the column.
+- None: the origin of the Grasshopper file is the base point of the column. As tried in VisualARQ 3.2: a box centred on the file's origin was drawn centred on the column's insert point, half of it below the level.
 - A point parameter from the file: the column is placed at that point. Its values are read from the file as they are.
-- The list of points has only the points of the file that are inputs **(to confirm)**.
+- The list of points has only the points of the file that are inputs **(to confirm)**. As tried in VisualARQ 3.2, the step is called Configuration, and its "Linked properties" part has the Insert Point list. With a file that has no point input, the list has only `<none>`.
 
 ### Step 3: geometry
 
@@ -93,9 +93,9 @@ The list has one row for each output geometry in the file. Its name is the name 
 | Column | Kind | Starting value |
 |---|---|---|
 | Name | Text, from the file | As in the file |
-| Model | Tick: shows in 3D views | Ticked **(to confirm in VisualARQ)** |
-| Plan | Tick: shows in plan views | Not ticked in the first version |
-| Preview | Tick: shows while the object is put in place or moved | Ticked **(to confirm in VisualARQ)** |
+| Model | Tick: shows in 3D views | Ticked, as tried in VisualARQ 3.2 |
+| Plan | Tick: shows in plan views | Not ticked in the first version. VisualARQ 3.2 starts it ticked, as tried. |
+| Preview | Tick: shows while the object is put in place or moved | Ticked, as tried. In VisualARQ 3.2 the step is called Geometry, and its list has the columns Identifier (the nickname of the output), Type, Model, Plan and Preview. A Brep output shows here as type Geometry, not in step 4. |
 
 - Plan for 3D geometry is the real cut at the level's cut plane. This comes later.
 - A piece that shows in Preview only makes insertion faster when few pieces are ticked. The help says so.
@@ -103,12 +103,12 @@ The list has one row for each output geometry in the file. Its name is the name 
 
 ### Step 4: parameters
 
-The list has the inputs and the outputs of the file. Groups in the file sort them. Filter by `<All>`, `<Ungrouped>` or a group name.
+The list has the inputs and the outputs of the file. Groups in the file sort them. As tried in VisualARQ 3.2: the step is called Parameters, and has two lists, Input (Name, Editable by, Default, Type) and Output (Name, Visibility, Type), each with its own "Filter by" list starting at `<all>`. Three number sliders named Width, Depth and Height showed in name order, each with type Length and its slider value as Default. Filter by `<All>`, `<Ungrouped>` or a group name.
 
 | Column | For | Choices | Starting value |
 |---|---|---|---|
 | Name | Both | From the file | As in the file |
-| Editable by | Inputs | Definition, Object, Style | Definition **(to confirm in VisualARQ)** |
+| Editable by | Inputs | Definition, Object, Style | Style, as tried in VisualARQ 3.2. **Differs from what we had (Definition).** |
 | Visibility | Outputs | None, Object | None **(to confirm in VisualARQ)** |
 | Default | Inputs | The value from the file, or a picked object | The value from the file |
 | Type | Both | The kind of value | As in the file |
@@ -140,7 +140,7 @@ Group of several rows:
 
 Our first version: inputs of number slider, boolean toggle, number and integer; outputs of number. Geometry rows are not needed, since the Insert point is None.
 
-Finish: Finish button. The style appears at the end of the column style list.
+Finish: Finish button. The style appears at the end of the column style list. VisualARQ 3.2 sorts the list by name instead: "Box GH" came before "Default", as tried.
 
 ## 4. Edit a Grasshopper style
 
@@ -164,7 +164,7 @@ Finish: Finish button. The style appears at the end of the column style list.
 
 - Changing a value in the properties of an object changes that object only, and redraws it.
 - Changing a value in the style changes all objects of the style, and redraws them.
-- One change is one undo step **(to confirm in VisualARQ)**.
+- One change is one undo step, as tried in VisualARQ 3.2: changing the style of a column to the Grasshopper style in its properties was one undo step, and so was the style window closed with OK.
 - Read-only outputs cannot be changed. Trying to type in one: it stays as it is, with no message **(to confirm)**.
 
 Parameters in tables and tags come later.
@@ -180,7 +180,7 @@ Parameters in tables and tags come later.
 
 - Several columns of the same style share the file. Each has its own values where Editable by is Object.
 - Changing the style changes all of them.
-- Copy and move of a column keep its values **(to confirm)**.
+- Copy and move of a column keep its values **(to confirm)**. As tried in VisualARQ 3.2, a copy of a column of the Grasshopper style kept the style and the same shape. Values set per object were not tried, since the inputs started as editable by the style.
 
 ## 9. Not in the first version
 
@@ -197,6 +197,6 @@ Parameters in tables and tags come later.
 - Starting values of Editable by, Visibility and the ticks for Model and Preview **(to confirm in VisualARQ)**.
 - Whether Definition units is a list or the document unit only **(to confirm in VisualARQ)**.
 - The exact messages of the wizard **(to confirm in VisualARQ)**.
-- Whether one wizard change is one undo step **(to confirm in VisualARQ)**.
+- Whether one wizard change is one undo step: settled, one step (see section 6).
 - Whether a copy of an object keeps its own values **(to confirm)**.
 - Whether Rhino needs Grasshopper installed for the wizard **(to confirm)**.

@@ -21,7 +21,7 @@ The window of VisualARQ 3.2 has only the style and the choice of objects, and cl
 1. Choose. With `Pick`, select the objects and press Enter. Only objects of the types in the style can be selected.
 2. Click the top left corner.
 
-- The choices stay for the next table **(to confirm)**.
+- The choices do not stay for the next table, as tried in VisualARQ 3.2: with Dynamic unticked, both after Esc at the corner point and after a table was really placed, the window opened again with Dynamic ticked. **Differs from what we had.**
 - `New` in the panel opens the same window, without the click. The table is then only in the panel.
 - The options on the command line stay.
 
@@ -31,7 +31,7 @@ The window of VisualARQ 3.2 has only the style and the choice of objects, and cl
 |---|---|
 | Name, description | Free text |
 | Style | From the list |
-| Dynamic | On or off. Turned off, the table keeps the objects it has now **(to confirm)**. |
+| Dynamic | On or off. Turned off, the table keeps the objects it has now **(to confirm)**. As tried in VisualARQ 3.2, the object properties window of a placed table has only a Style tab with the list of table styles, so Dynamic cannot be changed there. Ours is our choice. |
 | Scale | Ours only, in the model |
 
 A change here also changes the table in the panel, since it is the same table. The drawing then shows the new content at once

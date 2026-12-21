@@ -341,6 +341,11 @@ fn build_member(engine: &Engine, member: &Member, old: Option<&BuiltMember>) -> 
         offset: [size(s.horizontal_offset), size(s.vertical_offset)],
         mirrored: s.mirrored && member.style.own.is_none() && !profile.kind.is_symmetrical(),
         length: size(member.length()),
+        coating: member
+            .style
+            .coating
+            .filter(|_| member.kind == crate::profile::MemberKind::Column)
+            .map(size),
         own: member.style.own.clone(),
     };
     let shape = match old.filter(|o| o.plan == plan) {

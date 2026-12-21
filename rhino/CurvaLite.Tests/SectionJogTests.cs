@@ -27,10 +27,10 @@ public sealed class SectionJogTests : SectionsTest
         Guid id = Jogged();
         Assert.That(Jogs(id), Is.EqualTo(1), History);
         Select(id);
-        OneAction(() => Type("_SectionAddJog 5,1.5 _Enter"));
+        OneAction(() => Type("_SectionAddJog 5,1.5"));
         Assert.That(Jogs(id), Is.EqualTo(2), History);
         Select(id);
-        OneAction(() => Type("_SectionRemoveJog 4,0 _Enter"));
+        OneAction(() => Type("_SectionRemoveJog 4,0"));
         Assert.That(Jogs(id), Is.EqualTo(1), History);
         AssertRight();
     }
@@ -65,6 +65,27 @@ public sealed class SectionJogTests : SectionsTest
     }
 
     [Test]
+    public void ABlockArrowFollowsItsBlockWhenTheBlockChanges()
+    {
+        InStyles(StylesOf.Section, w =>
+        {
+            w.New();
+            w.Type("arrow", "block");
+            w.Type("block", "Arrow");
+        });
+        OnRhino.Do(() => Doc.InstanceDefinitions.Add("Arrow", "", Rhino.Geometry.Point3d.Origin,
+            [new Rhino.Geometry.Circle(Rhino.Geometry.Plane.WorldXY, 0.2).ToNurbsCurve()]));
+        Guid line = Make("_-SectionLine _Style New_style 0,2 4,2 _Enter 2,5 _Enter", ObjectKind.Section);
+        string Name() => OnRhino.Get(() => ((Rhino.DocObjects.InstanceObject)Doc.Objects.FindId(line)).InstanceDefinition.Name);
+        string before = Name();
+        OnRhino.Do(() => Doc.InstanceDefinitions.ModifyGeometry(Doc.InstanceDefinitions.Find("Arrow").Index,
+            [new Rhino.Geometry.Circle(Rhino.Geometry.Plane.WorldXY, 0.4).ToNurbsCurve()]));
+        OnRhino.WaitUntilIdle();
+        Assert.That(Name(), Is.Not.EqualTo(before), "the arrow is made again with the block");
+        AssertRight();
+    }
+
+    [Test]
     public void ATriangleStandsWhereTheBlockIsGone()
     {
         InStyles(StylesOf.Section, w =>
@@ -93,6 +114,19 @@ public sealed class SectionJogTests : SectionsTest
         Assert.That(PartsOf(with).OfType<Rhino.Geometry.InstanceReferenceGeometry>().Count(), Is.EqualTo(2), History);
         Assert.That(PartsOf(with).OfType<Rhino.Geometry.PolylineCurve>().Count(c => c.PointCount == 4 && c.IsClosed), Is.Zero);
         AssertRight();
+    }
+
+    [Test]
+    public void SameStyleSelectsTheSectionLinesOfThatStyleOnly()
+    {
+        InStyles(StylesOf.Section, w => w.New());
+        Guid first = Make("_-SectionLine 0,0 4,0 _Enter 2,3 _Enter", ObjectKind.Section);
+        Guid other = Make("_-SectionLine _Style New_style 0,2 4,2 _Enter 2,5 _Enter", ObjectKind.Section);
+        Guid third = Make("_-SectionLine 0,6 4,6 _Enter 2,9 _Enter", ObjectKind.Section);
+        Select(first);
+        Type("_-SelSameStyle");
+        Assert.That(History, Does.Contain("2 objects selected."));
+        Assert.That(OnRhino.Get(() => (Doc.Objects.FindId(third).IsSelected(false) > 0, Doc.Objects.FindId(other).IsSelected(false) > 0)), Is.EqualTo((true, false)));
     }
 
     [Test]

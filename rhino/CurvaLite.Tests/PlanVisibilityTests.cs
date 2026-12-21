@@ -1,4 +1,5 @@
 using CurvaLite.Core;
+using CurvaLite.Display;
 using CurvaLite.Drawings;
 using CurvaLite.UI;
 using NUnit.Framework;
@@ -29,6 +30,24 @@ public sealed class PlanVisibilityTests : SpacesTest
         Assert.That(Shows(), "without the cut it is there");
         Guid next = Plan(-1, -1, 5, 5, 20, 0);
         Assert.That((IsFilled(next, 3, 1), IsFilled(next, 3, 4)), Is.EqualTo((false, true)));
+    }
+
+    [TestCase(ObjectKind.CurtainWall, "_-CurtainWall 0,0 4,0 _Enter _Enter")]
+    [TestCase(ObjectKind.Railing, "_-Railing 0,0 4,0 _Enter _Enter")]
+    [TestCase(ObjectKind.Stair, "_-Stair 0,0 5,0 _Enter _Enter")]
+    public void AHiddenCurtainWallRailingOrStairIsNotSeenWhereTheFloorPlanCuts(object of, string macro)
+    {
+        ObjectKind kind = (ObjectKind)of;
+        Guid id = Make(macro, kind);
+        Show("Top", new BoundingBox(-1, -1, 0, 6, 2, 1));
+        On("Floor 1", (p, _) => p.ToggleCut());
+        Select();
+        bool Shows() => OnRhino.Get(() => SeenSpace.Shows(Doc.Objects.FindId(id), View("Top").ActiveViewport));
+        Assert.That(Shows());
+        OneAction(() => PanelTests.Change(kind, [id], "plan_visibility", "Hidden"));
+        Assert.That(Shows(), Is.False);
+        On("Floor 1", (p, _) => p.ToggleCut());
+        Assert.That(Shows(), "without the cut it is there");
     }
 
     [Test]

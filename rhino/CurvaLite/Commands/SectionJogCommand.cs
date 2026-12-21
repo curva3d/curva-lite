@@ -9,8 +9,7 @@ using Rhino.Input.Custom;
 namespace CurvaLite.Commands;
 
 /// <summary>
-/// What <c>SectionAddJog</c> and <c>SectionRemoveJog</c> ask in the same way: one section line, then clicks near its line until
-/// Enter. Each click is one undo step.
+/// What <c>SectionAddJog</c> and <c>SectionRemoveJog</c> ask in the same way: one section line, then one click near its line. The command ends after it, as tried in VisualARQ 3.2.
 /// </summary>
 public abstract class SectionJogCommand : Command
 {
@@ -41,19 +40,15 @@ public abstract class SectionJogCommand : Command
             return Result.Cancel;
         }
         Units units = model.Units;
-        int count = 0;
-        while (true)
+        // As in VisualARQ 3.2: one point, and the command ends. For the next jog it is run again.
+        using GetPoint get = new();
+        get.SetCommandPrompt(IsAdding ? "Select point, near the line, where the jog goes" : "Select point, near the jog to remove");
+        if (get.Get() != GetResult.Point)
         {
-            using GetPoint get = new();
-            get.SetCommandPrompt(IsAdding ? "Click near the line, where the jog goes. Enter ends" : "Click near the jog to remove. Enter ends");
-            get.AcceptNothing(true);
-            if (get.Get() != GetResult.Point)
-            {
-                return count > 0 ? Result.Success : Result.Cancel;
-            }
-            model.Edit(Make(line.Value, units.Metres(get.Point())));
-            count++;
-            doc.Views.Redraw();
+            return Result.Cancel;
         }
+        model.Edit(Make(line.Value, units.Metres(get.Point())));
+        doc.Views.Redraw();
+        return Result.Success;
     });
 }

@@ -61,7 +61,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | Maximum aperture | 50% (tried) | no setting | **missing** |
 | Aperture | 0% (tried) | no setting | **missing** |
 | Plan cut elevation | By level; also at the middle (tried) | none | **missing** |
-| Isocurves, plan visibility | not in the insert panel (tried) | none | **missing** |
+| Isocurves, plan visibility | not in the insert panel (tried) | none | isocurves **done** as an attribute of the style (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`); plan visibility: see its own lines |
 | Last used values come back for the next command | yes | yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |
 
 ## The insert dialog
@@ -83,7 +83,7 @@ Tests: `WindowTests.ThePanelChangesWindows`.
 
 ### Display
 
-- Isocurves — **missing**. Not in description
+- Isocurves — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
 - Plan visibility: hidden, projection, projection with what is overhead — **missing**. Starts as projection (tried). Description 31
 - Plan cut elevation: at the cut of the level, at the middle of the window, or a height. With it a high window shows in plan — **missing**. Not in description
 
