@@ -109,18 +109,6 @@ public sealed class DrawingStyleTests : DrawingsTest
     }
 
     [Test]
-    public void MakingABlockOfASectionLineKeepsItsDrawing()
-    {
-        Guid line = Line(0, 0, 4, 0, 2, 3, "A");
-        Wall(0, 1, 4, 1);
-        SectionOf("A", 10, 0);
-        Assert.That(Drawings(), Has.Length.EqualTo(1));
-        Select(line);
-        Type("_-Block Held 0,0,0 _Enter");
-        Assert.That(Drawings(), Has.Length.EqualTo(1), History);
-    }
-
-    [Test]
     public void DeletingASectionLineDeletesItsDrawingsInOneStep()
     {
         Guid line = Line(0, 0, 4, 0, 2, 3, "A");

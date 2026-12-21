@@ -57,8 +57,8 @@ public sealed class SpaceCommand : Command
             }
             if (AskName(ask) is null)
             {
-                // Esc at the name makes no space.
-                continue;
+                // Esc at the name makes no space and ends the command.
+                return null;
             }
             if (ask.Make(In(point, answer.Level)) && ask.Model.Get(id) is { Space.Rings.Length: 0 })
             {
