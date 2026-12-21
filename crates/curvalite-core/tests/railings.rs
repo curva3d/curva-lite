@@ -43,7 +43,7 @@ fn style(name: &str, values: &Json) -> Json {
     let mut style = json!(session().model().railing_styles[0]);
     style["name"] = json!(name);
     for (key, value) in values.as_object().unwrap() {
-        assert!(style.get(key).is_some(), "{key}");
+        assert!(style.get(key).is_some() || key == "panel_thickness", "{key}");
         style[key] = value.clone();
     }
     style
@@ -268,7 +268,7 @@ fn sizes_that_do_not_fit_are_refused() {
         ),
         (json!({ "bottom_gap": -0.1 }), "less than zero"),
         (json!({ "top_rail": null }), "needs one"),
-        (json!({ "infill": "glass" }), "cannot make the infill"),
+        (json!({ "infill": "bamboo" }), "cannot make the infill"),
     ];
     for (values, says) in cases {
         let message = refused(&mut s, &add_style("Own", &values));
@@ -519,10 +519,10 @@ fn an_infill_of_a_later_version_keeps_its_name() {
     let s = made(&[railing(1, &CORNER, &json!({}))]);
     let mut saved = json!(record(&s, 1));
     assert_eq!(saved["style"]["infill"], "balusters");
-    saved["style"]["infill"] = json!("glass");
+    saved["style"]["infill"] = json!("bamboo");
     let read: Railing = serde_json::from_value(saved.clone()).unwrap();
     assert_eq!(json!(read), saved);
-    assert!(read.check().unwrap_err().0.contains("glass"));
+    assert!(read.check().unwrap_err().0.contains("bamboo"));
 }
 
 #[test]
@@ -569,4 +569,35 @@ fn it_goes_along_with_its_level() {
     s.apply(&[edit(follow)]).unwrap();
     assert!(near(record(&s, 1).points()[1][2], 4.5));
     assert!(near(record(&s, 2).points()[1][2], 3.5));
+}
+
+#[test]
+fn a_panel_of_glass_or_mesh_fills_the_space_between_the_posts() {
+    let straight = straight(3.0);
+    for (name, infill) in [("Glass", "glass"), ("Mesh", "mesh")] {
+        let s = made(&[
+            add_style(name, &json!({ "infill": infill, "panel_thickness": 0.02 })),
+            railing(1, &straight, &json!({ "style": name })),
+        ]);
+        let r = shape(&s, 1);
+        let panels = parts(&r, "Infill");
+        assert!(!panels.is_empty(), "{name} has a panel");
+        // A panel is no round bar: it is as wide as the thickness that the style gives.
+        for p in &panels {
+            let thin = p[1][1] - p[0][1];
+            assert!(thin > 0.019 || p[1][0] - p[0][0] > 0.5, "{name}: {p:?}");
+        }
+        assert!(r.volume > 0.0);
+        assert!(!parts(&r, "Posts").is_empty());
+    }
+}
+
+#[test]
+fn the_thickness_of_a_panel_has_limits_and_the_old_styles_do_not_save_it() {
+    let mut s = session();
+    let bad = style("Thin", &json!({ "infill": "glass", "panel_thickness": 0.0 }));
+    let e = edit(json!({ "do": "add_railing_style", "style": bad }));
+    assert!(s.apply(&[e]).is_err());
+    let text = json!(session().model().railing_styles[0]).to_string();
+    assert!(!text.contains("panel_thickness"), "{text}");
 }

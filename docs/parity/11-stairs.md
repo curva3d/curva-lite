@@ -21,7 +21,7 @@ Curva Lite has toolbars and a menu since commit f07e087. Buttons and entries exi
 | Toolbar Stairs of its own: Stair, Stair Styles, Spiral Stair, Clearance Contour | **differs** | Without Spiral Stair; with Clearance Contour. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Menu Stair: Stair, Spiral Stair, Clearance Contour, Stair Styles | **differs** | Without Spiral Stair; with Clearance Contour. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | Command for stair styles | **done** | `StairStyles`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
-| Button Spiral Stair | **missing** | In the description under Later |
+| Button Spiral Stair | **waits on OPO** | OPO makes no spiral stair: library issue 146 |
 | Button and command Clearance Contour: free height and slab thickness are typed; closed curves at the top of the stair | **done** | `the_clearance_contour_is_the_hole_that_a_stair_needs`, `StairExtrasTests.TheClearanceContourIsAClosedCurveAtTheTopOfTheStair`. No starting values: to try in VisualARQ |
 | Command to cut the hole for a stair in a slab | **done** | `SlabSubtractStair`. `ASlabGetsAHoleWithTwoMetresFree` |
 | Its button on the Slabs toolbar, and menu Slab > Subtract Stair Clearance | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
@@ -82,7 +82,7 @@ tread is measured on the middle of the steps.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A style made by Grasshopper | **missing** | Not in description |
+| A style made by Grasshopper | **missing** | Only column and beam styles. `docs/parity/20-grasshopper-styles.md` |
 
 ## Command-line options and starting values
 
@@ -97,7 +97,7 @@ tread is measured on the middle of the steps.
 | Start tread | **done** | 250 mm, as tried in VisualARQ 3.2. `ANewStairStartsWithFifteenSteps` |
 | First step number | **done** | Starts at 1; zero and negative numbers work. `the_first_step_number_is_one_unless_it_is_set_and_can_be_zero_or_negative`, `StairExtrasTests` |
 | Free height when cutting a slab | **done** | No starting value, as tried in VisualARQ 3.2. `TheFreeHeightHasToBeTyped` |
-| Free height and slab thickness for the clearance contour | **missing** | Starting values: to try in VisualARQ |
+| Free height and slab thickness for the clearance contour | **unsure** | They are typed; the starting values were not tried in VisualARQ |
 
 ## The insert dialog
 
@@ -110,7 +110,7 @@ tread is measured on the middle of the steps.
 | Groups that fold open and shut: General, Display, Geometry, Location | **done** | `InsertWindowTests.TheSettingsAreInFourGroupsInTheSameOrder`, `AFoldedGroupStaysFoldedInTheNextWindow` |
 | A picture of the chosen style, in plan and in 3D, which folds away | **done** | `InsertWindowTests.EveryKindHasAPictureThatLeavesTheModelAlone`, `AFoldedPictureIsNotWorkedOut` |
 | The settings you used last are there the next time | **done** | Until the file closes. `InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind` |
-| It changes to other fields for a spiral stair | **missing** | See way 2 |
+| It changes to other fields for a spiral stair | **waits on OPO** | OPO makes no spiral stair: library issue 146 |
 
 ## Settings in the properties panel
 
@@ -151,7 +151,7 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | A flight can be steps or a flat landing | **waits on OPO** | OPO makes no landing in a straight line: library issue 138, point 3 |
-| A landing can be flat or made of steps | **missing** | OPO has it for the first four turns: `corner_1` to `corner_4`. `docs/behaviour/34` |
+| A landing can be flat or made of steps | **waits on OPO** | Winders fail in the pinned OPO: library issue 146 |
 | A landing with a straight or a curved inner edge | **waits on OPO** | Library issue 150. The description has curved landings under Later |
 | A landing with a straight or a curved outer edge | **waits on OPO** | The same |
 
@@ -165,10 +165,10 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 | Delete a style, only when nothing uses it | **done** | Button Delete, which says why not. `StylesAreMadeRenamedAndDeleted` in `StairStyleTests.cs` |
 | Rename a style | **done** | Type in Name. `TheWindowMakesRenamesChangesAndDeletesStyles` |
 | A change to a style changes every object that has it | **done** | OK makes one undo step. `ChangingAStyleChangesItsWallsInOneStep` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **differs** | The right-click menu is **done**. The buttons are under the list, not at the top |
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **missing** | The model shows the changes while the window is open. Not in description |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
-| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Not in description |
+| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Only column and beam styles. `docs/parity/20-grasshopper-styles.md` |
 | Parameters tab: your own fields, with values by style | **done** | `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne` (style value, then the value of one object goes first) |
 | Attributes by style and by part: layer and visibility | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (layer and visibility, by style and by part) |
 | Attributes: render material | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (render material) |
@@ -229,11 +229,11 @@ curve appears at the top of the stair, to cut a slab with by hand.
 |---|---|---|
 | Open the properties: button or menu, then pick the object | **done** | `ObjectProperties` opens Rhino's Properties panel. `PropertiesTests.WithoutASelectionTheCommandsAskForAnObject` |
 | Open the properties: double-click the object | **done** | Opens Rhino's Properties panel. `PropertiesTests.ADoubleClickShowsTheProperties` |
-| Open the properties: long right-click, Stair > Properties | **missing** | Our code adds nothing to the right-click menu. Description 25 has it |
+| Open the properties: long right-click, Stair > Properties | **differs** | Rhino gives a plug-in no entry in its own right-click menu of objects, as far as we found. `Properties` and `StyleProperties` are on the toolbar and the menu |
 | Open its style: button or menu, then pick the object | **done** | `StyleProperties`. `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` |
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
-| Open its style: long right-click, Stair > Style Properties | **missing** | Not in description |
-| Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
+| Open its style: long right-click, Stair > Style Properties | **differs** | As above: `StyleProperties` on the toolbar and the menu |
+| Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **differs** | As above |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `SelStairs`. `SelectionTests.SelStairsSelectsOnlyStairs`; skipping hidden and locked ones is not tested |
 | Add, subtract and extract solids | **done** | `SolidKindsTests.AStairTakesAndGivesBackSolids` |
 | Add and remove interferences | **done** | same code as walls: `SolidsTests`; not tried on this kind in Rhino |
@@ -260,17 +260,17 @@ curve appears at the top of the stair, to cut a slab with by hand.
 | A stair above the cut can be clicked in plan | **done** | `AStairAboveTheCutCanBeClicked` |
 | A file opens without the plug-in, as blocks | **done** | `WithoutCurvaLiteAStairIsAnOrdinaryBlock` |
 
-## Missing, in order of importance for an architect
+## Still open
 
 1. Spiral stairs (waits on OPO, library issue 146).
-2. Buttons and menu for Spiral Stair and Clearance Contour, with the commands.
-3. Balanced stairs. Simple winders are our work now; steps of equal depth wait on OPO, library issue 146.
-4. Stairs without a slab, with tread and riser boards and a nosing (waits on OPO, library issue 138).
-5. Slab thickness at the top and the bottom, so that the stair meets the floors.
-6. A landing in a straight flight (waits on OPO, library issue 138).
-7. A landing changed into steps. A flight changed into a landing, and curved landings, wait on OPO.
-11. Materials, layers, colours and fills per part.
-12. The right-click menu to reach the settings, and selecting all stairs.
-13. Grasshopper styles, parameters and IFC export.
+2. Balanced stairs. Simple winders could be our work; steps of equal depth wait on OPO, library issue 146.
+3. Stairs without a slab, with tread and riser boards and a nosing (waits on OPO, library issue 138).
+4. Slab thickness at the top and the bottom, so that the stair meets the floors. Not built.
+5. A landing in a straight flight (waits on OPO, library issue 138).
+6. A landing changed into steps, and curved landings (wait on OPO, library issues 146 and 150).
+7. Material, layer, colour and fill for the slab, treads and risers apart. Not built; one body in OPO.
+8. A picture and a tree of the parts in the style window, and a Grasshopper style for stairs. Not built.
+9. A column extended to a stair. Not built.
+10. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
 
-Lines: 83 done, 8 differ, 15 missing, 21 wait on OPO, 10 unsure.
+Lines: 83 done, 12 differ, 8 missing, 24 wait on OPO, 11 unsure.

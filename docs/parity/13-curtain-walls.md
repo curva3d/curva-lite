@@ -86,7 +86,7 @@ The curtain wall takes the outline and the lean of the surface.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A style made by Grasshopper, along the path and with the height | **missing** | Not in description |
+| A style made by Grasshopper, along the path and with the height | **missing** | Only column and beam styles can come from Grasshopper so far. `docs/parity/20-grasshopper-styles.md` |
 
 ## Command-line options and starting values
 
@@ -151,10 +151,10 @@ supports can be added and deleted.
 | Delete a style, only when nothing uses it | **done** | Button Delete, which says why not. `StylesAreMadeRenamedAndDeleted` in `CurtainWallStyleTests.cs` |
 | Rename a style | **done** | Type in Name. `TheWindowMakesRenamesChangesAndDeletesStyles` |
 | A change to a style changes every object that has it | **done** | OK makes one undo step. `ChangingAStyleChangesItsWallsInOneStep` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **differs** | The right-click menu is **done**. The buttons are under the list, not at the top |
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **missing** | The model shows the changes while the window is open. Not in description |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
-| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Not in description |
+| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Only column and beam styles. `docs/parity/20-grasshopper-styles.md` |
 | Parameters tab: your own fields, with values by style | **done** | `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne` (style value, then the value of one object goes first) |
 | Attributes by style and by part: layer and visibility | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (layer and visibility, by style and by part) |
 | Attributes: render material | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (render material) |
@@ -170,7 +170,7 @@ supports can be added and deleted.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Type 1, a fixed number of columns and rows | **waits on OPO** | Library issue 140 |
-| Type 1: keep the number when the wall is extended to a surface | **missing** | Needs Extend. Not in description |
+| Type 1: keep the number when the wall is extended to a surface | **unsure** | Extend to a slab or surface exists (`ReachTests.ACurtainWallReachesASlabAndLetsGo`). Not tried whether the number of cells stays |
 | Type 2, a fixed width of the cells | **differs** | `Width of cells, about`: ours makes equal cells near the width. Exact cells: library issue 140. `the_cells_are_as_near_to_their_width_as_they_can_be` |
 | Type 2, a fixed height of the cells | **differs** | `Storey height`. Exact, and what is left is a lower storey at the top. `what_is_left_over_is_a_lower_storey_at_the_top` |
 | Type 2: switch the width or the height off, for one cell in that direction | **waits on OPO** | Library issue 140 |
@@ -257,11 +257,11 @@ object also ends the link.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Extend up to what is above, and take its shape | **missing** | In the description under Later. A level top can be ours. A sloped one needs an outline in OPO that is not a rectangle: opo issue 67 |
-| Extend down to what is below | **missing** | Not in description |
-| Only the covered part extends (tried) | **missing** | Needs a step in OPO |
-| The edge follows by itself when the other object changes | **missing** | Not in description |
-| Unextend, with chosen objects or All | **missing** | Not in description |
+| Extend up to what is above, and take its shape | **waits on OPO** | A level top reaches a slab or surface. A sloped one needs an outline in OPO that is not a rectangle: opo issue 67 |
+| Extend down to what is below | **done** | `CurtainWallExtend`, option Bottom. `ReachTests.ACurtainWallReachesASlabAndLetsGo` |
+| Only the covered part extends (tried) | **waits on OPO** | Needs a step in OPO. No open issue: in `opo-missing-2.md` |
+| The edge follows by itself when the other object changes | **done** | The same follow as for walls: core `extend.rs`; `ReachTests.ACurtainWallReachesASlabAndLetsGo` |
+| Unextend, with chosen objects or All | **done** | `CurtainWallUnextend`; core test `unextend_lets_go_of_all_or_of_the_ones_named` |
 
 ### Others
 
@@ -269,11 +269,11 @@ object also ends the link.
 |---|---|---|
 | Open the properties: button or menu, then pick the object | **done** | `ObjectProperties` opens Rhino's Properties panel. `PropertiesTests.WithoutASelectionTheCommandsAskForAnObject` |
 | Open the properties: double-click the object | **done** | Opens Rhino's Properties panel. `PropertiesTests.ADoubleClickShowsTheProperties` |
-| Open the properties: long right-click, Curtain Wall > Properties | **missing** | Our code adds nothing to the right-click menu. Description 25 has it |
+| Open the properties: long right-click, Curtain Wall > Properties | **differs** | Rhino gives a plug-in no entry in its own right-click menu of objects, as far as we found. `Properties` and `StyleProperties` are on the toolbar and the menu |
 | Open its style: button or menu, then pick the object | **done** | `StyleProperties`. `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` |
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
-| Open its style: long right-click, Curtain Wall > Style Properties | **missing** | Not in description |
-| Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
+| Open its style: long right-click, Curtain Wall > Style Properties | **differs** | As above: `StyleProperties` on the toolbar and the menu |
+| Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **differs** | As above |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `SelCurtainWalls`. `SelectionTests.SelCurtainWallsSelectsOnlyCurtainWalls`; skipping hidden and locked ones is not tested |
 | Split at points, or with curves that cross it | **done** | `EditToolKindsTests.ARailingAndACurtainWallAreSplitAtAPoint`. Splitting with curves that cross it: the same code as for walls, not tried on this kind |
 | Fillet two curtain walls; with radius, join, trim | **differs** | Radius 0 works: `EditToolKindsTests.TwoRailingsAndTwoCurtainWallsMeetInAFilletOfNoRadius`. A radius is refused with a message, as it needs curved paths (opo issues 65 and 70) |
@@ -300,23 +300,17 @@ object also ends the link.
 | Sections and section drawings | **done** | `ASectionFillsWhatItCutsAndShowsTheRestBehind` |
 | A file opens without the plug-in, as blocks | **done** | `WithoutCurvaLiteACurtainWallIsAnOrdinaryBlock` |
 
-## Missing, in order of importance for an architect
+## Still open
 
 1. A fixed number of columns and rows, and exact cells with a chosen starting side (waits on OPO, library issue 140).
 2. Curved curtain walls (waits on OPO, issue 65).
-3. Extend and Unextend, with the commands and buttons.
-4. Cells divided again into parts of their own size, so that a real facade can be made.
-5. Curtain walls from leaning surfaces and other outlines: wait on OPO.
-6. Extend to a slab or roof, and Unextend.
-7. Other panel materials. Empty cells, and leaving out the frame or mullions, wait on OPO, library issue 140.
-8. A frame with its own profile, and profiles of your own (waits on OPO, library issue 140).
-9. A mitre where two meet (waits on OPO, library issue 140).
-10. Supports behind the panels.
-11. Another style inside a cell.
-12. A new path or new end points from the panel.
-13. Split, fillet and flip.
-14. Materials, layers, colours and fills per part.
-15. The right-click menu to reach the settings, and selecting all curtain walls.
-16. Grasshopper styles, parameters and IFC export.
+3. Cells divided again into parts of their own size (types 3 and 4), and another style inside a cell. Not built.
+4. Curtain walls from leaning surfaces and other outlines, and the top point that leans (wait on OPO).
+5. Supports behind the panels. Not built.
+6. Other panel materials. Empty cells, and leaving out the frame or mullions, wait on OPO, library issue 140.
+7. A frame with its own profile, and a mitre where two meet (wait on OPO, library issue 140).
+8. Only the covered part extends (waits on OPO, no open issue), and a sloped top (opo issue 67).
+9. A picture and a tree of the parts in the style window, and a Grasshopper style for curtain walls. Not built.
+10. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
 
-Lines: 84 done, 15 differ, 23 missing, 22 wait on OPO, 2 unsure.
+Lines: 87 done, 19 differ, 14 missing, 24 wait on OPO, 3 unsure.

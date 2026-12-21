@@ -78,7 +78,7 @@ the baluster; draw the railing as in way 1 or 2.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A style made by Grasshopper, along the path | **missing** | Not in description |
+| A style made by Grasshopper, along the path | **missing** | Only column and beam styles. `docs/parity/20-grasshopper-styles.md` |
 
 ## Command-line options and starting values
 
@@ -143,10 +143,10 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 | Delete a style, only when nothing uses it | **done** | Button Delete, which says why not. `StylesAreMadeRenamedAndDeleted` in `RailingStyleTests.cs` |
 | Rename a style | **done** | Type in Name. `TheWindowMakesRenamesChangesAndDeletesStyles` |
 | A change to a style changes every object that has it | **done** | OK makes one undo step. `ChangingAStyleChangesItsWallsInOneStep` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **differs** | The right-click menu is **done**. The buttons are under the list, not at the top |
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **missing** | The model shows the changes while the window is open. Not in description |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
-| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Not in description |
+| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Only column and beam styles. `docs/parity/20-grasshopper-styles.md` |
 | Parameters tab: your own fields, with values by style | **done** | `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne` (style value, then the value of one object goes first) |
 | Attributes by style and by part: layer and visibility | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (layer and visibility, by style and by part) |
 | Attributes: render material | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (render material) |
@@ -209,8 +209,8 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Infill of horizontal bars | **done** | `BarsRunAlongThePath`. VisualARQ does it with more rails |
-| The opening under the top rail stays within the gap you set | **missing** | Ours is 188 mm for a 100 mm gap at 1 m height. OPO's newer railing does it (library 144): take that one |
-| Infill of glass or mesh | **missing** | The help names none. Our description offers what OPO has. OPO's newer engine makes them (opo-rs 103): take that one |
+| The opening under the top rail stays within the gap you set | **unsure** | The pinned OPO railing has a fit for the infill; our test of the gap was not measured again |
+| Infill of glass or mesh | **done** | Infill choices Glass panel and Mesh panel, with a panel thickness. `RailingStyleTests.APanelOfGlassOrMeshTakesTheThicknessInsteadOfTheGapAndTheDiameter`, core `a_panel_of_glass_or_mesh_fills_the_space_between_the_posts` |
 
 ## Control points and arrows
 
@@ -227,11 +227,11 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 |---|---|---|
 | Open the properties: button or menu, then pick the object | **done** | `ObjectProperties` opens Rhino's Properties panel. `PropertiesTests.WithoutASelectionTheCommandsAskForAnObject` |
 | Open the properties: double-click the object | **done** | Opens Rhino's Properties panel. `PropertiesTests.ADoubleClickShowsTheProperties` |
-| Open the properties: long right-click, Railing > Properties | **missing** | Our code adds nothing to the right-click menu. Description 25 has it |
+| Open the properties: long right-click, Railing > Properties | **differs** | Rhino gives a plug-in no entry in its own right-click menu of objects, as far as we found. `Properties` and `StyleProperties` are on the toolbar and the menu |
 | Open its style: button or menu, then pick the object | **done** | `StyleProperties`. `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` |
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
-| Open its style: long right-click, Railing > Style Properties | **missing** | Not in description |
-| Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **missing** | Not in description |
+| Open its style: long right-click, Railing > Style Properties | **differs** | As above: `StyleProperties` on the toolbar and the menu |
+| Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **differs** | As above |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `docs/behaviour/24` describes `SelRailings`. `SelectionTests`; skipping hidden and locked ones is not tested |
 | Split at points, or with curves that cross it | **done** | `EditToolKindsTests.ARailingAndACurtainWallAreSplitAtAPoint`. Curves that cross it: the same code as for walls, not tried on a railing |
 | Fillet two railings; with radius, join, trim | **differs** | Radius 0 works: `EditToolKindsTests.TwoRailingsAndTwoCurtainWallsMeetInAFilletOfNoRadius`. A radius is refused, as it needs curved paths (opo issues 65 and 70) |
@@ -256,20 +256,15 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 | Sections and section drawings | **done** | `ASectionFillsWhatItCutsAndShowsTheRestBehind` |
 | A file opens without the plug-in, as blocks | **done** | `WithoutCurvaLiteARailingIsAnOrdinaryBlock` |
 
-## Missing, in order of importance for an architect
+## Still open
 
 1. Curved railings, from arcs and free curves (waits on OPO, issue 65).
 2. Parts you add and delete freely: several rails, at the top, middle or bottom (waits on OPO, library issue 139).
 3. Other profiles for rails, posts and balusters, also your own (waits on OPO, library issue 139).
 4. Closed corners of the top rail, with mitre or break (waits on OPO, library issue 139).
 5. Rail beside the path, as for a handrail: side and offset for each part (waits on OPO).
-6. Going on with the next railing in the same command.
-7. Distance of the posts and rails from the ends of the path (waits on OPO).
-8. Spread of the balusters from the start, middle or end, and the margin at the posts (waits on OPO).
-9. A new path or new end points from the panel.
-10. Split, fillet and flip.
-11. Materials, layers, colours and fills per part.
-12. The right-click menu to reach the settings, and selecting all railings.
-13. Grasshopper styles, parameters and IFC export.
+6. Distance of the posts and rails from the ends of the path, and spread of the balusters from the start, middle or end (wait on OPO).
+7. A picture and a tree of the parts in the style window, and a Grasshopper style for railings. Not built.
+8. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
 
-Lines: 78 done, 11 differ, 10 missing, 28 wait on OPO, 8 unsure.
+Lines: 79 done, 15 differ, 5 missing, 28 wait on OPO, 9 unsure.
