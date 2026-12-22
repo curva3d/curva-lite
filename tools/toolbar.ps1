@@ -9,7 +9,14 @@ $plan = [IO.File]::ReadAllText("$source\toolbar.json") | ConvertFrom-Json
 $out = New-Object Text.StringBuilder
 $md5 = [Security.Cryptography.MD5]::Create()
 # Light colours and what they become on a dark background. An icon has no others.
-$dark = @{ '#465a6e' = '#d3dde6'; '#afc3d2' = '#5d7689'; '#ffffff' = '#2a3138'; '#d9581b' = '#ff9a5c' }
+# Lines, then paper; the three sides of a building part and glass; the three sides of what it belongs to;
+# what a button does, the white on top of that, a clash, and a hole.
+$dark = @{
+    '#2b3040' = '#e6eaf2'; '#ffffff' = '#353d4c'
+    '#a9ceff' = '#b9d7ff'; '#5b9dff' = '#6aa6ff'; '#2464e0' = '#3b7bf0'; '#c9f2fb' = '#d5f6fd'
+    '#dfe4ec' = '#8f9bb0'; '#bcc5d3' = '#75819a'; '#98a3b5' = '#5b667c'
+    '#ff6a1a' = '#ff7a2e'; '#fffffe' = '#fffffe'; '#e5383b' = '#ff5a5c'; '#1b3a80' = '#14295c'
+}
 
 function Get-Id([string]$name) { (New-Object Guid (, $md5.ComputeHash([Text.Encoding]::UTF8.GetBytes("curvalite toolbar: $name")))).ToString() }
 function Add-Line([int]$depth, [string]$text) { [void]$out.Append('  ' * $depth).Append($text).Append("`r`n") }
@@ -22,18 +29,19 @@ function Get-Macro([string]$name) {
 }
 function Get-Drawing([string]$name) {
     $svg = [xml][IO.File]::ReadAllText("$source\icons\$name.svg")
-    if ($svg.svg.viewBox -ne '0 0 16 16') { throw "$name.svg is not drawn on 16 x 16." }
+    if ($svg.svg.viewBox -ne '0 0 24 24') { throw "$name.svg is not drawn on 24 x 24." }
     $svg.svg.InnerXml -replace ' xmlns="[^"]*"', ''
 }
 function Get-Icon([string]$icon, [bool]$isDark) {
     $parts = $icon.Split('+')
     $inner = Get-Drawing $parts[0]
-    if ($parts.Count -gt 1) { $inner += Get-Drawing "mark-$($parts[1])" }
+    # With a mark the object is a little smaller, so that the mark hides less of it.
+    if ($parts.Count -gt 1) { $inner = "<g transform=`"scale(0.86)`">$inner</g>" + (Get-Drawing "mark-$($parts[1])") }
     foreach ($colour in [regex]::Matches($inner, '#[0-9a-fA-F]+').Value | Select-Object -Unique) {
         if (-not $dark[$colour]) { throw "$icon has a colour without a dark one: $colour" }
     }
     if ($isDark) { $inner = [regex]::Replace($inner, '#[0-9a-f]{6}', { param($m) $dark[$m.Value] }) }
-    "<svg xmlns=`"http://www.w3.org/2000/svg`" viewBox=`"0 0 16 16`">$inner</svg>"
+    "<svg xmlns=`"http://www.w3.org/2000/svg`" viewBox=`"0 0 24 24`">$inner</svg>"
 }
 # What the right click does on the button of each macro that has one, and what holding it shows.
 $rightOf = @{}

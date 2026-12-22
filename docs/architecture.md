@@ -953,7 +953,7 @@ and before each question of ours. A Rhino without the plug-in, or where it loads
 ### Toolbars and the menu
 
 `rhino/toolbar/toolbar.json` lists the macros, the buttons, the rows behind them and the menu. `rhino/toolbar/icons` has the
-icons, drawn on 16 x 16 in four light colours. `tools/toolbar.ps1` makes `CurvaLite.rui` from them, with the dark icons, and
+icons, drawn on 24 x 24 in a fixed set of light colours (see `docs/icons.md`). `tools/toolbar.ps1` makes `CurvaLite.rui` from them, with the dark icons, and
 every build runs it. Rhino loads that file by itself, because it stands beside the plug-in and has its name.
 
 - A button for one way of making an object runs the command with that option, such as `_FloorSlab _FromCurves`.
