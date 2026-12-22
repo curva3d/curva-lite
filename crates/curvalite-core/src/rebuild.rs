@@ -17,7 +17,7 @@ use rstar::{AABB, RTree, primitives::GeomWithData, primitives::Rectangle};
 use serde::Serialize;
 
 use crate::attributes::StyleAttributes;
-use crate::cleanup::{CleanLine, ONE_CORE, WallLine, are_joined, clean, neighbours};
+use crate::cleanup::{CleanLine, WallLine, are_joined, clean, each, neighbours};
 use crate::curtain_wall_view::{self, BuiltCurtainWall};
 use crate::cuts::{Box3, Near, SlabCut, overlap};
 use crate::door_style::DoorStyle;
@@ -300,15 +300,14 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
         .map(|(id, m)| (*id, build_member(engine, m, old.members.get(id))))
         .collect();
     let (inputs, mut joints, slab_near) = wall_inputs(model, &members)?;
-    // Comparing what each wall depends on takes long for many walls, so it is done on all cores.
-    let kept: Vec<_> = inputs
-        .par_iter()
-        .with_min_len(ONE_CORE)
-        .map(|(id, _, input)| {
+    // Comparing what each wall depends on takes long for many walls.
+    let kept = each(
+        inputs.iter().collect(),
+        |_, (id, _, input): &(Id, Frame, WallInput)| {
             let old = old.walls.get(id).filter(|w| w.input == *input);
             old.map(|w| w.shape.clone())
-        })
-        .collect();
+        },
+    );
     for ((id, frame, input), shape) in inputs.into_iter().zip(kept) {
         let scale = model.walls.get(&id).map_or(1.0, |w| w.scale);
         match shape {
@@ -629,12 +628,10 @@ fn wall_inputs(
         .iter()
         .map(|w| openings.remove(&w.id).unwrap_or_default())
         .collect();
-    // Each wall by itself, so on all cores. The results stay in the order of the walls, and so does the first error.
-    let made: Vec<Result<(Id, Frame, WallInput)>> = own_openings
-        .into_par_iter()
-        .with_min_len(ONE_CORE)
-        .enumerate()
-        .map(|(i, openings)| {
+    // Each wall by itself. The results stay in the order of the walls, and so does the first error.
+    let made = each(
+        own_openings,
+        |i, openings| -> Result<(Id, Frame, WallInput)> {
             let wall = walls[i];
             let origin = [wall.start[0], wall.start[1], wall.settings.elevation];
             let frame = Frame::upright(origin, wall.direction());
@@ -671,8 +668,8 @@ fn wall_inputs(
                 is_split: wall.style()?.is_split(),
             };
             Ok((wall.id, frame, input))
-        })
-        .collect();
+        },
+    );
     for one in made {
         inputs.push(one?);
     }

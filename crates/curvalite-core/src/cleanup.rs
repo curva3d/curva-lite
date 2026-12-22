@@ -227,8 +227,22 @@ fn corner_end(walls: &[WallLine], node: Node, other: usize, m: Option<Meeting>) 
         .map(|(_, n)| n)
 }
 
-/// Fewer walls than twice this are gone through on one core: handing them out takes longer than the work.
-pub(crate) const ONE_CORE: usize = 256;
+/// Fewer walls than this are gone through on one core: handing them out takes longer than the work.
+const ONE_CORE: usize = 512;
+
+/// Each of the items made into something, in their order: on all cores when there are many.
+pub(crate) fn each<I: Send, T: Send>(
+    items: Vec<I>,
+    make: impl Fn(usize, I) -> T + Sync + Send,
+) -> Vec<T> {
+    if items.len() < ONE_CORE {
+        let made = items.into_iter().enumerate();
+        made.map(|(i, item)| make(i, item)).collect()
+    } else {
+        let made = items.into_par_iter().enumerate();
+        made.map(|(i, item)| make(i, item)).collect()
+    }
+}
 
 /// What the two ends of one wall do: the ends it forms a corner with, and the side it meets.
 type Ends = [(BTreeSet<Node>, Option<Meeting>); 2];
@@ -264,12 +278,9 @@ fn joins_of(walls: &[WallLine], nearby: &Nearby, i: usize, widest: f64) -> Ends 
 
 fn find_joins(walls: &[WallLine], nearby: &Nearby) -> Joins {
     let widest = walls.iter().map(|w| w.radius).fold(0.0, f64::max);
-    // Each wall by itself, so on all cores.
-    let all: Vec<Ends> = (0..walls.len())
-        .into_par_iter()
-        .with_min_len(ONE_CORE)
-        .map(|i| joins_of(walls, nearby, i, widest))
-        .collect();
+    // Each wall by itself.
+    let all: Vec<usize> = (0..walls.len()).collect();
+    let all = each(all, |_, i| joins_of(walls, nearby, i, widest));
     let mut joins = Joins::default();
     for (i, ends) in all.into_iter().enumerate() {
         for (e, (corners, side)) in ends.into_iter().enumerate() {
@@ -417,38 +428,34 @@ pub fn clean(walls: &[WallLine]) -> Vec<CleanLine> {
 fn tips(walls: &[WallLine], lines: &[CleanLine], nearby: &Nearby) -> Vec<f64> {
     let widest = walls.iter().map(|w| w.thickness).fold(0.0, f64::max);
     let reach = lines.iter().map(|l| l.reach).fold(0.0, f64::max);
-    (0..walls.len())
-        .into_par_iter()
-        .with_min_len(ONE_CORE)
-        .map(|i| {
-            let (w, l) = (&walls[i], &lines[i]);
-            let most = (w.thickness + widest) / 2.0 + l.reach + reach + MEET;
-            let mut tip: f64 = 0.0;
-            for j in nearby.find(l.ends, most).into_iter().filter(|&j| j != i) {
-                let (o, m) = (&walls[j], &lines[j]);
-                if !rules::join_in_height(w.heights, o.heights) {
-                    continue;
-                }
-                let touch = (w.thickness + o.thickness) / 2.0 + l.reach + m.reach + MEET;
-                let ends = l
-                    .ends
-                    .iter()
-                    .flat_map(|&a| m.ends.iter().map(move |&b| crate::plan::distance(a, b)));
-                if ends.fold(f64::MAX, f64::min) > touch {
-                    continue;
-                }
-                let (d, e) = (unit(l.ends), unit(m.ends));
-                let sin = (d[0] * e[1] - d[1] * e[0]).abs();
-                if sin < 1e-9 {
-                    continue;
-                }
-                // The tip lies at about half the sum of the thicknesses over the sine; twice that is safe.
-                let bound = (w.thickness + o.thickness) / sin;
-                tip = tip.max(bound.min(w.length));
+    each((0..walls.len()).collect(), |_, i: usize| {
+        let (w, l) = (&walls[i], &lines[i]);
+        let most = (w.thickness + widest) / 2.0 + l.reach + reach + MEET;
+        let mut tip: f64 = 0.0;
+        for j in nearby.find(l.ends, most).into_iter().filter(|&j| j != i) {
+            let (o, m) = (&walls[j], &lines[j]);
+            if !rules::join_in_height(w.heights, o.heights) {
+                continue;
             }
-            tip
-        })
-        .collect()
+            let touch = (w.thickness + o.thickness) / 2.0 + l.reach + m.reach + MEET;
+            let ends = l
+                .ends
+                .iter()
+                .flat_map(|&a| m.ends.iter().map(move |&b| crate::plan::distance(a, b)));
+            if ends.fold(f64::MAX, f64::min) > touch {
+                continue;
+            }
+            let (d, e) = (unit(l.ends), unit(m.ends));
+            let sin = (d[0] * e[1] - d[1] * e[0]).abs();
+            if sin < 1e-9 {
+                continue;
+            }
+            // The tip lies at about half the sum of the thicknesses over the sine; twice that is safe.
+            let bound = (w.thickness + o.thickness) / sin;
+            tip = tip.max(bound.min(w.length));
+        }
+        tip
+    })
 }
 
 fn unit(line: [Point; 2]) -> Point {
@@ -469,11 +476,9 @@ pub fn neighbours(walls: &[WallLine], lines: &[CleanLine]) -> Vec<Vec<usize>> {
     let reach = lines.iter().map(|l| l.reach).fold(0.0, f64::max);
     let tip = tips(walls, lines, &nearby);
     let longest = tip.iter().copied().fold(0.0, f64::max);
-    walls
-        .par_iter()
-        .zip(lines)
-        .enumerate()
-        .map(|(i, (w, l))| {
+    each(
+        walls.iter().zip(lines).collect(),
+        |i, (w, l): (&WallLine, &CleanLine)| {
             let most = (w.thickness + widest) / 2.0 + l.reach + reach + tip[i] + longest + MEET;
             let mut near = nearby.find(l.ends, most);
             near.retain(|&j| {
@@ -489,8 +494,8 @@ pub fn neighbours(walls: &[WallLine], lines: &[CleanLine]) -> Vec<Vec<usize>> {
                         && crate::plan::segment_distance(l.ends, lines[j].ends) <= touch
             });
             near
-        })
-        .collect()
+        },
+    )
 }
 
 /// Whether cleanup joined two walls that overlap in height: their middle lines meet. Walls that
