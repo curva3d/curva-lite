@@ -7,7 +7,6 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
-use std::thread;
 use std::time::Duration;
 
 use opo_engine::{Body, Context, Loop, Part, Scene};
@@ -15,6 +14,7 @@ use opo_model::Lod;
 use opo_recipe::cuts::{CutLayer, Element, Kind, Layer, cut};
 use opo_recipe::exact::Profile;
 use opo_recipe::{Area as _, BooleanOps, LineString, MultiPolygon, Plane, Polygon};
+use rayon::ThreadPoolBuilder;
 
 use crate::area::Area;
 use crate::attributes::layer_part;
@@ -313,15 +313,20 @@ impl Watch {
             state: Arc::clone(&state),
             left: &self.left,
         };
-        thread::Builder::new()
-            .name("curvalite-cut".into())
+        // The work also shares its parts out over threads. In the common pool it would wait for threads that wait
+        // for it, on a computer with few of them, so it has a pool of its own.
+        let own = ThreadPoolBuilder::new()
+            .num_threads(1)
+            .thread_name(|_| "curvalite-cut".into())
             // The join of walls goes deep.
             .stack_size(8 << 20)
-            .spawn(move || {
-                let _ending = ending;
-                send.send(work())
-            })
+            .build()
             .map_err(|_| Error::new(FAILED))?;
+        own.spawn(move || {
+            let _ending = ending;
+            // A panic only drops the sender.
+            let _ = catch_unwind(AssertUnwindSafe(move || send.send(work())));
+        });
         match receive.recv_timeout(deadline) {
             Ok(made) => {
                 locked(&self.good).insert(key);
@@ -580,6 +585,7 @@ fn whole_slabs(walls: usize, slabs: &[SlabCut]) -> Vec<(usize, usize)> {
 #[cfg(test)]
 mod tests {
     use std::sync::atomic::AtomicBool;
+    use std::thread;
 
     use super::*;
 
