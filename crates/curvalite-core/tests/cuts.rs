@@ -281,3 +281,33 @@ fn an_edit_of_something_else_gives_no_order_to_slabs_that_already_overlap() {
     let orders: Vec<u64> = s.model().slabs.values().map(|s| s.order).collect();
     assert_eq!(orders, [0, 0, 0]);
 }
+
+#[test]
+fn a_slab_that_touches_one_spot_of_a_wall_leaves_the_plan_lines_of_the_rest() {
+    let mut s = session();
+    let mut wall = styled(1, OUTSIDE, [0.0, 0.0], [4.33, 2.5]);
+    let Edit::AddWall { settings, .. } = &mut wall else {
+        unreachable!();
+    };
+    settings.elevation = -0.29;
+    // The length of its lines in a plan at 1.2 m.
+    let lines = |s: &Session| {
+        let cut = s.cut_lines(1.2);
+        let all = cut.iter().flat_map(|c| &c.lines);
+        all.map(|l| (l[1][0] - l[0][0]).hypot(l[1][1] - l[0][1]))
+            .sum::<f64>()
+    };
+    s.apply(&[wall]).unwrap();
+    let whole = lines(&s);
+    s.apply(&[serde_json::from_value(json!({
+        "do": "add_slab", "id": id(2), "settings": { "elevation": 1.3 },
+        "outline": { "kind": "area", "area": { "boundary": [[2.0, 0.0], [3.0, 0.5], [2.6, 1.4]], "holes": [] } }
+    }))
+    .unwrap()])
+        .unwrap();
+    assert!(
+        lines(&s) > whole - 1.5,
+        "{} of {whole} m of lines are left",
+        lines(&s)
+    );
+}

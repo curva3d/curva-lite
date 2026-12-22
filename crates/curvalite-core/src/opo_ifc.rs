@@ -1,5 +1,6 @@
 //! OPO's IFC writer: the walls with the doors and windows in them, and the objects that stand on their own.
 
+use crate::join::gave_up;
 use opo_engine::{Context, Evaluated, Placement};
 use opo_ifc::{Free, Hosted, Info, Wall};
 use opo_model::Lod;
@@ -119,6 +120,22 @@ impl Engine {
             .iter()
             .map(|w| self.evaluate_wall_in(&w.plan, &storeys[w.storey].context()))
             .collect::<Result<Vec<_>>>()?;
+        // The writer below joins the walls of each storey itself, with no way to stop it.
+        for (s, storey) in storeys.iter().enumerate() {
+            let here: Vec<_> = walls
+                .iter()
+                .filter(|w| w.storey == s)
+                .map(|w| w.plan.clone())
+                .collect();
+            match self.join(&here, &[], &storey.context()) {
+                Err(e) if gave_up(&e) => {
+                    return Err(Error::new(format!(
+                        "The IFC file cannot be written: how the walls of a storey meet could not be worked out. {e}"
+                    )));
+                }
+                made => made.map(|_| ())?,
+            }
+        }
         let hosts = made
             .iter()
             .map(Evaluated::provides)

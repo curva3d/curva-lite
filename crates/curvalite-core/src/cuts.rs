@@ -5,12 +5,12 @@
 use std::collections::BTreeSet;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Mutex, PoisonError, mpsc};
+use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
 use std::thread;
 use std::time::Duration;
 
-use opo_engine::{Body, Loop, Part, Scene, build_scene_with_joins};
+use opo_engine::{Body, Context, Loop, Part, Scene};
 use opo_model::Lod;
 use opo_recipe::cuts::{CutLayer, Element, Kind, Layer, cut};
 use opo_recipe::exact::Profile;
@@ -55,17 +55,7 @@ impl Engine {
         let mut meet = arrange(walls, which);
         // What a slab takes from a layer does not depend on how the layer wraps round an end.
         meet.walls.iter_mut().for_each(|w| w.wraps.clear());
-        let evaluated = meet
-            .walls
-            .iter()
-            .map(|w| self.evaluate_wall(w))
-            .collect::<Result<Vec<_>>>()?;
-        let scene = build_scene_with_joins(
-            &evaluated.iter().collect::<Vec<_>>(),
-            &[],
-            Lod::High,
-            &meet.overrides,
-        )?;
+        let scene = self.join(&meet.walls, &meet.overrides, &Context::default())?;
         Ok((meet.walls, meet.which, scene))
     }
 
@@ -238,50 +228,101 @@ impl Engine {
 
 /// How long a cut may take before the object is shown without it.
 const DEADLINE: Duration = Duration::from_secs(2);
-/// After this many cuts that did not end, no more are tried until Rhino starts again.
+/// While this many threads that were left behind still run, only what is known to end is started.
 const GIVE_UP: usize = 3;
 
-const TOO_LONG: &str = "Working it out took too long.";
-const FAILED: &str = "It could not be worked out.";
+pub(crate) const TOO_LONG: &str = "Working it out took too long.";
+pub(crate) const FAILED: &str = "It could not be worked out.";
 
 /// The cuts that run, each in a thread of its own, so that one that never ends can be left behind.
-struct Watch {
-    /// What was asked for in the cuts that did not end. It is not tried again.
+pub(crate) struct Watch {
+    /// What was asked for in the threads that did not end in time. It is not tried again until a file is opened.
     tried: Mutex<BTreeSet<u64>>,
-    /// How many threads were left running.
+    /// What has ended in time at least once.
+    good: Mutex<BTreeSet<u64>>,
+    /// How many threads that were left behind still run.
     left: AtomicUsize,
+    /// How many of those there may be.
+    limit: usize,
 }
 
-static WATCH: Watch = Watch::new();
+pub(crate) static WATCH: Watch = Watch::new(GIVE_UP);
+
+/// Where a thread stands: running, at its end, or left behind.
+const RUNNING: u8 = 0;
+const ENDED: u8 = 1;
+const LEFT: u8 = 2;
+
+/// Held by a thread, so that one that was left behind is no longer counted once it ends, however it ends.
+struct Ending {
+    state: Arc<AtomicU8>,
+    left: &'static AtomicUsize,
+}
+
+impl Drop for Ending {
+    fn drop(&mut self) {
+        if self.state.swap(ENDED, Ordering::SeqCst) == LEFT {
+            self.left.fetch_sub(1, Ordering::SeqCst);
+        }
+    }
+}
+
+fn locked(set: &Mutex<BTreeSet<u64>>) -> MutexGuard<'_, BTreeSet<u64>> {
+    set.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 impl Watch {
-    const fn new() -> Watch {
+    pub(crate) const fn new(limit: usize) -> Watch {
         Watch {
             tried: Mutex::new(BTreeSet::new()),
+            good: Mutex::new(BTreeSet::new()),
             left: AtomicUsize::new(0),
+            limit,
         }
     }
 
-    fn run<T: Send + 'static>(
-        &self,
+    /// Try again what did not end before, as for a file that is opened.
+    pub(crate) fn forget(&self) {
+        locked(&self.tried).clear();
+    }
+
+    pub(crate) fn run<T: Send + 'static>(
+        &'static self,
         key: u64,
         deadline: Duration,
         work: impl FnOnce() -> T + Send + 'static,
     ) -> Result<T> {
-        let tried = || self.tried.lock().unwrap_or_else(PoisonError::into_inner);
-        if self.left.load(Ordering::SeqCst) >= GIVE_UP || tried().contains(&key) {
+        let full =
+            self.left.load(Ordering::SeqCst) >= self.limit && !locked(&self.good).contains(&key);
+        if full || locked(&self.tried).contains(&key) {
             return Err(Error::new(TOO_LONG));
         }
         let (send, receive) = mpsc::channel();
+        let state = Arc::new(AtomicU8::new(RUNNING));
+        let ending = Ending {
+            state: Arc::clone(&state),
+            left: &self.left,
+        };
         thread::Builder::new()
             .name("curvalite-cut".into())
-            .spawn(move || send.send(work()))
+            // The join of walls goes deep.
+            .stack_size(8 << 20)
+            .spawn(move || {
+                let _ending = ending;
+                send.send(work())
+            })
             .map_err(|_| Error::new(FAILED))?;
         match receive.recv_timeout(deadline) {
-            Ok(made) => Ok(made),
+            Ok(made) => {
+                locked(&self.good).insert(key);
+                Ok(made)
+            }
             Err(mpsc::RecvTimeoutError::Timeout) => {
-                tried().insert(key);
+                locked(&self.tried).insert(key);
                 self.left.fetch_add(1, Ordering::SeqCst);
+                if state.swap(LEFT, Ordering::SeqCst) == ENDED {
+                    self.left.fetch_sub(1, Ordering::SeqCst);
+                }
                 Err(Error::new(TOO_LONG))
             }
             // The thread stopped with a panic.
@@ -323,6 +364,13 @@ fn key(all: &[Element], whole: &[(usize, usize)]) -> u64 {
             }
         }
     }
+    hash.finish()
+}
+
+/// A number for something that is written out, to know it again.
+pub(crate) fn key_of(written: &str) -> u64 {
+    let mut hash = DefaultHasher::new();
+    written.hash(&mut hash);
     hash.finish()
 }
 
@@ -452,6 +500,10 @@ fn lost(layer: &Layer, c: &CutLayer) -> Vec<Body> {
             Some((_, _, region)) => layer.region.difference(region),
             None => layer.region.clone(),
         };
+        // Where an outline was moved by a rounding error, a strip without width is left over.
+        let mut gone = gone;
+        gone.0
+            .retain(|area| area.unsigned_area() * (z[1] - z[0]) > TOLERANCE);
         if !gone.0.is_empty() {
             out.extend(extruded(&gone, z[0], z[1]));
         }
@@ -521,7 +573,8 @@ mod tests {
 
     #[test]
     fn a_cut_that_does_not_end_is_left_behind() {
-        let watch = Watch::new();
+        static WATCHED: Watch = Watch::new(GIVE_UP);
+        let watch = &WATCHED;
         let soon = Duration::from_millis(20);
         let never = || thread::sleep(Duration::from_secs(60));
         assert_eq!(watch.run(1, DEADLINE, || 7).unwrap(), 7);
@@ -532,6 +585,20 @@ mod tests {
         for key in 3..5 {
             assert!(watch.run(key, soon, never).is_err());
         }
-        assert_eq!(watch.run(1, DEADLINE, || 9).unwrap_err().0, TOO_LONG);
+        // What has ended before still runs; what is new does not.
+        assert_eq!(watch.run(1, DEADLINE, || 9).unwrap(), 9);
+        assert_eq!(watch.run(9, DEADLINE, || 9).unwrap_err().0, TOO_LONG);
+        // A thread that ends late gives its place back, and a file that is opened tries again.
+        static SLOW: Watch = Watch::new(2);
+        let slow = || thread::sleep(Duration::from_millis(100));
+        for key in 0..2 {
+            assert!(SLOW.run(key, soon, slow).is_err());
+        }
+        assert!(SLOW.run(5, DEADLINE, slow).is_err());
+        thread::sleep(Duration::from_millis(500));
+        assert!(SLOW.run(5, DEADLINE, slow).is_ok());
+        assert!(SLOW.run(0, DEADLINE, slow).is_err());
+        SLOW.forget();
+        assert!(SLOW.run(0, DEADLINE, slow).is_ok());
     }
 }

@@ -55,6 +55,7 @@ pub mod hosting;
 mod ifc_doors;
 pub mod ifc_export;
 mod ifc_things;
+mod join;
 pub mod joint_choice;
 mod joints;
 pub mod label;

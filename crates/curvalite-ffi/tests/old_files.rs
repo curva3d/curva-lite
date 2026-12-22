@@ -461,7 +461,7 @@ fn write_the_files_of_this_version() {
     let to =
         PathBuf::from(std::env::var("OLD_FILES").expect("OLD_FILES is the folder to write in"));
     fs::create_dir_all(&to).unwrap();
-    for (name, edits) in cases() {
+    for (name, edits) in cases().into_iter().chain(cut_cases()) {
         let s = open();
         // One at a time, as the user draws. What a version cannot do yet, it leaves out.
         for edit in edits {
@@ -786,4 +786,321 @@ fn corners_of(shape: &Value) -> Vec<Vec<i64>> {
         Value::Array(a) => a.iter().flat_map(corners_of).collect(),
         _ => Vec::new(),
     }
+}
+
+/// Walls and slabs that share space, so that a later change of the cuts is seen.
+fn cut_cases() -> Vec<(&'static str, Vec<Value>)> {
+    let outside = "Outside wall 350 mm";
+    let slab_at = |from: [f64; 2], to: [f64; 2]| json!({"kind": "rectangle", "from": from, "to": to, "along": [1, 0]});
+    let area = |b: Value| json!({"kind": "area", "area": {"boundary": b, "holes": []}});
+    let slab = |n: u32, outline: Value, settings: Value| json!({"do": "add_slab", "id": id(n), "outline": outline, "settings": settings});
+    let member = |n: u32, kind: &str, start: [f64; 3], end: Value, settings: Value| json!({"do": "add_member", "id": id(n), "kind": kind, "start": start, "end": end, "settings": settings});
+    let defaults = ask(&json!({"do": "defaults"})).unwrap();
+    let style_of = |name: &str| {
+        defaults["wall_styles"]["styles"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["name"] == name)
+            .unwrap()
+            .clone()
+    };
+    let wrapped = |wrap: &str| {
+        let mut style = style_of(outside);
+        style["name"] = json!(format!("Wrap {wrap}"));
+        style["layers"][3]["attributes"] =
+            json!({ "colour": { "own": "#c04020" }, "layer": { "own": "Walls::Render" } });
+        style["layers"][0]["attributes"] = json!({ "colour": { "own": "#20c040" } });
+        style["attributes"] = json!({ "own": {} });
+        style["layers"][3]["wrap"] = json!(wrap);
+        style["layers"][0]["wrap"] = json!(wrap);
+        json!({"do": "add_style", "style": style})
+    };
+    let two_cores = json!({"do": "add_slab_style", "style": {"name": "Two", "layers": [
+        {"name": "Tiles", "thickness": 0.02, "kind": "finish"}, {"name": "Concrete", "thickness": 0.15, "kind": "core"},
+        {"name": "Board", "thickness": 0.03, "kind": "finish"}]}});
+    let all_finish = json!({"do": "add_slab_style", "style": {"name": "Soft", "layers": [
+        {"name": "Screed", "thickness": 0.07, "kind": "finish"}, {"name": "Felt", "thickness": 0.04, "kind": "finish"}]}});
+    let squares = |first: u32, z: f64, settings: Value| -> Vec<Value> {
+        let c = [[0.0, 0.0], [6.0, 0.0], [6.0, 5.0], [0.0, 5.0]];
+        (0..4)
+            .map(|i| {
+                wall(first + i as u32, c[i], c[(i + 1) % 4], {
+                    let mut s = settings.clone();
+                    s["elevation"] = json!(z);
+                    s
+                })
+            })
+            .collect()
+    };
+    vec![
+        (
+            "zz_cut_wall_through_slab",
+            vec![
+                wall(1, [0.0, 0.0], [5.0, 0.0], json!({"style": outside})),
+                slab(
+                    2,
+                    slab_at([-1.0, -1.0], [6.0, 1.0]),
+                    json!({"elevation": 1.5}),
+                ),
+                wall(
+                    3,
+                    [0.0, 4.0],
+                    [5.0, 4.0],
+                    json!({"style": "Partition 100 mm"}),
+                ),
+                slab(
+                    4,
+                    slab_at([-1.0, 3.0], [6.0, 5.0]),
+                    json!({"elevation": 1.0, "alignment": "bottom"}),
+                ),
+                wall(5, [0.0, 8.0], [5.0, 8.0], json!({})),
+                slab(
+                    6,
+                    slab_at([-1.0, 7.0], [6.0, 9.0]),
+                    json!({"elevation": 2.0, "alignment": "centre"}),
+                ),
+            ],
+        ),
+        (
+            "zz_cut_room_floor_roof",
+            squares(1, -0.29, json!({"style": outside, "alignment": "right"}))
+                .into_iter()
+                .chain([
+                    slab(5, slab_at([-0.4, -0.4], [6.4, 5.4]), json!({})),
+                    slab(
+                        6,
+                        slab_at([-0.4, -0.4], [6.4, 5.4]),
+                        json!({"elevation": 2.41}),
+                    ),
+                    wall(
+                        7,
+                        [3.0, 0.0],
+                        [3.0, 5.0],
+                        json!({"style": "Partition 100 mm", "elevation": -0.29}),
+                    ),
+                ])
+                .collect(),
+        ),
+        (
+            "zz_cut_room_inside",
+            squares(1, -0.29, json!({"style": outside, "alignment": "left"}))
+                .into_iter()
+                .chain([
+                    slab(5, slab_at([0.1, 0.1], [5.9, 4.9]), json!({})),
+                    wall(6, [0.0, 2.0], [6.0, 2.0], json!({"elevation": -0.29})),
+                ])
+                .collect(),
+        ),
+        (
+            "zz_cut_wraps",
+            [wrapped("ends"), wrapped("both")]
+                .into_iter()
+                .chain(squares(1, -0.29, json!({"style": "Wrap ends"})))
+                .chain([
+                    wall(
+                        5,
+                        [0.0, 8.0],
+                        [5.0, 8.0],
+                        json!({"style": "Wrap both", "elevation": -0.29}),
+                    ),
+                    door(6, "door", [2.0, 8.0, 0.0], json!({})),
+                    slab(7, slab_at([-1.0, -1.0], [7.0, 9.0]), json!({})),
+                ])
+                .collect(),
+        ),
+        (
+            "zz_cut_openings",
+            vec![
+                wall(1, [0.0, 0.0], [9.0, 0.0], json!({"style": outside})),
+                door(2, "door", [1.0, 0.0, 0.0], json!({})),
+                door(3, "window", [4.0, 0.0, 0.0], json!({"elevation": 0.9})),
+                door(
+                    4,
+                    "opening",
+                    [7.0, 0.0, 0.0],
+                    json!({"width": 1.0, "height": 1.2, "elevation": 0.6, "cut_depth": 0.15}),
+                ),
+                slab(
+                    5,
+                    slab_at([-1.0, -1.0], [10.0, 1.0]),
+                    json!({"elevation": 1.0}),
+                ),
+            ],
+        ),
+        (
+            "zz_cut_columns_beams",
+            vec![
+                wall(
+                    1,
+                    [0.0, 0.0],
+                    [6.0, 0.0],
+                    json!({"style": outside, "elevation": -0.29}),
+                ),
+                wall(
+                    2,
+                    [6.0, 0.0],
+                    [6.0, 5.0],
+                    json!({"style": outside, "elevation": -0.29}),
+                ),
+                slab(3, slab_at([-1.0, -1.0], [7.0, 6.0]), json!({})),
+                member(4, "column", [0.1, 0.0, -0.29], json!(null), json!({})),
+                member(
+                    5,
+                    "column",
+                    [6.0, 2.5, 0.0],
+                    json!(null),
+                    json!({"width": 0.4, "depth": 0.4, "rotation": 20.0}),
+                ),
+                member(6, "beam", [0.0, 0.0, 2.4], json!([6, 5, 2.4]), json!({})),
+                member(7, "beam", [3.0, -1.0, 0.0], json!([3, 6, 0.0]), json!({})),
+            ],
+        ),
+        (
+            "zz_cut_slabs_each_other",
+            vec![
+                two_cores.clone(),
+                all_finish.clone(),
+                slab(1, slab_at([0.0, 0.0], [5.0, 4.0]), json!({})),
+                slab(
+                    2,
+                    slab_at([3.0, 1.0], [8.0, 5.0]),
+                    json!({"style": "Two", "elevation": -0.05}),
+                ),
+                slab(
+                    3,
+                    slab_at([1.0, 2.0], [4.0, 6.0]),
+                    json!({"style": "Soft", "elevation": 0.02}),
+                ),
+                slab(
+                    4,
+                    slab_at([2.0, -1.0], [2.5, 7.0]),
+                    json!({"elevation": -0.1}),
+                ),
+                slab(
+                    5,
+                    slab_at([10.0, 0.0], [14.0, 4.0]),
+                    json!({"style": "Soft"}),
+                ),
+                slab(
+                    6,
+                    slab_at([12.0, 2.0], [16.0, 6.0]),
+                    json!({"style": "Soft"}),
+                ),
+                slab(
+                    7,
+                    slab_at([20.0, 0.0], [24.0, 4.0]),
+                    json!({"style": "Two"}),
+                ),
+                slab(
+                    8,
+                    slab_at([20.0, 0.0], [24.0, 4.0]),
+                    json!({"style": "Two"}),
+                ),
+            ],
+        ),
+        (
+            "zz_cut_layers_scaled",
+            vec![
+                two_cores.clone(),
+                wall(
+                    1,
+                    [0.0, 0.0],
+                    [4.0, 0.0],
+                    json!({"style": outside, "elevation": -0.5}),
+                ),
+                slab(
+                    2,
+                    slab_at([-1.0, -1.0], [5.0, 1.0]),
+                    json!({"style": "Two"}),
+                ),
+                json!({"do": "set_slab_layer", "ids": [id(2)], "layer": 1, "thickness": 0.22}),
+                json!({"do": "change_unit", "ids": [id(1), id(2)], "factor": 2.0}),
+                wall(
+                    3,
+                    [0.0, 10.0],
+                    [4.0, 10.0],
+                    json!({"style": outside, "alignment": "left", "elevation": -0.3}),
+                ),
+                slab(
+                    4,
+                    slab_at([-1.0, 9.0], [5.0, 11.0]),
+                    json!({"style": "Two", "alignment": "bottom", "elevation": -0.1}),
+                ),
+                json!({"do": "transform", "ids": [id(3)], "by": {"kind": "mirror", "point": [0, 10], "direction": [1, 0]}}),
+            ],
+        ),
+        (
+            "zz_cut_angled_holes",
+            vec![
+                wall(
+                    1,
+                    [0.0, 0.0],
+                    [4.33, 2.5],
+                    json!({"style": outside, "elevation": -0.29}),
+                ),
+                wall(
+                    2,
+                    [4.33, 2.5],
+                    [2.0, 6.0],
+                    json!({"style": "Generic 300 mm", "elevation": -0.29}),
+                ),
+                wall(
+                    3,
+                    [1.0, 3.0],
+                    [3.0, 3.0],
+                    json!({"style": "Partition 100 mm", "elevation": -0.29}),
+                ),
+                json!({"do": "add_slab", "id": id(4), "outline": {"kind": "area", "area": {"boundary": [[-1, -1], [6, 1], [5, 7], [0, 6]],
+                "holes": [[[1.5, 2.5], [2.5, 2.5], [2.5, 3.5], [1.5, 3.5]]]}}, "settings": {}}),
+                slab(
+                    5,
+                    area(json!([[2.0, 0.0], [3.0, 0.5], [2.6, 1.4]])),
+                    json!({"elevation": 1.3, "style": "Floor 290 mm"}),
+                ),
+            ],
+        ),
+        (
+            "zz_cut_slab_pieces",
+            vec![
+                wall(
+                    1,
+                    [0.0, 2.0],
+                    [8.0, 2.0],
+                    json!({"style": outside, "elevation": -0.29}),
+                ),
+                slab(2, slab_at([0.0, 0.0], [6.0, 4.0]), json!({})),
+                json!({"do": "subtract_from_slabs", "ids": [id(2)], "areas": [
+                {"boundary": [[2.5, -1], [3.5, -1], [3.5, 5], [2.5, 5]], "holes": []}]}),
+                json!({"do": "add_to_slabs", "ids": [id(2)], "areas": [
+                {"boundary": [[5, 3], [8, 3], [8, 6], [5, 6]], "holes": []}]}),
+            ],
+        ),
+        (
+            "zz_cut_two_storeys",
+            squares(1, -0.29, json!({"style": outside}))
+                .into_iter()
+                .chain(squares(11, 2.71, json!({"style": outside})))
+                .chain([
+                    slab(5, slab_at([-0.4, -0.4], [6.4, 5.4]), json!({})),
+                    slab(
+                        6,
+                        slab_at([-0.4, -0.4], [6.4, 5.4]),
+                        json!({"elevation": 3.0}),
+                    ),
+                    slab(
+                        7,
+                        slab_at([-0.4, -0.4], [6.4, 5.4]),
+                        json!({"elevation": 6.0}),
+                    ),
+                    wall(
+                        8,
+                        [3.0, 0.0],
+                        [3.0, 5.0],
+                        json!({"style": "Generic 300 mm", "elevation": -0.29, "height": 6.29}),
+                    ),
+                ])
+                .collect(),
+        ),
+    ]
 }

@@ -8,9 +8,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use opo_engine::{
-    Body, Context, Evaluated, Library, NurbsCurve, Object, Part, build_scene_with_joins,
-};
+use opo_engine::{Body, Context, Evaluated, Library, NurbsCurve, Object, Part};
 use opo_model::{Limits, Lod, ParameterType, Severity};
 use serde::Serialize;
 use serde_json::{Map, Value as Json, json};
@@ -19,6 +17,7 @@ use crate::area::Area;
 use crate::attributes::layer_part;
 use crate::curtain_wall::CurtainWallStyle;
 use crate::door_style::DoorStyle;
+use crate::join::gave_up;
 use crate::layer_solids::together;
 use crate::layers::layer_lines;
 use crate::meetings::arrange;
@@ -58,8 +57,8 @@ const KEPT_SHAPES: usize = 256;
 
 /// The OPO engine with the objects Curva Lite uses.
 pub struct Engine {
-    pub(crate) library: Library,
-    pub(crate) wall: Object,
+    pub(crate) library: Arc<Library>,
+    pub(crate) wall: Arc<Object>,
     pub(crate) door: Object,
     pub(crate) opening: Object,
     pub(crate) slab: Object,
@@ -73,6 +72,9 @@ pub struct Engine {
     pub(crate) curtain_wall_sides: Mutex<Vec<(CurtainWallStyle, [f64; 2])>>,
     doors: Mutex<HashMap<DoorKey, Arc<DoorShape>>>,
 }
+
+/// Values by name, as OPO takes them.
+type Values = Map<String, Json>;
 
 /// A wall to join with others: the middle line after cleanup.
 #[derive(Debug, Clone, PartialEq)]
@@ -117,6 +119,9 @@ pub struct WallShape {
     pub layers: Vec<LayersBetween>,
     /// A solid for each layer, when they look different. Otherwise it is empty.
     pub parts: Vec<Part>,
+    /// The openings and columns that interrupt its lines in a plan. What slabs took is not among them: the box
+    /// round such a piece can be far larger than the piece.
+    pub holes: Vec<Body>,
     /// Why it is shown without what slabs take from it, for the user.
     pub uncut: Option<String>,
     /// Whether other objects took some of its space, which only the shape in the model shows.
@@ -360,6 +365,9 @@ pub struct Material {
 impl Engine {
     /// Load the objects from the folder that ships with the plug-in.
     pub fn open(folder: &Path) -> Result<Engine> {
+        // A file that is opened again gets another try at what did not end before.
+        crate::join::JOINS.forget();
+        crate::cuts::WATCH.forget();
         let library = Library::new(folder);
         let load = |name: &str| {
             library.load(&folder.join(name)).map_err(|e| {
@@ -375,8 +383,8 @@ impl Engine {
         let (railing, curtain_wall) = (load(RAILING)?, load(CURTAIN_WALL)?);
         let roof = load(ROOF)?;
         Ok(Engine {
-            library,
-            wall,
+            library: Arc::new(library),
+            wall: Arc::new(wall),
             door,
             opening,
             slab,
@@ -393,22 +401,25 @@ impl Engine {
     }
 
     /// The shape of one of these walls after joining them all.
+    /// Where how they meet cannot be worked out, the wall is shown alone, and its shape says so.
     pub fn wall_shape(&self, walls: &[WallPlan], which: usize) -> Result<WallShape> {
+        match self.joined_shape(walls, which) {
+            Err(e) if gave_up(&e) && which < walls.len() => {
+                let mut shape = self.joined_shape(&walls[which..=which], 0)?;
+                shape.uncut = Some(plain_ends(&e));
+                Ok(shape)
+            }
+            made => made,
+        }
+    }
+
+    fn joined_shape(&self, walls: &[WallPlan], which: usize) -> Result<WallShape> {
         let meet = arrange(walls, which);
         let (walls, which) = (meet.walls.as_slice(), meet.which);
-        let evaluated = walls
-            .iter()
-            .map(|w| self.evaluate_wall(w))
-            .collect::<Result<Vec<_>>>()?;
-        if let Some(w) = evaluated.get(which) {
-            check(&self.wall, w)?;
+        if let Some(w) = walls.get(which) {
+            check(&self.wall, &self.evaluate_wall(w)?)?;
         }
-        let scene = build_scene_with_joins(
-            &evaluated.iter().collect::<Vec<_>>(),
-            &[],
-            Lod::High,
-            &meet.overrides,
-        )?;
+        let scene = self.join(walls, &meet.overrides, &Context::default())?;
         let (Some(made), Some(plan)) = (scene.walls.into_iter().nth(which), walls.get(which))
         else {
             return Err(Error::new("The wall is not among the walls to join."));
@@ -429,6 +440,7 @@ impl Engine {
             layers,
             solid,
             parts: Vec::new(),
+            holes: Vec::new(),
             uncut: None,
             is_cut: false,
         })
@@ -472,6 +484,14 @@ impl Engine {
         wall: &WallPlan,
         context: &Context,
     ) -> Result<Evaluated<'_>> {
+        let (values, line) = self.wall_values(wall)?;
+        Ok(self
+            .wall
+            .evaluate_in(&self.library, &values, &line, None, context)?)
+    }
+
+    /// What OPO's wall gets from a wall: its values and its line.
+    pub(crate) fn wall_values(&self, wall: &WallPlan) -> Result<(Values, Values)> {
         let mut values = map([
             (
                 "layers",
@@ -484,10 +504,7 @@ impl Engine {
         check_limits(&self.wall, &values)?;
         // Where another wall starts is no setting of it, so a limit does not apply.
         values.insert("base_offset".into(), json!(wall.bottom));
-        let line = map([("path", json!(wall.line))]);
-        Ok(self
-            .wall
-            .evaluate_in(&self.library, &values, &line, None, context)?)
+        Ok((values, map([("path", json!(wall.line))])))
     }
 
     /// The shape of a slab.
@@ -755,6 +772,14 @@ fn outline(hole: &Body, half: f64) -> Vec<Line> {
         point[1] = point[1].clamp(-half, half);
     }
     edges
+}
+
+/// What a wall says when how it meets other walls could not be worked out.
+pub(crate) fn plain_ends(why: &Error) -> String {
+    format!(
+        "This wall is shown with plain ends, as how it meets others could not be worked out. {why} {}",
+        crate::rebuild::TRY_AGAIN
+    )
 }
 
 pub(crate) fn map<const N: usize>(entries: [(&str, Json); N]) -> Map<String, Json> {

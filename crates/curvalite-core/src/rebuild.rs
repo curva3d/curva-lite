@@ -23,6 +23,7 @@ use crate::curtain_wall_view::{self, BuiltCurtainWall};
 use crate::cuts::{Box3, Near, SlabCut, overlap};
 use crate::door_style::DoorStyle;
 use crate::hosting::middle_of_opening;
+use crate::join::gave_up;
 use crate::joints::beam_joints;
 use crate::layers::without_openings;
 use crate::member::Member;
@@ -915,16 +916,32 @@ pub(crate) fn window_plan(door: &Door, wall: Option<f64>) -> Option<WindowPlan> 
     })
 }
 
+/// How the user gets another try at what was given up.
+pub(crate) const TRY_AGAIN: &str = "To try again, change it, or save the file and open it again.";
+
 /// The wall's shape with its openings cut out. A door that cannot be made cuts nothing; the
 /// door itself reports why.
 fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
     let mut shape = engine.wall_shape(&input.walls, input.which)?;
+    // A wall whose joins were given up stays alone from here on.
+    let alone = &input.walls[input.which..=input.which];
+    let (mut walls, mut which) = (input.walls.as_slice(), input.which);
+    if shape.uncut.is_some() {
+        (walls, which) = (alone, 0);
+    }
     if input.is_split {
-        shape.parts = engine.wall_layers(&input.walls, input.which)?;
+        shape.parts = match engine.wall_layers(walls, which) {
+            Err(e) if gave_up(&e) => {
+                shape.uncut = Some(crate::opo::plain_ends(&e));
+                (walls, which) = (alone, 0);
+                engine.wall_layers(walls, which)?
+            }
+            made => made?,
+        };
     }
     // Slabs take their space from it, and it from them (docs/behaviour/27). Where that fails, it stays whole.
     if !input.slabs.is_empty() {
-        match engine.wall_cut(&input.walls, input.which, &input.slabs) {
+        match engine.wall_cut(walls, which, &input.slabs) {
             Ok(Some(cut)) => {
                 (shape.solid, shape.parts) = (cut.solid, cut.parts);
                 shape.is_cut = true;
@@ -932,7 +949,7 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
             Ok(None) => {}
             Err(e) => {
                 let what = "This wall is shown uncut where slabs meet it.";
-                shape.uncut = Some(format!("{what} {e}"));
+                shape.uncut.get_or_insert(format!("{what} {e} {TRY_AGAIN}"));
             }
         }
     }
@@ -950,6 +967,7 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
                 from
             } else {
                 cut_by_a_column = true;
+                shape.holes.extend(here.iter().cloned());
                 Body::Difference {
                     from: Box::new(from),
                     minus: here,
@@ -976,6 +994,7 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
     if !minus.is_empty() {
         crate::wrap_openings::wrap_openings(&mut shape.parts, &input.walls[input.which], &minus);
         shape.layer_lines = without_openings(shape.layer_lines, &minus);
+        shape.holes = minus.clone();
         let cut = |from: Body| Body::Difference {
             from: Box::new(from),
             minus: minus.clone(),
@@ -1093,7 +1112,7 @@ fn slab_shape(engine: &Engine, plan: &SlabPlan) -> Result<SlabShape> {
             Ok(None) => {}
             Err(e) => {
                 let what = "This slab is shown uncut where walls and other slabs meet it.";
-                shape.uncut = Some(format!("{what} {e}"));
+                shape.uncut = Some(format!("{what} {e} {TRY_AGAIN}"));
             }
         }
     }

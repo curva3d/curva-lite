@@ -1,7 +1,6 @@
 //! What a floor plan shows besides the cut solids: the lines between the layers of walls, the swing
 //! of doors, and the arrow and the step numbers of stairs.
 
-use opo_engine::Body;
 use serde::Serialize;
 
 use crate::Session;
@@ -64,10 +63,7 @@ fn walls(model: &Model, built: &Built, z: f64) -> Vec<CutLines> {
 
 fn layer_lines(wall: &WallShape, height: f64) -> Vec<Line> {
     let lines = wall.layer_lines_at(height);
-    match &wall.solid {
-        Body::Difference { minus, .. } => without_openings(lines, minus),
-        _ => lines,
-    }
+    without_openings(lines, &wall.holes)
 }
 
 fn doors(model: &Model, built: &Built, z: f64) -> Vec<CutLines> {

@@ -1,10 +1,9 @@
 //! A solid for each layer of a wall, for a wall whose layers look different. Where they look alike,
 //! the wall is one solid.
 
-use opo_engine::{Body, Part, Profile, build_scene_with_joins};
+use opo_engine::{Body, Context, Part, Profile};
 
 use crate::meetings::arrange;
-use opo_model::Lod;
 
 use crate::Result;
 use crate::attributes::layer_part;
@@ -52,10 +51,7 @@ impl Engine {
     /// OPO's areas of the layers of one of these walls, from its left to its right.
     fn layer_areas(&self, walls: &[WallPlan], which: usize) -> Result<Vec<Profile>> {
         let meet = arrange(walls, which);
-        let walls = meet.walls.iter().map(|w| self.evaluate_wall(w));
-        let walls = walls.collect::<Result<Vec<_>>>()?;
-        let refs = walls.iter().collect::<Vec<_>>();
-        let scene = build_scene_with_joins(&refs, &[], Lod::High, &meet.overrides)?;
+        let scene = self.join(&meet.walls, &meet.overrides, &Context::default())?;
         let made = scene.walls.into_iter().nth(meet.which);
         Ok(made.map_or(Vec::new(), |w| w.layers.into_iter().map(|l| l.0).collect()))
     }

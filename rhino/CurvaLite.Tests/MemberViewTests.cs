@@ -135,7 +135,7 @@ public sealed class MemberViewTests : MembersTest
         Assert.That(HasLine(plan, PartKind.Cut, 2, 1.175), "the edge of the wall");
         Assert.That(HasLine(plan, PartKind.Cut, 3, 1.175), Is.False, "that edge in the column");
         Assert.That(HasLine(plan, PartKind.Cut, 3, 1.3), "the edge of the column");
-        Assert.That(HasLine(plan, PartKind.Cut, 2.7, 1.1), "the edge of the column in the wall");
+        Assert.That(HasLine(plan, PartKind.Cut, 2.7, 1.1), Is.False, "the edge of the column in the wall, as both look the same (docs/behaviour/27)");
         Curve[] layers = [.. Parts(plan, PartKind.Layer).Cast<Curve>()];
         Assert.That(layers, Is.Not.Empty);
         Assert.That(layers.Select(l => Math.Round(l.GetLength(), 3)), Is.All.EqualTo(1.7), "from the ends of the wall to the column");
