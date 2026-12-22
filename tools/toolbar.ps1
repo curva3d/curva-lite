@@ -9,15 +9,10 @@ $plan = [IO.File]::ReadAllText("$source\toolbar.json") | ConvertFrom-Json
 $out = New-Object Text.StringBuilder
 $md5 = [Security.Cryptography.MD5]::Create()
 # Light colours and what they become on a dark background. An icon has no others.
-# Lines, then paper; the three sides of a building part and glass; the three sides of what it belongs to;
-# what a button does, the white on top of that, a clash, and a hole.
-$dark = @{
-    '#2b3040' = '#e6eaf2'; '#ffffff' = '#353d4c'
-    '#a9ceff' = '#b9d7ff'; '#5b9dff' = '#6aa6ff'; '#2464e0' = '#3b7bf0'; '#c9f2fb' = '#d5f6fd'
-    '#dfe4ec' = '#8f9bb0'; '#bcc5d3' = '#75819a'; '#98a3b5' = '#5b667c'
-    '#ff6a1a' = '#ff7a2e'; '#fffffe' = '#fffffe'; '#e5383b' = '#ff5a5c'; '#1b3a80' = '#14295c'
-}
-
+# The plug-in reads the same list for the icons of its panels. In order: lines and paper; the three sides of a building
+# part, and glass; the three sides of what it belongs to; what a button does, the white on top of that, a clash, a hole.
+$dark = @{}
+([IO.File]::ReadAllText("$source\colours.json") | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $dark[$_.Name] = $_.Value }
 function Get-Id([string]$name) { (New-Object Guid (, $md5.ComputeHash([Text.Encoding]::UTF8.GetBytes("curvalite toolbar: $name")))).ToString() }
 function Add-Line([int]$depth, [string]$text) { [void]$out.Append('  ' * $depth).Append($text).Append("`r`n") }
 function Add-Text([int]$depth, [string]$element, [string]$text) {

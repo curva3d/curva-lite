@@ -262,7 +262,7 @@ internal sealed class RhinoChanges(DocumentModel model)
             .OrderBy(f => f.Block.RuntimeSerialNumber)];
         ILookup<Guid, Guid> copies = found.ToLookup(f => f.Saved.Id, f => f.Block.Id);
         Guid? Only(Guid? host) => host is { } h && copies[h].Count() == 1 ? copies[h].First() : null;
-        ObjectRecord[] records = [.. found.Select(f => f.Saved.WithIds(f.Block.Id, Only(f.Saved.Host())))];
+        ObjectRecord[] records = [.. found.Select(f => f.Saved.WithIds(f.Block.Id, Only(f.Saved.Host() ?? f.Saved.SlabHost())))];
         bool[] copied = [.. found.Select(f => IsCopy(f.Block, f.Saved))];
         double[] factors = [.. found.Select((f, i) => Factor(f.Block, copied[i]))];
         Dictionary<Guid, Frame> frames = Frames([.. records.Zip(factors)]);
@@ -296,7 +296,7 @@ internal sealed class RhinoChanges(DocumentModel model)
     /// </summary>
     private ObjectRecord WithCopiedHost(Added door, List<Added> all)
     {
-        Guid? host = door.Saved.Host();
+        Guid? host = door.Saved.Host() ?? door.Saved.SlabHost();
         if (host is null || all.Count(a => a.Saved.Id == host) < 2)
         {
             return door.Record;

@@ -46,7 +46,7 @@ Steps in VisualARQ:
 | The room is closed off by walls, curtain walls, columns and objects that were set to do so | **done** | `CurtainWallsAndColumnsCloseARoomAndAColumnInItIsLeftOut`, `ASolidClosesARoomAlsoWithADoorInIt` |
 | These can start at different heights, on one floor | **done** | `only_what_is_on_the_same_floor_counts` |
 | A room that is not closed still gives a space, with 0 as its values | **done** | `ARoomThatIsNotClosedGivesASpaceWithoutAHatch` |
-| The outline of the room shows while you move the cursor | **unsure** | Ours does: `ItStaysFlatAndItsPreviewShowsTheRoom`. The help does not say: to try in VisualARQ |
+| The outline of the room shows while you move the cursor | **differs** | VisualARQ showed none while the cursor moved (tried, not with the real mouse: to confirm). Ours keeps its outline, as it helps. `ItStaysFlatAndItsPreviewShowsTheRoom` |
 
 ### 2. From curves
 
@@ -62,7 +62,7 @@ Steps in VisualARQ:
 | The button From Curve | **done** | `ToolbarTests.AButtonMakesItsObjectFromWhatIsPicked` |
 | The option to do it | **done** | Option `FromCurves` of `Space`, with its own button. `EachClosedFlatCurveGivesOneAndTheRestIsSkipped` |
 | One curve at a time, each with its own name | **differs** | Ours takes several curves at once, all with the same name |
-| A space with a hole, from one curve in another | **unsure** | VisualARQ 3.2 asks for one curve at a time, so each gives its own space. Ours: one space for each curve |
+| A space with a hole, from one curve in another | **differs** | VisualARQ takes one curve and gives one space without a hole (tried). Ours: one space for each curve |
 
 ### 3. From flat surfaces
 
@@ -104,9 +104,9 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 | Area type, shown only: to change it you make a new space | **done** | `Area type`. `ThePanelChangesThemAndShowsTheirSizes` |
 | Area, volume and perimeter, shown | **done** | `ThePanelChangesThemAndShowsTheirSizes` |
 | Height: by level, or its own | **done** | Empty means by level. `a_space_can_go_up_to_the_next_level_again` |
-| Plan visibility and isocurves | **unsure** | The help lists no Display group for spaces: to try in VisualARQ |
+| Plan visibility and isocurves | **done** | VisualARQ has no page for either (tried). Nothing to build |
 | Link to levels, on or off | **done** | `Link to level`. `ASpaceGoesAlongWithItsLevel` |
-| Link to guides, on or off | **unsure** | The help does not say if it applies to spaces. Ours has none: guides do not hold spaces |
+| Link to guides, on or off | **missing** | VisualARQ: `Link to guides` is there and on at the start (tried). Ours has none: guides do not hold spaces |
 | Parameters: your own fields, such as a floor finish or a cost, by object, by style or for the file, also in the label | **done** (`FieldTests.ASpaceLabelShowsAFieldOfTheFileAndTheOwnValueOfTheSpace`, `field_kinds.rs`) | In the description under Later |
 | IFC export, as IfcSpace | **waits on OPO** | Library issue 141. `docs/behaviour/33` |
 
@@ -118,10 +118,10 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 | New style | **done** | Adds one at once, as VisualARQ does. `StylesAreMadeRenamedAndDeleted` in `SpaceStyleTests.cs` |
 | Duplicate, rename, and delete when nothing uses it | **done** | The same test |
 | A change to a style changes every space that has it | **done** | `styles_change_how_spaces_look` |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
-| A picture of the style in plan or 3D | **missing** | The model shows the changes while the window is open. Not in description |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **done** | Right-click menu: `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. The buttons are at the top, above the list, in the one window that every kind uses: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle` |
+| A picture of the style in plan or 3D | **differs** | The window draws the style on an example, in plan and in 3D, from the shape that the core makes, as the insert window does: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`. It does not turn, zoom or let parts be clicked |
 | Attributes: layer and visibility | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
-| Attributes: text font, text height, alignment, and the Rhino annotation style | **differs** | Ours has `Text height` only. Not in description |
+| Attributes: text font, text height, alignment, and the Rhino annotation style | **done** | Ours has `Text height` only. The space style names a Rhino annotation style and takes its font and letter height (`spaces.rs a_space_style_can_name_a_rhino_annotation_style_and_one_without_keeps_the_older_version`). Alignment is not in ours. Not in description |
 | Attributes: model scale of the text | **missing** | Not in description |
 | Attributes: display colour, line type and scale, print colour, print width | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Attributes: hatch pattern, its turn, scale and colour | **done** | `Hatch`, `Hatch scale`, `Hatch turn`, `Hatch colour`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
@@ -132,8 +132,8 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 | Label contents: text with values in it, such as `%<area>%`, name, perimeter, height, volume | **done** | `Label`. `TheLabelHasTheValuesOfTheSpaceAndKeepsWhatItDoesNotKnow` |
 | Label contents: your own parameters of the object or the style | **done** (`FieldTests.ASpaceLabelShowsAFieldOfTheFileAndTheOwnValueOfTheSpace`) | Needs parameters. Not in description |
 | Decimals in the label follow the display precision of the document | **done** | `NumbersHaveAsManyDecimalsAsTheModelShows` |
-| Type the label on several lines in a large box | **unsure** | Ours is one text field with a sign for a new line. No test of typing lines |
-| Start values: hatch, outline and label of a new style | **unsure** | Ours: solid fill, outline in plan only, name and area, text 200 mm, no border. VisualARQ: to try in VisualARQ |
+| Type the label on several lines in a large box | **differs** | VisualARQ: a large box with a line for each line typed (tried). Ours: one text field with a sign for a new line |
+| Start values: hatch, outline and label of a new style | **differs** | VisualARQ: two crossing sets of hatch lines at 45 degrees, scale 500; outline on in plan and in model; label with a border and five lines: name, area, perimeter, height, volume (tried). Ours: solid fill, outline in plan only, name and area, text 200 mm, no border. `docs/behaviour/45` |
 
 ## Control points and arrows
 
@@ -225,4 +225,4 @@ Steps in VisualARQ: run Element set (or Element unset); select the objects; Ente
 8. A picture of the style in its window.
 9. Rooms in IFC (waits on OPO, library issue 141).
 
-Lines: 70 done, 7 differ, 11 missing, 1 wait on OPO, 12 unsure.
+Lines: 80 done, 16 differ, 2 missing, 1 wait on OPO, 2 unsure.

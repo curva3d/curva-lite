@@ -101,11 +101,12 @@ internal static class CutFaces
         {
             return [.. Units.Of(item.Document).Lines(Transform.Identity, wall.Lines).Select(l => new Line(l[0], l[^1]))];
         }
-        if (limit.Keeps.Z != 0 || ObjectRecord.Read(item)?.Kind != ObjectKind.Slab || item is not InstanceObject block)
+        if (limit.Keeps.Z != 0 || ObjectRecord.Read(item)?.Kind is not (ObjectKind.Slab or ObjectKind.Roof) || item is not InstanceObject block)
         {
             return [];
         }
-        List<Point3d> sides = [];
+        double step = 1e-5 * Units.Of(item.Document).Scale;
+        List<(string Plane, Point3d At)> sides = [];
         foreach (RhinoObject part in block.InstanceDefinition.GetObjects().Where(p => p.Attributes.Name == Definitions.LayerName))
         {
             if (part.Geometry is not Curve curve || !curve.TryGetPolyline(out Polyline around))
@@ -113,19 +114,44 @@ internal static class CutFaces
                 continue;
             }
             around.Transform(block.InstanceXform);
+            string plane = PlaneKey(around, step);
             foreach (Line side in around.GetSegments())
             {
                 (double a, double b) = ((side.From - limit.Point) * limit.Keeps, (side.To - limit.Point) * limit.Keeps);
                 if (a < 0 != b < 0)
                 {
-                    sides.Add(side.PointAt(a / (a - b)));
+                    sides.Add((plane, side.PointAt(a / (a - b))));
                 }
             }
         }
         Vector3d along = Vector3d.CrossProduct(limit.Keeps, Vector3d.ZAxis);
-        double step = 1e-5 * Units.Of(item.Document).Scale;
-        return [.. sides.GroupBy(p => Math.Round(p.Z / step)).SelectMany(layer => layer.OrderBy(p => (p - limit.Point) * along).Chunk(2))
+        return [.. sides.GroupBy(p => p.Plane).SelectMany(layer => layer.Select(p => p.At).OrderBy(p => (p - limit.Point) * along).Chunk(2))
             .Where(ends => ends.Length == 2).Select(ends => new Line(ends[0], ends[1]))];
+    }
+
+    /// <summary>
+    /// What the planes of one layer have in common: a level slab layer has its height, a sloping roof layer its slope and
+    /// its distance. Rings of the same plane, such as a hole in it, belong together.
+    /// </summary>
+    private static string PlaneKey(Polyline ring, double step)
+    {
+        Vector3d normal = Vector3d.Zero;
+        for (int i = 0; i + 1 < ring.Count; i++)
+        {
+            (Point3d a, Point3d b) = (ring[i], ring[i + 1]);
+            normal += new Vector3d((a.Y - b.Y) * (a.Z + b.Z), (a.Z - b.Z) * (a.X + b.X), (a.X - b.X) * (a.Y + b.Y));
+        }
+        if (!normal.Unitize() || ring.Count == 0)
+        {
+            return "none";
+        }
+        if (normal.Z < 0 || (normal.Z == 0 && normal.X < 0))
+        {
+            normal.Reverse();
+        }
+        double distance = normal * new Vector3d(ring[0]);
+        // Whole numbers, because a hole runs the other way round and would write its zeros as "-0".
+        return $"{(long)Math.Round(normal.X * 1e4)}:{(long)Math.Round(normal.Y * 1e4)}:{(long)Math.Round(normal.Z * 1e4)}:{(long)Math.Round(distance / step)}";
     }
 
     private static CutFace Cut(RhinoObject item, (RhinoObject Solid, Transform Place)[] solids, Line[] layers, Limit limit, double tolerance, PlanHoles? holes)
@@ -183,7 +209,9 @@ internal static class CutFaces
     /// <param name="along">The level direction in the plane of the cut. An upright edge has none of its own, only a rounding error.</param>
     private static IEnumerable<Line> Inside(Line line, List<Polyline> outlines, Vector3d along)
     {
-        if (Math.Abs(line.Direction.Z) < line.Length / 2)
+        // Only a line that stands upright is cut to the face. One that slopes, as in a roof, or lies level is already where it goes.
+        double run = Math.Sqrt((line.FromX - line.ToX) * (line.FromX - line.ToX) + (line.FromY - line.ToY) * (line.FromY - line.ToY));
+        if (run > 1e-4 * line.Length)
         {
             return [line];
         }

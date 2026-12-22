@@ -37,6 +37,28 @@ public sealed class RailingStyleTests : RailingsTest
             Is.EqualTo((0.1, 1.06, 1.1)).Using<double>((a, b) => Math.Abs(a - b) < 1e-5 ? 0 : 1));
     }
 
+    [TestCase(RailingStyle.Glass)]
+    [TestCase(RailingStyle.Mesh)]
+    public void APanelOfGlassOrMeshTakesTheThicknessInsteadOfTheGapAndTheDiameter(string infill)
+    {
+        Guid railing = Railing("0,0 3,0");
+        OneAction(() => InWindow((w, draft) =>
+        {
+            w.Type("infill", infill);
+            Assert.That(draft.Error, Is.Null);
+            string[] labels = [.. w.Values.Select(v => v.Label)];
+            Assert.That(labels, Does.Contain("Panel thickness"));
+            Assert.That(labels, Does.Not.Contain("Gap of balusters").And.Not.Contain("Baluster diameter"));
+            w.Type("panel_thickness", "20 mm");
+            Assert.That(draft.Error, Is.Null);
+        }));
+        Assert.That(StyleNamed(BalusterStyle).Infill, Is.EqualTo(infill));
+        Assert.That(StyleNamed(BalusterStyle).PanelThickness, Is.EqualTo(0.02).Within(1e-9));
+        Assert.That(Infill(railing), Is.Not.Empty);
+        Assert.That(Infill(railing).All(p => p.Max.Y - p.Min.Y > 0.019 || p.Max.X - p.Min.X > 0.019), Is.True);
+        AssertRight();
+    }
+
     [Test]
     public void OnlyARailingWithBarsCanGoWithoutATopRail()
     {

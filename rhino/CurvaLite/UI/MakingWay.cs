@@ -19,6 +19,7 @@ internal sealed record MakingWay(string Name, string Option, WayIcon Icon)
             new("Two corners", First, WayIcon.Corners), new("Three points", OnEdge, WayIcon.ThreePoints),
             new("Curves", FromCurves, WayIcon.ClosedCurves), new("Surfaces", FromSurface, WayIcon.Surfaces),
         ],
+        ObjectKind.Roof => [new("Two corners", First, WayIcon.Corners), new("Three points", OnEdge, WayIcon.ThreePoints)],
         ObjectKind.Space =>
         [
             new("Point in a room", First, WayIcon.Room), new("Curves", FromCurves, WayIcon.ClosedCurves), new("Surfaces", FromSurfaces, WayIcon.Surfaces),

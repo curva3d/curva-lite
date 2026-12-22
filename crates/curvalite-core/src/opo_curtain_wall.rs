@@ -22,6 +22,10 @@ const PANELS_WHILE_DRAGGING: f64 = 40.0;
 /// How much of a neighbour is made along with a curtain wall, for the corner between them.
 const NEIGHBOUR: f64 = 2.0;
 
+/// The storey heights that OPO makes a curtain wall with. A part one above the other is one storey.
+const LEAST_STOREY: f64 = 2.4;
+const MOST_STOREY: f64 = 6.0;
+
 /// The styles whose sides are kept. Dragging a size makes many that are never used again.
 const KEPT: usize = 64;
 
@@ -34,6 +38,13 @@ pub(crate) struct CurtainWallPlan {
     pub(crate) neighbours: Neighbours,
     /// Its style, without what does not change the shape.
     pub(crate) style: CurtainWallStyle,
+}
+
+/// One strip of a curtain wall with a grid of its own: where its line runs and how far up it starts.
+struct Region {
+    plan: CurtainWallPlan,
+    line: Vec<Point>,
+    base: f64,
 }
 
 /// The shape of a curtain wall, with its bottom at height 0.
@@ -69,12 +80,89 @@ impl CurtainWallPlan {
     }
 
     pub(crate) fn is_slow(&self) -> bool {
-        self.panels() > PANELS_WHILE_DRAGGING
+        let all = self
+            .regions()
+            .map(|rs| rs.iter().map(|r| r.plan.panels()).sum::<f64>());
+        all.is_ok_and(|all| all > PANELS_WHILE_DRAGGING)
+    }
+
+    /// The strips with cells of their own that it is made of: one, or those of the split of its style.
+    fn regions(&self) -> Result<Vec<Region>> {
+        let Some(split) = &self.style.split else {
+            return Ok(vec![Region {
+                plan: self.clone(),
+                line: self.line(),
+                base: 0.0,
+            }]);
+        };
+        let whole = if split.stacked {
+            self.height
+        } else {
+            self.length
+        };
+        let spans = split.spans(whole)?;
+        let last = spans.len() - 1;
+        let mut regions = Vec::new();
+        for (i, ([from, to], part)) in spans.into_iter().zip(&split.parts).enumerate() {
+            let mut style = self.style.clone();
+            style.split = None;
+            style.cell_width = part.cell_width;
+            let size = to - from;
+            let plan = if split.stacked {
+                if size < LEAST_STOREY - 1e-9 {
+                    return Err(Error(format!(
+                        "A part one above the other must be at least {} mm high. Make the others smaller.",
+                        mm(LEAST_STOREY)
+                    )));
+                }
+                style.storey_height = size.min(MOST_STOREY);
+                CurtainWallPlan {
+                    length: self.length,
+                    height: size,
+                    neighbours: self.neighbours,
+                    style,
+                }
+            } else {
+                let [before, after] = self.neighbours;
+                let neighbours = [before.filter(|_| i == 0), after.filter(|_| i == last)];
+                CurtainWallPlan {
+                    length: size,
+                    height: self.height,
+                    neighbours,
+                    style,
+                }
+            };
+            let along = if split.stacked { 0.0 } else { from };
+            let line = plan
+                .line()
+                .into_iter()
+                .map(|p| [p[0] + along, p[1]])
+                .collect();
+            let base = if split.stacked { from } else { 0.0 };
+            regions.push(Region { plan, line, base });
+        }
+        Ok(regions)
     }
 
     /// Refuse sizes for which OPO gives no curtain wall, or one whose frames go through each other
     /// because there is no room for a panel between them.
     pub(crate) fn check(&self) -> Result<()> {
+        let regions = self.regions()?;
+        for region in &regions {
+            region.plan.check_strip()?;
+        }
+        let all: f64 = regions.iter().map(|r| r.plan.panels()).sum();
+        if all > MOST_PANELS {
+            return Err(Error(format!(
+                "The curtain wall would have {all} panels. It can have {MOST_PANELS}. Draw more than \
+                 one, or make the cells larger."
+            )));
+        }
+        Ok(())
+    }
+
+    /// The same for one strip with a grid of its own.
+    fn check_strip(&self) -> Result<()> {
         let s = &self.style;
         if self.length < s.shortest() - 1e-9 {
             return Err(Error(format!(
@@ -154,7 +242,15 @@ impl Engine {
     /// The shape of a curtain wall.
     pub(crate) fn curtain_wall_shape(&self, plan: &CurtainWallPlan) -> Result<CurtainWallShape> {
         plan.check()?;
-        let all = self.make_curtain_wall(&plan.style, &plan.line(), plan.height)?;
+        let mut all = Vec::new();
+        for region in plan.regions()? {
+            all.extend(self.make_curtain_wall(
+                &region.plan.style,
+                &region.line,
+                region.plan.height,
+                region.base,
+            )?);
+        }
         let back_of_glass = plan.style.glass_thickness / 2.0;
         let mut shape = CurtainWallShape::default();
         for mut part in all {
@@ -177,14 +273,15 @@ impl Engine {
 
     /// Where the front and the back of a style are, measured to the left of OPO's line.
     pub(crate) fn curtain_wall_sides(&self, style: &CurtainWallStyle) -> Result<[f64; 2]> {
-        let style = style.without_names();
+        let mut style = style.without_names();
+        style.split = None;
         let known = self.kept_sides().iter().find(|k| k.0 == style).map(|k| k.1);
         if let Some(sides) = known {
             return Ok(sides);
         }
         let line = [[0.0, 0.0], [style.cell_width, 0.0]];
         let height = style.storey_height + style.transom_width;
-        let parts = self.make_curtain_wall(&style, &line, height)?;
+        let parts = self.make_curtain_wall(&style, &line, height, 0.0)?;
         let sides = parts.iter().filter_map(|p| bounds(&p.body));
         let sides = sides.map(|[low, high]| [low[1], high[1]]);
         let all = sides.reduce(|a, b| [a[0].min(b[0]), a[1].max(b[1])]);
@@ -204,9 +301,15 @@ impl Engine {
 
     /// Whether OPO can make a curtain wall of this style.
     pub(crate) fn check_curtain_wall_style(&self, style: &CurtainWallStyle) -> Result<()> {
+        let wide = style.split.as_ref().map_or(1.0, |s| {
+            4.0 * s.parts.len() as f64 * s.parts.iter().map(|p| p.cell_width).fold(1.0, f64::max)
+        });
         let plan = CurtainWallPlan {
-            length: style.cell_width.max(style.shortest()),
-            height: style.height,
+            length: style.cell_width.max(style.shortest()) * wide,
+            height: style
+                .split
+                .as_ref()
+                .map_or(style.height, |split| split.room_for_checking(style.height)),
             neighbours: [None, None],
             style: style.clone(),
         };
@@ -218,6 +321,7 @@ impl Engine {
         s: &CurtainWallStyle,
         line: &[Point],
         height: f64,
+        base: f64,
     ) -> Result<Vec<Part>> {
         let object = &self.curtain_wall;
         let joint = |has_cap: bool| json!(if has_cap { "captured" } else { "butt_joint" });
@@ -262,7 +366,7 @@ impl Engine {
         // The frame reaches half a transom past the heights that OPO gets, so this puts the bottom
         // of the lowest one on the floor.
         let half = s.transom_width / 2.0;
-        let surface = json!({ "baseline": line, "base": half, "top": height - half });
+        let surface = json!({ "baseline": line, "base": base + half, "top": base + height - half });
         let slots = map([("surface", surface)]);
         let made = object.evaluate(&self.library, &values, &slots, None)?;
         check(object, &made)?;

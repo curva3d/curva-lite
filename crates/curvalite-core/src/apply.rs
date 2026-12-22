@@ -152,6 +152,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             crate::own_profile::apply(model, edit)?;
         }
         Edit::Hole(edit) => hole_edit::apply(model, edit)?,
+        Edit::Roof(edit) => crate::roof_edit::apply(model, edit)?,
         Edit::Field(edit) => crate::field_edit::apply(model, edit)?,
         Edit::Tool(edit) => edit_tools::apply(model, edit)?,
         Edit::Solids(edit) => crate::attached::apply(model, edit)?,
@@ -165,6 +166,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
     }
     extend::follow(model);
     hosting::follow_walls(model);
+    crate::slab_hole::settle(model);
     tag_follow::follow(model, &places, edit)?;
     model.set_versions();
     crate::attached::set_versions(model);
@@ -189,6 +191,7 @@ fn new_ids(edit: &Edit) -> Vec<Id> {
         | Edit::AddSection { id, .. } => vec![*id],
         Edit::Guide(GuideEdit::AddGuideGrid { ids, .. }) => ids.clone(),
         Edit::Hole(edit) => hole_edit::new_ids(edit),
+        Edit::Roof(crate::roof_edit::RoofEdit::AddRoof { id, .. }) => vec![*id],
         Edit::Tool(tool) => tool.new_ids(),
         _ => Vec::new(),
     }
@@ -289,6 +292,11 @@ fn move_door(model: &mut Model, edit: &Edit) -> Result<()> {
             check_place(to)?;
             let Model { walls, doors, .. } = model;
             let door = doors.get_mut(id).ok_or_else(|| Error::new(NO_DOOR))?;
+            // One that lies in a slab goes to the place and keeps to slabs; no wall takes it.
+            if door.slab.is_some() {
+                door.point = [to[0], to[1], door.point[2]];
+                return Ok(());
+            }
             // A part of its width is given at its base, and its own point is under that.
             let by_base = grip.is_some();
             let grip = grip.unwrap_or(door.settings.horizontal_alignment);
@@ -480,6 +488,7 @@ fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
     if let Some(c) = &curve {
         window::stand_by_curve(model, &mut door, &c.shape);
     }
+    crate::slab_hole::lay(model, &mut door);
     if let Some(p) = opens_towards {
         hosting::open_towards(&mut door, *p);
     }
@@ -498,7 +507,10 @@ fn stretch(model: &mut Model, id: Id, end: End, to: Point) -> Result<()> {
 /// Take objects away, with the doors in them and their tags.
 pub(crate) fn delete(model: &mut Model, ids: &[Id]) {
     let mut gone: BTreeSet<Id> = ids.iter().copied().collect();
-    let in_deleted = |d: &&Door| d.host.as_ref().is_some_and(|h| gone.contains(&h.wall));
+    let in_deleted = |d: &&Door| {
+        d.host.as_ref().is_some_and(|h| gone.contains(&h.wall))
+            || d.slab.as_ref().is_some_and(|h| gone.contains(&h.slab))
+    };
     let doors: Vec<Id> = model
         .doors
         .values()

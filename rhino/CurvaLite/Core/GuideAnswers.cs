@@ -5,7 +5,8 @@ using System.Text.Json.Serialization;
 namespace CurvaLite.Core;
 
 /// <summary>Which kinds of objects move with the guides of a style.</summary>
-internal sealed record GuideHolds(bool Walls, bool CurtainWalls, bool Columns, bool Beams, bool Slabs, bool Stairs, bool Railings, bool Others);
+internal sealed record GuideHolds(bool Walls, bool CurtainWalls, bool Columns, bool Beams, bool Slabs, bool Stairs, bool Railings, bool Others,
+    bool Furniture = true, bool Elements = true, bool Annotations = true, bool Roofs = true);
 
 /// <summary>A guide style.</summary>
 /// <param name="Name">Its name.</param>
@@ -19,7 +20,7 @@ internal sealed record GuideHolds(bool Walls, bool CurtainWalls, bool Columns, b
 /// <param name="SnapRadius">How near to a guide an object has to be to lie on it, in metres.</param>
 /// <param name="Font">The font of its labels, or null for Arial.</param>
 internal sealed record GuideStyle(
-    string Name, string TextDirection, string TextPlace, string Label, double TextHeight, GuideHolds Holds, string Shows, bool InFront, double SnapRadius = 0.001, string? Font = null) : IStyle
+    string Name, string TextDirection, string TextPlace, string Label, double TextHeight, GuideHolds Holds, string Shows, bool InFront, double SnapRadius = 0.001, string? Font = null, string? AnnotationStyle = null) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
 

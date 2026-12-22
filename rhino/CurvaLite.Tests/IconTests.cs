@@ -26,4 +26,21 @@ public sealed class IconTests : RhinoTest
             Assert.That(hasHandle, Is.True, kind.ToString());
         }
     }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ThePanelsAndTheWaysOfMakingHaveADrawingInLightAndDark(bool dark)
+    {
+        string[] names = ["levels", "section", "table", "clashes", "insert", "plan-drawing", "fields", .. Enum.GetValues<WayIcon>().Select(WayIcons.FileOf)];
+        Assert.That(names, Is.Unique);
+        foreach (string name in names)
+        {
+            int filled = OnRhino.Get(() =>
+            {
+                using Bitmap picture = Icons.Picture(name, new Size(20, 20), dark);
+                return Enumerable.Range(0, 400).Count(i => picture.GetPixel(i % 20, i / 20).A > 128);
+            });
+            Assert.That(filled, Is.GreaterThan(40), name);
+        }
+    }
 }

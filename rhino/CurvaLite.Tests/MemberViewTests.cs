@@ -158,6 +158,10 @@ public sealed class MemberViewTests : MembersTest
         Assert.That(HasLine(plan, PartKind.Cut, 3, 1.25), "the edge of the column");
         double half = Math.Sqrt((0.25 * 0.25) - (0.175 * 0.175));
         double length = Parts(plan, PartKind.Cut).Cast<Curve>().Sum(c => c.GetLength());
+        foreach (Curve c in Parts(plan, PartKind.Cut).Cast<Curve>())
+        {
+            TestContext.Out.WriteLine($"cut part: length {c.GetLength():F4}, from {c.PointAtStart} to {c.PointAtEnd}, closed {c.IsClosed}");
+        }
         Assert.That(length, Is.EqualTo((2 * (4 - (2 * half))) + (2 * 0.35) + (Math.PI * 0.5)).Within(0.01));
     }
 

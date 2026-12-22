@@ -14,10 +14,11 @@ Curva Lite reads these files at run time. The plug-in ships this whole folder ne
 | `library/objects/curtain-wall-panel` | Curtain wall panel | The panels in a curtain wall |
 | `library/templates/IfcOpeningElement` | Opening (class template) | Every opening |
 | `library/templates/IfcSlab` | Slab (class template) | Every slab |
+| `library/objects/roof-pitched` | Pitched roof | Every roof |
 | `library/templates/IfcBeam` | Beam (class template) | Every beam |
 | `library/templates/IfcColumn` | Column (class template) | Every column |
 
-All but the column, the slab, the window, the stair, the railing and the three of a curtain wall are unchanged copies from `conformance/fixtures` in
+All but the column, the slab, the roof, the window, the stair, the railing and the three of a curtain wall are unchanged copies from `conformance/fixtures` in
 [opo-format/opo](https://github.com/opo-format/opo) at revision
 `f585c3e07868abda21498774683ec54ebe50eee3`, the one that
 [opo-rs](https://github.com/opo-format/opo-rs) `f730a50c9e7f413354b6a2d200812200697993fd` uses (its spec is now `3e25dbf`; the copies here are from `f585c3e` and load and evaluate as before: `old_files` passes).
@@ -41,6 +42,10 @@ The slab (`library/templates/IfcSlab`) is newer: `opo generate` of `IfcSlab` fro
 `03b50de156c09c8769930a732f6958788c75c90d` (20 December 2026), with the tool of opo-rs at
 `4025b649699eb60b0d1137a3bc883b6b19315c4d` (the engine is now `f730a50c`) and the same IFC definitions. It has the reference `centre` (library 135). Nothing
 in it was changed by hand.
+
+The roof (`library/objects/roof-pitched`, v0.3.0) is made by `opo build objects/roof-pitched/` in the library at
+`3238721b` (21 December 2026), with the tool of opo-rs at `f730a50c9e7f413354b6a2d200812200697993fd` (the engine in use). It makes
+shed, gable and hip roofs over a rectangle with one slope angle or ridge height. Nothing in it was changed by hand.
 
 The window and the railing of that library were built too, and not taken: they change the look of the windows and railings of
 files of an earlier version (a glazing bar and a bar of a railing move or are added), which the test `old_files` forbids. They wait

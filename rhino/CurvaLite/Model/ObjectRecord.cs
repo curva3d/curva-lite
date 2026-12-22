@@ -17,6 +17,9 @@ internal enum ObjectKind
     /// <summary>To the core it is a door with a style of its own.</summary>
     Window,
     Slab,
+
+    /// <summary>A shed, gable or hip roof over a rectangle: sloping layers like those of a slab.</summary>
+    Roof,
     Column,
     Beam,
     Stair,
@@ -60,7 +63,7 @@ internal enum ObjectKind
 internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
 {
     /// <summary>All kinds together, for a message.</summary>
-    public const string Everything = "walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces, tags, section lines, guides, furniture, elements and annotations";
+    public const string Everything = "walls, doors, openings, windows, slabs, roofs, columns, beams, stairs, railings, curtain walls, spaces, tags, section lines, guides, furniture, elements and annotations";
 
     private const string UnitKey = "CurvaLiteUnit";
 
@@ -118,6 +121,9 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
     /// <summary>The object that this one belongs to: the wall a door is in, or what a tag is about.</summary>
     public Guid? Host() => (Kind == ObjectKind.Tag ? Node()["element"] : Node()["host"]?["wall"])?.GetValue<string>() is { } id ? Guid.Parse(id) : null;
 
+    /// <summary>The slab an opening lies in, if it does.</summary>
+    public Guid? SlabHost() => Node()["slab"]?["slab"]?.GetValue<string>() is { } id ? Guid.Parse(id) : null;
+
     /// <summary>Whether a space fills the room around a point. Otherwise the user gave its outline.</summary>
     public bool FillsRoom() => Node()["point"] is not null;
 
@@ -136,6 +142,10 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
         else if (host is { } wall && node["host"] is JsonObject old)
         {
             old["wall"] = wall.ToString();
+        }
+        else if (host is { } slab && node["slab"] is JsonObject lying)
+        {
+            lying["slab"] = slab.ToString();
         }
         return new ObjectRecord(Kind, id, node.ToJsonString());
     }

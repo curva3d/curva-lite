@@ -72,7 +72,7 @@ pub enum DoorKind {
 /// The settings that an opening does not have. Its record leaves them out.
 const NOT_OPENING: [&str; 4] = ["opens_to", "hinge", "maximum_aperture", "aperture"];
 /// The same for a window: nothing in OPO's window shows them.
-const NOT_WINDOW: [&str; 3] = ["maximum_aperture", "aperture", "profile"];
+const NOT_WINDOW: [&str; 2] = ["maximum_aperture", "aperture"];
 
 impl DoorKind {
     /// What the user calls it.
@@ -223,6 +223,13 @@ pub struct Host {
     pub at: f64,
 }
 
+/// The slab that an opening lies in and cuts. It lies flat: its width runs along its direction, its height to the left of it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SlabHost {
+    /// The slab.
+    pub slab: Id,
+}
+
 /// A door as it is saved, or an opening: that is a door without a frame and a leaf. A window is
 /// one too, with a style of its own.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -248,6 +255,9 @@ pub struct Door {
     /// The wall it is in, or `None` when it stands free.
     #[serde(default)]
     pub host: Option<Host>,
+    /// The slab it lies in, or `None`. Only an opening has one, and not when it is in a wall.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slab: Option<SlabHost>,
     /// How many times larger it is than OPO makes a door of its size divided by this. It is not
     /// 1 after the file got another unit and kept its numbers.
     #[serde(default = "one", skip_serializing_if = "is_one")]
@@ -282,6 +292,13 @@ impl Serialize for Door {
             Door::serialize(self, serde_json::value::Serializer).map_err(S::Error::custom)?;
         if let Some(settings) = record.get_mut("settings") {
             self.kind.strip(settings);
+            // A window has a profile only when it has taken one of the sizes of its style: older versions do not know it.
+            if self.kind == DoorKind::Window
+                && self.settings.profile.is_none()
+                && let Some(all) = settings.as_object_mut()
+            {
+                all.remove("profile");
+            }
             // The first style is not stored: older versions do not know the style of an opening.
             if self.kind == DoorKind::Opening
                 && self.opening_style.is_none()
@@ -319,6 +336,7 @@ impl Door {
             point,
             direction,
             host: None,
+            slab: None,
             scale: 1.0,
             settings: kind.starting_settings(),
             style: (kind == DoorKind::Window).then(|| starting_window_styles()[0].clone()),

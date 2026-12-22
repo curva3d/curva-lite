@@ -49,16 +49,19 @@ public sealed class CurvaLitePlugIn : PlugIn
         new LevelMarks().Enabled = true;
         new ScaleSymbol().Enabled = true;
         new SpaceOutlines().Enabled = true;
+        new BuildingOutlines().Enabled = true;
+        new ReferencePlans().Enabled = true;
         new HiddenTags().Enabled = true;
         new PlanBlocks().Enabled = true;
+        new InsertMarks().Enabled = true;
         new UprightGuides().Enabled = true;
         pick.Enabled = true;
         doubleClicks.Enabled = true;
-        Panels.RegisterPanel(this, typeof(LevelsPanel), "Levels", Icons.Levels(new System.Drawing.Size(32, 32)), PanelType.System);
-        Panels.RegisterPanel(this, typeof(SectionsPanel), "Sections", Icons.Sections(new System.Drawing.Size(32, 32)), PanelType.System);
-        Panels.RegisterPanel(this, typeof(TablesPanel), "Tables", Icons.Tables(new System.Drawing.Size(32, 32)), PanelType.System);
-        Panels.RegisterPanel(this, typeof(ClashesPanel), "Clashes", Icons.Clashes(new System.Drawing.Size(32, 32)), PanelType.System);
-        Panels.RegisterPanel(this, typeof(InsertPanel), "Insert object", Icons.Make(ObjectKind.Wall, new System.Drawing.Size(32, 32)), PanelType.System);
+        Panels.RegisterPanel(this, typeof(LevelsPanel), "Levels", Icons.Make("levels", new System.Drawing.Size(32, 32)), PanelType.System);
+        Panels.RegisterPanel(this, typeof(SectionsPanel), "Sections", Icons.Make("section", new System.Drawing.Size(32, 32)), PanelType.System);
+        Panels.RegisterPanel(this, typeof(TablesPanel), "Tables", Icons.Make("table", new System.Drawing.Size(32, 32)), PanelType.System);
+        Panels.RegisterPanel(this, typeof(ClashesPanel), "Clashes", Icons.Make("clashes", new System.Drawing.Size(32, 32)), PanelType.System);
+        Panels.RegisterPanel(this, typeof(InsertPanel), "Insert object", Icons.Make("insert", new System.Drawing.Size(32, 32)), PanelType.System);
         OurToolbar.ShowAfterUpdate(Settings);
         return LoadReturnCode.Success;
     }

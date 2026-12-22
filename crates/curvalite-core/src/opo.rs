@@ -42,6 +42,7 @@ const WINDOW: &str = "library/objects/window-casement";
 const STAIR: &str = "library/objects/stair-walkline";
 const RAILING: &str = "library/objects/railing-guard";
 const CURTAIN_WALL: &str = "library/objects/curtain-wall-stick";
+const ROOF: &str = "library/objects/roof-pitched";
 
 /// Parts of doors and windows that are not drawn yet: handles come in a later step.
 pub(crate) const HIDDEN_PART: &str = "Hardware";
@@ -68,6 +69,7 @@ pub struct Engine {
     pub(crate) stair: Object,
     pub(crate) railing: Object,
     pub(crate) curtain_wall: Object,
+    pub(crate) roof: Object,
     pub(crate) curtain_wall_sides: Mutex<Vec<(CurtainWallStyle, [f64; 2])>>,
     doors: Mutex<HashMap<DoorKey, Arc<DoorShape>>>,
 }
@@ -198,6 +200,8 @@ pub struct SlabPlan {
     pub alignment: SlabAlignment,
     /// Whether its layers look different, so that each is a solid of its own.
     pub is_split: bool,
+    /// What touches it, which cuts it and is cut by it.
+    pub near: crate::cuts::Near,
 }
 
 /// The shape of a slab, with its boundary at height 0.
@@ -232,7 +236,7 @@ pub fn slab_material(kind: LayerKind) -> &'static str {
 }
 
 /// Layers as OPO reads them.
-fn layer_values(
+pub(crate) fn layer_values(
     layers: &[(f64, LayerKind)],
     wraps: &[Wrap],
     scale: f64,
@@ -268,6 +272,8 @@ pub struct DoorValues {
     pub wall: Option<f64>,
     /// How far the leaf is open in plan, in degrees.
     pub angle: f64,
+    /// How far the leaf stands open in the model, in degrees.
+    pub open: f64,
     /// The depth of an opening that does not go right through, and the face it is cut from.
     pub recess: Option<(f64, Side)>,
     /// Which image it is of OPO's door, whose hinges are at the start and which opens to the left.
@@ -294,13 +300,13 @@ pub enum Mirrored {
 }
 
 /// The same values in a form that can be looked up.
-type DoorKey = (DoorKind, [u64; 5], bool, Mirrored, String);
+type DoorKey = (DoorKind, [u64; 6], bool, Mirrored, String);
 
 impl DoorValues {
     fn key(&self) -> DoorKey {
         let (depth, side) = self.recess.unwrap_or((-1.0, Side::Left));
         let wall = self.wall.unwrap_or(-1.0);
-        let numbers = [self.width, self.height, wall, self.angle, depth];
+        let numbers = [self.width, self.height, wall, self.angle, depth, self.open];
         let is_left = side == Side::Left;
         // A window has too many values to name here.
         let window = json!((&self.window, &self.plan, &self.outline)).to_string();
@@ -357,6 +363,7 @@ impl Engine {
         let (column, beam) = (load(COLUMN)?, load(BEAM)?);
         let (window, stair) = (load(WINDOW)?, load(STAIR)?);
         let (railing, curtain_wall) = (load(RAILING)?, load(CURTAIN_WALL)?);
+        let roof = load(ROOF)?;
         Ok(Engine {
             library,
             wall,
@@ -369,6 +376,7 @@ impl Engine {
             stair,
             railing,
             curtain_wall,
+            roof,
             curtain_wall_sides: Mutex::new(Vec::new()),
             doors: Mutex::new(HashMap::new()),
         })
@@ -527,6 +535,33 @@ impl Engine {
         })
     }
 
+    /// One piece of a slab as OPO evaluates it, standing `elevation` above the frame it is in.
+    pub(crate) fn evaluate_slab_piece(
+        &self,
+        slab: &crate::cuts::SlabCut,
+        piece: &Area,
+    ) -> Result<Evaluated<'_>> {
+        let reference = match slab.alignment {
+            SlabAlignment::Top => "top",
+            SlabAlignment::Centre => "centre",
+            SlabAlignment::Bottom => "bottom",
+        };
+        let values = map([
+            (
+                "layers",
+                layer_values(&slab.layers, &[], 1.0, slab_material),
+            ),
+            ("reference", json!(reference)),
+            ("elevation_offset", json!(slab.elevation)),
+        ]);
+        check_limits(&self.slab, &values)?;
+        let slots = map([
+            ("boundary", json!(piece.boundary)),
+            ("holes", json!(piece.holes)),
+        ]);
+        Ok(self.slab.evaluate(&self.library, &values, &slots, None)?)
+    }
+
     /// The shape of a door.
     pub fn door_shape(&self, door: &DoorValues) -> Result<Arc<DoorShape>> {
         let key = door.key();
@@ -594,12 +629,18 @@ impl Engine {
             .evaluate(&self.library, &values, &Map::new(), host.as_ref())?;
         check(&self.door, &made)?;
         let mut parts = made.model(Lod::High)?;
+        let hinge_low = crate::door_handle::hinge_at_low(&parts);
         if !plan.handle {
             parts.retain(|p| p.part.as_deref() != Some(HIDDEN_PART));
         }
         let swing = made.plan_symbols(Lod::Low)?;
         let parts = if plan.handle {
             crate::door_handle::made(parts, &plan)
+        } else {
+            parts
+        };
+        let parts = if door.open > 0.0 {
+            crate::door_handle::opened(parts, door.open, hinge_low)
         } else {
             parts
         };
@@ -778,7 +819,7 @@ fn door_plan_values(plan: &DoorStyle) -> Map<String, Json> {
         ("lining_thickness", json!(plan.frame_width)),
         ("stop_width", json!(plan.stop_width)),
         ("leaf_thickness", json!(plan.leaf_thickness)),
-        ("handle_height", json!(plan.handle_height)),
+        ("handle_height", json!(crate::door_handle::opo_height(plan))),
     ]);
     if let Some(depth) = plan.stop_depth {
         values.insert("stop_depth".into(), json!(depth));
@@ -805,6 +846,7 @@ impl Engine {
                 height: size.height,
                 wall: None,
                 angle: 0.0,
+                open: 0.0,
                 recess: None,
                 mirrored: Mirrored::No,
                 window: None,
@@ -825,6 +867,7 @@ impl Engine {
                 height: size.height,
                 wall: None,
                 angle: 0.0,
+                open: 0.0,
                 recess: None,
                 mirrored: Mirrored::No,
                 window: None,

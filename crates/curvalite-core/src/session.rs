@@ -31,6 +31,9 @@ use crate::profile::{MemberKind, ProfileStyle};
 use crate::railing::{Railing, RailingStyle};
 use crate::railing_view::{ChangedRailing, changed_railings, railings_preview};
 use crate::rebuild::{Built, Frame, Joint, rebuild};
+use crate::roof::Roof;
+use crate::roof_style::RoofStyle;
+use crate::roof_view::{ChangedRoof, changed_roofs, roofs_preview};
 use crate::saved::Saved;
 use crate::section::{ChangedSection, Section};
 use crate::slab::{self, Slab};
@@ -66,6 +69,8 @@ pub struct Changes {
     pub doors: Vec<ChangedDoor>,
     /// Slabs that are new or changed.
     pub slabs: Vec<ChangedSlab>,
+    /// Roofs that are new or changed.
+    pub roofs: Vec<ChangedRoof>,
     /// Columns and beams that are new or changed.
     pub members: Vec<ChangedMember>,
     /// Stairs that are new or changed.
@@ -90,6 +95,8 @@ pub struct Changes {
     pub styles: Option<StyleList>,
     /// The same for the slab styles.
     pub slab_styles: Option<StyleList<SlabStyle>>,
+    /// The same for the roof styles.
+    pub roof_styles: Option<StyleList<RoofStyle>>,
     /// The same for the column styles.
     pub column_styles: Option<StyleList<ProfileStyle>>,
     /// The same for the beam styles.
@@ -167,6 +174,8 @@ pub struct Preview {
     pub styles: Option<StyleList>,
     /// The same for the slab styles.
     pub slab_styles: Option<StyleList<SlabStyle>>,
+    /// The same for the roof styles.
+    pub roof_styles: Option<StyleList<RoofStyle>>,
     /// The same for the column styles.
     pub column_styles: Option<StyleList<ProfileStyle>>,
     /// The same for the beam styles.
@@ -322,6 +331,7 @@ impl Session {
         changes.removed = removed(&self.state, &next);
         changes.styles = Some(StyleList::new(&next.model.styles));
         changes.slab_styles = Some(StyleList::new(&next.model.slab_styles));
+        changes.roof_styles = Some(StyleList::new(&next.model.roof_styles));
         changes.column_styles = Some(StyleList::new(&next.model.column_styles));
         changes.beam_styles = Some(StyleList::new(&next.model.beam_styles));
         changes.window_styles = Some(StyleList::new(&next.model.window_styles));
@@ -463,6 +473,7 @@ impl Session {
         all.walls.retain(|w| ids.contains(&w.record.id));
         all.doors.retain(|d| ids.contains(&d.record.id));
         all.slabs.retain(|s| ids.contains(&s.record.id));
+        all.roofs.retain(|r| ids.contains(&r.record.id));
         all.members.retain(|m| ids.contains(&m.record.id));
         all.stairs.retain(|s| ids.contains(&s.record.id));
         all.railings.retain(|r| ids.contains(&r.record.id));
@@ -483,9 +494,50 @@ impl Session {
         for e in edits {
             apply(&mut model, e)?;
         }
+        // A slab that is new, or that lies somewhere else, comes after those that it lies over, as one drawn there. Slabs
+        // that are made or changed in one go stay whole against each other.
+        let made = model.slabs.values().map(|s| s.order).max().unwrap_or(0) + 1;
+        let edited: Vec<Id> = model
+            .slabs
+            .values()
+            .filter(|s| {
+                before.model.slabs.get(&s.id).is_none_or(|old| {
+                    old.pieces().ne(s.pieces()) || old.settings.elevation != s.settings.elevation
+                })
+            })
+            .map(|s| s.id)
+            .collect();
+        // Only a slab that lies over another one has an order: it decides who keeps the space. The others stay as
+        // they are saved, so that an older Curva Lite reads them.
+        let mut ordered = Vec::new();
+        for slab in model.slabs.values().filter(|s| edited.contains(&s.id)) {
+            let mine = crate::rebuild::slab_box(slab);
+            let lies_over = model.slabs.values().any(|other| {
+                other.id != slab.id
+                    && !edited.contains(&other.id)
+                    && other.order >= slab.order
+                    && crate::cuts::overlap(&mine, &crate::rebuild::slab_box(other))
+                    && crate::area::lie_over(
+                        &slab.pieces().cloned().collect::<Vec<_>>(),
+                        &other.pieces().cloned().collect::<Vec<_>>(),
+                    )
+            });
+            if lies_over {
+                ordered.push(slab.id);
+            }
+        }
+        for id in &ordered {
+            if let Some(slab) = model.slabs.get_mut(id) {
+                slab.order = made;
+            }
+        }
+        if !ordered.is_empty() {
+            model.set_versions();
+        }
         check_changed(&before.model.walls, &model.walls, Wall::check)?;
         check_changed(&before.model.doors, &model.doors, Door::check)?;
         check_changed(&before.model.slabs, &model.slabs, Slab::check)?;
+        check_changed(&before.model.roofs, &model.roofs, Roof::check)?;
         check_changed(&before.model.members, &model.members, Member::check)?;
         check_changed(&before.model.stairs, &model.stairs, Stair::check)?;
         check_changed(&before.model.railings, &model.railings, Railing::check)?;
@@ -584,6 +636,9 @@ fn refuse_unmade(before: &State, after: &State) -> Result<()> {
     for (id, slab) in &after.built.slabs {
         refuse(slab.shape.as_ref(), old.slabs.get(id) != new.slabs.get(id))?;
     }
+    for (id, roof) in &after.built.roofs {
+        refuse(roof.shape.as_ref(), old.roofs.get(id) != new.roofs.get(id))?;
+    }
     for (id, member) in &after.built.members {
         // Rhino makes the shape of a Grasshopper style, and keeps the last one when that fails.
         let made_by_rhino = new
@@ -631,6 +686,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
         removed: removed(before, after),
         styles: new_styles(&before.model.styles, &after.model.styles),
         slab_styles: new_styles(&before.model.slab_styles, &after.model.slab_styles),
+        roof_styles: new_styles(&before.model.roof_styles, &after.model.roof_styles),
         column_styles: new_styles(&before.model.column_styles, &after.model.column_styles),
         beam_styles: new_styles(&before.model.beam_styles, &after.model.beam_styles),
         window_styles: new_styles(&before.model.window_styles, &after.model.window_styles),
@@ -672,6 +728,7 @@ fn changes(before: &State, after: &State) -> Result<Changes> {
     changed_walls(before, after, &mut out)?;
     changed_doors(before, after, &mut out);
     changed_slabs(before, after, &mut out);
+    changed_roofs(before, after, &mut out);
     changed_members(before, after, &mut out);
     changed_stairs(before, after, &mut out);
     changed_railings(before, after, &mut out);
@@ -727,6 +784,7 @@ fn sections_preview(before: &State, after: &State) -> Vec<PreviewObject> {
 fn preview(before: &State, after: &State) -> Preview {
     let mut objects = walls_preview(before, after);
     objects.extend(slabs_preview(before, after));
+    objects.extend(roofs_preview(before, after));
     objects.extend(members_preview(before, after));
     objects.extend(stairs_preview(before, after));
     objects.extend(railings_preview(before, after));
@@ -740,6 +798,7 @@ fn preview(before: &State, after: &State) -> Preview {
         objects,
         styles: new_styles(&before.model.styles, &after.model.styles),
         slab_styles: new_styles(&before.model.slab_styles, &after.model.slab_styles),
+        roof_styles: new_styles(&before.model.roof_styles, &after.model.roof_styles),
         column_styles: new_styles(&before.model.column_styles, &after.model.column_styles),
         beam_styles: new_styles(&before.model.beam_styles, &after.model.beam_styles),
         window_styles: new_styles(&before.model.window_styles, &after.model.window_styles),

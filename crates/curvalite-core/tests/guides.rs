@@ -559,3 +559,77 @@ fn the_labels_of_a_guide_take_the_font_of_its_style_and_a_style_without_one_stay
         Some("Courier New")
     );
 }
+
+#[test]
+fn furniture_elements_and_annotations_on_a_guide_move_with_it_and_a_style_can_let_them_go() {
+    let style = |of: &str, name: &str, z: f64| {
+        edit(json!({ "do": "add_furniture_style", "style": {
+            "of": of, "name": name, "size": [1.0, 1.0, z],
+            "blocks": if of == "annotation" { json!({ "plan": "P" }) } else { json!({ "model": "B" }) } } }))
+    };
+    let item = |n: u128, kind: &str, name: &str| {
+        edit(
+            json!({ "do": "add_furniture", "id": id(n), "kind": kind, "point": [X, n as f64, 0.0],
+            "settings": { "style": name } }),
+        )
+    };
+    let edits = [
+        style("furniture", "F", 1.0),
+        style("element", "E", 1.0),
+        style("annotation", "A", 0.0),
+        item(1, "furniture", "F"),
+        item(2, "element", "E"),
+        item(3, "annotation", "A"),
+    ];
+    let mut s = with_guide(&edits);
+    shift(&mut s);
+    for n in 1..=3 {
+        assert!(
+            (s.model().furniture[&id(n)].point[0] - 7.0).abs() < 1e-9,
+            "{n}"
+        );
+    }
+    s.apply(&[change_style(
+        &json!({ "holds": { "furniture": false, "annotations": false } }),
+    )])
+    .unwrap();
+    shift(&mut s);
+    assert!((s.model().furniture[&id(1)].point[0] - 7.0).abs() < 1e-9);
+    assert!((s.model().furniture[&id(2)].point[0] - 9.0).abs() < 1e-9);
+    assert!((s.model().furniture[&id(3)].point[0] - 7.0).abs() < 1e-9);
+}
+
+#[test]
+fn the_labels_of_a_guide_can_take_a_rhino_annotation_style() {
+    let mut s = with_guide(&[]);
+    let mut style = s.model().guide_styles[0].clone();
+    assert!(
+        serde_json::to_value(&style)
+            .unwrap()
+            .get("annotation_style")
+            .is_none()
+    );
+    style.annotation_style = Some("Notes 2.5".into());
+    s.apply(&[edit(
+        json!({ "do": "change_guide_style", "name": "Guide", "style": style }),
+    )])
+    .unwrap();
+    let label = s.shapes(&[id(GUIDE)]).unwrap().guides.remove(0).labels[0]
+        .drawn
+        .annotation_style
+        .clone();
+    assert_eq!(label.as_deref(), Some("Notes 2.5"));
+}
+
+#[test]
+fn a_roof_with_an_edge_on_a_guide_is_stretched_and_stays_a_rectangle() {
+    let mut s = with_guide(&[edit(json!({
+        "do": "add_roof", "id": id(1),
+        "outline": { "kind": "rectangle", "from": [0.0, 0.0], "to": [X, 4.0], "along": [1.0, 0.0] }
+    }))]);
+    shift(&mut s);
+    let roof = &s.model().roofs[&id(1)];
+    let corners = roof.area.boundary.concat();
+    assert!(near(&corners, &[0.0, 0.0, 7.0, 0.0, 7.0, 4.0, 0.0, 4.0]));
+    assert!(s.shapes(&[id(1)]).unwrap().roofs[0].solid.is_some());
+}

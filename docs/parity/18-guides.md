@@ -40,8 +40,8 @@ Steps in VisualARQ:
 | Option `Label` at both prompts | **done** | The same option. `GuidesCountTheirLabelsOnAndLieOnTheirOwnLayer` |
 | The next label by itself | **done** | `new_guides_count_on` |
 | The text of the last guide is kept for the next time the command runs | **done** | Ours counts on from the guides in the model. `GuidesCountTheirLabelsOnAndLieOnTheirOwnLayer` |
-| More guides in one command | **unsure** | Ours goes on until Enter. The help does not say: to try in VisualARQ |
-| Only in Top and Perspective views | **unsure** | What ours does in a view from aside: no test |
+| More guides in one command | **done** | After the second point VisualARQ asks for the next start (tried). Ours goes on until Enter |
+| Only in Top and Perspective views | **differs** | VisualARQ also starts in Front and asks for its point there (tried). Ours: no test of a view from aside |
 
 ### 2. From curves
 
@@ -57,7 +57,7 @@ Steps in VisualARQ:
 | The option `FromCurves` | **done** | With its own button. `ObjectsFromCurves.cs`; no test for guides |
 | One guide for each curve, along a curved path too | **done** | A curve is one guide that keeps its shape (a path of points); objects on it follow when it moves. A curve that is not flat is skipped with a message. Dragging one end of a curved guide is refused with a message. Objects that cannot be curved are not in Curva Lite yet, so nothing waits on OPO for this. `CurvedGuideTests`, `curved_guides.rs` |
 | Type the first label after picking | **done** | The next free label is offered; Enter keeps it, and the others count on from the one that is typed. `ConstraintsPageTests.GuidesFromCurvesAskForTheFirstLabelAndCountOnFromIt` |
-| The curves stay in the model | **unsure** | Ours stay. The help does not say: to try in VisualARQ |
+| The curves stay in the model | **done** | The curves stay, as in VisualARQ (tried) |
 
 ### 3. A grid
 
@@ -88,8 +88,8 @@ Afterwards every guide stands on its own.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Label, FromCurves | **done** | `FromCurves` has its own button |
-| Start style | **unsure** | Ours: one style. VisualARQ: to try in VisualARQ |
-| Start enabled | **unsure** | Ours: on. VisualARQ: to try in VisualARQ |
+| Start style | **done** | One style, `Default`, as in VisualARQ (tried) |
+| Start enabled | **done** | On, as in VisualARQ (tried) |
 | Start top elevation: highest level and 4 m | **done** | `a_new_guide_reaches_from_below_the_lowest_level_to_above_the_highest` |
 | Start bottom elevation: lowest level less 1 m | **done** | The same test |
 | First label in a new file | **differs** | Ours: 1. `new_guides_count_on`. VisualARQ 3.2, as tried: G1, then G2 |
@@ -98,8 +98,8 @@ Afterwards every guide stands on its own.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A panel with the settings while drawing | **unsure** | Ours opens one. The help only speaks of the command line, but lists insertion options. To try in VisualARQ |
-| A panel for the grid | **unsure** | Ours opens one. `InsertWindowTests.TheWindowIsThereWhileTheCommandRuns`. To try in VisualARQ |
+| A panel with the settings while drawing | **differs** | VisualARQ opens no window: the options are on the command line (tried). Ours opens a panel |
+| A panel for the grid | **differs** | The same for the grid |
 
 ## Settings in the properties panel
 
@@ -114,7 +114,7 @@ Afterwards every guide stands on its own.
 | Text location: by style, both ends, start or end | **done** | `Text place`. The same test |
 | Top elevation | **done** | `ArrowsChangeHowFarUpAndDownItReaches` |
 | Bottom elevation | **done** | The same test |
-| Length, shown | **unsure** | The help lists none |
+| Length, shown | **done** | Not among VisualARQ's properties (tried). Ours may leave it out |
 | Parameters: your own fields | **done** (`field_kinds.rs`) | Not in description |
 
 ## Style settings
@@ -124,10 +124,10 @@ Afterwards every guide stands on its own.
 | A window with all styles of this kind | **done** | `GuideStyles`. `AStyleCanHideItsGuidesOrHoldOnlySomeKinds` |
 | New style | **done** | Adds one at once, as VisualARQ does. `TheWindowMakesRenamesChangesAndDeletesStyles` shows the shared window |
 | Duplicate, rename, and delete when nothing uses it | **done** | The same test |
-| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **partly**: the right-click menu is **done**; the tool buttons at the top are **missing** | `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. Three buttons under the list too |
-| A picture of the style | **missing** | The model shows the changes while the window is open. Not in description |
+| New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **done** | Right-click menu: `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. The buttons are at the top, above the list, in the one window that every kind uses: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle` |
+| A picture of the style | **differs** | The window draws the style on an example, in plan and in 3D, from the shape that the core makes, as the insert window does: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`. It does not turn, zoom or let parts be clicked |
 | Attributes: layer and visibility | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
-| Attributes: font, text height, alignment, and the Rhino annotation style | **differs** | Ours has the text height and a font for the labels (`TheLabelsOfAStyleTakeItsFont`, `the_labels_of_a_guide_take_the_font...`). A label is one line, so there is no alignment; the Rhino annotation style: not in description |
+| Attributes: font, text height, alignment, and the Rhino annotation style | **done** | Ours has the text height and a font for the labels; the Rhino annotation style is chosen for guides too (`guides.rs the_labels_of_a_guide_can_take_a_rhino_annotation_style`) (`TheLabelsOfAStyleTakeItsFont`, `the_labels_of_a_guide_take_the_font...`). A label is one line, so there is no alignment; the Rhino annotation style: not in description |
 | Attributes: display colour, line type and scale, print colour, print width | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Snap radius: how near an object has to be to be held | **done** | In the guide style, starting at 1 mm as before. `ConstraintsPageTests.TheSnapRadiusOfAStyleSaysHowNearAnObjectMustBe`, `the_snap_radius_of_a_style_says_how_near_an_object_must_be` |
 | View: hidden | **done** | `Shows`, `Nowhere`. `AStyleCanHideItsGuidesOrHoldOnlySomeKinds` |
@@ -138,7 +138,7 @@ Afterwards every guide stands on its own.
 | Label: text location, both ends, start, end | **done** | `Text place` |
 | Label shape: none, rounded, rectangle, hexagon | **done** | `Label shape`. `GuidesLookRight` |
 | Type: which kinds of objects the style holds | **done** | `a_style_holds_only_the_kinds_it_names` |
-| Types roofs, furniture, elements, annotations apart | **missing** | Those objects are not there yet |
+| Types roofs, furniture, elements, annotations apart | **done** | `furniture_elements_and_annotations_on_a_guide_move_with_it_and_a_style_can_let_them_go`, `a_roof_with_an_edge_on_a_guide_is_stretched_and_stays_a_rectangle`; the switch for roofs: `RoofReachTests.TheWindowOfGuideStylesHasASwitchForRoofs` |
 
 ## Control points and arrows
 
@@ -148,7 +148,7 @@ Afterwards every guide stands on its own.
 | Arrow up: top elevation | **done** | `ArrowsChangeHowFarUpAndDownItReaches` |
 | Arrow down: bottom elevation | **done** | The same test |
 | The arrows cannot be used in the Top view | **done** | An arrow seen end on is not drawn. No test for guides |
-| The upright plane of the guide shows with its points | **missing** | Not in description |
+| The upright plane of the guide shows with its points | **done** | Description 39, "Guide plane with its points". A dotted outline from the bottom to the top along the line (the chord of a curved guide). `GuideTests.ThePlaneOfAGuideWhosePointsShowGoesFromItsBottomToItsTopAlongItsLine`; how it looks is not tried by picture |
 | They show as Rhino's control points do, with F10 | **differs** | Ours show when one guide alone is selected; F10 does nothing. Not in description |
 
 ## Edits and other commands
@@ -179,9 +179,9 @@ Afterwards every guide stands on its own.
 | Stairs: path | **done** | `a_stair_on_a_guide_moves_as_a_whole` |
 | Railings: path | **done** | `a_railing_moves_or_has_its_points_on_the_guide_moved` |
 | Slabs: an edge or a corner | **done** | `a_slab_with_an_edge_or_a_corner_on_a_guide_is_stretched` |
-| Roofs: an edge or a corner | **missing** | No roofs yet, see `14-roofs.md` |
+| Roofs: an edge or a corner | **done** | `a_roof_with_an_edge_on_a_guide_is_stretched_and_stays_a_rectangle`, `RoofReachTests.AGuideHoldsAnEdgeOfARoofUnlessItsStyleLetsItGo` |
 | Columns: insertion point | **done** | `a_beam_moves_or_is_stretched_and_a_column_moves` |
-| Furniture, elements and annotations: insertion point | **missing** | Not there yet, see `19-not-started.md` |
+| Furniture, elements and annotations: insertion point | **done** | A style of guides holds each of the three or lets it go: `CommonGapsTests.AGuideHoldsFurnitureUnlessItsStyleLetsItGo`, `guides.rs furniture_elements_and_annotations_on_a_guide_move_with_it_and_a_style_can_let_them_go` |
 | Extrusions, meshes, surfaces and polysurfaces: an edge or a corner; they move, they are not stretched | **done** | `plain_objects_with_an_edge_or_a_corner_on_a_guide_move` |
 | VisualARQ objects with only an end or an edge on it are stretched | **done** | `a_wall_with_an_end_on_a_guide_is_stretched_and_its_door_stays` |
 | An object between two guides that move together moves | **done** | `a_wall_between_two_guides_that_move_together_moves` |
@@ -208,7 +208,7 @@ Afterwards every guide stands on its own.
 | It reaches from its bottom to its top elevation | **done** | `ArrowsChangeHowFarUpAndDownItReaches` |
 | Plan drawings | **done** | `APlanDrawingShowsTheGuides` |
 | Section drawings | **unsure** | The description says the same as plans, to confirm. No test names it |
-| A file opens without the plug-in, as blocks | **unsure** | A guide is our own block with text; no test of its own |
+| A file opens without the plug-in, as blocks | **done** | `GuideTests.WithoutCurvaLiteAGuideIsAnOrdinaryBlock` |
 
 ## Missing, in order of importance for an architect
 
@@ -220,6 +220,6 @@ Afterwards every guide stands on its own.
 6. Font, colour, line type and print width per style.
 7. The upright plane of a guide shown with its points.
 8. The right-click menu to reach the settings, and selecting all guides.
-9. Roofs, furniture and elements on guides, once these exist.
+9. Roofs on guides, once they exist.
 
-Lines: 68 done, 11 differ, 15 missing, 0 wait on OPO, 14 unsure.
+Lines: 93 done, 10 differ, 2 missing, 0 wait on OPO, 3 unsure.

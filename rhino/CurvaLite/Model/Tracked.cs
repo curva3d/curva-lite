@@ -11,7 +11,17 @@ internal sealed record SectionView(double[] Looks, SectionLimit[] Limits)
 }
 
 /// <summary>The sizes of an object that are shown, not typed, in metres. What it does not have is null.</summary>
-internal sealed record ShownSizes(double Volume, double? Thickness = null, double? Area = null, double? Length = null, double? Perimeter = null, StairFacts? Stair = null, double[]? Position = null);
+internal sealed record ShownSizes(double Volume, double? Thickness = null, double? Area = null, double? Length = null, double? Perimeter = null, StairFacts? Stair = null, double[]? Position = null)
+{
+    /// <summary>The slope of a roof in degrees, also when its height decides it.</summary>
+    public double? Slope { get; init; }
+
+    /// <summary>The length of the ridge of a roof.</summary>
+    public double? RidgeLength { get; init; }
+
+    /// <summary>The area of each slope of a roof.</summary>
+    public double[]? SlopeAreas { get; init; }
+}
 
 /// <summary>What Curva Lite last wrote for an object, to compare with what Rhino has now.</summary>
 internal sealed record Tracked(
@@ -88,7 +98,11 @@ internal sealed record Tracked(
     public ObjectKind Kind => Record.Kind;
 
     public static Tracked From(ChangedWall w) =>
-        new(ObjectRecord.From(ObjectKind.Wall, w.Record), w.Frame, w.Length, w.Handles, null) { SlabLayers = w.Layers ?? [] };
+        new(ObjectRecord.From(ObjectKind.Wall, w.Record), w.Frame, w.Length, w.Handles, null)
+        {
+            SlabLayers = w.Layers ?? [],
+            Sizes = new ShownSizes(w.Volume, w.Thickness, w.Area, w.Length),
+        };
 
     public static Tracked From(ChangedSlab s) => new(ObjectRecord.From(ObjectKind.Slab, s.Record), s.Frame, 0, null, null)
     {
@@ -96,6 +110,14 @@ internal sealed record Tracked(
         SlabHoles = s.Holes,
         SlabLayers = s.Layers,
         Sizes = new ShownSizes(s.Volume, s.Thickness, s.Area),
+    };
+
+    public static Tracked From(ChangedRoof r) => new(ObjectRecord.From(ObjectKind.Roof, r.Record), r.Frame, 0, null, null)
+    {
+        SlabCorners = r.Corners,
+        SlabHoles = [0],
+        SlabLayers = r.Layers,
+        Sizes = new ShownSizes(r.Volume, r.Thickness, r.Area) { Slope = r.Slope, RidgeLength = r.RidgeLength, SlopeAreas = r.SlopeAreas },
     };
 
     public static Tracked From(ChangedMember m) => new(ObjectRecord.FromMember(m.Record), m.Frame, m.Length, null, null)
@@ -179,7 +201,7 @@ internal sealed record Tracked(
 
     /// <summary>Every object that changed.</summary>
     public static IEnumerable<Tracked> From(Changes changes) =>
-        [.. changes.Walls.Select(From), .. changes.Doors.Select(From), .. changes.Slabs.Select(From),
+        [.. changes.Walls.Select(From), .. changes.Doors.Select(From), .. changes.Slabs.Select(From), .. changes.Roofs.Select(From),
             .. changes.Members.Select(From), .. changes.Stairs.Select(From), .. changes.Railings.Select(From),
             .. changes.CurtainWalls.Select(From), .. changes.Spaces.Select(From), .. changes.Tags.Select(From),
             .. changes.Sections.Select(From), .. changes.Guides.Select(From), .. changes.Furniture.Select(From)];
@@ -190,6 +212,7 @@ internal sealed record Tracked(
         return new(record, d.Frame, 0, null, d.Handles)
         {
             HidesCutDepth = record.Kind == ObjectKind.Opening && d.NotShown.Contains("cut_depth"),
+            Sizes = new ShownSizes(d.Volume, Area: d.Area),
             Blocks = d.Blocks,
             BlockScale = [1, 1, 1],
         };

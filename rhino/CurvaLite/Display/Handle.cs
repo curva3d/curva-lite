@@ -28,6 +28,9 @@ internal enum HandleKind
 
     /// <summary>A corner of the boundary or of a hole of a slab.</summary>
     SlabCorner,
+
+    /// <summary>A corner of the rectangle of a roof.</summary>
+    RoofCorner,
     ColumnPoint,
     ColumnTop,
     BeamStart,
@@ -117,7 +120,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
     /// <summary>Its name on the command line.</summary>
     public string Name => Kind switch
     {
-        HandleKind.SlabCorner or HandleKind.SpaceCorner => $"{RingName}Corner{Corner.Number + 1}",
+        HandleKind.SlabCorner or HandleKind.SpaceCorner or HandleKind.RoofCorner => $"{RingName}Corner{Corner.Number + 1}",
         HandleKind.StairPoint or HandleKind.RailingPoint or HandleKind.SolidPoint or HandleKind.SectionJog or HandleKind.AreaPoint => OfPath.Name,
         _ => Kind.ToString(),
     };
@@ -151,7 +154,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
             string[] names = [.. item.SlabHoles.SelectMany((holes, piece) =>
                 Enumerable.Range(0, holes + 1).Select(ring => (piece > 0 ? $"Piece{piece + 1}" : "") + HoleName(ring)))];
             return [.. rings.SelectMany((ring, r) => ring.Select((p, c) =>
-                new Handle(id, HandleKind.SlabCorner, units.Point(p), Vector3d.Zero) { Corner = (r, c), RingName = names[r] }))];
+                new Handle(id, item.Kind == ObjectKind.Roof ? HandleKind.RoofCorner : HandleKind.SlabCorner, units.Point(p), Vector3d.Zero) { Corner = (r, c), RingName = names[r] }))];
         }
         if (item.MemberEnds is [double[] first, double[] last])
         {
@@ -294,6 +297,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         HandleKind.TopSide => Edits.MoveDoorSide(Id, "top", to),
         HandleKind.BottomSide => Edits.MoveDoorSide(Id, "bottom", to),
         HandleKind.SlabCorner => Edits.MoveSlabCorner(Id, Corner.Ring, Corner.Number, to),
+        HandleKind.RoofCorner => Edits.MoveRoofCorner(Id, Corner.Number, to),
         HandleKind.ColumnPoint or HandleKind.BeamStart => Edits.MoveMemberEnd(Id, "start", to),
         HandleKind.BeamEnd => Edits.MoveMemberEnd(Id, "end", to),
         HandleKind.BeamStartArrow => Edits.StretchMember(Id, "start", to),

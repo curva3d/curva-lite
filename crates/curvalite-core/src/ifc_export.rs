@@ -259,6 +259,11 @@ fn unwritten(
         "OPO's writer takes only walls and what is in them",
     );
     say(
+        model.roofs.keys().filter(|id| wanted(id)).count(),
+        "roof",
+        "OPO's writer takes only walls and what is in them",
+    );
+    say(
         members(MemberKind::Column),
         "column",
         "OPO's writer takes only walls and what is in them",

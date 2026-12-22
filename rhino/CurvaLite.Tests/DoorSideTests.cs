@@ -13,11 +13,11 @@ namespace CurvaLite.Tests;
 /// <summary>The side a door opens to and the side of its hinges: in 3D, plans, sections and drawings, and in older files.</summary>
 public sealed class DoorSideTests : SlabsTest
 {
-    /// <summary>A door in a wall along x, hung one of the four ways.</summary>
+    /// <summary>A door in a wall along x, hung one of the four ways. It is shut, as the other tests of this class look at the closed leaf (the doors of the tests start 50% open, which turns the leaf).</summary>
     private Guid Hung(double x, string opensTo, string hinge)
     {
         Guid door = Door(x, 0);
-        Edit(Edits.Change(ObjectKind.Door, [door], "opens_to", opensTo), Edits.Change(ObjectKind.Door, [door], "hinge", hinge));
+        Edit(Edits.Change(ObjectKind.Door, [door], "opens_to", opensTo), Edits.Change(ObjectKind.Door, [door], "hinge", hinge), Edits.Change(ObjectKind.Door, [door], "aperture", 0));
         AssertRight();
         return door;
     }

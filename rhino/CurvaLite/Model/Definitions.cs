@@ -517,7 +517,7 @@ internal sealed class Definitions(RhinoDoc doc)
         foreach (double[][] line in shape.Lines.Where(l => !placed.Any(b => IsTriangleOf(l, b))))
         {
             solids.Add(new PolylineCurve(line.Select(p => new Point3d(p[0], p[1], p[2]) * scale)));
-            names.Add(shape.Kind switch { ObjectKind.Wall or ObjectKind.Slab => LayerName, ObjectKind.Section or ObjectKind.Guide => "Line", _ => "Outline" });
+            names.Add(shape.Kind switch { ObjectKind.Wall or ObjectKind.Slab or ObjectKind.Roof => LayerName, ObjectKind.Section or ObjectKind.Guide => "Line", _ => "Outline" });
         }
         foreach (SectionBlock block in placed)
         {
@@ -592,7 +592,7 @@ internal sealed class Definitions(RhinoDoc doc)
         LayerIndex = of.Layer,
         // Rhino draws a line through the middle of each face, which would look like one more layer, like a joint in a
         // slab or a beam, like one more step, like a bar on the glass of a window or a curtain wall, or like a thinner baluster.
-        WireDensity = of.Shape is { Kind: ObjectKind.Wall, Lines.Length: > 0 } or { Kind: ObjectKind.Slab or ObjectKind.Column or ObjectKind.Beam or ObjectKind.Window or ObjectKind.Stair or ObjectKind.Railing or ObjectKind.CurtainWall }
+        WireDensity = of.Shape is { Kind: ObjectKind.Wall, Lines.Length: > 0 } or { Kind: ObjectKind.Slab or ObjectKind.Roof or ObjectKind.Column or ObjectKind.Beam or ObjectKind.Window or ObjectKind.Stair or ObjectKind.Railing or ObjectKind.CurtainWall }
             ? -1 : 1,
         ColorSource = ObjectColorSource.ColorFromParent,
         MaterialSource = ObjectMaterialSource.MaterialFromParent,

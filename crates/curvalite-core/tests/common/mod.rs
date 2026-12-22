@@ -58,7 +58,7 @@ pub fn styled(n: u128, style: &str, start: Point, end: Point) -> Edit {
 fn calculated_door() -> DoorSettings {
     DoorSettings {
         width: Some(0.7),
-        aperture: 50.0,
+        aperture: 0.0,
         ..DoorSettings::default()
     }
 }
@@ -295,4 +295,63 @@ pub fn flat_at(b: &opo_engine::Body, z: f64) -> geo::MultiPolygon<f64> {
     }
     walk(b, z, &mut out);
     geo::MultiPolygon(out)
+}
+/// Whether a point is in a solid made of upright extrusions, unions and differences.
+pub fn contains(b: &Body, p: [f64; 3]) -> bool {
+    match b {
+        Body::Extrusion {
+            outer,
+            holes,
+            direction,
+        } => {
+            // The outline lies square to one axis, and the solid runs along it.
+            let axis = (0..3)
+                .max_by(|&a, &b| direction[a].abs().total_cmp(&direction[b].abs()))
+                .unwrap();
+            let flat = [(axis + 1) % 3, (axis + 2) % 3];
+            let ring: Vec<_> = outer
+                .0
+                .iter()
+                .map(|c| (c.points[0][flat[0]], c.points[0][flat[1]]))
+                .collect();
+            let ring_of = |l: &opo_engine::Loop| -> geo::LineString<f64> {
+                l.0.iter()
+                    .map(|c| (c.points[0][flat[0]], c.points[0][flat[1]]))
+                    .collect()
+            };
+            let holes: Vec<_> = holes.iter().map(ring_of).collect();
+            let polygon = geo::Polygon::new(geo::LineString::from(ring), holes);
+            let from = outer.0[0].points[0][axis];
+            let (low, high) = (
+                from.min(from + direction[axis]),
+                from.max(from + direction[axis]),
+            );
+            geo::Contains::contains(&polygon, &geo::Point::new(p[flat[0]], p[flat[1]]))
+                && low <= p[axis]
+                && p[axis] <= high
+        }
+        Body::Union { of } => of.iter().any(|b| contains(b, p)),
+        Body::Difference { from, minus } => {
+            contains(from, p) && !minus.iter().any(|m| contains(m, p))
+        }
+        Body::Revolution { .. } => false,
+    }
+}
+
+/// The y of the middle of a layer.
+pub fn middle(b: &Body) -> f64 {
+    let mut all = Vec::new();
+    fn collect(b: &Body, all: &mut Vec<f64>) {
+        match b {
+            Body::Extrusion { outer, .. } => all.extend(outer.0.iter().map(|c| c.points[0][1])),
+            Body::Union { of } => of.iter().for_each(|b| collect(b, all)),
+            Body::Difference { from, .. } => collect(from, all),
+            Body::Revolution { .. } => {}
+        }
+    }
+    collect(b, &mut all);
+    let (low, high) = all
+        .iter()
+        .fold((f64::MAX, f64::MIN), |(l, h), y| (l.min(*y), h.max(*y)));
+    (low + high) / 2.0
 }

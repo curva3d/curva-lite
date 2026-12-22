@@ -56,7 +56,7 @@ In every way the insert dialog opens first, with the style and the starting opti
 - Several curves at once, curves stay — **done** (`SlabTests.ClosedCurvesGiveSlabsAndTheRestIsSkippedWithOneMessage`)
 - Preview of the slabs while picking — **done** (`SlabTests.ThePreviewShowsTheSlabsOfThePickedCurves`)
 - Curves with arcs, circles and free curves — **waits on OPO** (opo 65): skipped with a message (`FlatAreas`). Tried: the edges are true curves
-- A curve inside another — tried: two separate slabs that overlap, and no hole — **unsure**: ours was not compared
+- A curve inside another — tried: two separate slabs that overlap, and no hole — **done**, ours makes two slabs too (`SlabTests.ACurveInsideAnotherGivesTwoSlabsThatOverlapAndNoHole`)
 - Flat curves that are not level, for a sloped slab — **waits on OPO** (library 145): skipped. Tried: it works; an upright curve leaves an empty object
 - Curves selected before the command are used as soon as `FromCurves` is chosen (tried) — **done** (`GoingOnTests.SelectedAreasAreUsedAtOnce`)
 
@@ -109,7 +109,7 @@ Tests: `SlabTests.ThePanelChangesSlabsAndShowsTheirSizes`.
 ### Display
 
 - Isocurves: density, and show or hide — **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object
-- Plan visibility: hidden, projection, projection with what is overhead — **missing**. Starts as projection with overhead (tried). Description 31
+- Plan visibility: hidden, projection, projection with what is overhead — **done** (`PlanVisibilityTests.ASlabAboveTheCutShowsItsOutline`). Starts as projection with overhead (tried). Description 31
 
 ### Geometry
 
@@ -128,7 +128,7 @@ Tests: `SlabTests.ThePanelChangesSlabsAndShowsTheirSizes`.
 - Link to guides — **differs**: our switch is the other way round, `Let go from guides` on a page of its own (`GuideTests.WhatWasLetGoStays`, `guides.rs a_slab_with_an_edge_or_a_corner_on_a_guide_is_stretched`)
 - Own parameters — **done** (`field_kinds.rs`)
 - IFC tag — **waits on OPO**: OPO's writer takes only walls and what is in them (opo-rs issue 118). `ExportToIFC` leaves the slab out and says so (`ifc.rs: each_kind_that_is_not_written_is_named_in_the_message`)
-- Section style for this one object — **missing**. Rhino's own setting is on the block: **unsure** whether our cut follows it
+- Section style for this one object — **done**: Rhino's own page on the block, and the cut follows it (`CutHatchTests.AHatchLiesTheSameInTheViewAndInThePlanDrawing`)
 - Several slabs together in one step — **done** (the shared page; tested for walls in `PanelTests.SeveralWallsChangeTogetherInOneStep`)
 
 ## Style settings
@@ -141,13 +141,13 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 - Delete, only when no slab uses it — **done** (`StyleTests.TheWindowRefusesWhatCannotBe`)
 - Changes go to every slab with the style — **done**
 - Open it from a slab — **differs**: the command and a double click with Alt, Shift or Ctrl do it (`PropertiesTests.Styled`). The right-click menu does not
-- Preview of the style in plan and 3D — **missing** in the window. Ours shows the change on the slabs in the model
-- New from a Grasshopper definition — **missing**. Not in description
+- Preview of the style in plan and 3D — **differs**: the window draws the style on an example (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`; pictures in `RoofViewTests.PicturesOfARoofItsPanelAndItsStyles`), and the change shows on the slabs in the model
+- New from a Grasshopper definition — **missing**: not in the first version, which has columns and beams only (`docs/behaviour/42`)
 
 ### The style
 
 - Total thickness, shown — **done**
-- Attributes: layer, visible or not, render material, color, linetype and its scale, print color and width, section style; each by object, parent or layer — **missing**. Not in description
+- Attributes: layer, visible or not, render material, color, linetype and its scale, print color and width, section style; each by object, parent or layer — **done** (`AttributeTests.EveryKindOfObjectFollowsItsStyle`). Not in description
 - Own parameters with values for the style — **done** (`AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne`)
 
 ### Each layer
@@ -156,7 +156,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 - Name — **done**
 - Thickness — **done** (`slabs.rs the_first_style_is_the_one_of_opo` for the limits)
 - Type: core or normal — **differs**: ours are called Core and Finish, and the type has no effect on what a slab meets
-- Attributes of each layer, with its own hatch in a section — **missing**. Not in description
+- Attributes of each layer, with its own hatch in a section — **done** (`CutHatchTests.EachLayerOfASlabHasItsOwnHatchInASection`). Not in description
 
 ## Control points and arrows
 
@@ -179,7 +179,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 - Curves with arcs — **waits on OPO** (opo 65): skipped
 - Flat curves that slope: their outline from above counts — **done** (`SlabPieceTests.SeveralSlabsTakeSeveralCurvesAtAnyHeight`)
 - A loose curve changes nothing (tried) — **done**, and the command line says so (`SlabPieceTests.ACurveThatTouchesNoSlabChangesNothingAndIsNamed`)
-- One curve that cannot be used, such as one that crosses itself — **unsure**: ours then changes nothing at all and does not say which curve it was. Not tried in VisualARQ
+- One curve that cannot be used, such as one that crosses itself — **done**: it is skipped, the rest goes on, and the message names how many and why (`slabs.rs a_curve_that_cannot_be_used_is_skipped_and_the_rest_goes_on`)
 
 ### Subtract boundaries
 
@@ -190,7 +190,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 - Several slabs at once — **done** (`SlabPieceTests.SeveralSlabsTakeSeveralCurvesAtAnyHeight`)
 - A slab cut in two stays one slab with two pieces (tried) — **done** (`SlabPieceTests.ASlabInTwoPiecesStaysOneObject`, `ItStaysInTwoPiecesAfterSavingAndOpening`, `slabs.rs a_slab_that_is_cut_in_two_stays_one_slab`)
 - A slab of which nothing is left is gone (tried) — **done**, and the command line says so (`SlabPieceTests.ASlabWithNothingLeftIsRemovedWithItsTagAndAMessage`, `slabs.rs a_slab_that_loses_everything_is_removed`)
-- A hole that touches the edge or another hole in one point — **unsure**: ours refuses it, such as two square holes that meet at a corner. Not tried in VisualARQ
+- A hole that touches the edge or another hole in one point — **done**: ours takes it, with the hole a hair smaller where two edges would meet (`slabs.rs shapes_that_meet_in_a_point_are_a_slab`)
 - Curves with arcs: round holes — **waits on OPO** (opo 65)
 - Flat curves that slope — **done** (same test as for several slabs)
 - In a sloped slab the hole is cut upright — **waits on OPO** (library 145), as there are no sloped slabs. From the help, not tried
@@ -204,7 +204,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 - The steps — **done** (`SlabSubtractStair`; `StairStyleTests.ASlabGetsAHoleWithTwoMetresFree`, `ASlabGetsAHoleWithTheFreeHeightThatIsTyped`)
 - The hole does not follow the stair (tried) — **done**, as in ours
 - No starting height, and Enter ends the command — **done** (`StairStyleTests.TheFreeHeightHasToBeTyped`). So there is no preview: nothing is known to show before the height is typed
-- A slab that the stair takes away wholly — **unsure**: ours is removed without a message, unlike in Subtract. Not tried in VisualARQ
+- A slab that the stair takes away wholly — **done**: it goes, and the message says so (`StairStyleTests.ASlabThatTheHoleTakesAwayIsNamed`)
 
 ### Shared edits
 
@@ -220,15 +220,15 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 ### Other slabs
 
 - Layers that are cut the same way have no line between them — **missing**: described for walls, slabs and beams, but there are no joints between slabs
-- Between layers of the same type the older slab cuts the newer one (tried) — **waits on OPO** (opo 68)
-- Core layers win from normal layers, also when made later (tried) — **waits on OPO** (opo 68)
+- Between layers of the same type the older slab cuts the newer one (tried) — **done** (`cuts.rs of_two_slabs_with_a_core_the_one_listed_first_keeps_the_space`): each slab has an `order` of making, written to the file only when it has one; slabs made together and old slabs have none, and stay whole against each other (`slabs_made_in_one_go_stay_whole`). A copy counts as newer
+- Core layers win from normal layers, also when made later (tried) — **done** (OPO decides; tried with a core and finish layers of a wall: `cuts.rs`). Not tried for two slabs with finish layers only
 
 ### Walls
 
 - No line between layers that are cut the same way — **missing**
-- Core layers of the slab win from normal layers of the wall (tried) — **waits on OPO** (opo 68; `slabs.rs slabs_and_walls_leave_each_other_whole` shows both stay whole)
+- Core layers of the slab win from normal layers of the wall (tried) — **done** (`cuts.rs`, `CutTests`)
 - Normal layers of both stay whole (tried in both orders) — **done** (same test)
-- Core layers of the wall win from every layer of the slab, also from its core (tried in both orders; the help says the slab's core wins) — **waits on OPO** (opo 68)
+- Core layers of the wall win from every layer of the slab, also from its core (tried in both orders; the help says the slab's core wins) — **done** (`cuts.rs`, `CutTests`)
 
 ### Roofs, stairs and beams
 
@@ -245,7 +245,7 @@ The rules are in `docs/behaviour/27-how-objects-cut-each-other.md`.
 - Layers as lines in a live section — **done** (`SlabViewTests.ALiveSectionShowsTheLayersOfASlab`)
 - Layers as lines in a section drawing — **done** (`SlabViewTests.ASectionDrawingShowsTheLayersAsLines`)
 - In a plan drawing — **done** (`SlabViewTests.APlanDrawingShowsSlabs`)
-- A hatch and color for each layer — **missing**: the cut has one fill
+- A hatch and color for each layer — **done** (`CutHatchTests.EachLayerOfASlabHasItsOwnHatchInASection`)
 - Hidden with its level — **done** (`SlabViewTests.AHiddenLevelTakesItsSlabsAway`)
 
 ## Missing, in order of importance for an architect

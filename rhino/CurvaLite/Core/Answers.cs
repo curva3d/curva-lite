@@ -64,6 +64,15 @@ internal sealed record ChangedWall(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, double[][][] LayerLines,
     string Material, double Length, WallHandles Handles)
 {
+    /// <summary>Its length times its height without the openings.</summary>
+    public double Area { get; init; }
+
+    /// <summary>All its layers together.</summary>
+    public double Thickness { get; init; }
+
+    /// <summary>Its volume without the openings.</summary>
+    public double Volume { get; init; }
+
     /// <summary>How much a wall with a solid of its own is stretched, along its line and upwards.</summary>
     public double[]? Stretch { get; init; }
 
@@ -87,6 +96,12 @@ internal sealed record ChangedDoor(
 {
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+
+    /// <summary>The area of its hole seen from the front, and the volume it takes out of its wall. Shown only.</summary>
+    public double Area { get; init; }
+
+    /// <summary>See <see cref="Area"/>.</summary>
+    public double Volume { get; init; }
 }
 
 /// <summary>
@@ -99,6 +114,22 @@ internal sealed record ChangedSlab(
     string Material, double Thickness, double Area, double Volume, double[][][] Corners, int[] Holes, SlabLayer[] Layers)
 {
     /// <summary>A solid for each layer, when they look different.</summary>
+    public SolidPart[] Parts { get; init; } = [];
+
+    /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
+    public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+}
+
+/// <summary>
+/// A roof that changed. It is <c>Scale</c> times larger than its solid says; the other sizes are real ones. The area is seen from above,
+/// the thickness is square to a slope, and <c>SlopeAreas</c> has the area of each slope. The corners are those of its boundary.
+/// </summary>
+internal sealed record ChangedRoof(
+    JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, double[][][] LayerLines,
+    string Material, double Thickness, double Area, double[] SlopeAreas, double RidgeLength, double Slope, double Volume,
+    double[][][] Corners, SlabLayer[] Layers)
+{
+    /// <summary>A solid for each layer and slope, when the layers look different.</summary>
     public SolidPart[] Parts { get; init; } = [];
 
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
@@ -169,11 +200,18 @@ internal sealed record Changes(
     FurnitureStyleList? AnnotationStyles, ElevationStyleList? OpeningElevationStyles, OwnProfileList? OwnProfileStyles, TableList? Tables, Problem[] Problems, int Untouched,
     System.Text.Json.Nodes.JsonNode? DocumentFields = null)
 {
+    /// <summary>Roofs that are new or changed.</summary>
+    public ChangedRoof[] Roofs { get; init; } = [];
+
+    /// <summary>All roof styles, when one of them changed and after loading.</summary>
+    public StyleList? RoofStyles { get; init; }
+
     /// <summary>The styles of a kind of object, or null when none changed.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch
     {
         ObjectKind.Table => TableStyles,
         ObjectKind.Slab => SlabStyles,
+        ObjectKind.Roof => RoofStyles,
         ObjectKind.Column => ColumnStyles,
         ObjectKind.Beam => BeamStyles,
         ObjectKind.Window => WindowStyles,
@@ -212,11 +250,15 @@ internal sealed record Preview(
     GuideStyleList? GuideStyles, FurnitureStyleList? FurnitureStyles, FurnitureStyleList? ElementStyles,
     FurnitureStyleList? AnnotationStyles, ElevationStyleList? OpeningElevationStyles, OwnProfileList? OwnProfileStyles, Guid[] Removed)
 {
+    /// <summary>All roof styles, when one of them would change.</summary>
+    public StyleList? RoofStyles { get; init; }
+
     /// <summary>The styles of a kind of object, or null when none would change.</summary>
     public IStyleList? StylesOf(ObjectKind kind) => kind switch
     {
         ObjectKind.Table => TableStyles,
         ObjectKind.Slab => SlabStyles,
+        ObjectKind.Roof => RoofStyles,
         ObjectKind.Column => ColumnStyles,
         ObjectKind.Beam => BeamStyles,
         ObjectKind.Window => WindowStyles,
@@ -281,7 +323,7 @@ internal sealed record OwnCut(Guid Id, Guid? Wall, double Shift, double Low, dou
 internal sealed record Snap(Guid Wall, double At, double Distance);
 
 /// <summary>What a view does with the levels: which it hides, which is current and whose cut plane is on.</summary>
-internal sealed record LevelView(Guid[] Hidden, Guid? Current, Guid? Cut, bool EnvironmentHidden = false);
+internal sealed record LevelView(Guid[] Hidden, Guid? Current, Guid? Cut, bool EnvironmentHidden = false, bool Ceiling = false);
 
 /// <summary>Heights that a view shows, from zero in the model. Without a limit it goes on for ever.</summary>
 internal sealed record Band(double? Low, double? High);

@@ -306,13 +306,16 @@ fn a_hidden_sub_level_hides_only_its_part() {
         bands(&list, &[60], None),
         [(None, Some(1.0)), (Some(3.0), None)]
     );
-    // Hiding the level hides the sub-level; showing the sub-level brings its part back.
+    // The switch of a row is for that row: hiding the level hides from its elevation to its first sub-level only.
     let hide = ViewEdit::Hide { id: id(GROUND) };
     let view = LevelView::default().apply(&list, &hide).unwrap();
-    assert!(view.hidden.contains(&id(60)));
-    let show = view.apply(&list, &ViewEdit::Show { id: id(60) }).unwrap();
-    let shown: Vec<_> = show.bands(&list).iter().map(|b| (b.low, b.high)).collect();
+    assert!(!view.hidden.contains(&id(60)));
+    let shown: Vec<_> = view.bands(&list).iter().map(|b| (b.low, b.high)).collect();
     assert_eq!(shown, [(Some(1.0), None)]);
+    let show = view
+        .apply(&list, &ViewEdit::Show { id: id(GROUND) })
+        .unwrap();
+    assert!(show.hidden.is_empty());
 }
 
 #[test]

@@ -26,6 +26,9 @@ pub struct LevelView {
     /// Whether the area outside every boundary is hidden.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub environment_hidden: bool,
+    /// Whether the view looks up at a ceiling, so that its cut keeps what is above it, up to the next level.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ceiling: bool,
 }
 
 /// A change to what a view shows.
@@ -99,20 +102,15 @@ impl LevelView {
                 if next.shows(*id) {
                     next.hidden.push(*id);
                 }
-                for inner in building.inside(*id) {
-                    if next.shows(inner) {
-                        next.hidden.push(inner);
-                    }
-                }
                 if next.current == Some(*id) {
                     let mut below = building.levels[..at].iter().rev().map(|l| l.id);
                     next.current = below.find(|l| next.shows(*l));
                 }
             }
             ViewEdit::Show { id } => {
-                let (building, _) = find(list, *id)?;
-                let inner = building.inside(*id);
-                next.hidden.retain(|h| h != id && !inner.contains(h));
+                find(list, *id)?;
+                // The switch of a row is for that row only: a level then covers from its elevation to its first sub-level.
+                next.hidden.retain(|h| h != id);
             }
             ViewEdit::MakeCurrent { id } => {
                 let (building, at) = find(list, *id)?;

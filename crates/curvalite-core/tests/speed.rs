@@ -187,3 +187,61 @@ fn moving_a_hundred_tagged_doors_is_fast() {
     let after = s.model().tags[&id(2001)].point;
     assert!((after[0] - before[0] - 0.5).abs() < 1e-9);
 }
+
+/// 200 walls of 4 m on a grid, with `slabs` slabs of 8 by 8 m lying across them.
+fn walls_and_slabs(slabs: u32) -> Session {
+    let (mut edits, columns, rows) = (Vec::new(), 12, 9);
+    for y in 0..=rows {
+        for x in 0..=columns {
+            let at = |x: i32, y: i32| [f64::from(x) * 4.0, f64::from(y) * 4.0];
+            let n = edits.len() as u128 + 1;
+            if x < columns {
+                edits.push(styled(n, "Outside wall 350 mm", at(x, y), at(x + 1, y)));
+            }
+            let n = edits.len() as u128 + 1;
+            if y < rows {
+                edits.push(styled(n, "Outside wall 350 mm", at(x, y), at(x, y + 1)));
+            }
+        }
+    }
+    edits.truncate(200);
+    for i in 0..slabs {
+        let (x, y) = (f64::from(i % 5) * 8.0 + 2.0, f64::from(i / 5) * 8.0 + 2.0);
+        let boundary = [[x, y], [x + 8.0, y], [x + 8.0, y + 8.0], [x, y + 8.0]];
+        edits.push(
+            serde_json::from_value(json!({
+                "do": "add_slab", "id": id(5000 + u128::from(i)),
+                "outline": { "kind": "area", "area": { "boundary": boundary, "holes": [] } },
+                "settings": { "elevation": 1.0 }
+            }))
+            .unwrap(),
+        );
+    }
+    let mut s = session();
+    let start = Instant::now();
+    s.apply(&edits).unwrap();
+    println!(
+        "building 200 walls and {slabs} slabs: {:?}",
+        start.elapsed()
+    );
+    s
+}
+
+#[test]
+fn changing_one_wall_among_200_walls_with_and_without_slabs() {
+    for slabs in [0, 10] {
+        let mut s = walls_and_slabs(slabs);
+        let n = 50;
+        let end = wall(&s, n).end;
+        let edit = |i: u32| Edit::MoveWallEnd {
+            id: id(n),
+            end: End::End,
+            to: [end[0] + f64::from(i % 7) * 0.15 + 0.01, end[1]],
+        };
+        let name = format!("changing one of 200 walls, {slabs} slabs");
+        let took = worst(&name, |i| {
+            s.apply(&[edit(i)]).unwrap();
+        });
+        println!("{name}: worst {took:?}");
+    }
+}

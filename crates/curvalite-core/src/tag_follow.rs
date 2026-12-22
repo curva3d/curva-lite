@@ -110,6 +110,10 @@ impl Model {
             let at = lowest_side(&slab.area.boundary)?;
             return Some(Place::new(at, slab.settings.elevation, None));
         }
+        if let Some(roof) = self.roofs.get(id) {
+            let at = lowest_side(&roof.area.boundary)?;
+            return Some(Place::new(at, roof.settings.elevation, None));
+        }
         if let Some(item) = self.furniture.get(id) {
             let [x, y] = item.directions()[0];
             let at = [item.point[0], item.point[1]];

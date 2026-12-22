@@ -13,7 +13,7 @@ traced: each icon is drawn from what its button does.
 - **Red** is only a clash.
 
 The drawings are SVG files of 24 x 24 in `rhino/toolbar/icons`. `tools/toolbar.ps1` puts object and mark together, makes the
-object a little smaller when it has a mark, and makes the dark icons. A colour that is not in its list stops the build.
+object a little smaller when it has a mark, and makes the dark icons. A colour that is not in `rhino/toolbar/colours.json` stops the build.
 Every two buttons must differ enough at 16, 24 and 32 pixels, in light and dark
 (`ToolbarTests.TheIconsCanBeToldApartInLightAndDark`).
 
@@ -62,6 +62,10 @@ Every two buttons must differ enough at 16, 24 and 32 pixels, in light and dark
 | Subtract boundary from slab | Make holes in a slab with closed curves | `slab-hole` | `subtract` |
 | Subtract stair clearance from slab | Cut the hole that a stair needs in a slab | `slab-hole` | `stair` |
 | Slab styles | Slab styles | `slab` | `styles` |
+| Roof from two corners | Draw a shed, gable or hip roof between two corners | `roof` |  |
+| Roof from three points | Draw a roof from one edge and its width | `roof` | `three-points` |
+| Change roof slope angle | Give roofs one slope angle | `roof` | `slope` |
+| Roof styles | Roof styles | `roof` | `styles` |
 | Space | Fill rooms with spaces | `space` |  |
 | Space from curves | Make spaces from closed curves | `space` | `curves` |
 | Space from surfaces | Make spaces from flat, level surfaces | `space` | `surfaces` |
@@ -104,6 +108,7 @@ Every two buttons must differ enough at 16, 24 and 32 pixels, in light and dark
 | IFC export options | Level and project name for IFC files | `building` | `settings` |
 | Export to DWG | Write each layout to a DWG file with flat lines at true size | `plan-drawing` | `export` |
 | Profile from curve | Make a profile from a flat closed curve, for columns and beams | `profile` | `curves` |
+| Profile extract | Put the curve of an own profile in the model, to edit it | `profile` | `extract` |
 | Profiles | Own profiles: rename, give them another curve, or delete one that nothing uses | `profile` | `list` |
 | Table styles | Table styles | `table` | `styles` |
 | Update drawings | Make plan and section drawings again | `plan-drawing` | `update` |
@@ -131,6 +136,9 @@ Every two buttons must differ enough at 16, 24 and 32 pixels, in light and dark
 | Annotation set position | Give an annotation a new position | `annotation` | `point` |
 | Railing set start or end | Give a railing a new start or end point | `railing` | `point` |
 | Curtain wall set start or end | Give a curtain wall a new start or end point | `curtain-wall` | `point` |
+| Door set position | Give a door another place | `door` | `point` |
+| Window set position | Give a window another place | `window` | `point` |
+| Opening set position | Give an opening another place | `opening` | `point` |
 | Wall extend | Make walls reach slabs | `wall` | `extend` |
 | Wall unextend | Let walls go of the slabs they reach | `wall` | `unextend` |
 | Column extend | Make columns reach slabs | `column` | `extend` |
@@ -155,6 +163,7 @@ Every two buttons must differ enough at 16, 24 and 32 pixels, in light and dark
 | SelWindows | Select all windows | `window` | `select` |
 | SelOpenings | Select all openings | `opening` | `select` |
 | SelSlabs | Select all slabs | `slab` | `select` |
+| SelRoofs | Select all roofs | `roof` | `select` |
 | SelColumns | Select all columns | `column` | `select` |
 | SelBeams | Select all beams | `beam` | `select` |
 | SelStairs | Select all stairs | `stair` | `select` |
@@ -176,22 +185,19 @@ Every two buttons must differ enough at 16, 24 and 32 pixels, in light and dark
 | Scale styles | Make every size in the styles larger or smaller by a number | `styles` | `scale` |
 | Update | Update the selected objects, or all of them when none is selected | `update` |  |
 
+## Panels, pages and ways of making
+
+They show the same files, which are inside the plug-in (`rhino/CurvaLite/UI/Icons.cs`). The page of an object shows its drawing.
+The panels show `levels`, `section`, `table`, `clashes` and `insert`. The ways of making are the `way-*` files: there orange is
+what the user gives, and blue is what is made of it.
+
 ## Drawn for features still to come
 
 | Button | Drawing | Mark |
 |---|---|---|
-| Roof | `roof` | |
-| Roof styles | `roof` | `styles` |
 | Roof from curves | `roof` | `curves` |
 | Roof from surfaces | `roof` | `surfaces` |
 | Add boundary to roof | `roof` | `add` |
 | Subtract boundary from roof | `roof` | `subtract` |
-| Change roof slope | `roof` | `slope` |
 | Explode roof into slabs | `roof` | `explode` |
-| Select roofs | `roof` | `select` |
 | Spiral stair | `stair-spiral` | |
-
-## Not done yet
-
-The small icons on the tabs of the panels are drawn by code in `rhino/CurvaLite/UI/Icons.cs`, and those of the ways of making in
-`WayIcons.cs`. They still have the old look.

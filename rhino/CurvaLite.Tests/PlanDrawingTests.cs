@@ -13,8 +13,9 @@ public sealed class PlanDrawingTests : DrawingsTest
     {
         Type("_-Wall _Style Outside_wall_350_mm 0,0 8,0 8,6 0,6 0,0 _Enter _Enter");
         Type("_-Wall _Style Generic_300_mm 4,0 4,6 _Enter _Enter");
-        Door(2, 0);
-        Door(4, 3);
+        // The doors start 50% open, which puts the handle where a plan sees it beyond the cut. These are shut.
+        Guid[] doors = [Door(2, 0), Door(4, 3)];
+        PanelTests.Change(ObjectKind.Door, doors, "aperture", "0");
         Opening(6, 0);
         AddBox(1, 4, 0, 2.5, 5, 0.75);
         OnRhino.Do(() => Doc.Objects.AddBrep(new Cylinder(new Circle(new Point3d(6, 3, 0), 0.25), 3).ToBrep(true, true)));

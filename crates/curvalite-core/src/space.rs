@@ -20,6 +20,8 @@ use crate::{Error, Result};
 
 /// The newest version of a saved space that can be read.
 pub(crate) const VERSION: u32 = 2;
+/// The version of a record that has what the published 0.1.2 does not know, so that 0.1.2 refuses it and drops nothing.
+pub(crate) const LATEST: u32 = VERSION + 1;
 /// The version of a space whose style has no attributes of its own. An older Curva Lite can read it.
 pub(crate) const PLAIN: u32 = 1;
 
@@ -63,6 +65,9 @@ pub struct SpaceStyle {
     pub border: bool,
     /// Whether the hatch goes on below the label.
     pub hatch_below_label: bool,
+    /// The name of a Rhino annotation style whose font and text height the label takes, or none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub annotation_style: Option<String>,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
@@ -83,6 +88,7 @@ static STARTING: LazyLock<[SpaceStyle; 2]> = LazyLock::new(|| {
         text_height: 0.2,
         border: false,
         hatch_below_label: true,
+        annotation_style: None,
         attributes: StyleAttributes::default(),
     };
     let lined = SpaceStyle {
@@ -107,6 +113,7 @@ pub fn starting_space_styles() -> &'static [SpaceStyle] {
 
 impl Style for SpaceStyle {
     const VERSION: u32 = VERSION;
+    const LATEST: u32 = LATEST;
     const PLAIN: u32 = PLAIN;
     const HAS_BODY: bool = false;
     const PART: &'static str = "values";
@@ -121,6 +128,10 @@ impl Style for SpaceStyle {
 
     fn name(&self) -> &str {
         &self.name
+    }
+
+    fn needs_latest(&self) -> bool {
+        self.annotation_style.is_some()
     }
 
     fn set_name(&mut self, name: String) {
@@ -314,7 +325,7 @@ impl Space {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > VERSION {
+        if self.version > LATEST {
             return Err(Error::new(crate::model::NEWER));
         }
         let s = &self.settings;
@@ -405,6 +416,7 @@ impl Styled for Space {
     fn set_style(&mut self, style: &SpaceStyle) {
         self.settings.style.clone_from(&style.name);
         self.style = style.clone();
+        self.version = crate::styles::record_version(style);
     }
 }
 
@@ -495,7 +507,7 @@ fn add_space(model: &mut Model, edit: &Edit) -> Result<()> {
     let style = styles::find(&model.space_styles, &settings.style)?.clone();
     let mut space = Space {
         fields: Default::default(),
-        version: VERSION,
+        version: crate::styles::record_version(&style),
         id: *id,
         point: None,
         area: None,
