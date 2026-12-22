@@ -71,8 +71,7 @@ impl Engine {
 
     /// The layers of one piece of a slab: what each takes up, and its solid as OPO makes it.
     fn slab_piece(&self, slab: &SlabCut, piece: &Area) -> Result<(Element, Vec<Part>)> {
-        let made =
-            self.evaluate_slab_piece(slab.alignment, &slab.layers, slab.elevation, piece)?;
+        let made = self.evaluate_slab_piece(slab.alignment, &slab.layers, slab.elevation, piece)?;
         let parts = made.model(Lod::Medium).or_else(|_| made.model(Lod::High))?;
         let kinds: Vec<LayerKind> = slab.layers.iter().map(|l| l.1).collect();
         let cores = cores(&kinds);
