@@ -59,7 +59,7 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Column with a profile of your own | **waits on OPO** | OPO's columns and beams take no outline of your own. Library issue 149. `docs/behaviour/34` |
+| Column with a profile of your own | **done** | Columns take an outline of their own: `OwnProfileTests.AColumnStyleWithAnOwnProfileMakesColumnsOfThatShapeAndBeamsToo`, and Rust `own_profile.rs: a_column_from_an_own_profile_has_the_volume_of_the_outline_times_its_height`. The old wait cited library issue 149, which is closed upstream on GitHub: check the pinned engine (opo-rs rev f730a50 in the workspace Cargo.toml) and agents/new-opo. `docs/behaviour/34` is older than this |
 
 ### 3. From your own blocks
 
@@ -80,7 +80,7 @@ Steps in VisualARQ:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A style made by Grasshopper, with an insertion point picked from its inputs | **differs** | Origin of the file only. `docs/parity/20-grasshopper-styles.md` |
+| A style made by Grasshopper, with an insertion point picked from its inputs | **differs** | Origin of the file only. The Insert point drop-down in `GhWizard.cs` (around line 295) is disabled and holds None only. `docs/parity/20-grasshopper-styles.md` |
 
 ## Command-line options and starting values
 
@@ -94,8 +94,8 @@ The help names no options for this command. It says that all settings are in the
 | Start offset, rotation, mirrored | **done** | 0, 0, No. VisualARQ 3.2 the same, as tried |
 | Start load bearing | **done** | Yes, as tried in VisualARQ 3.2 |
 | Start insert mark | **done** | A new column starts with the triangle; a record without the setting reads as none. `InsertMarkTests.AColumnStartsWithTheTriangleAndTheSettingIsInItsPanelButNotInThatOfABeam` |
-| Extend, option Direction: Top or Bottom | **differs** (core `extend.rs`) | Enter gives Top (tried) |
-| Extend, option Unextend | **differs** (core `extend.rs`) |  |
+| Extend, option Direction: Top or Bottom | **done** | The direction prompt in `ExtendCommand.cs` offers Top, Bottom and Unextend, and Enter gives Top (tried). Core test `extending_down_reaches_the_top_of_a_slab_below` |
+| Extend, option Unextend | **done** | The same prompt in `ExtendCommand.cs` offers Unextend; `ColumnUnextendCommand` starts with it. `unextend_lets_go_of_all_or_of_the_ones_named` |
 | Unextend, option All, for all boundary objects | **done** | `ExtendCommand`, option All; core test `unextend_lets_go_of_all_or_of_the_ones_named` |
 
 ## The insert dialog
@@ -123,7 +123,7 @@ The help names no options for this command. It says that all settings are in the
 | Volume, shown | **done** | `ThePanelChangesThemAndShowsTheirSizes` |
 | Height: of the style, or its own | **done** | Empty means from the style. `one_object_can_have_its_own_size` |
 | Profile: choose from the sizes kept in the style | **done** | `MemberSizeTests.TheWindowAddsChangesAndDeletesASize`, `ABeamIsPlacedWithAChosenSize`. A size that is deleted leaves `Other` with its numbers |
-| Profile > Other: type your own sizes | **differs** | `Width` and `Depth` can be typed. Web, flange and wall thickness cannot |
+| Profile > Other: type your own sizes | **done** | Width, Depth, Web thickness, Flange thickness and Wall thickness are all typed fields in `SettingField.cs` (around line 700). `MemberSizeTests` checks that web thickness shows and wall thickness does not for a kind that lacks it. The old line was out of date |
 | Insertion point: pick a new one with the Point icon | **done** | Button Location… in the panel, command `ColumnSetPoint`, also a button and a menu entry. `SetPointTests.AColumnStandsOnAPickedPointInOneStep` |
 | Insertion point: its coordinates | **done** | X, Y and Z in one box; typing moves the column. Whether Z moves the whole column is to confirm: ours moves it by its point. `SetPointTests.ThePanelOfAColumnShowsItsInsertionPointAndMovesItWhenTyped` |
 | Insert mark in plan: none, triangle, axes or circle | **done** | Red, about 14 pixels, in views that look straight down only. `InsertMarkTests`, and a picture of the view: `InsertMarkPictureTests`. Not in plan drawings or when printed: the description is not clear |
@@ -134,7 +134,7 @@ The help names no options for this command. It says that all settings are in the
 | Isocurve density | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
 | Show isocurves, on or off | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
 | Plan visibility: hidden, projection, or projection with what is overhead | **done** | `PlanVisibilityTests`. Starts as projection |
-| Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_beam_moves_or_is_stretched_and_a_column_moves`, `WhatWasLetGoStays` |
+| Link to guides, on or off | **done** | `ConstraintsPage.cs` has a three-state box named Link to guides, in the Constraints page of Rhino's Properties panel (the help calls it a Guides page). Its undo names are `Follow guides` and `Let go from guides`. `a_beam_moves_or_is_stretched_and_a_column_moves`, `WhatWasLetGoStays` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `TheyGoAlongWithTheirLevel`, `levels_take_columns_and_beams_along` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
 | Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **done** (`field_kinds.rs`; style tab: `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne`) | Not in description |
@@ -163,7 +163,7 @@ The help names no options for this command. It says that all settings are in the
 | Profile: rectangle, circle, I section, rectangular and round tube | **done** | `every_kind_of_profile_has_its_size`, `EveryKindOfProfileGivesOneGoodSolid` |
 | Profile: library of the main European and North American steel sections | **done** | Core `steel_sections` and the Profile choice of the style window. `MemberSizeTests` |
 | Profile: other shapes of VisualARQ's list | **unsure** | The help does not list them: to try in VisualARQ. Ours has no channel or angle for columns |
-| Profile: one of your own, at the end of the list | **waits on OPO** | See way 2 |
+| Profile: one of your own, at the end of the list | **done** | See way 2. Column styles offer the profiles in the window: `OwnProfileTests.TheWindowOfColumnStylesOffersTheProfilesAndTakesTheirSize`. The old wait is out of date |
 | Height by style | **done** | `StylesOfColumnsAreMadeAndChangedInTheirWindow` |
 | Several sizes in one style, to choose from when placing | **done** | `MemberSizeTests.TheWindowAddsChangesAndDeletesASize`, `ABeamIsPlacedWithAChosenSize` |
 | Coating: add it or delete it at any time | **done** | `CoatingTests.ACoatingIsOffAtFirstAndSwitchedOnItGrowsTheColumnBy20MillimetresAllRound`. Off in all styles at first |
@@ -194,7 +194,7 @@ To undo it: run it again, choose Unextend, select the columns, then select the o
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Extend up to what is above, and take its shape | **waits on OPO** | Slabs and level surfaces are reached (`ReachTests`). A sloped end needs cut ends in OPO: OPO issue 55 |
+| Extend up to what is above, and take its shape | **unsure** | Slabs and level surfaces are reached (`ReachTests`). The sloped end cites OPO issue 55, which is closed upstream on GitHub (opo-format/opo-rs, "Linear members: cut ends, and mitred bends in a swept path"). Check the pinned engine (opo-rs rev f730a50 in the workspace Cargo.toml) and agents/new-opo before calling it a wait |
 | Extend down to what is below | **done** | Core test `extending_down_reaches_the_top_of_a_slab_below` |
 | Only the covered part of a column extends, the rest keeps its height (tried) | **waits on OPO** | Needs a step in OPO. No open issue: in `opo-missing-2.md` |
 | The end follows by itself when the other object changes, at once (tried) | **done** | Core test `a_wall_goes_up_to_the_underside_of_a_slab_and_follows_it`; `ReachTests.AColumnReachesASlabAndLetsGo` |
@@ -265,9 +265,9 @@ the old profile.
 ## Still open
 
 1. A picture of the style in the style window, which turns and zooms, and a tree of its parts (a large window of its own; not built).
-2. Extend to a stair or a roof, and the sloped end that follows what is above (waits on OPO issue 55; roofs are with another branch).
+2. Extend to a stair or a roof, and the sloped end that follows what is above (OPO issue 55 is closed upstream on GitHub: check the pinned engine and agents/new-opo; roofs are with another branch).
 3. Only the covered part of a column extends (waits on OPO, no open issue).
 4. Profiles of your own for doors, windows and railing parts (OPO takes no free outline; no open issue).
 5. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
 
-Lines: 103 done, 17 differ, 1 missing, 6 wait on OPO, 5 unsure.
+Counts: not recounted here. The verdicts of each waiting line against the newest OPO are in docs/parity/opo-verdicts/ (22 Dec 2026).

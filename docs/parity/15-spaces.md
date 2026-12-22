@@ -40,7 +40,7 @@ Steps in VisualARQ:
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Click inside a room; everything that is closed off around it is filled | **done** | Prompt "Point in a room". `ItFillsTheRoomAroundTheClick` |
-| The window for name, area type and style comes after each click, with OK | **differs** | Our panel is open from the start and you can change it between clicks. A name stays for the next room too |
+| The window for name, area type and style comes after each click, with OK | **differs** | The name is asked after each click now (`SpaceCommand.AskName`; Enter keeps the last name). Area type and style are still in our panel, open from the start and changeable between clicks. No OK |
 | Click more rooms in one command | **done** | `OneCommandFillsSeveralRoomsAndEscKeepsThem` |
 | A hatch and a label with the name and the values | **done** | `SpacesLookRight` |
 | The room is closed off by walls, curtain walls, columns and objects that were set to do so | **done** | `CurtainWallsAndColumnsCloseARoomAndAColumnInItIsLeftOut`, `ASolidClosesARoomAlsoWithADoorInIt` |
@@ -61,7 +61,7 @@ Steps in VisualARQ:
 |---|---|---|
 | The button From Curve | **done** | `ToolbarTests.AButtonMakesItsObjectFromWhatIsPicked` |
 | The option to do it | **done** | Option `FromCurves` of `Space`, with its own button. `EachClosedFlatCurveGivesOneAndTheRestIsSkipped` |
-| One curve at a time, each with its own name | **differs** | Ours takes several curves at once, all with the same name |
+| One curve at a time, each with its own name | **done** | Now true: each curve picked one at a time gets its name before it is made (`ObjectsFromAreas.RunOneSpace`). Only curves selected before the command share one name. `EachClosedFlatCurveGivesOneAndTheRestIsSkipped` |
 | A space with a hole, from one curve in another | **differs** | VisualARQ takes one curve and gives one space without a hole (tried). Ours: one space for each curve |
 
 ### 3. From flat surfaces
@@ -82,7 +82,7 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 | Start area type | **done** | Usable. VisualARQ 3.2 the same each time, as tried |
 | Start style | **done** | A new file starts with `Default`, as VisualARQ does; a file made before keeps its `Room` (`crates/curvalite-core/src/space.rs`, `old_files.rs`) |
 | Start height: that of its level, 3 m with one level or none | **done** | `TheHeightIsThatOfItsLevelOrThreeMetres` |
-| Start name | **differs** | Ours: empty. VisualARQ 3.2, as tried: `New space`, each time |
+| Start name | **differs** | Ours: empty (`space.rs`, `name: String::new()`). VisualARQ 3.2, as tried: `New space`, each time |
 
 ## The insert dialog
 
@@ -108,7 +108,7 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 | Link to levels, on or off | **done** | `Link to level`. `ASpaceGoesAlongWithItsLevel` |
 | Link to guides, on or off | **done** | A style of guides has `Holds spaces`, on at the start; a space with an outline of its own goes along with a guide, and can be let go as every object can (`a_space_with_its_own_outline_on_a_guide_moves_with_it_unless_the_style_or_the_user_lets_it_go`). A space that is the room around a point follows its walls |
 | Parameters: your own fields, such as a floor finish or a cost, by object, by style or for the file, also in the label | **done** (`FieldTests.ASpaceLabelShowsAFieldOfTheFileAndTheOwnValueOfTheSpace`, `field_kinds.rs`) | In the description under Later |
-| IFC export, as IfcSpace | **waits on OPO** | Library issue 141. `docs/behaviour/33` |
+| IFC export, as IfcSpace | **unsure** | Library issue 141 is closed upstream on GitHub, so this is not a plain wait on OPO. Check the pinned engine (opo-rs rev f730a50 has IfcSpace in `crates/opo-source/src/ifc_uml.rs`) and `agents/new-opo` (not in this worktree). Curva Lite has no IfcSpace export. The open OPO issue for the space object itself is 407. `docs/behaviour/33` |
 
 ## Style settings
 
@@ -164,7 +164,7 @@ Surface and pick one. The settings stay.
 |---|---|---|
 | Drag the hatch or the label into another room: the space takes that room | **done** | `MovingOrCopyingItToAnotherRoomFillsThatRoom` |
 | After changes to walls, update the spaces by a command | **done** | `UpdateSpaces`. `ItFollowsWallsOnlyWhenItIsUpdated` |
-| Update also from a button, and with the same command as all other objects | **differs** | `UpdateSpaces` has a button. One `Update` for all is in `docs/behaviour/24` |
+| Update also from a button, and with the same command as all other objects | **done** | Now true: `Update` (`UpdateCommand.cs`, `_Update` in `CurvaLite.rui`) updates spaces with everything else. `UpdateSpaces` also has its own button (`toolbar.json`, `update-spaces`) |
 
 ### Spatial elements
 
@@ -189,7 +189,7 @@ Steps in VisualARQ: run Element set (or Element unset); select the objects; Ente
 | Open its style: button or menu, then pick the object | **done** | `StyleProperties`. `PropertiesTests.AScriptHearsWhatIsSelectedAndItsStyle` |
 | Open its style: Alt, Shift or Ctrl with a double-click | **done** | `PropertiesTests.Styled` |
 | Open its style: long right-click, Space > Style Properties | **differs** | Rhino closes its right-click menu for objects to plug-ins, so there is none to add to. The same is reached with the double-click (Properties panel), Alt, Shift or Ctrl with a double-click (style), the toolbar buttons Object properties and Style properties, the `Sel...` commands, and the Properties panel pages. |
-| Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **differs** | Rhino closes its right-click menu for objects to plug-ins, so there is none to add to. The same is reached with the double-click (Properties panel), Alt, Shift or Ctrl with a double-click (style), the toolbar buttons Object properties and Style properties, the `Sel...` commands, and the Properties panel pages. |
+| Short cuts in the right-click menu and the `More...` button: delete, duplicate, isolate, hide, lock, control points on, flip, select, update, style, properties | **differs** | The `More…` button of the Properties page has them all (`MoreMenu.Commands`, `UI/MoreMenu.cs`). The right-click menu does not: Rhino closes its right-click menu for objects to plug-ins, so there is none to add to. The same is reached with the double-click (Properties panel), Alt, Shift or Ctrl with a double-click (style), the toolbar buttons Object properties and Style properties, the `Sel...` commands, and the Properties panel pages. |
 | Select all of this kind, button and menu. Skips hidden and locked ones and those in blocks | **done** | `SelSpaces`. `SelectionTests.SelSpacesSelectsOnlySpaces` |
 | Move, rotate, copy, mirror, undo as any Rhino object | **done** | `MovingARoomWithItsSpace`, `RotatingARoomWithItsSpace`, `MirroringARoomWithItsSpace` |
 
@@ -202,7 +202,7 @@ Steps in VisualARQ: run Element set (or Element unset); select the objects; Ente
 | Usable area: without the walls around it | **done** | `four_walls_make_a_room` |
 | Built area: up to the outer side of the plan | **done** | `TheBuiltAreaGoesUpToTheOuterSideOfTheWalls` |
 | Spaces in tables, as a room list | **done** | `TableTests.cs`, see `17-tables.md` |
-| Tags on spaces | **unsure** | See `16-tags.md` |
+| Tags on spaces | **unsure** | See `16-tags.md`. That file does not mention spaces. Spaces have their own `Tag` field (see the Settings table above) |
 
 ## In plans, sections and drawings
 
@@ -210,7 +210,7 @@ Steps in VisualARQ: run Element set (or Element unset); select the objects; Ente
 |---|---|---|
 | A plan of its level shows hatch and label | **done** | `AFloorPlanShowsOnlyTheSpacesOfItsLevelAndTheOutlineWhereTheStyleSays` |
 | Plan drawings | **done** | `APlanDrawingShowsTheHatchAndTheLabelOfItsLevel`, `APlanOfAPartTrimsTheHatchAndLeavesOutALabelOutsideIt` |
-| Sections and section drawings | **unsure** | Ours leaves spaces out: `ASectionDoesNotShowSpaces`. The help does not say: to try in VisualARQ |
+| Sections and section drawings | **unsure** | Ours leaves spaces out: `ASectionDoesNotShowSpaces` (`SpaceViewTests.cs`). The help does not say: to try in VisualARQ |
 | A file opens without the plug-in, as blocks | **done** | `WithoutCurvaLiteASpaceIsAnOrdinaryBlock` |
 
 ## Missing, in order of importance for an architect
@@ -225,4 +225,4 @@ Steps in VisualARQ: run Element set (or Element unset); select the objects; Ente
 8. A picture of the style in its window.
 9. Rooms in IFC (waits on OPO, library issue 141).
 
-Lines: 84 done, 13 differ, 1 missing, 1 wait on OPO, 2 unsure.
+Counts: not recounted here. The verdicts of each waiting line against the newest OPO are in docs/parity/opo-verdicts/ (22 Dec 2026).

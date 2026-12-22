@@ -41,7 +41,7 @@ Steps in VisualARQ:
 | The next label by itself | **done** | `new_guides_count_on` |
 | The text of the last guide is kept for the next time the command runs | **done** | Ours counts on from the guides in the model. `GuidesCountTheirLabelsOnAndLieOnTheirOwnLayer` |
 | More guides in one command | **done** | After the second point VisualARQ asks for the next start (tried). Ours goes on until Enter |
-| Only in Top and Perspective views | **differs** | VisualARQ also starts in Front and asks for its point there (tried). Ours: no test of a view from aside |
+| Only in Top and Perspective views | **unsure** | VisualARQ also starts in Front and asks for its point there (tried). The code has no view limit: `PreviewGetPoint.HeightIn` takes the height of the active view's construction plane, so a start in Front is not refused. No test starts a guide in Front, so this is undecided. |
 
 ### 2. From curves
 
@@ -196,7 +196,7 @@ Afterwards every guide stands on its own.
 | Link to guides, on or off; starts on | **done** | `LinkToGuidesOffLetsGoAndOnFollowsAgain`, `an_object_that_was_let_go_stays` |
 | The same for plain Rhino objects | **done** | The page Guides is there for them too. `WhatWasLetGoStays` |
 | Link to levels, on or off; starts on | **done** | `Link to level`. `BothSwitchesMustBeOn` |
-| Link to levels for plain Rhino objects | **unsure** | Ours has it for our own objects only. The help says "objects": to try in VisualARQ |
+| Link to levels for plain Rhino objects | **unsure** | Ours has it for our own objects only: `ConstraintsPage.cs` disables the switch when only plain Rhino objects are picked ("Plain Rhino objects have no level link"). The help says "objects": to try in VisualARQ |
 | A level must allow it as well, with its own switch | **done** | In the `Levels` panel. `BothSwitchesMustBeOn`, `both_switches_must_be_on` |
 
 ## In plans, sections and drawings
@@ -222,4 +222,4 @@ Afterwards every guide stands on its own.
 8. The right-click menu to reach the settings, and selecting all guides.
 9. Roofs on guides, once they exist.
 
-Lines: 93 done, 10 differ, 2 missing, 0 wait on OPO, 3 unsure.
+Counts: not recounted here. The verdicts of each waiting line against the newest OPO are in docs/parity/opo-verdicts/ (22 Dec 2026).

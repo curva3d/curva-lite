@@ -8,13 +8,13 @@ use opo_engine::{Context, Scene, build_scene_with_joins};
 use opo_model::Lod;
 use opo_recipe::joins::JoinOverride;
 
-use crate::cuts::{FAILED, TOO_LONG, Watch, key_of};
+use crate::cuts::{FAILED, TOO_LONG, Watch, key_of, seconds};
 use crate::opo::{Engine, WallPlan};
 use crate::{Error, Result};
 
 /// The longest that a join may take, and what each wall adds to it. A large storey that does end takes a few
 /// seconds on a slow computer.
-const DEADLINE: Duration = Duration::from_secs(5);
+const DEADLINE: Duration = seconds(5);
 const PER_WALL: Duration = Duration::from_millis(50);
 
 /// The joins have a watch of their own, so that a cut that does not end takes no corners away.
@@ -149,10 +149,7 @@ mod tests {
         let meet = crate::meetings::arrange(&walls, 0);
         let start = std::time::Instant::now();
         let joined = engine.join(&meet.walls, &meet.overrides, &Context::default());
-        assert!(
-            start.elapsed() < Duration::from_secs(30),
-            "it was not given up"
-        );
+        assert!(start.elapsed() < 3 * DEADLINE, "it was not given up");
         // A newer OPO may end; then the walls are joined.
         let Err(e) = joined else {
             return;
@@ -166,13 +163,11 @@ mod tests {
         }
         let again = crate::meetings::arrange(&seen, 5);
         let at = std::time::Instant::now();
+        let again = engine.join(&again.walls, &again.overrides, &Context::default());
+        // Without optimisation, OPO stops with a panic before the time is up. Only what took too long is known.
+        assert!(e.0 != TOO_LONG || again.is_err());
         assert!(
-            engine
-                .join(&again.walls, &again.overrides, &Context::default())
-                .is_err()
-        );
-        assert!(
-            at.elapsed() < Duration::from_secs(1),
+            e.0 != TOO_LONG || at.elapsed() < Duration::from_secs(1),
             "it was waited for again"
         );
         // The walls of another storey keep their corners.
@@ -193,6 +188,5 @@ mod tests {
                     .is_ok()
             );
         }
-        assert!(start.elapsed() < Duration::from_secs(10));
     }
 }

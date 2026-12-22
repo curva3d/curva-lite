@@ -227,7 +227,17 @@ impl Engine {
 }
 
 /// How long a cut may take before the object is shown without it.
-const DEADLINE: Duration = Duration::from_secs(2);
+const DEADLINE: Duration = seconds(2);
+
+/// That many seconds. Tests also run without optimisation and on small machines, where the same work takes many
+/// times longer.
+pub(crate) const fn seconds(count: u64) -> Duration {
+    Duration::from_secs(if cfg!(debug_assertions) {
+        10 * count
+    } else {
+        count
+    })
+}
 /// While this many threads that were left behind still run, only what is known to end is started.
 const GIVE_UP: usize = 3;
 
@@ -569,6 +579,8 @@ fn whole_slabs(walls: usize, slabs: &[SlabCut]) -> Vec<(usize, usize)> {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::AtomicBool;
+
     use super::*;
 
     #[test]
@@ -590,12 +602,20 @@ mod tests {
         assert_eq!(watch.run(9, DEADLINE, || 9).unwrap_err().0, TOO_LONG);
         // A thread that ends late gives its place back, and a file that is opened tries again.
         static SLOW: Watch = Watch::new(2);
-        let slow = || thread::sleep(Duration::from_millis(100));
+        static MAY_END: AtomicBool = AtomicBool::new(false);
+        let slow = || {
+            while !MAY_END.load(Ordering::SeqCst) {
+                thread::sleep(Duration::from_millis(5));
+            }
+        };
         for key in 0..2 {
             assert!(SLOW.run(key, soon, slow).is_err());
         }
         assert!(SLOW.run(5, DEADLINE, slow).is_err());
-        thread::sleep(Duration::from_millis(500));
+        MAY_END.store(true, Ordering::SeqCst);
+        while SLOW.left.load(Ordering::SeqCst) > 0 {
+            thread::sleep(Duration::from_millis(5));
+        }
         assert!(SLOW.run(5, DEADLINE, slow).is_ok());
         assert!(SLOW.run(0, DEADLINE, slow).is_err());
         SLOW.forget();

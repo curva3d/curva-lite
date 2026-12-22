@@ -40,7 +40,7 @@ Steps in VisualARQ:
 | Click any number of points | **done** | Prompts "Start of railing", "Next point". `BalustersAndPostsAreSpreadOverEachStretch` |
 | Points can have different heights, so a railing can slope | **done** | `APathCanSlope`, `a_sloping_path_carries_everything_along` |
 | Enter or right click finishes the railing | **done** | `BalustersAndPostsAreSpreadOverEachStretch` |
-| The command then goes on with the next railing | **differs** | Ours ends after one railing. `docs/behaviour/34` |
+| The command then goes on with the next railing | **done** | Done in code, not tried by hand: `RailingCommand.cs` loops on "Start of railing" after each railing, and Enter or Esc ends it |
 | Esc | **unsure** | Ours makes nothing: `EscMakesNothingAndAnImpossiblePointIsAskedAgain`. What VisualARQ keeps: to try in VisualARQ |
 | Curved stretches while drawing | **unsure** | The help names no arc option: to try in VisualARQ |
 | A closed railing, back to its start | **unsure** | Ours has two ends. The help asks for open curves: to try in VisualARQ |
@@ -61,7 +61,7 @@ Steps in VisualARQ:
 | The option `FromCurves` | **done** | With its own button. `EachOpenCurveGivesOneRailingAndTheRestIsSkipped` |
 | Several curves at once | **done** | The same test |
 | Lines and polylines give one railing for each curve | **done** | The same test |
-| Arcs and free curves | **waits on OPO** | Ours skips them with a message. OPO issue 65. `docs/behaviour/34` |
+| Arcs and free curves | **waits on OPO** | Ours skips them with a message. OPO issue 65, still open. `docs/behaviour/34` |
 | Closed curves are not taken | **done** | Skipped with a message. The same test |
 | The curves stay in the model | **unsure** | Ours stay. The help does not say: to try in VisualARQ |
 
@@ -72,7 +72,7 @@ the baluster; draw the railing as in way 1 or 2.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Rail, post or baluster with a profile of your own | **waits on OPO** | OPO has a round rail, square posts and round balusters. Library issue 139 asks for other profiles |
+| Rail, post or baluster with a profile of your own | **closed upstream, check engine** | OPO has a round rail, square posts and round balusters. Library issue 139 asks for other profiles; closed upstream on GitHub, so check the pinned engine (opo-rs rev f730a50 in the workspace Cargo.toml) and the new engine branch agents/new-opo |
 
 ### 4. From a Grasshopper definition
 
@@ -126,7 +126,7 @@ the baluster; draw the railing as in way 1 or 2.
 | Plan visibility: hidden, projection, or projection with what is overhead | **done** | Hidden: `PlanVisibilityTests.AHiddenCurtainWallRailingOrStairIsNotSeenWhereTheFloorPlanCuts`. The three choices on a beam and a slab: `PlanVisibilityTests` |
 | Link to guides, on or off | **differs** | A Guides page has it the other way round: `Let go from guides`. `a_railing_moves_or_has_its_points_on_the_guide_moved` |
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `ARailingGoesAlongWithItsLevel` |
-| Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
+| Section attributes of one object: fill and outline where it is cut | **unsure** | Not checked for a railing alone. The generic test sets section style per object for every kind (`AttributeTests.cs` around line 349), but no test names a railing: to try in Rhino |
 | Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **partly** (`field_kinds.rs`; style tab tried only for wall styles) | Not in description |
 | IFC export, as the right IFC type by itself | **done** | Written with its class, name, description, tag and storey (`ifc.rs: every_kind_that_stands_on_its_own_is_written_with_its_class_name_and_tag`). Own fields and added solids are not in the file, as the writer takes none; the message says so. |
 
@@ -161,18 +161,18 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Top rail | **done** | `Top rail diameter`. `OnlyARailingWithBarsCanGoWithoutATopRail` |
-| More rails, in the middle or at the bottom | **differs** | Ours has horizontal bars at equal gaps. `BarsRunAlongThePath`. Single rails: library issue 139 |
-| Place across the path: exterior, centre, interior | **waits on OPO** | Library issue 156 |
-| Distance from the path, sideways | **waits on OPO** | Library issue 156 |
-| Place in height: top, centre, bottom | **waits on OPO** | Library issue 139 asks for a middle and a bottom rail |
-| Distance up or down from that place | **waits on OPO** | Library issue 156 |
+| More rails, in the middle or at the bottom | **differs** | Ours has horizontal bars at equal gaps. `BarsRunAlongThePath`. Single rails: library issue 139, closed upstream on GitHub; check the pinned engine and agents/new-opo |
+| Place across the path: exterior, centre, interior | **closed upstream, check engine** | Library issue 156, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
+| Distance from the path, sideways | **closed upstream, check engine** | Library issue 156, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
+| Place in height: top, centre, bottom | **closed upstream, check engine** | Library issue 139 asks for a middle and a bottom rail; closed upstream on GitHub, check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
+| Distance up or down from that place | **closed upstream, check engine** | Library issue 156, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
 | Orientation on a slope: profile square to the rail (Aligned) or upright (Vertical) | **waits on OPO** | The railing-guard object has no orientation parameter. Tried in VisualARQ 3.2: Aligned |
 | End cut: square or plumb | **waits on OPO** | The object has no end cut. Tried in VisualARQ 3.2: Plumb |
-| Margin: how far the rail stops before the ends of the path | **waits on OPO** | Library issue 156 |
-| Corner in plan: none, break or mitre | **differs** | Ours is always a square end, with an open notch outside the corner. Library issue 139, point 5 |
+| Margin: how far the rail stops before the ends of the path | **closed upstream, check engine** | Library issue 156, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
+| Corner in plan: none, break or mitre | **differs** | Ours is always a square end, with an open notch outside the corner. Library issue 139, point 5 (closed upstream on GitHub; check the pinned engine) |
 | Corner where the slope changes: none, break, mitre or flat | **waits on OPO** | The object has no corner parameter. Tried in VisualARQ 3.2: Miter or Flat |
-| Profile from the list, or your own, with its sizes | **waits on OPO** | Round only. Library issue 139 |
-| Turn of the profile | **waits on OPO** | Library issue 157 |
+| Profile from the list, or your own, with its sizes | **closed upstream, check engine** | Round only. Library issue 139, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
+| Turn of the profile | **closed upstream, check engine** | Library issue 157, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
 
 ### Post
 
@@ -180,13 +180,13 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 |---|---|---|
 | Posts at both ends and at every corner | **done** | `posts_and_balusters_are_spread_over_each_stretch` |
 | Posts in between, at a distance you set | **done** | `Distance of posts`. Ours only: the help names none in VisualARQ |
-| Leave the posts out | **waits on OPO** | OPO leaves them out only for glass in a base channel and for a handrail on a wall. Library issue 156 |
-| Place across the path: exterior, centre, interior | **waits on OPO** | Library issue 156 |
-| Distance from the path, sideways | **waits on OPO** | Library issue 156 |
-| Distance of the end posts from the ends of the path | **waits on OPO** | Library issue 139 |
-| Profile from the list, or your own, with its sizes | **waits on OPO** | Square only, `Size of posts`. Library issue 139 |
-| Turn of the profile | **waits on OPO** | Library issue 157 |
-| Posts stand square to their own stretch | **waits on OPO** | Ours are square to the first stretch. Library issue 139, point 3 |
+| Leave the posts out | **closed upstream, check engine** | OPO leaves them out only for glass in a base channel and for a handrail on a wall. Library issue 156, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
+| Place across the path: exterior, centre, interior | **closed upstream, check engine** | Library issue 156, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
+| Distance from the path, sideways | **closed upstream, check engine** | Library issue 156, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
+| Distance of the end posts from the ends of the path | **closed upstream, check engine** | Library issue 139, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
+| Profile from the list, or your own, with its sizes | **closed upstream, check engine** | Square only, `Size of posts`. Library issue 139, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
+| Turn of the profile | **closed upstream, check engine** | Library issue 157, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
+| Posts stand square to their own stretch | **closed upstream, check engine** | Ours are square to the first stretch. Library issue 139, point 3, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
 
 ### Baluster
 
@@ -194,15 +194,15 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 |---|---|---|
 | Balusters between the posts | **done** | `BalustersAndPostsAreSpreadOverEachStretch` |
 | Leave them out | **differs** | You can only change them for horizontal bars. `OnlyARailingWithBarsCanGoWithoutATopRail` |
-| Place across the path: interior, centre, exterior | **waits on OPO** | Library issue 156 |
-| Distance from the path, sideways | **waits on OPO** | Library issue 156 |
+| Place across the path: interior, centre, exterior | **closed upstream, check engine** | Library issue 156, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
+| Distance from the path, sideways | **closed upstream, check engine** | Library issue 156, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
 | Largest distance along the path, axis to axis | **differs** | Ours sets the clear gap between them, `Gap of balusters`. Not in description |
-| Spread: from the start, middle or end, or evenly (Justify) | **waits on OPO** | Ours is always evenly. Library issue 156 |
-| Margin between the posts and the nearest baluster | **waits on OPO** | Ours can even stand in a post. Library issue 139, point 4 |
-| Gap at the top | **waits on OPO** | Library issue 156 |
+| Spread: from the start, middle or end, or evenly (Justify) | **closed upstream, check engine** | Ours is always evenly. Library issue 156, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
+| Margin between the posts and the nearest baluster | **closed upstream, check engine** | Ours can even stand in a post. Library issue 139, point 4, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
+| Gap at the top | **closed upstream, check engine** | Library issue 156, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
 | Gap at the bottom | **done** | `Gap at the bottom`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
-| Profile from the list, or your own, with its sizes | **waits on OPO** | Round only, `Baluster diameter` |
-| Turn of the profile | **waits on OPO** | Library issue 157 |
+| Profile from the list, or your own, with its sizes | **closed upstream, check engine** | Round only, `Baluster diameter`. Library issue 139, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
+| Turn of the profile | **closed upstream, check engine** | Library issue 157, closed upstream on GitHub; check the pinned engine (opo-rs rev f730a50) and agents/new-opo |
 
 ### Ours only
 
@@ -267,4 +267,4 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 7. A picture and a tree of the parts in the style window. Not built.
 8. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
 
-Lines: 80 done, 16 differ, 4 missing, 28 wait on OPO, 8 unsure.
+Counts: not recounted here. The verdicts of each waiting line against the newest OPO are in docs/parity/opo-verdicts/ (22 Dec 2026).

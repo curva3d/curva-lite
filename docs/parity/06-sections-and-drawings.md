@@ -174,7 +174,7 @@ This is about what a cut looks like, not about section lines.
 | Plan type | floor (tried) | floor or ceiling | **done** |
 | Level | none: one has to be chosen before OK (tried) | the current one of the view | **differs** |
 | `FromCurve` | off | an option | **done** |
-| View depth | needs the mouse | Level | **unsure** |
+| View depth | needs the mouse | Level | **unsure**: VisualARQ's starting value needs the mouse. Since the fix found by the 15 December hand test (finding 5), a new plan drawing starts at Unlimited, not Level (`drawing.rs` new plan; `PlanDrawingTests.EachViewDepthShowsWhatItSays`), so the Curva Lite column above is out of date |
 | Show boundary | on (tried) | on | **done** |
 | Auto update | off: a plan did not follow its wall (tried) | off | **done** (`DrawingStyleTests.ADrawingThatUpdatesByItselfDoesSoAndOthersDoNot`) |
 | Scale | true size (tried) | true size | **done** (`DrawingStyleTests.ScaleTwoMakesTheLinesTwiceAsLong`) |

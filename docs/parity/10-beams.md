@@ -43,7 +43,7 @@ Steps in VisualARQ:
 | Each beam starts at a new point | **done** | `EachBeamStartsAtANewPoint` |
 | Enter, Esc or right click ends | **done** | `EachBeamStartsAtANewPoint` |
 | Live preview while drawing | **done** | `ThePanelAndTheWindowLookRight` |
-| Two beams with an end at the same place are cut to fit each other at once | **waits on OPO** | Ours end square and overlap. OPO has no cut ends yet: OPO issue 55 |
+| Two beams with an end at the same place are cut to fit each other at once | **unsure** | Ours end square and overlap. OPO issue 55 (cut ends) is closed upstream on GitHub, check the pinned engine (opo-rs rev in the workspace Cargo.toml) and agents/new-opo. No beam cut ends found in opo-rs f730a50 by grep. |
 
 ### 2. From curves
 
@@ -70,7 +70,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Beam with a profile of your own | **waits on OPO** | OPO's columns and beams take no outline of your own. Library issue 149. `docs/behaviour/34` |
+| Beam with a profile of your own | **done** | Rust `a_beam_from_an_own_profile_has_the_volume_of_the_outline_times_its_length` (`own_profile.rs`). This line used to say OPO takes no outline; it does now. Library issue 149 is closed upstream on GitHub. |
 
 ### 4. From a Grasshopper definition
 
@@ -87,8 +87,8 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Start alignment | **differs** | Ours: top centre. VisualARQ 3.2, as tried: centre |
 | Start offset, roll, mirrored | **unsure** | Ours: 0, 0, No. VisualARQ 3.2, as tried: roll 0, mirrored off. Offset: to try in VisualARQ |
 | Start load bearing | **unsure** | Ours: Yes. VisualARQ: to try in VisualARQ |
-| Start and end cut plane | **waits on OPO** | We have none. OPO issue 55. Starting value in VisualARQ 3.2, as tried: Auto |
-| Maximum extension | **waits on OPO** | We have none for beams. It needs the cut ends of OPO issue 55. Starting value in VisualARQ 3.2, as tried: 1000 mm |
+| Start and end cut plane | **unsure** | We have none. OPO issue 55 is closed upstream on GitHub, check the pinned engine (opo-rs rev in the workspace Cargo.toml) and agents/new-opo. Starting value in VisualARQ 3.2, as tried: Auto |
+| Maximum extension | **unsure** | We have none for beams. OPO issue 55 is closed upstream on GitHub, check the pinned engine (opo-rs rev in the workspace Cargo.toml) and agents/new-opo. Starting value in VisualARQ 3.2, as tried: 1000 mm |
 
 ## The insert dialog
 
@@ -114,19 +114,19 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Load bearing | **differs** | `Load bearing` is kept. In VisualARQ it also decides how a beam meets other objects; ours changes nothing. Not in description |
 | Volume, shown | **done** | `ThePanelChangesThemAndShowsTheirSizes` |
 | Length along the axis, shown | **done** | `ThePanelChangesThemAndShowsTheirSizes` |
-| Cut length, the longest side after cutting, shown | **waits on OPO** | Needs cut ends: OPO issue 55. Not in description |
+| Cut length, the longest side after cutting, shown | **unsure** | Needs cut ends. OPO issue 55 is closed upstream on GitHub, check the pinned engine (opo-rs rev in the workspace Cargo.toml) and agents/new-opo. Not in description |
 | Profile: choose from the sizes kept in the style | **done** | `MemberSizeTests.ABeamIsPlacedWithAChosenSize` |
-| Profile > Other: type your own sizes | **differs** | `Width` and `Depth` can be typed. Web, flange and wall thickness cannot |
-| Start cut plane: vertical, horizontal, perpendicular or Auto | **waits on OPO** | OPO issue 55. The description only says that joints come later |
-| End cut plane: the same four | **waits on OPO** | The same |
-| Auto: the end is worked out from the beam it meets | **waits on OPO** | The same for the cut. Finding the beam it meets is our work |
+| Profile > Other: type your own sizes | **done** | Width, depth, web, flange and wall thickness are typed fields in the panel, shown for the kinds that use them (`SettingField.cs` `MemberFields`, `MemberSizes.IsUsed`; `MemberSizeTests`). Flange thickness typed in the style window is checked in `MemberTests.AnImpossibleSizeOfABeamStyleIsRefusedWithAMessage`. This line used to say web, flange and wall could not be typed. |
+| Start cut plane: vertical, horizontal, perpendicular or Auto | **unsure** | OPO issue 55 is closed upstream on GitHub, check the pinned engine (opo-rs rev in the workspace Cargo.toml) and agents/new-opo. The description only says that joints come later |
+| End cut plane: the same four | **unsure** | The same |
+| Auto: the end is worked out from the beam it meets | **unsure** | The same for the cut. Finding the beam it meets is our work |
 | Path curve: pick another curve with the Curve icon | **done** | Button Location… in the panel runs `SetPath`. `EditToolTests.AWallTakesThePathOfACurve` is the same command for walls; a closed curve is refused. `SetPointTests.TheLocationButtonOffersWhatTheKindCanDo` |
 | Start and end point: pick a new one with the Point icon | **done** | Button Location… and the command `SetPoint` of the kind, with option Start or End. `SetPointTests` |
 | Alignment: nine places of the profile | **done** | `TheAlignmentSaysWhichPlaceOfTheProfileIsOnThePointOrLine` |
 | Offset, two distances | **done** | `Horizontal offset`, `Vertical offset`. `ThePanelChangesThemAndShowsTheirSizes` |
 | Roll around its line | **done** | Named `Rotation` in ours. `a_beam_can_slope_and_roll` |
 | Mirrored | **done** | `mirrored_turns_the_profile_in_its_place` |
-| Maximum extension: how far an end may grow to meet another beam | **waits on OPO** | OPO can already make an end longer. It is of use with the cut ends of OPO issue 55. Not in description |
+| Maximum extension: how far an end may grow to meet another beam | **unsure** | OPO can already make an end longer. OPO issue 55 is closed upstream on GitHub, check the pinned engine (opo-rs rev in the workspace Cargo.toml) and agents/new-opo. Not in description |
 | Elevation | **done** | Ours only: the height of the lower end. `ThePanelChangesThemAndShowsTheirSizes` |
 | Isocurve density | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
 | Show isocurves, on or off | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
@@ -159,7 +159,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Each attribute can come from the object, its parent, the layer or the projection | **done** | The tab says for each attribute where it comes from. `AttributeTests` |
 | Profile: rectangle, circle, I section, rectangular and round tube, channel, angle | **done** | `every_kind_of_profile_has_its_size`, `EveryKindOfProfileGivesOneGoodSolid` |
 | Profile: library of the main European and North American steel sections | **differs** | By name, from FreeCAD's table (LGPL): IPE, HEA, HEB, angles, round and rectangular tubes, in the profile window as "Steel section". Without channels, and without North American shapes (the file has none of them). `steel_sections.rs`: `the_sizes_agree_with_a_published_table`, `SteelSectionTests` |
-| Profile: one of your own, at the end of the list | **waits on OPO** | See way 3 |
+| Profile: one of your own, at the end of the list | **unsure** | A beam from an own profile works (way 3, `own_profile.rs`). Whether the list shows it at the end is not tested. Library issue 149 is closed upstream on GitHub, check the pinned engine (opo-rs rev in the workspace Cargo.toml) and agents/new-opo |
 | Several sizes in one style, to choose from when drawing | **done** | `MemberSizeTests.TheWindowAddsChangesAndDeletesASize` |
 | Line type of the beam line in plan; starts as dash-dot | **differs** | Ours is always dash-dot and cannot be changed. `TheLineOfABeamAboveLooksRightAtEveryScale`. Not in description |
 | An impossible size is refused with a message | **done** | `AnImpossibleSizeOfABeamStyleIsRefusedWithAMessage` |
@@ -197,7 +197,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Two beams with ends at one place are mitred or cut to each other | **waits on OPO** | OPO issue 55. The description says that beams end square for now |
+| Two beams with ends at one place are mitred or cut to each other | **unsure** | OPO issue 55 is closed upstream on GitHub, check the pinned engine (opo-rs rev in the workspace Cargo.toml) and agents/new-opo. The description says that beams end square for now |
 | The line between beams of one style that join is left out | **done** | `BeamsOfTheSameStyleThatJoinHaveNoLineBetweenThem`, `beams_of_one_style_join_where_they_meet` |
 | The line where a beam touches a wall, slab or roof is left out when both have the same section style | **code written, Rhino tests not run** | Ours does it between beams only. Not in description |
 | A beam belongs to a level and goes along with it | **done** | `TheyGoAlongWithTheirLevel` |
@@ -223,4 +223,4 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 6. Cut length in the panel and in tables (waits on OPO, issue 55).
 7. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
 
-Lines: 81 done, 15 differ, 2 missing, 14 wait on OPO, 7 unsure.
+Counts: not recounted here. The verdicts of each waiting line against the newest OPO are in docs/parity/opo-verdicts/ (22 Dec 2026).

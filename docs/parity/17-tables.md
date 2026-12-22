@@ -88,9 +88,9 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | A page for a placed table in Rhino's Properties panel | **done** | Name, style and dynamic; the drawing follows at once, in one undo step. `TablePageTests.ThePageChangesTheTableInOneStepAndTheDrawingFollowsAtOnce`. The description is on it too, `TablePageTests` |
-| Name | **differs** | Only in the panel. `TableItem` in `TablesPanel.cs` |
+| Name | **done** | The page has a Name box, and the panel shows the same name. Earlier it was only in the panel. `TablePage.cs`, `TablePageTests.ThePageChangesTheTableInOneStepAndTheDrawingFollowsAtOnce` |
 | Description | **done** | A table with a description has record version 2; one without keeps version 1. `TablePageTests`, `tables.rs` |
-| Style | **differs** | Only in the panel |
+| Style | **done** | The page has a Style list of the table styles. Earlier it was only in the panel. `TablePage.cs`, `TablePageTests.ThePageChangesTheTableInOneStepAndTheDrawingFollowsAtOnce` |
 | Dynamic, on or off | **done** | Also on the page. Off keeps the objects it lists now. `TablePageTests.ATableThatIsNotDynamicKeepsTheObjectsItHas` |
 | Tag, plan visibility, isocurves | **done** | None for tables in VisualARQ (tried). Do not build |
 | Link to levels or guides | **unsure** | The help lists none |
@@ -105,7 +105,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | Name can be typed | **done** | In the list. No test of typing it |
 | New, remove, put in model, export and styles as buttons with pictures | **differs** | Ours are text buttons |
 | Remove a table from the panel | **done** | Button `Remove`. No test of the button |
-| Open the styles of the chosen table | **differs** | Button `Styles` opens the window at the first style |
+| Open the styles of the chosen table | **done** | Button `Styles` opens the window at the chosen table's style, as the note in the panel says. `TablesPanelMenu.cs` `EditStyle` sets `TableStylesCommand.Next`, read in `TableStylesCommand.cs` |
 
 ### Rows of the chosen table
 
@@ -127,7 +127,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | Objects selected in the model light up their rows | **done** | `ARowSelectsItsObjectsAndSelectedObjectsSelectTheirRows` |
 | Click a header to sort; again to turn it round | **done** | `AHeaderClickSortsByItAndTheNextTurnsItRound` |
 | Type name, tag, height and other values of an object in the row | **done** | `TypingInARowChangesAllItsObjectsButNotWhatIsWorkedOut` |
-| Style in the row from a list that drops down | **differs** | Ours takes typed text, for style too |
+| Style in the row from a list that drops down | **done** | The Style column of the row is a drop-down of the table styles (`styleCell` in `TablesPanel.cs`). Earlier note said typed text, now out of date |
 | Worked-out values, such as area, cannot be typed | **done** | The same test; it says why |
 | Right-click a row: insert table, export, add, remove, zoom, select, unselect, clear selection, edit style | **done** | Menu items, select, unselect, clear, and add and remove off for a dynamic table. `TableTests.TheMenuOfARow...`; the style button opening at the chosen style is not tested |
 
@@ -144,7 +144,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | Attributes: text style and dimension style | **differs** | Ours has the text height and a font (`a_table_style_can_have_a_font...`, `TableListTests.ATableStyleHasAFontForItsLetters`). The Rhino annotation style is chosen and gives the font and the height (`CommonGapsTests.ATableStyleHasTheSameChoiceOfAnAnnotationStyle`, `tables.rs a_table_style_can_name_a_rhino_annotation_style_and_one_without_keeps_the_older_version`). A model scale: not in description |
 | Attributes: colour of the lines | **done** | `Line colour` |
 | Attributes: line type, line print width, line print colour | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
-| Decimals follow the display precision of the document | **unsure** | Our table tests do not name it; labels of spaces do |
+| Decimals follow the display precision of the document | **done** | Numbers take the document's model distance display precision: `DocumentModel.cs` `Format` (`ModelDistanceDisplayPrecision`), passed to `table_rows.rs` `cell`. No table test names it, so it is code evidence only |
 
 ### Types
 
@@ -153,7 +153,7 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 | Choose the object types from a list of boxes, one or more | **done** | In the steps of a new style. The style window still takes typed names for a style that is changed there. `TableWizardTests` |
 | Walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces | **done** | `KINDS` in `table.rs`; no single test of all |
 | Roofs, furniture, elements | **done** | Tables list roofs, furniture, elements and annotations (`a_tag_and_a_table_know_furniture`, `a_table_of_roofs_lists_them_with_their_area_and_a_tag_shows_it`) |
-| Plain Rhino objects, by their parameters | **done** | A style can list points, curves, surfaces, polysurfaces, extrusions, meshes, blocks and text: name, layer, length, area, volume and block name (`a_table_style_can_list_plain_rhino_objects_by_what_the_caller_says_of_them`, `PlainObjectTests`, not run in Rhino yet). Their own parameters: help only, not built |
+| Plain Rhino objects, by their parameters | **differs** (partly built, reviewed 22 Dec: the objects' own parameters are still missing) | A style can list points, curves, surfaces, polysurfaces, extrusions, meshes, blocks and text: name, layer, length, area, volume and block name (`a_table_style_can_list_plain_rhino_objects_by_what_the_caller_says_of_them`, `PlainObjectTests`, not run in Rhino yet). Their own parameters: help only, not built |
 
 ### Columns (property fields)
 
@@ -271,4 +271,4 @@ The file does not follow the model. Export again and write over it.
 8. Font, line types and print widths of a table, and a border around totals.
 9. The wizard for a new table style.
 
-Lines: 89 done, 21 differ, 0 missing, 0 wait on OPO, 3 unsure.
+Counts: not recounted here. The verdicts of each waiting line against the newest OPO are in docs/parity/opo-verdicts/ (22 Dec 2026).

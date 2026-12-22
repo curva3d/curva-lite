@@ -37,7 +37,7 @@ Steps in VisualARQ:
 | Select several objects; each gets a tag | **done** | Prompt "Select objects to tag. Press Enter when done". `SelectedObjectsEachGetATagBesideThem` |
 | Objects selected before the command are taken at once | **done** | `_-Tag` tags them and ends without Enter. `TagFrameTests.SelectedObjectsAreTaggedAtOnceWithoutEnter` |
 | Tags do not lie on each other | **done** | `ANewTagKeepsClearOfTheTagsOfOtherObjects`. The help does not say it |
-| The automatic distance | **unsure** | Ours lies clear of the object. VisualARQ: to try in VisualARQ |
+| The automatic distance | **unsure** | Ours lies clear of the object. VisualARQ: to try in VisualARQ. Rechecked at ec3c69e: `tag_clear.rs` `clear_place` picks the place by box gaps, with no VisualARQ distance to compare with |
 | Preview of the tags while selecting | **done** | `ThePanelTheWindowOfStylesAndThePreviewLookRight` |
 
 ### 2. One by one, where you click
@@ -61,7 +61,7 @@ Steps in VisualARQ:
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Point | **done** | `ATagGoesWhereTheUserClicks` |
-| Start style | **differs** | Ours: Door or window tag: shows the Tag field in a rounded frame, text 150 mm. VisualARQ 3.2 has one style, Default, as tried. What it shows was not looked at |
+| Start style | **differs** | Ours: Door or window tag: shows the Tag field in a rounded frame, text 150 mm. VisualARQ 3.2 has one style, Default, as tried. What it shows was not looked at. Rechecked at ec3c69e: `tag.rs` `STARTING` (`TAG_STYLE`, `text_height` 0.15, `Rounded`) |
 | Start fixed position: off | **done** | Off, as in VisualARQ (tried) |
 | Start orientation | **done** | Horizontal, as in VisualARQ (tried) |
 | Start contents: those of the style | **done** | `a_tag_has_the_text_of_its_style_or_its_own` |
@@ -89,7 +89,7 @@ Steps in VisualARQ:
 | Contents: own text, with values of the object in it | **done** | Named `Text` in ours. `a_tag_has_the_text_of_its_style_or_its_own` |
 | Contents with several lines, by `\n` | **done** | No test names it |
 | Contents in a box where you can type long text | **done** | A large box, a line for each line typed (`ValueRows.AddText(lines: true)`, not run in Rhino yet) |
-| Link to levels or guides | **differs** | VisualARQ has both, on at the start; what they do for a tag was not tried. Ours follows its object, which is enough |
+| Link to levels or guides | **differs** | VisualARQ has both, on at the start; what they do for a tag was not tried. Ours follows its object, which is enough. Rechecked at ec3c69e: no link to levels or guides in `tag*.rs` |
 | Parameters: your own fields | **done** (`FieldTests.TagsShowTheValueOfTheObjectOrOfItsStyleAndFollowChanges`) | Not in description, under Later there |
 
 ### Values that can stand in the text
@@ -104,7 +104,7 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 | layerThicknesses, layerTopOffsets, layerBottomOffsets of walls, by layer number from 0 | **done** | `a_tag_shows_what_its_object_has` |
 | Own parameters of the object: `element.parameters["..."]` | **done** (`FieldTests.TagsShowTheValueOfTheObjectOrOfItsStyleAndFollowChanges`) | In the description under Later |
 | Own parameters of the style: `element.style.parameters["..."]` | **done** (`field_styles.rs` tags, same Rhino test) | The same |
-| Parameters of Grasshopper styles | **missing** | Not in description |
+| Parameters of Grasshopper styles | **missing** | Not in description. Rechecked at ec3c69e: no Grasshopper reference in `tag*.rs`, `Tag*.cs` or the tag tests |
 | A value that the object does not have shows nothing | **done** | `a_value_that_an_object_does_not_have_shows_nothing`. Ours also says so on the command line |
 
 ## Style settings
@@ -116,11 +116,11 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 | Duplicate, rename, and delete when nothing uses it | **done** | The same test |
 | A change to a style changes every tag that has it | **done** | `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **done** | Right-click menu: `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. The buttons are at the top, above the list, in the one window that every kind uses: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle` |
-| A picture of the style | **differs** | The window draws the style on an example, in plan and in 3D, from the shape that the core makes, as the insert window does: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`. It does not turn, zoom or let parts be clicked |
+| A picture of the style | **differs** | The window draws the style on an example, in plan and in 3D, from the shape that the core makes, as the insert window does: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`. It does not turn, zoom or let parts be clicked. Rechecked at ec3c69e: `StylesWindow.cs` has no turn, zoom or pick code |
 | Attributes: layer and visibility | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Attributes: font, text height, alignment | **done** | Font from a list of the fonts of the computer, text height, and the alignment of the lines (left, centre, right). `TagTextStyleTests.AFontChangesTheLetters`, `TheLinesLieAtTheirLeftEndsTheirMiddlesOrTheirRightEnds`, `TheStyleWindowHasTheFontAndTheAlignment` |
 | Attributes: the Rhino annotation style | **done** | The style names one and the tag takes its font and the height of its letters: `CommonGapsTests.ATagTakesTheFontAndTheHeightOfARhinoAnnotationStyle`, `tags.rs a_tag_style_can_name_a_rhino_annotation_style` |
-| Attributes: model scale of the text | **differs** | Ours keeps its size in the model; on a layout it keeps that size too: `ATagKeepsItsSizeOnALayout`. A scale to type: not in description |
+| Attributes: model scale of the text | **differs** | Ours keeps its size in the model; on a layout it keeps that size too: `ATagKeepsItsSizeOnALayout`. A scale to type: not in description. Rechecked at ec3c69e: the scale is a field of each tag (`tag.rs`, `scale`), not of the style |
 | Attributes: display colour, line type and scale, print colour, print width | **done** | Layer, visibility, colours, line type and print width are in the style window and follow the style. `AttributeTests` (`EveryKindOfObjectFollowsItsStyle`, `EveryChoiceInTheWindowCanBeMade`) |
 | Frame: rounded, rectangle or hexagon | **done** | `TheFrameGoesAroundTheText` |
 | Frame: none | **done** | Ours only. The help does not name it |
@@ -183,4 +183,4 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 6. The right-click menu to reach the settings, and selecting all tags.
 7. Tags for roofs, furniture and elements, once these exist.
 
-Lines: 74 done, 7 differ, 1 missing, 0 wait on OPO, 1 unsure.
+Counts: not recounted here. The verdicts of each waiting line against the newest OPO are in docs/parity/opo-verdicts/ (22 Dec 2026).
