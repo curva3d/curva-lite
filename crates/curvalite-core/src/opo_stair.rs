@@ -91,7 +91,11 @@ impl Engine {
         Ok(symbols)
     }
 
-    fn evaluate_stair(&self, plan: &StairPlan, context: &Context) -> Result<Evaluated<'_>> {
+    pub(crate) fn evaluate_stair(
+        &self,
+        plan: &StairPlan,
+        context: &Context,
+    ) -> Result<Evaluated<'_>> {
         let layout = &plan.layout;
         let riser = plan.height / f64::from(plan.steps.max(1));
         self.check_stair("rise_value", "The stair's height", plan.height, 1.0)?;

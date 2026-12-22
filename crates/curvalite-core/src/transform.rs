@@ -8,7 +8,7 @@ use crate::curtain_wall::CurtainWall;
 use crate::guide::Guide;
 use crate::hole;
 use crate::member::Member;
-use crate::model::{Alignment, Door, Id, Model, Wall, check_place};
+use crate::model::{Alignment, Door, DoorKind, Id, Model, Wall, check_place};
 use crate::plan::{
     Point, add, cross, distance, dot, flat, left_of, length, offset, scale, sub, unit,
 };
@@ -335,6 +335,7 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
             turn_round(model, *id);
         }
     }
+    let factors = crate::roof_hole::plan_factors(model);
     let Model {
         walls: all, doors, ..
     } = model;
@@ -345,19 +346,22 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
             door_with_wall(door, &t, selected);
         } else if selected {
             let before = door.clone();
-            if door.slab.is_some() {
-                door_in_slab(door, &t);
+            if door.slab.is_some() || door.roof.is_some() {
+                door_in_slab(door, &t, factors.get(&door.id).copied().unwrap_or(1.0));
             } else {
                 door_alone(door, &t);
             }
             // Free doors that move together with walls keep their place among them.
-            let keeps_place = (before.host.is_none() && !walls.is_empty()) || before.slab.is_some();
+            let keeps_place = (before.host.is_none() && !walls.is_empty())
+                || before.slab.is_some()
+                || before.roof.is_some();
             if !keeps_place {
                 snap_again(all, door, &before, &t);
             }
-        } else if door.slab.as_ref().is_some_and(|h| ids.contains(&h.slab)) {
-            // An opening in a slab goes where the slab goes.
-            door_in_slab(door, &t);
+        } else if door.slab.as_ref().is_some_and(|h| ids.contains(&h.slab))
+            || door.roof.as_ref().is_some_and(|h| ids.contains(&h.roof))
+        {
+            door_in_slab(door, &t, factors.get(&door.id).copied().unwrap_or(1.0));
         }
     }
     Ok(())
@@ -562,9 +566,12 @@ fn door_alone(door: &mut Door, t: &Ready) {
 /// An opening in a slab: its hole is where the slab goes, and keeps its size in plan when the slab is stretched upwards. The
 /// record keeps the middle of the base, with the hole to the left of it, so the hole is moved by its middle. A mirror turns the
 /// direction round as well, so that the left is the left of the mirror image, and mirrors a shape that is not symmetric.
-fn door_in_slab(door: &mut Door, t: &Ready) {
+fn door_in_slab(door: &mut Door, t: &Ready, plan: f64) {
     let (width, depth) = door.size();
-    let centre = add(door.place(), scale(left_of(door.direction), depth / 2.0));
+    let centre = add(
+        door.place(),
+        scale(left_of(door.direction), depth * plan / 2.0),
+    );
     let new = (
         width * t.stretch(door.direction),
         depth * t.stretch(left_of(door.direction)),
@@ -572,6 +579,9 @@ fn door_in_slab(door: &mut Door, t: &Ready) {
     let mirrored = matches!(t, Ready::Mirror { .. });
     if mirrored && let Some(shape) = door.outline() {
         door.shape = Some(hole::mirrored(&shape));
+    }
+    if mirrored && door.kind != DoorKind::Opening {
+        door.settings.hinge = rules::other_end(door.settings.hinge);
     }
     door.set_size(new);
     if (new.0 - width).abs() > 1e-9 || (new.1 - depth).abs() > 1e-9 {
@@ -582,7 +592,7 @@ fn door_in_slab(door: &mut Door, t: &Ready) {
         direction = [-direction[0], -direction[1]];
     }
     let middle = t.point(centre);
-    let base = sub(middle, scale(left_of(direction), new.1 / 2.0));
+    let base = sub(middle, scale(left_of(direction), new.1 * plan / 2.0));
     door.point = [base[0], base[1], t.level(door.point[2])];
     door.direction = direction;
 }
@@ -715,6 +725,9 @@ pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()
             // An opening that lies in a slab that is copied with it lies in the copy, not in the original.
             if let Some(host) = &mut door.slab {
                 host.slab = new_id(&host.slab).unwrap_or(host.slab);
+            }
+            if let Some(host) = &mut door.roof {
+                host.roof = new_id(&host.roof).unwrap_or(host.roof);
             }
             model.doors.insert(*new, door);
         } else if let Some(mut slab) = model.slabs.get(old).cloned() {

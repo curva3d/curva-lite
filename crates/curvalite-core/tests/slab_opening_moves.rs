@@ -3,7 +3,7 @@
 mod common;
 
 use common::*;
-use curvalite_core::model::VERSION_OF_LOOKS;
+use curvalite_core::model::{DoorKind, VERSION_OF_LOOKS};
 use curvalite_core::{Edit, Session, Transform};
 use serde_json::{Value as Json, json};
 
@@ -15,22 +15,60 @@ fn edit(value: Json) -> Edit {
 }
 
 fn slab_with_opening() -> Session {
+    slab_with("opening")
+}
+
+/// The same slab with an opening, a door or a window of 2 m by 1 m in it.
+fn slab_with(kind: &str) -> Session {
     let mut s = session();
     s.apply(&[edit(json!({ "do": "add_slab", "id": id(SLAB),
         "outline": { "kind": "area", "area": { "boundary": [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]], "holes": [] } },
         "settings": {} }))])
     .unwrap();
-    let mut style = json!(s.model().opening_styles[0]);
-    style["goes_into"]["slabs"] = json!(true);
+    let model = s.model();
+    let (change, mut style, kind_of) = match kind {
+        "door" => (
+            "change_door_style",
+            json!(model.door_styles[0]),
+            DoorKind::Door,
+        ),
+        "window" => {
+            let found = model.window_styles.iter().find(|w| w.name == "One leaf");
+            (
+                "change_window_style",
+                json!(found.unwrap()),
+                DoorKind::Window,
+            )
+        }
+        _ => (
+            "change_opening_style",
+            json!(model.opening_styles[0]),
+            DoorKind::Opening,
+        ),
+    };
+    style["goes_into"] =
+        json!({ "walls": true, "curtain_walls": true, "slabs": true, "roofs": false });
+    let name = style["name"].clone();
+    s.apply(&[edit(json!({ "do": change, "name": name, "style": style }))])
+        .unwrap();
+    let mut settings = json!(kind_of.starting_settings());
+    settings["style"] = name;
+    // 2 m by 1 m, on the part of the slab between y = 4 and y = 5. A door is not so wide: 1 m by 2 m.
+    let (right, far) = if kind == "door" {
+        (5.0, 6.0)
+    } else {
+        (6.0, 5.0)
+    };
+    let corners = [
+        [4.0, 4.0, 0.0],
+        [right, 4.0, 0.0],
+        [right, far, 0.0],
+        [4.0, far, 0.0],
+    ];
     s.apply(&[edit(
-        json!({ "do": "change_opening_style", "name": "Standard", "style": style }),
+        json!({ "do": "add_door_from_curve", "id": id(OPENING), "kind": kind,
+        "corners": corners, "settings": settings }),
     )])
-    .unwrap();
-    let mut settings = json!(curvalite_core::model::DoorKind::Opening.starting_settings());
-    settings["style"] = json!("Standard");
-    // 2 m by 1 m, on the part of the slab between y = 4 and y = 5.
-    s.apply(&[edit(json!({ "do": "add_door_from_curve", "id": id(OPENING), "kind": "opening",
-        "corners": [[4.0, 4.0, 0.0], [6.0, 4.0, 0.0], [6.0, 5.0, 0.0], [4.0, 5.0, 0.0]], "settings": settings }))])
     .unwrap();
     assert!(door(&s, OPENING).slab.is_some());
     s
@@ -397,7 +435,12 @@ fn a_file_of_another_unit_has_the_hole_scaled_with_its_slab() {
 /// The hand test of 0.1.3 found that a slab was whole again, walls and all, as soon as it had an opening.
 #[test]
 fn walls_still_cut_a_slab_that_has_an_opening() {
-    let mut s = slab_with_opening();
+    for kind in ["opening", "door", "window"] {
+        walls_cut_the_slab_with(slab_with(kind));
+    }
+}
+
+fn walls_cut_the_slab_with(mut s: Session) {
     let volume = |s: &Session| {
         let slab = s.shapes(&[id(SLAB)]).unwrap().slabs.remove(0);
         (slab.solid.unwrap().volume(), slab.parts.len())

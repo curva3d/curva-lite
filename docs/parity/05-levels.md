@@ -12,7 +12,7 @@ in a new file. "Needs the mouse" means it could not be tried by script.
 - `Levels` opens a panel that can be docked — **done** (`Levels`; `LevelTests.LevelsLookRight`)
 - Toolbar button and menu entry — **done** (`ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot`)
 - In Rhino's menu of panels — **done** (registered in `CurvaLitePlugIn.cs`, no test)
-- In the menu of a viewport title — **missing**. Not in description
+- In the menu of a viewport title — **differs**: RhinoCommon has no way to add to the menu of a viewport title. The panel, the toolbar and the menu of Curva Lite have the commands
 - A command that sets a view to a level or back to the model, from any view (`SetView` in VisualARQ, options Level and Model) — **done** (`SetLevelViewTests`: floor plan and model, names with spaces in a script, the two list boxes). Not tried in a window with the mouse yet
 
 ## Ways of making one
@@ -32,7 +32,7 @@ in a new file. "Needs the mouse" means it could not be tried by script.
 3. It stands 3 m above the highest level of that building.
 
 - The button — **done** (`levels.rs a_new_level_is_three_metres_above_the_highest`)
-- The right-click menu — **missing**
+- The right-click menu — **done**: Add level, Add levels, Duplicate, Delete and more in the right-click menu of the list (`LevelsPanelMore.MakeMenu`)
 
 ### Several levels at once
 
@@ -82,7 +82,7 @@ in a new file. "Needs the mouse" means it could not be tried by script.
 - Height of a level moves the ones above; none for the top level — **done** (`levels.rs a_height_moves_the_levels_above`)
 - Cut plane height — **done** (`LevelTests.ACutFollowsItsLevel`)
 - Top offset: how far the upper limit moves when levels are hidden; negative is down (tried) — **done** (`HiddenLevelTests`, `TheOffsetsAreColumnsOfTheList`)
-- Bottom offset — **missing**. Listed under "Later". Tried: the offsets do not change which level an object belongs to
+- Bottom offset — **done**: a column of the list, with the top offset (`HiddenLevelTests.TheOffsetsAreColumnsOfTheList`). Tried: the offsets do not change which level an object belongs to
 - A row for the surroundings of the buildings, which can be hidden — **done**: first row of the list when a building has an outline, with its Visible switch only (test: LevelViewTests.ASurroundingsRowAppearsWithAnOutlineAndHidesTheOutside). Not in description
 - Delete a level or building; objects stay — **done** (`follow.rs adding_deleting_and_renaming_move_nothing`). Tried: VisualARQ asks first for a building, not for a level, and the sub-levels go along
 - The last level and the last building cannot be deleted — **differs**: VisualARQ deletes both (tried). Ours keeps them (`levels.rs the_last_level_and_the_last_building_stay`)
@@ -92,12 +92,12 @@ in a new file. "Needs the mouse" means it could not be tried by script.
 
 ### For each level
 
-- Set the construction plane to it, with its own button — **differs**: ours has only the double click
+- Set the construction plane to it, with its own button — **done**: button Set construction plane, which changes nothing else; the double click does it too (`LevelViewTests.TheConstructionPlaneButtonMovesThePlaneAndNothingElse`)
 - Double click: current level, turned on, and the levels above it in that building shown — **done** (`level_view.rs making_a_level_current_shows_it_and_those_above_it`)
 - Visible on or off, in the active view only — **done** (`HiddenLevelTests.ALevelIsHiddenInOneViewAndOnlyThere`)
 - Several levels selected and hidden at once — **done** (`SeveralLevelsTests.ASwitchOfOneOfSeveralSelectedRowsIsSetForAllInOneStep`, for linked; visible uses the same path)
 - Hiding the current level moves the plane to the level below — **done** (`level_view.rs hiding_the_current_level_makes_the_one_below_current`)
-- Its plan shown as a faint reference on the construction plane of the view, in the color of locked objects — **done** except snapping: button Reference plan and menu entry; the level and its sub-levels go together, several can be on, kept per view and following the all-views switch (test: LevelViewTests.TheReferencePlanOfALevel...). Snapping to it: **missing**
+- Its plan shown as a faint reference on the construction plane of the view, in the color of locked objects — **done**: button Reference plan and menu entry; the level and its sub-levels go together, several can be on, kept per view and following the all-views switch (test: LevelViewTests.TheReferencePlanOfALevel...). Snapping: the corners of the reference plans of the active view are snap points of our own point prompts (`AddSnapPoints`, nothing in the file); Rhino's own commands do not see them
 - Objects follow it or not — **done** (`FollowLevelTests.BothSwitchesMustBeOn`)
 - A click on the switch of a level also sets its sub-levels (tried) — **differs**: the Visible switch is per row only, as the new description says (test: more_levels.rs a_hidden_sub_level_hides_only_its_part); the Linked switch sets the sub-levels
 
@@ -123,7 +123,7 @@ Tried. On a building: show all, show building boundaries, show building, isolate
 - Isolate a building — **done**: menu entry and button. Not in description
 - Show a building — **done**: menu entry and button. Not in description
 - Set, extract and remove the boundary — **done**: menu entries and button
-- Add, duplicate and delete — **missing** in a menu; delete and add are buttons
+- Add, duplicate and delete — **done**: buttons and the right-click menu
 
 ## Boundary of a building
 
@@ -140,10 +140,10 @@ Tried. On a building: show all, show building boundaries, show building, isolate
 ## Links of objects
 
 - Objects on a level move when its elevation or that of its building changes — **done** (`FollowLevelTests.ABuildingMovesWithEverythingOnIt`). Only the switch of the level that changes counts (tried)
-- An object belongs to a level when its underside is at or above it (tried). Two levels at one elevation: the object goes with whichever is moved — **unsure**: ours was not compared
+- An object belongs to a level when its underside is at or above it (tried). Two levels at one elevation: the object goes with whichever is moved — **done** (`follow_unsure.rs what_stands_there_goes_with_whichever_is_moved`)
 - Objects as high as their level get its new height — **done** for walls (`follow.rs a_height_moves_what_stands_above_and_stretches_walls_as_high_as_their_level`)
-- The same for columns, curtain walls and stairs — **unsure**: VisualARQ does it when their top was exactly at the next level (tried). Description 06 names only walls
-- The same for spaces — **unsure**, not tried
+- The same for columns, curtain walls and stairs — **done** (`follow_unsure.rs a_column_a_stair_and_a_curtain_wall_as_high_as_their_level_stretch_with_it`). VisualARQ does it when their top was exactly at the next level (tried). Description 06 names only walls
+- The same for spaces — **done** in ours (`follow_unsure.rs a_space_moves_with_its_level_and_one_as_high_as_it_stretches`); VisualARQ was not tried
 - Switch for each object: link to levels — **done** (same tests). How it starts in VisualARQ needs the mouse
 - Switch for each object: link to guides — **differs**: ours is the other way round (`GuideTests.WhatWasLetGoStays`)
 - Both switches on one page, for Rhino objects too — **done**: link to level is on the page Constraints with the guide switch (`ConstraintsPageTests`); it stays among the settings of new objects
@@ -182,5 +182,14 @@ Built in the Rust core and tested there (`tests/more_levels.rs`, `levels.rs`, `l
 because nothing has been tried in Rhino or by hand yet: adding several levels at once (`level_add.rs`, with a list that shows
 clashes through the `add_levels_plan` request), duplicating a level or a building, sub-levels, offsets at the top and bottom of
 hidden levels, building boundaries (3 to 8 corners, convex) with show building, isolate building and hide environment, the link
-switch, and equal elevations. Still to do in `rhino/CurvaLite`: the panel (window for several levels, offset
-columns, boundary buttons, right-click menu, elevations from zero), and `SeenSpace` using `pieces` from the view answer.
+switch, and equal elevations. The panel, the window for several levels, the offset columns, the boundary buttons and the elevations from zero have been built since in `rhino/CurvaLite` (the lines above name the tests).
+
+## What is left (after the work for 0.1.4)
+
+Nothing here is **missing**. Every line that is not done is one of these:
+
+- **Rhino has no way** (**differs**): the menu of a viewport title, and the right-click menu of an object. The panel, the toolbar and the commands do the same.
+- **Our choice, kept on purpose** (**differs**): a new file starts with Floor 1 at 0; objects follow their level from the start; the last level and building cannot be deleted; the Visible switch is per row; the link to guides is the other way round; plain Rhino objects do not follow a level; the plan view is called Top; Show all and Isolate are buttons.
+- Nothing is **unsure** any more: levels at one elevation, tops at the next level and spaces now have tests (`follow_unsure.rs`). Spaces were not compared with VisualARQ.
+- **Not run in Rhino yet**: the tests of the titles work, the reference-plan snap and the Fields tab of the drawing styles; none of the levels work was tried by hand.
+- **To confirm with the owner**: a second click on a level state renames it or not; the place of the start of a plan's title.

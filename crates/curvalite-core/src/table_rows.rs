@@ -14,9 +14,8 @@ use crate::model::{DoorKind, Id, Model};
 use crate::placeholder::{Format, Value, fill, number};
 use crate::rebuild::Built;
 use crate::session::Session;
-use crate::styles;
 use crate::styles::Style;
-use crate::table::{self, QUANTITY, SortKey, Table, TableColumn, TableStyle, Total};
+use crate::table::{self, PLAIN_KINDS, QUANTITY, SortKey, Table, TableColumn, TableStyle, Total};
 use crate::table_export::{Written, export};
 use crate::tag_values::Values;
 use crate::{Error, Result};
@@ -34,6 +33,37 @@ pub struct TableView {
     pub layers: BTreeMap<Id, String>,
     /// Another order than that of the style, as after a click on a column header.
     pub sort: Option<SortKey>,
+    /// Plain Rhino objects, which the model does not know, with what a table can show of them.
+    pub plain: Vec<PlainRow>,
+}
+
+/// A plain Rhino object, as the caller reads it.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct PlainRow {
+    /// Its id.
+    pub id: Id,
+    /// Its kind, one of `PLAIN_KINDS`.
+    pub kind: String,
+    /// Its name.
+    pub name: String,
+    /// Its layer.
+    pub layer: String,
+    /// Its length in metres: a curve, or the size of a box for others.
+    pub length: Option<f64>,
+    /// Its area in square metres.
+    pub area: Option<f64>,
+    /// Its volume in cubic metres.
+    pub volume: Option<f64>,
+    /// The name of the definition of a block.
+    pub block: String,
+}
+
+impl PlainRow {
+    /// Its kind, when it is one that a table lists.
+    fn listed_kind(&self) -> Option<&'static str> {
+        PLAIN_KINDS.iter().copied().find(|k| *k == self.kind)
+    }
 }
 
 /// One value in a table.
@@ -165,11 +195,11 @@ impl Model {
         table: &Table,
         view: &TableView,
     ) -> Result<(Grid, &TableStyle)> {
-        let style = styles::find(&self.table_styles, &table.settings.style)?;
+        let style = crate::table::find_style(&self.table_styles, &table.settings.style)?;
         let listed: Vec<Listed> = self
             .listed(table, style, view)
             .into_iter()
-            .map(|(id, kind)| self.list(built, format, style, id, kind))
+            .map(|(id, kind)| self.list(built, format, style, view, id, kind))
             .collect();
         let mut rows: Vec<GridRow> = if style.group.is_empty() {
             listed
@@ -215,7 +245,11 @@ impl Model {
     ) -> Vec<(Id, &'static str)> {
         let s = &table.settings;
         let wanted = |kind: &str| style.kinds.iter().any(|k| k == kind);
-        let all = self.kinds().filter(|(_, kind)| wanted(kind));
+        let plain = view
+            .plain
+            .iter()
+            .filter_map(|p| Some((p.id, p.listed_kind()?)));
+        let all = self.kinds().chain(plain).filter(|(_, kind)| wanted(kind));
         let all: Vec<(Id, &'static str)> = match s.dynamic {
             true => all.collect(),
             false => {
@@ -277,10 +311,17 @@ impl Model {
         built: &Built,
         format: &Format,
         style: &TableStyle,
+        view: &TableView,
         id: Id,
         kind: &str,
     ) -> Listed {
-        let values = Values::of(self, built, &id);
+        let mut values = match view.plain.iter().find(|p| p.id == id) {
+            Some(plain) => Values::of_plain(plain),
+            None => Values::of(self, built, &id),
+        };
+        if let Some(layer) = view.layers.get(&id) {
+            values.set_layer(layer);
+        }
         let style_name = match values.get("style.name") {
             Some(Value::Text(name)) => name,
             _ => String::new(),

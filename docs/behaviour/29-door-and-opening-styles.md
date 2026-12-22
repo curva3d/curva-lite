@@ -139,7 +139,8 @@ Each style of doors, windows and openings says which of these it goes into: wall
 noticed while placing. In VisualARQ 3.2 walls and curtain walls start on, and slabs and roofs off, as tried. Switching one off later
 leaves what is already in place, with its hole; tried once, with doors in walls. In a slab or roof, a door that is clicked lies in its
 face and cuts it, says the help **(to confirm)**: only curves could be tried (see "From curves").
-Curva Lite does this for openings, from a level curve and from a click: the hole goes through the slab. A click is the middle of the hole, a curve is where it is. Doors and windows stay free for now.
+Curva Lite does this for all three, from a level curve and from a click: the hole goes through the slab, and a door or window lies flat in it, as deep as the slab. A click is the middle of the hole, a curve is where it is.
+In a roof, doors, windows and openings lie in the slope, from a curve on it or from a click. The height is measured up the slope, and the hole is cut straight down, so its footprint in plan is shorter by the cosine of the slope. Only the plane of the roof that the object lies on is cut: a hole that reaches over a ridge or a hip is cut off there. Holes that lie over each other are taken away once. An opening that reaches over an edge, a ridge or a hip cuts what is on its slab or plane; one that would cut nothing is refused. A door or window has parts of its own, so one that does not fit whole is refused with a message, when it is drawn or changed. Left open: what VisualARQ does in these cases, as none was tried; whether the elevation of a roof window counts from the eave. Curva Lite puts the object at its base on the slope and ignores the elevation.
 
 ## From blocks
 
@@ -165,6 +166,24 @@ view then comes from the parts.
 - Double, sliding, pocket and folding doors are only planned there, and no leaf has glass. Library issue 147 asks for all of
   them. Side lights, fixed leaves and shapes other than a rectangle: library 151.
 - Settings that OPO cannot show yet stay out of the window.
+
+## Tried in VisualARQ 3.2 (22 December 2026)
+
+The questions of `docs/questions-to-try.md` (branch `agents/doors-3`) and the hole cases of "What they go into", in the style window of
+a new model. Doors and windows are placed where the real mouse is, which a script cannot steer, so what needs a placed door, window or
+roof window is left open.
+
+| # | Question | What was seen |
+|---|---|---|
+| 1 | A door without its frame | The tree of the style `Default` has the parts Frame, Stop and Leaf (with its own parts). Frame can be selected and deleted with the delete button, after "Are you sure you want to delete 'Frame'?". Stop and Leaf stay, and the picture shows the leaf with the stop around it. The size of the hole in a wall was not seen, as no door could be placed with the new style |
+| 2 | Window frame that follows the wall | Yes. The part Frame of a window style has, on its Geometry tab, a width (50) and under Depth the switch `Adjust depth to wall thickness`, off at the start, and a value of 100. Switched on, the value is greyed out. No separate value for a window standing free is shown |
+| 3 | A window without its frame | The parts of the window style `Default` are Frame, Stop, Leaf and Sill. The delete button is on for Frame, as for doors. What stays was not looked at further |
+| 4 | Leaves in the frame | The style's Geometry tab has Leaves, `Alignment`: Interior (start), Center, Exterior. In the picture the leaf and the stop move across the frame toward the other face for Exterior. Where exactly, and whether the plan swing follows, was not measured **(to try)** |
+| 5 | Cut depth in the middle of a wall | Not tried: needs a placed door |
+| 6 | Windows at an aperture, in plan | Not tried: needs a placed window. The window style `Default` starts with the aperture type Swing |
+| 7 | Parts for attributes | The style's own Attributes tab has no list of parts: only Basic (layer, visibility), Render (material), Projection (colour, linetype, scale, print colour and width) and Section (section style). Each part in the tree (Frame, Stop, Leaf and its parts; for windows also Sill) has its own Attributes, Geometry and Parameters tabs |
+| — | Host types of a door style | The Host tab lists Curtain walls, Roofs, Slabs and Walls; curtain walls and walls are chosen at the start |
+| — | A window clicked on a hip or ridge, two holes over each other, a hole over a slab or roof edge, the elevation of a roof window | Not tried: each needs a click with the real mouse on a slab or roof |
 
 ## Later
 

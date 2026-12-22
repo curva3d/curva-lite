@@ -394,14 +394,19 @@ fn a_low_fixed_window_is_possible() {
 }
 
 #[test]
-fn a_window_has_no_settings_that_do_nothing() {
+fn the_apertures_of_a_window_are_saved_only_when_they_are_not_the_starting_ones() {
     let mut s = with_window(json!({}));
     for name in ["aperture", "maximum_aperture"] {
         assert!(json!(door(&s, 2))["settings"].get(name).is_none());
-        let error = refused(&mut s, set(2, json!({ name: 0.1 })));
-        assert!(error.contains("A window has no setting"), "{error}");
     }
     assert!(window(&s, 2).not_shown.is_empty());
+    s.apply(&[set(2, json!({ "aperture": 40 }))]).unwrap();
+    assert_eq!(json!(door(&s, 2))["settings"]["aperture"], json!(40.0));
+    assert_eq!(
+        window(&s, 2).not_shown,
+        ["aperture"],
+        "the leaf is not drawn open yet"
+    );
 }
 
 #[test]

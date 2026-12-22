@@ -1,5 +1,7 @@
 //! What is put in a wall: doors, openings and windows, with the starting values of every setting.
 
+use std::collections::BTreeMap;
+
 use crate::attached::Attachments;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value as Json;
@@ -71,8 +73,6 @@ pub enum DoorKind {
 
 /// The settings that an opening does not have. Its record leaves them out.
 const NOT_OPENING: [&str; 4] = ["opens_to", "hinge", "maximum_aperture", "aperture"];
-/// The same for a window: nothing in OPO's window shows them.
-const NOT_WINDOW: [&str; 2] = ["maximum_aperture", "aperture"];
 
 impl DoorKind {
     /// What the user calls it.
@@ -121,7 +121,7 @@ impl DoorKind {
         match self {
             DoorKind::Door => true,
             DoorKind::Opening => !NOT_OPENING.contains(&setting),
-            DoorKind::Window => !NOT_WINDOW.contains(&setting),
+            DoorKind::Window => true,
         }
     }
 
@@ -230,6 +230,14 @@ pub struct SlabHost {
     pub slab: Id,
 }
 
+/// The roof that a door, a window or an opening lies in and cuts. It lies in the slope: its width runs along its direction, which is
+/// level, and its height up the slope to the left of it, measured on the slope.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RoofHost {
+    /// The roof.
+    pub roof: Id,
+}
+
 /// A door as it is saved, or an opening: that is a door without a frame and a leaf. A window is
 /// one too, with a style of its own.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -258,6 +266,9 @@ pub struct Door {
     /// The slab it lies in, or `None`. Only an opening has one, and not when it is in a wall.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slab: Option<SlabHost>,
+    /// The roof it lies in, or `None`. Not when it is in a wall or a slab.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub roof: Option<RoofHost>,
     /// How many times larger it is than OPO makes a door of its size divided by this. It is not
     /// 1 after the file got another unit and kept its numbers.
     #[serde(default = "one", skip_serializing_if = "is_one")]
@@ -280,6 +291,16 @@ pub struct Door {
     /// Solids that belong to it besides its own shape.
     #[serde(default, skip_serializing_if = "Attachments::is_empty")]
     pub solids: Attachments,
+    /// Values of its own for the inputs of a Grasshopper style. Empty for any other style.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub values: BTreeMap<String, crate::grasshopper::Value>,
+    /// The width and height of the box of the shape that Rhino made from the definition, or of the curve chosen as the hole, in metres.
+    /// That is the size of its hole. `None` until Rhino has made the shape.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hole_box: Option<[f64; 2]>,
+    /// The shape of its hole, when the output chosen as the hole is a closed flat curve. `None` for the box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hole_shape: Option<Shape>,
 }
 
 impl Serialize for Door {
@@ -292,6 +313,13 @@ impl Serialize for Door {
             Door::serialize(self, serde_json::value::Serializer).map_err(S::Error::custom)?;
         if let Some(settings) = record.get_mut("settings") {
             self.kind.strip(settings);
+            // A window keeps its apertures out of the record while they are the starting ones: older versions do not know them.
+            if self.kind == DoorKind::Window
+                && !self.settings.has_own_apertures()
+                && let Some(all) = settings.as_object_mut()
+            {
+                all.retain(|name, _| name != "aperture" && name != "maximum_aperture");
+            }
             // A window has a profile only when it has taken one of the sizes of its style: older versions do not know it.
             if self.kind == DoorKind::Window
                 && self.settings.profile.is_none()
@@ -337,6 +365,7 @@ impl Door {
             direction,
             host: None,
             slab: None,
+            roof: None,
             scale: 1.0,
             settings: kind.starting_settings(),
             style: (kind == DoorKind::Window).then(|| starting_window_styles()[0].clone()),
@@ -344,6 +373,9 @@ impl Door {
             opening_style: None,
             shape: None,
             solids: Attachments::default(),
+            values: BTreeMap::new(),
+            hole_box: None,
+            hole_shape: None,
         }
     }
 
@@ -367,7 +399,8 @@ impl Door {
         if self.is_window() {
             self.own_style()?.check()?;
         }
-        if let Some(shape) = &self.shape {
+        crate::grasshopper::check_values(self)?;
+        for shape in [&self.shape, &self.hole_shape].into_iter().flatten() {
             crate::hole::check(shape)?;
         }
         check_scale(self.scale)?;
@@ -394,5 +427,57 @@ impl Door {
     /// Its insertion point in plan.
     pub fn place(&self) -> Point {
         flat(self.point)
+    }
+}
+
+impl Door {
+    /// The Grasshopper definition of its style, when it has one. An opening has none: VisualARQ has no Grasshopper style for openings.
+    fn definition_of(&self) -> Option<&crate::grasshopper::GrasshopperStyle> {
+        match self.kind {
+            DoorKind::Door => self.door_style.as_ref()?.grasshopper.as_ref(),
+            DoorKind::Window => self.style.as_ref()?.grasshopper.as_ref(),
+            DoorKind::Opening => None,
+        }
+    }
+
+    /// Whether its style is made from a Grasshopper file.
+    pub(crate) fn uses_grasshopper(&self) -> bool {
+        self.definition_of().is_some()
+    }
+
+    /// How to run its definition, for the wall it stands in, or `None` for a door that Rhino does not make.
+    pub fn run(&self, model: &crate::model::Model) -> Option<crate::grasshopper::Run> {
+        let wall = self.host.as_ref().and_then(|h| model.walls.get(&h.wall));
+        let host = crate::grasshopper::HostValues {
+            thickness: wall.and_then(|w| w.thickness().ok()),
+            height: wall.and_then(|w| w.height().ok()),
+            opening_side: Some(match self.settings.opens_to {
+                Side::Left => 0.0,
+                Side::Right => 1.0,
+            }),
+        };
+        crate::grasshopper::run_in(self, host)
+    }
+}
+
+impl crate::grasshopper::Programmed for Door {
+    fn definition(&self) -> Option<&crate::grasshopper::GrasshopperStyle> {
+        self.definition_of()
+    }
+
+    fn own_values(&self) -> &BTreeMap<String, crate::grasshopper::Value> {
+        &self.values
+    }
+
+    fn own_values_mut(&mut self) -> &mut BTreeMap<String, crate::grasshopper::Value> {
+        &mut self.values
+    }
+}
+
+impl DoorSettings {
+    /// Whether the apertures are other than the starting ones, 50% at most and shut. Only then does a window record them,
+    /// so that an older Curva Lite does not meet settings it does not know.
+    pub(crate) fn has_own_apertures(&self) -> bool {
+        self.maximum_aperture != 50.0 || self.aperture != 0.0
     }
 }

@@ -622,6 +622,36 @@ fn the_labels_of_a_guide_can_take_a_rhino_annotation_style() {
 }
 
 #[test]
+fn a_space_with_its_own_outline_on_a_guide_moves_with_it_unless_the_style_or_the_user_lets_it_go() {
+    let space = |n: u128, left: f64| {
+        edit(json!({ "do": "add_space", "id": id(n), "z": 0.0,
+            "place": { "kind": "outline", "area": { "boundary": [[left, 0.0], [left + 3.0, 0.0], [left + 3.0, 3.0], [left, 3.0]], "holes": [] } },
+            "settings": {} }))
+    };
+    let corner = |s: &Session, n: u128| {
+        s.model().spaces[&id(n)]
+            .area
+            .as_ref()
+            .unwrap()
+            .rings()
+            .next()
+            .unwrap()[0][0]
+    };
+    // Space 1 has a corner on the guide at x = 5, space 2 is far away, space 3 is let go.
+    let mut s = with_guide(&[space(1, 5.0), space(2, -8.0), space(3, 5.0)]);
+    s.apply(&[move_with(&[GUIDE], [2.0, 0.0, 0.0], &[3])])
+        .unwrap();
+    assert_eq!(
+        (corner(&s, 1), corner(&s, 2), corner(&s, 3)),
+        (7.0, -8.0, 5.0)
+    );
+    s.apply(&[change_style(&json!({ "holds": { "spaces": false } }))])
+        .unwrap();
+    shift(&mut s);
+    assert_eq!(corner(&s, 1), 7.0);
+}
+
+#[test]
 fn a_roof_with_an_edge_on_a_guide_is_stretched_and_stays_a_rectangle() {
     let mut s = with_guide(&[edit(json!({
         "do": "add_roof", "id": id(1),

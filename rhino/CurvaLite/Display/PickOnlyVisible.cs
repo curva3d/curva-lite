@@ -197,7 +197,9 @@ internal sealed class PickOnlyVisible : MouseCallback
     /// <summary>The view under the mouse, when it hides something and objects can be picked now.</summary>
     private static Sight? Look(MouseCallbackEventArgs e) =>
         e.MouseButton == MouseButton.Left && e.View is { Document: { } doc } view && (!Command.InCommand() || RhinoGet.InGetObject(doc))
-        && SeenSpace.In(doc, view.ActiveViewport) is { } pieces
+        && (SeenSpace.In(doc, view.ActiveViewport)
+            // A view that shows all of the model can still leave out parts of objects. Then it is one piece without limits.
+            ?? (PlanOnlyParts.LeavesOut(doc, view.ActiveViewport) ? [new Piece([])] : null)) is { } pieces
             ? new(doc, view, view.ActiveViewport, pieces) : null;
 
     /// <summary>
@@ -449,7 +451,7 @@ internal sealed class PickOnlyVisible : MouseCallback
         bool IsHere(RhinoObject item)
         {
             Piece[] parts = SeenSpace.Of(item, look.Viewport, look.Pieces);
-            return parts.Any(p => p.Fits(item)) || (parts.Length > 0 && VisiblePart.Touches(item, parts, pick)) || item.Id == face;
+            return (!PlanOnlyParts.LeavesOut(item, look.Viewport) && parts.Any(p => p.Fits(item))) || (parts.Length > 0 && VisiblePart.Touches(item, parts, pick)) || item.Id == face;
         }
         // That leaves out what is selected already, which can be dragged or taken away. Their boxes are near enough.
         IEnumerable<RhinoObject> selected = look.Doc.Objects.GetSelectedObjects(true, true)
@@ -513,7 +515,7 @@ internal sealed class PickOnlyVisible : MouseCallback
         {
             Piece[] parts = SeenSpace.Of(item, look.Viewport, look.Pieces);
             return parts.Length > 0
-                && (!crosses || parts.Any(p => p.Fits(item)) || VisiblePart.Touches(item, parts, pick) || inside.Any(l => FaceUnder.IsSeen(item, parts, l)));
+                && (!crosses || (!PlanOnlyParts.LeavesOut(item, look.Viewport) && parts.Any(p => p.Fits(item))) || VisiblePart.Touches(item, parts, pick) || inside.Any(l => FaceUnder.IsSeen(item, look.Viewport, parts, l)));
         }
         ILookup<bool, RhinoObject> sorted = changed.ToLookup(IsRight);
         // Objects of a group go together.

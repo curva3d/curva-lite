@@ -7,6 +7,8 @@ namespace CurvaLite.UI;
 /// <summary>The window with the railing styles.</summary>
 internal sealed class RailingsDialog : ValuesWindow<RailingStyle>
 {
+    private readonly TableLayout styleInputs = new() { Spacing = new Eto.Drawing.Size(8, 4) };
+
     /// <summary>The diameter that a top rail starts with.</summary>
     private const double Rail = 0.05;
 
@@ -28,12 +30,15 @@ internal sealed class RailingsDialog : ValuesWindow<RailingStyle>
         AddLength("infill_diameter", "Diameter", s => s.InfillDiameter, (s, v) => s with { InfillDiameter = v });
         AddLength("panel_thickness", "Panel thickness", s => s.PanelThickness, (s, v) => s with { PanelThickness = v });
         AddLength("bottom_gap", "Gap at the bottom", s => s.BottomGap, (s, v) => s with { BottomGap = v });
+        AddControl("gh_inputs", "", styleInputs, _ => { });
         Fill(Table(), new TableRow { ScaleHeight = true });
     }
 
     /// <inheritdoc/>
     protected override void ShowParts()
     {
+        // A style of Grasshopper hides most rows; another style has them again.
+        ShowAll();
         base.ShowParts();
         bool hasBars = Chosen?.Infill == RailingStyle.Bars;
         bool hasPanel = Chosen?.Infill is RailingStyle.Glass or RailingStyle.Mesh;
@@ -42,5 +47,37 @@ internal sealed class RailingsDialog : ValuesWindow<RailingStyle>
         Show("clear_gap", hasBars ? "Gap between bars" : "Gap of balusters", !hasPanel);
         Show("infill_diameter", hasBars ? "Bar diameter" : "Baluster diameter", !hasPanel);
         Show("panel_thickness", "Panel thickness", hasPanel);
+    }
+
+    /// <summary>The inputs that a Grasshopper style sets for all its objects, with what their controls show, for tests.</summary>
+    internal Dictionary<string, Control> StyleInputs { get; } = [];
+
+    /// <inheritdoc/>
+    protected override void AfterParts()
+    {
+        styleInputs.Rows.Clear();
+        StyleInputs.Clear();
+        if (Chosen?.Grasshopper is not { } gh)
+        {
+            Show("gh_inputs", "", false);
+            return;
+        }
+        // Posts and infill are those of the definition. The height stays where the definition is told it.
+        if (gh.Height is null)
+        {
+            HideAllBut("gh_inputs");
+        }
+        else
+        {
+            HideAllBut("gh_inputs", "height");
+        }
+        Gh.GhStyleDialogs.ShowInputs(styleInputs, StyleInputs, gh, (input, value) =>
+        {
+            if (!IsLoading && Chosen is { Grasshopper: { } now } current)
+            {
+                TryChange(current, current with { Grasshopper = now with { Inputs = [.. now.Inputs.Select(i => i.Name == input.Name ? i with { Value = value } : i)] } });
+            }
+        });
+        Say($"Made from the Grasshopper file {gh.FileName}. Press Edit to change its other parameters.");
     }
 }

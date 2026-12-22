@@ -62,6 +62,9 @@ pub struct SlabSettings {
     pub link_to_level: bool,
     /// How it shows in a floor plan with its cut on.
     pub plan_visibility: PlanVisibility,
+    /// Its slope. Not saved for a level slab, so that the record stays as before.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub slope: Option<crate::slab_slope::SlabSlope>,
 }
 
 impl Default for SlabSettings {
@@ -76,6 +79,7 @@ impl Default for SlabSettings {
             elevation: 0.0,
             link_to_level: true,
             plan_visibility: PlanVisibility::Overhead,
+            slope: None,
         }
     }
 }
@@ -281,7 +285,7 @@ impl Slab {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if crate::attached::too_new(self.version, VERSION) {
+        if crate::attached::too_new(self.version, crate::versions::SLAB) {
             return Err(Error::new(crate::model::NEWER));
         }
         if self.style.name != self.settings.style {
@@ -300,6 +304,12 @@ impl Slab {
         let pieces: Vec<Area> = self.pieces().cloned().collect();
         if area::any_overlap(&pieces, self.scale) {
             return Err(Error::new("Two pieces of the slab cross each other."));
+        }
+        if let Some(slope) = &self.settings.slope {
+            slope.check()?;
+            return Err(Error::new(
+                "Sloped slabs need the newer OPO, which this Curva Lite does not have yet.",
+            ));
         }
         Ok(())
     }

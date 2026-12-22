@@ -9,6 +9,7 @@ namespace CurvaLite.UI;
 internal sealed class CurtainWallsDialog : ValuesWindow<CurtainWallStyle>
 {
     private readonly RhinoDoc doc;
+    private readonly TableLayout styleInputs = new() { Spacing = new Eto.Drawing.Size(8, 4) };
 
     private static readonly ProfileChoice[] Members =
         [new(CurtainWallStyle.Mullions, "Mullions", []), new(CurtainWallStyle.Transoms, "Transoms", [])];
@@ -33,6 +34,7 @@ internal sealed class CurtainWallsDialog : ValuesWindow<CurtainWallStyle>
         AddLength("glass_gap", "Gap behind glass", s => s.GlassGap, (s, v) => s with { GlassGap = v });
         AddChoice("split", "Split into parts", Splits, s => s.Split is null ? "none" : s.Split.Stacked ? "stacked" : "beside", (s, key) => s with { Split = Resplit(s, key) });
         AddText("parts", "Parts, size and cell each", PartsText, WriteParts);
+        AddControl("gh_inputs", "", styleInputs, _ => { });
         Fill(Table(), new TableRow { ScaleHeight = true });
     }
 
@@ -88,7 +90,34 @@ internal sealed class CurtainWallsDialog : ValuesWindow<CurtainWallStyle>
     /// <inheritdoc/>
     protected override void ShowParts()
     {
+        // A style of Grasshopper hides most rows; another style has them again.
+        ShowAll();
         base.ShowParts();
         Show("cap_depth", "Cap depth", Chosen is { MullionCaps: true } or { TransomCaps: true });
+    }
+
+    /// <summary>The inputs that a Grasshopper style sets for all its objects, with what their controls show, for tests.</summary>
+    internal Dictionary<string, Control> StyleInputs { get; } = [];
+
+    /// <inheritdoc/>
+    protected override void AfterParts()
+    {
+        styleInputs.Rows.Clear();
+        StyleInputs.Clear();
+        if (Chosen?.Grasshopper is not { } gh)
+        {
+            Show("gh_inputs", "", false);
+            return;
+        }
+        // Members and glass are those of the definition. The height stays where the definition is told it.
+        HideAllBut(gh.Height is null ? ["gh_inputs"] : ["gh_inputs", "height"]);
+        Gh.GhStyleDialogs.ShowInputs(styleInputs, StyleInputs, gh, (input, value) =>
+        {
+            if (!IsLoading && Chosen is { Grasshopper: { } now } current)
+            {
+                TryChange(current, current with { Grasshopper = now with { Inputs = [.. now.Inputs.Select(i => i.Name == input.Name ? i with { Value = value } : i)] } });
+            }
+        });
+        Say($"Made from the Grasshopper file {gh.FileName}. Press Edit to change its other parameters.");
     }
 }

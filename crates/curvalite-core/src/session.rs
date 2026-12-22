@@ -653,7 +653,11 @@ fn refuse_unmade(before: &State, after: &State) -> Result<()> {
         refuse(stair.shape.as_ref(), is_changed)?;
     }
     for (id, railing) in &after.built.railings {
-        let is_changed = old.railings.get(id) != new.railings.get(id);
+        let made_by_rhino = new
+            .railings
+            .get(id)
+            .is_some_and(|r| r.style.grasshopper.is_some());
+        let is_changed = old.railings.get(id) != new.railings.get(id) && !made_by_rhino;
         refuse(railing.shape.as_ref(), is_changed)?;
     }
     for (id, wall) in &after.built.curtain_walls {

@@ -261,7 +261,7 @@ fn what_cannot_be_made_is_refused_and_leaves_the_model_alone() {
         refused(&mut s, &e);
     }
     let l_shape = json!({ "kind": "area", "area": { "boundary":
-        [[0, 0], [10, 0], [10, 4], [4, 4], [4, 10], [0, 10]], "holes": [] } });
+        [[0, 0], [10, 0], [10, 4], [5, 4], [5, 10], [0, 10]], "holes": [] } });
     let e = edit(json!({ "do": "add_roof", "id": id(2), "outline": l_shape }));
     assert!(refused(&mut s, &e).contains("rectangles"));
     let e =
@@ -301,7 +301,7 @@ fn roofs_bring_their_style_to_another_file_and_are_saved() {
     );
     assert!(near(shape(&b, 1).thickness, 0.365));
     let mut newer = saved.clone();
-    newer["version"] = json!(2);
+    newer["version"] = json!(4);
     let mut c = session();
     let e = edit(json!({ "do": "restore", "roofs": [newer] }));
     assert!(refused(&mut c, &e).contains("newer version"));
@@ -342,11 +342,12 @@ fn a_table_of_roofs_lists_them_with_their_area_and_a_tag_shows_it() {
     use curvalite_core::table::starting_table_styles;
     use curvalite_core::table_rows::TableView;
     let mut s = roof(json!({ "form": "gable", "slope": 30.0 }));
-    let mut style = starting_table_styles()[2].clone();
+    let mut style = starting_table_styles()[0].clone();
     style.name = "Roofs".into();
     style.kinds = vec!["roof".into()];
     style.columns.truncate(3);
     style.group = vec![];
+    style.sort = vec![];
     s.apply(&[
         edit(json!({ "do": "add_table_style", "style": style })),
         edit(json!({ "do": "add_table", "id": id(70), "settings": { "style": "Roofs" } })),
@@ -452,4 +453,27 @@ fn a_section_shows_the_lines_between_the_layers_of_a_roof_along_its_slope() {
         .iter()
         .all(|l| (l[0][2] - l[1][2]).abs() > 0.1);
     assert!(climbs, "{:?}", lines[0].lines);
+}
+
+#[test]
+fn the_arrow_for_the_height_is_over_the_middle_of_the_ridge() {
+    let s = roof(json!({ "form": "gable", "slope": 30.0 }));
+    let c = shape(&s, 1);
+    // 6 m across at 30 degrees rises 1.732 m.
+    assert!(near(c.rise, 1.732), "{}", c.rise);
+    let top = c.top.unwrap();
+    assert!(near(top[0], 5.0) && near(top[1], 3.0), "{top:?}");
+    assert!(near(top[2], rise(&c)), "{top:?}");
+}
+
+#[test]
+fn a_new_height_of_the_ridge_changes_the_slopes() {
+    let mut s = roof(json!({ "form": "gable", "slope": 30.0 }));
+    s.apply(&[edit(
+        json!({ "do": "change_roofs", "ids": [id(1)], "settings": { "height": 3.0 } }),
+    )])
+    .unwrap();
+    let c = shape(&s, 1);
+    assert!(near(c.rise, 3.0), "{}", c.rise);
+    assert!(near(c.slope, 45.0), "{}", c.slope);
 }

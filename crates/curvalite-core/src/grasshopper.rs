@@ -143,6 +143,25 @@ fn yes() -> bool {
     true
 }
 
+/// What makes the hole that a door or window of a Grasshopper style cuts in its wall (description 46). Only doors and windows have one.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Hole {
+    /// The box around all parts, with the middle of its bottom edge on the origin.
+    #[default]
+    Auto,
+    /// An output of the definition, by its name, which is then no part of the object. The box around it is the hole. VisualARQ offers
+    /// every output here, solids, curves and numbers alike; a number has no box, so the box is then that of [`Hole::Auto`].
+    Output(String),
+}
+
+impl Hole {
+    /// Whether it is the start value, which a file does not write.
+    pub fn is_auto(&self) -> bool {
+        *self == Hole::Auto
+    }
+}
+
 /// The style's part that comes from a Grasshopper file.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GrasshopperStyle {
@@ -153,6 +172,12 @@ pub struct GrasshopperStyle {
     /// The parameter that gives the insertion point, or `None` for the origin of the file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub insert_point: Option<String>,
+    /// The curve input that gets the path of an object that runs along one, or its outline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    /// The number input that gets the height of such an object.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<String>,
     /// The geometry.
     pub pieces: Vec<Piece>,
     /// The inputs.
@@ -160,15 +185,28 @@ pub struct GrasshopperStyle {
     /// The number outputs.
     #[serde(default)]
     pub outputs: Vec<Output>,
+    /// What cuts the hole in the wall, for a door or a window.
+    #[serde(default, skip_serializing_if = "Hole::is_auto")]
+    pub hole: Hole,
 }
 
 impl GrasshopperStyle {
+    /// The pieces that are parts of the object: all but the one that was chosen as the hole.
+    pub fn parts(&self) -> impl Iterator<Item = &Piece> {
+        let hole = match &self.hole {
+            Hole::Output(name) => Some(name),
+            Hole::Auto => None,
+        };
+        self.pieces.iter().filter(move |p| Some(&p.name) != hole)
+    }
+
     /// Whether its values can be used.
     pub fn check(&self) -> Result<()> {
         if self.file.is_empty() {
             return Err(Error::new("The style has no Grasshopper file."));
         }
-        if self.inputs.is_empty() || self.pieces.is_empty() && self.outputs.is_empty() {
+        let takes_nothing = self.inputs.is_empty() && self.path.is_none();
+        if takes_nothing || self.pieces.is_empty() && self.outputs.is_empty() {
             return Err(Error::new(
                 "The definition needs at least one input and one output.",
             ));
@@ -178,7 +216,7 @@ impl GrasshopperStyle {
                 "This version places a Grasshopper style at the origin of its file only.",
             ));
         }
-        if !self.pieces.is_empty() && !self.pieces.iter().any(|p| p.preview) {
+        if self.parts().next().is_some() && !self.parts().any(|p| p.preview) {
             return Err(Error::new("Tick at least one piece for Preview."));
         }
         let names = self.pieces.iter().map(|p| &p.name);
@@ -191,6 +229,21 @@ impl GrasshopperStyle {
                 ));
             }
             seen.push(name);
+        }
+        if let Some(name) = &self.height
+            && !self.input(name).is_some_and(|i| !i.kind.is_flag())
+        {
+            return Err(Error::new(
+                "The input chosen for the height is not a number of the definition.",
+            ));
+        }
+        if let Hole::Output(name) = &self.hole
+            && !self.pieces.iter().any(|p| &p.name == name)
+            && !self.outputs.iter().any(|o| &o.name == name)
+        {
+            return Err(Error::new(
+                "The output chosen for the hole is not in the definition.",
+            ));
         }
         for input in &self.inputs {
             input.check_value(input.default)?;
@@ -217,6 +270,9 @@ impl GrasshopperStyle {
     }
 }
 
+/// The curves of a run, by the name of the input.
+pub type Curves = BTreeMap<String, Vec<[f64; 3]>>;
+
 /// What Rhino needs to run the definition for one object.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Run {
@@ -224,6 +280,13 @@ pub struct Run {
     pub key: String,
     /// The value of each input.
     pub values: BTreeMap<String, Value>,
+    /// The points of the polyline that each curve input gets, in metres from the origin of the object. A closed one ends
+    /// on its first point.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub curves: Curves,
+    /// The values that are lengths, in metres. Rhino gives them to the definition in the unit of the document.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub lengths: Vec<String>,
 }
 
 /// A hash that is the same on every computer.
@@ -234,11 +297,39 @@ fn fnv(bytes: &[u8], mut hash: u64) -> u64 {
     hash
 }
 
-impl Member {
-    /// How to run the definition of its style, or `None` for an object that Rhino does not make.
-    pub fn run(&self) -> Option<Run> {
-        let style = self.style.grasshopper.as_ref()?;
-        let mut values = style.resolved(&self.values);
+/// An object of any kind whose style can be a Grasshopper style. The kind says where the definition and the values of its own are, and
+/// what else it tells the definition; the rest of the work is the same for all kinds.
+pub trait Programmed {
+    /// The definition of its style, or `None` for a style that is not a Grasshopper style.
+    fn definition(&self) -> Option<&GrasshopperStyle>;
+    /// The values that the object has of its own.
+    fn own_values(&self) -> &BTreeMap<String, Value>;
+    /// The same, to change.
+    fn own_values_mut(&mut self) -> &mut BTreeMap<String, Value>;
+    /// What it tells the definition besides the inputs that anybody can set, such as the length of a beam.
+    fn told(&self, _style: &GrasshopperStyle, _values: &mut BTreeMap<String, Value>) {}
+    /// The curves that it gives the definition, such as its path.
+    fn curves(&self, _style: &GrasshopperStyle, _curves: &mut Curves) {}
+    /// The names of the values from [`Programmed::told`] that are lengths.
+    fn lengths(&self, _style: &GrasshopperStyle) -> Vec<String> {
+        Vec::new()
+    }
+}
+
+impl Programmed for Member {
+    fn definition(&self) -> Option<&GrasshopperStyle> {
+        self.style.grasshopper.as_ref()
+    }
+
+    fn own_values(&self) -> &BTreeMap<String, Value> {
+        &self.values
+    }
+
+    fn own_values_mut(&mut self) -> &mut BTreeMap<String, Value> {
+        &mut self.values
+    }
+
+    fn told(&self, style: &GrasshopperStyle, values: &mut BTreeMap<String, Value>) {
         if self.kind == MemberKind::Beam && style.input(BEAM_LENGTH).is_some() {
             // The definition is told how long the beam is, in the unit of the document.
             values.insert(
@@ -246,45 +337,67 @@ impl Member {
                 Value::Number(self.length() / self.scale),
             );
         }
-        let text = serde_json::to_string(&values).unwrap_or_default();
-        let hash = fnv(
-            text.as_bytes(),
-            fnv(style.file.as_bytes(), 0xcbf2_9ce4_8422_2325),
-        );
-        Some(Run {
-            key: format!("{hash:016x}"),
-            values,
-        })
+    }
+
+    fn lengths(&self, style: &GrasshopperStyle) -> Vec<String> {
+        let is_told = self.kind == MemberKind::Beam && style.input(BEAM_LENGTH).is_some();
+        is_told
+            .then(|| BEAM_LENGTH.to_owned())
+            .into_iter()
+            .collect()
+    }
+}
+
+impl Member {
+    /// How to run the definition of its style, or `None` for an object that Rhino does not make.
+    pub fn run(&self) -> Option<Run> {
+        run(self)
     }
 
     /// Whether its own values can be used.
     pub(crate) fn check_values(&self) -> Result<()> {
-        let style = self.style.grasshopper.as_ref();
-        for (name, value) in &self.values {
-            let input = style.and_then(|s| s.input(name));
-            let Some(input) = input.filter(|i| i.editable == EditableBy::Object) else {
-                return Err(Error(format!(
-                    "“{name}” is not a value that an object of this style can have."
-                )));
-            };
-            input.check_value(*value)?;
-        }
-        Ok(())
+        check_values(self)
     }
 
     /// Drop the values that the style does not let an object have.
     pub(crate) fn keep_values(&mut self) {
-        let style = self.style.grasshopper.as_ref();
-        self.values.retain(|name, value| {
-            let input = style.and_then(|s| s.input(name));
-            input.is_some_and(|i| i.editable == EditableBy::Object && i.check_value(*value).is_ok())
-        });
+        keep_values(self);
     }
 }
 
-/// Give columns values of their own. A `null` takes the value back to the style's.
-pub(crate) fn set_values(member: &mut Member, values: &Map<String, Json>) -> Result<()> {
-    let mut own = member.values.clone();
+/// How to run the definition of the style of an object, or `None` for an object that Rhino does not make.
+pub fn run<T: Programmed>(object: &T) -> Option<Run> {
+    let style = object.definition()?;
+    Some(keyed(style, object, HostValues::default()))
+}
+
+/// Whether the own values of an object can be used.
+pub fn check_values<T: Programmed>(object: &T) -> Result<()> {
+    let style = object.definition();
+    for (name, value) in object.own_values() {
+        let input = style.and_then(|s| s.input(name));
+        let Some(input) = input.filter(|i| i.editable == EditableBy::Object) else {
+            return Err(Error(format!(
+                "“{name}” is not a value that an object of this style can have."
+            )));
+        };
+        input.check_value(*value)?;
+    }
+    Ok(())
+}
+
+/// Drop the values that the style does not let an object have.
+pub(crate) fn keep_values<T: Programmed>(object: &mut T) {
+    let style = object.definition().cloned();
+    object.own_values_mut().retain(|name, value| {
+        let input = style.as_ref().and_then(|s| s.input(name));
+        input.is_some_and(|i| i.editable == EditableBy::Object && i.check_value(*value).is_ok())
+    });
+}
+
+/// Give an object values of its own. A `null` takes the value back to the style's.
+pub fn set_values<T: Programmed>(object: &mut T, values: &Map<String, Json>) -> Result<()> {
+    let mut own = object.own_values().clone();
     for (name, value) in values {
         if value.is_null() {
             own.remove(name);
@@ -294,10 +407,76 @@ pub(crate) fn set_values(member: &mut Member, values: &Map<String, Json>) -> Res
             .map_err(|e| Error(format!("“{name}” has an unusable value: {e}.")))?;
         own.insert(name.clone(), value);
     }
-    let old = std::mem::replace(&mut member.values, own);
-    if let Err(error) = member.check_values() {
-        member.values = old;
+    let old = std::mem::replace(object.own_values_mut(), own);
+    if let Err(error) = check_values(object) {
+        *object.own_values_mut() = old;
         return Err(error);
     }
     Ok(())
+}
+
+/// The names that an input can have to read what the object stands in (description 46: by name, as VisualARQ does).
+pub const HOST_THICKNESS: &str = "%<this.host.thickness>%";
+/// The height of what the object stands in.
+pub const HOST_HEIGHT: &str = "%<this.host.height>%";
+/// The side that a door or window opens to: 0 for left, 1 for right. Which number VisualARQ gives which side is still to try.
+pub const OPENING_SIDE: &str = "%<this.openingSide>%";
+
+/// What an object stands in, in metres, and what of its own settings goes by name too. A value is only given to an input that has
+/// its name, so a definition that does not ask for it runs the same everywhere. Nobody else sets an input of such a name, so the
+/// lists of inputs leave it out.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct HostValues {
+    /// The thickness of the wall.
+    pub thickness: Option<f64>,
+    /// Its height.
+    pub height: Option<f64>,
+    /// The number of the side that the object opens to.
+    pub opening_side: Option<f64>,
+}
+
+/// Like [`run`], with the values that go by name for the inputs that have the name. Without a host, the value of the file counts.
+pub fn run_in<T: Programmed>(object: &T, host: HostValues) -> Option<Run> {
+    let style = object.definition()?;
+    Some(keyed(style, object, host))
+}
+
+fn keyed<T: Programmed>(style: &GrasshopperStyle, object: &T, host: HostValues) -> Run {
+    let mut values = style.resolved(object.own_values());
+    object.told(style, &mut values);
+    let mut lengths = object.lengths(style);
+    for (name, value, is_length) in [
+        (HOST_THICKNESS, host.thickness, true),
+        (HOST_HEIGHT, host.height, true),
+        (OPENING_SIDE, host.opening_side, false),
+    ] {
+        if let (Some(value), Some(input)) = (value, style.input(name)) {
+            let value = if input.kind.is_flag() {
+                Value::Flag(value != 0.0)
+            } else {
+                if is_length {
+                    lengths.push(name.to_owned());
+                }
+                Value::Number(value)
+            };
+            values.insert(name.to_owned(), value);
+        }
+    }
+    let mut curves = Curves::new();
+    object.curves(style, &mut curves);
+    let text = serde_json::to_string(&values).unwrap_or_default();
+    let mut hash = fnv(
+        text.as_bytes(),
+        fnv(style.file.as_bytes(), 0xcbf2_9ce4_8422_2325),
+    );
+    if !curves.is_empty() {
+        let drawn = serde_json::to_string(&curves).unwrap_or_default();
+        hash = fnv(drawn.as_bytes(), hash);
+    }
+    Run {
+        key: format!("{hash:016x}"),
+        values,
+        curves,
+        lengths,
+    }
 }

@@ -676,7 +676,17 @@ internal sealed record SettingField(string Key, string Label, FieldKind Kind, pa
 
     /// <summary>Whether this says something about these objects.</summary>
     public bool IsUsed(RhinoDoc doc, IReadOnlyList<JsonObject> settings) =>
-        From is not (ObjectKind.Column or ObjectKind.Beam) || MemberSizes.IsUsed(doc, From.Value, Key, settings);
+        From is ObjectKind.Column or ObjectKind.Beam ? MemberSizes.IsUsed(doc, From.Value, Key, settings)
+        : Key is not ("profile" or "width" or "height") || !SizeIsFromDefinition(doc, From ?? ObjectKind.Door, settings);
+
+    /// <summary>
+    /// Whether these are all doors, or all windows, of Grasshopper styles. Their size is that of the shape that the definition
+    /// makes, so a width, a height or a named size would do nothing.
+    /// </summary>
+    private static bool SizeIsFromDefinition(RhinoDoc doc, ObjectKind kind, IReadOnlyList<JsonObject> settings) =>
+        // Only doors and windows have a hinge. The size fields of a window say that they are those of a window.
+        settings.Count > 0 && settings.All(s => s.ContainsKey("hinge") && s["style"]?.GetValue<string>() is { } name
+            && Gh.GhStyleDialogs.Of(StyleStore.AllOf(doc, kind).FirstOrDefault(style => style.Name == name)) is not null);
 
     /// <summary>What a column and a beam have both.</summary>
     private static SettingField[] MemberFields(ObjectKind kind) =>

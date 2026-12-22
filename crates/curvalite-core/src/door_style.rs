@@ -9,6 +9,7 @@ use crate::attributes::{self, StyleAttributes};
 use crate::block_source::BlockSource;
 use crate::door_handle::{HandleFrom, HandleSide};
 use crate::hole::{DEFAULT_SIZE, GoesInto, NamedSize, check_sizes};
+use crate::leaf_place::LeafPlace;
 use crate::model::{Door, check_size};
 use crate::styles::{DOOR_STYLE, Style, check_name};
 use crate::window_handle::{HandleLook, Plate};
@@ -51,12 +52,21 @@ pub struct DoorStyle {
     /// Whether the leaf opens the other way than the object says: the same turn of its opening side.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub invert_opening: bool,
+    /// Where the leaf stands in the frame: at the interior side as it starts, in the middle, or at the exterior side.
+    #[serde(default, skip_serializing_if = "LeafPlace::is_interior")]
+    pub leaf_place: LeafPlace,
+    /// Whether it has its frame. A style can leave it out; the stop and the leaf stay.
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub frame: bool,
     /// What the handle and the plate under it look like.
     #[serde(flatten)]
     pub look: HandleLook,
     /// Blocks that draw it instead of its parts.
     #[serde(default, skip_serializing_if = "BlockSource::is_empty")]
     pub blocks: BlockSource,
+    /// The definition that makes the shape, for a door made from a Grasshopper file. Its sizes are then plain inputs of the definition.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grasshopper: Option<crate::grasshopper::GrasshopperStyle>,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
@@ -75,6 +85,8 @@ fn hinged() -> DoorStyle {
         handle: true,
         handle_height: 0.9,
         handle_from: HandleFrom::Floor,
+        leaf_place: LeafPlace::Interior,
+        frame: true,
         invert_opening: false,
         stop_depth: Some(0.03),
         handle_edge: Some(0.025),
@@ -84,6 +96,7 @@ fn hinged() -> DoorStyle {
             ..HandleLook::default()
         },
         blocks: BlockSource::default(),
+        grasshopper: None,
         attributes: StyleAttributes::default(),
     }
 }
@@ -99,6 +112,8 @@ fn legacy() -> DoorStyle {
         handle: false,
         handle_height: 1.0,
         handle_from: HandleFrom::Floor,
+        leaf_place: LeafPlace::Interior,
+        frame: true,
         invert_opening: false,
         stop_depth: None,
         handle_edge: None,
@@ -131,6 +146,19 @@ impl Style for DoorStyle {
 
     fn needs_latest(&self) -> bool {
         !self.handle_from.is_floor() || self.look.is_round() || self.invert_opening
+    }
+
+    // The attributes of the stop are kept by 0.1.3, but it would not show them.
+    fn needs_next(&self) -> bool {
+        self.grasshopper.is_some()
+            || !self.leaf_place.is_interior()
+            || !self.frame
+            || self.attributes.parts.contains_key("Stop")
+    }
+
+    // The stop is a part of its own when the frame is left out, and then keeps the look it had.
+    fn follows_part(&self) -> Option<(&'static str, &'static str)> {
+        (!self.frame).then_some(("Stop", "Frame"))
     }
 
     fn of(&self) -> &'static str {
@@ -166,6 +194,9 @@ impl Style for DoorStyle {
         check_name(&self.name)?;
         attributes::check(self)?;
         check_sizes(&self.sizes)?;
+        if let Some(gh) = &self.grasshopper {
+            gh.check()?;
+        }
         check_size("The frame width", Some(self.frame_width))?;
         check_size("The frame depth", self.frame_depth)?;
         check_size("The leaf thickness", Some(self.leaf_thickness))?;
@@ -215,7 +246,14 @@ impl Door {
     /// Give it a door style. The first style, as every file starts with it, is not kept in the record.
     pub(crate) fn set_door_style(&mut self, style: &DoorStyle) {
         self.settings.style.clone_from(&style.name);
-        self.door_style = (style != &*LEGACY).then(|| style.clone());
+        let own = (style != &*LEGACY).then(|| style.clone());
+        // What Rhino got from a definition holds as long as the style is the same, as when a file is read.
+        if own != self.door_style {
+            self.hole_box = None;
+            self.hole_shape = None;
+        }
+        self.door_style = own;
+        crate::grasshopper::keep_values(self);
     }
 }
 
@@ -232,4 +270,12 @@ impl Door {
             }
         }
     }
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn is_true(b: &bool) -> bool {
+    *b
 }

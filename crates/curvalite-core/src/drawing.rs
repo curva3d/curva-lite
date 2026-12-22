@@ -117,6 +117,12 @@ pub struct DrawingSettings {
     /// The angle in degrees under which two edges count as one, or none for the angle of the file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub angle_tolerance: Option<f64>,
+    /// Own fields of the drawing and their values, by field name. They show in its title as `%<parameters["Name"]>%`.
+    #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
+    pub fields: crate::fields::ObjectValues,
+    /// How far the title lies from its place under the drawing, in metres of the drawing, or none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title_offset: Option<[f64; 2]>,
     /// The doors or windows of an opening elevation. It shows the first that is still in the model.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub openings: Vec<Id>,
@@ -142,6 +148,8 @@ impl Default for DrawingSettings {
             drawing_style: None,
             tolerance: None,
             angle_tolerance: None,
+            fields: Default::default(),
+            title_offset: None,
             openings: Vec::new(),
             style: String::new(),
         }
@@ -338,7 +346,7 @@ pub struct DrawingPlan {
 impl Drawing {
     /// Check that its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > LATEST {
+        if self.version > crate::versions::DRAWING {
             return Err(Error::new(
                 "This drawing was made by a newer version of Curva Lite. Update Curva Lite to \
                  change it.",
@@ -371,6 +379,13 @@ impl Drawing {
                 "The angle tolerance of a drawing is more than 0 and at most 90 degrees.",
             ));
         }
+        if let Some(offset) = self.settings.title_offset
+            && !(offset.iter().all(|v| v.is_finite() && v.abs() <= 1e7))
+        {
+            return Err(Error::new(
+                "The place of the title is too far from the drawing.",
+            ));
+        }
         check_size("The cut plane height", self.settings.cut_plane_height)
     }
 
@@ -382,7 +397,16 @@ impl Drawing {
             || self.settings.drawing_style.is_some()
             || self.settings.auto_update;
         let tolerant = self.settings.tolerance.is_some() || self.settings.angle_tolerance.is_some();
-        if tolerant {
+        let new = !self.settings.fields.is_empty()
+            || self.settings.title_offset.is_some()
+            || self
+                .settings
+                .drawing_style
+                .as_ref()
+                .is_some_and(|s| s.needs_next());
+        if new {
+            crate::versions::DRAWING
+        } else if tolerant {
             LATEST
         } else if self.outline.is_some() || is_ceiling || own {
             VERSION
@@ -400,6 +424,9 @@ impl Drawing {
             // The absolute tolerance is a length and goes with the unit; the angle tolerance does not.
             .chain(&mut self.settings.tolerance)
             .for_each(|v| *v *= factor);
+        if let Some(offset) = &mut self.settings.title_offset {
+            offset.iter_mut().for_each(|v| *v *= factor);
+        }
     }
 
     fn new(kind: DrawingKind, settings: DrawingSettings) -> Drawing {
@@ -1038,6 +1065,8 @@ fn changed(old: &DrawingSettings, new: &Map<String, Json>) -> Result<DrawingSett
             ("drawing_style", Json::Null),
             ("tolerance", Json::Null),
             ("angle_tolerance", Json::Null),
+            ("fields", serde_json::json!({})),
+            ("title_offset", Json::Null),
         ] {
             map.entry(name).or_insert(value);
         }

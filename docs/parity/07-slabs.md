@@ -3,6 +3,8 @@
 Checked on 15 December 2026 against VisualARQ's public help and the code and tests of Curva Lite, as of commit 72ab98f. Curva
 Lite itself was not tried by hand. What steps 1 to 3 of `docs/build-order.md` changed was checked again later that day, in the
 code and tests of the working tree. Faults found then are named at their lines, and were shown by small tests of the core.
+Read again on 22 December on the code of join4 (f61542e). Library issues 145, 165 and 191 (sloped slabs) are closed: what
+waits on them now waits on the newer OPO being taken in.
 
 Statuses: **done** (with command and test), **differs** (how), **missing**, **waits on OPO**, **unsure** (why).
 "Not in description" means `docs/behaviour/09-slabs.md` leaves it out. "Tried" means tried in VisualARQ 3.2 on 15 December
@@ -34,7 +36,7 @@ In every way the insert dialog opens first, with the style and the starting opti
 - The steps — **done** (`FloorSlab`; `SlabTests.ARectangleLiesUnderTheConstructionPlaneOnItsOwnLayer`, `SlabTests.ARectangleFollowsAConstructionPlaneThatIsTurnedAndRaised`)
 - The command goes on with the next slab until Enter or Esc, in each way — **done** (`GoingOnTests.Slabs`, `SlabsFromCurvesGoOnToo`). What was made stays after Esc
 - Live preview while picking the second corner — **done** (`FloorSlabCommand.DrawRectangle`; the core side is `slabs.rs a_preview_shows_the_slab_and_changes_nothing`)
-- The command goes on with the next slab until Enter (tried) — **differs**: ours ends after one
+- The command goes on with the next slab until Enter (tried) — **done** (the line above)
 
 ### 2. Rectangle from three points
 
@@ -57,7 +59,7 @@ In every way the insert dialog opens first, with the style and the starting opti
 - Preview of the slabs while picking — **done** (`SlabTests.ThePreviewShowsTheSlabsOfThePickedCurves`)
 - Curves with arcs, circles and free curves — **waits on OPO** (opo 65): skipped with a message (`FlatAreas`). Tried: the edges are true curves
 - A curve inside another — tried: two separate slabs that overlap, and no hole — **done**, ours makes two slabs too (`SlabTests.ACurveInsideAnotherGivesTwoSlabsThatOverlapAndNoHole`)
-- Flat curves that are not level, for a sloped slab — **waits on OPO** (library 145): skipped. Tried: it works; an upright curve leaves an empty object
+- Flat curves that are not level, for a sloped slab — **waits on OPO** (library 145, closed; needs the newer OPO): skipped. Tried: it works; an upright curve leaves an empty object
 - Curves selected before the command are used as soon as `FromCurves` is chosen (tried) — **done** (`GoingOnTests.SelectedAreasAreUsedAtOnce`)
 
 ### 4. From surfaces
@@ -69,7 +71,7 @@ In every way the insert dialog opens first, with the style and the starting opti
 - Several surfaces at once, with their holes — **done** (`SlabTests.LevelSurfacesGiveSlabsWithTheirHoles`)
 - Surfaces selected before the command — **done** (`GoingOnTests.SelectedAreasAreUsedAtOnce`)
 - Surfaces with curved edges — **waits on OPO** (opo 65): skipped with a message
-- Flat surfaces that slope (tried) — **waits on OPO** (library 145): skipped
+- Flat surfaces that slope (tried) — **waits on OPO** (library 145, closed; needs the newer OPO): skipped
 
 ## Command-line options and starting values
 
@@ -81,7 +83,7 @@ In every way the insert dialog opens first, with the style and the starting opti
 | Style | 300 mm thick, one normal layer (tried) | first is "Floor 290 mm": screed 60, insulation 30, concrete 200 mm, as OPO starts | **differs**: own styles, which the plan wants |
 | Alignment | Top; also Center and Bottom (tried) | Top | **done** (`TypedOptionTests.ASlabReadsItsAlignment`) |
 | Elevation | no such field in the insert panel (tried) | 0 above the construction plane | **differs**: ours is extra |
-| Edge cut | By style, which is Plumb (tried) | no setting | **waits on OPO** (library 145) |
+| Edge cut | By style, which is Plumb (tried) | no setting | **waits on OPO** (library 145, closed; needs the newer OPO) |
 | Load bearing | on (tried) | Yes | **done** (`SlabPieceTests.ASlabStartsAsLoadBearingAndThatCanBeChanged`) |
 | Other options of the command | none (tried) | name, description, tag, link to level can be typed too | **differs**: ours are extra |
 
@@ -115,7 +117,7 @@ Tests: `SlabTests.ThePanelChangesSlabsAndShowsTheirSizes`.
 
 - Volume, area and thickness, shown — **done**
 - Thickness of each layer of this one slab, apart from its style — **done** (`SlabPieceTests.OneSlabCanHaveItsOwnThicknessOfALayer`, `TheLayersHideForSlabsOfDifferentStyles`, `slab_layers.rs one_slab_can_have_another_thickness_of_a_layer`, `an_own_thickness_stays_while_its_layer_is_there`). Where the selected slabs differ, the box is empty already, so emptying it does not give the thickness of the style: type a number first
-- Edge cut: by style, plumb, square or flat — **waits on OPO** (library 145). Matters only for a slope. Tried: the thickness is measured square to the slope; plumb is upright, square is square to the slope, flat makes the underside level at the low edge
+- Edge cut: by style, plumb, square or flat — **waits on OPO** (library 145, closed; needs the newer OPO). Matters only for a slope. Tried: the thickness is measured square to the slope; plumb is upright, square is square to the slope, flat makes the underside level at the low edge
 
 ### Location
 
@@ -127,7 +129,7 @@ Tests: `SlabTests.ThePanelChangesSlabsAndShowsTheirSizes`.
 - Link to levels — **done** (`SlabSharingTests.ASlabGoesAlongWithItsLevelWhenBothAreLinked`)
 - Link to guides — **differs**: our switch is the other way round, `Let go from guides` on a page of its own (`GuideTests.WhatWasLetGoStays`, `guides.rs a_slab_with_an_edge_or_a_corner_on_a_guide_is_stretched`)
 - Own parameters — **done** (`field_kinds.rs`)
-- IFC tag — **waits on OPO**: OPO's writer takes only walls and what is in them (opo-rs issue 118). `ExportToIFC` leaves the slab out and says so (`ifc.rs: each_kind_that_is_not_written_is_named_in_the_message`)
+- IFC tag — **done** for name, description and tag: the slab is written with them and its storey (`ifc.rs: every_kind_that_stands_on_its_own_is_written_with_its_class_name_and_tag`). Own fields are not in the file, as the writer takes none; the message says so
 - Section style for this one object — **done**: Rhino's own page on the block, and the cut follows it (`CutHatchTests.AHatchLiesTheSameInTheViewAndInThePlanDrawing`)
 - Several slabs together in one step — **done** (the shared page; tested for walls in `PanelTests.SeveralWallsChangeTogetherInOneStep`)
 
@@ -140,7 +142,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 - New, duplicate, rename — **done**
 - Delete, only when no slab uses it — **done** (`StyleTests.TheWindowRefusesWhatCannotBe`)
 - Changes go to every slab with the style — **done**
-- Open it from a slab — **differs**: the command and a double click with Alt, Shift or Ctrl do it (`PropertiesTests.Styled`). The right-click menu does not
+- Open it from a slab — **differs**: the button `Style…` in the properties, the command, and a double click with Alt, Shift or Ctrl do it (`PropertiesTests.Styled`). The right-click menu does not
 - Preview of the style in plan and 3D — **differs**: the window draws the style on an example (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`; pictures in `RoofViewTests.PicturesOfARoofItsPanelAndItsStyles`), and the change shows on the slabs in the model
 - New from a Grasshopper definition — **missing**: not in the first version, which has columns and beams only (`docs/behaviour/42`)
 
@@ -193,7 +195,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 - A hole that touches the edge or another hole in one point — **done**: ours takes it, with the hole a hair smaller where two edges would meet (`slabs.rs shapes_that_meet_in_a_point_are_a_slab`)
 - Curves with arcs: round holes — **waits on OPO** (opo 65)
 - Flat curves that slope — **done** (same test as for several slabs)
-- In a sloped slab the hole is cut upright — **waits on OPO** (library 145), as there are no sloped slabs. From the help, not tried
+- In a sloped slab the hole is cut upright — **waits on OPO** (library 145, closed; needs the newer OPO), as there are no sloped slabs. From the help, not tried
 
 ### Subtract the free height of a stair
 
@@ -209,7 +211,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 ### Shared edits
 
 - Move, rotate, copy, scale — **done** (`SlabTests.Moved`, `SlabTests.ACopyHasItsOwnHole`, `SlabTests.ScalingChangesTheBoundaryAndNotTheThickness`)
-- Tilt a slab — **waits on OPO** (library 145): it is put back (`SlabTests.TiltingIsPutBackAndExplodingLeavesASolid`). Tried: `Rotate3D` works in VisualARQ, and so does `3Point` with points at different heights
+- Tilt a slab — **waits on OPO** (library 145, closed; needs the newer OPO): it is put back (`SlabTests.TiltingIsPutBackAndExplodingLeavesASolid`). Tried: `Rotate3D` works in VisualARQ, and so does `3Point` with points at different heights
 - Add, subtract and extract solids — **done** (`SolidKindsTests.ASlabTakesAndGivesBackSolids`)
 - Split — **done** for a polyline (core `edit_tools.rs`, `ReachTests`). A true curve is refused with a message. Tried: a curve across its outline divides it. Description 22
 - Interferences — **done** in the core and the same code as walls (`SolidsTests`); not tried on a slab in Rhino
@@ -225,17 +227,17 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 
 ### Walls
 
-- No line between layers that are cut the same way — **missing**
+- No line between layers that are cut the same way — **code written for 0.1.4, Rhino tests `CleanCutTests` and `CutHatchTests.NoLineIsBetweenEqualHatches` not run yet**
 - Core layers of the slab win from normal layers of the wall (tried) — **done** (`cuts.rs`, `CutTests`)
 - Normal layers of both stay whole (tried in both orders) — **done** (same test)
 - Core layers of the wall win from every layer of the slab, also from its core (tried in both orders; the help says the slab's core wins) — **done** (`cuts.rs`, `CutTests`)
 
 ### Roofs, stairs and beams
 
-- Roof: a normal roof wins from a normal slab (tried); core wins from normal; no line where cut the same — **waits on OPO** (library 136), there are no roofs
+- Roof: a normal roof wins from a normal slab (tried); core wins from normal; no line where cut the same — **done** for the cuts (`roof_cuts.rs`, `roof_slab_cuts.rs`; a core also wins from a normal layer, and between cores the roof); the lines are left out as between slabs (`SameHatch`), not tried in Rhino with a roof. The IFC file keeps the roof whole. Objects with a size of their own do not cut
 - Stair: both stay whole, as ours do — **done**, without a test. Tried once each for a normal and a core slab, with a stair that has a slab; the help says that they cut each other
 - Column: both stay whole, as ours do (tried) — **done**, without a test
-- Beam that touches the slab: no line where cut the same — **missing**. Tried: both stay whole in 3D
+- Beam that touches the slab: no line where cut the same — **code written for 0.1.4, Rhino tests `CleanCutTests` and `CutHatchTests.NoLineIsBetweenEqualHatches` not run yet**. Tried: both stay whole in 3D
 
 The rules are in `docs/behaviour/27-how-objects-cut-each-other.md`.
 
@@ -250,8 +252,6 @@ The rules are in `docs/behaviour/27-how-objects-cut-each-other.md`.
 
 ## Missing, in order of importance for an architect
 
-1. Walls and slabs that cut each other by core and normal layers, so that a section is right without drawing over it (opo 68).
+1. Sloped slabs, with the three edge cuts (library 145, 165 and 191, closed; needs the newer OPO).
 2. Curved boundaries: arcs, circles and free curves, also for round holes (opo 65).
-3. A hatch, material and line for each layer.
-4. Sloped slabs, with the three edge cuts (library 145).
-5. Plan visibility, for a slab above the cut.
+3. A style from a Grasshopper definition.

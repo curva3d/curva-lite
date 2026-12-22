@@ -54,7 +54,7 @@ impl Engine {
         self.evaluate_railing(&plan).map(|_| ())
     }
 
-    fn evaluate_railing(&self, plan: &RailingPlan) -> Result<Evaluated<'_>> {
+    pub(crate) fn evaluate_railing(&self, plan: &RailingPlan) -> Result<Evaluated<'_>> {
         let s = &plan.style;
         let object = &self.railing;
         let infill = match &s.infill {

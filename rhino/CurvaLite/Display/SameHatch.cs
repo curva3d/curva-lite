@@ -8,9 +8,10 @@ namespace CurvaLite.Display;
 /// <param name="Item">The object that it is a part of.</param>
 /// <param name="Kind">What that is.</param>
 /// <param name="IsFinish">Whether it is a layer of a wall that is no core.</param>
-/// <param name="Look">Its hatch.</param>
+/// <param name="Look">Its hatch, or null when it has none.</param>
+/// <param name="Material">The name of its material: parts without a hatch are equal when they have the same.</param>
 /// <param name="Edges">Its edges, flat.</param>
-internal sealed record HatchedPart(Guid Item, ObjectKind? Kind, bool IsFinish, CutLook Look, Line[] Edges)
+internal sealed record HatchedPart(Guid Item, ObjectKind? Kind, bool IsFinish, CutLook? Look, string Material, Line[] Edges)
 {
     public BoundingBox Box { get; } = new(Edges.SelectMany(e => new[] { e.From, e.To }));
 }
@@ -23,12 +24,18 @@ internal sealed record HatchedPart(Guid Item, ObjectKind? Kind, bool IsFinish, C
 /// <param name="near">How far apart the same edge can be.</param>
 internal sealed class SameHatch(HatchedPart[] all, double near)
 {
-    private static readonly ObjectKind[] Kinds = [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Roof, ObjectKind.Column, ObjectKind.Beam];
+    private static readonly ObjectKind[] Kinds = [ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Roof, ObjectKind.Column, ObjectKind.Beam, ObjectKind.Stair];
 
     /// <summary>How far apart the same edge can be, in metres.</summary>
     private const double Near = 0.0005;
 
     private readonly ILookup<Guid, HatchedPart> own = all.Where(p => p.Kind is { } kind && Kinds.Contains(kind)).ToLookup(p => p.Item);
+
+    /// <summary>For each part, the parts of other objects that it can lose its line to: those whose boxes touch it and that look the same.</summary>
+    private readonly Dictionary<HatchedPart, HatchedPart[]> neighbours = Neighbours(all.Where(p => p.Kind is { } kind && Kinds.Contains(kind)).ToArray(), near);
+
+    /// <summary>Whether an object has parts that can lose their lines.</summary>
+    public bool Has(Guid item) => own.Contains(item);
 
     /// <summary>The rules for these parts.</summary>
     /// <param name="all">All parts with a hatch in the plane.</param>
@@ -43,8 +50,9 @@ internal sealed class SameHatch(HatchedPart[] all, double near)
     }
 
     /// <summary>A part with a hatch, or null when it has none.</summary>
-    public static HatchedPart? Part(RhinoObject part, RhinoObject item, CutLook? look, Func<Line[]> edges) => look is { Pattern: >= 0 }
-        ? new HatchedPart(item.Id, ObjectRecord.Read(item)?.Kind, IsFinish(part, item), look, edges()) : null;
+    public static HatchedPart? Part(RhinoObject part, RhinoObject item, CutLook? look, Func<Line[]> edges) => ObjectRecord.Read(item)?.Kind is { } kind && Kinds.Contains(kind)
+        ? new HatchedPart(item.Id, kind, IsFinish(part, item), look is { Pattern: >= 0 } ? look : null, PartMaterials.NameOf(part, item), edges())
+        : null;
 
     private static bool IsFinish(RhinoObject part, RhinoObject item) => StyleLooks.IsLayerPart(part.Attributes.Name)
         && int.TryParse(part.Attributes.Name.AsSpan("Layer ".Length), out int number)
@@ -58,7 +66,7 @@ internal sealed class SameHatch(HatchedPart[] all, double near)
         List<Line> left = [.. outline];
         foreach (HatchedPart part in own[item])
         {
-            foreach (HatchedPart other in own.Where(o => o.Key != item).SelectMany(o => o).Where(o => Meet(part, o)))
+            foreach (HatchedPart other in neighbours.GetValueOrDefault(part) ?? [])
             {
                 left = [.. left.SelectMany(l => Outside(l, part, other))];
             }
@@ -66,13 +74,45 @@ internal sealed class SameHatch(HatchedPart[] all, double near)
         return left;
     }
 
-    private bool Meet(HatchedPart a, HatchedPart b)
+    /// <summary>The parts that can lose their lines to each other. Only parts whose boxes touch are tried, found by sweeping along x.</summary>
+    /// <remarks>Parts are told apart as objects: two layers of one wall can have equal values.</remarks>
+    private static Dictionary<HatchedPart, HatchedPart[]> Neighbours(HatchedPart[] parts, double near)
     {
-        // Two objects of one kind have their own rules: only the cores of walls go on in each other.
-        bool canMeet = a.Kind != b.Kind || (a.Kind == ObjectKind.Wall && !a.IsFinish && !b.IsFinish);
-        return canMeet && CutLook.IsSame(a.Look, b.Look) && a.Box.Min.X <= b.Box.Max.X + near && b.Box.Min.X <= a.Box.Max.X + near
-            && a.Box.Min.Y <= b.Box.Max.Y + near && b.Box.Min.Y <= a.Box.Max.Y + near;
+        IEqualityComparer<HatchedPart> each = ReferenceEqualityComparer.Instance;
+        HatchedPart[] sorted = [.. parts.OrderBy(p => p.Box.Min.X)];
+        Dictionary<HatchedPart, List<HatchedPart>> found = parts.ToDictionary(p => p, _ => new List<HatchedPart>(), each);
+        for (int i = 0; i < sorted.Length; i++)
+        {
+            for (int j = i + 1; j < sorted.Length && sorted[j].Box.Min.X <= sorted[i].Box.Max.X + near; j++)
+            {
+                if (Meet(sorted[i], sorted[j], near))
+                {
+                    found[sorted[i]].Add(sorted[j]);
+                    found[sorted[j]].Add(sorted[i]);
+                }
+            }
+        }
+        return found.Where(f => f.Value.Count > 0).ToDictionary(f => f.Key, f => f.Value.ToArray(), each);
     }
+
+    private static bool Meet(HatchedPart a, HatchedPart b, double near) => a.Item != b.Item && CanMeet(a, b) && IsSame(a, b)
+        && a.Box.Min.Y <= b.Box.Max.Y + near && b.Box.Min.Y <= a.Box.Max.Y + near;
+
+    /// <summary>
+    /// Hatches that are equal, or no hatch and the same material, for parts of different kinds. One with a hatch and one without keep
+    /// their line, and so do walls without a hatch: where they join, <see cref="Joints"/> decides.
+    /// </summary>
+    private static bool IsSame(HatchedPart a, HatchedPart b) => a.Look is null || b.Look is null
+        ? a.Look is null && b.Look is null && a.Kind != b.Kind && a.Material == b.Material
+        : CutLook.IsSame(a.Look, b.Look);
+
+    /// <summary>
+    /// Whether two parts have rules for their lines. Two objects of one kind have their own: only the cores of walls go on in each
+    /// other. A stair has them with a slab only (docs/behaviour/27: from the help, not tried).
+    /// </summary>
+    private static bool CanMeet(HatchedPart a, HatchedPart b) => (a.Kind == ObjectKind.Stair || b.Kind == ObjectKind.Stair)
+        ? a.Kind == ObjectKind.Slab || b.Kind == ObjectKind.Slab
+        : a.Kind != b.Kind || (a.Kind == ObjectKind.Wall && !a.IsFinish && !b.IsFinish);
 
     private IEnumerable<Line> Outside(Line line, HatchedPart part, HatchedPart other)
     {

@@ -39,6 +39,12 @@ internal sealed class ValueRows<T>(RhinoDoc doc, Func<T?> current, Action<T, T> 
         return table;
     }
 
+    /// <summary>Show every row again, so that what was hidden for one style shows for another.</summary>
+    public void ShowAll() => rows.ForEach(r => r.Label.Visible = r.Control.Visible = true);
+
+    /// <summary>Hide every row but these.</summary>
+    public void HideAllBut(params string[] keys) => rows.Where(r => !keys.Contains(r.Key)).ToList().ForEach(r => r.Label.Visible = r.Control.Visible = false);
+
     /// <summary>Change the name of a value, or hide it where it does nothing.</summary>
     public void Show(string key, string label, bool isVisible)
     {
@@ -46,6 +52,9 @@ internal sealed class ValueRows<T>(RhinoDoc doc, Func<T?> current, Action<T, T> 
         row.Label.Text = label;
         row.Label.Visible = row.Control.Visible = isVisible;
     }
+
+    /// <summary>Whether a row is there to see, for tests.</summary>
+    public bool IsShown(string key) => rows.First(r => r.Key == key).Control.Visible;
 
     public void AddLength(string key, string label, Func<T, double> read, Func<T, double, T> write) =>
         // What cannot be read becomes nothing, which the core refuses with the reason.
@@ -106,14 +115,17 @@ internal sealed class ValueRows<T>(RhinoDoc doc, Func<T?> current, Action<T, T> 
     /// <param name="add">The text with such a code.</param>
     public void AddText(
         string key, string label, Func<T, string> show, Func<T, string, T> write,
-        (string Name, string Code)[]? codes = null, Func<string, string, string>? add = null)
+        (string Name, string Code)[]? codes = null, Func<string, string, string>? add = null, bool lines = false)
     {
-        TextBox box = new() { Width = 240 };
-        void Commit() => Change(s => box.Text == show(s) ? s : write(s, box.Text));
+        // A label of several lines is typed as lines in a large box; the style keeps a sign for each new line.
+        TextControl box = lines ? new TextArea { Width = 240, Height = 80 } : new TextBox { Width = 240 };
+        string Typed() => lines ? box.Text.Replace("\r\n", "\n").Replace("\n", "\\n") : box.Text;
+        string Shown(string saved) => lines ? saved.Replace("\\n", "\n") : saved;
+        void Commit() => Change(s => Typed() == show(s) ? s : write(s, Typed()));
         box.LostFocus += (_, _) => Commit();
         box.KeyDown += (_, e) =>
         {
-            if (e.Key == Keys.Enter)
+            if (e.Key == Keys.Enter && !lines)
             {
                 Commit();
                 e.Handled = true;
@@ -124,9 +136,9 @@ internal sealed class ValueRows<T>(RhinoDoc doc, Func<T?> current, Action<T, T> 
             box.Text = add(box.Text, code);
             Commit();
         })) { Spacing = new Size(0, 2) };
-        Add(new Row(key, new Label { Text = label }, shown, s => box.Text = s is null ? "" : show(s), () => box.Text, text =>
+        Add(new Row(key, new Label { Text = label }, shown, s => box.Text = s is null ? "" : Shown(show(s)), Typed, text =>
         {
-            box.Text = text;
+            box.Text = Shown(text);
             Commit();
         }));
     }

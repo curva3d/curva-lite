@@ -136,6 +136,13 @@ impl Style for TagStyle {
         self.annotation_style.is_some()
     }
 
+    // 0.1.3 would show nothing where the text names a value that it does not have.
+    fn needs_next(&self) -> bool {
+        crate::placeholder::names(&self.text)
+            .iter()
+            .any(|name| crate::tag_values::NEW_VALUE_NAMES.contains(&name.as_str()))
+    }
+
     fn needs_newest(&self) -> bool {
         self.block.is_some()
             || self.font.is_some()
@@ -242,7 +249,7 @@ impl Tag {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > LATEST {
+        if self.version > crate::versions::TAG {
             return Err(Error::new(crate::model::NEWER));
         }
         if self.style.name != self.settings.style {

@@ -89,6 +89,9 @@ internal sealed class BlockWriter(DocumentModel model)
         return known is not { } k || Math.Abs(k - volume) > 1e-9 * Math.Max(1, Math.Abs(volume));
     }
 
+    /// <summary>The holes whose size or shape is not what the core has: what Rhino made is another one.</summary>
+    public List<(Guid Id, double[] Size, double[][]? Outline)> HoleBoxes { get; } = [];
+
     /// <summary>A definition that may not be needed any more.</summary>
     public void Forget(Guid definition) => replaced.Add(definition);
 
@@ -192,8 +195,9 @@ internal sealed class BlockWriter(DocumentModel model)
         Carried = CarriedSolids.Of(s.Record, s.Frame),
     };
 
-    private Target ToWrite(ChangedRailing r) =>
-        ToWrite(Tracked.From(r), (r.ShapeChanged || CarriedSolids.HasCutters(r.Record)) && r.Parts.Length > 0 ? ShapeOf(r) : null);
+    private Target ToWrite(ChangedRailing r) => r.Grasshopper is not null
+        ? ToWrite(Tracked.From(r), r.ShapeChanged && !dryRun ? Gh.GhShapes.Make(model, r, Gh.GhShapes.StyleOf(r.Record)) : null)
+        : ToWrite(Tracked.From(r), (r.ShapeChanged || CarriedSolids.HasCutters(r.Record)) && r.Parts.Length > 0 ? ShapeOf(r) : null);
 
     /// <summary>The shape of a railing that could be made.</summary>
     internal static Shape ShapeOf(ChangedRailing r) => new(ObjectKind.Railing, Parts(r.Parts), r.Length / r.Scale, r.Scale)
@@ -202,8 +206,9 @@ internal sealed class BlockWriter(DocumentModel model)
         Carried = CarriedSolids.Of(r.Record, r.Frame),
     };
 
-    private Target ToWrite(ChangedCurtainWall w) =>
-        ToWrite(Tracked.From(w), (w.ShapeChanged || CarriedSolids.HasCutters(w.Record)) && w.Parts.Length > 0 ? ShapeOf(w) : null);
+    private Target ToWrite(ChangedCurtainWall w) => w.Grasshopper is not null
+        ? ToWrite(Tracked.From(w), w.ShapeChanged && !dryRun ? Gh.GhShapes.Make(model, w, Gh.GhShapes.StyleOf(w.Record)) : null)
+        : ToWrite(Tracked.From(w), (w.ShapeChanged || CarriedSolids.HasCutters(w.Record)) && w.Parts.Length > 0 ? ShapeOf(w) : null);
 
     /// <summary>The shape of a curtain wall that could be made.</summary>
     internal static Shape ShapeOf(ChangedCurtainWall w) => new(ObjectKind.CurtainWall, Parts(w.Parts, w.OwnMaterials), w.Length / w.Scale, w.Scale)
@@ -227,6 +232,19 @@ internal sealed class BlockWriter(DocumentModel model)
 
     private Target ToWrite(ChangedDoor d)
     {
+        if (d.Grasshopper is not null)
+        {
+            if (!d.ShapeChanged || dryRun)
+            {
+                return ToWrite(Tracked.From(d), null);
+            }
+            (Shape? shape, Gh.GhHole? hole) = Gh.GhShapes.Make(model, d, Gh.GhShapes.StyleOf(d));
+            if (hole is not null && !hole.Is(d.HoleBox, d.HoleShape))
+            {
+                HoleBoxes.Add((ObjectRecord.FromDoor(d.Record).Id, hole.Size, hole.Outline));
+            }
+            return ToWrite(Tracked.From(d), shape);
+        }
         bool made = (d.ShapeChanged || CarriedSolids.HasCutters(d.Record)) && d.Parts.Length + d.Outline.Length > 0;
         return ToWrite(Tracked.From(d), made ? ShapeOf(d) : null);
     }

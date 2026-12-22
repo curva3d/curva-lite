@@ -163,7 +163,7 @@ public sealed class DragControlPointCommand : Command
         {
             conduit.Measure(model.Units.Point(foot), to);
         }
-        else if (handle.Kind == HandleKind.BottomArrow)
+        else if (handle.Kind is HandleKind.BottomArrow or HandleKind.RoofHeight)
         {
             conduit.Measure(handle.Place, to);
         }

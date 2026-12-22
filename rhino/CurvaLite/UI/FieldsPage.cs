@@ -33,7 +33,7 @@ internal sealed class FieldsPage : ObjectPropertiesPage
     public override ObjectType SupportedTypes => ObjectType.AnyObject;
 
     /// <inheritdoc/>
-    public override System.Drawing.Icon PageIcon(System.Drawing.Size sizeInPixels) => Icons.Make(ObjectKind.Tag, sizeInPixels);
+    public override System.Drawing.Icon PageIcon(System.Drawing.Size sizeInPixels) => Icons.Make("fields", sizeInPixels);
 
     /// <inheritdoc/>
     public override bool ShouldDisplay(ObjectPropertiesPageEventArgs e) => Lines(e.Document, Selected(e)).Count > 0;

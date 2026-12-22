@@ -105,7 +105,12 @@ fn the_list_of_kinds_is_the_list_the_loop_goes_through() {
     assert_eq!(
         names,
         OBJECT_KINDS[..18],
-        "the plain Rhino object, the 19th, has no record"
+        "the two kinds of drawing and the plain Rhino object, the last three, have no record in the model"
+    );
+    assert_eq!(OBJECT_KINDS.len(), 21);
+    assert_eq!(
+        OBJECT_KINDS[18..],
+        ["plan drawing", "section drawing", field_view::PLAIN_KIND]
     );
 }
 

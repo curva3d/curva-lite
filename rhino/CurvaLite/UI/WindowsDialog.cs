@@ -38,7 +38,9 @@ internal sealed class WindowsDialog : HoleStylesDialog<WindowStyle>
             AddChoice($"leaf_{i + 1}", $"Leaf {i + 1}", Ways, s => s.Leaves.ElementAtOrDefault(i),
                 (s, way) => s with { Leaves = [.. s.Leaves.Select((old, n) => n == i ? way : old)] });
         }
+        AddFrame(s => s.Frame != false, (s, v) => s with { Frame = v ? null : false });
         AddLength("frame_width", "Frame width", s => s.FrameWidth, (s, v) => s with { FrameWidth = v });
+        AddToggle("frame_follows", "Frame depth follows the wall", s => s.FrameFollows == true, (s, v) => s with { FrameFollows = v ? true : null });
         AddLength("frame_depth", "Frame depth", s => s.FrameDepth, (s, v) => s with { FrameDepth = v });
         AddChoice("frame_material", "Frame material", draft.Windows.Materials, s => s.FrameMaterial, (s, key) => s with { FrameMaterial = key });
         AddLength("leaf_width", "Sash width", s => s.LeafWidth, (s, v) => s with { LeafWidth = v });
@@ -47,6 +49,9 @@ internal sealed class WindowsDialog : HoleStylesDialog<WindowStyle>
         AddCount("bar_rows", "Glazing bar rows", s => s.BarRows, (s, v) => s with { BarRows = v });
         AddCount("bar_columns", "Glazing bar columns", s => s.BarColumns, (s, v) => s with { BarColumns = v });
         AddLength("bar_width", "Glazing bar width", s => s.BarWidth, (s, v) => s with { BarWidth = v });
+        AddChoice("leaf_place", "Leaves in the frame", Places, s => s.LeafPlace ?? "interior", (s, key) => s with { LeafPlace = key == "interior" ? null : key });
+        AddToggle("glass", "Glass", s => s.Glass != false, (s, v) => s with { Glass = v ? null : false });
+        AddToggle("glass_frame", "Frame of the glass", s => s.GlassFrame != false, (s, v) => s with { GlassFrame = v ? null : false });
         AddToggle("handle", "Handle", s => s.Handle, (s, v) => s with { Handle = v });
         AddLength("handle_height", "Handle height (0: middle)", s => s.HandleHeight, (s, v) => s with { HandleHeight = v });
         AddChoice("handle_from", "Handle height from", [new("floor", "Bottom of the leaf", []), new("middle", "Middle of the leaf", []), new("top", "Top of the leaf", [])],
@@ -71,6 +76,7 @@ internal sealed class WindowsDialog : HoleStylesDialog<WindowStyle>
     {
         base.ShowParts();
         WindowStyle? s = Chosen;
+        Show("frame_depth", "Frame depth", s is { FrameFollows: not true });
         for (int i = 1; i <= MostLeaves; i++)
         {
             Show($"leaf_{i}", $"Leaf {i}", i <= s?.Leaves.Length);
@@ -95,9 +101,9 @@ internal sealed class WindowsDialog : HoleStylesDialog<WindowStyle>
     protected override WindowStyle WithSizes(WindowStyle style, NamedSize[] sizes) =>
         style with { Width = sizes[0].Width, Height = sizes[0].Height, Sizes = sizes.Length > 1 ? sizes[1..] : null };
 
-    protected override bool HasGoes => false;
+    /// <summary>A window goes into walls, curtain walls and roofs; the core leaves the choice out of a style that has the starting one.</summary>
+    protected override GoesInto GoesOf(WindowStyle style) => style.GoesInto ?? new GoesInto(true, true, false, false);
 
-    protected override GoesInto GoesOf(WindowStyle style) => new(true, false, false, false);
-
-    protected override WindowStyle WithGoes(WindowStyle style, GoesInto goes) => style;
+    protected override WindowStyle WithGoes(WindowStyle style, GoesInto goes) =>
+        style with { GoesInto = goes == new GoesInto(true, true, false, false) ? null : goes };
 }

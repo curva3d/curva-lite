@@ -10,10 +10,29 @@ use crate::{Error, Result};
 /// How numbers are written in the file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Written {
-    /// Whether numbers show their unit.
+    /// Whether lengths show their unit.
     pub units: bool,
+    /// Whether areas show theirs.
+    pub areas: bool,
+    /// Whether volumes show theirs.
+    pub volumes: bool,
+    /// Whether angles show theirs.
+    pub angles: bool,
     /// Whether numbers have a decimal comma. Only CSV needs to know: Excel shows numbers as its user wants them.
     pub comma: bool,
+}
+
+impl Written {
+    /// Whether a number with this unit shows it. Areas end in ², volumes in ³, angles in °; the rest are lengths.
+    pub(crate) fn shows(self, unit: &str) -> bool {
+        match unit {
+            "" => false,
+            u if u.ends_with('²') => self.areas,
+            u if u.ends_with('³') => self.volumes,
+            u if u.ends_with('°') => self.angles,
+            _ => self.units,
+        }
+    }
 }
 
 /// Write a table to a file. Its extension says which kind: `.xlsx` for Excel, any other for CSV.
@@ -43,7 +62,7 @@ fn lines(grid: &Grid) -> Vec<Vec<Cell>> {
 pub(crate) fn csv(grid: &Grid, written: Written) -> String {
     let between = if written.comma { ';' } else { ',' };
     let field = |cell: &Cell| {
-        let text = cell.shown(written.units, written.comma);
+        let text = cell.shown(written.shows(cell.unit()), written.comma);
         if text.contains(['"', between, '\n', '\r']) {
             format!("\"{}\"", text.replace('"', "\"\""))
         } else {
@@ -68,7 +87,7 @@ fn excel(grid: &Grid, path: &Path, written: Written) -> std::result::Result<(), 
         for (c, cell) in line.iter().enumerate() {
             let c = u16::try_from(c).unwrap_or(u16::MAX);
             match cell.number {
-                Some(n) if written.units && !cell.unit().is_empty() => {
+                Some(n) if written.shows(cell.unit()) => {
                     let look = Look::new().set_num_format(format!("General\" {}\"", cell.unit()));
                     sheet.write_number_with_format(r, c, n, &look)?;
                 }

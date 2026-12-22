@@ -356,7 +356,7 @@ pub(crate) fn adopt_styles(model: &mut Model) {
     } = model;
     for door in doors
         .values_mut()
-        .filter(|d| d.version <= crate::model::VERSION)
+        .filter(|d| d.version <= crate::versions::WALL)
     {
         match door.kind {
             DoorKind::Door => {
@@ -377,17 +377,30 @@ pub(crate) fn adopt_styles(model: &mut Model) {
 }
 
 impl Door {
-    /// Whether its style goes into walls: if not, it stands free wherever it is put.
-    /// Whether its style goes into slabs: an opening that is put in one lies in it and cuts it. Off as styles start.
+    /// Whether its style goes into slabs: what is put in one lies in it and cuts it. Off as styles start.
     pub(crate) fn goes_into_slabs(&self) -> bool {
-        self.kind == DoorKind::Opening && self.opening_style().is_ok_and(|s| s.goes_into.slabs)
+        match self.kind {
+            DoorKind::Door => self.door_style().is_ok_and(|s| s.goes_into.slabs),
+            DoorKind::Opening => self.opening_style().is_ok_and(|s| s.goes_into.slabs),
+            DoorKind::Window => self.style.as_ref().is_some_and(|s| s.goes_into.slabs),
+        }
     }
 
+    /// Whether its style goes into walls: if not, it stands free wherever it is put.
     pub(crate) fn goes_into_walls(&self) -> bool {
         match self.kind {
             DoorKind::Door => self.door_style().is_ok_and(|s| s.goes_into.walls),
             DoorKind::Opening => self.opening_style().is_ok_and(|s| s.goes_into.walls),
-            DoorKind::Window => true,
+            DoorKind::Window => self.style.as_ref().is_none_or(|s| s.goes_into.walls),
+        }
+    }
+
+    /// Whether its style goes into roofs: one that is put in a slope lies in it and cuts it. Off as styles start.
+    pub(crate) fn goes_into_roofs(&self) -> bool {
+        match self.kind {
+            DoorKind::Door => self.door_style().is_ok_and(|s| s.goes_into.roofs),
+            DoorKind::Opening => self.opening_style().is_ok_and(|s| s.goes_into.roofs),
+            DoorKind::Window => self.style.as_ref().is_some_and(|s| s.goes_into.roofs),
         }
     }
 }

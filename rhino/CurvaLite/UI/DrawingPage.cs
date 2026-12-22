@@ -16,6 +16,7 @@ internal sealed class DrawingPage : ObjectPropertiesPage
     private readonly string kind;
     private readonly SettingsControl control;
     private readonly Label note = new() { Wrap = WrapMode.Word };
+    private readonly DrawingFieldsBox fields = new();
     private readonly FittingPage page;
     private RhinoDoc? doc;
     private Guid[] ids = [];
@@ -31,7 +32,8 @@ internal sealed class DrawingPage : ObjectPropertiesPage
             _ => SettingField.ElevationFields,
         });
         control.Changed += Change;
-        page = new FittingPage(new TableLayout(new Panel { Content = note, Padding = new Padding(8, 8, 8, 0) }, control));
+        fields.Changed += ChangeField;
+        page = new FittingPage(new TableLayout(new Panel { Content = note, Padding = new Padding(8, 8, 8, 0) }, control, fields));
         control.Folded += page.Fit;
     }
 
@@ -50,7 +52,7 @@ internal sealed class DrawingPage : ObjectPropertiesPage
     public override ObjectType SupportedTypes => ObjectType.InstanceReference;
 
     /// <inheritdoc/>
-    public override System.Drawing.Icon PageIcon(System.Drawing.Size sizeInPixels) => Icons.Drawing(sizeInPixels);
+    public override System.Drawing.Icon PageIcon(System.Drawing.Size sizeInPixels) => Icons.Make("plan-drawing", sizeInPixels);
 
     /// <inheritdoc/>
     public override bool ShouldDisplay(ObjectPropertiesPageEventArgs e) => Selected(e).Length > 0;
@@ -67,6 +69,9 @@ internal sealed class DrawingPage : ObjectPropertiesPage
 
     /// <summary>The control, for tests.</summary>
     internal SettingsControl Settings => control;
+
+    /// <summary>The boxes of the own fields, for tests.</summary>
+    internal DrawingFieldsBox Fields => fields;
 
     /// <summary>What it says about the drawings.</summary>
     internal string Note => note.Text;
@@ -96,6 +101,27 @@ internal sealed class DrawingPage : ObjectPropertiesPage
             return;
         }
         Guard.Run(() => DrawingMaker.Change(doc, drawings, field.Key, value));
+        Guard.Run(Refresh);
+    }
+
+    /// <summary>A value of an own field: the drawing keeps its own values, and each drawing is made again with them.</summary>
+    private void ChangeField(string name, JsonNode? value)
+    {
+        if (doc is null)
+        {
+            return;
+        }
+        foreach (PlacedDrawing drawing in Drawings())
+        {
+            JsonObject own = (JsonObject?)drawing.Record.Settings()["fields"]?.DeepClone() ?? [];
+            _ = own.Remove(name);
+            if (value is not null)
+            {
+                own[name] = value.DeepClone();
+            }
+            PlacedDrawing one = drawing;
+            Guard.Run(() => DrawingMaker.Change(doc, [one], "fields", own));
+        }
         Guard.Run(Refresh);
     }
 
@@ -143,6 +169,7 @@ internal sealed class DrawingPage : ObjectPropertiesPage
             return;
         }
         control.Show(doc, [.. drawings.Select(d => Shown(d.Record.Settings(), ElevationOf(d)))]);
+        fields.Show(doc, kind == "plan" ? "plan drawing" : "section drawing", [.. drawings.Select(d => d.Record.Settings())]);
         string text;
         try
         {

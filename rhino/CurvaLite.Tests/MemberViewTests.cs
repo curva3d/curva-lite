@@ -37,6 +37,9 @@ public sealed class MemberViewTests : MembersTest
     {
         Guid wall = Make(LayeredWall, ObjectKind.Wall);
         Guid column = Column(2, 0, "_Width=0.6 _Depth=0.6");
+        // Since 0.1.4 a column and a wall that look the same lose the line between them: here they are made to look different, as the test
+        // is about the line of the column in the wall.
+        Material(column, "Column");
         Show("Top", new BoundingBox(1.4, -0.5, 0, 2.6, 0.5, 1));
         On("Floor 1", (p, _) => p.ToggleCut());
         Select(isWallSelected ? [wall] : isColumnSelected ? [column] : []);
@@ -152,7 +155,8 @@ public sealed class MemberViewTests : MembersTest
         Make(LayeredWall, ObjectKind.Wall);
         Edit(Edits.AddStyle(new ProfileStyle(
             "column", "Round", new Profile("circle", 0.5, 0.5, 0.008, 0.012, 0.008), "steel", 3), ObjectKind.Column));
-        Column(2, 0, "_Style=Round");
+        // The same as above: the column keeps its line in the wall because it has a material of its own.
+        Material(Column(2, 0, "_Style=Round"), "Column");
         Guid plan = Plan(-1, -1, 5, 2, 10, 0);
         Assert.That(HasLine(plan, PartKind.Cut, 3, 1.175), Is.False, "the edge of the wall in the column");
         Assert.That(HasLine(plan, PartKind.Cut, 3, 1.25), "the edge of the column");

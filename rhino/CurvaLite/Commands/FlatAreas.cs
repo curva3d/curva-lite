@@ -11,8 +11,9 @@ internal sealed record FlatArea(JsonObject Area, double Height);
 /// <summary>Reads closed curves and level surfaces as areas with straight edges, and counts what is not one.</summary>
 /// <param name="doc">The document.</param>
 /// <param name="allowsArcs">Whether something curved becomes short straight edges. Else it is skipped.</param>
+/// <param name="objects">What has the straight edges, for the message about arcs.</param>
 /// <param name="canSlope">Whether a curve can slope, as only its outline seen from above counts.</param>
-internal sealed class FlatAreas(RhinoDoc doc, bool allowsArcs = false, bool canSlope = false)
+internal sealed class FlatAreas(RhinoDoc doc, bool allowsArcs = false, bool canSlope = false, string objects = "slabs")
 {
     /// <summary>A plane that leans less than this from standing on end has no outline from above.</summary>
     private const double Upright = 1e-6;
@@ -52,7 +53,7 @@ internal sealed class FlatAreas(RhinoDoc doc, bool allowsArcs = false, bool canS
         }
         else
         {
-            Skipped.Add("curve with arcs, as slabs have straight edges", "curves with arcs, as slabs have straight edges");
+            Skipped.Add($"curve with arcs, as {objects} have straight edges", $"curves with arcs, as {objects} have straight edges");
         }
         return null;
     }
@@ -69,7 +70,7 @@ internal sealed class FlatAreas(RhinoDoc doc, bool allowsArcs = false, bool canS
         double[][]?[] rings = [.. face.Loops.OrderBy(l => l.LoopType != BrepLoopType.Outer).Select(l => Ring(l.To3dCurve()))];
         if (rings.Contains(null))
         {
-            Skipped.Add("surface with arcs, as slabs have straight edges", "surfaces with arcs, as slabs have straight edges");
+            Skipped.Add($"surface with arcs, as {objects} have straight edges", $"surfaces with arcs, as {objects} have straight edges");
             return null;
         }
         return new FlatArea(Edits.Area([.. rings.OfType<double[][]>()]), surface.Vertices[0].Location.Z);

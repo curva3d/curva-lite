@@ -42,12 +42,24 @@ internal sealed record DoorStyle(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? InvertOpening { get; init; }
 
+    /// <summary>False when the frame has been deleted; none is true.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Frame { get; init; }
+
+    /// <summary><c>centre</c> or <c>exterior</c>: where the leaf stands in the frame; none is the interior side.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LeafPlace { get; init; }
+
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? HandlePlate { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? HandlePlateDirection { get; init; }
+
+    /// <summary>The definition that makes its shape, for a door made from a Grasshopper file.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Gh.GhStyle? Grasshopper { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StyleAttributes? Attributes { get; init; }

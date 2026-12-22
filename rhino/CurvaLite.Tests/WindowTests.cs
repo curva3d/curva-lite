@@ -175,8 +175,8 @@ public sealed class WindowTests : WindowsTest
         Guid[] windows = [Window(1.5, 0), Window(4, 0)];
         string Shown(string key) => PanelTests.Shown(ObjectKind.Window, windows, key);
         void Set(Guid[] ids, string key, string typed) => OneAction(() => PanelTests.Change(ObjectKind.Window, ids, key, typed));
-        Assert.That(SettingField.Of(ObjectKind.Window).Select(f => f.Key), Does.Not.Contain("aperture")
-            .And.Not.Contain("maximum_aperture"), "what does nothing is not shown");
+        Assert.That(SettingField.Of(ObjectKind.Window).Select(f => f.Key), Does.Contain("aperture")
+            .And.Contain("maximum_aperture"), "kept as in a door, though no window is drawn open yet");
         OnRhino.Do(() =>
         {
             SettingsPage page = new(ObjectKind.Window);

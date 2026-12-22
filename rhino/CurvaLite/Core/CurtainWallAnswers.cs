@@ -32,6 +32,10 @@ internal sealed record CurtainWallStyle(
     public StyleAttributes? Attributes { get; init; }
 
     public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
+
+    /// <summary>The Grasshopper definition that makes the curtain wall along its line.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Gh.GhStyle? Grasshopper { get; init; }
 }
 
 /// <summary>The curtain wall styles of a file, as they are saved in it.</summary>
@@ -47,4 +51,7 @@ internal sealed record ChangedCurtainWall(
 {
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+
+    /// <summary>How to run its Grasshopper definition. Rhino makes the shape then, and there are no parts.</summary>
+    public Gh.GhRun? Grasshopper { get; init; }
 }

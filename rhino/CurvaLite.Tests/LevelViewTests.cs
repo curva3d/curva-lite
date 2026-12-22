@@ -32,6 +32,18 @@ public sealed class LevelViewTests : LevelsTest
     }
 
     [Test]
+    public void TheConstructionPlaneButtonMovesThePlaneAndNothingElse()
+    {
+        Activate("Front");
+        Type("Floor 1", r => r.Elevation = "2");
+        string mode = OnRhino.Get(() => View("Front").ActiveViewport.DisplayMode.EnglishName);
+        On("Floor 1", (p, _) => p.SetPlane());
+        Assert.That(PlaneOf("Front"), Is.EqualTo(2).Within(1e-9));
+        Assert.That(CutOf("Front"), Is.Null);
+        OnRhino.Do(() => Assert.That(Doc.Views.ActiveView.ActiveViewport.DisplayMode.EnglishName, Is.EqualTo(mode)));
+    }
+
+    [Test]
     public void ACeilingPlanLooksUpAtWhatIsAboveTheCutAndTheCutGoingGivesThePlainNameBack()
     {
         Wall(0, 0, 4, 0);
@@ -192,7 +204,8 @@ public sealed class LevelViewTests : LevelsTest
     [Test]
     public void TheReferencePlanOfALevelShowsWhatItsCutPlaneCutsAndTakesItsSubLevelsAlong()
     {
-        OnRhino.Do(() => Doc.Objects.AddBox(new Box(new BoundingBox(1, 1, 0, 2, 2, 1))));
+        // Higher than the cut planes of the level and its sub-level.
+        OnRhino.Do(() => Doc.Objects.AddBox(new Box(new BoundingBox(1, 1, 0, 2, 2, 3))));
         On("Floor 1", (p, _) => p.AddSubLevel());
         Activate("Top");
         Guid ground = Floor();
@@ -206,6 +219,7 @@ public sealed class LevelViewTests : LevelsTest
             Polyline[] cut = ReferencePlans.Cut(Doc, ground, 0.5 * scale);
             Assert.That(cut, Has.Length.EqualTo(1), "the box is cut once");
             Assert.That(ReferencePlans.Cut(Doc, ground, 5 * scale), Is.Empty);
+            Assert.That(ReferencePlans.SnapPoints(Doc, View("Top").ActiveViewport), Has.Length.AtLeast(4), "its corners can be snapped to by our commands");
         });
         On("Floor 1", (p, _) => p.ToggleReference());
         Assert.That(OnRhino.Get(() => ReferencePlans.Of(View("Top").ActiveViewport)), Is.Empty);

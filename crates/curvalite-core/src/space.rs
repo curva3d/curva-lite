@@ -26,7 +26,7 @@ pub(crate) const LATEST: u32 = VERSION + 1;
 pub(crate) const PLAIN: u32 = 1;
 
 /// The starting space style.
-pub const SPACE_STYLE: &str = "Room";
+pub const SPACE_STYLE: &str = "Default";
 
 /// The height of a space without a level above it.
 const HEIGHT: f64 = 3.0;
@@ -73,37 +73,43 @@ pub struct SpaceStyle {
     pub attributes: StyleAttributes,
 }
 
-static STARTING: LazyLock<[SpaceStyle; 2]> = LazyLock::new(|| {
+/// The space style of a file made before 0.1.4: a solid fill, the outline in plans, the name and the area. Files keep it in
+/// their own lists, and every space holds a copy, so this is only for a test that wants the old start.
+pub fn legacy_space_styles() -> Vec<SpaceStyle> {
+    let mut first = starting_space_styles()[0].clone();
+    first.name = "Room".into();
+    first.hatch = Hatch {
+        pattern: "Solid".into(),
+        scale: 1.0,
+        rotation: 0.0,
+        colour: Some("#e6ebf0".into()),
+    };
+    first.outline_elsewhere = false;
+    first.text = "%<name>%\\n%<area>% m²".into();
+    first.border = false;
+    first.hatch_below_label = true;
+    vec![first]
+}
+
+static STARTING: LazyLock<[SpaceStyle; 1]> = LazyLock::new(|| {
     let first = SpaceStyle {
         name: SPACE_STYLE.into(),
         hatch: Hatch {
-            pattern: "Solid".into(),
-            scale: 1.0,
-            rotation: 0.0,
-            colour: Some("#e6ebf0".into()),
+            pattern: "Grid".into(),
+            scale: 0.5,
+            rotation: 45.0,
+            colour: None,
         },
         outline_in_plan: true,
-        outline_elsewhere: false,
-        text: "%<name>%\\n%<area>% m²".into(),
+        outline_elsewhere: true,
+        text: "%<name>%\\nArea: %<area>% m²\\nPerimeter: %<perimeter>%\\nHeight: %<height>%\\nVolume: %<volume>% m³".into(),
         text_height: 0.2,
-        border: false,
-        hatch_below_label: true,
+        border: true,
+        hatch_below_label: false,
         annotation_style: None,
         attributes: StyleAttributes::default(),
     };
-    let lined = SpaceStyle {
-        name: "Room with lines".into(),
-        hatch: Hatch {
-            pattern: "Hatch1".into(),
-            scale: 0.4,
-            rotation: 0.0,
-            colour: Some("#969696".into()),
-        },
-        border: true,
-        hatch_below_label: false,
-        ..first.clone()
-    };
-    [first, lined]
+    [first]
 });
 
 /// The space styles that a new file has.
@@ -325,7 +331,7 @@ impl Space {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > LATEST {
+        if self.version > crate::versions::SPACE {
             return Err(Error::new(crate::model::NEWER));
         }
         let s = &self.settings;

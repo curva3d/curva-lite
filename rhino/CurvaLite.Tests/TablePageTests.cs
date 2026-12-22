@@ -11,7 +11,7 @@ public sealed class TablePageTests : TablesTest
 {
     private static Guid PlaceOne()
     {
-        InPanel(p => p.New());
+        NewDoorTable();
         PlacedTable[] before = Placed();
         OnRhino.Do(() =>
         {

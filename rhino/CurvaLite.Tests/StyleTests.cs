@@ -160,6 +160,28 @@ public sealed class StyleTests : RhinoTest
 
 
     [Test]
+    public void ALayerHasAFunctionForInformationThatStartsAtNoneAndChangesNoShape()
+    {
+        Guid wall = Wall(Outside, 0, 0, 4, 0);
+        double volume = Volume(wall);
+        OneAction(() => InWindow(w =>
+        {
+            w.Select(Outside);
+            Assert.That(w.Rows[2].Function, Is.EqualTo("None"));
+            w.Rows[2].Function = "Insulation";
+            Assert.That(w.Rows[2].Function, Is.EqualTo("Insulation"));
+        }));
+        Assert.That(OnRhino.Get(() => StyleStore.Of(Doc).First(s => s.Name == Outside).Layers[2].Function), Is.EqualTo("insulation"));
+        Assert.That(Volume(wall), Is.EqualTo(volume).Within(1e-9));
+        OneAction(() => InWindow(w =>
+        {
+            w.Select(Outside);
+            w.Rows[2].Function = "None";
+        }));
+        Assert.That(OnRhino.Get(() => StyleStore.Of(Doc).First(s => s.Name == Outside).Layers[2].Function), Is.Null);
+    }
+
+    [Test]
     public void WrappingAtTheEndsAndRoundADoorKeepsTheWallTheSameSize()
     {
         Guid wall = Wall(Outside, 0, 0, 4, 0);

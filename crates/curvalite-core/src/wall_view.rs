@@ -10,7 +10,7 @@ use crate::opo;
 use crate::plan::{flat, offset};
 use crate::preview::{Line, curve_line, solid_lines};
 use crate::rebuild::{BuiltDoor, BuiltWall, Frame};
-use crate::session::{Changes, PreviewObject, State, enlarge, problem};
+use crate::session::{Changes, PreviewObject, Problem, State, enlarge, problem};
 use crate::styles::{Layered, Style};
 use crate::{Result, hosting, rules};
 
@@ -125,6 +125,15 @@ pub struct ChangedDoor {
     /// How its parts look, where that is not as the object itself says.
     #[serde(skip_serializing_if = "Looks::is_empty")]
     pub looks: Looks,
+    /// How to run the definition of its style, for a door or window of a Grasshopper style. Rhino then makes the shape.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grasshopper: Option<crate::grasshopper::Run>,
+    /// The size of the hole that Rhino gave from the shape, so that it sends it again only when it differs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hole_box: Option<[f64; 2]>,
+    /// The same for the shape of the hole.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hole_shape: Option<crate::hole::Shape>,
 }
 
 /// The blocks that a door, an opening or a window is drawn from.
@@ -159,6 +168,14 @@ pub(crate) fn changed_walls(before: &State, after: &State, out: &mut Changes) ->
         let was = before.model.walls.get(id).and_then(|w| w.style().ok());
         let looks_same = same_looks(was, record.style()?);
         out.problems.extend(problem(*id, shape.err()));
+        // Said when it starts, and not again at every edit near it.
+        let was_uncut =
+            old.is_some_and(|o| o.shape.as_ref().as_ref().is_ok_and(|s| s.uncut.is_some()));
+        if let Some(message) = shape.ok().and_then(|s| s.uncut.clone())
+            && !was_uncut
+        {
+            out.problems.push(Problem { id: *id, message });
+        }
         out.walls.push(ChangedWall {
             record: record.clone(),
             frame: new.frame,
@@ -203,8 +220,17 @@ pub(crate) fn changed_doors(before: &State, after: &State, out: &mut Changes) {
         let Some(new) = after.built.doors.get(id) else {
             continue;
         };
+        let run = record.run(&after.model);
         let old = before.built.doors.get(id);
-        if old.is_some_and(|o| same_door(o, new)) && before.model.doors.get(id) == Some(record) {
+        let same_run = before
+            .model
+            .doors
+            .get(id)
+            .is_none_or(|d| d.run(&before.model) == run);
+        if same_run
+            && old.is_some_and(|o| same_door(o, new))
+            && before.model.doors.get(id) == Some(record)
+        {
             continue;
         }
         let looks = record.looks();
@@ -217,7 +243,7 @@ pub(crate) fn changed_doors(before: &State, after: &State, out: &mut Changes) {
         out.doors.push(ChangedDoor {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+            shape_changed: !(looks_same && same_run && old.is_some_and(|o| o.same_shape(new)))
                 || crate::attached::changed(
                     before.model.doors.get(id).map(|r| &r.solids),
                     &record.solids,
@@ -232,6 +258,9 @@ pub(crate) fn changed_doors(before: &State, after: &State, out: &mut Changes) {
             volume: record.hole_volume(host_thickness(&after.model, record)),
             blocks: blocks_of(record),
             looks,
+            grasshopper: run,
+            hole_box: record.hole_box,
+            hole_shape: record.hole_shape.clone(),
         });
     }
 }
@@ -279,6 +308,9 @@ fn host_thickness(model: &Model, door: &Door) -> Option<f64> {
     if let Some(host) = &door.slab {
         return model.slabs.get(&host.slab).map(|s| s.thickness());
     }
+    if let Some(host) = &door.roof {
+        return model.roofs.get(&host.roof).map(|r| r.thickness());
+    }
     let wall = model.walls.get(&door.host.as_ref()?.wall)?;
     wall.thickness().ok()
 }
@@ -286,18 +318,26 @@ fn host_thickness(model: &Model, door: &Door) -> Option<f64> {
 /// The settings that the shape does not show yet, for a door in a wall this thick.
 fn not_shown(door: &Door, wall: Option<f64>) -> Vec<&'static str> {
     let s = &door.settings;
+    // How far a leaf of a window stands open waits on OPO (library issue 133).
     if door.is_window() {
-        return Vec::new();
+        return rules::is_open(s)
+            .then_some("aperture")
+            .into_iter()
+            .collect();
     }
+    // A hole cut part of the way in the middle of a wall would be a hollow inside it, which OPO does not make.
+    let part = |t: f64| {
+        s.cut_depth
+            .is_some_and(|depth| depth > 1e-9 && depth < t - 1e-9)
+    };
+    let hidden_cut = s.alignment == Depth::Centre && wall.is_some_and(part);
     if door.kind == DoorKind::Opening {
-        let part = |t: f64| s.cut_depth.is_some_and(|depth| depth < t - 1e-9);
-        let hidden = s.alignment == Depth::Centre && wall.is_some_and(part);
-        return hidden.then_some("cut_depth").into_iter().collect();
+        return hidden_cut.then_some("cut_depth").into_iter().collect();
     }
     [
         // A door of the old look is drawn closed whatever its aperture.
         (rules::is_open(s) && door.door_style.is_none(), "aperture"),
-        (s.cut_depth.is_some(), "cut_depth"),
+        (hidden_cut, "cut_depth"),
     ]
     .into_iter()
     .filter_map(|(hidden, name)| hidden.then_some(name))

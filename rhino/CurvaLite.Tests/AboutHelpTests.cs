@@ -9,9 +9,9 @@ public sealed class AboutHelpTests : RhinoTest
     [Test]
     public void AboutPrintsTheVersionAndTheLicence()
     {
-        Assert.That(AboutFacts.Version, Is.EqualTo("0.1.3"));
+        Assert.That(AboutFacts.Version, Is.EqualTo("0.1.4"));
         Type("-CurvaLiteAbout");
-        Assert.That(History, Does.Contain("Curva Lite 0.1.3").And.Contain("GPL-3.0-or-later").And.Contain(AboutFacts.Website));
+        Assert.That(History, Does.Contain("Curva Lite 0.1.4").And.Contain("GPL-3.0-or-later").And.Contain(AboutFacts.Website));
     }
 
     [Test]

@@ -32,8 +32,8 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 - The click on the side also chooses the end with the hinges — **unsure**: ours does (`DoorSideTests.PlacingADoorReachesEveryWay`), the help says only the side. Needs the mouse
 - The door follows the cursor and shows its hole — **done** (the preview of `PlaceInWallCommand`; tested for openings in `OpeningTests.ThePreviewShowsTheOpeningAndTheHole`)
 - In a curtain wall — **missing**. Listed under "Later" in description 15
-- In a slab — **missing**. From a level curve it works once the style goes into slabs, which is off at first (tried). By clicking: needs the mouse. Description 29
-- In a roof — **missing**, there are no roofs. Tried with a window and an opening, from a curve in the slope. Description 29
+- In a slab — **done** (`slab_doors.rs`; `SlabDoorTests` written, not run): off at first; once the style goes into slabs, a level curve on a slab or a click on it gives a door that lies flat in the slab and cuts it. **Differs**: the curve is where the door is (VisualARQ puts it half its height beside the curve), and a door must fit on the slab whole. Description 29
+- In a roof — **done** for doors, windows and openings, from a curve in the slope and by a click on it, once the style goes into roofs (`roof_openings.rs`, `RoofOpeningTests`). Description 29 A door or window must fit on one side of the roof (`hole_cases.rs`)
 - Which of two walls near the cursor is taken — **unsure**. Needs the mouse
 
 ### 2. From curves
@@ -57,7 +57,7 @@ Tried: the command line has only `FromCurves`. The help also speaks of inserting
 | `FromCurves` | off | `Door _FromCurves`: rectangles only; core `hole_styles.rs`; other shapes wait on OPO (library 151) | **differs** |
 | Style | its template decides | "Hinged" | **done** (`HoleStyleTests`, `hole_styles.rs`): many styles |
 | Profile or size | "Default", the name of the only size of the first style: 900 x 2000 mm (tried) | 900 x 2000 mm | **done** (`GoingOnTests.NewObjectsStartWithTheseSizes`, `model.rs starting_values_match_the_description`). |
-| Cut depth | Auto; also None or a depth (tried) | Automatic | **differs**: the same start, but the setting does nothing, see "Geometry" |
+| Cut depth | Auto; also None or a depth (tried) | Automatic, none (0) or a depth | **done**: see "Geometry" |
 | Alignment | Center (measured) | Centre | **done** |
 | Alignment offset | 0 (measured) | 0 | **done** |
 | Horizontal alignment | Center (measured) | Centre | **done** |
@@ -96,7 +96,7 @@ Tests: `PanelTests.EveryDoorSettingCanBeChanged`.
 
 - Volume and area, shown — **done** (`PanelTests.TheAreaAndTheVolumeOfAHoleAreShownForDoorsWindowsAndOpenings`)
 - Profile: sizes of the style, or "Other" — **done** (`hole_styles.rs a_typed_width_makes_the_size_other`, `PanelTests.ADoorsSizeIsTheSizeOfItsOpening`)
-- Cut depth: automatic, none or a depth — **missing**: ours is saved and does nothing (`docs/architecture.md`, "A door has no cut depth"). OPO can do it. Tried: none makes no hole; 100 cuts 100 mm deep, in the middle of the door; automatic cuts all
+- Cut depth: automatic, none or a depth — **done** (`leaf_place.rs a_door_can_be_cut_only_part_of_the_way_into_its_wall_or_not_at_all`): none makes no hole; a depth cuts from the face that the alignment names, with the hole of an opening of that depth, so that the door itself stands as before. In the middle of the wall a hole that does not go through would be a hollow inside it, which OPO does not make: that stays "not shown". Tried: none makes no hole; 100 cuts 100 mm deep, in the middle of the door; automatic cuts all the way
 
 ### Location
 
@@ -118,7 +118,7 @@ Tests: `PanelTests.EveryDoorSettingCanBeChanged`.
 
 - Link to levels — **done** (`FollowLevelTests.ADoorThatIsTooHighIsHandledAsByHand`)
 - Link to guides — **differs**: switched on the other way round (`Let go from guides`)
-- Own parameters, IFC tag — **partly** (own parameters: `field_kinds.rs`; IFC tag still missing) (`docs/behaviour/32-own-fields.md`, `33-export.md`)
+- Own parameters, IFC tag — **partly** (own parameters: `field_kinds.rs`; the file has name, description and tag, `ifc.rs`, but no own fields, which the writer does not take) (`docs/behaviour/32-own-fields.md`, `33-export.md`). Tables and tags also show `leaf_place`, `frame`, `aperture` and `maximum_aperture` (`door_values.rs`); the IFC file does not, as OPO's writer takes no values of its own
 
 ## Style settings
 
@@ -128,12 +128,12 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 
 - List of styles; new, duplicate, rename, delete — **done** in code (`hole_styles.rs`, `DoorStyles`); not tried by hand
 - New asks in steps for the parts and sizes — **missing**
-- New from a Grasshopper definition — **missing**. Not in description
+- New from a Grasshopper definition — **differs**. New, then Grasshopper style (description 46). As tried: inputs named after the host fill themselves and are in no list, the hole is chosen from the outputs, numbers show in Properties, the style window has attributes and values. Which number is which opening side is still to try; aperture and swing are not given to the definition. The Rhino tests of such doors pass; no Rhino test places such a window. `tests/grasshopper_doors.rs`
 - Parts are added and deleted in a tree with a right-click menu or buttons — **missing**
 - Preview in plan and 3D, where a part can be clicked — **differs**: drawn on an example in plan and in 3D (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`); a part cannot be clicked
 - Open it from an object: command, right-click menu, or a double click with Alt, Shift or Ctrl — **missing**: there is nothing to open (`PropertiesTests.AKindWithoutStylesSaysSo`)
-- Attributes: layer, visible or not, material, color, linetype, print color and width, section style; for the style and each part; by object, parent or layer — **missing**. Not in description
-- Own parameters — **missing**. Not in description
+- Attributes: layer, visible or not, material, color, linetype, print color and width, section style; for the style and each part (frame, leaf, hardware, and the stop, which looks like the frame while it has none of its own); by object, parent or layer — **done** (`attributes.rs`, `AttributeTests`; `StyleLooks.Door`). Description 31
+- Own parameters — **done**: own fields of the style, on its Fields tab, shown by tables and tags (`door_values.rs a_field_of_a_window_style_shows_in_a_table`, `field_styles.rs`). Description 32
 - Delete only when unused, and never the last one — **done** (`hole_styles.rs a_style_in_use_and_the_first_style_cannot_be_deleted`)
 
 ### The style
@@ -142,20 +142,20 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 - Sliding leaves in one line — **waits on OPO** (library 147)
 - Shape of the hole: rectangle, circle, quarter arc, pointed arch, round arch (the five that were seen) — **waits on OPO** (library 151)
 - Shape from a curve of one's own — **waits on OPO** (library 151) for doors; openings: see `04-openings.md`
-- Place of the leaves in the frame: interior, center, exterior — **missing**. Tried: starts at interior
+- Place of the leaves in the frame: interior, center, exterior — **done** (`leaf_place.rs the_leaf_of_a_door_stands_at_the_interior_side_in_the_middle_or_at_the_exterior_side`, `DoorMoreTests.TheLeafOfADoorCanStandInTheMiddleOrAtTheExteriorSide`). Starts at interior. Ours moves the leaf and its hardware across the frame (the exterior place is the mirror image of the interior one); the stop goes with it and, in the middle, gets shorter; the swing in plan moves too. Description 29
 - List of named sizes: add, delete, rename, edit — **done** (`hole_styles.rs a_door_style_changes_the_sizes_of_the_doors_that_use_it`). Tried: changing a size changes the doors that use it, and deleting one leaves them with `Other` and the same numbers. Description 29
-- Which objects it goes into: walls, curtain walls, slabs, roofs — **partly**: the setting is kept and a style that does not go into walls stands free (`hole_styles.rs a_style_that_does_not_go_into_walls_stands_free`); a curtain wall, a slab or a roof as host waits on those hosts. Walls and curtain walls start on, the others off (tried). Description 29
+- Which objects it goes into: walls, curtain walls, slabs, roofs — **partly**: the setting is kept and a style that does not go into walls stands free (`hole_styles.rs a_style_that_does_not_go_into_walls_stands_free`); slabs and roofs as hosts are done (`slab_doors.rs`, `roof_openings.rs`); a curtain wall waits. Walls and curtain walls start on, the others off (tried). Description 29
 - Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **done** (`DoorBlockTests`, Rust `door_blocks.rs`); the block does not stretch, as the description says; the plan block in a drawing: **not tested** for doors
 
 ### Frame
 
 - Width and depth — **done**: the style has width and depth, starting 50 x 100 mm (`starting_styles.rs`)
-- Depth follows the wall; 200 mm when standing free — **missing**
-- Delete the frame — **missing**
+- Depth follows the wall; 200 mm when standing free — **differs**: the style says "Frame depth follows the wall" (`frame_depth` none) and OPO gives the depth of the wall. A door that stands free keeps OPO's own depth, as in 0.1.3, so that older files keep their shape. The first style has 100 mm, as VisualARQ 3.2 starts. Description 29
+- Delete the frame — **done**: asked first, and it can be added again; the stop and the leaf stay (`leaf_place.rs the_frame_of_a_door_can_be_deleted_and_added_again_and_the_stop_and_the_leaf_stay`, `DoorMoreTests.TheFrameOfADoorIsDeletedAfterAQuestion`). Tried 22 December, description 29
 
 ### Stop
 
-- Width and depth; add or delete — **missing**
+- Width and depth; add or delete — **missing**. It is a part of its own for attributes (`door_parts.rs`)
 
 ### Leaves
 
@@ -199,7 +199,7 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 
 - The hole in a wall, also through layers — **done** (`SolidTests`, `styles.rs a_door_interrupts_no_lines_and_an_opening_to_the_top_does`)
 - The hole in a curtain wall — **missing**
-- The hole in a slab or roof — **missing**
+- The hole in a roof — **done**, and in a slab; holes that lie over each other are taken away once (`hole_cases.rs`)
 - Layers of the wall that wrap around the hole — **differs** (`wraps.rs a_layer_that_wraps_at_openings_lines_the_hole`): only for a hole with straight sides; others are cut as before.
 - In a curved wall: see `01-walls.md`
 
@@ -223,4 +223,4 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 8. Doors in curtain walls.
 9. Plan cut elevation and plan visibility. Done.
 10. Doors from curves and in other shapes. Doors from blocks are done.
-11. Cut depth that works.
+11. Cut depth that works. Done.

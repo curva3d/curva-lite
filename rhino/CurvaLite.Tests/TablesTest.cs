@@ -1,6 +1,8 @@
+using System.Text.Json;
 using CurvaLite.Core;
 using CurvaLite.Drawings;
 using CurvaLite.UI;
+using NUnit.Framework;
 using Rhino.DocObjects;
 using Rhino.Geometry;
 
@@ -9,6 +11,26 @@ namespace CurvaLite.Tests;
 /// <summary>A test with tables.</summary>
 public abstract class TablesTest : TagsTest
 {
+    /// <summary>
+    /// The tests were written when a new file started with the table styles Doors, Windows and Rooms. They are put in next to
+    /// Openings and Spaces, so that these tests still say what they said.
+    /// </summary>
+    [SetUp]
+    public void AddTheTableStylesOfEarlierFiles()
+    {
+        TableStyle[] legacy = CoreSession.Defaults.GetProperty("table_list_of_0_1_3").GetProperty("styles").Deserialize<TableStyle[]>(CoreSession.Names)!;
+        OnRhino.Do(() => Models.For(Doc).EditAsAction("Tables", [.. legacy.Select(s => Edits.AddStyle(s, ObjectKind.Table))]));
+    }
+
+    /// <summary>A new table of the panel, which has the style Openings, and then the style Doors.</summary>
+    private protected static void NewDoorTable()
+    {
+        InPanel(p => p.New());
+        ShowDoors();
+    }
+
+    private protected static void ShowDoors() => Edit(TableEdits.Change([Tables()[^1].Id], "style", "Doors"));
+
     /// <summary>A wall along x with doors at x = 1, 3 and 5: two of them D1 and one D2.</summary>
     private protected (Guid Wall, Guid[] Doors) ThreeDoors()
     {

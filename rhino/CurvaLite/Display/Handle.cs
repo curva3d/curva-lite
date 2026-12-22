@@ -31,6 +31,9 @@ internal enum HandleKind
 
     /// <summary>A corner of the rectangle of a roof.</summary>
     RoofCorner,
+
+    /// <summary>The arrow on the ridge of a roof, which changes its height.</summary>
+    RoofHeight,
     ColumnPoint,
     ColumnTop,
     BeamStart,
@@ -79,6 +82,9 @@ internal enum HandleKind
 
     /// <summary>The bottom middle of an opening elevation, which moves the whole drawing.</summary>
     DrawingPlace,
+
+    /// <summary>The top left of the title of a plan or section drawing. Dragging it sets how far the title lies from its place.</summary>
+    DrawingTitle,
     GuideStart,
     GuideEnd,
     GuideTop,
@@ -110,6 +116,9 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
 
     /// <summary>Which point of a stair or a railing, from 0 at its start, and its name.</summary>
     public (int Number, string Name) OfPath { get; init; }
+
+    /// <summary>For <see cref="HandleKind.RoofHeight"/>: the height from the eaves to the ridge and the height of the arrow, in metres.</summary>
+    private (double Rise, double At) Ridge { get; init; }
 
     /// <summary>What an object with the points of a wall is: a wall or a curtain wall.</summary>
     private ObjectKind Wall { get; init; }
@@ -154,7 +163,9 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
             string[] names = [.. item.SlabHoles.SelectMany((holes, piece) =>
                 Enumerable.Range(0, holes + 1).Select(ring => (piece > 0 ? $"Piece{piece + 1}" : "") + HoleName(ring)))];
             return [.. rings.SelectMany((ring, r) => ring.Select((p, c) =>
-                new Handle(id, item.Kind == ObjectKind.Roof ? HandleKind.RoofCorner : HandleKind.SlabCorner, units.Point(p), Vector3d.Zero) { Corner = (r, c), RingName = names[r] }))];
+                new Handle(id, item.Kind == ObjectKind.Roof ? HandleKind.RoofCorner : HandleKind.SlabCorner, units.Point(p), Vector3d.Zero) { Corner = (r, c), RingName = names[r] })),
+                .. item.RoofRidge is { Top: [_, _, var at] top } ridge
+                    ? (Handle[])[new(id, HandleKind.RoofHeight, units.Point(top), Vector3d.ZAxis) { Ridge = (ridge.Rise, at) }] : []];
         }
         if (item.MemberEnds is [double[] first, double[] last])
         {
@@ -298,6 +309,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         HandleKind.BottomSide => Edits.MoveDoorSide(Id, "bottom", to),
         HandleKind.SlabCorner => Edits.MoveSlabCorner(Id, Corner.Ring, Corner.Number, to),
         HandleKind.RoofCorner => Edits.MoveRoofCorner(Id, Corner.Number, to),
+        HandleKind.RoofHeight => Edits.Change(ObjectKind.Roof, [Id], "height", Ridge.Rise + (to[2] - Ridge.At)),
         HandleKind.ColumnPoint or HandleKind.BeamStart => Edits.MoveMemberEnd(Id, "start", to),
         HandleKind.BeamEnd => Edits.MoveMemberEnd(Id, "end", to),
         HandleKind.BeamStartArrow => Edits.StretchMember(Id, "start", to),

@@ -51,6 +51,22 @@ public sealed class RoofTests : SlabsTest
     }
 
     [Test]
+    public void AClosedCurveGivesARoofAndAnLGivesAHipRoof()
+    {
+        Guid square = Square(20, 0, 26, 4);
+        Guid bent = Closed(new(0, 0, 1), new(10, 0, 1), new(10, 4, 1), new(4, 4, 1), new(4, 10, 1), new(0, 10, 1));
+        OneAction(() => Type($"_-Roof _FromCurves _SelID {square} _SelID {bent} _Enter _Enter"));
+        AssertRight();
+        Guid[] roofs = Ids(ObjectKind.Roof);
+        Assert.That(roofs, Has.Length.EqualTo(2));
+        BoundingBox[] boxes = [.. roofs.Select(Box).OrderBy(b => b.Min.X)];
+        Assert.That((boxes[0].Max.X, boxes[0].Max.Y), Is.EqualTo((10.0, 10.0)).Within(1e-4));
+        Assert.That(boxes[0].Max.Z, Is.EqualTo(1 + Rise(32.66, 4)).Within(1e-4));
+        Assert.That((boxes[1].Min.X, boxes[1].Max.X, boxes[1].Max.Y), Is.EqualTo((20.0, 26.0, 4.0)).Within(1e-4));
+        Assert.That(Exists(square) && Exists(bent), "the curves stay");
+    }
+
+    [Test]
     public void TheSettingsOfTheLastRoofStayForTheNextOne()
     {
         // A script starts from the first settings each time, so the memory of the command is asked directly.
@@ -100,6 +116,17 @@ public sealed class RoofTests : SlabsTest
         Guid roof = Roof(0, 0, 10, 6);
         OneAction(() => OnRhino.Do(() => Models.For(Doc).EditAsAction("Roof corner", Edits.MoveRoofCorner(roof, 2, [12, 8]))));
         Assert.That((Box(roof).Max.X, Box(roof).Max.Y), Is.EqualTo((12.0, 8.0)).Within(1e-5));
+    }
+
+    [Test]
+    public void TheArrowOnTheRidgeChangesTheHeight()
+    {
+        Guid roof = Roof(0, 0, 10, 6, "_Type _Gable _Slope 30");
+        double top = Box(roof).Max.Z;
+        Select(roof);
+        OneAction(() => Type(FormattableString.Invariant($"_MoveObjectPoint _RoofHeight 5,3,{top + 1}")));
+        Assert.That(Box(roof).Max.Z, Is.GreaterThan(top + 0.9));
+        Assert.That(Setting(roof, "height")!.GetValue<double>(), Is.EqualTo(3 * Math.Tan(Math.PI / 6) + 1).Within(1e-3));
     }
 
     [Test]

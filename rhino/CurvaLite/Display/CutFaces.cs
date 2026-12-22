@@ -35,7 +35,7 @@ internal static class CutFaces
     private const int Most = 20_000;
 
     /// <summary>The faces of each object. Rhino gives an object that changed another serial number.</summary>
-    private static readonly Dictionary<(uint, Limit, string), CutFace> Made = [];
+    private static readonly Dictionary<(uint, Limit, string, bool), CutFace> Made = [];
 
     static CutFaces() => SeenSpace.BlocksChanged += Made.Clear;
 
@@ -43,9 +43,11 @@ internal static class CutFaces
     /// <param name="items">The objects.</param>
     /// <param name="limit">The plane.</param>
     /// <param name="holes">The holes that a floor plan shows in walls, although their solids have none there.</param>
-    public static (RhinoObject Item, CutFace Face)[] Of(IEnumerable<RhinoObject> items, Limit limit, IReadOnlyDictionary<Guid, PlanHoles>? holes = null)
+    /// <param name="isPlan">Whether it is for a floor plan, which has other parts of some doors and windows.</param>
+    public static (RhinoObject Item, CutFace Face)[] Of(
+        IEnumerable<RhinoObject> items, Limit limit, IReadOnlyDictionary<Guid, PlanHoles>? holes = null, bool isPlan = false)
     {
-        (uint, Limit, string) KeyOf(RhinoObject i) => (i.RuntimeSerialNumber, limit, holes?.GetValueOrDefault(i.Id)?.Key ?? "");
+        (uint, Limit, string, bool) KeyOf(RhinoObject i) => (i.RuntimeSerialNumber, limit, holes?.GetValueOrDefault(i.Id)?.Key ?? "", isPlan);
         RhinoObject[] cut = [.. items.Where(i => Crosses(i, limit))];
         RhinoObject[] missing = [.. cut.Where(i => !Made.ContainsKey(KeyOf(i)))];
         if (missing.Length > 0)
@@ -66,7 +68,7 @@ internal static class CutFaces
                     walls ??= WallLayers(item.Document, limit);
                 }
                 Made[KeyOf(item)] = Cut(
-                    item, [.. Solids(item, Transform.Identity)], Layers(item, limit, walls ?? []), limit, tolerance, holes?.GetValueOrDefault(item.Id));
+                    item, [.. Solids(item, Transform.Identity, isPlan)], Layers(item, limit, walls ?? []), limit, tolerance, holes?.GetValueOrDefault(item.Id));
             }
         }
         return [.. cut.Select(i => (i, Made[KeyOf(i)])).Where(f => f.Item2.Outlines.Length > 0)];
@@ -80,9 +82,10 @@ internal static class CutFaces
             && !LevelViews.IsSame(limit.Place, low) && !LevelViews.IsSame(limit.Place, high);
     }
 
-    private static IEnumerable<(RhinoObject, Transform)> Solids(RhinoObject item, Transform place) => item switch
+    private static IEnumerable<(RhinoObject, Transform)> Solids(RhinoObject item, Transform place, bool isPlan) => item switch
     {
-        InstanceObject block => PartLooks.Shown(block).SelectMany(part => Solids(part, place * block.InstanceXform)),
+        InstanceObject block => PartLooks.Shown(block).Where(p => !PlanOnlyParts.LeftOut(p, isPlan))
+            .SelectMany(part => Solids(part, place * block.InstanceXform, isPlan)),
         _ when item.Geometry is Brep { IsSolid: true } or Extrusion { IsSolid: true } or Mesh { IsClosed: true } or SubD { IsSolid: true }
             => [(item, place)],
         _ => [],

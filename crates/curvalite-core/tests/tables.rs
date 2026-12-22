@@ -8,7 +8,9 @@ use common::curtain::edit;
 use common::space::{add as add_space, room, walls};
 use common::*;
 use curvalite_core::saved::Saved;
-use curvalite_core::table::{SortKey, TableList, TableStyle, starting_table_styles};
+use curvalite_core::table::{
+    SortKey, TableList, TableStyle, legacy_table_styles, starting_table_styles,
+};
 use curvalite_core::table_export::Written;
 use curvalite_core::table_rows::{TableContent, TableView};
 use curvalite_core::{Edit, LevelList, Session};
@@ -21,7 +23,21 @@ fn mark(n: u128, tag: &str) -> Edit {
 }
 
 fn add_table(n: u128, settings: &Json) -> Edit {
+    let mut settings = settings.clone();
+    if settings.get("style").is_none() {
+        settings["style"] = json!("Doors");
+    }
     edit(json!({ "do": "add_table", "id": id(n), "settings": settings }))
+}
+
+/// A session with the table styles of files up to 0.1.3, which most of these tests are written for.
+fn session() -> Session {
+    let mut s = common::session();
+    for style in legacy_table_styles() {
+        s.apply(&[edit(json!({ "do": "add_table_style", "style": style }))])
+            .unwrap();
+    }
+    s
 }
 
 /// A wall along x with doors at x = 1, 3 and 5: two of them D1 and one D2, given in that order.
@@ -131,10 +147,10 @@ fn a_click_on_a_header_sorts_by_it_and_another_turns_it_round() {
 
 /// A style for rooms that shares a row between rooms of the same name.
 fn rooms_by_name() -> TableStyle {
-    let mut style = starting_table_styles()[2].clone();
+    let mut style = legacy_table_styles()[2].clone();
     style.name = "Rooms by name".into();
     style.columns.remove(0);
-    let mut count = starting_table_styles()[0].columns[1].clone();
+    let mut count = legacy_table_styles()[0].columns[1].clone();
     count.total = curvalite_core::table::Total::None;
     style.columns.insert(1, count);
     style.group = vec![0];
@@ -220,7 +236,7 @@ fn areas_and_volumes_are_in_feet_in_a_file_in_inches() {
 #[test]
 fn a_style_change_reaches_its_tables_and_a_style_in_use_stays() {
     let mut s = three_doors();
-    let mut copy = starting_table_styles()[0].clone();
+    let mut copy = legacy_table_styles()[0].clone();
     copy.name = "Door copy".into();
     s.apply(&[
         edit(json!({ "do": "add_table_style", "style": copy.clone() })),
@@ -250,7 +266,7 @@ fn a_style_change_reaches_its_tables_and_a_style_in_use_stays() {
 #[test]
 fn a_style_that_cannot_be_used_is_refused() {
     let mut s = session();
-    let mut style = starting_table_styles()[0].clone();
+    let mut style = legacy_table_styles()[0].clone();
     style.name = "Bad".into();
     style.group = vec![7];
     let added = edit(json!({ "do": "add_table_style", "style": style }));
@@ -303,8 +319,17 @@ fn a_csv_file_opens_in_excel_with_a_decimal_point_or_comma() {
     let path = folder.join("doors.csv");
     let view = TableView::default();
     let write = |units, comma| {
-        s.export_table(&id(TABLE), &view, &path, Written { units, comma })
-            .unwrap();
+        s.export_table(
+            &id(TABLE),
+            &view,
+            &path,
+            Written {
+                units,
+                comma,
+                ..Written::default()
+            },
+        )
+        .unwrap();
         std::fs::read_to_string(&path).unwrap()
     };
     let point = write(true, false);
@@ -326,7 +351,7 @@ fn a_csv_file_opens_in_excel_with_a_decimal_point_or_comma() {
         &excel,
         Written {
             units: true,
-            comma: false,
+            ..Written::default()
         },
     )
     .unwrap();
@@ -420,7 +445,7 @@ fn a_column_can_ask_for_a_border_around_its_total_and_a_style_without_one_stays_
     let mut s = three_doors();
     s.apply(&[add_table(TABLE, &json!({}))]).unwrap();
     assert!(shown(&s).total_borders.is_empty());
-    let mut style: TableStyle = starting_table_styles()[0].clone();
+    let mut style: TableStyle = legacy_table_styles()[0].clone();
     let old = serde_json::to_value(&style).unwrap();
     assert!(
         old["columns"][1].get("total_border").is_none(),
@@ -442,7 +467,7 @@ fn a_column_can_ask_for_a_border_around_its_total_and_a_style_without_one_stays_
 #[test]
 fn a_column_can_show_another_value_for_one_style_and_that_line_wins_over_the_one_for_its_kind() {
     let mut s = three_doors();
-    let mut style: TableStyle = starting_table_styles()[0].clone();
+    let mut style: TableStyle = legacy_table_styles()[0].clone();
     style.name = "By style".into();
     style.columns[0]
         .by_kind
@@ -465,7 +490,7 @@ fn a_column_can_show_another_value_for_one_style_and_that_line_wins_over_the_one
     let heights: Vec<String> = shown(&s).rows.iter().map(|r| r.cells[0].clone()).collect();
     assert!(heights.iter().all(|h| !h.is_empty()), "{heights:?}");
     assert!(
-        serde_json::to_value(&starting_table_styles()[0]).unwrap()["columns"][0]["by_kind"]
+        serde_json::to_value(&legacy_table_styles()[0]).unwrap()["columns"][0]["by_kind"]
             .as_object()
             .is_some_and(|o| o.is_empty()),
         "a style without a line for a style stays as it was"
@@ -475,7 +500,7 @@ fn a_column_can_show_another_value_for_one_style_and_that_line_wins_over_the_one
 #[test]
 fn a_table_style_can_have_a_font_and_one_without_keeps_the_older_version() {
     let mut s = three_doors();
-    let mut style: TableStyle = starting_table_styles()[0].clone();
+    let mut style: TableStyle = legacy_table_styles()[0].clone();
     assert!(serde_json::to_value(&style).unwrap().get("font").is_none());
     style.name = "Courier".into();
     style.font = Some("Courier New".into());
@@ -495,7 +520,7 @@ fn a_table_style_can_have_a_font_and_one_without_keeps_the_older_version() {
 #[test]
 fn a_table_style_can_name_a_rhino_annotation_style_and_one_without_keeps_the_older_version() {
     let mut s = three_doors();
-    let mut style: TableStyle = starting_table_styles()[0].clone();
+    let mut style: TableStyle = legacy_table_styles()[0].clone();
     assert!(
         serde_json::to_value(&style)
             .unwrap()
@@ -523,7 +548,7 @@ fn the_sum_and_the_average_of_a_column_of_text_show_nothing() {
         ("Text average", Total::Average, ""),
         ("Text count", Total::Count, "2"),
     ] {
-        let mut style: TableStyle = starting_table_styles()[0].clone();
+        let mut style: TableStyle = legacy_table_styles()[0].clone();
         style.name = name.into();
         style.columns[0].total = total;
         style.columns[0].total_text = String::new();
@@ -560,4 +585,147 @@ fn a_saved_table_of_roofs_is_there_when_the_file_is_opened_again() {
     let file = json(json!({ "do": "restore", "table_styles": styles, "tables": list })).unwrap();
     other.load_all(&file).unwrap();
     assert_eq!(other.model().tables, tables);
+}
+
+#[test]
+fn each_kind_of_number_shows_its_unit_in_a_file_by_its_own_switch() {
+    let mut s = session();
+    s.apply(&walls(1, [0.0, 0.0], [4.0, 3.0])).unwrap();
+    s.apply(&[
+        add_space(
+            20,
+            &room([2.0, 1.5]),
+            &json!({ "name": "Hall", "height": 2.5 }),
+        ),
+        edit(json!({ "do": "add_table_style", "style": rooms_by_name() })),
+        add_table(TABLE, &json!({ "style": "Rooms by name" })),
+    ])
+    .unwrap();
+    let folder = std::env::temp_dir().join(format!("curvalite-units-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = folder.join("rooms.csv");
+    let write = |written: Written| {
+        s.export_table(&id(TABLE), &TableView::default(), &path, written)
+            .unwrap();
+        std::fs::read_to_string(&path).unwrap()
+    };
+    let row = |text: &str| text.lines().nth(1).unwrap().to_string();
+    // All off at the start: no unit anywhere.
+    let none = row(&write(Written::default()));
+    assert!(!none.contains(" m") && !none.contains('²'), "{none}");
+    // Lengths only: the height has its unit, the area has not.
+    let lengths = row(&write(Written {
+        units: true,
+        ..Written::default()
+    }));
+    assert!(
+        lengths.contains(" m") && !lengths.contains('²'),
+        "{lengths}"
+    );
+    // Areas only.
+    let areas = row(&write(Written {
+        areas: true,
+        ..Written::default()
+    }));
+    assert!(areas.contains('²'), "{areas}");
+    assert!(!areas.replace("m²", "").contains(" m"), "{areas}");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn a_new_file_starts_with_the_openings_and_spaces_styles_and_an_old_table_still_finds_its_own() {
+    let names: Vec<_> = starting_table_styles()
+        .iter()
+        .map(|s| s.name.as_str())
+        .collect();
+    assert_eq!(names, ["Openings", "Spaces"]);
+    // A new file: doors and windows are in one list, one row for those that are alike.
+    let mut s = common::session();
+    s.apply(&[
+        add_wall(1, [0.0, 0.0], [8.0, 0.0]),
+        add_door(2, [1.0, 0.0]),
+        add_door(3, [3.0, 0.0]),
+        add_door(4, [5.0, 0.0]),
+        add_table(TABLE, &json!({ "style": "Openings" })),
+    ])
+    .unwrap();
+    let t = shown(&s);
+    assert_eq!(
+        t.titles,
+        [
+            "Type",
+            "Reference",
+            "Width",
+            "Height",
+            "Elevation",
+            "Quantity"
+        ]
+    );
+    assert_eq!(column(&t, 5), ["3"]);
+    assert_eq!(t.total.unwrap()[5], "Total: 3");
+    // A table of an older file names a style that the file may not hold: it is found all the same.
+    let mut old = common::session();
+    old.apply(&[
+        add_wall(1, [0.0, 0.0], [8.0, 0.0]),
+        add_door(2, [1.0, 0.0]),
+        add_table(TABLE, &json!({ "style": "Openings" })),
+    ])
+    .unwrap();
+    let mut table = old.model().tables[0].clone();
+    table.settings.style = "Doors".into();
+    let mut other = common::session();
+    other
+        .apply(&[Edit::Restore(Box::new(Saved {
+            walls: old.model().walls.values().cloned().collect(),
+            doors: old.model().doors.values().cloned().collect(),
+            tables: Some(TableList::new(&[table])),
+            ..Saved::default()
+        }))])
+        .unwrap();
+    let t = other.table(&id(TABLE), &TableView::default()).unwrap();
+    assert_eq!(t.titles[0], "Mark");
+}
+
+#[test]
+fn a_table_style_can_list_plain_rhino_objects_by_what_the_caller_says_of_them() {
+    let mut s = common::session();
+    let mut style = legacy_table_styles()[0].clone();
+    style.name = "Plain".into();
+    style.kinds = vec!["curve".into(), "block".into(), "point".into()];
+    style.columns = serde_json::from_value(json!([
+        { "title": "Name", "value": "name" },
+        { "title": "Layer", "value": "layer" },
+        { "title": "Length", "value": "length" },
+        { "title": "Block", "value": "block.name" },
+        { "title": "Quantity", "value": "quantity" }
+    ]))
+    .unwrap();
+    style.sort = vec![SortKey {
+        column: 0,
+        descending: false,
+    }];
+    style.group = vec![0, 1, 2, 3];
+    s.apply(&[
+        edit(json!({ "do": "add_table_style", "style": style })),
+        add_table(TABLE, &json!({ "style": "Plain" })),
+    ])
+    .unwrap();
+    assert_eq!(
+        s.model().table_styles.last().unwrap().name,
+        "Plain",
+        "a style with plain kinds is accepted"
+    );
+    let row = |n: u128, kind: &str, name: &str, layer: &str, length: Option<f64>, block: &str| json!({ "id": id(n), "kind": kind, "name": name, "layer": layer, "length": length, "block": block });
+    let view: TableView = serde_json::from_value(json!({ "plain": [
+        row(201, "curve", "Edge", "Lines", Some(2.5), ""),
+        row(202, "curve", "Edge", "Lines", Some(2.5), ""),
+        row(203, "block", "Chair 1", "Furniture", None, "Chair"),
+        row(204, "mesh", "Skipped", "Lines", None, ""),
+    ]}))
+    .unwrap();
+    let t = s.table(&id(TABLE), &view).unwrap();
+    assert_eq!(column(&t, 0), ["Chair 1", "Edge"]);
+    assert_eq!(column(&t, 1), ["Furniture", "Lines"]);
+    assert_eq!(column(&t, 3), ["Chair", ""]);
+    assert_eq!(column(&t, 4), ["1", "2"]);
 }

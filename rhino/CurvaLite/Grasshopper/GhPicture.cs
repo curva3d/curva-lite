@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Rhino.Geometry;
 
 namespace CurvaLite.Gh;
@@ -6,6 +9,52 @@ namespace CurvaLite.Gh;
 internal static class GhPicture
 {
     private const int Most = 3000;
+
+    /// <summary>
+    /// Run the definition with the values of a style and give the lines of what its preview pieces show; without lines, why.
+    /// </summary>
+    public static (Line[] Lines, bool IsDetail)[] Of(GhStyle style, out string problem)
+    {
+        problem = "";
+        try
+        {
+            Dictionary<string, JsonNode> values = style.Inputs.ToDictionary(i => i.Name, i => i.Editable == "definition" ? i.Default : i.OfStyle);
+            string key = Convert.ToHexString(SHA1.HashData(style.Bytes())) + JsonSerializer.Serialize(values);
+            if (!GhTrust.Allowed(style))
+            {
+                throw new GhException("This definition has not been allowed to run.");
+            }
+            return Lines(Sample(key, style, values), style.Parts.Where(p => p.Preview).Select(p => p.Name));
+        }
+        catch (GhException e)
+        {
+            problem = e.Message;
+        }
+        catch (Exception e) when (e is IOException or FileNotFoundException or InvalidOperationException or FormatException)
+        {
+            problem = $"Grasshopper could not run the definition: {e.Message}";
+        }
+        return [];
+    }
+
+    /// <summary>
+    /// Run for a picture. A style along a path gets a straight one of 3 m and a height of 1 m, in the unit of the active document.
+    /// </summary>
+    public static GhResult Sample(string key, GhStyle style, Dictionary<string, JsonNode> values)
+    {
+        if (style.Path is not { } path)
+        {
+            return GhRunner.Run(key, style, values);
+        }
+        if (style.Height is { } height)
+        {
+            values[height] = JsonValue.Create(1.0)!;
+        }
+        GhRun run = new(key, values) { Curves = new() { [path] = [[0, 0, 0], [3, 0, 0]] }, Lengths = style.Height is { } name ? [name] : [] };
+        double scale = Rhino.RhinoDoc.ActiveDoc is { } doc ? Units.Of(doc).Scale : 1;
+        (Dictionary<string, JsonNode> scaled, Dictionary<string, Point3d[]> curves) = run.In(scale);
+        return GhRunner.Run(key + " sample " + path + " " + style.Height, style, scaled, curves, scale);
+    }
 
     public static (Line[] Lines, bool IsDetail)[] Lines(GhResult result, IEnumerable<string> pieces)
     {

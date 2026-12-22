@@ -30,6 +30,17 @@ public abstract class DrawingsTest : SectionsTest
     private protected Guid SectionOf(string reference, double atX, double atY) =>
         Draw($"_-SectionDrawing {reference} {Text(atX)},{Text(atY)}");
 
+    /// <summary>Give an object a material of its own, as the Properties panel does. Its parts show it, as they come from the object.</summary>
+    private protected static void Material(Guid id, string name) => OnRhino.Do(() =>
+    {
+        Rhino.DocObjects.Material material = new() { Name = name };
+        int index = Doc.Materials.Add(material);
+        ObjectAttributes attributes = Doc.Objects.FindId(id).Attributes.Duplicate();
+        attributes.MaterialSource = ObjectMaterialSource.MaterialFromObject;
+        attributes.MaterialIndex = index;
+        Doc.Objects.ModifyAttributes(id, attributes, true);
+    });
+
     private protected static PlacedDrawing Placed(Guid id) => PlacedDrawing.Find(Doc, id)!;
 
     private protected static JsonNode? DrawingSetting(Guid id, string key) => OnRhino.Get(() => Placed(id).Record.Settings()[key]);

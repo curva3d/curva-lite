@@ -1,13 +1,15 @@
 # Roofs: everything VisualARQ does
 
-Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests on 21 December 2026. Only lines that say
+Read from VisualARQ's public help on 15 December 2026 and compared with our code and tests on 21 December 2026, and again
+on 22 December on the code of join4 (f61542e). Only lines that say
 "as tried" were tried by hand, in VisualARQ 3.2. Where the help gives no starting value, the line says "to try in VisualARQ".
 
 Status: **done** (with the command and the test that shows it), **differs** (how), **missing**, **waits on OPO**,
 **unsure** (why). "Not in description" means that `docs/behaviour` leaves it out too.
 
 Our description: `docs/behaviour/14-roofs.md`. Roofs are made by OPO's pitched roof object (`opo/library/objects/roof-pitched`, v0.3.0,
-library `3238721b`): shed, gable and hip over an axis-aligned rectangle with one slope angle or one ridge height. What it lacks is
+library `3238721b`): shed, gable and hip over an axis-aligned rectangle, and a hip over an L with two equal arms, with one slope angle or one
+ridge height. Openings, doors and windows cut a roof straight through once their style goes into roofs (description 29). What it lacks is
 written for a comment on library issue 136 in `target/opo-roofs.md`; "waits on OPO" below means that. Tests: `crates/curvalite-core/tests/roofs.rs`
 (core), `rhino/CurvaLite.Tests/RoofTests.cs` and `RoofViewTests.cs` (Rhino), `ToolbarTests.cs`, `StyleFileTests.cs`.
 Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
@@ -20,8 +22,8 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 | Button Roof on the Objects toolbar, left click | **done** | `ToolbarTests.AButtonMakesItsObjectFromPoints` ("Roof from two corners") |
 | The same button, right click: Roof Styles | **done** | `ToolbarTests.TheRightClickIsForStylesAndTheTooltipNamesBothClicks` |
 | The same button, held down: opens the toolbar Roofs | **done** | Row `roof-row`; `ToolbarTests.EveryRowStartsWithTheButtonThatOpensIt` |
-| Toolbar Roofs: Roof, From Curve, From Surface, Add Boundary, Subtract Boundary, Explode to slabs, Change Slope Angle | **differs** | Roof, Roof from three points and Change roof slope angle. The others wait on OPO, below |
-| Menu Roof: From Boundary, From Curve, From Surface, Add Boundary, Subtract Boundary, Explode to Roof Slabs, Change Slope Angle, Roof Styles | **differs** | Roof, Roof from three points, Change slope angle, Roof styles; `ToolbarTests.TheMenuIsInRhinosMenuBarWithEveryEntry` |
+| Toolbar Roofs: Roof, From Curve, From Surface, Add Boundary, Subtract Boundary, Explode to slabs, Change Slope Angle | **differs** | Roof, Roof from three points, Roof from curves, Change roof slope angle, and Add and Subtract boundary (`RoofAdd`, `RoofSubtract`, below). The others wait on OPO, below |
+| Menu Roof: From Boundary, From Curve, From Surface, Add Boundary, Subtract Boundary, Explode to Roof Slabs, Change Slope Angle, Roof Styles | **differs** | Roof, Roof from three points, Roof from curves, Add and Subtract boundary, Change slope angle, Roof styles; From Surface and Explode are not there; `ToolbarTests.TheMenuIsInRhinosMenuBarWithEveryEntry` |
 | Command for roof styles, `vaRoofStyles` | **done** | `RoofStyles`; `RoofViewTests.PicturesOfARoofItsPanelAndItsStyles` opens its window |
 
 ## Ways of making it
@@ -48,10 +50,12 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| From closed curves with straight edges, any number of corners | **waits on OPO** | The pitched roof takes a rectangle only (an L with equal arms for a hip, which we do not offer). Any outline needs a straight skeleton: `target/opo-roofs.md` item 1 |
+| From a closed curve that is a rectangle | **done** | `Roof _FromCurves`, button "Roof from curves"; `RoofTests.AClosedCurveGivesARoofAndAnLGivesAHipRoof` |
+| From a closed curve that is an L with two equally wide arms | **differs** | Hip roof only, arms less than half of the box; `roof_outlines.rs` |
+| From closed curves with straight edges, any other outline | **waits on OPO** | Any outline needs a straight skeleton: `target/opo-roofs.md` item 1 |
 | From closed curves with curved edges | **waits on OPO** | Item 6 there |
 | A type that does not fit the curve | **waits on OPO** | Roofs from any outline or curve need a straight skeleton in OPO; the three forms take a rectangle only |
-| The curves stay in the model | **waits on OPO** | Same: a roof from a curve is not made yet |
+| The curves stay in the model | **done** | `RoofTests.AClosedCurveGivesARoofAndAnLGivesAHipRoof` |
 
 ### 4. From surfaces
 
@@ -122,9 +126,9 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Section attributes of one object | **missing** | Not in description |
+| Section attributes of one object | **done** | The section style of Rhino's own Properties panel, which the parts take from their object (`RoofViewTests.TheSectionStyleOfOneRoofIsItsOwnAndStaysWhenItChanges`) |
 | Parameters: your own fields | **done** | `field_kinds.rs`: value of the object, of the file, and in a label, for kind "roof" |
-| IFC export, as IfcRoof | **waits on OPO** | OPO's writer takes walls only: `ifc_export` lists roofs as left out; item 8 |
+| IFC export, as IfcRoof | **done** | With its name, description, tag and storey (`ifc.rs: every_kind_that_stands_on_its_own_is_written_with_its_class_name_and_tag`); own fields are not taken by the writer |
 
 ## Style settings
 
@@ -133,7 +137,7 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 | A window with all roof styles: new, duplicate, rename, delete when nothing uses it | **done** | `roofs_bring_their_style_to_another_file_and_are_saved`, `a_roof_of_another_style_has_its_layers` (core); the shared window in `RoofViewTests.PicturesOfARoofItsPanelAndItsStyles` |
 | A change to a style changes every roof that has it | **done** | `a_roof_of_another_style_has_its_layers`; `RoofTests.ARoofThatNeedsAnotherStyleChangesWhenItsStyleChanges` |
 | Slab style: the roof takes its layers from a slab style | **differs** | A roof style has its own layers, measured square to the slope |
-| A button that opens the slab style | **missing** | Not in description |
+| A button that opens the slab style | **done**, not tried | `Style…` at the foot of the properties of every kind of object with a style |
 | Number of layers and their thickness, shown | **done** | `RoofStyles` window and the panel's layers |
 | Edge cut | **waits on OPO** | Item 3 |
 | Attributes by style and by layer | **done** | `layers_that_look_different_are_a_solid_each_slope` (core); the layer and style attributes are the shared ones |
@@ -148,8 +152,8 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 |---|---|---|
 | A point at each corner of the boundary | **done** | `a_corner_dragged_keeps_a_rectangle`; `RoofTests.ACornerDraggedKeepsARectangle` |
 | Points for the place or the direction of the ridge | **waits on OPO** | Item 2 |
-| Points on the outline of a hole | **waits on OPO** | Holes: item 4 |
-| Arrow for the height | **missing** | Not tried |
+| Points on the outline of a hole | **differs** | The hole is an opening object with its own place in the roof; its outline cannot be dragged point by point |
+| Arrow for the height | **done** | An arrow on the ridge of a selected roof, seen from aside (`roofs.rs`, `RoofTests.TheArrowOnTheRidgeChangesTheHeight`) |
 | A roof from a surface has no boundary points | **waits on OPO** | |
 
 ## Edits and other commands
@@ -168,9 +172,9 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Add a boundary | **waits on OPO** | Only rectangles; the sum of two is not one: item 1 |
-| Subtract a boundary, holes | **waits on OPO** | OPO cuts holes straight down in the pitched roof (item 4 is square cuts), but its boundary stays a rectangle, and Curva Lite offers no holes yet |
-| Buttons and menu | **waits on OPO** | |
+| Add a boundary | **differs** | `RoofAdd`, where the result is one rectangle; see the last table |
+| Subtract a boundary, holes | **differs** | `RoofSubtract` for a strip along an edge; a hole is made with an opening (`Opening _FromCurves`), an object of its own that cuts straight down: `roof_openings.rs`, `RoofOpeningTests` |
+| Buttons and menu | **done** | "Add boundary to roof", "Subtract boundary from roof"; `ToolbarTests.EveryButtonAndMenuEntryRunsACommandOfCurvaLite` (not run since they were added) |
 
 ### Change the slope angle
 
@@ -183,7 +187,7 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A slab for each slope | **waits on OPO** | The slab template of the pin has no slope: `slope_angle`, `slope_direction` and `edge` are in library issues 145/165/191 and not shipped (item 7) |
+| A slab for each slope | **waits on OPO** | Sloped slabs are in the newer OPO (library 145, 165 and 191, closed); the pin of this code has none |
 | Button and menu | **waits on OPO** | |
 
 ### Others
@@ -199,8 +203,8 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 |---|---|---|
 | Roofs that come close to each other are cut where they meet | **waits on OPO** | Item 5 |
 | Layers of roofs and walls meet as slabs and walls do | **waits on OPO** | Item 5 |
-| Walls that reach up to the roof | **unsure** | See `01-walls.md` |
-| Skylights: windows in a roof | **missing** | `docs/behaviour/29` |
+| Walls that reach up to the roof | **waits on OPO** | `WallExtend` refuses a roof (`extend.rs`). Library 152 is closed; needs the newer OPO |
+| Skylights: windows in a roof | **done** | Once the style goes into roofs, a window lies in the slope and cuts it: `roof_openings.rs`, `RoofOpeningTests.AWindowInARoofShowsInAPlanAndASectionDrawing` |
 | Guides hold an edge or a corner of a roof | **done** | `RoofReachTests.AGuideHoldsAnEdgeOfARoofUnlessItsStyleLetsItGo` |
 | Tags and tables list roofs | **done** | `field_kinds.rs` (tag text of kind "roof"); `a_table_of_roofs_lists_them_with_their_area_and_a_tag_shows_it` |
 
@@ -210,16 +214,23 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 |---|---|---|
 | The plan shows the roof cut at the level's cut height | **done** | `RoofViewTests.APlanCutsASlopingRoofAtTheCutHeightOfItsLevel` (Rhino run on 21 December: passed) |
 | Roofs above the cut, as overhead lines, by plan visibility | **done** | `RoofViewTests.ARoofAboveTheCutShowsItsOutlineInAPlanUntilItIsProjection` |
-| Ridges, hips and valleys seen from above | **missing** | The solid's edges are what shows |
+| Ridges, hips and valleys seen from above | **done** | The edges of the slopes are what shows (`RoofViewTests.TheRidgeAndTheHipsOfARoofAreDrawnInAPlanThatLooksDownOnIt`); valleys of an L hip not tried |
 | Sections show the layers, filled where they are cut | **done** | `RoofViewTests.ALiveSectionCutsARoofIntoOneFace` and `ASectionAcrossTheRidgeDrawsTheLinesBetweenTheLayersAlongTheSlopes` (Rhino run on 21 December: passed); core `a_section_shows_the_lines_between_the_layers_of_a_roof_along_its_slope` |
 
 ## Missing, in order of importance for an architect
 
 1. Any closed outline with straight edges and a slope for each side (needs a straight skeleton in OPO).
-2. Edge cut (flat, square), the top cut of a hip, and holes.
-3. Add and subtract a boundary.
-4. Roofs that cut each other and walls that end under the roof.
-5. Explode to roof slabs (needs the sloped slab of library issues 145/165/191).
-6. Skylights (windows in a roof).
+2. Edge cut (flat, square) and the top cut of a hip.
+3. Roofs that cut each other, and walls that end under the roof (the newer OPO for the walls).
+4. Explode to roof slabs (the sloped slab of the newer OPO).
+5. Add and subtract a boundary where the result is not one rectangle.
 
-Lines: 55 done, 6 differ, 10 missing, 23 wait on OPO, 4 unsure. A line is marked done only where it names a test or says it was tried. The Rhino tests ran on 21 December: 92 tests of RoofTests, RoofViewTests, RoofReachTests, SolidKindsTests, CommonGapsTests, GuideTests and ToolbarTests, 90 passed, 0 skipped, 2 failed (both in RoofViewTests, tests then corrected; see the lines for plan cut and section).
+The counts are in `README.md`. A line is marked done only where it names a test or says it was tried. The Rhino tests ran on 21 December: 92 tests of RoofTests, RoofViewTests, RoofReachTests, SolidKindsTests, CommonGapsTests, GuideTests and ToolbarTests, 90 passed, 0 skipped, 2 failed (both in RoofViewTests, tests then corrected; see the lines for plan cut and section).
+
+## Add and subtract boundary, and layer function (0.1.4)
+
+| VisualARQ | Status | Curva Lite |
+|---|---|---|
+| Add boundary: a closed curve joins the roof | **differs** | `RoofAdd`; the result is used only where it is one rectangle in the direction of the roof, else the roof stays and the user is told (`roof_area.rs`; `roof_area.rs an_area_that_makes_it_a_longer_rectangle_is_added`, `an_area_that_makes_an_l_is_refused_and_the_roof_stays`, `a_turned_roof_takes_an_area_turned_the_same_way_and_keeps_its_direction`; Rhino `RoofAreaTests`, written, not run). Other outlines wait on OPO (`target/opo-roofs.md`) |
+| Subtract boundary | **differs** | `RoofSubtract`, the same rule (`a_strip_along_an_edge_is_taken_away_and_a_hole_is_refused`, `an_area_that_changes_nothing_says_so`) |
+| Function of a layer, for information | **done** | A column in the styles window, starts at none (`layer_function.rs`) |

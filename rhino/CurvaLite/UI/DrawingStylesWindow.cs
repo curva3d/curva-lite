@@ -116,6 +116,10 @@ internal sealed class DrawingStylesWindow : Dialog<bool>
         {
             rows.Rows.Add(new TableRow(new Label { Text = field.Label }, new TableCell(Make(field), true)));
         }
+        FieldList = new FieldEditor(new StyleFieldSource(
+            Models.For(doc), of switch { StylesOf.Section => "section line", StylesOf.Plan => "plan drawing", _ => "section drawing" },
+            () => isLoading || Current is not { } style ? null : (JsonObject?)style["fields"]?.DeepClone() ?? [],
+            fields => ChangeFields(fields)));
         Button ok = new() { Text = "OK" };
         ok.Click += (_, _) => Close(true);
         AbortButton = new Button { Text = "Cancel" };
@@ -125,7 +129,7 @@ internal sealed class DrawingStylesWindow : Dialog<bool>
             ButtonRow.Of(ButtonRow.Button("New", New), ButtonRow.Button("Duplicate", Duplicate), ButtonRow.Button("Delete", Delete)))
         { Spacing = new Size(6, 6) };
         Content = new TableLayout(
-            new TableRow(new TableCell(left), new TableCell(new Scrollable { Content = new TableLayout(rows, message) }, true))
+            new TableRow(new TableCell(left), new TableCell(Tabs(rows), true))
             { ScaleHeight = true },
             new TableRow(new TableCell(), new TableCell(ButtonRow.Of(null, ok, AbortButton))))
         { Spacing = new Size(12, 8) };
@@ -134,6 +138,9 @@ internal sealed class DrawingStylesWindow : Dialog<bool>
 
     /// <summary>What it tells the user, for tests.</summary>
     internal string Message => message.Text;
+
+    /// <summary>The tab with the own fields of the style, for tests.</summary>
+    internal FieldEditor FieldList { get; }
 
     /// <summary>The values that can be changed.</summary>
     internal StyleField[] Fields => fields;
@@ -214,6 +221,23 @@ internal sealed class DrawingStylesWindow : Dialog<bool>
         }
     }
 
+    private TabControl Tabs(TableLayout rows) => new()
+    {
+        Pages =
+        {
+            new TabPage { Text = "Style", Content = new Scrollable { Content = new TableLayout(rows, message) }, Padding = new Padding(6) },
+            new TabPage { Text = "Fields", Content = FieldList, Padding = new Padding(6) },
+        },
+    };
+
+    /// <summary>Give the style that is shown these fields. Answers why not, or null.</summary>
+    private string? ChangeFields(JsonObject fields)
+    {
+        message.Text = "";
+        Set(["fields"], fields);
+        return message.Text.Length == 0 ? null : message.Text;
+    }
+
     private JsonNode Fresh()
     {
         JsonObject first = (JsonObject)Known[0].DeepClone();
@@ -272,6 +296,7 @@ internal sealed class DrawingStylesWindow : Dialog<bool>
             controls["arrow_offset"].Enabled = arrow is "triangle" or "arrow" or "ribbon_upright" or "ribbon_level";
         }
         isLoading = false;
+        FieldList.Refresh();
     }
 
     private static JsonNode? Value(JsonObject style, string[] path)

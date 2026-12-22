@@ -38,7 +38,8 @@ internal sealed record IfcChoices(string Project, Guid? Level, bool Always)
             return window.ShowModal(Rhino.UI.RhinoEtoApp.MainWindow);
         }
         Level[] levels = [.. LevelStore.Of(doc).List.Buildings.SelectMany(b => b.Levels)];
-        int level = Math.Max(0, Array.FindIndex(levels, l => l.Id == now.Level));
+        // The first choice is every level.
+        int level = Array.FindIndex(levels, l => l.Id == now.Level) + 1;
         string project = now.Project;
         OptionToggle always = new(now.Always, "No", "Yes");
         using GetOption ask = new();
@@ -47,13 +48,13 @@ internal sealed record IfcChoices(string Project, Guid? Level, bool Always)
         while (true)
         {
             ask.ClearCommandOptions();
-            int chooseLevel = ask.AddOptionList("Level", [.. levels.Select(l => l.Name)], level);
+            int chooseLevel = ask.AddOptionList("Level", ["AllLevels", .. levels.Select(l => l.Name)], level);
             int name = ask.AddOption("ProjectName", string.IsNullOrEmpty(project) ? "file name" : project);
             ask.AddOptionToggle("AlwaysUseTheseSettings", ref always);
             GetResult result = ask.Get();
             if (result == GetResult.Nothing)
             {
-                return new(project, levels.Length == 0 ? null : levels[level].Id, always.CurrentValue);
+                return new(project, level == 0 ? null : levels[level - 1].Id, always.CurrentValue);
             }
             if (result != GetResult.Option)
             {
@@ -79,7 +80,7 @@ internal sealed record IfcChoices(string Project, Guid? Level, bool Always)
 }
 
 /// <summary>
-/// Writes the walls, doors and windows of one level to an IFC 4.3 file. What the file cannot hold yet is said in the message
+/// Writes the objects of every level, or of one, to an IFC 4.3 file. What the file cannot hold yet is said in the message
 /// at the end. With <c>Selected</c>, only the selected objects are written.
 /// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7aa1")]

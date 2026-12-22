@@ -32,7 +32,7 @@ internal static class DwgCuts
             // A plan shows the cut of a stair as a line across it, so it is not filled.
             bool isPlanCut = level is not null && limit.Keeps.Z < 0 && Math.Abs(limit.Place + (level.CutZ * unit)) <= tolerance;
             IEnumerable<RhinoObject> cut = isPlanCut ? items.Where(i => ObjectRecord.Read(i)?.Kind != ObjectKind.Stair) : items;
-            foreach ((RhinoObject item, CutFace face) in CutFaces.Of(cut, limit))
+            foreach ((RhinoObject item, CutFace face) in CutFaces.Of(cut, limit, isPlan: LevelViews.IsPlan(view)))
             {
                 found.AddRange(Face(item, face, toFlat, window, tolerance));
             }

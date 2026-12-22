@@ -13,11 +13,12 @@ use std::sync::Arc;
 
 use opo_engine::Body;
 use rayon::prelude::*;
+use rstar::{AABB, RTree, primitives::GeomWithData, primitives::Rectangle};
 use serde::Serialize;
 
 use crate::area::Area;
 use crate::attributes::StyleAttributes;
-use crate::cleanup::{CleanLine, WallLine, are_joined, clean, neighbours};
+use crate::cleanup::{CleanLine, WallLine, are_joined, clean, each, neighbours};
 use crate::curtain_wall_view::{self, BuiltCurtainWall};
 use crate::cuts::{Box3, Near, SlabCut, overlap};
 use crate::door_style::DoorStyle;
@@ -31,7 +32,7 @@ use crate::opo_profile::{MemberPlan, MemberShape};
 use crate::opo_railing::{RailingPlan, RailingShape};
 use crate::opo_stair::{StairPlan, StairShape};
 use crate::opo_window::WindowPlan;
-use crate::plan::{Point, dot, flat, left_of, offset, scale, sub, unit};
+use crate::plan::{Point, dot, flat, left_of, offset, scale, sub};
 use crate::railing::Railing;
 use crate::roof_view::{BuiltRoof, build_roof};
 use crate::slab::Slab;
@@ -163,7 +164,7 @@ pub struct BuiltSlab {
     pub frame: Frame,
     /// How many times larger it is than its shape.
     pub scale: f64,
-    plan: SlabPlan,
+    pub(crate) plan: SlabPlan,
     /// Its shape, or why it could not be made.
     pub shape: Arc<Result<SlabShape>>,
 }
@@ -175,7 +176,7 @@ pub struct BuiltMember {
     pub frame: Frame,
     /// How many times larger it is than its shape.
     pub scale: f64,
-    plan: MemberPlan,
+    pub(crate) plan: MemberPlan,
     /// Its shape, or why it could not be made.
     pub shape: Arc<Result<MemberShape>>,
 }
@@ -199,7 +200,7 @@ pub struct BuiltRailing {
     pub frame: Frame,
     /// How many times larger it is than its shape.
     pub scale: f64,
-    plan: Result<RailingPlan>,
+    pub(crate) plan: Result<RailingPlan>,
     /// Its shape, or why it could not be made.
     pub shape: Arc<Result<RailingShape>>,
 }
@@ -300,11 +301,18 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
         .map(|(id, m)| (*id, build_member(engine, m, old.members.get(id))))
         .collect();
     let (inputs, mut joints, slab_near) = wall_inputs(model, &members)?;
-    for (id, frame, input) in inputs {
+    // Comparing what each wall depends on takes long for many walls.
+    let kept = each(
+        inputs.iter().collect(),
+        |_, (id, _, input): &(Id, Frame, WallInput)| {
+            let old = old.walls.get(id).filter(|w| w.input == *input);
+            old.map(|w| w.shape.clone())
+        },
+    );
+    for ((id, frame, input), shape) in inputs.into_iter().zip(kept) {
         let scale = model.walls.get(&id).map_or(1.0, |w| w.scale);
-        match old.walls.get(&id).filter(|w| w.input == input) {
-            Some(w) => {
-                let shape = w.shape.clone();
+        match shape {
+            Some(shape) => {
                 walls.insert(
                     id,
                     BuiltWall {
@@ -333,7 +341,7 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
     walls.par_extend(changed.into_par_iter().map(make));
     let slabs = model.slabs.par_iter();
     let roofs = model.roofs.par_iter();
-    let roofs = roofs.map(|(id, r)| (*id, build_roof(engine, r, old.roofs.get(id))));
+    let roofs = roofs.map(|(id, r)| (*id, build_roof(engine, model, r, old.roofs.get(id))));
     let slabs = slabs.map(|(id, s)| {
         let near = slab_near.get(id).cloned().unwrap_or_default();
         (*id, build_slab(engine, model, s, old.slabs.get(id), near))
@@ -432,11 +440,7 @@ fn build_stair(engine: &Engine, stair: &Stair, old: Option<&BuiltStair>) -> Buil
 fn build_railing(engine: &Engine, railing: &Railing, old: Option<&BuiltRailing>) -> BuiltRailing {
     let size = |v: f64| round(v / railing.scale);
     let middle = railing.middle();
-    let line = middle.as_deref().unwrap_or_default();
-    let start = line.first().copied().unwrap_or_default();
-    let first = line.get(1).and_then(|p| unit(sub(flat(*p), flat(start))));
-    let origin = [start[0], start[1], railing.settings.elevation];
-    let frame = Frame::upright(origin, first.unwrap_or([1.0, 0.0]));
+    let frame = railing.frame(middle.as_deref().unwrap_or_default());
     let mut style = railing.style.clone();
     // None of these changes the shape.
     style.name.clear();
@@ -453,6 +457,9 @@ fn build_railing(engine: &Engine, railing: &Railing, old: Option<&BuiltRailing>)
         style,
     });
     let shape = match old.filter(|o| o.plan == plan) {
+        _ if railing.style.grasshopper.is_some() => Arc::new(Err(Error::new(
+            "Rhino makes the shape of a Grasshopper style.",
+        ))),
         Some(o) => o.shape.clone(),
         None => Arc::new(
             plan.as_ref()
@@ -487,6 +494,7 @@ fn build_slab(
         alignment: slab.settings.alignment,
         is_split: slab.style.is_split(),
         near,
+        roofs: crate::roof_cuts::roofs_near(model, slab, &frame),
     };
     let shape = match old.filter(|o| o.plan == plan) {
         Some(o) => o.shape.clone(),
@@ -497,6 +505,86 @@ fn build_slab(
         scale: slab.scale,
         plan,
         shape,
+    }
+}
+
+/// Which of many boxes touch one box, without looking at all of them.
+struct Boxes<'a> {
+    tree: RTree<GeomWithData<Rectangle<[f64; 2]>, usize>>,
+    boxes: &'a [Box3],
+}
+
+impl<'a> Boxes<'a> {
+    fn new(boxes: &'a [Box3]) -> Boxes<'a> {
+        let flat = boxes.iter().enumerate().map(|(i, b)| {
+            let corners = Rectangle::from_corners([b.0[0], b.0[1]], [b.1[0], b.1[1]]);
+            GeomWithData::new(corners, i)
+        });
+        Boxes {
+            tree: RTree::bulk_load(flat.collect()),
+            boxes,
+        }
+    }
+
+    /// The boxes that [`overlap`] this one, in their order.
+    fn touching(&self, of: &Box3) -> Vec<usize> {
+        // A little wider than what `overlap` allows, which then decides.
+        let low = [of.0[0] - 1e-5, of.0[1] - 1e-5];
+        let high = [of.1[0] + 1e-5, of.1[1] + 1e-5];
+        let mut found: Vec<usize> = self
+            .tree
+            .locate_in_envelope_intersecting(&AABB::from_corners(low, high))
+            .map(|g| g.data)
+            .filter(|&i| overlap(&self.boxes[i], of))
+            .collect();
+        found.sort_unstable();
+        found
+    }
+}
+
+/// The columns that can cut walls, in the order of their ids.
+struct Columns<'a> {
+    all: Vec<&'a BuiltMember>,
+    around: Vec<Box3>,
+}
+
+impl<'a> Columns<'a> {
+    fn new(members: &'a BTreeMap<Id, BuiltMember>) -> Columns<'a> {
+        let (all, around) = members
+            .values()
+            .filter(|m| m.plan.kind == crate::profile::MemberKind::Column && is_plain(m.scale))
+            .filter(|m| m.shape.is_ok())
+            .map(|m| {
+                // As far as the profile can reach from the place of the column.
+                let p = &m.plan;
+                let reach =
+                    p.profile.width.hypot(p.profile.depth) + p.offset[0].abs() + p.offset[1].abs();
+                let at = m.frame.origin;
+                let around = (
+                    [at[0] - reach, at[1] - reach, at[2]],
+                    [at[0] + reach, at[1] + reach, at[2] + p.length],
+                );
+                (m, around)
+            })
+            .unzip();
+        Columns { all, around }
+    }
+
+    /// The solids of those that stand in a wall, in its frame.
+    fn within(&self, index: &Boxes, frame: &Frame, wall: &Box3, plain: bool) -> Vec<Body> {
+        if !plain || self.all.is_empty() {
+            return Vec::new();
+        }
+        index
+            .touching(wall)
+            .into_iter()
+            .filter_map(|i| {
+                let m = self.all[i];
+                let shape = m.shape.as_ref().as_ref().ok()?;
+                let place = |q: [f64; 3]| frame.local_of(m.frame.in_model(q));
+                Some(shape.solid.mapped(&place))
+            })
+            .collect()
     }
 }
 
@@ -539,37 +627,59 @@ fn wall_inputs(
         .iter()
         .map(|s| crate::slab_hole::pieces_of(model, s))
         .collect();
-    for (i, wall) in walls.iter().enumerate() {
-        let origin = [wall.start[0], wall.start[1], wall.settings.elevation];
-        let frame = Frame::upright(origin, wall.direction());
-        let mut plans = near[i]
-            .iter()
-            .map(|&j| wall_plan(walls[j], &cleaned[j], &frame, wall.scale))
-            .collect::<Result<Vec<_>>>()?;
-        // OPO has limits for a height. Those of a neighbour of another scale do not apply here, so
-        // it is joined as if it were as high as this wall.
-        let own = round(wall.height()? / wall.scale);
-        for plan in plans.iter_mut().filter(|p| p.scale != 1.0) {
-            (plan.bottom, plan.height) = (0.0, own);
-        }
-        let touching = if is_plain(wall.scale) {
-            (0..slabs.len())
-                .filter(|&k| overlap(&wall_boxes[i], &slab_boxes[k]))
-                .map(|k| slab_cut(slabs[k], &slab_pieces[k], &frame))
-                .collect()
-        } else {
-            Vec::new()
-        };
-        let input = WallInput {
-            which: near[i].iter().position(|&j| j == i).unwrap_or(0),
-            walls: plans,
-            openings: openings.remove(&wall.id).unwrap_or_default(),
-            slabs: touching,
-            columns: columns_in(members, &frame, &wall_boxes[i], is_plain(wall.scale)),
-            is_split: wall.style()?.is_split(),
-        };
-        inputs.push((wall.id, frame, input));
+    let slab_index = Boxes::new(&slab_boxes);
+    let columns = Columns::new(members);
+    let column_index = Boxes::new(&columns.around);
+    let own_openings: Vec<Vec<Opening>> = walls
+        .iter()
+        .map(|w| openings.remove(&w.id).unwrap_or_default())
+        .collect();
+    // Each wall by itself. The results stay in the order of the walls, and so does the first error.
+    let made = each(
+        own_openings,
+        |i, openings| -> Result<(Id, Frame, WallInput)> {
+            let wall = walls[i];
+            let origin = [wall.start[0], wall.start[1], wall.settings.elevation];
+            let frame = Frame::upright(origin, wall.direction());
+            let mut plans = near[i]
+                .iter()
+                .map(|&j| wall_plan(walls[j], &cleaned[j], &frame, wall.scale))
+                .collect::<Result<Vec<_>>>()?;
+            // OPO has limits for a height. Those of a neighbour of another scale do not apply here, so
+            // it is joined as if it were as high as this wall.
+            let own = round(wall.height()? / wall.scale);
+            for plan in plans.iter_mut().filter(|p| p.scale != 1.0) {
+                (plan.bottom, plan.height) = (0.0, own);
+            }
+            let touching = if is_plain(wall.scale) {
+                slab_index
+                    .touching(&wall_boxes[i])
+                    .into_iter()
+                    .map(|k| slab_cut(slabs[k], &slab_pieces[k], &frame))
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            let input = WallInput {
+                which: near[i].iter().position(|&j| j == i).unwrap_or(0),
+                walls: plans,
+                openings,
+                slabs: touching,
+                columns: columns.within(
+                    &column_index,
+                    &frame,
+                    &wall_boxes[i],
+                    is_plain(wall.scale),
+                ),
+                is_split: wall.style()?.is_split(),
+            };
+            Ok((wall.id, frame, input))
+        },
+    );
+    for one in made {
+        inputs.push(one?);
     }
+    let wall_index = Boxes::new(&wall_boxes);
     // Each slab with the walls and the slabs that touch it.
     let mut around = BTreeMap::new();
     for (k, slab) in slabs.iter().enumerate() {
@@ -577,12 +687,10 @@ fn wall_inputs(
         let origin = [start[0], start[1], slab.settings.elevation];
         let frame = Frame::upright(origin, slab.direction());
         // Only the walls in it: how they end outside it does not change what is cut inside it.
-        let touching: Vec<usize> = (0..walls.len())
-            .filter(|&i| is_plain(walls[i].scale) && overlap(&wall_boxes[i], &slab_boxes[k]))
-            .collect();
-        let others: Vec<usize> = (0..slabs.len())
-            .filter(|&m| m == k || overlap(&slab_boxes[m], &slab_boxes[k]))
-            .collect();
+        let mut touching = wall_index.touching(&slab_boxes[k]);
+        touching.retain(|&i| is_plain(walls[i].scale));
+        // A box touches itself, so the slab is among them.
+        let others = slab_index.touching(&slab_boxes[k]);
         if touching.is_empty() && others.len() < 2 {
             continue;
         }
@@ -709,6 +817,8 @@ fn host<'a>(model: &'a Model, door: &Door) -> Option<(&'a Wall, f64)> {
 
 /// What OPO makes the door from.
 pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
+    // A door or window made from a Grasshopper file is built here as the hole it cuts, an opening of its size. Rhino makes the shape.
+    let by_rhino = door.uses_grasshopper();
     // A door of the old look stays closed in the model, as older files drew it.
     let open = if door.kind == DoorKind::Door && door.door_style.is_some() {
         rules::open_degrees(&door.settings)
@@ -716,25 +826,38 @@ pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
         0.0
     };
     let (angle, recess) = match door.kind {
-        DoorKind::Door => (rules::swing_angle(&door.settings), None),
+        _ if by_rhino => (0.0, None),
+        DoorKind::Door => (
+            rules::swing_angle(&door.settings),
+            wall.and_then(|t| rules::recess(&door.settings, t)),
+        ),
         DoorKind::Opening => (0.0, wall.and_then(|t| rules::recess(&door.settings, t))),
         DoorKind::Window => (0.0, None),
     };
     let (width, height) = door.size();
     DoorValues {
-        kind: door.kind,
+        kind: if by_rhino {
+            DoorKind::Opening
+        } else {
+            door.kind
+        },
         width: round(width / door.scale),
         height: round(height / door.scale),
         wall: wall.map(|t| round(t / door.scale)),
         angle,
         open,
         recess: recess.map(|(depth, side)| (round(depth / door.scale), side)),
-        mirrored: rules::mirrored(door),
-        window: window_plan(door, wall),
-        plan: (door.kind == DoorKind::Door)
+        // The shape from a definition is not turned over with the hinge: the definition is not either.
+        mirrored: if by_rhino {
+            crate::opo::Mirrored::No
+        } else {
+            rules::mirrored(door)
+        },
+        window: (!by_rhino).then(|| window_plan(door, wall)).flatten(),
+        plan: (door.kind == DoorKind::Door && !by_rhino)
             .then(|| door.door_style().ok().map(DoorStyle::plan))
             .flatten(),
-        outline: (door.kind == DoorKind::Opening)
+        outline: (door.kind == DoorKind::Opening || by_rhino)
             .then(|| door.outline())
             .flatten()
             .map(|o| {
@@ -744,6 +867,9 @@ pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
             }),
     }
 }
+
+/// The least and the most that OPO takes as the depth of a window frame.
+const FOLLOWED_DEPTH: (f64, f64) = (0.03, 0.4);
 
 /// What OPO makes a window from besides its size. Its window opens to one side, so that of the other
 /// side is the same one turned half a turn, with its leaves in the other order.
@@ -759,6 +885,10 @@ pub(crate) fn window_plan(door: &Door, wall: Option<f64>) -> Option<WindowPlan> 
     style.attributes = StyleAttributes::default();
     (style.width, style.height) = (0.0, 0.0);
     style.shape = None;
+    // A frame that follows the wall is as deep as it, as far as OPO makes a frame.
+    if let Some(t) = wall.filter(|_| style.frame_follows) {
+        style.frame_depth = round(t / door.scale).clamp(FOLLOWED_DEPTH.0, FOLLOWED_DEPTH.1);
+    }
     let faces = wall.map(|t| {
         let aside = rules::door_in_thickness(&door.settings, t, style.frame_depth * door.scale);
         let towards = if opens_left { -aside } else { aside };
@@ -794,15 +924,22 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
     }
     // Slabs take their space from it, and it from them (docs/behaviour/27). Where that fails, it stays whole.
     if !input.slabs.is_empty() {
-        let cut = engine.wall_cut(&input.walls, input.which, &input.slabs, &shape.solid);
-        if let Ok(Some(cut)) = cut {
-            shape.solid = cut.solid;
-            shape.parts = cut.parts;
+        match engine.wall_cut(&input.walls, input.which, &input.slabs) {
+            Ok(Some(cut)) => {
+                (shape.solid, shape.parts) = (cut.solid, cut.parts);
+                shape.is_cut = true;
+            }
+            Ok(None) => {}
+            Err(e) => {
+                let what = "This wall is shown uncut where slabs meet it.";
+                shape.uncut = Some(format!("{what} {e}"));
+            }
         }
     }
     // Columns take their space from every layer.
     if !input.columns.is_empty() {
-        let take = |from: Body| {
+        let mut cut_by_a_column = false;
+        let mut take = |from: Body| {
             let here: Vec<Body> = input
                 .columns
                 .iter()
@@ -812,6 +949,7 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
             if here.is_empty() {
                 from
             } else {
+                cut_by_a_column = true;
                 Body::Difference {
                     from: Box::new(from),
                     minus: here,
@@ -822,6 +960,7 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
             part.body = take(part.body.clone());
         }
         shape.solid = take(shape.solid.clone());
+        shape.is_cut |= cut_by_a_column;
     }
     let minus: Vec<Body> = input
         .openings
@@ -873,7 +1012,7 @@ fn reaches(o: &Opening, wall: &WallPlan) -> bool {
 }
 
 fn build_door(engine: &Engine, model: &Model, door: &Door) -> Result<BuiltDoor> {
-    if door.slab.is_some() {
+    if door.slab.is_some() && door.kind == DoorKind::Opening {
         // It lies flat in a slab: only its edge is drawn, and the slab takes its hole when that is built.
         return Ok(BuiltDoor {
             frame: Frame::upright(door.point, door.direction),
@@ -882,6 +1021,9 @@ fn build_door(engine: &Engine, model: &Model, door: &Door) -> Result<BuiltDoor> 
             shape: Ok(crate::slab_hole::built(door)),
             in_wall: false,
         });
+    }
+    if let Some(built) = in_surface(engine, model, door) {
+        return built;
     }
     let thickness = match host(model, door) {
         Some((wall, _)) => Some(wall.thickness()?),
@@ -909,16 +1051,62 @@ fn build_door(engine: &Engine, model: &Model, door: &Door) -> Result<BuiltDoor> 
     })
 }
 
+/// A door or window that lies in a slab, or a door, window or opening in the slope of a roof. It is tilted with its surface, and a
+/// door or window is as deep as that.
+fn in_surface(engine: &Engine, model: &Model, door: &Door) -> Option<Result<BuiltDoor>> {
+    let deep = match (&door.slab, &door.roof) {
+        (Some(h), _) => model.slabs.get(&h.slab)?.thickness(),
+        (_, Some(h)) => model.roofs.get(&h.roof)?.thickness(),
+        _ => return None,
+    };
+    let thickness = (door.kind != DoorKind::Opening).then_some(deep);
+    let values = door_values(door, thickness);
+    let (shape, aside) = if thickness.is_some() {
+        let shape = engine.door_shape(&values);
+        let depth = shape.as_ref().map_or(0.0, |s| s.depth * door.scale);
+        let aside = rules::door_in_thickness(&door.settings, deep, depth);
+        (shape, aside)
+    } else {
+        (Ok(crate::roof_hole::built(door)), 0.0)
+    };
+    let frame = crate::roof_hole::frame(model, door, thickness, aside)?;
+    Some(Ok(BuiltDoor {
+        frame,
+        scale: door.scale,
+        values,
+        shape,
+        in_wall: thickness.is_some(),
+    }))
+}
+
 /// The shape of a slab, after the walls and the slabs that touch it have taken their space
 /// from it (docs/behaviour/27). Where that fails, the slab stays whole.
 fn slab_shape(engine: &Engine, plan: &SlabPlan) -> Result<SlabShape> {
     let mut shape = engine.slab_shape(plan)?;
     if !plan.near.is_empty() {
         let near = &plan.near;
-        if let Ok(Some(cut)) = engine.slab_cut(&near.walls, &near.slabs, near.own, &shape.solid) {
-            shape.solid = cut.solid;
-            shape.parts = cut.parts;
+        match engine.slab_cut(&near.walls, &near.slabs, near.own, &shape.solid) {
+            Ok(Some(cut)) => {
+                (shape.solid, shape.parts) = (cut.solid, cut.parts);
+                shape.is_cut = true;
+            }
+            Ok(None) => {}
+            Err(e) => {
+                let what = "This slab is shown uncut where walls and other slabs meet it.";
+                shape.uncut = Some(format!("{what} {e}"));
+            }
         }
+    }
+    if !plan.roofs.is_empty() {
+        let own = crate::cuts::SlabCut {
+            pieces: plan.pieces.clone(),
+            layers: plan.layers.clone(),
+            alignment: plan.alignment,
+            elevation: 0.0,
+            order: 0,
+        };
+        // Where this fails, the slab stays as the walls left it.
+        engine.cut_by_roofs(&mut shape, &own, &plan.roofs).ok();
     }
     Ok(shape)
 }
@@ -956,7 +1144,7 @@ pub(crate) fn slab_box(slab: &Slab) -> Box3 {
 }
 
 /// A slab, in these pieces, as something in a frame sees it. Only for objects of the size of their style.
-fn slab_cut(slab: &Slab, pieces: &[Area], frame: &Frame) -> SlabCut {
+pub(crate) fn slab_cut(slab: &Slab, pieces: &[Area], frame: &Frame) -> SlabCut {
     SlabCut {
         pieces: pieces
             .iter()
@@ -972,39 +1160,4 @@ fn slab_cut(slab: &Slab, pieces: &[Area], frame: &Frame) -> SlabCut {
 /// Whether an object is of the size of its style, which is all that cuts and is cut.
 fn is_plain(scale: f64) -> bool {
     (scale - 1.0).abs() < 1e-9
-}
-
-/// The columns that may reach a wall, as solids in its frame. A column takes its space from every layer
-/// of a wall (docs/behaviour/27). Only objects of the size of their style cut and are cut.
-fn columns_in(
-    members: &BTreeMap<Id, BuiltMember>,
-    frame: &Frame,
-    wall: &Box3,
-    plain: bool,
-) -> Vec<Body> {
-    if !plain {
-        return Vec::new();
-    }
-    members
-        .values()
-        .filter(|m| m.plan.kind == crate::profile::MemberKind::Column && is_plain(m.scale))
-        .filter_map(|m| {
-            let Ok(shape) = m.shape.as_ref() else {
-                return None;
-            };
-            // As far as the profile can reach from the place of the column.
-            let p = &m.plan;
-            let reach =
-                p.profile.width.hypot(p.profile.depth) + p.offset[0].abs() + p.offset[1].abs();
-            let at = m.frame.origin;
-            let around = (
-                [at[0] - reach, at[1] - reach, at[2]],
-                [at[0] + reach, at[1] + reach, at[2] + p.length],
-            );
-            overlap(wall, &around).then(|| {
-                let place = |q: [f64; 3]| frame.local_of(m.frame.in_model(q));
-                shape.solid.mapped(&place)
-            })
-        })
-        .collect()
 }

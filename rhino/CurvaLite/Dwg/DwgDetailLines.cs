@@ -38,7 +38,7 @@ internal static class DwgDetailLines
         parameters.AddGeometry(new Point(Point3d.Origin), Guid.Empty);
         foreach (RhinoObject item in items.Where(i => !DwgFlat.Is(i)))
         {
-            foreach (Leaf leaf in DrawingSources.Leaves(item))
+            foreach (Leaf leaf in DrawingSources.Leaves(item).Where(l => !Display.PlanOnlyParts.LeftOut(l.Part, LevelViews.IsPlan(view))))
             {
                 GeometryBase placed = leaf.Geometry is SubD smooth ? smooth.ToBrep() : leaf.Geometry.Duplicate();
                 placed.Transform(leaf.Place);

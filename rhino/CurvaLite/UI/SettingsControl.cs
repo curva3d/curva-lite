@@ -62,7 +62,8 @@ internal sealed class SettingsControl : Panel
         {
             string[] values = [.. settings.Select(s => field.Show(s[field.Key], document)).Distinct()];
             string? value = values.Length == 1 ? values[0] : null;
-            if (field.From is not null)
+            // A door of a Grasshopper style has no size of its own to set.
+            if (field.From is not null || field.Key is "profile" or "width" or "height")
             {
                 control.Visible = labels[field].Visible = field.IsUsed(document, settings);
             }

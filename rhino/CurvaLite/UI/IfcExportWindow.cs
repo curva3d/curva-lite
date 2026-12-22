@@ -21,13 +21,14 @@ internal sealed class IfcExportWindow : Dialog<IfcChoices?>
         Level[] levels = [.. LevelStore.Of(doc).List.Buildings.SelectMany(b => b.Levels)];
         DropDown version = new() { Items = { "IFC 4.3" }, SelectedIndex = 0, Enabled = false };
         DropDown level = new();
+        level.Items.Add(new ListItem { Text = "All levels", Key = "" });
         level.Items.AddRange(levels.Select(l => new ListItem { Text = l.Name, Key = l.Id.ToString() }));
-        level.SelectedIndex = Math.Max(0, Array.FindIndex(levels, l => l.Id == now.Level));
+        level.SelectedIndex = Array.FindIndex(levels, l => l.Id == now.Level) + 1;
         TextBox project = new() { Text = now.Project, PlaceholderText = "The name of the file" };
         CheckBox always = new() { Text = "Always use these settings", Checked = now.Always };
         Button ok = new() { Text = "OK" };
         ok.Click += (_, _) => Close(new IfcChoices(
-            project.Text.Trim(), levels.Length == 0 ? null : Guid.Parse(level.SelectedKey), always.Checked == true));
+            project.Text.Trim(), level.SelectedIndex <= 0 ? null : Guid.Parse(level.SelectedKey), always.Checked == true));
         AbortButton = new Button { Text = "Cancel" };
         AbortButton.Click += (_, _) => Close(null);
         DefaultButton = ok;

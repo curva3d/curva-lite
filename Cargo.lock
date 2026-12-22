@@ -173,7 +173,7 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "curvalite-core"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "geo",
  "opo-engine",
@@ -191,7 +191,7 @@ dependencies = [
 
 [[package]]
 name = "curvalite-ffi"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "curvalite-core",
  "serde",

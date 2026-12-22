@@ -357,7 +357,7 @@ impl Member {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if crate::attached::too_new(self.version, VERSION) {
+        if crate::attached::too_new(self.version, crate::versions::MEMBER) {
             return Err(Error::new(crate::model::NEWER));
         }
         let (s, name) = (&self.settings, self.kind.name());

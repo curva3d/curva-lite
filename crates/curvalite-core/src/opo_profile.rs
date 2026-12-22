@@ -85,30 +85,11 @@ impl Engine {
     /// The shape of a column or a beam.
     pub fn member_shape(&self, plan: &MemberPlan) -> Result<MemberShape> {
         let is_column = plan.kind == MemberKind::Column;
-        let (up, side) = plan.alignment.parts();
-        // OPO's left is the +y side of a beam, and the +x side of a column, which is on the right in
-        // plan.
-        let is_turned = is_column != plan.mirrored;
-        let side = if is_turned { other_side(side) } else { side };
-        let [across, through] = plan.offset;
-        let across = if plan.mirrored { -across } else { across };
-        let path = if is_column {
-            [[across, through, 0.0], [across, through, plan.length]]
-        } else {
-            [[0.0, across, through], [plan.length, across, through]]
-        };
+        let line = member_line(plan);
         if let Some(own) = &plan.own {
-            return own_shape(plan, own, [across, through], side);
+            return own_shape(plan, own, line.offset, line.side);
         }
-        let mut values = profile_values(&plan.profile)?;
-        values.extend(map([
-            ("justification_h", json!(horizontal(side))),
-            ("justification_v", json!(vertical(up))),
-            // With this, the width of something upright is along x.
-            ("roll", json!(if is_column { 90.0 } else { 0.0 })),
-        ]));
-        let object = self.object(plan.kind);
-        let made = self.profiled(object, &values, json!(path))?;
+        let made = self.evaluate_member(plan)?;
         let parts = made.model(Lod::High)?.into_iter();
         let mut bodies: Vec<Body> = parts.map(|p| p.body).collect();
         let solid = match bodies.len() {
@@ -127,6 +108,20 @@ impl Engine {
             solid: place(solid),
             area: made.value("area")?.as_f64().unwrap_or(0.0),
         })
+    }
+
+    /// A column or beam of an OPO profile as OPO evaluates it, in its own frame. Not one with a profile of its own.
+    pub(crate) fn evaluate_member(&self, plan: &MemberPlan) -> Result<Evaluated<'_>> {
+        let line = member_line(plan);
+        let mut values = profile_values(&plan.profile)?;
+        let is_column = plan.kind == MemberKind::Column;
+        values.extend(map([
+            ("justification_h", json!(horizontal(line.side))),
+            ("justification_v", json!(vertical(line.up))),
+            // With this, the width of something upright is along x.
+            ("roll", json!(if is_column { 90.0 } else { 0.0 })),
+        ]));
+        self.profiled(self.object(plan.kind), &values, json!(line.path))
     }
 
     fn profiled<'a>(
@@ -327,5 +322,35 @@ fn vertical(up: Upright) -> &'static str {
         Upright::Top => "top",
         Upright::Middle => "centre",
         Upright::Bottom => "bottom",
+    }
+}
+
+/// Where the path of a column or beam runs in its own frame, and how its profile sits on it.
+struct MemberLine {
+    path: [[f64; 3]; 2],
+    up: Upright,
+    side: Horizontal,
+    offset: [f64; 2],
+}
+
+fn member_line(plan: &MemberPlan) -> MemberLine {
+    let is_column = plan.kind == MemberKind::Column;
+    let (up, side) = plan.alignment.parts();
+    // OPO's left is the +y side of a beam, and the +x side of a column, which is on the right in
+    // plan.
+    let is_turned = is_column != plan.mirrored;
+    let side = if is_turned { other_side(side) } else { side };
+    let [across, through] = plan.offset;
+    let across = if plan.mirrored { -across } else { across };
+    let path = if is_column {
+        [[across, through, 0.0], [across, through, plan.length]]
+    } else {
+        [[0.0, across, through], [plan.length, across, through]]
+    };
+    MemberLine {
+        path,
+        up,
+        side,
+        offset: [across, through],
     }
 }

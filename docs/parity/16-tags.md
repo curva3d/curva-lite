@@ -88,7 +88,7 @@ Steps in VisualARQ:
 | Orientation: horizontal, vertical or along the path of the object | **done** | `a_tag_can_run_along_its_object` |
 | Contents: own text, with values of the object in it | **done** | Named `Text` in ours. `a_tag_has_the_text_of_its_style_or_its_own` |
 | Contents with several lines, by `\n` | **done** | No test names it |
-| Contents in a box where you can type long text | **differs** | VisualARQ: a large box in the style, several lines; in one tag `By style` (tried). Ours: one text field |
+| Contents in a box where you can type long text | **done** | A large box, a line for each line typed (`ValueRows.AddText(lines: true)`, not run in Rhino yet) |
 | Link to levels or guides | **differs** | VisualARQ has both, on at the start; what they do for a tag was not tried. Ours follows its object, which is enough |
 | Parameters: your own fields | **done** (`FieldTests.TagsShowTheValueOfTheObjectOrOfItsStyleAndFollowChanges`) | Not in description, under Later there |
 
@@ -160,7 +160,7 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 |---|---|---|
 | Tags on every kind of VisualARQ object | **done** | `EveryKindOfObjectCanHaveATag`. Not for guides, which have labels |
 | Tags on plain Rhino objects, with their own parameters | **done** | A box is not taken by VisualARQ (tried); ours does not take it either. A box with own parameters: not tried (to confirm) |
-| Tags on furniture, elements, roofs, annotations | **differs** | Furniture, elements and annotations can have a tag: `TagTests.EveryKindOfObjectCanHaveATag`, `a_tag_and_a_table_know_furniture`. Roofs are not there yet, see `14-roofs.md` |
+| Tags on furniture, elements, roofs, annotations | **done** | `TagTests.EveryKindOfObjectCanHaveATag`, `a_tag_and_a_table_know_furniture`; roofs: `a_table_of_roofs_lists_them_with_their_area_and_a_tag_shows_it` |
 | Several tags on one object | **done** | `more_tags_of_one_object_do_not_lie_on_each_other` |
 
 ## In plans, sections and drawings
@@ -183,4 +183,4 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 6. The right-click menu to reach the settings, and selecting all tags.
 7. Tags for roofs, furniture and elements, once these exist.
 
-Lines: 72 done, 9 differ, 1 missing, 0 wait on OPO, 1 unsure.
+Lines: 74 done, 7 differ, 1 missing, 0 wait on OPO, 1 unsure.

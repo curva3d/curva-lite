@@ -98,11 +98,12 @@ internal static class SectionViews
         SetLive(view, section.Record.Id);
     }
 
-    /// <summary>The same, zoomed to the width of the section and the height of the model, and without a floor plan cut.</summary>
+    /// <summary>The same with hidden lines, zoomed to the width of the section and the height of the model, and without a floor plan cut.</summary>
     public static void Set(RhinoDoc doc, RhinoViewport view, Tracked section)
     {
         Align(doc, view, section);
         LevelViews.SetCut(view, null);
+        LevelViews.HideLines(view);
         Scene scene = Scene.Of(doc, view, section);
         view.ZoomBoundingBox(scene.Box);
         // Zooming goes so near that the camera stands in what is cut, and Rhino picks nothing behind it.

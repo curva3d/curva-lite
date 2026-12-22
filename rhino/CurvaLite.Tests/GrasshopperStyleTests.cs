@@ -1,14 +1,19 @@
 using System.Drawing;
 using System.Text.Json.Nodes;
 using CurvaLite.Core;
+using CurvaLite.Display;
 using CurvaLite.Gh;
 using CurvaLite.UI;
 using Grasshopper;
 using Grasshopper.Kernel;
 using Grasshopper.Kernel.Parameters;
 using Grasshopper.Kernel.Special;
+using Grasshopper.Kernel.Types;
 using NUnit.Framework;
 using Rhino;
+using Rhino.Display;
+using Rhino.DocObjects;
+using Rhino.Geometry;
 
 namespace CurvaLite.Tests;
 
@@ -56,8 +61,16 @@ public sealed class GrasshopperStyleTests : MembersTest
         return slider;
     }
 
+    /// <summary>A curve that the definition holds. An output is what has something in front of it, so this is wired into one.</summary>
+    private static Param_Curve Drawn(GH_Document document, Curve curve, float y)
+    {
+        Param_Curve source = Put(document, new Param_Curve { NickName = "Drawn" }, 700, y);
+        source.PersistentData.Append(new GH_Curve(curve));
+        return source;
+    }
+
     /// <summary>A box as wide as the first slider and as high as the second, with its volume.</summary>
-    private static byte[] BoxFile(string name, string second = "Height", bool asList = false)
+    private static byte[] BoxFile(string name, string second = "Height", bool asList = false, bool symbol = false, bool profile = false)
     {
         return OnRhino.Get(() =>
         {
@@ -95,6 +108,18 @@ public sealed class GrasshopperStyleTests : MembersTest
             solid.AddSource(box.Params.Output[0]);
             Param_Number number = Put(document, new Param_Number { NickName = "Volume" }, 800, 50);
             number.AddSource(volume.Params.Output[0]);
+            if (symbol)
+            {
+                // A flat line beside the box, as a definition brings its own symbol for plans.
+                Param_Curve line = Put(document, new Param_Curve { NickName = "Symbol" }, 800, 100);
+                line.AddSource(Drawn(document, new LineCurve(new Point3d(-0.4, 1, 0), new Point3d(0.4, 1, 0)), 100));
+            }
+            if (profile)
+            {
+                // A pointed hole of one square metre, upright across the door.
+                Param_Curve curve = Put(document, new Param_Curve { NickName = "Profile" }, 800, 150);
+                curve.AddSource(Drawn(document, new PolylineCurve([new Point3d(-0.5, 0, 0), new Point3d(0.5, 0, 0), new Point3d(0, 0, 2), new Point3d(-0.5, 0, 0)]), 150));
+            }
             string path = File(name);
             Assert.That(new Grasshopper.Kernel.GH_DocumentIO(document).SaveQuiet(path), Is.True);
             return System.IO.File.ReadAllBytes(path);
@@ -210,6 +235,22 @@ public sealed class GrasshopperStyleTests : MembersTest
         string[] kept = OnRhino.Get(() => Doc.InstanceDefinitions.Where(Definitions.IsOurs).Select(d => d.Name).ToArray());
         Assert.That(kept.Count(n => n.Contains("Column")), Is.EqualTo(1), string.Join(", ", kept));
         Assert.That(GhTrust.Asked, Is.EqualTo(0), "a style that the user made is trusted");
+    }
+
+    /// <summary>Description 46: a door of a Grasshopper style is the shape that the definition makes, and the wall has the hole of an opening. Not run yet.</summary>
+    [Test]
+    public void ADoorOfTheStyleIsTheShapeThatTheDefinitionMakesAndItsWallIsCutByTheHole()
+    {
+        GhStyle style = Read("door.gh");
+        GhTrust.Grant(style);
+        DoorStyle basis = (DoorStyle)OnRhino.Get(() => StyleStore.AllOf(Doc, ObjectKind.Door).First());
+        Edit(Edits.AddStyle(basis with { Name = "Made door", Grasshopper = style }, ObjectKind.Door));
+        Wall(0, 0, 6, 0);
+        Guid door = Make("_-Door _Style=\"Made door\" 2,0 2,1 _Enter", ObjectKind.Door);
+        Volumes(door, BoxVolume(0.4, 3));
+        Assert.That(GhRunner.Runs, Is.EqualTo(1));
+        // The size of its hole is the box of what was made, and the core has it.
+        Assert.That(OnRhino.Get(() => Models.For(Doc).Get(door)!.Record.Text), Does.Contain("\"hole_box\""));
     }
 
     [Test]
@@ -371,7 +412,7 @@ public sealed class GrasshopperStyleTests : MembersTest
         // The window in front of the test run is not Rhino's, or it is; either way the answer must be the same as the process check.
         IntPtr front = GetForegroundWindow();
         _ = GetWindowThreadProcessId(front, out uint process);
-        Assert.That(GhRunner.RhinoIsInFront(), Is.EqualTo(front != IntPtr.Zero && process == (uint)Environment.ProcessId));
+        Assert.That(GhRunner.RhinoIsInFront(), Is.EqualTo(front != IntPtr.Zero && process == (uint)System.Environment.ProcessId));
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -433,5 +474,150 @@ public sealed class GrasshopperStyleTests : MembersTest
         ProfileStyle? made = OnRhino.Get(() => StyleStore.AllOf(Doc, ObjectKind.Column).OfType<ProfileStyle>().FirstOrDefault(s => s.Name == "Typed"));
         Assert.That(made?.Grasshopper!.Inputs.Single(i => i.Name == "Height").Editable, Is.EqualTo("object"));
         Assert.That(made!.Grasshopper!.Outputs.Single().Shown, Is.True);
+    }
+
+    private const string MadeDoor = "Made door";
+
+    /// <summary>A door style of the box with a line beside it that is ticked for plan only, and one door of it in a wall. Not run yet.</summary>
+    private Guid DoorWithSymbol(bool boxInPlan = true)
+    {
+        GhStyle style = OnRhino.Get(() => GhReader.Read("symbol.gh", BoxFile("symbol.gh", symbol: true)));
+        style = style with
+        {
+            Inputs = [style.Inputs[0] with { Editable = "style" }, style.Inputs[1] with { Editable = "object" }],
+            Outputs = [new GhOutput("Volume", true)],
+            Pieces = [.. style.Pieces.Select(p => p.Name == "Symbol" ? p with { Model = false, Preview = false } : p with { Plan = boxInPlan })],
+        };
+        GhTrust.Grant(style);
+        DoorStyle basis = (DoorStyle)OnRhino.Get(() => StyleStore.AllOf(Doc, ObjectKind.Door).First());
+        Edit(Edits.AddStyle(basis with { Name = MadeDoor, Grasshopper = style }, ObjectKind.Door));
+        Wall(0, 0, 6, 0);
+        return Make($"_-Door _Style=\"{MadeDoor}\" 2,0 2,1 _Enter", ObjectKind.Door);
+    }
+
+    [Test]
+    public void TheWizardOfADoorStyleHasPlanTicksAndTheChoiceOfTheHole()
+    {
+        string path = File("hosted.gh");
+        System.IO.File.WriteAllBytes(path, BoxFile("hosted.gh", symbol: true));
+        OnRhino.Do(() =>
+        {
+            using GhWizard wizard = new(Doc, "Door", null, [], hosted: true);
+            wizard.Open(path);
+            wizard.Next();
+            wizard.SetName(MadeDoor);
+            wizard.Next();
+            wizard.SetPiece("Symbol", false, true, true);
+            Assert.That(wizard.Chosen!.Pieces.Single(p => p.Name == "Symbol") is { Model: false, Plan: true }, "a part for plan only");
+            Assert.That(wizard.Chosen!.Hole, Is.Null, "Auto is the start");
+            Assert.That(wizard.Chosen!.Outputs.Single().Shown, Is.True, "a number of a door shows in its Properties");
+            wizard.SetHole("Symbol");
+            Assert.That(wizard.Chosen!.HoleOutput, Is.EqualTo("Symbol"));
+            Assert.That(wizard.Chosen!.Parts.Select(p => p.Name), Is.EqualTo(new[] { "Box" }), "what is chosen as the hole is no part");
+            wizard.SetHole("Volume");
+            Assert.That(wizard.Chosen!.HoleOutput, Is.EqualTo("Volume"), "every output is offered");
+            wizard.SetHole(null);
+            wizard.Next();
+            wizard.Next();
+            Assert.That(wizard.Chosen!.Hole, Is.Null);
+        });
+    }
+
+    [Test]
+    public void ThePropertiesOfADoorOfTheStyleShowItsInputsAndNoSizeThatWouldDoNothing()
+    {
+        Guid door = DoorWithSymbol();
+        Guid plain = Make($"_-Door {DoorSize} 4,0 4,1 _Enter", ObjectKind.Door);
+        OnRhino.Do(() =>
+        {
+            SettingsPage page = new(ObjectKind.Door);
+            page.Show(Doc, [door]);
+            Assert.That(page.GhValues!.Rows.Select(r => (r.Name, r.IsReadOnly)), Is.EqualTo(new[] { ("Height", false), ("Volume", true) }));
+            Assert.That(page.GhValues.Rows[1].Text, Does.Match(@"^\d+\.\d{3} \S+$"), "a number with the unit");
+            Assert.That(new[] { "profile", "width", "height" }.Select(k => page.Settings.Control(k).Visible), Has.All.False);
+            Assert.That(page.Settings.Control("elevation").Visible);
+            page.Show(Doc, [plain]);
+            Assert.That(page.Settings.Control("width").Visible, "a door of another style has its width");
+        });
+    }
+
+    [Test]
+    public void TheStyleWindowOfDoorsShowsTheInputsOfTheStyleInPlaceOfSizes()
+    {
+        DoorWithSymbol();
+        InWindow(ObjectKind.Door, draft => new DoorsDialog(Doc, draft), (window, draft) =>
+        {
+            window.Select(MadeDoor);
+            Assert.That(window.StyleInputs.Keys, Is.EqualTo(new[] { "Width" }));
+            Assert.That(window.Values.Select(v => v.Label), Has.None.EqualTo("Size").And.None.EqualTo("Width").And.None.EqualTo("Frame width"));
+            Assert.That(window.Values.Select(v => v.Label), Has.None.StartsWith("Goes into"), "no page for hosts");
+            Assert.That(window.Message, Does.Contain("symbol.gh"));
+            window.Select(draft.Styles[0].Name);
+            Assert.That(window.Values.Select(v => v.Label), Does.Contain("Size").And.Contain("Frame width"));
+            Assert.That(window.StyleInputs, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void APartForPlanOnlyShowsAndIsPickedInFloorPlansOnly()
+    {
+        Guid door = DoorWithSymbol();
+        // From the right the line for plans is clear of the box and the wall, which a view from above and in front is not.
+        foreach ((string name, bool isPlan) in new[] { ("Right", false), ("Top", true) })
+        {
+            RhinoView view = OnRhino.Get(() =>
+            {
+                RhinoView shown = Doc.Views.First(v => v.ActiveViewport.Name.StartsWith(name, StringComparison.Ordinal));
+                Doc.Views.ActiveView = shown;
+                shown.Maximized = true;
+                shown.ActiveViewport.ZoomBoundingBox(new BoundingBox(0, -2, 0, 6, 2, 3));
+                shown.Redraw();
+                return shown;
+            });
+            Point3d onSymbol = OnRhino.Get(() =>
+            {
+                InstanceObject block = (InstanceObject)Doc.Objects.FindId(door);
+                Point3d at = new(0, 1, 0);
+                at.Transform(block.InstanceXform);
+                Assert.That(PlanOnlyParts.LeavesOut(block, view.ActiveViewport), Is.EqualTo(!isPlan), name);
+                return at;
+            });
+            OnRhino.Do(() => Doc.Objects.UnselectAll());
+            System.Drawing.Point place = MouseMessages.Pixel(view, onSymbol);
+            MouseMessages.Drag(view, place, place, 0);
+            Assert.That(OnRhino.Get(() => Doc.Objects.GetSelectedObjects(false, false).Select(o => o.Id).ToArray()), Is.EqualTo(isPlan ? new[] { door } : []), name);
+        }
+    }
+
+    [Test]
+    public void AClosedFlatCurveChosenAsTheHoleCutsTheWallInItsOwnShape()
+    {
+        GhStyle style = OnRhino.Get(() => GhReader.Read("pointed.gh", BoxFile("pointed.gh", profile: true))).ForHosted();
+        style = style with { Hole = new System.Text.Json.Nodes.JsonObject { ["output"] = "Profile" } };
+        GhTrust.Grant(style);
+        DoorStyle basis = (DoorStyle)OnRhino.Get(() => StyleStore.AllOf(Doc, ObjectKind.Door).First());
+        Edit(Edits.AddStyle(basis with { Name = MadeDoor, Grasshopper = style }, ObjectKind.Door));
+        Guid wall = Wall(0, 0, 6, 0);
+        double whole = Volume(wall);
+        Make($"_-Door _Style=\"{MadeDoor}\" 2,0 2,1 _Enter", ObjectKind.Door);
+        // The wall is 0.3 thick and the triangle has one square metre: a box would take twice as much.
+        Assert.That(whole - Volume(wall), Is.EqualTo(0.3).Within(1e-4));
+    }
+
+    [Test]
+    public void APartNotTickedForPlanIsLeftOutOfFloorPlansOnly()
+    {
+        Guid door = DoorWithSymbol(boxInPlan: false);
+        OnRhino.Do(() =>
+        {
+            InstanceObject block = (InstanceObject)Doc.Objects.FindId(door);
+            RhinoViewport View(string name) => Doc.Views.First(v => v.ActiveViewport.Name.StartsWith(name, StringComparison.Ordinal)).ActiveViewport;
+            RhinoObject[] plan = [.. PlanOnlyParts.Visible(block, View("Top"))];
+            RhinoObject[] model = [.. PlanOnlyParts.Visible(block, View("Perspective"))];
+            // The edges of the hole are lines of the door too, and show in both.
+            static bool IsSymbol(RhinoObject p) => p.Attributes.GetUserString(PlanOnlyParts.Key) == "1";
+            Assert.That((plan.Count(IsSymbol), plan.Count(p => p.Geometry is Brep)), Is.EqualTo((1, 0)), "the symbol and no box");
+            Assert.That((model.Count(IsSymbol), model.Count(p => p.Geometry is Brep)), Is.EqualTo((0, 1)), "the box and no symbol");
+        });
     }
 }

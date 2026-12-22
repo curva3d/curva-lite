@@ -4,11 +4,12 @@ using System.Text.Json.Nodes;
 using CurvaLite.Core;
 using Eto.Drawing;
 using Eto.Forms;
+using Rhino;
 
 namespace CurvaLite.Gh;
 
 /// <summary>
-/// The part of the Properties page of columns that shows the parameters of a Grasshopper style: each input that objects may change, and
+/// The part of the Properties page of columns, beams, doors and windows that shows the parameters of a Grasshopper style: each input that objects may change, and
 /// the numbers that the definition gives back, read only.
 /// </summary>
 internal sealed class GhValuesPanel : Panel
@@ -27,9 +28,9 @@ internal sealed class GhValuesPanel : Panel
     /// <summary>The controls of the rows, for tests.</summary>
     internal Dictionary<string, Control> Editors { get; } = [];
 
-    /// <summary>Show the parameters of these columns.</summary>
+    /// <summary>Show the parameters of these objects.</summary>
     /// <returns>False when they are not all of one Grasshopper style, so that there is nothing to show.</returns>
-    public bool Show(IReadOnlyList<Tracked> columns)
+    public bool Show(RhinoDoc doc, IReadOnlyList<Tracked> columns)
     {
         isLoading = true;
         table.Rows.Clear();
@@ -43,15 +44,18 @@ internal sealed class GhValuesPanel : Panel
                 return false;
             }
             GhStyle style = all[0].Style;
-            foreach (GhInput input in style.Inputs.Where(i => i.Editable == "object"))
+            foreach (GhInput input in style.Listed.Where(i => i.Editable == "object"))
             {
                 JsonNode?[] values = [.. all.Select(a => a.Record["values"]?[input.Name]?.DeepClone() ?? input.OfStyle.DeepClone())];
                 bool same = values.Select(v => v!.ToJsonString()).Distinct().Count() == 1;
                 AddInput(input, same ? values[0]! : null);
             }
+            // The numbers of a door or window are lengths in the document's unit, as VisualARQ takes them.
+            string unit = columns.All(c => c.Kind is ObjectKind.Door or ObjectKind.Window)
+                ? " " + doc.GetUnitSystemName(true, false, true, true) : "";
             foreach (GhOutput output in style.Outputs.Where(o => o.Shown))
             {
-                string[] texts = [.. columns.Select(c => GhShapes.Numbers(c).TryGetValue(output.Name, out double n) ? n.ToString("0.###", CultureInfo.InvariantCulture) : "–").Distinct()];
+                string[] texts = [.. columns.Select(c => GhShapes.Numbers(c).TryGetValue(output.Name, out double n) ? n.ToString(unit.Length > 0 ? "0.000" : "0.###", CultureInfo.InvariantCulture) + unit : "–").Distinct()];
                 AddLine(output.Name, new Label { Text = texts.Length == 1 ? texts[0] : "Varies" }, true);
             }
             return Rows.Count > 0;
@@ -64,7 +68,8 @@ internal sealed class GhValuesPanel : Panel
 
     private static (GhStyle, JsonObject)? Read(Tracked tracked)
     {
-        if (JsonNode.Parse(tracked.Record.Text) is not JsonObject record || record["style"]?["grasshopper"] is not JsonNode node)
+        if (JsonNode.Parse(tracked.Record.Text) is not JsonObject record
+            || new[] { "door_style", "style" }.Select(k => (record[k] as JsonObject)?["grasshopper"]).FirstOrDefault(n => n is not null) is not { } node)
         {
             return null;
         }

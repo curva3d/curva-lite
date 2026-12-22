@@ -264,9 +264,18 @@ enum Request {
         #[serde(default)]
         view: TableView,
         path: PathBuf,
-        /// Whether numbers show their unit.
+        /// Whether lengths show their unit.
         #[serde(default)]
         units: bool,
+        /// Whether areas show theirs.
+        #[serde(default)]
+        areas: bool,
+        /// Whether volumes show theirs.
+        #[serde(default)]
+        volumes: bool,
+        /// Whether angles show theirs.
+        #[serde(default)]
+        angles: bool,
         /// Whether numbers have a decimal comma.
         #[serde(default)]
         comma: bool,
@@ -570,9 +579,18 @@ fn handle(request: Request) -> Result<String> {
             view,
             path,
             units,
+            areas,
+            volumes,
+            angles,
             comma,
         } => {
-            let written = Written { units, comma };
+            let written = Written {
+                units,
+                areas,
+                volumes,
+                angles,
+                comma,
+            };
             lock(&*find(session)?).export_table(&id, &view, &path, written)?;
             text(&Json::Null)
         }
@@ -787,6 +805,7 @@ fn defaults() -> Result<String> {
         "tag_styles": StyleList::new(starting_tag_styles()),
         "table": TableSettings::default(),
         "table_styles": StyleList::new(starting_table_styles()),
+        "table_list_of_0_1_3": StyleList::new(curvalite_core::table::legacy_table_styles()),
         "guide_styles": StyleList::new(starting_guide_styles()),
         "furniture_styles": StyleList::<curvalite_core::furniture::FurnitureStyle>::new(&[]),
         "element_styles": StyleList::<curvalite_core::furniture::FurnitureStyle>::new(&[]),

@@ -62,6 +62,8 @@ fn saved(s: &Session) -> Saved {
         curtain_walls: s.model().curtain_walls.values().cloned().collect(),
         styles: Some(StyleList::new(&s.model().styles)),
         window_styles: Some(StyleList::new(&s.model().window_styles)),
+        space_styles: Some(StyleList::new(&s.model().space_styles)),
+        table_styles: Some(StyleList::new(&s.model().table_styles)),
         ..Saved::default()
     }
 }

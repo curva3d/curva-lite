@@ -12,7 +12,7 @@ public sealed class SpaceStyleTests : SpacesTest
     [Test]
     public void AFileStartsWithTwoStyles()
     {
-        Assert.That(StyleNames(ObjectKind.Space), Is.EqualTo(new[] { Room, Lined }));
+        Assert.That(StyleNames(ObjectKind.Space), Is.EqualTo(new[] { Start, Room, Lined }));
         Type("_-SpaceStyles");
         Assert.That(History, Does.Contain("%<area>%"));
     }
@@ -26,6 +26,7 @@ public sealed class SpaceStyleTests : SpacesTest
         OneAction(() => InWindow((w, draft) =>
         {
             Assert.That(w.Title, Is.EqualTo("Space styles"));
+            w.Select(Room);
             foreach ((string key, string typed) in new[]
             {
                 ("pattern", "Grid"), ("hatch_scale", "0.05"), ("hatch_rotation", "45"), ("own_colour", "No"), ("own_colour", "Yes"), ("colour", "#102030"),
@@ -75,11 +76,16 @@ public sealed class SpaceStyleTests : SpacesTest
         Guid space = Space(2, 2, "_Style=Room");
         OneAction(() => InWindow((w, _) =>
         {
+            w.Select(Room);
             w.Type("pattern", SpacesDialog.NoHatch);
             Assert.That(w.Values.Select(v => v.Label), Does.Not.Contain("Hatch scale").And.Not.Contain("Hatch colour"));
         }));
         Assert.That((PartsOf(space, "Hatch").Length, PartsOf(space, "Label").Length), Is.EqualTo((0, 7)));
-        OneAction(() => InWindow((w, _) => w.Type("text", "")));
+        OneAction(() => InWindow((w, _) =>
+        {
+            w.Select(Room);
+            w.Type("text", "");
+        }));
         AssertRight();
         Assert.That(PartsOf(space, "Line"), Has.Length.EqualTo(1), "something to select");
     }
@@ -118,7 +124,7 @@ public sealed class SpaceStyleTests : SpacesTest
         Walls(0, 0, 6, 4);
         Guid space = Space(2, 2);
         OneAction(() => InWindow((w, _) => w.New()));
-        string added = StyleNames(ObjectKind.Space).Single(n => n is not (Room or Lined));
+        string added = StyleNames(ObjectKind.Space).Single(n => n is not (Start or Room or Lined));
         OneAction(() => PanelTests.Change(ObjectKind.Space, [space], "style", added));
         OneAction(() => InWindow((w, draft) =>
         {

@@ -135,7 +135,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `TheyGoAlongWithTheirLevel`, `levels_take_columns_and_beams_along` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
 | Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **done** (`field_kinds.rs`; style tab: `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne`) | Not in description |
-| IFC export, as the right IFC type by itself | **waits on OPO** | OPO's writer takes only walls and what is in them (opo-rs issue 118). `ExportToIFC` leaves it out and says so: `ifc.rs: each_kind_that_is_not_written_is_named_in_the_message` |
+| IFC export, as the right IFC type by itself | **done** | Written with its class, name, description, tag and storey (`ifc.rs: every_kind_that_stands_on_its_own_is_written_with_its_class_name_and_tag`). Own fields and added solids are not in the file, as the writer takes none; the message says so. |
 
 ## Style settings
 
@@ -199,7 +199,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 |---|---|---|
 | Two beams with ends at one place are mitred or cut to each other | **waits on OPO** | OPO issue 55. The description says that beams end square for now |
 | The line between beams of one style that join is left out | **done** | `BeamsOfTheSameStyleThatJoinHaveNoLineBetweenThem`, `beams_of_one_style_join_where_they_meet` |
-| The line where a beam touches a wall, slab or roof is left out when both have the same section style | **missing** | Ours does it between beams only. Not in description |
+| The line where a beam touches a wall, slab or roof is left out when both have the same section style | **code written, Rhino tests not run** | Ours does it between beams only. Not in description |
 | A beam belongs to a level and goes along with it | **done** | `TheyGoAlongWithTheirLevel` |
 
 ## In plans, sections and drawings

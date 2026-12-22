@@ -7,13 +7,13 @@ using Rhino.Geometry;
 namespace CurvaLite.Commands;
 
 /// <summary>
-/// Makes one slab or space for each closed curve or level surface that the user picks. What was picked stays as it is.
+/// Makes one slab, roof or space for each closed curve or level surface that the user picks. What was picked stays as it is.
 /// A space is picked one at a time, and each one gets its own name before it is made, as in VisualARQ.
 /// </summary>
 internal sealed class ObjectsFromAreas(ObjectPrompt ask, ObjectKind kind, bool isSurfaces)
 {
     private readonly RhinoDoc doc = ask.Model.Doc;
-    private readonly FlatAreas areas = new(ask.Model.Doc, kind == ObjectKind.Space);
+    private readonly FlatAreas areas = new(ask.Model.Doc, kind == ObjectKind.Space, objects: kind == ObjectKind.Roof ? "roofs" : "slabs");
     private readonly List<JsonObject> made = [];
     private readonly List<string> refused = [];
 
@@ -134,7 +134,11 @@ internal sealed class ObjectsFromAreas(ObjectPrompt ask, ObjectKind kind, bool i
         }
     }
 
-    private JsonObject Add(FlatArea area) => kind == ObjectKind.Space
-        ? SpaceEdits.Add(Guid.NewGuid(), SpaceEdits.Outline(area.Area), area.Height / ask.Model.Units.Scale, SpatialElements.Around(doc), ask.Settings)
-        : Edits.AddSlab(Guid.NewGuid(), Edits.OutlineOf(area.Area), ask.OnPlane(area.Height));
+    private JsonObject Add(FlatArea area) => kind switch
+    {
+        ObjectKind.Space => SpaceEdits.Add(
+            Guid.NewGuid(), SpaceEdits.Outline(area.Area), area.Height / ask.Model.Units.Scale, SpatialElements.Around(doc), ask.Settings),
+        ObjectKind.Roof => Edits.AddRoof(Guid.NewGuid(), Edits.OutlineOf(area.Area), ask.OnPlane(area.Height)),
+        _ => Edits.AddSlab(Guid.NewGuid(), Edits.OutlineOf(area.Area), ask.OnPlane(area.Height)),
+    };
 }

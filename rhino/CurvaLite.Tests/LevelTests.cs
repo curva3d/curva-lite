@@ -489,7 +489,7 @@ public sealed class LevelTests : LevelsTest
             Put(damaged);
             Assert.That(Shown(), Is.EqualTo("Building||0 m||\nFloor 1|✓|0 m||1.4 m"));
         }
-        const string newer = """{"version":3,"towers":[]}""";
+        const string newer = """{"version":999,"towers":[]}""";
         Put(newer);
         Activate("Top");
         InPanel(p =>

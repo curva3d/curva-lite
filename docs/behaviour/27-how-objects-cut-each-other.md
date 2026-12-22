@@ -57,7 +57,7 @@ More about single cases:
 Two parts look the same when the hatch of their section styles is equal in pattern, scale and turn. Each was changed once in a
 plan drawing of VisualARQ 3.2: with another scale or turn the line came back, with another colour it stayed away. Where the
 hatch comes from does not matter: parts on different layers with the same hatch count as equal, and so do two parts without
-any hatch. Until section styles exist, the same material counts as the same look.
+any hatch, when they have the same material (our choice: brick and concrete without a hatch keep the line). A part with a hatch and one without keep it. Two walls without a hatch keep what the joints between walls decide (side by side: the line stays). Where a part has no material of its own, it has that of its object; one whose source is the layer has that of the layer; with no material anywhere, parts are the same as each other, whatever their colour by layer. **To try**: how Rhino shows the material of parts of blocks, and whether the colour by layer should count.
 
 | Between | Line left out when they look the same |
 |---|---|
@@ -65,8 +65,8 @@ any hatch. Until section styles exist, the same material counts as the same look
 | A core of one wall and a finish layer of another | No, the line stays. **Tried** once at a corner |
 | Two layers of the same wall | No, the line stays, also with the same hatch. **Tried** once |
 | Wall layer and slab | Yes. **Tried** once in a section, with the core |
-| Slab layer and stair slab | Yes, says the help. Both stay whole there, so whether the line goes too **(to confirm)** |
-| Wall layer and stair slab | Not in the help **(to confirm)** |
+| Slab layer and stair | Yes, says the help. Built as going, **from the help, not tried** |
+| Wall layer and stair | Not in the help: the line stays, our choice |
 | Beam and wall, slab or roof, touching each other | Yes, says the help |
 | Column and wall | Yes, with the core and with the finish layers. **Tried** once in a plan |
 
@@ -107,6 +107,9 @@ Where two normal layers both stay whole, the two solids overlap, as in VisualARQ
 ## Later
 
 Columns and beams with core and normal parts.
+
+Roofs and slabs cut each other since `roof_cuts.rs`, which makes the cut from the solids of the layers, as OPO's table has
+only the normal case.
 
 ## Covers
 

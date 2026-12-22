@@ -56,7 +56,7 @@ public sealed class SpaceTests : SpacesTest
         Walls(0, 0, 6, 4);
         Guid column = Column(3, 2);
         BoundingBox box = Box(column);
-        Guid space = Space(1, 1);
+        Guid space = Space(1, 1, "_Style=Room");
         double taken = (box.Max.X - box.Min.X) * (box.Max.Y - box.Min.Y);
         Assert.That(Area(space), Is.EqualTo(SixByFour - taken).Within(1e-4));
         Assert.That(Hatched(space), Is.EqualTo(SixByFour - taken).Within(1e-3));
@@ -137,7 +137,7 @@ public sealed class SpaceTests : SpacesTest
             return Doc.Objects.AddBrep(Brep.CreatePlanarBreps([outer, hole], 1e-3)![0]);
         });
         Guid space = default;
-        OneAction(() => space = Make($"_-Space _FromSurfaces _SelID {surface} _Enter _Enter", ObjectKind.Space));
+        OneAction(() => space = Make($"_-Space _Style=Room _FromSurfaces _SelID {surface} _Enter _Enter", ObjectKind.Space));
         Assert.That(Area(space), Is.EqualTo(23).Within(1e-6));
         Assert.That(Hatched(space), Is.EqualTo(23).Within(1e-3));
         Assert.That(HandleNames(space), Does.Contain("Hole1Corner1"));

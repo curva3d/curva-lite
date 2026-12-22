@@ -136,6 +136,14 @@ internal static class LevelViews
     public static void MakeCurrent(RhinoDoc doc, RhinoViewport view, LevelPlace level) =>
         Edit(doc, view, ViewEdits.MakeCurrent(level.Id));
 
+    /// <summary>Put the construction plane of a view on a level. What the view shows stays as it is.</summary>
+    public static void SetPlane(RhinoDoc doc, RhinoViewport view, LevelPlace level)
+    {
+        // Of two levels at one height, the one asked for is the current one afterwards.
+        view.SetUserString(CurrentKey, level.Id.ToString());
+        MoveTo(view, level.Z * Units.Of(doc).Scale);
+    }
+
     /// <summary>Turn a view into a floor plan. Its construction plane keeps its height, so its level stays current.</summary>
     public static void MakePlan(RhinoDoc doc, RhinoViewport view, LevelPlace level)
     {
@@ -199,13 +207,19 @@ internal static class LevelViews
         {
             return;
         }
+        HideLines(view);
+        Zoom(doc, view, level);
+    }
+
+    /// <summary>Show a view with hidden lines, as the Set buttons of VisualARQ do.</summary>
+    internal static void HideLines(RhinoViewport view)
+    {
         // By the English name, as the local name depends on the language of Rhino. Without a mode of that name, Technical.
         DisplayModeDescription[] modes = DisplayModeDescription.GetDisplayModes();
         if ((modes.FirstOrDefault(m => m.EnglishName == "Hidden") ?? modes.FirstOrDefault(m => m.EnglishName == "Technical")) is { } hidden)
         {
             view.DisplayMode = hidden;
         }
-        Zoom(doc, view, level);
     }
 
     /// <summary>Zoom to the outline of the building of a level, or to all objects when it has none.</summary>

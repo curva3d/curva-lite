@@ -614,3 +614,63 @@ fn a_drawing_has_its_own_tolerances_or_those_of_the_file() {
         .unwrap();
     assert!(back.view.unwrap().tolerance.is_none());
 }
+
+#[test]
+fn a_drawing_has_own_fields_and_a_title_offset_and_is_saved_in_the_newer_version_only_with_them() {
+    let (s, (list, ground)) = (session(), levels());
+    let d = plan(&s, &list, ground, [[1.0, 1.0], [2.0, 3.0]]).drawing;
+    assert_eq!(d.version, 1);
+    let before = json!(d).to_string();
+    for edit in [
+        change(json!({ "fields": { "Sheet": "A-101", "Revision": 3 } })),
+        change(json!({ "title_offset": [0.5, -0.25] })),
+    ] {
+        let made = s
+            .drawing(&list, Some(d.clone()), Some(&edit), None, false)
+            .unwrap();
+        // 0.1.3 reads drawings up to 3, so it refuses this one.
+        assert_eq!(made.drawing.version, 4);
+    }
+    let edit = change(json!({ "fields": { "Sheet": "A-101" }, "title_offset": [0.5, -0.25] }));
+    let made = s
+        .drawing(&list, Some(d.clone()), Some(&edit), None, false)
+        .unwrap()
+        .drawing;
+    assert_eq!(made.settings.fields.len(), 1);
+    let bad = change(json!({ "title_offset": [1e9, 0.0] }));
+    assert!(
+        s.drawing(&list, Some(d.clone()), Some(&bad), None, false)
+            .is_err()
+    );
+    let mut bigger = made;
+    bigger.enlarge(2.0);
+    assert_eq!(bigger.settings.title_offset, Some([1.0, -0.5]));
+    // Without them it stays as it was.
+    let plain = s
+        .drawing(&list, Some(d), None, None, false)
+        .unwrap()
+        .drawing;
+    assert_eq!(plain.version, 1);
+    // Without the new things the record is byte for byte the one that was there before.
+    assert_eq!(json!(plain).to_string(), before);
+    assert!(json!(plain.settings).get("fields").is_none());
+    assert!(json!(plain.settings).get("title_offset").is_none());
+}
+
+#[test]
+fn a_drawing_whose_style_has_own_fields_is_saved_in_the_newer_version() {
+    let (s, (list, ground)) = (session(), levels());
+    let d = plan(&s, &list, ground, [[1.0, 1.0], [2.0, 3.0]]).drawing;
+    let mut style = curvalite_core::drawing_style::DrawingStyle::starting(DrawingKind::Plan);
+    style
+        .fields
+        .add(curvalite_core::fields::FieldDef::new(
+            "Sheet",
+            curvalite_core::fields::FieldKind::Text,
+        ))
+        .unwrap();
+    let edit = change(json!({ "drawing_style": style }));
+    let made = s.drawing(&list, Some(d), Some(&edit), None, false).unwrap();
+    // Above the 3 that 0.1.3 reads.
+    assert_eq!(made.drawing.version, 4);
+}

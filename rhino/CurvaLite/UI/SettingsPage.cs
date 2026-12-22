@@ -18,7 +18,7 @@ internal sealed class SettingsPage : ObjectPropertiesPage
     private readonly SlabLayers? layers;
     private readonly Fold? layersPart;
 
-    /// <summary>The parameters of a Grasshopper style, for columns. They share the part of the page that slabs use for layers.</summary>
+    /// <summary>The parameters of a Grasshopper style, for columns, beams, doors and windows. They share the part of the page that slabs use for layers.</summary>
     private readonly Gh.GhValuesPanel? ghValues;
 
     private RhinoDoc? doc;
@@ -38,15 +38,27 @@ internal sealed class SettingsPage : ObjectPropertiesPage
             });
             layersPart = new Fold("Layers", layers);
         }
-        else if (kind is ObjectKind.Column or ObjectKind.Beam)
+        else if (Gh.GhStyleDialogs.Supports(kind))
         {
             ghValues = new Gh.GhValuesPanel();
-            ghValues.Changed += (name, value) => Change("Grasshopper value", _ => Edits.SetMemberValues(ids, new JsonObject { [name] = value }));
+            ghValues.Changed += (name, value) => Change("Grasshopper value", _ => kind == ObjectKind.CurtainWall
+                ? Edits.SetCurtainWallValues(ids, new JsonObject { [name] = value })
+                : kind == ObjectKind.Railing
+                ? Edits.SetRailingValues(ids, new JsonObject { [name] = value })
+                : Gh.GhStyleDialogs.IsHosted(kind)
+                ? Edits.SetDoorValues(ids, new JsonObject { [name] = value })
+                : Edits.SetMemberValues(ids, new JsonObject { [name] = value }));
             layersPart = new Fold("Grasshopper", ghValues);
         }
         control = new SettingsControl(SettingField.OfDrawn(kind), layersPart);
         control.Changed += Change;
-        page = new FittingPage(new TableLayout(control, new Panel { Padding = new Eto.Drawing.Padding(8, 0, 8, 8), Content = ButtonRow.Of(MoreMenu.Button(kind, () => doc), LocationMenu.Button(kind, () => doc), null) }));
+        // A kind without commands for places has no button for them.
+        List<Control> buttons = [.. new Control?[] { MoreMenu.Button(kind, () => doc), LocationMenu.Button(kind, () => doc) }.OfType<Control>()];
+        if (SettingField.OfDrawn(kind).Any(f => f.Key == "style"))
+        {
+            buttons.Insert(0, ButtonRow.Button("Style…", () => MoreMenu.Run(doc, "_StyleProperties"), "Open the style of the selected object"));
+        }
+        page = new FittingPage(new TableLayout(control, new Panel { Padding = new Eto.Drawing.Padding(8, 0, 8, 8), Content = ButtonRow.Flow([.. buttons]) }));
         control.Folded += page.Fit;
     }
 
@@ -155,7 +167,7 @@ internal sealed class SettingsPage : ObjectPropertiesPage
             control.Show(doc, [.. shown.Select(t => WithStyle(Shown(t, model.Doc), t))], scales.Length == 1 ? scales[0] : null);
             if (layersPart is not null)
             {
-                layersPart.Visible = ghValues is not null ? ghValues.Show(shown) : layers!.Show(doc, [.. shown.Select(t => t.SlabLayers)]);
+                layersPart.Visible = ghValues is not null ? ghValues.Show(doc, shown) : layers!.Show(doc, [.. shown.Select(t => t.SlabLayers)]);
             }
             page.Fit();
         }

@@ -188,7 +188,7 @@ internal sealed class CutConduit : DisplayConduit
                 continue;
             }
             Limit at = plane with { Point = plane.Point - new Vector3d(0, 0, own.Shift) };
-            (RhinoObject Item, CutFace Face)[] faces = CutFaces.Of([item], at);
+            (RhinoObject Item, CutFace Face)[] faces = CutFaces.Of([item], at, isPlan: LevelViews.IsPlan(display.Viewport));
             List<int> sides = Clip(display, [.. around.Where(l => l.Keeps.Z == 0)]);
             display.PushModelTransform(Joints.Forwards(plane, Units.Of(doc)) * Transform.Translation(0, 0, own.Shift));
             Draw(display, [.. faces.Select(f => (f.Item, f.Face, Open(f.Item, f.Face, at, display.Viewport, null)))]);
@@ -247,7 +247,8 @@ internal sealed class CutConduit : DisplayConduit
         {
             foreach (Limit limit in piece.Limits.Where(l => l.IsFacing(display.Viewport)))
             {
-                (RhinoObject Item, CutFace Face)[] faces = limit == planCut ? CutFaces.Of(items.Where(IsFilledInPlan), limit, lines.Holes) : CutFaces.Of(items, limit);
+                (RhinoObject Item, CutFace Face)[] faces = limit == planCut ? CutFaces.Of(items.Where(IsFilledInPlan), limit, lines.Holes, LevelViews.IsPlan(display.Viewport))
+                    : CutFaces.Of(items, limit, isPlan: LevelViews.IsPlan(display.Viewport));
                 if (faces.Length == 0)
                 {
                     continue;
@@ -415,7 +416,7 @@ internal sealed class CutConduit : DisplayConduit
             foreach (Limit[] limits in cutting)
             {
                 List<int> own = Clip(e.Display, limits);
-                e.Display.DrawObject(item);
+                PlanOnlyParts.Draw(e.Display, item, e.Viewport);
                 if (item.IsSelected(false) > 0)
                 {
                     DrawEdges(e.Display, item, Transform.Identity);
@@ -481,7 +482,7 @@ internal sealed class CutConduit : DisplayConduit
     {
         if (item is InstanceObject block)
         {
-            foreach (RhinoObject part in PartLooks.Shown(block))
+            foreach (RhinoObject part in PlanOnlyParts.Visible(block, display.Viewport))
             {
                 DrawEdges(display, part, place * block.InstanceXform);
             }

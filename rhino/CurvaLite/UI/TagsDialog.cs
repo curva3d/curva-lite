@@ -9,7 +9,7 @@ internal sealed class TagsDialog : ValuesWindow<TagStyle>
     public TagsDialog(RhinoDoc doc, StyleDraft draft)
         : base(doc, draft)
     {
-        AddText("text", "Text", s => s.Text, (s, v) => s with { Text = v }, ValueCodes.With(doc, ValueCodes.OfObjects), (text, code) => $"{text}{ValueCodes.InText(code)}");
+        AddText("text", "Text", s => s.Text, (s, v) => s with { Text = v }, ValueCodes.With(doc, ValueCodes.OfObjects), (text, code) => $"{text}{ValueCodes.InText(code)}", lines: true);
         AddLength("text_height", "Text height", s => s.TextHeight, (s, v) => s with { TextHeight = v });
         string[] fonts = [.. Eto.Drawing.Fonts.AvailableFontFamilies.Select(f => f.Name).Order()];
         AddChoice("font", "Font", fonts.Select(name => new ProfileChoice(name, name, [])).Prepend(new ProfileChoice("", "Default (Arial)", [])),

@@ -648,7 +648,7 @@ fn a_saved_model_and_an_undo_bring_it_back() {
         .unwrap();
     assert_eq!(third.model().stair_styles, s.model().stair_styles);
     let mut newer = json!(stairs[0]);
-    newer["version"] = json!(4);
+    newer["version"] = json!(5);
     let file = edit(json!({ "do": "restore", "stairs": [newer] }));
     assert!(other.load_all(&file).unwrap_err().0.contains("newer"));
     // An undo restores the record and removes what was new.

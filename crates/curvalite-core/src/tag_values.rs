@@ -1,5 +1,6 @@
 //! What a tag can show of each kind of object.
 
+use crate::leaf_place::LeafPlace;
 use crate::model::{Door, DoorKind, Id, Model, Wall};
 use crate::placeholder::Value;
 use crate::plan::distance;
@@ -20,10 +21,27 @@ pub(crate) struct Values {
     perimeter: Option<f64>,
     volume: Option<f64>,
     profile: Option<[f64; 2]>,
+    /// The side of a door or window that it opens to.
+    opens_to: Option<String>,
+    /// What a door or window shows of its frame, its leaves and its aperture.
+    hole: Option<Hole>,
+    /// The layer of the object, when the caller knows it.
+    layer: String,
+    /// The name of the definition of a block.
+    block: String,
     /// The thickness of each layer of a wall.
     layers: Vec<f64>,
     /// The own fields of the object.
     parameters: Vec<crate::fields::Parameter>,
+}
+
+/// The values of a door or window that an opening does not have.
+#[derive(Debug, Clone, PartialEq)]
+struct Hole {
+    leaf_place: &'static str,
+    frame: bool,
+    aperture: f64,
+    maximum_aperture: f64,
 }
 
 /// The values that almost every kind has in its settings.
@@ -41,6 +59,24 @@ macro_rules! common {
 }
 
 impl Values {
+    /// The values of a plain Rhino object: all that the caller says of it.
+    pub(crate) fn of_plain(plain: &crate::table_rows::PlainRow) -> Values {
+        Values {
+            name: plain.name.clone(),
+            length: plain.length,
+            area: plain.area,
+            volume: plain.volume,
+            layer: plain.layer.clone(),
+            block: plain.block.clone(),
+            ..Values::default()
+        }
+    }
+
+    /// Say on which layer the object is.
+    pub(crate) fn set_layer(&mut self, layer: &str) {
+        self.layer = layer.to_owned();
+    }
+
     /// Those of an object. They are all empty when it is not in the model.
     pub(crate) fn of(model: &Model, built: &Built, id: &Id) -> Values {
         let mut values = Values::of_object(model, built, id);
@@ -184,8 +220,24 @@ impl Values {
             "volume" => metres(self.volume),
             "profile.width" => length(self.profile.map(|p| p[0])),
             "profile.height" => length(self.profile.map(|p| p[1])),
+            "opens_to" => self.opens_to.as_deref().map_or(Value::Nothing, Value::text),
+            "leaf_place" | "frame" | "aperture" | "maximum_aperture" => self.of_hole(name),
+            "layer" => Value::text(&self.layer),
+            "block.name" => Value::text(&self.block),
             _ => return self.of_layer(name),
         })
+    }
+
+    fn of_hole(&self, name: &str) -> Value {
+        let Some(hole) = &self.hole else {
+            return Value::Nothing;
+        };
+        match name {
+            "leaf_place" => Value::text(hole.leaf_place),
+            "frame" => Value::text(if hole.frame { "Yes" } else { "No" }),
+            "aperture" => Value::Plain(hole.aperture),
+            _ => Value::Plain(hole.maximum_aperture),
+        }
     }
 
     /// A value of one layer, such as `layerThicknesses[0]`.
@@ -207,12 +259,35 @@ fn of_door(door: &Door) -> Values {
     let mut values = Values {
         width: Some(width),
         height: Some(height),
+        opens_to: (door.kind != DoorKind::Opening).then(|| match door.settings.opens_to {
+            crate::model::Side::Left => "Left".to_owned(),
+            crate::model::Side::Right => "Right".to_owned(),
+        }),
+        hole: hole_of(door),
         ..common!(door.settings)
     };
     if door.kind == DoorKind::Opening {
         values.style.clear();
     }
     values
+}
+
+fn hole_of(door: &Door) -> Option<Hole> {
+    let (place, frame) = match door.kind {
+        DoorKind::Door => door.door_style.as_ref().map(|s| (s.leaf_place, s.frame))?,
+        DoorKind::Window => door.style.as_ref().map(|s| (s.leaf_place, s.frame))?,
+        DoorKind::Opening => return None,
+    };
+    Some(Hole {
+        leaf_place: match place {
+            LeafPlace::Interior => "Interior",
+            LeafPlace::Centre => "Center",
+            LeafPlace::Exterior => "Exterior",
+        },
+        frame,
+        aperture: door.settings.aperture,
+        maximum_aperture: door.settings.maximum_aperture,
+    })
 }
 
 fn of_wall(wall: &Wall) -> Values {
@@ -232,7 +307,7 @@ fn measured(solids: &crate::attached::Attachments, own: Option<f64>) -> Option<f
 
 /// The names that a text of a tag or a table column can show. Layer names are also written with a number,
 /// as in `layerThicknesses[0]`.
-const VALUE_NAMES: [&str; 14] = [
+const VALUE_NAMES: [&str; 21] = [
     "name",
     "description",
     "tag",
@@ -247,7 +322,18 @@ const VALUE_NAMES: [&str; 14] = [
     "profile.width",
     "profile.height",
     "quantity",
+    "opens_to",
+    "leaf_place",
+    "frame",
+    "aperture",
+    "maximum_aperture",
+    "layer",
+    "block.name",
 ];
+
+/// The values that 0.1.3 does not have.
+pub(crate) const NEW_VALUE_NAMES: [&str; 4] =
+    ["leaf_place", "frame", "aperture", "maximum_aperture"];
 
 /// The layer values, which take the number of the layer.
 const LAYER_NAMES: [&str; 3] = ["layerThicknesses", "layerTopOffsets", "layerBottomOffsets"];

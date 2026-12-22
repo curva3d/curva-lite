@@ -111,6 +111,9 @@ pub struct Holds {
     /// Annotations.
     #[serde(skip_serializing_if = "is_on")]
     pub annotations: bool,
+    /// Spaces with an outline of their own. Not saved while it is on, so that an older Curva Lite reads the style as before.
+    #[serde(skip_serializing_if = "is_on")]
+    pub spaces: bool,
     /// Roofs. Not saved while it is on, so that an older Curva Lite reads the style as before.
     #[serde(skip_serializing_if = "is_on")]
     pub roofs: bool,
@@ -123,7 +126,7 @@ fn is_on(on: &bool) -> bool {
 impl Holds {
     /// Whether every kind of object moves with the guide, as it did before furniture, elements, annotations and roofs.
     pub(crate) fn is_all(&self) -> bool {
-        self.furniture && self.elements && self.annotations && self.roofs
+        self.furniture && self.elements && self.annotations && self.spaces && self.roofs
     }
 }
 
@@ -141,6 +144,7 @@ impl Default for Holds {
             furniture: true,
             elements: true,
             annotations: true,
+            spaces: true,
             roofs: true,
         }
     }
@@ -237,6 +241,10 @@ impl Style for GuideStyle {
 
     fn needs_latest(&self) -> bool {
         self.annotation_style.is_some() || !self.holds.is_all()
+    }
+
+    fn needs_next(&self) -> bool {
+        !self.holds.spaces
     }
 
     fn attributes_mut(&mut self) -> &mut StyleAttributes {
@@ -394,7 +402,7 @@ impl Guide {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > LATEST {
+        if self.version > crate::versions::GUIDE {
             return Err(Error::new(crate::model::NEWER));
         }
         if self.style.name != self.settings.style {

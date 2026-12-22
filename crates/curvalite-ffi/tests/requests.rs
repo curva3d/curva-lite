@@ -309,7 +309,7 @@ fn spaces_go_through_every_request() {
     assert!(d["space"]["height"].is_null());
     let mut settings = d["space"].clone();
     settings["name"] = json!("Hall");
-    let mut own = d["space_styles"]["styles"][1].clone();
+    let mut own = d["space_styles"]["styles"][0].clone();
     own["name"] = json!("Own");
     let mut other = own.clone();
     other["name"] = json!("Other");
@@ -344,7 +344,7 @@ fn spaces_go_through_every_request() {
     let first = &loaded["spaces"][0];
     assert!((first["area"].as_f64().unwrap() - 25.0).abs() < 1e-6);
     assert_eq!(first["drawn"]["texts"][0]["text"], "Hall");
-    assert_eq!(loaded["space_styles"]["styles"][2]["name"], "Other");
+    assert_eq!(loaded["space_styles"]["styles"][1]["name"], "Other");
     assert_eq!(ok(&json!({"do": "save", "session": again})), saved);
 }
 
@@ -392,7 +392,7 @@ fn tables_go_through_every_request() {
     draw(&s);
     let table = "00000000-0000-4000-8000-0000000000e1";
     let d = ok(&json!({"do": "defaults"}));
-    assert_eq!(d["table"]["style"], "Doors");
+    assert_eq!(d["table"]["style"], "Openings");
     let mut own = d["table_styles"]["styles"][0].clone();
     own["name"] = json!("Own");
     let mut other = own.clone();
@@ -406,7 +406,7 @@ fn tables_go_through_every_request() {
         ok(&json!({"do": "preview", "session": s, "edits": [edit]}));
         ok(&json!({"do": "apply", "session": s, "edits": [edit]}));
     }
-    let new = ok(&json!({"do": "table", "session": s, "settings": {"style": "Windows"}}));
+    let new = ok(&json!({"do": "table", "session": s, "settings": {"style": "Spaces"}}));
     assert_eq!(new["name"], "Table 1", "the first one has another name now");
     assert_eq!(new["rows"], json!([]));
     let shown = ok(

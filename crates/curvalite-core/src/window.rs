@@ -9,7 +9,8 @@ use crate::attributes::{self, StyleAttributes};
 use crate::block_source::BlockSource;
 use crate::door_handle::HandleFrom;
 use crate::edit::Edit;
-use crate::hole::{self, DEFAULT_SIZE, NamedSize, Shape, check_sizes};
+use crate::hole::{self, DEFAULT_SIZE, GoesInto, NamedSize, Shape, check_sizes};
+use crate::leaf_place::LeafPlace;
 use crate::model::{Door, DoorKind, DoorSettings, Model, check_size};
 use crate::styles::{self, Style, Styled, check_name};
 use crate::window_handle::HandleLook;
@@ -96,6 +97,9 @@ pub struct WindowStyle {
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
+    /// The definition that makes the shape, for a window made from a Grasshopper file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grasshopper: Option<crate::grasshopper::GrasshopperStyle>,
     /// Whether the leaves that open have a handle.
     #[serde(default, skip_serializing_if = "is_false")]
     pub handle: bool,
@@ -105,19 +109,49 @@ pub struct WindowStyle {
     /// How high the handle is above the bottom of the leaf, or 0 for the middle.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub handle_height: f64,
+    /// What it goes into. Walls and curtain walls as it starts; a window in a roof is a roof window.
+    #[serde(default, skip_serializing_if = "is_default_goes")]
+    pub goes_into: GoesInto,
     /// Sizes besides the one of `width` and `height`, which is `Default`: a window takes one by its name.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sizes: Vec<NamedSize>,
     /// A shape with straight sides instead of a rectangle, as large as `width` and `height`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shape: Option<Shape>,
+    /// Whether it has its frame. A style can leave it out.
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub frame: bool,
+    /// Whether the depth of its frame is that of the wall it is in. It starts off, with its own depth.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub frame_follows: bool,
+    /// Where the leaves stand in the frame. They start at the interior side, as OPO makes them.
+    #[serde(default, skip_serializing_if = "LeafPlace::is_interior")]
+    pub leaf_place: LeafPlace,
+    /// Whether the leaves that have glass have it. A style can leave it out.
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub glass: bool,
+    /// Whether the glass has a frame of its own: the edge of the leaf. A style can leave it out.
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub glass_frame: bool,
     /// What the handle and the plate under it look like.
     #[serde(flatten)]
     pub look: HandleLook,
 }
 
+fn is_default_goes(g: &GoesInto) -> bool {
+    *g == GoesInto::default()
+}
+
 fn is_false(b: &bool) -> bool {
     !*b
+}
+
+fn is_true(b: &bool) -> bool {
+    *b
+}
+
+fn yes() -> bool {
+    true
 }
 
 fn is_zero(v: &f64) -> bool {
@@ -148,7 +182,13 @@ fn starting(name: &str, leaves: &[Leaf]) -> WindowStyle {
         handle: leaves.iter().any(|l| !matches!(l, Leaf::Fixed)),
         handle_height: 0.0,
         handle_from: HandleFrom::Floor,
+        leaf_place: LeafPlace::Interior,
+        frame: true,
+        frame_follows: false,
+        glass: true,
+        glass_frame: true,
         sizes: Vec::new(),
+        goes_into: GoesInto::default(),
         shape: None,
         look: HandleLook {
             plate: if leaves.iter().any(|l| !matches!(l, Leaf::Fixed)) {
@@ -158,6 +198,7 @@ fn starting(name: &str, leaves: &[Leaf]) -> WindowStyle {
             },
             ..HandleLook::default()
         },
+        grasshopper: None,
         attributes: StyleAttributes::default(),
     }
 }
@@ -198,6 +239,7 @@ impl Style for WindowStyle {
     fn needs_newest(&self) -> bool {
         let new_leaf = |l: &Leaf| matches!(l, Leaf::Awning | Leaf::SlidingStart | Leaf::SlidingEnd);
         !self.sizes.is_empty()
+            || self.goes_into != GoesInto::default()
             || self.handle
             || self.shape.is_some()
             || self.look.is_new()
@@ -206,6 +248,16 @@ impl Style for WindowStyle {
 
     fn needs_latest(&self) -> bool {
         self.look.is_round() || !self.handle_from.is_floor() || !self.sizes.is_empty()
+    }
+
+    fn needs_next(&self) -> bool {
+        self.goes_into != GoesInto::default()
+            || self.grasshopper.is_some()
+            || !self.leaf_place.is_interior()
+            || !self.glass
+            || !self.glass_frame
+            || !self.frame
+            || self.frame_follows
     }
 
     fn of(&self) -> &'static str {
@@ -252,6 +304,9 @@ impl Style for WindowStyle {
         if !self.sizes.is_empty() {
             check_sizes(&self.all_sizes())?;
         }
+        if let Some(gh) = &self.grasshopper {
+            gh.check()?;
+        }
         if self.handle_from == HandleFrom::Middle && self.handle_height.is_finite() {
             return Ok(());
         }
@@ -277,7 +332,13 @@ impl Styled for Door {
 
     fn set_style(&mut self, style: &WindowStyle) {
         self.settings.style.clone_from(&style.name);
+        // As for a door: what Rhino got from a definition holds as long as the style is the same.
+        if self.style.as_ref() != Some(style) {
+            self.hole_box = None;
+            self.hole_shape = None;
+        }
         self.style = Some(style.clone());
+        crate::grasshopper::keep_values(self);
     }
 }
 
@@ -288,6 +349,12 @@ impl Door {
 
     /// Its width and height: its own, or those of its style.
     pub fn size(&self) -> (f64, f64) {
+        // The hole of a door made from a definition is as large as what Rhino made.
+        if let Some([width, height]) = self.hole_box
+            && self.uses_grasshopper()
+        {
+            return (width, height);
+        }
         let of_style = self.style.as_ref().map(|s| (s.width, s.height));
         size_of(&self.settings, of_style.unwrap_or_default(), self.scale)
     }
@@ -295,6 +362,11 @@ impl Door {
     /// The corners of its shape when that is not a rectangle, at the size it has now.
     pub(crate) fn outline(&self) -> Option<Shape> {
         let size = self.size();
+        // The hole of a door made from a definition is what Rhino gave from the shape, and nothing of the style or its own.
+        if self.uses_grasshopper() {
+            let shape = self.hole_shape.as_ref()?;
+            return Some(hole::scaled(shape, hole::size_of(shape), size));
+        }
         if let Some(own) = &self.shape {
             return Some(hole::scaled(own, hole::size_of(own), size));
         }
@@ -442,6 +514,11 @@ impl Door {
         let window = self.style.as_ref().filter(|_| self.is_window());
         window.is_some_and(Style::needs_latest)
             || self.door_style.as_ref().is_some_and(Style::needs_latest)
+    }
+
+    /// Whether a window has apertures other than the starting ones, which 0.1.3 does not know.
+    pub(crate) fn has_next_settings(&self) -> bool {
+        self.is_window() && self.settings.has_own_apertures()
     }
 }
 

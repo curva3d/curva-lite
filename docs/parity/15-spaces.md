@@ -80,7 +80,7 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 |---|---|---|
 | FromCurves, FromSurfaces | **done** | With its own button. |
 | Start area type | **done** | Usable. VisualARQ 3.2 the same each time, as tried |
-| Start style | **differs** | Ours: Room, a solid light fill with name and area. VisualARQ 3.2, as tried: Default |
+| Start style | **done** | A new file starts with `Default`, as VisualARQ does; a file made before keeps its `Room` (`crates/curvalite-core/src/space.rs`, `old_files.rs`) |
 | Start height: that of its level, 3 m with one level or none | **done** | `TheHeightIsThatOfItsLevelOrThreeMetres` |
 | Start name | **differs** | Ours: empty. VisualARQ 3.2, as tried: `New space`, each time |
 
@@ -106,7 +106,7 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 | Height: by level, or its own | **done** | Empty means by level. `a_space_can_go_up_to_the_next_level_again` |
 | Plan visibility and isocurves | **done** | VisualARQ has no page for either (tried). Nothing to build |
 | Link to levels, on or off | **done** | `Link to level`. `ASpaceGoesAlongWithItsLevel` |
-| Link to guides, on or off | **missing** | VisualARQ: `Link to guides` is there and on at the start (tried). Ours has none: guides do not hold spaces |
+| Link to guides, on or off | **done** | A style of guides has `Holds spaces`, on at the start; a space with an outline of its own goes along with a guide, and can be let go as every object can (`a_space_with_its_own_outline_on_a_guide_moves_with_it_unless_the_style_or_the_user_lets_it_go`). A space that is the room around a point follows its walls |
 | Parameters: your own fields, such as a floor finish or a cost, by object, by style or for the file, also in the label | **done** (`FieldTests.ASpaceLabelShowsAFieldOfTheFileAndTheOwnValueOfTheSpace`, `field_kinds.rs`) | In the description under Later |
 | IFC export, as IfcSpace | **waits on OPO** | Library issue 141. `docs/behaviour/33` |
 
@@ -132,8 +132,8 @@ Steps in VisualARQ: the same as way 2, with the button From Planar Surface and a
 | Label contents: text with values in it, such as `%<area>%`, name, perimeter, height, volume | **done** | `Label`. `TheLabelHasTheValuesOfTheSpaceAndKeepsWhatItDoesNotKnow` |
 | Label contents: your own parameters of the object or the style | **done** (`FieldTests.ASpaceLabelShowsAFieldOfTheFileAndTheOwnValueOfTheSpace`) | Needs parameters. Not in description |
 | Decimals in the label follow the display precision of the document | **done** | `NumbersHaveAsManyDecimalsAsTheModelShows` |
-| Type the label on several lines in a large box | **differs** | VisualARQ: a large box with a line for each line typed (tried). Ours: one text field with a sign for a new line |
-| Start values: hatch, outline and label of a new style | **differs** | VisualARQ: two crossing sets of hatch lines at 45 degrees, scale 500; outline on in plan and in model; label with a border and five lines: name, area, perimeter, height, volume (tried). Ours: solid fill, outline in plan only, name and area, text 200 mm, no border. `docs/behaviour/45` |
+| Type the label on several lines in a large box | **done** | A large box, a line for each line typed; the style keeps a sign for each new line (`ValueRows.AddText(lines: true)`, not run in Rhino yet) |
+| Start values: hatch, outline and label of a new style | **done** | `Default`: crossing lines (`Grid`) turned 45 degrees, scale 0.5 (VisualARQ: 500 in millimetres), outline in plan and elsewhere, border, five lines: name, area, perimeter, height, volume (`styles_change_how_spaces_look`, `a_new_space_has_the_settings_it_was_given`) |
 
 ## Control points and arrows
 
@@ -225,4 +225,4 @@ Steps in VisualARQ: run Element set (or Element unset); select the objects; Ente
 8. A picture of the style in its window.
 9. Rooms in IFC (waits on OPO, library issue 141).
 
-Lines: 80 done, 16 differ, 2 missing, 1 wait on OPO, 2 unsure.
+Lines: 84 done, 13 differ, 1 missing, 1 wait on OPO, 2 unsure.

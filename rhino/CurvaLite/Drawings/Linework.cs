@@ -164,7 +164,7 @@ internal sealed class Linework
             {
                 place = Transform.Translation(0, 0, moved.Shift) * seen;
             }
-            foreach (Leaf leaf in DrawingSources.Leaves(item, IsPlan).Where(l => !isPlanOfSlab || l.Geometry is not Curve))
+            foreach (Leaf leaf in DrawingSources.Leaves(item, IsPlan).Where(l => (!isPlanOfSlab || l.Geometry is not Curve) && !Display.PlanOnlyParts.LeftOut(l.Part, IsPlan)))
             {
                 GeometryBase copy = leaf.Geometry.Duplicate();
                 if (copy.Transform(place * leaf.Place))
@@ -219,6 +219,7 @@ internal sealed class Linework
         Dictionary<Guid, List<Curve>> outlines = [];
         List<CutShape> shapes = [], plain = [];
         List<(Solid Solid, Curve[] Loops)> styled = [];
+        List<PlainCut> plainCuts = [];
         List<Curve> open = [];
         foreach (Solid solid in solids.Where(s => isCut.Contains(s.Item)))
         {
@@ -244,6 +245,10 @@ internal sealed class Linework
             if (solid.Look is null)
             {
                 plain.Add(shape);
+                if (solid.Hatched is not null)
+                {
+                    plainCuts.Add(new PlainCut(solid.Hatched, shape.Loops));
+                }
             }
             else
             {
@@ -265,7 +270,7 @@ internal sealed class Linework
         beyond = [.. beyond.SelectMany(faces.Outside)];
         ColumnCover columns = new(IsPlan ? shapes.Where(s => IsOf(ObjectKind.Column, s.Item)).SelectMany(s => s.Loops) : [], tolerance);
         CutStyles styles = new(
-            [.. styled.Select(s => new StyledCut(s.Solid.Item, s.Solid.Look!, s.Solid.Colour, s.Loops, s.Solid.Hatched))], origin, unit, tolerance);
+            [.. styled.Select(s => new StyledCut(s.Solid.Item, s.Solid.Look!, s.Solid.Colour, s.Loops, s.Solid.Hatched))], [.. plainCuts], origin, unit, tolerance);
         DrawnPart[] heavy =
         [
             .. shapes.SelectMany(s => (IsOf(ObjectKind.Wall, s.Item) ? s.Loops.SelectMany(columns.Outside) : s.Loops).SelectMany(l => styles.Outline(s.Item, l))),

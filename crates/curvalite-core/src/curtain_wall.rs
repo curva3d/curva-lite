@@ -10,14 +10,17 @@ use serde_json::{Map, Value as Json};
 use crate::attributes::{self, StyleAttributes};
 use crate::curtain_wall_cells::CellMaterial;
 use crate::edit::{Edit, changed};
+use crate::grasshopper::{self, Curves, GrasshopperStyle, Programmed, Value};
 use crate::model::{
     Alignment, End, Id, Model, check_place, check_place_at, check_scale, check_size,
 };
-use crate::plan::{Point, distance, sub, unit};
+use crate::plan::{Point, distance, offset, sub, unit};
 use crate::plan_visibility::PlanVisibility;
+use crate::rebuild::round;
 use crate::rules;
 use crate::styles::{self, Style, Styled, check_name};
 use crate::{Error, Result};
+use std::collections::BTreeMap;
 
 /// The newest version of a saved curtain wall that can be read.
 pub(crate) const VERSION: u32 = 2;
@@ -87,6 +90,9 @@ pub struct CurtainWallStyle {
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
+    /// The Grasshopper definition that makes the curtain wall along its line, in place of members and glass.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grasshopper: Option<GrasshopperStyle>,
 }
 
 static STARTING: LazyLock<[CurtainWallStyle; 2]> = LazyLock::new(|| {
@@ -108,6 +114,7 @@ static STARTING: LazyLock<[CurtainWallStyle; 2]> = LazyLock::new(|| {
         through: Through::Mullions,
         split: None,
         attributes: StyleAttributes::default(),
+        grasshopper: None,
     };
     let spandrels = CurtainWallStyle {
         name: "Glass with spandrels".into(),
@@ -148,6 +155,10 @@ impl Style for CurtainWallStyle {
         self.split.is_some()
     }
 
+    fn needs_next(&self) -> bool {
+        self.grasshopper.is_some()
+    }
+
     fn of(&self) -> &'static str {
         "curtain wall"
     }
@@ -177,6 +188,14 @@ impl Style for CurtainWallStyle {
         check_name(&self.name)?;
         if let Some(split) = &self.split {
             split.check()?;
+        }
+        if let Some(definition) = &self.grasshopper {
+            definition.check()?;
+            if definition.path.is_none() {
+                return Err(Error::new(
+                    "A curtain wall needs a curve input of the definition that gets its path.",
+                ));
+            }
         }
         attributes::check(self)?;
         if let Through::Other(name) = &self.through {
@@ -317,6 +336,9 @@ pub struct CurtainWall {
     /// Panels with a material of their own. Not saved when there are none, so that older files stay as they were.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cell_materials: Vec<CellMaterial>,
+    /// The values of its own for a style from Grasshopper.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub values: BTreeMap<String, Value>,
 }
 
 impl CurtainWall {
@@ -336,9 +358,22 @@ impl CurtainWall {
         own.unwrap_or(self.style.height * self.scale)
     }
 
+    /// Where it stands when its style has a definition: its drawn line, moved by the alignment offset only, since such a
+    /// style has no thickness of its own.
+    pub(crate) fn drawn(&self) -> [Point; 2] {
+        let (along, left) = (self.direction(), self.settings.alignment_offset);
+        [self.start, self.end].map(|p| offset(p, along, 0.0, left))
+    }
+
+    /// How to run the definition of its style, or `None` for a curtain wall that Curva Lite makes itself.
+    pub fn run(&self) -> Option<grasshopper::Run> {
+        grasshopper::run(self)
+    }
+
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if crate::attached::too_new(self.version, LATEST) {
+        grasshopper::check_values(self)?;
+        if crate::attached::too_new(self.version, crate::versions::CURTAIN_WALL) {
             return Err(Error::new(crate::model::NEWER));
         }
         let s = &self.settings;
@@ -382,6 +417,38 @@ impl Styled for CurtainWall {
     fn set_style(&mut self, style: &CurtainWallStyle) {
         self.settings.style.clone_from(&style.name);
         self.style = style.clone();
+        grasshopper::keep_values(self);
+    }
+}
+
+impl Programmed for CurtainWall {
+    fn definition(&self) -> Option<&GrasshopperStyle> {
+        self.style.grasshopper.as_ref()
+    }
+
+    fn own_values(&self) -> &BTreeMap<String, Value> {
+        &self.values
+    }
+
+    fn own_values_mut(&mut self) -> &mut BTreeMap<String, Value> {
+        &mut self.values
+    }
+
+    fn told(&self, style: &GrasshopperStyle, values: &mut BTreeMap<String, Value>) {
+        if let Some(name) = &style.height {
+            values.insert(name.clone(), Value::Number(round(self.height())));
+        }
+    }
+
+    fn lengths(&self, style: &GrasshopperStyle) -> Vec<String> {
+        style.height.iter().cloned().collect()
+    }
+
+    fn curves(&self, style: &GrasshopperStyle, curves: &mut Curves) {
+        if let Some(name) = &style.path {
+            let end = [round(self.length()), 0.0, 0.0];
+            curves.insert(name.clone(), vec![[0.0; 3], end]);
+        }
     }
 }
 
@@ -418,8 +485,14 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
                 solids: Attachments::default(),
                 settings,
                 cell_materials: Vec::new(),
+                values: BTreeMap::new(),
             };
             walls.insert(*id, wall);
+        }
+        Edit::SetCurtainWallValues { ids, values } => {
+            for id in ids {
+                grasshopper::set_values(wall_mut(model, *id)?, values)?;
+            }
         }
         Edit::ChangeCurtainWalls { ids, settings } => {
             for id in ids {

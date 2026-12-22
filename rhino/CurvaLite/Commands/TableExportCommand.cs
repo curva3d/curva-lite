@@ -36,11 +36,15 @@ public sealed class TableExportCommand : Command
             return Result.Cancel;
         }
         OptionToggle units = new(false, "No", "Yes");
+        OptionToggle areas = new(false, "No", "Yes"), volumes = new(false, "No", "Yes"), angles = new(false, "No", "Yes");
         OptionToggle comma = new(false, "Point", "Comma");
         using (GetOption ask = new())
         {
             ask.SetCommandPrompt("How numbers are written. Press Enter to choose the file");
-            ask.AddOptionToggle("Units", ref units);
+            ask.AddOptionToggle("Lengths", ref units);
+            ask.AddOptionToggle("Areas", ref areas);
+            ask.AddOptionToggle("Volumes", ref volumes);
+            ask.AddOptionToggle("Angles", ref angles);
             ask.AddOptionToggle("Decimal", ref comma);
             ask.AcceptNothing(true);
             for (GetResult result = ask.Get(); result != GetResult.Nothing; result = ask.Get())
@@ -55,7 +59,7 @@ public sealed class TableExportCommand : Command
         {
             return Result.Cancel;
         }
-        model.Core.ExportTable(table, TableEdits.View(doc, found.Settings, null), path, units.CurrentValue, comma.CurrentValue);
+        model.Core.ExportTable(table, TableEdits.View(doc, found.Settings, null), path, units.CurrentValue, comma.CurrentValue, areas.CurrentValue, volumes.CurrentValue, angles.CurrentValue);
         RhinoApp.WriteLine($"{found.Settings.Name} was written to {path}.");
         return Result.Success;
     });

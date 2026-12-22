@@ -29,9 +29,10 @@ internal abstract class StylesWindow : Dialog<bool>
         FieldList = draft.Kind == ObjectKind.Table
             ? null
             : new FieldEditor(new StyleFieldSource(
-                Models.For(doc), draft.Kind.Words().ToLowerInvariant(), () => IsLoading ? null : Current, (old, next) =>
+                Models.For(doc), draft.Kind.Words().ToLowerInvariant(), () => IsLoading || Current is not { } now ? null : FieldText.FieldsOf(now), fields =>
                 {
-                    bool done = TryChange(old, next);
+                    IStyle old = Current!;
+                    bool done = TryChange(old, FieldText.With(old, fields));
                     ShowStyle();
                     return done ? null : Draft.Error;
                 }));
@@ -136,7 +137,7 @@ internal abstract class StylesWindow : Dialog<bool>
                 : ButtonRow.Button("New", New);
         }
         ContextMenu menu = new();
-        menu.Items.Add(new ButtonMenuItem(( _, _) => New()) { Text = "Object style" });
+        menu.Items.Add(new ButtonMenuItem((_, _) => New()) { Text = "Object style" });
         menu.Items.Add(new ButtonMenuItem((_, _) => NewGrasshopper()) { Text = "Grasshopper style" });
         Button button = new() { Text = "New" };
         button.Click += (_, _) => menu.Show(button);
@@ -174,7 +175,7 @@ internal abstract class StylesWindow : Dialog<bool>
     /// <summary>Make a style from a Grasshopper file with the wizard.</summary>
     internal void NewGrasshopper()
     {
-        if (Gh.GhStyleDialogs.Run(Draft.Doc, Draft.Kind, Draft.Styles.Select(s => s.Name), null, this) is { } style)
+        if (Gh.GhStyleDialogs.Run(Draft.Doc, Draft.Kind, Draft.Styles.Select(s => s.Name), null, this, Draft.Styles.FirstOrDefault()) is { } style)
         {
             Add(style);
         }
@@ -183,7 +184,7 @@ internal abstract class StylesWindow : Dialog<bool>
     /// <summary>Open the wizard on the chosen style, when it is from a Grasshopper file.</summary>
     internal void EditGrasshopper()
     {
-        if (Current is not ProfileStyle { Grasshopper: not null } old)
+        if (Current is not { } old || Gh.GhStyleDialogs.Of(old) is null)
         {
             Say("This style is not made from a Grasshopper file.");
             return;
@@ -289,6 +290,11 @@ internal abstract class StylesWindow : Dialog<bool>
     /// <summary>Show what the chosen style is made of.</summary>
     protected abstract void ShowParts();
 
+    /// <summary>What a window does once its derived windows have shown their parts.</summary>
+    protected virtual void AfterParts()
+    {
+    }
+
     protected bool TryChange(IStyle old, IStyle next) => Try(Edits.ChangeStyle(old.Name, next, Draft.Kind));
 
     protected void ShowStyle()
@@ -300,6 +306,7 @@ internal abstract class StylesWindow : Dialog<bool>
         IsLoading = true;
         name.Text = Current?.Name ?? "";
         ShowParts();
+        AfterParts();
         Looks.Show(Current);
         ShowPicture();
         FieldList?.Refresh();
@@ -327,6 +334,12 @@ internal abstract class StylesWindow : Dialog<bool>
         }
         try
         {
+            if (Gh.GhStyleDialogs.Of(style) is { } gh)
+            {
+                // The shape comes from the definition, which Rhino runs: the core makes nothing to draw.
+                picture.Show(Gh.GhPicture.Of(gh, out string problem), problem);
+                return;
+            }
             JsonObject settings = SettingField.Starting(Draft.Kind);
             settings["style"] = style.Name;
             Looks looks = Example.Of(Draft.Doc, Draft.Kind, settings);

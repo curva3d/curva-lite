@@ -13,7 +13,10 @@ Command `Roof`.
 2. Click two opposite corners. For a shed roof the first corner is on the low side.
 
 `3Point` draws a turned rectangle: the start and the end of one edge, then the width. `FromCurves` makes one
-roof for each flat, closed curve you select.
+roof for each closed, level curve with straight edges that you select; the curve stays. For now that curve must be a
+rectangle, or for a hip roof an L with two arms of the same width, each less than half of the length and the depth of
+the L. Other outlines wait on OPO. A shed roof from a curve is low along the first edge of the curve. A roof over an L
+takes no openings, its corners can be dragged as long as the arms stay equal, and it does not follow guides.
 
 | Type | Slopes |
 |---|---|

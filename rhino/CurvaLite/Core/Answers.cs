@@ -10,6 +10,10 @@ internal sealed record StyleLayer(string Name, double Thickness, string Kind)
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Wrap { get; init; }
 
+    /// <summary>What the layer does, for information only: structure, insulation, finish or decoration. Null is none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Function { get; init; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, Choice>? Attributes { get; init; }
 }
@@ -97,6 +101,15 @@ internal sealed record ChangedDoor(
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
 
+    /// <summary>How to run the definition of its style, for a door or window of a Grasshopper style. Rhino then makes the shape.</summary>
+    public Gh.GhRun? Grasshopper { get; init; }
+
+    /// <summary>The width and height that the core has for the box of that shape, which is the size of the hole.</summary>
+    public double[]? HoleBox { get; init; }
+
+    /// <summary>The same for the corners of the curve that cuts the hole, where a curve does.</summary>
+    public double[][]? HoleShape { get; init; }
+
     /// <summary>The area of its hole seen from the front, and the volume it takes out of its wall. Shown only.</summary>
     public double Area { get; init; }
 
@@ -127,7 +140,7 @@ internal sealed record ChangedSlab(
 internal sealed record ChangedRoof(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, double[][][] LayerLines,
     string Material, double Thickness, double Area, double[] SlopeAreas, double RidgeLength, double Slope, double Volume,
-    double[][][] Corners, SlabLayer[] Layers)
+    double[][][] Corners, SlabLayer[] Layers, double Rise = 0, double[]? Top = null)
 {
     /// <summary>A solid for each layer and slope, when the layers look different.</summary>
     public SolidPart[] Parts { get; init; } = [];

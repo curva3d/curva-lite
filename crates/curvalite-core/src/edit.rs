@@ -357,9 +357,40 @@ pub enum Edit {
         /// The settings to change.
         settings: Map<String, Json>,
     },
+    /// Give doors and windows values of their own for the inputs of their Grasshopper style. A null takes one back to the style's.
+    SetDoorValues {
+        /// The doors and windows.
+        ids: Vec<Id>,
+        /// The input names with their values.
+        values: Map<String, Json>,
+    },
+    /// The size of the box of the shape that Rhino made for a door, window or opening of a Grasshopper style: the size of its hole.
+    SetHoleBox {
+        /// The door, window or opening.
+        id: Id,
+        /// Width and height in metres.
+        size: [f64; 2],
+        /// The corners of the curve chosen as the hole, across and up in metres, when that is what cuts.
+        #[serde(default)]
+        outline: Option<Vec<[f64; 2]>>,
+    },
     /// Give columns values of their own for the inputs of their Grasshopper style. A null takes one back to the style's.
     SetMemberValues {
         /// The columns.
+        ids: Vec<Id>,
+        /// The input names with their values.
+        values: Map<String, Json>,
+    },
+    /// The same for railings.
+    SetRailingValues {
+        /// The railings.
+        ids: Vec<Id>,
+        /// The input names with their values.
+        values: Map<String, Json>,
+    },
+    /// The same for curtain walls.
+    SetCurtainWallValues {
+        /// The curtain walls.
         ids: Vec<Id>,
         /// The input names with their values.
         values: Map<String, Json>,
@@ -964,7 +995,7 @@ pub enum Edit {
 }
 
 /// The settings that a record does not show while they are empty.
-const OPTIONAL_SETTINGS: [&str; 1] = ["joints"];
+const OPTIONAL_SETTINGS: [&str; 2] = ["slope", "joints"];
 
 /// Settings with some values replaced.
 pub(crate) fn changed<T: Serialize + DeserializeOwned>(

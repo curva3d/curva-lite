@@ -86,7 +86,7 @@ The curtain wall takes the outline and the lean of the surface.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A style made by Grasshopper, along the path and with the height | **missing** | Only column and beam styles can come from Grasshopper so far. `docs/parity/20-grasshopper-styles.md` |
+| A style made by Grasshopper, along the path and with the height | built | For straight curtain walls: the line and the height go to inputs that the style links (`docs/behaviour/42`, section 11; our choice, to try). |
 
 ## Command-line options and starting values
 
@@ -136,7 +136,7 @@ The curtain wall takes the outline and the lean of the surface.
 | Link to levels, on or off. The level must allow it as well | **done** | `Link to level`. `ACurtainWallGoesAlongWithItsLevel` |
 | Section attributes of one object: fill and outline where it is cut | **unsure** | Rhino's own page can be there for our blocks; no test sets it |
 | Parameters: your own fields, by object, by style or for the whole file, shown in tags, spaces and tables | **partly** (`field_kinds.rs`; style tab tried only for wall styles) | Not in description |
-| IFC export, as the right IFC type by itself | **waits on OPO** | OPO's writer takes only walls and what is in them (opo-rs issue 118). `ExportToIFC` leaves the object out and says so: `ifc.rs: each_kind_that_is_not_written_is_named_in_the_message` |
+| IFC export, as the right IFC type by itself | **differs** | A curtain wall of one grid is written with its class, name, description, tag and storey (`ifc.rs: every_kind_that_stands_on_its_own_is_written_with_its_class_name_and_tag`). One with parts, a shared corner or cells of its own is left out and the message says so: the writer takes OPO's shape as it stands (opo-rs#118). |
 
 ## Style settings
 
@@ -154,7 +154,7 @@ supports can be added and deleted.
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **done** | Right-click menu: `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. The buttons are at the top, above the list, in the one window that every kind uses: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle` |
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **differs** | The window draws the style on an example, in plan and in 3D, from the shape that the core makes, as the insert window does: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`. It does not turn, zoom or let parts be clicked |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
-| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Only column and beam styles. `docs/parity/20-grasshopper-styles.md` |
+| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | built | As for columns, with **Path curve** and **Height** in step 2. |
 | Parameters tab: your own fields, with values by style | **done** | `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne` (style value, then the value of one object goes first) |
 | Attributes by style and by part: layer and visibility | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (layer and visibility, by style and by part) |
 | Attributes: render material | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (render material) |
@@ -238,7 +238,7 @@ supports can be added and deleted.
 | Arrow up: the height | **done** | `its_points_and_arrows_change_it` |
 | Arrow down: the elevation of the path | **done** | `its_points_and_arrows_change_it` |
 | Up and down arrows cannot be used in the Top view | **done** | An arrow seen end on is not drawn. No test for curtain walls |
-| Top point: lean the curtain wall to one side | **missing** | In the description under Later |
+| Top point: lean the curtain wall to one side | **waits on OPO** | The curtain wall of our OPO has no value for it; that of the newer library (0.5.0) has a lean in degrees |
 | A curtain wall from a curve has the points of that curve | **waits on OPO** | Needs curved ones: OPO issue 65 |
 | They show as Rhino's control points do, with F10 | **differs** | Ours show for one selected object, and for several with `PointsOn`; F10 does nothing. Not in description |
 
@@ -310,7 +310,7 @@ object also ends the link.
 6. Other panel materials. Empty cells, and leaving out the frame or mullions, wait on OPO, library issue 140.
 7. A frame with its own profile, and a mitre where two meet (wait on OPO, library issue 140).
 8. Only the covered part extends (waits on OPO, no open issue), and a sloped top (opo issue 67).
-9. A picture and a tree of the parts in the style window, and a Grasshopper style for curtain walls. Not built.
+9. A picture and a tree of the parts in the style window. Not built.
 10. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
 
 Lines: 92 done, 19 differ, 4 missing, 30 wait on OPO, 2 unsure.

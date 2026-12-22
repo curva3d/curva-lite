@@ -31,8 +31,8 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 - Step 4, and the second point in a wall — **differs**: ours does not ask, as an opening has no leaf
 - The offset option — no such option was seen (tried), so there is nothing to make
 - In a curtain wall — **waits**: description 15 lists doors, windows and openings in a curtain wall under "Later"
-- In a slab — **done** for openings (`slab_openings.rs`, `SlabOpeningTests`): off at first as the style starts (`OpeningStyleWindowTests.AStyleThatGoesIntoSlabsAndCurtainWallsSaysSo`); with it on, a level curve on a slab, or a click on it (the direction is asked as for a free one), gives an opening that lies flat in the slab and cuts it through. The slab takes the hole when it is built, so its record keeps its own holes; the opening moves, rotates and is deleted with the slab, follows its height, and is free again when it is moved off the slab. The click is the middle of the hole and the curve is where the curve is (VisualARQ puts it half its height beside the curve). **Differs**: the hole goes through the whole slab, whatever the cut depth says. Doors and windows are not laid flat yet. Description 29
-- In a roof — **missing**, a roof cannot be cut by an opening yet; roofs exist (`14-roofs.md`). Tried: with roofs on in the style, a curve in the slope gives an opening that cuts the roof
+- In a slab — **done** for openings (`slab_openings.rs`, `SlabOpeningTests`): off at first as the style starts (`OpeningStyleWindowTests.AStyleThatGoesIntoSlabsAndCurtainWallsSaysSo`); with it on, a level curve on a slab, or a click on it (the direction is asked as for a free one), gives an opening that lies flat in the slab and cuts it through. The slab takes the hole when it is built, so its record keeps its own holes; the opening moves, rotates and is deleted with the slab, follows its height, and is free again when it is moved off the slab. The click is the middle of the hole and the curve is where the curve is (VisualARQ puts it half its height beside the curve). **Differs**: the hole goes through the whole slab, whatever the cut depth says. Doors and windows do too (`02-doors.md`, `03-windows.md`). An opening that reaches over an edge cuts what is on the slab. Description 29
+- In a roof — **done**. With roofs on in the style, a curve in the slope gives an opening that cuts the roof, only on the plane it lies on; a click on the slope does too (`roof_openings.rs`)
 
 ### 2. From curves
 
@@ -144,7 +144,7 @@ Nothing here exists. Description 02 names only a frame that comes later, so the 
 
 ## Missing, in order of importance for an architect
 
-1. Openings in curtain walls: **waits on OPO**, which can give whole cells another object but cannot cut a hole of any size or place (`target/opo-openings.md`). Roofs are built elsewhere.
-2. Doors and windows that lie in a slab: not done; only openings.
+1. Openings in curtain walls: **waits on OPO**, which can give whole cells another object but cannot cut a hole of any size or place (`target/opo-openings.md`).
+2. Openings in roofs that are not rectangles: roofs are rectangles for now. An opening over a ridge, a hip or an edge is cut off there, and one that would cut nothing is refused.
 3. A frame of an opening style, exact arcs, and shapes from curves with arcs: wait on OPO (library 151 and 153).
 4. Whether VisualARQ counts the first one in the opening array; the opening side: needs the mouse.

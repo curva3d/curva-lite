@@ -581,6 +581,12 @@ Not tried by hand yet (branch `agents/openings`, docs/behaviour 02, 29, 31, 38, 
 | O12 | Change the elevation of the slab in Properties | The opening follows it | no | |
 | O13 | In the window styles, choose One leaf, press Add size, name it Wide and give it 1.8 x 1 m; then place a window and choose Profile Wide in Properties | The window is 1.8 x 1 m; typing another width changes Profile to Other | no | |
 | O14 | Draw an opening with a circle style that stands on the floor, then one that reaches the top of the wall, then one that reaches the end of the wall | The wall is cut in each case, with no message that it could not be made | no | |
+| O15 | Switch roofs on in the style of the opening, draw a hip roof, then draw a closed curve on its slope and use Opening, FromCurves | The roof is cut where the curve is, only on that slope; the opening is drawn in the slope | no | |
+| O16 | Move, copy, mirror and delete the roof together with the opening | The opening goes with the roof and the hole stays; with the roof deleted, the opening is deleted; Undo brings both back | no | |
+| O17 | Make a window from the same curve, and a click on the slope with Door | The window and the door lie in the slope, tilted, and cut the roof | no | |
+| O18 | Switch slabs on in the door and window styles, draw a floor slab, then click a door and a window on it | Each lies flat in the slab and cuts it | no | |
+| O19 | Click a window on the ridge of a roof, then an opening over another opening | The window is refused with a reason; the two openings make one hole | no | |
+| O20 | Draw a closed rectangle and a closed L with equal arms, then Roof, FromCurves | A roof on the rectangle and a hip roof with a valley on the L; the curves stay; another shape is refused with a reason | no | |
 
 ## 20. Own profiles and the right-click menu of style windows
 ## 21. Own profiles and the right-click menu of style windows
@@ -603,6 +609,13 @@ Draw an L-shaped closed curve in the Top view, 0.3 m wide, 0.4 m deep and 0.1 m 
 | 21.12 | `DoorStyles`, Hinged: choose Handle height from Top of the leaf, height 100 mm, Plate Round | The handle is 100 mm from the top of the leaf, on a round plate | yes | |
 | 21.13 | `DoorStyles`, Hinged: switch on Leaf opens the other way | The leaf and its swing are on the other side of the wall | yes | |
 | 21.14 | Select a door, set Aperture to 50% | The leaf stands open at a right angle in 3D, with its handle. At 0% it is shut again. The volume and area show in the properties | yes | |
+| 21.15 | `DoorStyles`, Hinged: set Leaf in the frame to Centre, then Exterior | The leaf and its handle stand in the middle of the frame, then on the other side of it, the mirror image of how it started | yes | |
+| 21.16 | `WindowStyles`, One leaf: set Leaves in the frame to Centre; switch off Glass; switch off Frame of the glass | The sash moves to the middle of the frame; the glass goes; then the edge of the leaf goes | yes | |
+| 21.17 | Select a door in a wall, set Alignment to Exterior and Cut depth to 100 mm; then 0 | The hole goes only 100 mm into the wall from the exterior face and the leaf stands where it did; at 0 no hole is cut | yes | |
+| 21.18 | Select a window, set Aperture to 30% | The panel says the aperture is not shown yet; nothing else changes | no | |
+| 21.19 | `DoorStyles`, Hinged: switch off Frame; answer No, then Yes; switch it on again | No changes nothing; Yes takes the frame away and the stop and the leaf stay; switching it on brings it back without a question | yes | |
+| 21.20 | `WindowStyles`: switch on Frame depth follows the wall, in a wall of 300 mm | The frame is as deep as the wall; switched off it is 100 mm again | yes | |
+| 21.21 | `DoorStyles`, Attributes: give the stop a colour of its own | Only the stop takes it | yes | |
 
 ## All together
 

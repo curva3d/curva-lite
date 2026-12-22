@@ -4,6 +4,7 @@ using CurvaLite.Drawings;
 using CurvaLite.UI;
 using Eto.Forms;
 using NUnit.Framework;
+using Rhino.DocObjects;
 using Rhino.Geometry;
 
 namespace CurvaLite.Tests;
@@ -29,6 +30,40 @@ public sealed class RoofViewTests : SpacesTest
         Assert.That(HasLine(plan, PartKind.OutlineAbove, 3, 1));
         PanelTests.Change(ObjectKind.Roof, [roof], "plan_visibility", "Projection");
         Assert.That(Note(plan), Does.Contain("Out of date"));
+    }
+
+    [Test]
+    public void TheRidgeAndTheHipsOfARoofAreDrawnInAPlanThatLooksDownOnIt()
+    {
+        Roof(0, 0, 10, 6, "_Slope 10");
+        Guid plan = Plan(-1, -1, 11, 7, 14, 0);
+        // The ridge of this hip roof runs from 3,3 to 7,3, and the hips from the corners to its ends. The drawing
+        // starts at -1,-1, so a point of it is 1 more in both directions.
+        Assert.That(HasLine(plan, PartKind.Beyond, 6, 4), "the ridge");
+        Assert.That(HasLine(plan, PartKind.Beyond, 2.5, 2.5), "a hip");
+        Assert.That(HasLine(plan, PartKind.Beyond, 9.5, 5.5), "another hip");
+    }
+
+    [Test]
+    public void TheSectionStyleOfOneRoofIsItsOwnAndStaysWhenItChanges()
+    {
+        Guid roof = Roof(0, 0, 10, 6, "_Type _Gable");
+        OnRhino.Do(() =>
+        {
+            // As the Properties panel of Rhino does it.
+            using SectionStyle style = new() { HatchIndex = Doc.HatchPatterns.CurrentHatchPatternIndex, HatchScale = 7 };
+            ObjectAttributes attributes = Doc.Objects.FindId(roof).Attributes.Duplicate();
+            attributes.SectionAttributesSource = ObjectSectionAttributesSource.FromObject;
+            attributes.SetCustomSectionStyle(style);
+            Doc.Objects.ModifyAttributes(roof, attributes, true);
+        });
+        PanelTests.Change(ObjectKind.Roof, [roof], "elevation", "1");
+        OnRhino.Do(() =>
+        {
+            RhinoObject item = Doc.Objects.FindId(roof);
+            RhinoObject part = ((InstanceObject)item).InstanceDefinition.GetObjects()[0];
+            Assert.That(CutLook.Of(part, item)!.Scale, Is.EqualTo(7));
+        });
     }
 
     [Test]

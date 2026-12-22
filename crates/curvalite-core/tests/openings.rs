@@ -4,7 +4,7 @@ mod common;
 
 use common::*;
 use curvalite_core::hosting::DoorSide;
-use curvalite_core::model::{Depth, DoorKind, DoorSettings, Horizontal, VERSION, Vertical};
+use curvalite_core::model::{Depth, DoorKind, DoorSettings, Horizontal, Vertical};
 use curvalite_core::preview::solid_lines;
 use curvalite_core::{Door, Edit, Session, Transform, Wall};
 use opo_engine::Body;
@@ -388,7 +388,7 @@ fn a_model_with_an_opening_needs_a_newer_version() {
 #[test]
 fn a_wall_from_a_version_after_this_one_is_still_refused() {
     let mut w = Wall::new(id(WALL), [0.0, 0.0], [4.0, 0.0]);
-    w.version = VERSION + 1;
+    w.version = curvalite_core::versions::WALL + 1;
     let error = session().load(vec![w], Vec::new()).unwrap_err();
     assert!(error.0.contains("newer version"));
 }

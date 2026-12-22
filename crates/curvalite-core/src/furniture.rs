@@ -316,7 +316,7 @@ impl Furniture {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > VERSION {
+        if self.version > crate::versions::FURNITURE {
             return Err(Error::new(crate::model::NEWER));
         }
         if self.style.of != self.kind {

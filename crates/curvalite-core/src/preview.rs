@@ -128,7 +128,10 @@ pub fn volume(body: &Body) -> f64 {
         }
         Body::Revolution { .. } => body.volume(),
         Body::Union { of } => of.iter().map(volume).sum(),
-        Body::Difference { from, minus } => volume(from) - minus.iter().map(volume).sum::<f64>(),
+        // What is cut away may reach beyond the body, as when a roof goes through a slab.
+        Body::Difference { from, minus } => body
+            .exact_volume()
+            .unwrap_or_else(|_| volume(from) - minus.iter().map(volume).sum::<f64>()),
     }
 }
 

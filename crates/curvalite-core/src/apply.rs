@@ -38,6 +38,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         check_new(model, id)?;
     }
     let places = tag_follow::places(model, edit);
+    let lying = crate::hole_fit::lying(model);
     match edit {
         Edit::ImportStyles { text, only } => {
             crate::style_transfer::import(model, text, only)?;
@@ -54,6 +55,21 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::MoveWallBottom { .. } => apply_to_walls(model, edit)?,
         Edit::AddDoor { .. } | Edit::AddDoorFromCurve { .. } => add_door(model, edit)?,
         Edit::ChangeDoors { ids, settings } => change_doors(model, ids, settings)?,
+        Edit::SetDoorValues { ids, values } => {
+            for id in ids {
+                crate::grasshopper::set_values(door_mut(model, *id)?, values)?;
+            }
+        }
+        Edit::SetHoleBox { id, size, outline } => {
+            let door = door_mut(model, *id)?;
+            if size.iter().all(|s| s.is_finite() && *s > 0.0) && door.uses_grasshopper() {
+                door.hole_box = Some(*size);
+                // A curve whose sides cross, or without area, leaves the box.
+                door.hole_shape = outline
+                    .as_ref()
+                    .and_then(|o| crate::hole::normalised(o).ok());
+            }
+        }
         Edit::MoveDoor { .. }
         | Edit::MoveDoorSide { .. }
         | Edit::TurnDoor { .. }
@@ -90,6 +106,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::ChangeRailingStyle { .. }
         | Edit::DeleteRailingStyle { .. }
         | Edit::ChangeRailings { .. }
+        | Edit::SetRailingValues { .. }
         | Edit::MoveRailingPoint { .. } => railing::apply(model, edit)?,
         Edit::AddCurtainWall { .. }
         | Edit::AddCurtainWallStyle { .. }
@@ -100,6 +117,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::StretchCurtainWall { .. }
         | Edit::MoveCurtainWallTop { .. }
         | Edit::SetCurtainWallCells { .. }
+        | Edit::SetCurtainWallValues { .. }
         | Edit::MoveCurtainWallBottom { .. } => curtain_wall::apply(model, edit)?,
         Edit::AddSpace { .. }
         | Edit::AddSpaceStyle { .. }
@@ -167,6 +185,9 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
     extend::follow(model);
     hosting::follow_walls(model);
     crate::slab_hole::settle(model);
+    crate::roof_hole::settle(model);
+    let moved = matches!(edit, Edit::Transform { .. } | Edit::Copy { .. });
+    crate::hole_fit::check(model, &lying, moved)?;
     tag_follow::follow(model, &places, edit)?;
     model.set_versions();
     crate::attached::set_versions(model);
@@ -293,7 +314,7 @@ fn move_door(model: &mut Model, edit: &Edit) -> Result<()> {
             let Model { walls, doors, .. } = model;
             let door = doors.get_mut(id).ok_or_else(|| Error::new(NO_DOOR))?;
             // One that lies in a slab goes to the place and keeps to slabs; no wall takes it.
-            if door.slab.is_some() {
+            if door.slab.is_some() || door.roof.is_some() {
                 door.point = [to[0], to[1], door.point[2]];
                 return Ok(());
             }
@@ -384,10 +405,21 @@ fn check_known(model: &Model, ids: &[Id]) -> Result<()> {
 struct Curved {
     shape: hole::FromCurve,
     settings: DoorSettings,
+    /// The roof whose slope the curve lies in.
+    roof: Option<Id>,
 }
 
-fn curved(kind: DoorKind, corners: &[[f64; 3]], settings: &DoorSettings) -> Result<Curved> {
-    let shape = hole::from_curve(corners)?;
+fn curved(
+    model: &Model,
+    kind: DoorKind,
+    corners: &[[f64; 3]],
+    settings: &DoorSettings,
+) -> Result<Curved> {
+    // A curve in the slope of a roof is neither level nor upright, and gives what lies in that slope.
+    let (shape, roof) = match crate::roof_hole::from_curve(model, kind, &settings.style, corners) {
+        Some((shape, roof)) => (shape, Some(roof)),
+        None => (hole::from_curve(corners)?, None),
+    };
     if kind == DoorKind::Door && !hole::is_rectangle(&shape.shape) {
         // OPO makes a door only as a rectangle (library 151).
         return Err(Error::new(
@@ -403,7 +435,11 @@ fn curved(kind: DoorKind, corners: &[[f64; 3]], settings: &DoorSettings) -> Resu
         profile: None,
         ..settings.clone()
     };
-    Ok(Curved { shape, settings })
+    Ok(Curved {
+        shape,
+        settings,
+        roof,
+    })
 }
 
 fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
@@ -454,7 +490,9 @@ fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
         ),
         _ => return Ok(()),
     };
-    let curve = corners.map(|c| curved(*kind, c, settings)).transpose()?;
+    let curve = corners
+        .map(|c| curved(model, *kind, c, settings))
+        .transpose()?;
     let (at, direction, settings) = match &curve {
         Some(c) => (c.shape.at, Some(c.shape.direction), &c.settings),
         None => (at, direction, settings),
@@ -489,6 +527,11 @@ fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
         window::stand_by_curve(model, &mut door, &c.shape);
     }
     crate::slab_hole::lay(model, &mut door);
+    if let Some(roof) = curve.as_ref().and_then(|c| c.roof) {
+        door.roof = Some(crate::door::RoofHost { roof });
+    } else {
+        crate::roof_hole::lay(model, &mut door);
+    }
     if let Some(p) = opens_towards {
         hosting::open_towards(&mut door, *p);
     }
@@ -510,6 +553,8 @@ pub(crate) fn delete(model: &mut Model, ids: &[Id]) {
     let in_deleted = |d: &&Door| {
         d.host.as_ref().is_some_and(|h| gone.contains(&h.wall))
             || d.slab.as_ref().is_some_and(|h| gone.contains(&h.slab))
+            || d.roof.as_ref().is_some_and(|h| gone.contains(&h.roof))
+            || d.roof.as_ref().is_some_and(|h| gone.contains(&h.roof))
     };
     let doors: Vec<Id> = model
         .doors

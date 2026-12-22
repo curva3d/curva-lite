@@ -26,7 +26,8 @@ internal sealed class GhWizard : Dialog<GhStyle?>
     private readonly Button next = new() { Text = "Next" };
     private readonly TextBox nameBox = new();
     private readonly Label path = new() { Text = "No file yet." };
-    private readonly string kindWords;
+    private readonly bool isHosted;
+    private readonly bool isAlongPath;
 
     private GhStyle? style;
     private string name = "";
@@ -36,9 +37,11 @@ internal sealed class GhWizard : Dialog<GhStyle?>
     /// <param name="kind">What the style is for, for its title.</param>
     /// <param name="existing">The style to edit, or null for a new one.</param>
     /// <param name="used">The names of the styles that exist already, apart from the one that is edited.</param>
-    public GhWizard(RhinoDoc document, string kind, (string Name, GhStyle Style)? existing, IReadOnlyCollection<string> used)
+    /// <param name="hosted">Whether it stands in a hole of a wall: a door, window or opening, which shows parts for plans and picks what makes the hole.</param>
+    /// <param name="alongPath">Whether it runs along a path, so that its style says which curve input gets it.</param>
+    public GhWizard(RhinoDoc document, string kind, (string Name, GhStyle Style)? existing, IReadOnlyCollection<string> used, bool hosted = false, bool alongPath = false)
     {
-        (doc, kindWords, usedNames) = (document, kind, used);
+        (doc, usedNames, isHosted, isAlongPath) = (document, used, hosted, alongPath);
         Title = $"New {kind} style from a Grasshopper file";
         Padding = new Padding(12);
         MinimumSize = new Size(640, 420);
@@ -55,7 +58,7 @@ internal sealed class GhWizard : Dialog<GhStyle?>
         { Spacing = new Size(10, 8) };
         if (existing is { } old)
         {
-            (name, style) = (old.Name, old.Style);
+            (name, style) = (old.Name, alongPath ? WithCurves(old.Style) : old.Style);
             nameBox.Text = name;
             Title = $"Edit the {kind} style “{old.Name}”";
             path.Text = old.Style.FileName;
@@ -90,7 +93,9 @@ internal sealed class GhWizard : Dialog<GhStyle?>
             }
             GhLoader.Ensure();
             GhStyle read = GhReader.Read(Path.GetFileName(file), File.ReadAllBytes(file));
+            read = isHosted ? read.ForHosted() : read;
             style = Merge(style, read);
+            style = isAlongPath ? Link(style) : style;
             path.Text = file;
             name = name.Length > 0 ? name : Path.GetFileNameWithoutExtension(file);
             nameBox.Text = name;
@@ -116,8 +121,38 @@ internal sealed class GhWizard : Dialog<GhStyle?>
     /// <summary>Give the style a value for an input.</summary>
     internal void SetValue(string input, JsonNode value) => Change(s => s with { Inputs = [.. s.Inputs.Select(i => i.Name == input ? i with { Value = value } : i)] });
 
-    internal void SetPiece(string piece, bool model, bool preview) =>
-        Change(s => s with { Pieces = [.. s.Pieces.Select(p => p.Name == piece ? p with { Model = model, Preview = preview } : p)] });
+    internal void SetPiece(string piece, bool model, bool preview, bool? plan = null) =>
+        Change(s => s with { Pieces = [.. s.Pieces.Select(p => p.Name == piece ? p with { Model = model, Preview = preview, Plan = plan ?? p.Plan } : p)] });
+
+    /// <summary>What makes the hole: the name of an output, or null for the box around all parts.</summary>
+    internal void SetHole(string? output) => Change(s => s with { Hole = output is null ? null : new JsonObject { ["output"] = output } });
+
+    /// <summary>The curve input that gets the path.</summary>
+    internal void SetPath(string curve) => Change(s => s with { Path = curve });
+
+    /// <summary>The number input that gets the height, or null when none does.</summary>
+    internal void SetHeight(string? input) => Change(s => s with { Height = input });
+
+    /// <summary>A new file starts with the inputs named Path and Height linked, or else the first curve as the path.</summary>
+    internal static GhStyle Link(GhStyle s) => s with
+    {
+        Path = s.Path is { } path && s.Curves.Contains(path) ? path : s.Curves.FirstOrDefault(c => c == "Path") ?? s.Curves.FirstOrDefault(),
+        Height = s.Height is { } height && s.Inputs.Any(i => i.Name == height) ? height : s.Inputs.FirstOrDefault(i => i.Name == "Height" && !i.IsFlag && !i.IsList)?.Name,
+    };
+
+    /// <summary>A style that is edited gets the curve inputs of its file again.</summary>
+    private static GhStyle WithCurves(GhStyle s)
+    {
+        try
+        {
+            GhLoader.Ensure();
+            return s with { Curves = GhReader.Read(s.FileName, s.Bytes()).Curves };
+        }
+        catch (GhException)
+        {
+            return s with { Curves = s.Path is { } path ? [path] : [] };
+        }
+    }
 
     internal void SetShown(string output, bool shown) =>
         Change(s => s with { Outputs = [.. s.Outputs.Select(o => o.Name == output ? o with { Shown = shown } : o)] });
@@ -152,9 +187,10 @@ internal sealed class GhWizard : Dialog<GhStyle?>
     private string? Problem(int at) => at switch
     {
         0 when style is null => "Pick a Grasshopper file first.",
+        0 when isAlongPath && style.Path is null => "The definition needs a curve input that gets the path.",
         1 when name.Trim().Length == 0 => "The style needs a name.",
         1 when usedNames.Contains(name.Trim(), StringComparer.OrdinalIgnoreCase) => $"There is already a style named “{name.Trim()}”.",
-        2 when style!.Pieces.Length > 0 && !style.Pieces.Any(p => p.Preview) => "Tick at least one piece for Preview.",
+        2 when style!.Parts.Any() && !style.Parts.Any(p => p.Preview) => "Tick at least one piece for Preview.",
         _ => null,
     };
 
@@ -186,7 +222,7 @@ internal sealed class GhWizard : Dialog<GhStyle?>
         GhInput Same(GhInput i) => old.Inputs.FirstOrDefault(o => o.Name == i.Name && o.Kind == i.Kind) is { } o ? i with { Editable = o.Editable, Value = o.Value } : i;
         GhPiece Piece(GhPiece p) => old.Pieces.FirstOrDefault(o => o.Name == p.Name) ?? p;
         GhOutput Output(GhOutput p) => old.Outputs.FirstOrDefault(o => o.Name == p.Name) ?? p;
-        return read with { Inputs = [.. read.Inputs.Select(Same)], Pieces = [.. read.Pieces.Select(Piece)], Outputs = [.. read.Outputs.Select(Output)] };
+        return read with { Path = old.Path, Height = old.Height, Inputs = [.. read.Inputs.Select(Same)], Pieces = [.. read.Pieces.Select(Piece)], Outputs = [.. read.Outputs.Select(Output)], Hole = old.Hole };
     }
 
     /// <summary>Run the definition with the values of the style and draw what it made.</summary>
@@ -204,8 +240,8 @@ internal sealed class GhWizard : Dialog<GhStyle?>
             {
                 throw new GhException("This definition has not been allowed to run.");
             }
-            GhResult result = GhRunner.Run(key, style, values);
-            picture.Show(GhPicture.Lines(result, style.Pieces.Where(p => p.Preview).Select(p => p.Name)));
+            GhResult result = GhPicture.Sample(key, style, values);
+            picture.Show(GhPicture.Lines(result, style.Parts.Where(p => p.Preview).Select(p => p.Name)));
         }
         catch (GhException e)
         {
@@ -259,22 +295,47 @@ internal sealed class GhWizard : Dialog<GhStyle?>
         DropDown insert = new() { Enabled = false };
         insert.Items.Add("None");
         insert.SelectedIndex = 0;
-        return new TableLayout(
+        TableLayout all = new(
             new TableRow(new Label { Text = "Style name" }, nameBox),
             new TableRow(new Label { Text = "Definition units" }, units),
-            new TableRow(new Label { Text = "Insert point" }, insert),
-            new TableRow()) { Spacing = new Size(6, 8) };
+            new TableRow(new Label { Text = "Insert point" }, insert)) { Spacing = new Size(6, 8) };
+        if (isHosted && style is not null)
+        {
+            DropDown hole = new();
+            hole.Items.Add(new ListItem { Text = "Auto", Key = "" });
+            hole.Items.AddRange(style.Pieces.Select(p => p.Name).Concat(style.Outputs.Select(o => o.Name)).Select(n => new ListItem { Text = n, Key = n }));
+            hole.SelectedKey = style.HoleOutput ?? "";
+            hole.SelectedKeyChanged += (_, _) => SetHole(hole.SelectedKey is "" or null ? null : hole.SelectedKey);
+            all.Rows.Add(new TableRow(new Label { Text = "Opening profile", ToolTip = "What is cut out of the wall: the box around all parts, or around one output of the definition, which is then no part" }, hole));
+        }
+        if (isAlongPath && style is not null)
+        {
+            DropDown path = new();
+            path.Items.AddRange(style.Curves.Select(n => new ListItem { Text = n, Key = n }));
+            path.SelectedKey = style.Path;
+            path.SelectedKeyChanged += (_, _) => SetPath(path.SelectedKey ?? "");
+            all.Rows.Add(new TableRow(new Label { Text = "Path curve", ToolTip = "The curve input that gets the line that the object runs along" }, path));
+            DropDown height = new();
+            height.Items.Add(new ListItem { Text = "None", Key = "" });
+            height.Items.AddRange(style.Inputs.Where(i => !i.IsFlag && !i.IsList && !i.IsByName).Select(i => new ListItem { Text = i.Name, Key = i.Name }));
+            height.SelectedKey = style.Height ?? "";
+            height.SelectedKeyChanged += (_, _) => SetHeight(height.SelectedKey is "" or null ? null : height.SelectedKey);
+            all.Rows.Add(new TableRow(new Label { Text = "Height", ToolTip = "The number input that gets the height of the object" }, height));
+        }
+        all.Rows.Add(new TableRow());
+        return all;
     }
 
     private Control GeometryStep()
     {
         TableLayout all = new() { Spacing = new Size(10, 4) };
         all.Rows.Add(new TableRow(new Label { Text = "Name" }, new Label { Text = "Model" }, new Label { Text = "Plan" }, new Label { Text = "Preview" }));
-        foreach (GhPiece piece in style?.Pieces ?? [])
+        foreach (GhPiece piece in style?.Parts ?? [])
         {
             CheckBox model = new() { Checked = piece.Model }, preview = new() { Checked = piece.Preview };
-            CheckBox plan = new() { Checked = piece.Plan, Enabled = false, ToolTip = "Plan geometry comes in a later version." };
-            void Set() => SetPiece(piece.Name, model.Checked == true, preview.Checked == true);
+            CheckBox plan = new() { Checked = piece.Plan, Enabled = isHosted, ToolTip = isHosted ? "Show in floor plans" : "Plan geometry comes in a later version." };
+            void Set() => SetPiece(piece.Name, model.Checked == true, preview.Checked == true, isHosted ? plan.Checked == true : null);
+            plan.CheckedChanged += (_, _) => Set();
             model.CheckedChanged += (_, _) => Set();
             preview.CheckedChanged += (_, _) => Set();
             all.Rows.Add(new TableRow(new Label { Text = piece.Name }, model, plan, preview));
@@ -287,7 +348,7 @@ internal sealed class GhWizard : Dialog<GhStyle?>
     {
         TableLayout all = new() { Spacing = new Size(10, 4) };
         all.Rows.Add(new TableRow(new Label { Text = "Name" }, new Label { Text = "Editable by" }, new Label { Text = "Default" }, new Label { Text = "Type" }));
-        foreach (GhInput input in style?.Inputs ?? [])
+        foreach (GhInput input in style?.Listed ?? [])
         {
             DropDown by = new();
             by.Items.AddRange(Editables.Select(e => new ListItem { Text = char.ToUpperInvariant(e[0]) + e[1..], Key = e }));

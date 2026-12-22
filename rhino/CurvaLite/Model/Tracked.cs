@@ -45,6 +45,9 @@ internal sealed record Tracked(
     /// <summary>The corners of a slab: those of its boundary and then those of each hole, for each piece, in metres.</summary>
     public double[][][]? SlabCorners { get; init; }
 
+    /// <summary>The middle of the highest edge of a roof, and how high that is above its eaves, in metres.</summary>
+    public (double[] Top, double Rise)? RoofRidge { get; init; }
+
     /// <summary>How many holes each piece of a slab has.</summary>
     public int[] SlabHoles { get; init; } = [];
 
@@ -115,6 +118,7 @@ internal sealed record Tracked(
     public static Tracked From(ChangedRoof r) => new(ObjectRecord.From(ObjectKind.Roof, r.Record), r.Frame, 0, null, null)
     {
         SlabCorners = r.Corners,
+        RoofRidge = r.Top is { } top ? (top, r.Rise) : null,
         SlabHoles = [0],
         SlabLayers = r.Layers,
         Sizes = new ShownSizes(r.Volume, r.Thickness, r.Area) { Slope = r.Slope, RidgeLength = r.RidgeLength, SlopeAreas = r.SlopeAreas },
@@ -143,12 +147,14 @@ internal sealed record Tracked(
     {
         PathPoints = r.Points,
         Sizes = new ShownSizes(r.Volume, Length: r.Length),
+        GhKey = r.Grasshopper?.Key,
     };
 
     public static Tracked From(ChangedCurtainWall w) =>
         new(ObjectRecord.From(ObjectKind.CurtainWall, w.Record), w.Frame, w.Length, w.Handles, null)
         {
             Sizes = new ShownSizes(w.Volume, w.Thickness, w.Area, w.Length),
+            GhKey = w.Grasshopper?.Key,
         };
 
     public static Tracked From(ChangedSpace s) => new(ObjectRecord.From(ObjectKind.Space, s.Record), s.Frame, 0, null, null)
@@ -213,6 +219,7 @@ internal sealed record Tracked(
         {
             HidesCutDepth = record.Kind == ObjectKind.Opening && d.NotShown.Contains("cut_depth"),
             Sizes = new ShownSizes(d.Volume, Area: d.Area),
+            GhKey = d.Grasshopper?.Key,
             Blocks = d.Blocks,
             BlockScale = [1, 1, 1],
         };

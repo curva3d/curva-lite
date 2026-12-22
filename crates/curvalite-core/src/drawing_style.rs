@@ -7,6 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::drawing::DrawingKind;
+use crate::fields::FieldList;
 use crate::section_style::Alignment;
 use crate::{Error, Result};
 
@@ -68,6 +69,16 @@ pub struct DrawingStyle {
     pub seen: SeenOverride,
     /// What it changes about what is cut.
     pub cut: CutOverride,
+    /// The own fields of the style and the values that its drawings have of them, for their titles.
+    #[serde(skip_serializing_if = "FieldList::is_empty")]
+    pub fields: FieldList,
+}
+
+impl DrawingStyle {
+    /// Whether it has something that the published 0.1.3 does not know. See `versions`.
+    pub(crate) fn needs_next(&self) -> bool {
+        !self.fields.is_empty()
+    }
 }
 
 impl Default for DrawingStyle {
@@ -86,6 +97,7 @@ impl Default for DrawingStyle {
             alignment: Alignment::Centre,
             seen: SeenOverride::default(),
             cut: CutOverride::default(),
+            fields: FieldList::default(),
         }
     }
 }
@@ -110,6 +122,7 @@ impl DrawingStyle {
         if !self.text_height.is_finite() || self.text_height <= 0.0 {
             return Err(Error::new("The text height must be more than zero."));
         }
+        self.fields.check()?;
         let widths = [
             self.print_width,
             self.seen.print_width,

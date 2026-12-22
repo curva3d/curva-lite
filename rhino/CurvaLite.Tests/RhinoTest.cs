@@ -302,6 +302,11 @@ public abstract class RhinoTest
         }
         foreach (CurvaLite.Core.ChangedDoor door in all.Doors)
         {
+            if (door.Grasshopper is not null)
+            {
+                // As for columns and beams below.
+                continue;
+            }
             InstanceObject block = blocks.First(b => b.Id == door.Record.GetProperty("id").GetGuid());
             string name = definitions.Name(BlockWriter.ShapeOf(door), block.Attributes.LayerIndex);
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "door");
@@ -331,12 +336,20 @@ public abstract class RhinoTest
         }
         foreach (CurvaLite.Core.ChangedRailing railing in all.Railings)
         {
+            if (railing.Grasshopper is not null)
+            {
+                continue;
+            }
             InstanceObject block = blocks.First(b => b.Id == railing.Record.GetProperty("id").GetGuid());
             string name = definitions.Name(BlockWriter.ShapeOf(railing), block.Attributes.LayerIndex);
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "railing");
         }
         foreach (CurvaLite.Core.ChangedCurtainWall wall in all.CurtainWalls)
         {
+            if (wall.Grasshopper is not null)
+            {
+                continue;
+            }
             InstanceObject block = blocks.First(b => b.Id == wall.Record.GetProperty("id").GetGuid());
             string name = definitions.Name(BlockWriter.ShapeOf(wall), block.Attributes.LayerIndex);
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "curtain wall");

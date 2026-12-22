@@ -5,6 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::fields::FieldList;
 use crate::placeholder::{Format, Value, fill};
 use crate::plan::Point;
 use crate::preview::Line;
@@ -92,6 +93,16 @@ pub struct SectionStyle {
     /// narrow heads with it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub head_half_width: Option<f64>,
+    /// The own fields of the style and the values that its section lines have of them. A line shows the value of its own first.
+    #[serde(skip_serializing_if = "FieldList::is_empty")]
+    pub fields: FieldList,
+}
+
+impl SectionStyle {
+    /// Whether it has something that the published 0.1.3 does not know. See `versions`.
+    pub(crate) fn needs_next(&self) -> bool {
+        !self.fields.is_empty()
+    }
 }
 
 impl Default for SectionStyle {
@@ -117,6 +128,7 @@ impl Default for SectionStyle {
             start_text: REFERENCE.into(),
             end_text: format!("{REFERENCE}'"),
             head_half_width: None,
+            fields: FieldList::default(),
         }
     }
 }
@@ -179,6 +191,7 @@ impl SectionStyle {
         if self.name.trim().is_empty() {
             return Err(Error::new("A style needs a name."));
         }
+        self.fields.check()?;
         let sizes = [self.arrow_size, self.arrow_offset, self.text_height];
         if sizes.iter().any(|v| !v.is_finite() || *v < 0.0 || *v > 1e4) || self.text_height <= 0.0 {
             return Err(Error::new(

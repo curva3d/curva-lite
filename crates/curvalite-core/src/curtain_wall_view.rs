@@ -11,6 +11,7 @@ use crate::Result;
 use crate::attributes::{Looks, same_looks};
 use crate::curtain_wall::CurtainWall;
 use crate::curtain_wall_corner::{Neighbours, corners, mitre};
+use crate::grasshopper::Run;
 use crate::model::{Alignment, Id, Model};
 use crate::opo::Engine;
 use crate::opo_curtain_wall::{CurtainWallPlan, CurtainWallShape};
@@ -29,7 +30,7 @@ pub struct BuiltCurtainWall {
     pub scale: f64,
     /// Where its front and its back are, in the frame.
     sides: [f64; 2],
-    plan: CurtainWallPlan,
+    pub(crate) plan: CurtainWallPlan,
     /// Its shape, or why it could not be made.
     pub shape: Arc<Result<CurtainWallShape>>,
 }
@@ -77,6 +78,9 @@ pub(crate) fn build(
 ) -> BTreeMap<Id, BuiltCurtainWall> {
     // The post in a corner takes its depth from both sides, at both ends.
     let has_room = |wall: &CurtainWall| {
+        if wall.style.grasshopper.is_some() {
+            return false;
+        }
         let sides = engine.curtain_wall_sides(&wall.style).unwrap_or_default();
         let least = 2.0 * (sides[1] - sides[0]) + wall.style.shortest();
         wall.length() > least * wall.scale
@@ -97,12 +101,24 @@ fn build_one(
     old: Option<&BuiltCurtainWall>,
     fast: bool,
 ) -> BuiltCurtainWall {
-    let sides = engine.curtain_wall_sides(&wall.style);
+    // A definition has no sides that are known before it runs.
+    let made_by_rhino = wall.style.grasshopper.is_some();
+    let sides = if made_by_rhino {
+        Ok([0.0; 2])
+    } else {
+        engine.curtain_wall_sides(&wall.style)
+    };
     let known = sides.as_ref().copied().unwrap_or_default();
     let (along, left) = (wall.direction(), aside(wall, known));
     let [before, after] = neighbours;
-    let start = mitre(wall.start, before.unwrap_or(along), along, left);
-    let end = mitre(wall.end, along, after.unwrap_or(along), left);
+    let [start, end] = if made_by_rhino {
+        wall.drawn()
+    } else {
+        [
+            mitre(wall.start, before.unwrap_or(along), along, left),
+            mitre(wall.end, along, after.unwrap_or(along), left),
+        ]
+    };
     let seen = |way| [dot(way, along), dot(way, left_of(along))].map(round);
     let plan = CurtainWallPlan {
         length: round(distance(start, end) / wall.scale),
@@ -111,6 +127,7 @@ fn build_one(
         style: wall.style.without_names(),
     };
     let shape = match (old.filter(|o| o.plan == plan), sides) {
+        _ if made_by_rhino => Arc::new(Ok(CurtainWallShape::default())),
         (Some(o), _) => o.shape.clone(),
         (None, Err(e)) => Arc::new(Err(e)),
         (None, Ok(_)) if fast && plan.is_slow() => {
@@ -155,6 +172,9 @@ pub struct ChangedCurtainWall {
     /// How its parts look, where that is not as the object itself says.
     #[serde(skip_serializing_if = "Looks::is_empty")]
     pub looks: Looks,
+    /// How to run its Grasshopper definition. Rhino makes the shape then, and there are no parts.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grasshopper: Option<Run>,
 }
 
 fn handles(wall: &CurtainWall, built: &BuiltCurtainWall) -> WallHandles {
@@ -191,10 +211,13 @@ pub(crate) fn changed_curtain_walls(before: &State, after: &State, out: &mut Cha
             with_cells(&s.parts, &record.cell_materials)
         });
         out.problems.extend(problem(*id, shape.err()));
+        let run = record.run();
+        let run_changed = was.map(CurtainWall::run) != Some(run.clone());
         out.curtain_walls.push(ChangedCurtainWall {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+            shape_changed: run_changed
+                || !(looks_same && old.is_some_and(|o| o.same_shape(new)))
                 || crate::attached::changed(
                     before.model.curtain_walls.get(id).map(|r| &r.solids),
                     &record.solids,
@@ -211,6 +234,7 @@ pub(crate) fn changed_curtain_walls(before: &State, after: &State, out: &mut Cha
                 .volume(shape.map_or(0.0, |s| s.volume * new.scale.powi(3)), None),
             handles: handles(record, new),
             looks: record.style.looks(),
+            grasshopper: run,
         });
     }
 }

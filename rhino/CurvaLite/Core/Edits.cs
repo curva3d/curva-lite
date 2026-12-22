@@ -133,6 +133,14 @@ internal static class Edits
         ["areas"] = new JsonArray([.. areas.Select(a => a.DeepClone())]),
     };
 
+    /// <summary>Make roofs larger or smaller by these areas, where what is left is still a rectangle.</summary>
+    public static JsonObject ChangeRoofAreas(IEnumerable<Guid> roofs, bool isAdded, IEnumerable<JsonObject> areas) => new()
+    {
+        ["do"] = isAdded ? "add_to_roofs" : "subtract_from_roofs",
+        ["ids"] = Ids(roofs),
+        ["areas"] = new JsonArray([.. areas.Select(a => a.DeepClone())]),
+    };
+
     /// <summary>Give a layer of slabs its own thickness, or with nothing that of the style again.</summary>
     public static JsonObject SetSlabLayer(IEnumerable<Guid> slabs, int layer, double? thickness) =>
         new() { ["do"] = "set_slab_layer", ["ids"] = Ids(slabs), ["layer"] = layer, ["thickness"] = thickness };
@@ -142,9 +150,31 @@ internal static class Edits
         "add_member", id, ("kind", kind == ObjectKind.Column ? "column" : "beam"), ("start", Numbers(start)),
         ("end", end is null ? null : Numbers(end)), ("settings", settings.DeepClone()));
 
+    /// <summary>The size of the box of the shape that Rhino made: the size of the hole.</summary>
+    public static JsonObject SetHoleBox(Guid id, double[] size, double[][]? outline) =>
+        new()
+        {
+            ["do"] = "set_hole_box",
+            ["id"] = id.ToString(),
+            ["size"] = new JsonArray(size[0], size[1]),
+            ["outline"] = outline is null ? null : new JsonArray([.. outline.Select(p => (JsonNode)new JsonArray(p[0], p[1]))]),
+        };
+
+    /// <summary>Give doors and windows values of their own for the inputs of their Grasshopper style.</summary>
+    public static JsonObject SetDoorValues(IEnumerable<Guid> ids, JsonObject values) =>
+        new() { ["do"] = "set_door_values", ["ids"] = Ids(ids), ["values"] = values.DeepClone() };
+
     /// <summary>Give columns values of their own for their Grasshopper style. A null takes one back to the style's.</summary>
     public static JsonObject SetMemberValues(IEnumerable<Guid> ids, JsonObject values) =>
         new() { ["do"] = "set_member_values", ["ids"] = Ids(ids), ["values"] = values.DeepClone() };
+
+    /// <summary>The same for railings.</summary>
+    public static JsonObject SetRailingValues(IEnumerable<Guid> ids, JsonObject values) =>
+        new() { ["do"] = "set_railing_values", ["ids"] = Ids(ids), ["values"] = values.DeepClone() };
+
+    /// <summary>The same for curtain walls.</summary>
+    public static JsonObject SetCurtainWallValues(IEnumerable<Guid> ids, JsonObject values) =>
+        new() { ["do"] = "set_curtain_wall_values", ["ids"] = Ids(ids), ["values"] = values.DeepClone() };
 
     /// <summary>Move an end of a beam, or a column by its point.</summary>
     public static JsonObject MoveMemberEnd(Guid id, string end, double[] to) =>

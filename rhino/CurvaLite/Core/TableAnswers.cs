@@ -119,6 +119,10 @@ internal static class TableEdits
         {
             view["sort"] = Edits.Json(sort);
         }
+        if (StyleStore.AllOf(doc, ObjectKind.Table).OfType<TableStyle>().FirstOrDefault(s => s.Name == settings.Style) is { } style && PlainObjects.ListedBy(style))
+        {
+            view["plain"] = PlainObjects.Read(doc);
+        }
         return view;
     }
 }

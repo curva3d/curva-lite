@@ -10,7 +10,19 @@ namespace CurvaLite.Tests;
 /// <summary>A test with spaces.</summary>
 public abstract class SpacesTest : PicturesTest
 {
-    protected const string Room = "Room", Lined = "Room with lines";
+    protected const string Start = "Default", Room = "Room", Lined = "Room with lines";
+
+    /// <summary>
+    /// The tests were written when a new file started with the styles <c>Room</c> and <c>Room with lines</c>. They are put in
+    /// next to the style that a file starts with now, so that these tests still say what they said.
+    /// </summary>
+    [SetUp]
+    public void AddTheStartingStylesOfEarlierFiles()
+    {
+        SpaceStyle room = new(Room, new SpaceHatch("Solid", 1, 0, "#e6ebf0"), true, false, "%<name>%\\n%<area>% m²", 0.2, false, true);
+        SpaceStyle lined = room with { Name = Lined, Hatch = new SpaceHatch("Hatch1", 0.4, 0, "#969696"), Border = true, HatchBelowLabel = false };
+        OnRhino.Do(() => Models.For(Doc).EditAsAction("Spaces", [Edits.AddStyle(room, ObjectKind.Space), Edits.AddStyle(lined, ObjectKind.Space)]));
+    }
 
     /// <summary>The area of a room between walls of 0.3 m that run along these lines.</summary>
     protected const double SixByFour = 5.7 * 3.7;

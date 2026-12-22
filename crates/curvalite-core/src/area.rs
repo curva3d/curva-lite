@@ -456,6 +456,22 @@ pub(crate) fn polygon(area: &Area) -> Polygon {
     Polygon::new(line(&area.boundary), area.holes.iter().map(line).collect())
 }
 
+/// Rings with those that lie over or along each other made one, so that nothing is taken away twice. What a ring of them closes in
+/// is taken away with them.
+pub(crate) fn merged(rings: Vec<Ring>) -> Vec<Ring> {
+    let as_polygon = |r: &Ring| MultiPolygon(vec![Polygon::new(line(r), Vec::new())]);
+    let all = rings.iter().map(as_polygon).reduce(|a, b| a.union(&b));
+    let outer = |p: &Polygon| {
+        let mut ring: Ring = p.exterior().coords().map(|c| [c.x, c.y]).collect();
+        ring.pop();
+        ring
+    };
+    match all {
+        Some(all) if rings.len() > 1 => all.0.iter().map(outer).collect(),
+        _ => rings,
+    }
+}
+
 pub(crate) fn ring_area(ring: &Ring) -> f64 {
     let Some(&origin) = ring.first() else {
         return 0.0;

@@ -72,6 +72,12 @@ internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, do
 
     /// <summary>What Ready was made from, so that equal ones share a definition.</summary>
     public string? ReadyKey { get; init; }
+
+    /// <summary>The names of the parts of Ready that show in floor plans only.</summary>
+    public IReadOnlyList<string> PlanOnly { get; init; } = [];
+
+    /// <summary>The names of the parts of Ready that no floor plan shows.</summary>
+    public IReadOnlyList<string> ModelOnly { get; init; } = [];
 }
 
 /// <summary>
@@ -226,6 +232,8 @@ internal sealed class Definitions(RhinoDoc doc)
         if (shape.ReadyKey is { } ready)
         {
             content.Append("grasshopper").Append(ready);
+            content.Append("plan_only").Append(string.Join('\n', shape.PlanOnly));
+            content.Append("model_only").Append(string.Join('\n', shape.ModelOnly));
         }
         if (shape.IsFromBlocks)
         {
@@ -577,6 +585,14 @@ internal sealed class Definitions(RhinoDoc doc)
         string[] named = name.Split(OwnMaterial);
         ObjectAttributes made = AsBlock(named[0], of);
         looks.Apply(made, of.Shape, of.Layer);
+        if (of.Shape.PlanOnly.Contains(named[0]))
+        {
+            made.SetUserString(Display.PlanOnlyParts.Key, "1");
+        }
+        if (of.Shape.ModelOnly.Contains(named[0]))
+        {
+            made.SetUserString(Display.PlanOnlyParts.ModelKey, "1");
+        }
         // A material that a cell chose is more particular than what a style says.
         if (named.Length > 1)
         {

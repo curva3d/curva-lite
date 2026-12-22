@@ -122,7 +122,7 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
     public Guid? Host() => (Kind == ObjectKind.Tag ? Node()["element"] : Node()["host"]?["wall"])?.GetValue<string>() is { } id ? Guid.Parse(id) : null;
 
     /// <summary>The slab an opening lies in, if it does.</summary>
-    public Guid? SlabHost() => Node()["slab"]?["slab"]?.GetValue<string>() is { } id ? Guid.Parse(id) : null;
+    public Guid? SlabHost() => (Node()["slab"]?["slab"] ?? Node()["roof"]?["roof"])?.GetValue<string>() is { } id ? Guid.Parse(id) : null;
 
     /// <summary>Whether a space fills the room around a point. Otherwise the user gave its outline.</summary>
     public bool FillsRoom() => Node()["point"] is not null;
@@ -146,6 +146,10 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
         else if (host is { } slab && node["slab"] is JsonObject lying)
         {
             lying["slab"] = slab.ToString();
+        }
+        else if (host is { } roof && node["roof"] is JsonObject inRoof)
+        {
+            inRoof["roof"] = roof.ToString();
         }
         return new ObjectRecord(Kind, id, node.ToJsonString());
     }

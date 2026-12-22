@@ -75,6 +75,10 @@ internal static class GhReader
                 string name = Free(item);
                 found.Add(new Found(name, item, input with { Name = name }, false, false));
             }
+            else if (item is Param_Curve { Sources.Count: 0 })
+            {
+                found.Add(new Found(Free(item), item, null, false, false));
+            }
             else if (item is IGH_Param { Sources.Count: > 0, Recipients.Count: 0 } output && (IsGeometry(output) || output is Param_Number or Param_Integer))
             {
                 found.Add(new Found(Free(item), item, null, IsGeometry(output), !IsGeometry(output)));
@@ -94,11 +98,12 @@ internal static class GhReader
             GhInput[] inputs = [.. all.Select(f => f.Input).OfType<GhInput>()];
             GhPiece[] pieces = [.. all.Where(f => f.IsGeometry).Select(f => new GhPiece(f.Name, true, true, true))];
             GhOutput[] outputs = [.. all.Where(f => f.IsNumber).Select(f => new GhOutput(f.Name, false))];
-            if (inputs.Length == 0 || pieces.Length + outputs.Length == 0)
+            string[] curves = [.. all.Where(f => f.Input is null && !f.IsGeometry && !f.IsNumber).Select(f => f.Name)];
+            if (inputs.Length + curves.Length == 0 || pieces.Length + outputs.Length == 0)
             {
                 throw new GhException("The definition needs at least one input and one output.");
             }
-            return new GhStyle(fileName, Convert.ToBase64String(bytes), pieces, inputs, outputs);
+            return new GhStyle(fileName, Convert.ToBase64String(bytes), pieces, inputs, outputs) { Curves = curves };
         }
         finally
         {

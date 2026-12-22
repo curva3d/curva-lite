@@ -77,7 +77,7 @@ public sealed class TablePlacingTests : TablesTest
     public void ATableOnALayoutHasLettersOfItsSizeOnPaper()
     {
         ThreeDoors();
-        InPanel(p => p.New());
+        NewDoorTable();
         Guid table = Tables().Single().Id;
         RhinoPageView page = null!;
         OnRhino.Do(() =>
@@ -118,17 +118,17 @@ public sealed class TablePlacingTests : TablesTest
     public void ExportWritesCsvForAPointOrACommaAndExcel()
     {
         ThreeDoors();
-        Type("_-Table 20,0,0");
+        Type("_-Table _Style=Doors 20,0,0");
         Select(Placed().Single().Block.Id);
         string csv = File("doors comma.csv"), excel = File("doors.xlsx");
-        Type($"_-TableExport _Units=_No _Decimal=_Comma _Enter \"{csv}\"");
+        Type($"_-TableExport _Lengths=_No _Decimal=_Comma _Enter \"{csv}\"");
         string[] lines = System.IO.File.ReadAllLines(csv);
         Assert.That(System.IO.File.ReadAllBytes(csv).Take(3), Is.EqualTo(new byte[] { 0xEF, 0xBB, 0xBF }), "UTF-8 for Excel");
         Assert.That(lines[0].TrimStart('﻿'), Is.EqualTo("Mark;Quantity;Width;Height;Style"));
         Assert.That(lines[1], Does.StartWith("D1;2;0,7;2;"));
         Assert.That(lines[^1].Split(';')[1], Is.EqualTo("Total: 3"));
         Select(Placed().Single().Block.Id);
-        Type($"_-TableExport _Units=_Yes _Decimal=_Point _Enter \"{excel}\"");
+        Type($"_-TableExport _Lengths=_Yes _Decimal=_Point _Enter \"{excel}\"");
         Assert.That(System.IO.File.ReadAllBytes(excel).Take(2), Is.EqualTo("PK"u8.ToArray()), "a zip, as every .xlsx");
         Assert.That(History, Does.Contain("was written to"));
     }
@@ -190,7 +190,7 @@ public sealed class TablePlacingTests : TablesTest
             })]);
         });
         Assert.That(Ids(ObjectKind.Door), Has.Length.EqualTo(500));
-        InPanel(p => p.New());
+        NewDoorTable();
         double[] first = [.. Enumerable.Range(0, Times).Select(_ => OnRhino.Get(() =>
         {
             Stopwatch watch = Stopwatch.StartNew();

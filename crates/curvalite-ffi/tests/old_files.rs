@@ -390,6 +390,9 @@ fn files_of_earlier_versions_look_the_same() {
                         forget_names(&mut seen);
                         forget_names(&mut case["seen"]);
                     }
+                    // Space and table styles: a new file starts with others, and an older list keeps its own beside them.
+                    forget_new_styles(&mut seen);
+                    forget_new_styles(&mut case["seen"]);
                     expect_whole_swings(&saved, &mut case["seen"], &seen);
                     let mut found = Vec::new();
                     differences("", &case["seen"], &seen, &mut found);
@@ -409,6 +412,12 @@ fn files_of_earlier_versions_look_the_same() {
     }
     assert!(count > 0, "no files in {}", folder().display());
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The first space and table styles are not those of earlier files (0.1.4), so the lists of names are not compared.
+fn forget_new_styles(seen: &mut Value) {
+    seen["names"]["space_styles"] = Value::Null;
+    seen["names"]["table_styles"] = Value::Null;
 }
 
 /// Tables stay behind when objects are pasted, and one of a changed style is only in a file with a list.

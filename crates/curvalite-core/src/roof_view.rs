@@ -25,7 +25,9 @@ pub struct BuiltRoof {
     pub frame: Frame,
     /// How many times larger it is than its shape.
     pub scale: f64,
-    plan: RoofPlan,
+    pub(crate) plan: RoofPlan,
+    /// The slabs that reach it, which may cut it.
+    pub(crate) slabs: Vec<crate::cuts::SlabCut>,
     /// Its shape, or why it could not be made.
     pub shape: Arc<Result<RoofShape>>,
 }
@@ -33,11 +35,12 @@ pub struct BuiltRoof {
 impl BuiltRoof {
     /// Whether the two have the same solid.
     pub fn same_shape(&self, other: &BuiltRoof) -> bool {
-        self.scale == other.scale && self.plan == other.plan
+        self.scale == other.scale && self.plan == other.plan && self.slabs == other.slabs
     }
 }
 
-pub(crate) fn build_roof(engine: &opo::Engine, roof: &Roof, old: Option<&BuiltRoof>) -> BuiltRoof {
+/// Where a roof stands, and what decides its own shape.
+pub(crate) fn plan_of(model: &crate::model::Model, roof: &Roof) -> (Frame, RoofPlan) {
     let start = roof.area.boundary.first().copied().unwrap_or_default();
     let origin = [start[0], start[1], roof.settings.elevation];
     let frame = Frame::upright(origin, roof.direction());
@@ -56,15 +59,41 @@ pub(crate) fn build_roof(engine: &opo::Engine, roof: &Roof, old: Option<&BuiltRo
         ridge_along: s.ridge_along,
         rise_direction: s.rise_direction,
         is_split: roof.style.is_split(),
+        holes: crate::roof_hole::holes_in(model, roof)
+            .into_iter()
+            .map(|r| {
+                r.into_iter()
+                    .map(|p| [p[0] / roof.scale, p[1] / roof.scale])
+                    .collect()
+            })
+            .collect(),
     };
-    let shape = match old.filter(|o| o.plan == plan) {
+    (frame, plan)
+}
+
+pub(crate) fn build_roof(
+    engine: &opo::Engine,
+    model: &crate::model::Model,
+    roof: &Roof,
+    old: Option<&BuiltRoof>,
+) -> BuiltRoof {
+    let (frame, plan) = plan_of(model, roof);
+    let slabs = crate::roof_cuts::slabs_near(model, roof, &frame);
+    let shape = match old.filter(|o| o.plan == plan && o.slabs == slabs) {
         Some(o) => o.shape.clone(),
-        None => Arc::new(engine.roof_shape(&plan)),
+        None => Arc::new(engine.roof_shape(&plan).map(|mut shape| {
+            if !slabs.is_empty() {
+                // Where this fails, the roof stays whole.
+                engine.cut_by_slabs(&mut shape, &plan, &slabs).ok();
+            }
+            shape
+        })),
     };
     BuiltRoof {
         frame,
         scale: roof.scale,
         plan,
+        slabs,
         shape,
     }
 }
@@ -82,6 +111,10 @@ pub struct ChangedRoof {
     pub scale: f64,
     /// The solid, in the frame. `None` when it could not be made.
     pub solid: Option<Body>,
+    /// How far the ridge is above the eaves.
+    pub rise: f64,
+    /// The middle of its highest edge, in the model, where the arrow for the height is.
+    pub top: Option<[f64; 3]>,
     /// The lines between its layers, in the frame.
     pub layer_lines: Vec<Line>,
     /// The material of the solid: that of its core.
@@ -149,6 +182,8 @@ pub(crate) fn changed_roofs(before: &State, after: &State, out: &mut Changes) {
                 ),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
+            rise: shape.map_or(0.0, |s| s.rise * k),
+            top: shape.ok().and_then(|s| top_of(&s.solid, &new.frame, k)),
             layer_lines: shape.map_or(Vec::new(), |s| s.layer_lines.clone()),
             material: opo::slab_material(record.style.main_kind()),
             thickness: shape.map_or(0.0, |s| s.thickness * k),
@@ -167,6 +202,20 @@ pub(crate) fn changed_roofs(before: &State, after: &State, out: &mut Changes) {
             looks: record.style.looks(),
         });
     }
+}
+
+/// The middle of the highest points of a solid, in the model.
+fn top_of(solid: &Body, frame: &Frame, scale: f64) -> Option<[f64; 3]> {
+    let mut lines = Vec::new();
+    solid_lines(solid, &mut lines, &mut Vec::new());
+    let high = lines.iter().flatten().map(|p| p[2]).reduce(f64::max)?;
+    let mut at: Vec<[f64; 3]> = lines.into_iter().flatten().collect();
+    at.retain(|p| p[2] > high - 1e-6);
+    at.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    at.dedup_by(|a, b| (0..3).all(|i| (a[i] - b[i]).abs() < 1e-6));
+    let n = at.len() as f64;
+    let middle = [0, 1, 2].map(|i| at.iter().map(|p| p[i]).sum::<f64>() / n);
+    Some(frame.in_model(middle.map(|v| v * scale)))
 }
 
 pub(crate) fn roofs_preview(before: &State, after: &State) -> Vec<PreviewObject> {

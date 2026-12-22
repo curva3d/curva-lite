@@ -189,7 +189,7 @@ Steps in VisualARQ, in the styles window of the kind:
 ## IFC
 
 Description: `docs/behaviour/33-export.md`. OPO's newer engine writes IFC for walls with their doors and windows. It
-is used by `ExportToIFC` for one level; see below.
+is used by `ExportToIFC` for every level or one; see below.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
@@ -200,11 +200,11 @@ is used by `ExportToIFC` for one level; see below.
 | Surfaces written as meshes | **waits on OPO** (opo-rs 118) | Starting value: to try in VisualARQ |
 | Objects with their data, or geometry only | **waits on OPO** (opo-rs 118) | Starting value: to try in VisualARQ |
 | An IFC type for each layer, and layers left out by a tick | **waits on OPO** | The writer takes no plain Rhino geometry with a type (opo-rs#118) |
-| Each kind of object gets its IFC type by itself: wall, curtain wall, beam, column, door, window, stair, railing, slab, roof, space | **differs** | Wall, door and window only. The rest is left out and the message says how many (`ifc.rs what_the_file_cannot_hold_is_said`). The rest waits on OPO (opo-rs 118) |
+| Each kind of object gets its IFC type by itself: wall, curtain wall, beam, column, door, window, stair, railing, slab, roof, space | **differs** | All but spaces (library issue 141) and openings; what lies in a slab or roof is written as the hole only, and doors and windows from a Grasshopper file are not written. Furniture and changes to a door or window after OPO are named too. Left out, and said in the message: shapes that lean, mirrored or file profiles, and curtain walls with parts, corners or own cells (`ifc.rs`; opo-rs#118) |
 | The page IFC Tag for plain Rhino objects: type by layer, not exported, proxy, or one of about 40 types | **waits on OPO** | The same: opo-rs#118 |
 | Its fields name, description and tag | **waits on OPO** (opo-rs 118) | |
 | Reading IFC files | **not built** | The help pages we have do not describe it; `docs/behaviour/33-export.md` says later. To try in VisualARQ |
-| Building storeys from levels | **differs** | One level for each file: the lowest with walls, or the one chosen (`ifc.rs`). Several storeys wait on OPO (opo-rs 118). |
+| Building storeys from levels | **done** | Every level is a storey, or only the one chosen (`ifc.rs each_level_is_a_storey_and_one_level_can_be_chosen`) |
 
 ## Export to DWG
 
@@ -263,7 +263,7 @@ hidden, locked or in a block.
 
 ## Still open, in order of importance for an architect
 
-1. IFC export of slabs, columns, stairs and the rest, with names and storeys, and the IFC tag of plain Rhino objects: opo-rs#118 and opo-rs#155.
+1. IFC of what the writer cannot take yet (own fields, leaning and mirrored shapes, split curtain walls, rooms) and the IFC tag of plain Rhino objects: opo-rs#118 and opo-rs#155.
 2. Furniture, tree and person styles ready in a new file: OPO has none, no issue (`target/opo-missing-2.md`).
 3. Styles made with Grasshopper for the kinds other than columns and beams: ours, see `20-grasshopper-styles.md`.
 4. Roofs: library#136.

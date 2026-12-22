@@ -23,6 +23,9 @@ internal abstract class ValuesWindow<T> : StylesWindow
     /// <summary>Type a value, or choose one by its key.</summary>
     internal void Type(string key, string text) => rows.Type(key, text);
 
+    /// <summary>Whether a row is there to see, for tests.</summary>
+    internal bool IsShown(string key) => rows.IsShown(key);
+
     /// <inheritdoc/>
     protected override void ShowParts() => rows.Show(Chosen);
 
@@ -31,6 +34,10 @@ internal abstract class ValuesWindow<T> : StylesWindow
 
     /// <summary>Change the name of a value, or hide it where it does nothing.</summary>
     protected void Show(string key, string label, bool isVisible) => rows.Show(key, label, isVisible);
+
+    protected void ShowAll() => rows.ShowAll();
+
+    protected void HideAllBut(params string[] keys) => rows.HideAllBut(keys);
 
     protected void AddLength(string key, string label, Func<T, double> read, Func<T, double, T> write) => rows.AddLength(key, label, read, write);
 
@@ -51,7 +58,7 @@ internal abstract class ValuesWindow<T> : StylesWindow
 
     protected void AddText(
         string key, string label, Func<T, string> show, Func<T, string, T> write,
-        (string Name, string Code)[]? codes = null, Func<string, string, string>? add = null) => rows.AddText(key, label, show, write, codes, add);
+        (string Name, string Code)[]? codes = null, Func<string, string, string>? add = null, bool lines = false) => rows.AddText(key, label, show, write, codes, add, lines);
 
     protected static DropDown CodeList(string title, (string Name, string Code)[] codes, Action<string> choose) =>
         ValueRows<T>.CodeList(title, codes, choose);

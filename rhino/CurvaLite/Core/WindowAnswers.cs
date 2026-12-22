@@ -9,9 +9,14 @@ internal sealed record WindowStyle(
     bool InteriorSill, bool ExteriorSill, double SillProjection, bool Handle = false, double HandleHeight = 0,
     double[][]? Shape = null, string HandleKind = "lever", string HandlePlate = "none", string HandlePlateDirection = "upright",
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] BlockSource? Blocks = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] NamedSize[]? Sizes = null) : IStyle
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] NamedSize[]? Sizes = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] GoesInto? GoesInto = null) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
+
+    /// <summary>The definition that makes its shape, for a door made from a Grasshopper file.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Gh.GhStyle? Grasshopper { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StyleAttributes? Attributes { get; init; }
@@ -19,6 +24,26 @@ internal sealed record WindowStyle(
     /// <summary><c>middle</c> or <c>top</c> of the leaf; none is the bottom, where 0 is the middle.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? HandleFrom { get; init; }
+
+    /// <summary>False when the frame has been deleted; none is true.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Frame { get; init; }
+
+    /// <summary>True when the depth of the frame is that of the wall; none is not.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? FrameFollows { get; init; }
+
+    /// <summary><c>centre</c> or <c>exterior</c>: where the leaves stand in the frame; none is the interior side.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LeafPlace { get; init; }
+
+    /// <summary>False when the style leaves out the glass; none is true.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Glass { get; init; }
+
+    /// <summary>False when the style leaves out the frame of the glass; none is true.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? GlassFrame { get; init; }
 
     public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }

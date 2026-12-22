@@ -20,14 +20,29 @@ pub(crate) const LATEST: u32 = VERSION + 1;
 /// The version of a table that has nothing that version 1 did not have, so that an older Curva Lite reads it whole.
 pub(crate) const PLAIN: u32 = 1;
 
-/// The starting table styles. The first is in every file.
-pub const DOOR_TABLE: &str = "Doors";
+/// The first starting table style, and the style that a new table has.
+pub const DOOR_TABLE: &str = "Openings";
 
 /// The value of a column that counts the objects of its row.
 pub const QUANTITY: &str = "quantity";
 
+/// The names of values that 0.1.3 does not have. It drops a table style that shows one.
+const VALUES_AFTER_0_1_3: [&str; 3] = ["opens_to", "layer", "block.name"];
+
+/// The kinds of plain Rhino objects that a table can list. Their values come from the caller, in `TableView::plain`.
+pub const PLAIN_KINDS: [&str; 8] = [
+    "point",
+    "curve",
+    "surface",
+    "polysurface",
+    "extrusion",
+    "mesh",
+    "block",
+    "annotation_text",
+];
+
 /// The kinds of objects that a table can list.
-pub const KINDS: [&str; 16] = [
+pub const KINDS: [&str; 24] = [
     "wall",
     "door",
     "opening",
@@ -44,6 +59,14 @@ pub const KINDS: [&str; 16] = [
     "furniture",
     "element",
     "annotation",
+    "point",
+    "curve",
+    "surface",
+    "polysurface",
+    "extrusion",
+    "mesh",
+    "block",
+    "annotation_text",
 ];
 
 const NO_TABLE: &str = "The table is not in the model.";
@@ -184,7 +207,8 @@ fn openings(name: &str, kind: &str) -> TableStyle {
     }
 }
 
-static STARTING: LazyLock<[TableStyle; 3]> = LazyLock::new(|| {
+/// The table styles that files had up to 0.1.3. A table of such a file still finds its style here when the file holds no list.
+static LEGACY: LazyLock<[TableStyle; 3]> = LazyLock::new(|| {
     let area = TableColumn {
         total: Total::Sum,
         total_text: "Total: %<sum>%".into(),
@@ -211,11 +235,60 @@ static STARTING: LazyLock<[TableStyle; 3]> = LazyLock::new(|| {
         attributes: StyleAttributes::default(),
     };
     [
-        openings(DOOR_TABLE, "door"),
+        openings("Doors", "door"),
         openings("Windows", "window"),
         rooms,
     ]
 });
+
+/// A list of doors, windows and openings, one row for each kind that is the same in every value that it shows.
+fn all_openings() -> TableStyle {
+    let count = TableColumn {
+        total: Total::Sum,
+        total_text: "Total: %<sum>%".into(),
+        ..column("Quantity", QUANTITY, false)
+    };
+    TableStyle {
+        name: DOOR_TABLE.into(),
+        kinds: vec!["door".into(), "window".into(), "opening".into()],
+        columns: vec![
+            column("Type", "style.name", false),
+            column("Reference", "tag", false),
+            column("Width", "width", false),
+            column("Height", "height", false),
+            column("Elevation", "elevation", false),
+            count,
+        ],
+        sort: [0, 2, 3]
+            .map(|column| SortKey {
+                column,
+                descending: false,
+            })
+            .into(),
+        group: vec![0, 1, 2, 3, 4],
+        text_height: 2.5,
+        line_colour: "#000000".into(),
+        font: None,
+        annotation_style: None,
+        attributes: StyleAttributes::default(),
+    }
+}
+
+static STARTING: LazyLock<[TableStyle; 2]> = LazyLock::new(|| {
+    let mut spaces = LEGACY[2].clone();
+    spaces.name = "Spaces".into();
+    [all_openings(), spaces]
+});
+
+/// The table styles of files made up to 0.1.3: `Doors`, `Windows` and `Rooms`.
+pub fn legacy_table_styles() -> &'static [TableStyle] {
+    &*LEGACY
+}
+
+/// A style by its name: the one of the model, or else one that older files had.
+pub(crate) fn find_style<'a>(styles: &'a [TableStyle], name: &str) -> Result<&'a TableStyle> {
+    crate::styles::find(styles, name).or_else(|e| LEGACY.iter().find(|s| s.name == name).ok_or(e))
+}
 
 /// The table styles that a new file has.
 pub fn starting_table_styles() -> &'static [TableStyle] {
@@ -230,6 +303,20 @@ impl Style for TableStyle {
 
     fn needs_latest(&self) -> bool {
         self.annotation_style.is_some() || self.kinds.iter().any(|k| k == "roof")
+    }
+
+    fn needs_next(&self) -> bool {
+        // 0.1.3 drops a table style with a kind or a value that it does not know, without a word.
+        self.kinds.iter().any(|k| PLAIN_KINDS.contains(&k.as_str()))
+            || self.columns.iter().any(|column| {
+                std::iter::once(&column.value)
+                    .chain(column.by_kind.values())
+                    .any(|value| {
+                        let value = value.as_str();
+                        VALUES_AFTER_0_1_3.contains(&value)
+                            || crate::tag_values::NEW_VALUE_NAMES.contains(&value)
+                    })
+            })
     }
 
     fn needs_newest(&self) -> bool {
@@ -352,7 +439,7 @@ impl Default for TableSettings {
 
 impl TableSettings {
     /// The version of a table with these settings: the older one when they have nothing new.
-    fn version(&self) -> u32 {
+    pub(crate) fn version(&self) -> u32 {
         if self.description.is_empty() {
             PLAIN
         } else {
@@ -392,10 +479,13 @@ impl TableList {
 
     /// Put the tables of a file in a model. Those of a newer version are left out.
     pub(crate) fn restore(&self, model: &mut Model) -> Result<()> {
-        if self.version > LATEST {
+        if self.version > crate::versions::TABLE {
             return Err(Error::new(crate::model::NEWER));
         }
-        let usable = self.tables.iter().filter(|t| t.version <= LATEST);
+        let usable = self
+            .tables
+            .iter()
+            .filter(|t| t.version <= crate::versions::TABLE);
         model.tables = usable.cloned().collect();
         Ok(())
     }
@@ -550,7 +640,12 @@ mod tests {
         );
         bad.push(unknown);
         let mut no_count = good.clone();
-        no_count.columns.remove(1);
+        let count = no_count
+            .columns
+            .iter()
+            .position(|c| c.value == QUANTITY)
+            .unwrap();
+        no_count.columns.remove(count);
         no_count.group = vec![0];
         no_count.sort.clear();
         bad.push(no_count);

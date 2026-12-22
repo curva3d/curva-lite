@@ -15,6 +15,9 @@ namespace CurvaLite.Gh;
 /// <summary>What one run of a definition made. The geometry is in the document's unit, around the origin of the file.</summary>
 internal sealed record GhResult(Dictionary<string, GeometryBase[]> Pieces, Dictionary<string, double> Numbers)
 {
+    /// <summary>How many of the unit of the document were in a metre for this run.</summary>
+    public double Scale { get; init; } = 1;
+
     /// <summary>Copies of the geometry of these pieces, so that the cached one is never put in a document.</summary>
     public IEnumerable<(string Name, GeometryBase Geometry)> Copies(IEnumerable<string> names) =>
         names.Where(Pieces.ContainsKey).SelectMany(n => Pieces[n].Select(g => (n, g.Duplicate())));
@@ -68,9 +71,10 @@ internal static class GhRunner
     }
 
     /// <exception cref="GhException">The definition could not be run. The message says why.</exception>
-    public static GhResult Run(string key, GhStyle style, IReadOnlyDictionary<string, JsonNode> values)
+    public static GhResult Run(string key, GhStyle style, IReadOnlyDictionary<string, JsonNode> values, IReadOnlyDictionary<string, Point3d[]>? curves = null, double scale = 1)
     {
-        if (Kept.TryGetValue(key, out GhResult? known))
+        // The same key in a document of another unit gives the definition other numbers.
+        if (Kept.TryGetValue(key, out GhResult? known) && known.Scale == scale)
         {
             return known;
         }
@@ -79,7 +83,7 @@ internal static class GhRunner
             throw new GhException("This definition has not been allowed to run.");
         }
         GhLoader.Ensure();
-        GhResult made = Solve(style, values);
+        GhResult made = Solve(style, values, curves) with { Scale = scale };
         Runs++;
         if (Kept.Count >= Most)
         {
@@ -89,7 +93,7 @@ internal static class GhRunner
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static GhResult Solve(GhStyle style, IReadOnlyDictionary<string, JsonNode> values)
+    private static GhResult Solve(GhStyle style, IReadOnlyDictionary<string, JsonNode> values, IReadOnlyDictionary<string, Point3d[]>? curves)
     {
         GH_Document document = GhReader.Open(style.Bytes());
         try
@@ -100,6 +104,14 @@ internal static class GhRunner
                 if (byName.TryGetValue(name, out IGH_DocumentObject? item))
                 {
                     Set(item, value);
+                }
+            }
+            foreach ((string name, Point3d[] points) in curves ?? new Dictionary<string, Point3d[]>())
+            {
+                if (byName.TryGetValue(name, out IGH_DocumentObject? item) && item is Param_Curve curve)
+                {
+                    curve.PersistentData.Clear();
+                    curve.PersistentData.Append(new GH_Curve(new PolylineCurve(points)));
                 }
             }
             document.Enabled = true;

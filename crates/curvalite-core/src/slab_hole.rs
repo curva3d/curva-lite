@@ -1,4 +1,4 @@
-//! An opening that lies in a slab and cuts it: where it is found, the area it takes from the slab, and how it follows the slab.
+//! A door, window or opening that lies in a slab and cuts it: where it is found, the area it takes from the slab, and how it follows the slab.
 //!
 //! The slab itself is not changed: its record keeps its own holes. The openings in it are taken off when it is built, so
 //! that deleting or moving an opening gives the slab back as it was.
@@ -6,8 +6,9 @@
 use std::sync::Arc;
 
 use crate::area::{self, Area};
+use crate::door::{Horizontal, Vertical};
 use crate::extend::slab_faces;
-use crate::model::{Door, DoorKind, Id, Model, SlabHost};
+use crate::model::{Door, Id, Model, SlabHost};
 use crate::opo::DoorShape;
 use crate::plan::{Point, add, left_of, scale as times, sub};
 use crate::preview::Line;
@@ -80,22 +81,31 @@ pub(crate) fn pieces_of(model: &Model, slab: &Slab) -> Vec<Area> {
     if left.is_empty() { own } else { left }
 }
 
-/// Put an opening that was just made into the slab it is on, when its style goes into slabs and no wall has it.
+/// Put something that was just made into the slab it is on, when its style goes into slabs and no wall has it.
 /// Its point is the middle of its hole until then, as a curve or a click gives it.
 pub(crate) fn lay(model: &Model, door: &mut Door) {
-    if door.kind != DoorKind::Opening || door.host.is_some() || !door.goes_into_slabs() {
+    if door.host.is_some() || !door.goes_into_slabs() {
         return;
     }
-    let Some(slab) = find(model, centre(door), door.point[2]) else {
+    let Some(slab) = find(model, door.place(), door.point[2]) else {
         return;
     };
+    crate::roof_hole::centred(door);
     let (_, height) = door.size();
     let base = sub(door.place(), times(left_of(door.direction), height / 2.0));
     door.point = [base[0], base[1], slab_faces(slab).1];
+    lie(door);
     door.slab = Some(SlabHost { slab: slab.id });
 }
 
-/// Keep the openings in slabs right after an edit: one follows its slab up or down, one that was moved onto another slab
+/// What lies flat has no sill and no alignment: its point is the middle of the lower edge of its hole, on the slab.
+fn lie(door: &mut Door) {
+    door.settings.elevation = 0.0;
+    door.settings.vertical_alignment = Vertical::Bottom;
+    door.settings.horizontal_alignment = Horizontal::Centre;
+}
+
+/// Keep what lies in slabs right after an edit: one follows its slab up or down, one that was moved onto another slab
 /// is in that one, and one that is on none, or whose slab is gone, stands free where it is.
 pub(crate) fn settle(model: &mut Model) {
     let hosted: Vec<Id> = model
@@ -119,6 +129,7 @@ pub(crate) fn settle(model: &mut Model) {
             Some((slab, top)) => {
                 door.slab = Some(SlabHost { slab });
                 door.point[2] = top;
+                lie(door);
             }
             None => door.slab = None,
         }

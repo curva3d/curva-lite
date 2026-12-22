@@ -25,6 +25,10 @@ pub trait Named: Clone + PartialEq + Serialize + for<'a> Deserialize<'a> {
     fn set_name(&mut self, name: String);
     /// Whether its values can be used.
     fn check(&self) -> Result<()>;
+    /// Whether it has something that the published 0.1.3 does not know. Its list then has the new version.
+    fn needs_next(&self) -> bool {
+        false
+    }
 }
 
 impl Named for SectionStyle {
@@ -40,6 +44,9 @@ impl Named for SectionStyle {
     }
     fn check(&self) -> Result<()> {
         SectionStyle::check(self)
+    }
+    fn needs_next(&self) -> bool {
+        SectionStyle::needs_next(self)
     }
 }
 
@@ -71,6 +78,9 @@ macro_rules! drawing_list {
                     return Err(Error::new("This style is for the other kind of drawing."));
                 }
                 self.0.check()
+            }
+            fn needs_next(&self) -> bool {
+                self.0.needs_next()
             }
         }
     };
@@ -133,7 +143,7 @@ impl<T: Named> StyleList<T> {
         if saved
             .get("version")
             .and_then(Json::as_u64)
-            .is_some_and(|v| v > u64::from(VERSION))
+            .is_some_and(|v| v > u64::from(crate::versions::DRAWING_STYLES))
         {
             return Err(Error::new(
                 "The styles of this file were made by a newer version of Curva Lite. They stay as \
@@ -216,6 +226,11 @@ impl<T: Named> StyleList<T> {
                 next.styles.remove(at);
             }
         }
+        next.version = if next.styles.iter().any(Named::needs_next) {
+            crate::versions::DRAWING_STYLES
+        } else {
+            VERSION
+        };
         Ok(next)
     }
 

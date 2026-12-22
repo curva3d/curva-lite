@@ -146,6 +146,7 @@ fn followers(model: &Model, ids: &[Id], free: &[Id]) -> Followers {
         });
     }
     point_objects(model, &moving, &skip, &mut out);
+    spaces(model, &moving, &skip, &mut out);
     slabs(model, &moving, &skip, &mut out);
     roofs(model, &moving, &skip, &mut out);
     out
@@ -161,6 +162,20 @@ fn point_objects(model: &Model, moving: &Moving, skip: &dyn Fn(&Id) -> bool, out
         };
         if moving.holds(holds, flat(item.point)) {
             out.whole.insert(item.id);
+        }
+    }
+}
+
+/// A space with an outline of its own lies on a guide with a corner of its outline, and goes along as a whole. One that is
+/// the room around a point follows its walls.
+fn spaces(model: &Model, moving: &Moving, skip: &dyn Fn(&Id) -> bool, out: &mut Followers) {
+    for space in model.spaces.values().filter(|s| !skip(&s.id)) {
+        let (Some(area), None) = (&space.area, space.point) else {
+            continue;
+        };
+        let corners: Vec<Point> = area.rings().flatten().copied().collect();
+        if moving.on(|h| h.spaces, &corners).contains(&true) {
+            out.whole.insert(space.id);
         }
     }
 }
@@ -212,7 +227,9 @@ fn slabs(model: &Model, moving: &Moving, skip: &dyn Fn(&Id) -> bool, out: &mut F
 
 /// A roof lies on a guide with a corner of its rectangle.
 fn roofs(model: &Model, moving: &Moving, skip: &dyn Fn(&Id) -> bool, out: &mut Followers) {
-    for roof in model.roofs.values().filter(|r| !skip(&r.id)) {
+    // A roof over an L does not follow: its corners cannot be moved one after the other and keep its arms.
+    let roofs = model.roofs.values().filter(|r| r.area.boundary.len() == 4);
+    for roof in roofs.filter(|r| !skip(&r.id)) {
         let corners = &roof.area.boundary;
         let on = moving.on(|h| h.roofs, corners);
         let z = roof.settings.elevation;

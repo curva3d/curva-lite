@@ -134,11 +134,28 @@ mod after_0_1_2 {
 
     #[test]
     fn a_table_style_with_an_annotation_style_has_the_next_version() {
-        let mut style = curvalite_core::table::starting_table_styles()[0].clone();
+        let mut style = curvalite_core::table::starting_table_styles()[1].clone();
         let before = StyleList::new(std::slice::from_ref(&style)).version;
         style.annotation_style = Some("Notes".into());
         assert_eq!(StyleList::new(&[style]).version, 3);
         assert!(before < 3);
+    }
+
+    /// 0.1.3 drops a table style that shows a value it does not know (tried against d71c4bf).
+    #[test]
+    fn a_table_style_with_a_value_that_0_1_3_lacks_has_the_next_version() {
+        let plain = curvalite_core::table::starting_table_styles()[1].clone();
+        assert!(StyleList::new(std::slice::from_ref(&plain)).version < 3);
+        for value in ["opens_to", "layer", "block.name"] {
+            let mut shown = plain.clone();
+            shown.columns[0].value = value.into();
+            assert_eq!(StyleList::new(&[shown]).version, 4, "{value}");
+            let mut by_kind = plain.clone();
+            by_kind.columns[0]
+                .by_kind
+                .insert("door".into(), value.into());
+            assert_eq!(StyleList::new(&[by_kind]).version, 4, "{value} by kind");
+        }
     }
 
     #[test]
@@ -150,14 +167,16 @@ mod after_0_1_2 {
         let mut own = plain.clone();
         own.annotation_style = Some("Notes".into());
         assert_eq!(StyleList::new(&[own]).version, 3);
-        for hold in 0..3 {
+        for hold in 0..4 {
             let mut off = plain.clone();
             match hold {
                 0 => off.holds.furniture = false,
                 1 => off.holds.elements = false,
-                _ => off.holds.annotations = false,
+                2 => off.holds.annotations = false,
+                _ => off.holds.spaces = false,
             }
-            assert_eq!(StyleList::new(&[off]).version, 3, "hold {hold}");
+            let next = if hold == 3 { 4 } else { 3 };
+            assert_eq!(StyleList::new(&[off]).version, next, "hold {hold}");
         }
     }
 }

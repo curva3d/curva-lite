@@ -14,7 +14,7 @@ The column "What it can run today" says what is behind it:
 
 - a command: the button starts it;
 - `Wall`, option `FromCurves`: the button starts the command in that way at once;
-- nothing yet: there is no button until the command exists (the spiral stair, and the roof boundary tools).
+- nothing yet: there is no button until the command exists (the spiral stair).
 
 ## How the toolbars work
 
@@ -110,8 +110,8 @@ The column "What it can run today" says what is behind it:
 | Roof / styles | `Roof` / `RoofStyles` | **done** (`ToolbarTests.EveryRowStartsWithTheButtonThatOpensIt`) |
 | From curve | nothing: OPO's roof is a rectangle | **waits on OPO** (`14-roofs.md`) |
 | From surface | nothing: same reason | **waits on OPO** (`14-roofs.md`) |
-| Add boundary | nothing yet | **missing** |
-| Subtract boundary | nothing yet | **missing** |
+| Add boundary | `RoofAdd` | **differs**: only where the result is one rectangle (`roof_area.rs`) |
+| Subtract boundary | `RoofSubtract` | **differs**: only where the result is one rectangle (`roof_area.rs`) |
 | Explode into slabs | nothing: needs a sloped slab | **waits on OPO** (`14-roofs.md`) |
 | Change slope angle | `RoofChangeSlopeAngle` | **done** (`ToolbarTests.EveryButtonAndMenuEntryRunsACommandOfCurvaLite`) |
 
@@ -222,7 +222,7 @@ One menu with a group for each kind. What the help names in each group, in its o
 | Stair | Stair; Spiral stair; Clearance outline; Styles | all but the spiral stair, which `Stair` has no option for | **differs** |
 | Railing | Railing; From curves; Styles | all three | **done** |
 | Slab | Slab; From curve; From surface; Add boundary; Subtract boundary; Subtract stair clearance; Styles | all seven | **done** |
-| Roof | From boundary; From curve; From surface; Add boundary; Subtract boundary; Explode to roof slabs; Change slope angle; Styles | Roof, Roof from three points, Change slope angle, Styles | **differs**: curve, surface and explode wait on OPO; add and subtract boundary are missing |
+| Roof | From boundary; From curve; From surface; Add boundary; Subtract boundary; Explode to roof slabs; Change slope angle; Styles | Roof, Roof from three points, Add boundary, Subtract boundary, Change slope angle, Styles | **differs**: curve, surface and explode wait on OPO; add and subtract boundary only where the roof stays one rectangle |
 | Element | Element; Element styles; Furniture; Furniture styles. Furniture has no group of its own | all four, and ours has a group for furniture too | **done** |
 | Edit tools | Add, subtract and extract solids; Add and remove interferences; Flip direction; Split; Fillet | the menus Edit tools and Solids | **done** |
 | Annotation | Annotation; Styles | both | **done** |

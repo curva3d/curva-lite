@@ -59,7 +59,7 @@ public sealed class SpaceSharingTests : SpacesTest
         OneAction(() => Type($"_-Import {file} _Enter"));
         Assert.That(Area(space), Is.EqualTo(SixByFour).Within(1e-6));
         Assert.That(Box(space).Diagonal.X, Is.EqualTo(5.7 * scale).Within(0.02 * scale));
-        Assert.That(StyleNames(ObjectKind.Space), Is.EqualTo(new[] { Room, Lined, "Hall" }));
+        Assert.That(StyleNames(ObjectKind.Space), Is.EqualTo(new[] { Start, "Hall" }));
         Select(space);
         OneAction(() => Type($"_Move 0,0 {Text(scale)},0"));
     }

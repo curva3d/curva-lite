@@ -80,7 +80,7 @@ internal sealed class DocumentFieldSource(DocumentModel model) : IFieldSource
 /// The fields of one style. It has fields of its own, and a value for each field of the file that is meant for its kind of
 /// object. Every object of the style shows those values, unless it has one of its own.
 /// </summary>
-internal sealed class StyleFieldSource(DocumentModel model, string kind, Func<IStyle?> current, Func<IStyle, IStyle, string?> change) : IFieldSource
+internal sealed class StyleFieldSource(DocumentModel model, string kind, Func<JsonObject?> current, Func<JsonObject, string?> change) : IFieldSource
 {
     private FieldAnswer Answer => model.Core.Fields(null, "", model.Units.Scale);
 
@@ -92,11 +92,10 @@ internal sealed class StyleFieldSource(DocumentModel model, string kind, Func<IS
 
     public IReadOnlyList<FieldRow> Rows()
     {
-        if (current() is not { } style)
+        if (current() is not { } fields)
         {
             return [];
         }
-        JsonObject fields = FieldText.FieldsOf(style);
         JsonObject values = fields["values"] as JsonObject ?? [];
         double unit = model.Units.Scale;
         FieldRow Row(FieldDefinition def, bool isHere, FieldLine? of = null)
@@ -178,12 +177,12 @@ internal sealed class StyleFieldSource(DocumentModel model, string kind, Func<IS
 
     private string? Change(Action<JsonObject> make)
     {
-        if (current() is not { } style)
+        if (current() is not { } fields)
         {
             return "There is no style.";
         }
-        JsonObject fields = FieldText.FieldsOf(style);
+        fields = (JsonObject)fields.DeepClone();
         make(fields);
-        return change(style, FieldText.With(style, fields));
+        return change(fields);
     }
 }

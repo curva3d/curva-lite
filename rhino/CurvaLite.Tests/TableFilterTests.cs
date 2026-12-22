@@ -11,7 +11,7 @@ public sealed class TableFilterTests : TablesTest
     public void ATickMeansShownApplyShowsAtOnceAndCancelGoesBack()
     {
         ThreeDoors();
-        InPanel(p => p.New());
+        NewDoorTable();
         Table table = Tables().Single();
         string layer = OnRhino.Get(() => Doc.Layers.First(l => !l.IsDeleted).FullPath);
         OnRhino.Do(() =>

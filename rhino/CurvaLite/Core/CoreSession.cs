@@ -113,8 +113,9 @@ internal sealed partial class CoreSession : IDisposable
 
     /// <summary>Write what a table shows now to a file: Excel for <c>.xlsx</c>, else CSV.</summary>
     /// <exception cref="CoreException">The file could not be written.</exception>
-    public void ExportTable(Guid id, JsonObject view, string path, bool units, bool comma) =>
-        Read<JsonElement>("table_export", ("id", id.ToString()), ("view", view.DeepClone()), ("path", path), ("units", units), ("comma", comma));
+    public void ExportTable(Guid id, JsonObject view, string path, bool units, bool comma, bool areas = false, bool volumes = false, bool angles = false) =>
+        Read<JsonElement>(
+            "table_export", ("id", id.ToString()), ("view", view.DeepClone()), ("path", path), ("units", units), ("areas", areas), ("volumes", volumes), ("angles", angles), ("comma", comma));
 
     /// <summary>Write the walls, doors and windows of one level to an IFC file.</summary>
     /// <param name="levels">The levels of the file.</param>

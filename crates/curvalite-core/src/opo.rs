@@ -117,6 +117,10 @@ pub struct WallShape {
     pub layers: Vec<LayersBetween>,
     /// A solid for each layer, when they look different. Otherwise it is empty.
     pub parts: Vec<Part>,
+    /// Why it is shown without what slabs take from it, for the user.
+    pub uncut: Option<String>,
+    /// Whether other objects took some of its space, which only the shape in the model shows.
+    pub is_cut: bool,
 }
 
 /// The lines between the layers of a wall over a range of heights where the same walls join it.
@@ -202,6 +206,8 @@ pub struct SlabPlan {
     pub is_split: bool,
     /// What touches it, which cuts it and is cut by it.
     pub near: crate::cuts::Near,
+    /// The roofs that reach it.
+    pub(crate) roofs: Vec<crate::roof_cuts::RoofNear>,
 }
 
 /// The shape of a slab, with its boundary at height 0.
@@ -217,6 +223,10 @@ pub struct SlabShape {
     pub thickness: f64,
     /// The solids of each layer, when they look different: one for each piece. Otherwise it is empty.
     pub parts: Vec<Part>,
+    /// Why it is shown without what walls and slabs take from it, for the user.
+    pub uncut: Option<String>,
+    /// The same as for a wall.
+    pub is_cut: bool,
 }
 
 /// The material that OPO has for a kind of layer of a wall.
@@ -419,6 +429,8 @@ impl Engine {
             layers,
             solid,
             parts: Vec::new(),
+            uncut: None,
+            is_cut: false,
         })
     }
 
@@ -532,27 +544,28 @@ impl Engine {
             layer_lines,
             area,
             thickness,
+            uncut: None,
+            is_cut: false,
         })
     }
 
     /// One piece of a slab as OPO evaluates it, standing `elevation` above the frame it is in.
     pub(crate) fn evaluate_slab_piece(
         &self,
-        slab: &crate::cuts::SlabCut,
+        alignment: SlabAlignment,
+        layers: &[(f64, LayerKind)],
+        elevation: f64,
         piece: &Area,
     ) -> Result<Evaluated<'_>> {
-        let reference = match slab.alignment {
+        let reference = match alignment {
             SlabAlignment::Top => "top",
             SlabAlignment::Centre => "centre",
             SlabAlignment::Bottom => "bottom",
         };
         let values = map([
-            (
-                "layers",
-                layer_values(&slab.layers, &[], 1.0, slab_material),
-            ),
+            ("layers", layer_values(layers, &[], 1.0, slab_material)),
             ("reference", json!(reference)),
-            ("elevation_offset", json!(slab.elevation)),
+            ("elevation_offset", json!(elevation)),
         ]);
         check_limits(&self.slab, &values)?;
         let slots = map([
@@ -628,6 +641,11 @@ impl Engine {
             .door
             .evaluate(&self.library, &values, &Map::new(), host.as_ref())?;
         check(&self.door, &made)?;
+        // A door that is cut only part of the way into its wall has the hole of an opening of that depth.
+        let hole = match door.recess {
+            Some(_) => self.make_opening(door)?.opening,
+            None => made.void()?,
+        };
         let mut parts = made.model(Lod::High)?;
         let hinge_low = crate::door_handle::hinge_at_low(&parts);
         if !plan.handle {
@@ -639,16 +657,23 @@ impl Engine {
         } else {
             parts
         };
+        let across = crate::leaf_place::offset(&parts, &["Leaf"], plan.leaf_place);
         let parts = if door.open > 0.0 {
             crate::door_handle::opened(parts, door.open, hinge_low)
         } else {
             parts
         };
+        let parts = crate::leaf_place::moved(parts, &["Leaf", HIDDEN_PART], across);
+        let parts = crate::door_parts::finished(parts, &plan, across);
+        // The swing and the leaf in plan go with the leaf, until a trial in VisualARQ says otherwise.
+        let swing = swing.into_iter().flat_map(|s| s.curves);
         Ok(DoorShape {
             parts,
-            opening: made.void()?,
+            opening: hole,
             depth: made.value("lining_depth")?.as_f64().unwrap_or(0.0),
-            swing: swing.into_iter().flat_map(|s| s.curves).collect(),
+            swing: swing
+                .map(|c| c.mapped(&|[x, y, z]| [x, y + across, z]))
+                .collect(),
             ..DoorShape::default()
         })
     }
@@ -814,7 +839,7 @@ pub(crate) fn check(object: &Object, made: &Evaluated<'_>) -> Result<()> {
 }
 
 /// What OPO's door gets from the style of a door.
-fn door_plan_values(plan: &DoorStyle) -> Map<String, Json> {
+pub(crate) fn door_plan_values(plan: &DoorStyle) -> Map<String, Json> {
     let mut values = map([
         ("lining_thickness", json!(plan.frame_width)),
         ("stop_width", json!(plan.stop_width)),

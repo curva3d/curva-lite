@@ -9,12 +9,15 @@ use serde_json::{Map, Value as Json};
 
 use crate::attributes::{self, StyleAttributes};
 use crate::edit::{Edit, changed};
+use crate::grasshopper::{self, Curves, GrasshopperStyle, Programmed, Value};
 use crate::model::{Alignment, Id, Model, check_place, check_place_at, check_scale, check_size};
 use crate::plan::flat;
 use crate::plan_visibility::PlanVisibility;
 use crate::railing_path::{self, SAME, Space, moved_aside};
+use crate::rebuild::{Frame, round};
 use crate::styles::{self, Style, Styled, check_name};
 use crate::{Error, Result};
+use std::collections::BTreeMap;
 
 /// The newest version of a saved railing that can be read.
 pub(crate) const VERSION: u32 = 2;
@@ -72,6 +75,9 @@ pub struct RailingStyle {
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
+    /// The Grasshopper definition that makes the railing along its path, in place of posts and infill.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grasshopper: Option<GrasshopperStyle>,
 }
 
 /// The thickness of a panel that a style starts with.
@@ -98,6 +104,7 @@ static STARTING: LazyLock<[RailingStyle; 2]> = LazyLock::new(|| {
         bottom_gap: 0.05,
         panel_thickness: PANEL,
         attributes: StyleAttributes::default(),
+        grasshopper: None,
     };
     let bars = RailingStyle {
         name: "Horizontal bars".into(),
@@ -130,6 +137,10 @@ impl Style for RailingStyle {
     }
     const PART: &'static str = "values";
 
+    fn needs_next(&self) -> bool {
+        self.grasshopper.is_some()
+    }
+
     fn of(&self) -> &'static str {
         "railing"
     }
@@ -158,6 +169,14 @@ impl Style for RailingStyle {
     fn check(&self) -> Result<()> {
         check_name(&self.name)?;
         attributes::check(self)?;
+        if let Some(definition) = &self.grasshopper {
+            definition.check()?;
+            if definition.path.is_none() {
+                return Err(Error::new(
+                    "A railing needs a curve input of the definition that gets its path.",
+                ));
+            }
+        }
         if let Infill::Other(name) = &self.infill {
             return Err(Error(format!(
                 "This version of Curva Lite cannot make the infill “{name}”. Update Curva Lite, or \
@@ -256,6 +275,9 @@ pub struct Railing {
     pub settings: RailingSettings,
     /// Its style, so that it comes along to another file.
     pub style: RailingStyle,
+    /// The values of its own for a style from Grasshopper.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub values: BTreeMap<String, Value>,
     /// Solids that belong to it besides its own shape.
     #[serde(default, skip_serializing_if = "Attachments::is_empty")]
     pub solids: Attachments,
@@ -297,9 +319,26 @@ impl Railing {
         moved_aside(&self.path, aside + self.settings.alignment_offset)
     }
 
+    /// Where it stands: at the start of the line in its middle, x along the first stretch and z up.
+    pub(crate) fn frame(&self, middle: &[Space]) -> Frame {
+        let start = middle.first().copied().unwrap_or_default();
+        let first = middle.get(1).and_then(|p| {
+            let d = [p[0] - start[0], p[1] - start[1]];
+            let length = d[0].hypot(d[1]);
+            (length > SAME).then(|| [d[0] / length, d[1] / length])
+        });
+        let origin = [start[0], start[1], self.settings.elevation];
+        Frame::upright(origin, first.unwrap_or([1.0, 0.0]))
+    }
+
+    /// How to run the definition of its style, or `None` for a railing that Curva Lite makes itself.
+    pub fn run(&self) -> Option<grasshopper::Run> {
+        grasshopper::run(self)
+    }
+
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if crate::attached::too_new(self.version, LATEST) {
+        if crate::attached::too_new(self.version, crate::versions::RAILING) {
             return Err(Error::new(crate::model::NEWER));
         }
         let s = &self.settings;
@@ -310,6 +349,7 @@ impl Railing {
             )));
         }
         self.style.check()?;
+        grasshopper::check_values(self)?;
         check_scale(self.scale)?;
         check_place_at(self.scale, self.path.as_flattened())?;
         check_place_at(self.scale, &[s.elevation, s.alignment_offset])?;
@@ -342,6 +382,44 @@ impl Styled for Railing {
     fn set_style(&mut self, style: &RailingStyle) {
         self.settings.style.clone_from(&style.name);
         self.style = style.clone();
+        grasshopper::keep_values(self);
+    }
+}
+
+impl Programmed for Railing {
+    fn definition(&self) -> Option<&GrasshopperStyle> {
+        self.style.grasshopper.as_ref()
+    }
+
+    fn own_values(&self) -> &BTreeMap<String, Value> {
+        &self.values
+    }
+
+    fn own_values_mut(&mut self) -> &mut BTreeMap<String, Value> {
+        &mut self.values
+    }
+
+    fn told(&self, style: &GrasshopperStyle, values: &mut BTreeMap<String, Value>) {
+        if let Some(name) = &style.height {
+            values.insert(name.clone(), Value::Number(round(self.height())));
+        }
+    }
+
+    fn lengths(&self, style: &GrasshopperStyle) -> Vec<String> {
+        style.height.iter().cloned().collect()
+    }
+
+    /// The line that the railing stands on, as its alignment moves it, from the origin of the railing.
+    fn curves(&self, style: &GrasshopperStyle, curves: &mut Curves) {
+        let (Some(name), Ok(middle)) = (&style.path, self.middle()) else {
+            return;
+        };
+        let frame = self.frame(&middle);
+        let seen = |p: &Space| {
+            let [x, y] = frame.see(flat(*p), 1.0);
+            [x, y, round(p[2])]
+        };
+        curves.insert(name.clone(), middle.iter().map(seen).collect());
     }
 }
 
@@ -363,6 +441,11 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             points,
             settings,
         } => add(model, *id, points, settings)?,
+        Edit::SetRailingValues { ids, values } => {
+            for id in ids {
+                grasshopper::set_values(railing_mut(model, *id)?, values)?;
+            }
+        }
         Edit::ChangeRailings { ids, settings } => {
             for id in ids {
                 change(model, *id, settings)?;
@@ -412,6 +495,7 @@ fn add(model: &mut Model, id: Id, points: &[Space], settings: &Map<String, Json>
         settings,
         solids: Attachments::default(),
         style,
+        values: BTreeMap::new(),
     };
     railing.set_points(&points);
     railing.settings.elevation += above;

@@ -35,6 +35,7 @@ static STARTING_ROOFS: LazyLock<[RoofStyle; 2]> = LazyLock::new(|| {
                 kind,
                 attributes: Attributes::new(),
                 wrap: Default::default(),
+                function: Default::default(),
             })
             .collect(),
         attributes: StyleAttributes::default(),
@@ -61,6 +62,10 @@ impl Style for RoofStyle {
     const VERSION: u32 = 2;
     const PLAIN: u32 = 1;
     const PART: &'static str = "layers";
+
+    fn needs_next(&self) -> bool {
+        self.layers.iter().any(|l| !l.function.is_none())
+    }
 
     fn of(&self) -> &'static str {
         "roof"

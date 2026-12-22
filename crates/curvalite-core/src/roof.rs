@@ -172,7 +172,7 @@ impl Roof {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if crate::attached::too_new(self.version, VERSION) {
+        if crate::attached::too_new(self.version, crate::versions::ROOF_OUTLINE) {
             return Err(Error::new(crate::model::NEWER));
         }
         if self.style.name != self.settings.style {
@@ -193,7 +193,7 @@ impl Roof {
         check_place_at(self.scale, &[self.settings.elevation])?;
         self.area.check("boundary", self.scale)?;
         self.check_settings()?;
-        self.check_rectangle()
+        self.check_outline()
     }
 
     fn check_settings(&self) -> Result<()> {
@@ -216,25 +216,20 @@ impl Roof {
         Ok(())
     }
 
-    /// OPO makes roofs over rectangles for now.
-    fn check_rectangle(&self) -> Result<()> {
-        let b = &self.area.boundary;
-        let (x, y) = (self.direction(), crate::plan::left_of(self.direction()));
-        let at = |p: Point| {
-            [
-                crate::plan::dot(sub(p, b[0]), x),
-                crate::plan::dot(sub(p, b[0]), y),
-            ]
-        };
-        let size = self.scale;
-        let same = |a: f64, b: f64| (a - b).abs() < 1e-4 * size;
-        let is_rectangle = b.len() == 4 && {
-            let [p1, p2, p3] = [at(b[1]), at(b[2]), at(b[3])];
-            same(p1[1], 0.0) && same(p2[0], p1[0]) && same(p3[0], 0.0) && same(p2[1], p3[1])
-        };
-        if !is_rectangle || !self.area.holes.is_empty() {
+    /// OPO makes roofs over a rectangle, and a hip roof over an L with two equally wide, narrow arms.
+    fn check_outline(&self) -> Result<()> {
+        let ring = self.local_ring();
+        let n = ring.len();
+        let same = |a: f64, b: f64| (a - b).abs() < 1e-4 * self.scale;
+        // Every edge runs along the first one or square to it.
+        let square = (0..n).all(|i| {
+            let (a, b) = (ring[i], ring[(i + 1) % n]);
+            same(a[0], b[0]) != same(a[1], b[1])
+        });
+        let ell = n == 6 && self.settings.form == RoofForm::Hip && equal_arms(&ring, same);
+        if !square || !(n == 4 || ell) || !self.area.holes.is_empty() {
             return Err(Error::new(
-                "OPO makes roofs over rectangles only, with no holes, for now.",
+                "OPO makes roofs over rectangles for now, and hip roofs over an L with two arms of the same width, less than half of its length and depth. Neither may have holes.",
             ));
         }
         Ok(())
@@ -299,6 +294,26 @@ fn kept_thickness(own: &[Option<f64>], old: &RoofStyle, new: &RoofStyle) -> Vec<
     }
 }
 
+/// Whether the two arms of an L, six corners with square turns, are equally wide.
+fn equal_arms(ring: &[Point], same: impl Fn(f64, f64) -> bool) -> bool {
+    let low = |i: usize| ring.iter().map(|p| p[i]).fold(f64::INFINITY, f64::min);
+    let high = |i: usize| ring.iter().map(|p| p[i]).fold(f64::NEG_INFINITY, f64::max);
+    let inside = |p: &&Point| (0..2).all(|i| !same(p[i], low(i)) && !same(p[i], high(i)));
+    // The corner of the box around it that the L leaves out, and the corner that turns inwards.
+    let corners = [low(0), high(0)].map(|x| [[x, low(1)], [x, high(1)]]);
+    let taken = |c: &Point| ring.iter().any(|p| same(p[0], c[0]) && same(p[1], c[1]));
+    let missing = corners.as_flattened().iter().find(|c| !taken(c));
+    let (Some(r), Some(missing)) = (ring.iter().find(inside), missing) else {
+        return false;
+    };
+    let arm = |i: usize| high(i) - low(i) - (missing[i] - r[i]).abs();
+    // OPO finds the corner that is left out by which sides the inner corner is nearer to: with an arm of half the box or
+    // wider it takes the wrong one.
+    let narrow =
+        |i: usize| 2.0 * arm(i) < high(i) - low(i) && !same(2.0 * arm(i), high(i) - low(i));
+    same(arm(0), arm(1)) && narrow(0) && narrow(1)
+}
+
 /// Where a roof rises, for a roof between two corners: away from the first corner along its shorter side, which keeps the roof low.
 pub(crate) fn rise_from(outline: &Outline) -> f64 {
     let local = match outline {
@@ -316,7 +331,20 @@ pub(crate) fn rise_from(outline: &Outline) -> f64 {
                 crate::plan::dot(sub(*width, *start), across),
             ]
         }
-        Outline::Area { .. } => return 90.0,
+        // A closed curve goes round either way: a shed roof is low along its first edge in both.
+        Outline::Area { area } => {
+            let ring = &area.boundary;
+            let turned: f64 = (0..ring.len())
+                .map(|i| {
+                    let (a, b) = (
+                        sub(ring[i], ring[0]),
+                        sub(ring[(i + 1) % ring.len()], ring[0]),
+                    );
+                    a[0] * b[1] - a[1] * b[0]
+                })
+                .sum();
+            return if turned < 0.0 { 270.0 } else { 90.0 };
+        }
     };
     // The first edge of the boundary runs along x, whichever way the opposite corner lies from it: it
     // turns the frame when the corner is behind the direction that was given.
@@ -396,35 +424,29 @@ pub(crate) fn set_layer(
     Ok(())
 }
 
-/// Drag a corner of the rectangle: the opposite corner stays, and the sides stay along the same directions.
+/// Drag a corner of the boundary: the corners not next to it stay, and the sides stay along the same directions.
 pub(crate) fn move_corner(model: &mut Model, id: Id, corner: usize, to: Point) -> Result<()> {
     let roof = roof_mut(model, id)?;
     if corner >= roof.area.boundary.len() {
         return Err(Error::new("The roof has no such corner."));
     }
     let (x, y) = (roof.direction(), crate::plan::left_of(roof.direction()));
-    let opposite = roof.area.boundary[(corner + 2) % 4];
-    let d = sub(to, opposite);
-    let (dx, dy) = (crate::plan::dot(d, x), crate::plan::dot(d, y));
-    let at = |a: f64, b: f64| {
-        [
-            opposite[0] + x[0] * a + y[0] * b,
-            opposite[1] + x[1] * a + y[1] * b,
-        ]
-    };
-    // The corners go round in the same order, whichever corner was dragged.
+    let local = |p: Point| [crate::plan::dot(p, x), crate::plan::dot(p, y)];
     let mut ring = roof.area.boundary.clone();
+    let count = ring.len();
+    let old = local(ring[corner]);
+    let by = sub(local(to), old);
+    // The neighbour on an edge along x moves with the corner in y, and the other one in x.
+    for near in [(corner + 1) % count, (corner + count - 1) % count] {
+        let there = local(ring[near]);
+        let along_x = (there[1] - old[1]).abs() < (there[0] - old[0]).abs();
+        let (dx, dy) = if along_x { (0.0, by[1]) } else { (by[0], 0.0) };
+        ring[near] = [
+            ring[near][0] + x[0] * dx + y[0] * dy,
+            ring[near][1] + x[1] * dx + y[1] * dy,
+        ];
+    }
     ring[corner] = to;
-    ring[(corner + 1) % 4] = if corner.is_multiple_of(2) {
-        at(0.0, dy)
-    } else {
-        at(dx, 0.0)
-    };
-    ring[(corner + 3) % 4] = if corner.is_multiple_of(2) {
-        at(dx, 0.0)
-    } else {
-        at(0.0, dy)
-    };
     roof.area = Area {
         boundary: ring,
         holes: Vec::new(),

@@ -57,6 +57,20 @@ pub enum RoofEdit {
         /// Where to.
         to: Point,
     },
+    /// Make roofs larger by these areas, where what is left is still a rectangle.
+    AddToRoofs {
+        /// The roofs.
+        ids: Vec<Id>,
+        /// The areas.
+        areas: Vec<crate::area::Area>,
+    },
+    /// Take these areas away from roofs, where what is left is still a rectangle.
+    SubtractFromRoofs {
+        /// The roofs.
+        ids: Vec<Id>,
+        /// The areas.
+        areas: Vec<crate::area::Area>,
+    },
     /// Give a layer of roofs its own thickness.
     SetRoofLayer {
         /// The roofs.
@@ -92,6 +106,16 @@ pub(crate) fn apply(model: &mut Model, edit: &RoofEdit) -> Result<()> {
             }
         }
         RoofEdit::MoveRoofCorner { id, corner, to } => roof::move_corner(model, *id, *corner, *to)?,
+        RoofEdit::AddToRoofs { ids, areas } => {
+            for id in ids {
+                crate::roof_area::change(model, *id, areas, true)?;
+            }
+        }
+        RoofEdit::SubtractFromRoofs { ids, areas } => {
+            for id in ids {
+                crate::roof_area::change(model, *id, areas, false)?;
+            }
+        }
         RoofEdit::SetRoofLayer {
             ids,
             layer,

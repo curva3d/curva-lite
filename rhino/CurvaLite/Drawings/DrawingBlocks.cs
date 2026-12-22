@@ -114,9 +114,12 @@ internal static class DrawingBlocks
         {
             double height = (look?.TextHeight ?? TitleHeight) * unit;
             double alignment = look?.Alignment ?? 0;
-            Plane under = new(new Point3d(left + ((right - left) * alignment), bottom - height, 0), Vector3d.ZAxis);
+            // The title can lie elsewhere than under the drawing: a distance in metres of the drawing, which its control point sets.
+            (double dx, double dy) = settings.TryGetProperty("title_offset", out JsonElement moved) && moved.ValueKind == JsonValueKind.Array
+                ? (moved[0].GetDouble() * unit, moved[1].GetDouble() * unit) : (0, 0);
+            Plane under = new(new Point3d(left + ((right - left) * alignment) + dx, bottom - height + dy, 0), Vector3d.ZAxis);
             TextJustification justify = alignment switch { 0 => TextJustification.TopLeft, 1 => TextJustification.TopRight, _ => TextJustification.TopCenter };
-            TextEntity text = LevelText.Make(title, under, height, justify);
+            TextEntity text = LevelText.Make(TitleFields.Fill(doc, title, settings, record.GetProperty("kind").GetString() == "plan" ? "plan drawing" : "section drawing"), under, height, justify);
             foreach (GeometryBase letter in FilledText.Of(doc, text))
             {
                 yield return new DrawnPart(PartKind.Title, letter);

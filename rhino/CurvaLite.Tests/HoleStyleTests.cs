@@ -27,7 +27,7 @@ public sealed class HoleStyleTests : MembersTest
         InWindow(ObjectKind.Door, draft => new DoorsDialog(Doc, draft), (w, _) =>
         {
             w.Select("Hinged");
-            Assert.That(w.Looks.Parts, Is.EqualTo(new[] { "Whole object", "Frame", "Leaf", "Hardware" }));
+            Assert.That(w.Looks.Parts, Is.EqualTo(new[] { "Whole object", "Frame", "Stop", "Leaf", "Hardware" }));
             w.Looks.Choose("Leaf");
             w.Looks.Type("colour", "own");
             w.Looks.Type("colour_own", "#112233");

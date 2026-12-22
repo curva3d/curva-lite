@@ -9,8 +9,26 @@ namespace CurvaLite.UI;
 internal abstract class HoleStylesDialog<T> : ValuesWindow<T>
     where T : class, IStyle
 {
+    /// <summary>Where the leaves stand in the frame, for a door style and a window style.</summary>
+    protected static readonly ProfileChoice[] Places =
+    [
+        new("interior", "Interior", []), new("centre", "Centre", []), new("exterior", "Exterior", []),
+    ];
+
     private readonly DropDown sizes = new();
     private int chosenSize;
+    private readonly TableLayout styleInputs = new() { Spacing = new Eto.Drawing.Size(8, 4) };
+
+    /// <summary>The inputs that a Grasshopper style sets for all its objects, with what their controls show, for tests.</summary>
+    internal Dictionary<string, Control> StyleInputs { get; } = [];
+
+    /// <summary>Asks whether to go on, with a text. A test answers it.</summary>
+    internal Func<string, bool> Ask { get; set; } = text =>
+        MessageBox.Show(text, "Curva Lite", MessageBoxButtons.YesNo, MessageBoxType.Question) == DialogResult.Yes;
+
+    /// <summary>The row of the frame: deleting it asks first, and adding it again does not.</summary>
+    protected void AddFrame(Func<T, bool> has, Func<T, bool, T> write) =>
+        AddToggle("frame", "Frame", has, (s, v) => v || Ask("Leave the frame out of this style?") ? write(s, v) : s);
 
     protected HoleStylesDialog(RhinoDoc doc, StyleDraft draft)
         : base(doc, draft)
@@ -23,6 +41,7 @@ internal abstract class HoleStylesDialog<T> : ValuesWindow<T>
                 ShowStyle();
             }
         };
+        AddControl("gh_inputs", "", styleInputs, _ => { });
         AddControl("size", "Size", sizes, s => ShowSizes(s is null ? [] : SizesOf(s)));
         AddText("size_name", "Size name", s => SizeOf(s).Name, (s, name) => WithSize(s, SizeOf(s) with { Name = name }));
         AddLength("size_width", "Width", s => SizeOf(s).Width, (s, v) => WithSize(s, SizeOf(s) with { Width = v }));
@@ -43,17 +62,42 @@ internal abstract class HoleStylesDialog<T> : ValuesWindow<T>
 
     protected abstract T WithGoes(T style, GoesInto goes);
 
-    /// <summary>Whether the style says what it goes into: a window goes into walls only, and says nothing.</summary>
-    protected virtual bool HasGoes => true;
-
     /// <inheritdoc/>
     protected override void ShowParts()
     {
+        ShowAll();
         base.ShowParts();
         foreach ((string key, string label) in new[] { ("walls", "Goes into walls"), ("curtain_walls", "Goes into curtain walls"), ("slabs", "Goes into slabs"), ("roofs", "Goes into roofs") })
         {
-            Show(key, label, HasGoes);
+            Show(key, label, true);
         }
+    }
+
+    /// <inheritdoc/>
+    protected override void AfterParts()
+    {
+        styleInputs.Rows.Clear();
+        StyleInputs.Clear();
+        if (Gh.GhStyleDialogs.Of(Current) is not { } gh)
+        {
+            Show("gh_inputs", "", false);
+            return;
+        }
+        // As in VisualARQ, such a style has its attributes and its values only: no sizes, no geometry and no host.
+        HideAllBut("gh_inputs");
+        foreach (Gh.GhInput input in gh.Listed.Where(i => i.Editable == "style"))
+        {
+            Control editor = Gh.GhEditors.Make(input, input.OfStyle, value =>
+            {
+                if (!IsLoading && Current is { } current && Gh.GhStyleDialogs.Of(current) is { } now)
+                {
+                    TryChange(current, Gh.GhStyleDialogs.With(current, now with { Inputs = [.. now.Inputs.Select(i => i.Name == input.Name ? i with { Value = value } : i)] }));
+                }
+            });
+            styleInputs.Rows.Add(new TableRow(new Label { Text = input.Name }, new TableCell(editor, true)));
+            StyleInputs[input.Name] = editor;
+        }
+        Say($"Made from the Grasshopper file {gh.FileName}. Press Edit to change its other parameters.");
     }
 
     /// <summary>The size that is shown, by its place in the list.</summary>

@@ -4,6 +4,7 @@ use opo_engine::{Body, Part};
 use serde::Serialize;
 
 use crate::attributes::{Looks, same_looks};
+use crate::grasshopper::Run;
 use crate::model::Id;
 use crate::preview::{Line, base_lines, solid_lines};
 use crate::railing::Railing;
@@ -33,6 +34,9 @@ pub struct ChangedRailing {
     /// How its parts look, where that is not as the object itself says.
     #[serde(skip_serializing_if = "Looks::is_empty")]
     pub looks: Looks,
+    /// How to run its Grasshopper definition. Rhino makes the shape then, and there are no parts.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grasshopper: Option<Run>,
 }
 
 fn is_same(old: &BuiltRailing, new: &BuiltRailing) -> bool {
@@ -51,11 +55,16 @@ pub(crate) fn changed_railings(before: &State, after: &State, out: &mut Changes)
         let was = before.model.railings.get(id).map(|o| &o.style);
         let looks_same = same_looks(was, &record.style);
         let shape = new.shape.as_ref().as_ref();
-        out.problems.extend(problem(*id, shape.err()));
+        let run = record.run();
+        if run.is_none() {
+            out.problems.extend(problem(*id, shape.err()));
+        }
+        let run_changed = before.model.railings.get(id).map(Railing::run) != Some(run.clone());
         out.railings.push(ChangedRailing {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+            shape_changed: run_changed
+                || !(looks_same && old.is_some_and(|o| o.same_shape(new)))
                 || crate::attached::changed(
                     before.model.railings.get(id).map(|r| &r.solids),
                     &record.solids,
@@ -68,6 +77,7 @@ pub(crate) fn changed_railings(before: &State, after: &State, out: &mut Changes)
                 .volume(shape.map_or(0.0, |s| s.volume * new.scale.powi(3)), None),
             points: record.points(),
             looks: record.style.looks(),
+            grasshopper: run,
         });
     }
 }

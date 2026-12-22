@@ -26,7 +26,7 @@ internal static class FaceUnder
 
     private static FaceHit[] Of(RhinoObject item, RhinoViewport viewport, Piece[] pieces, Line line)
     {
-        double[] hits = [.. Hits(item, line)];
+        double[] hits = [.. Hits(item, viewport, line)];
         // Only the pieces that show this object: a hidden one can stand exactly on the border of what can be seen.
         Piece[] parts = hits.Length == 0 ? [] : SeenSpace.Of(item, viewport, pieces);
         return [.. hits.Select(at => new FaceHit(item, at, IsSeen(parts, line.PointAt(at)))), .. parts.SelectMany(p => OnCuts(item, viewport, p, line))];
@@ -37,13 +37,13 @@ internal static class FaceUnder
     {
         bool isLine = LevelViews.IsPlan(viewport) && ObjectRecord.Read(item)?.Kind == ObjectKind.Stair;
         return piece.Limits.Where(l => l.IsFacing(viewport) && !(isLine && l.Keeps.Z < 0))
-            .SelectMany(l => CutFaces.Of([item], l)).SelectMany(f => f.Face.Fills)
+            .SelectMany(l => CutFaces.Of([item], l, isPlan: LevelViews.IsPlan(viewport))).SelectMany(f => f.Face.Fills)
             .SelectMany(m => Intersection.MeshLine(m, line, out _) ?? []).Where(at => IsSeen([piece], at))
             .Select(at => new FaceHit(item, line.ClosestParameter(at), true));
     }
 
     /// <summary>Whether a line meets a face of an object where the view shows it.</summary>
-    public static bool IsSeen(RhinoObject item, Piece[] pieces, Line line) => Hits(item, line).Any(at => IsSeen(pieces, line.PointAt(at)));
+    public static bool IsSeen(RhinoObject item, RhinoViewport viewport, Piece[] pieces, Line line) => Hits(item, viewport, line).Any(at => IsSeen(pieces, line.PointAt(at)));
 
     private static bool IsSeen(Piece[] pieces, Point3d place) =>
         pieces.Any(p => p.Along(new Line(place, place), RhinoMath.SqrtEpsilon * (1 + place.MaximumCoordinate)) is not null);
@@ -60,7 +60,7 @@ internal static class FaceUnder
             ? item.GetMeshes(MeshType.Render) ?? [] : made;
     }
 
-    private static IEnumerable<double> Hits(RhinoObject item, Line line)
+    private static IEnumerable<double> Hits(RhinoObject item, RhinoViewport viewport, Line line)
     {
         if (!Intersection.LineBox(line, item.Geometry.GetBoundingBox(false), 0, out _))
         {
@@ -70,7 +70,7 @@ internal static class FaceUnder
         {
             // A part of the length is the same in the block as in the model.
             return block.InstanceXform.TryGetInverse(out Transform back) && line.Transform(back)
-                ? PartLooks.Shown(block).SelectMany(part => Hits(part, line)) : [];
+                ? PlanOnlyParts.Visible(block, viewport).SelectMany(part => Hits(part, viewport, line)) : [];
         }
         return Faces(item).SelectMany(m => Intersection.MeshLine(m, line, out _) ?? []).Select(line.ClosestParameter);
     }

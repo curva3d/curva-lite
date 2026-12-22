@@ -8,7 +8,7 @@ use crate::model::Id;
 use crate::opo;
 use crate::preview::{Line, solid_lines};
 use crate::rebuild::{BuiltSlab, Frame};
-use crate::session::{Changes, PreviewObject, State, enlarge, problem};
+use crate::session::{Changes, PreviewObject, Problem, State, enlarge, problem};
 use crate::slab::{self, Slab};
 use crate::styles::{Layer, Layered, Style};
 
@@ -88,6 +88,14 @@ pub(crate) fn changed_slabs(before: &State, after: &State, out: &mut Changes) {
         let looks_same = same_looks(was, &record.style);
         let shape = new.shape.as_ref().as_ref();
         out.problems.extend(problem(*id, shape.err()));
+        // Said when it starts, and not again at every edit near it.
+        let was_uncut =
+            old.is_some_and(|o| o.shape.as_ref().as_ref().is_ok_and(|s| s.uncut.is_some()));
+        if let Some(message) = shape.ok().and_then(|s| s.uncut.clone())
+            && !was_uncut
+        {
+            out.problems.push(Problem { id: *id, message });
+        }
         let (area, thickness) = shape.map_or((0.0, 0.0), |s| {
             (s.area * new.scale * new.scale, s.thickness * new.scale)
         });

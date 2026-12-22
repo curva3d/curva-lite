@@ -7,7 +7,7 @@ using Rhino.Geometry;
 
 namespace CurvaLite.Commands;
 
-/// <summary>Draws shed, gable and hip roofs over rectangles, one after the other until Enter.</summary>
+/// <summary>Draws shed, gable and hip roofs over rectangles, or makes roofs from closed curves, one after the other until Enter.</summary>
 [System.Runtime.InteropServices.Guid("c1d8f5a2-7a3b-4e0e-9a41-5b6f0d2e8c01")]
 public sealed class RoofCommand : Command
 {
@@ -22,6 +22,12 @@ public sealed class RoofCommand : Command
         // The next roofs are made in the way that was chosen.
         ask.InWays(way =>
         {
+            if (way == MakingWay.FromCurves)
+            {
+                draw.Forget();
+                new ObjectsFromAreas(ask, ObjectKind.Roof, false).RunUntilDone();
+                return null;
+            }
             if (way == MakingWay.OnEdge)
             {
                 draw.OnEdges();
@@ -43,7 +49,7 @@ public sealed class RoofCommand : Command
         {
             while (true)
             {
-                PointAnswer first = First("First corner of roof", MakingWay.OnEdge);
+                PointAnswer first = First("First corner of roof", MakingWay.OnEdge, MakingWay.FromCurves);
                 if (first.At is not { } from || !DrawBetween(first, from))
                 {
                     return first.Option;
@@ -58,6 +64,9 @@ public sealed class RoofCommand : Command
             {
             }
         }
+
+        /// <summary>Start with a new point. Curves have no use for one.</summary>
+        public void Forget() => given = null;
 
         /// <summary>The first point: the one that is there already, or else the one that the user gives.</summary>
         private PointAnswer First(string prompt, params string[] others)

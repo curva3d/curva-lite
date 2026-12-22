@@ -71,9 +71,9 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Start style | **differs** | VisualARQ has two ready styles, `Openings` first and `Spaces` (tried). Ours: Doors first |
+| Start style | **done** | Two ready styles, `Openings` first (doors, windows and openings; type, reference, width, height, elevation, quantity; sorted by type, width, height; total row; alike rows share) and `Spaces`. The column Opening side of VisualARQ's list is left for the user to add, so that 0.1.3 still reads an ordinary file. Tables of older files still find `Doors`, `Windows` and `Rooms` (`a_new_file_starts_with_the_openings_and_spaces_styles_and_an_old_table_still_finds_its_own`) |
 | Start choice of objects | **done** | Dynamic. VisualARQ 3.2 the same, as tried |
-| Scale in the model | **differs** | VisualARQ: the scale of the annotation style, 1 with Rhino's own (tried). Ours: 100, so that it can be read at once |
+| Scale in the model | **differs** | VisualARQ: the scale of the annotation style, 1 with Rhino's own (tried). Ours: 100, so that it can be read at once; doc 45 keeps this on purpose |
 | Export: units shown | **done** | All off at the start, as in VisualARQ (tried). `ExportStartsWithNoUnitsAndAPoint` |
 | Export: decimal separator | **done** | Point at the start, or comma, as in VisualARQ (tried) |
 
@@ -152,8 +152,8 @@ Steps in VisualARQ: choose a table in the list; press Insert table; click the pl
 |---|---|---|
 | Choose the object types from a list of boxes, one or more | **done** | In the steps of a new style. The style window still takes typed names for a style that is changed there. `TableWizardTests` |
 | Walls, doors, openings, windows, slabs, columns, beams, stairs, railings, curtain walls, spaces | **done** | `KINDS` in `table.rs`; no single test of all |
-| Roofs, furniture, elements | **differs** | Tables list furniture, elements and annotations (`a_tag_and_a_table_know_furniture`). Roofs are not there yet |
-| Plain Rhino objects, by their parameters | **missing** | VisualARQ lists points, curves, surfaces, polysurfaces, extrusions, meshes, blocks and annotations (tried). Whether their own parameters show: help only. Ours lists none of them |
+| Roofs, furniture, elements | **done** | Tables list roofs, furniture, elements and annotations (`a_tag_and_a_table_know_furniture`, `a_table_of_roofs_lists_them_with_their_area_and_a_tag_shows_it`) |
+| Plain Rhino objects, by their parameters | **done** | A style can list points, curves, surfaces, polysurfaces, extrusions, meshes, blocks and text: name, layer, length, area, volume and block name (`a_table_style_can_list_plain_rhino_objects_by_what_the_caller_says_of_them`, `PlainObjectTests`, not run in Rhino yet). Their own parameters: help only, not built |
 
 ### Columns (property fields)
 
@@ -227,7 +227,7 @@ The file does not follow the model. Export again and write over it.
 | Export a placed table that you select | **done** | The same test |
 | Export from the right-click menu of a placed table | **differs** | Closed to plug-ins in Rhino. Reached from the Export button of the tables panel, the panel row menu, and the `Export` command with the table selected |
 | Window with units and separator | **differs** | Ours asks on the command line: `Units`, `Decimal` |
-| Units for each type, such as lengths and areas apart | **differs** | VisualARQ: four switches in the export, for lengths, areas, volumes and angles (tried). Ours: one choice for all |
+| Units for each type, such as lengths and areas apart | **done** | Four switches in the export, `Lengths`, `Areas`, `Volumes`, `Angles`, all off at the start (`each_kind_of_number_shows_its_unit_in_a_file_by_its_own_switch`) |
 | CSV | **done** | `a_csv_file_opens_in_excel_with_a_decimal_point_or_comma` |
 | Excel | **differs** | Ours writes the newer `.xlsx`; VisualARQ writes `.xls` |
 
@@ -271,4 +271,4 @@ The file does not follow the model. Export again and write over it.
 8. Font, line types and print widths of a table, and a border around totals.
 9. The wizard for a new table style.
 
-Lines: 85 done, 24 differ, 1 missing, 0 wait on OPO, 3 unsure.
+Lines: 89 done, 21 differ, 0 missing, 0 wait on OPO, 3 unsure.

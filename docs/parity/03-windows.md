@@ -31,8 +31,8 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 - Preview with the hole — **done** (`WindowTests.ThePreviewShowsTheWindowAndItsHole`)
 - The second point for a window in a wall — **differs**: ours does not ask for it
 - In a curtain wall — **missing**. Listed under "Later"
-- In a slab — **missing**. Works from a level curve once the style goes into slabs, which is off at first (tried). Description 29
-- In a roof, as a roof window — **missing**, there are no roofs. Listed under "Later"
+- In a slab — **done** (`slab_doors.rs`; `SlabDoorTests` written, not run): off at first; once the style goes into slabs, a level curve on a slab or a click on it gives a window that lies flat in the slab and cuts it. It must fit on the slab whole (`hole_cases.rs`). Description 29
+- In a roof, as a roof window — **done**: the window lies in the slope with its parts tilted, and cuts the roof (`roof_openings.rs a_window_in_a_roof_has_its_parts_in_the_slope`)
 
 ### 2. From curves
 
@@ -48,7 +48,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 
 | Setting | Starting value in VisualARQ | Curva Lite | Status |
 |---|---|---|---|
-| `FromCurves` | off | none | **missing** |
+| `FromCurves` | off | `Window _FromCurves`: closed, flat curves with straight sides | **done** (`windows.rs`, `HolesFromCurves`); curves with arcs wait on OPO (library 153) |
 | Offset | no such option (tried) | none | **done**: nothing to make |
 | Style | its template decides | one leaf with hinges at the side | **differs**: own styles, which the plan wants |
 | Size | the first size of the style, 900 x 1000 mm (tried) | 900 x 1000 mm. An emptied box gives the size of the style, 1200 x 1350 mm from OPO | **done** (`GoingOnTests.NewObjectsStartWithTheseSizes`, `model.rs starting_values_match_the_description`) |
@@ -58,8 +58,8 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 | Horizontal alignment | Center (tried) | Centre | **done** |
 | Vertical alignment | Bottom (tried) | Bottom | **done** |
 | Elevation | 1000 mm, from the base of the wall (tried) | 1000 mm | **done** (`WindowTests.TheFirstOneStartsAtOneMetreAndTheNextKeepsTheTypedElevation`, `GoingOnTests.NewObjectsStartWithTheseSizes`) |
-| Maximum aperture | 50% (tried) | no setting | **missing** |
-| Aperture | 0% (tried) | no setting | **missing** |
+| Maximum aperture | 50% (tried) | 50%, 0 to 100 | **done** as a setting (`leaf_place.rs a_window_has_apertures_that_are_not_drawn_yet`); the leaf does not open in 3D or in plan yet: **waits on OPO** (library 133). Panel says "not shown" |
+| Aperture | 0% (tried) | 0%, 0 to 100 | **done** as a setting; same as above |
 | Plan cut elevation | By level; also at the middle (tried) | in Properties only: By level, Middle, A height | **done** (`PlanCutTests`) |
 | Isocurves, plan visibility | not in the insert panel (tried) | none | isocurves **done** as an attribute of the style (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`); plan visibility: see its own lines |
 | Last used values come back for the next command | yes | yes, until the file closes | **done** (`InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind`) |
@@ -112,7 +112,7 @@ Tests: `WindowTests.ThePanelChangesWindows`.
 
 - Link to levels — **done** (`WindowSharingTests.AWindowGoesAlongWithItsLevel`)
 - Link to guides — **differs**: switched on the other way round (`Let go from guides`)
-- Own parameters, IFC tag — **partly** (own parameters: `field_kinds.rs`; IFC tag still missing) (`docs/behaviour/32-own-fields.md`, `33-export.md`)
+- Own parameters, IFC tag — **partly** (own parameters: `field_kinds.rs`; the file has name, description and tag, `ifc.rs`, but no own fields, which the writer does not take) (`docs/behaviour/32-own-fields.md`, `33-export.md`). Tables and tags also show `leaf_place`, `frame`, `aperture` and `maximum_aperture` (`door_values.rs`); the IFC file does not, as OPO's writer takes no values of its own
 
 ## Style settings
 
@@ -122,12 +122,12 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 
 - List of styles; new, duplicate, rename, delete — **done** (`WindowStyleTests.AStyleInUseCannotBeDeletedAndANewNameGoesToItsWindows`)
 - New asks in steps for the parts and sizes — **missing**
-- New from a Grasshopper definition — **missing**. Not in description
+- New from a Grasshopper definition — **differs**. New, then Grasshopper style (description 46). As tried: inputs named after the host fill themselves and are in no list, the hole is chosen from the outputs, numbers show in Properties, the style window has attributes and values. Which number is which opening side is still to try; aperture and swing are not given to the definition. The Rhino tests of such doors pass; no Rhino test places such a window. `tests/grasshopper_doors.rs`
 - Parts are added and deleted in a tree with a right-click menu or buttons — **missing**
 - Preview in plan and 3D, where a part can be clicked — **differs**: drawn on an example in plan and in 3D (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`); a part cannot be clicked
 - Open it from an object — **differs**: the command and a double click with Alt, Shift or Ctrl do it (`PropertiesTests.Styled`). The right-click menu does not
-- Attributes: layer, visible or not, material, color, linetype, print color and width, section style; for the style and each part; by object, parent or layer — **missing**. Not in description
-- Own parameters — **missing**. Not in description
+- Attributes: layer, visible or not, material, color, linetype, print color and width, section style; for the style and each part (frame, sash, glazing, glazing bars, sill, hardware); by object, parent or layer — **done** (`attributes.rs`, `AttributeTests.EachPartOfAStyleHasItsOwnLook`). Description 31
+- Own parameters — **done**: own fields of the style, on its Fields tab, shown by tables and tags (`door_values.rs a_field_of_a_window_style_shows_in_a_table`, `field_styles.rs`). Description 32
 
 ### The style
 
@@ -139,15 +139,15 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 - Hopper: hinges level, opening from the top down — **done**: the leaf "Hopper" (the old "Tilts"), same test
 - Shape: any outline with straight sides — **done**: `a_style_with_a_shape_gives_every_window_of_it_that_shape_at_its_own_size`. Circle, arcs and arches — **waits on OPO** (library 153)
 - Shape from a curve of one's own, with straight sides — **done**: `an_upright_curve_in_a_wall_gives_a_window_with_its_shape_and_its_hole`. Curves with arcs — **waits on OPO**
-- Place of the leaves in the frame: interior, center, exterior — **missing**. Tried: starts at interior. Not in description
+- Place of the leaves in the frame: interior, center, exterior — **done** (`leaf_place.rs the_leaves_of_a_window_stand_where_the_style_says`). Starts at interior. Description 29 and 30
 - List of named sizes: add, delete, rename, edit — **missing**: ours has one width and height for each style. Tried as for doors. Description 29
-- Which objects it goes into: walls, curtain walls, slabs, roofs — **missing**. Walls and curtain walls start on, the others off (tried). Description 29
+- Which objects it goes into: walls, curtain walls, slabs, roofs — **partly**: walls, curtain walls, slabs and roofs. Walls and curtain walls start on, the others off (tried). Description 29
 - Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **done** (`furniture.rs a_window_style_takes_a_block`, `FurnitureTests`)
 
 ### Frame
 
 - Width and depth — **done**
-- Depth follows the wall; 200 mm when standing free — **missing**. Not in description
+- Depth follows the wall — **done**: "Frame depth follows the wall", off at the start with 100 mm, as far as OPO makes a frame (400 mm); delete the frame — **done**, asked first (`leaf_place.rs the_frame_of_a_window_can_follow_the_depth_of_its_wall`, `the_frame_of_a_window_can_be_deleted`, `DoorMoreTests.TheFrameOfAWindowCanFollowTheWall`). Tried 22 December, description 29
 - Material — **done**: extra, as VisualARQ has it among the attributes
 
 ### Stop
@@ -171,7 +171,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 ### Glass
 
 - A glass in each leaf — **done**
-- Leave out the glass or its frame — **missing**. Not in description
+- Leave out the glass, or the frame of the glass (the edge of the leaf) — **done** (`leaf_place.rs a_style_can_leave_out_the_glass_or_the_frame_of_the_glass`). Description 30. Leaving out the frame of the window: **done**
 - Muntins: how many each way, and their width — **done** (`windows.rs glazing_bars_are_where_the_glass_is`)
 
 ### Sill
@@ -201,7 +201,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 ## With other objects
 
 - The hole in a wall — **done**
-- The hole in a curtain wall, slab or roof — **missing**
+- The hole in a roof — **done**; in a slab **done**; in a curtain wall **missing**
 - Layers of the wall that wrap around the hole — **differs** (`wraps.rs a_layer_that_wraps_at_openings_lines_the_hole`): only for a hole with straight sides; others are cut as before.
 
 ## In plans, sections and drawings
@@ -222,6 +222,6 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 5. Windows in curtain walls and roofs.
 6. Sill sizes: thickness, extension, inside and outside apart (library 151).
 7. Other shapes (library 153), and windows from curves.
-8. Frame that follows the wall, and the stop.
+8. The stop. Frame that follows the wall: done.
 9. Handles, and open leaves in 3D (library 133).
 10. Styles from blocks.

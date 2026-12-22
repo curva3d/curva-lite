@@ -1,6 +1,6 @@
 //! The OPO object behind roofs.
 
-use opo_engine::{Body, Part};
+use opo_engine::{Body, Evaluated, Part};
 use opo_model::Lod;
 use serde_json::json;
 
@@ -35,6 +35,8 @@ pub struct RoofPlan {
     pub rise_direction: f64,
     /// Whether its layers look different, so that each is a solid of its own.
     pub is_split: bool,
+    /// The holes that doors, windows and openings in it cut, in the same frame, each a vertical prism.
+    pub holes: Vec<Ring>,
 }
 
 /// The shape of a roof, with its boundary at height 0.
@@ -42,6 +44,8 @@ pub struct RoofPlan {
 pub struct RoofShape {
     /// The solid.
     pub solid: Body,
+    /// How far the ridge is above the eaves.
+    pub rise: f64,
     /// The lines between its layers, on each slope.
     pub layer_lines: Vec<Line>,
     /// The solids of each layer, when they look different: one for each slope. Otherwise it is empty.
@@ -61,6 +65,46 @@ pub struct RoofShape {
 impl Engine {
     /// The shape of a roof.
     pub fn roof_shape(&self, roof: &RoofPlan) -> Result<RoofShape> {
+        let made = self.evaluate_roof(roof)?;
+        let number = |name: &str| Ok::<_, Error>(made.value(name)?.as_f64().unwrap_or(0.0));
+        let slopes = made.model(Lod::Low)?;
+        let count = slopes.len();
+        if count == 0 {
+            return Err(Error::new("OPO made no solid for the roof."));
+        }
+        let layers = made.model(Lod::High)?;
+        // The layers come from the top, each with a solid for every slope.
+        // The outer edge of a layer is its top, so the first one is the top of the roof itself.
+        let between = layers.iter().skip(count);
+        let layer_lines = between.flat_map(|l| base_lines(&l.body)).collect();
+        let parts = if roof.is_split {
+            let named = layers.into_iter().enumerate().map(|(i, layer)| Part {
+                part: Some(layer_part(i / count)),
+                ..layer
+            });
+            named.collect()
+        } else {
+            Vec::new()
+        };
+        let areas = made.value("slope_areas")?;
+        let slope_areas = areas.as_array().map_or(Vec::new(), |a| {
+            a.iter().filter_map(serde_json::Value::as_f64).collect()
+        });
+        Ok(RoofShape {
+            rise: number("rise")?,
+            solid: together(slopes.into_iter().map(|s| s.body).collect()),
+            layer_lines,
+            parts,
+            plan_area: number("net_area")?,
+            slope_areas,
+            ridge_length: number("ridge_length")?,
+            thickness: number("total_thickness")?,
+            slope: number("pitch")?,
+        })
+    }
+
+    /// A roof as OPO evaluates it, in its own frame.
+    pub(crate) fn evaluate_roof(&self, roof: &RoofPlan) -> Result<Evaluated<'_>> {
         let reference = match roof.alignment {
             SlabAlignment::Top => "top",
             SlabAlignment::Centre => "centre",
@@ -93,42 +137,12 @@ impl Engine {
             values.insert("ridge_height".into(), json!(height));
         }
         check_limits(&self.roof, &values)?;
-        let slots = map([("boundary", json!(roof.boundary)), ("holes", json!([]))]);
+        let slots = map([
+            ("boundary", json!(roof.boundary)),
+            ("holes", json!(roof.holes)),
+        ]);
         let made = self.roof.evaluate(&self.library, &values, &slots, None)?;
         check(&self.roof, &made)?;
-        let number = |name: &str| Ok::<_, Error>(made.value(name)?.as_f64().unwrap_or(0.0));
-        let slopes = made.model(Lod::Low)?;
-        let count = slopes.len();
-        if count == 0 {
-            return Err(Error::new("OPO made no solid for the roof."));
-        }
-        let layers = made.model(Lod::High)?;
-        // The layers come from the top, each with a solid for every slope.
-        // The outer edge of a layer is its top, so the first one is the top of the roof itself.
-        let between = layers.iter().skip(count);
-        let layer_lines = between.flat_map(|l| base_lines(&l.body)).collect();
-        let parts = if roof.is_split {
-            let named = layers.into_iter().enumerate().map(|(i, layer)| Part {
-                part: Some(layer_part(i / count)),
-                ..layer
-            });
-            named.collect()
-        } else {
-            Vec::new()
-        };
-        let areas = made.value("slope_areas")?;
-        let slope_areas = areas.as_array().map_or(Vec::new(), |a| {
-            a.iter().filter_map(serde_json::Value::as_f64).collect()
-        });
-        Ok(RoofShape {
-            solid: together(slopes.into_iter().map(|s| s.body).collect()),
-            layer_lines,
-            parts,
-            plan_area: number("net_area")?,
-            slope_areas,
-            ridge_length: number("ridge_length")?,
-            thickness: number("total_thickness")?,
-            slope: number("pitch")?,
-        })
+        Ok(made)
     }
 }

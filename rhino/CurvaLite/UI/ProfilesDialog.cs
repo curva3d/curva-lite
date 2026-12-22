@@ -105,7 +105,7 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
         {
             return;
         }
-        foreach (Gh.GhInput input in gh.Inputs.Where(i => i.Editable == "style"))
+        foreach (Gh.GhInput input in gh.Listed.Where(i => i.Editable == "style"))
         {
             Control editor = Gh.GhEditors.Make(input, input.OfStyle, value =>
             {

@@ -7,6 +7,7 @@ use serde_json::{Map, Value as Json, json};
 
 use crate::door_handle::HandleFrom;
 use crate::hole::{self, Shape};
+use crate::leaf_place;
 use crate::model::Side;
 use crate::opo::{DoorShape, Engine, HIDDEN_PART, check, check_limits, map};
 use crate::opo_profile::{Choice, options};
@@ -57,6 +58,9 @@ const FITS: [(&str, &str); 5] = [
          depth of the leaf closer to that of the frame.",
     ),
 ];
+
+/// The parts of a window that stand in the leaves, and so move with them across the frame.
+const WINDOW_LEAF: &[&str] = &["Sash", "Glazing", "Glazing bars", HIDDEN_PART];
 
 /// What decides the shape of a window besides its size.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -135,7 +139,19 @@ impl Engine {
         let mut parts = made.model(Lod::High)?;
         parts.retain(|p| plan.style.handle || p.part.as_deref() != Some(HIDDEN_PART));
         let parts = window_handle::made(parts, &plan.style.look);
+        let across = leaf_place::offset(&parts, &["Sash"], plan.style.leaf_place);
+        let mut parts = leaf_place::moved(parts, WINDOW_LEAF, across);
+        // The style can leave out the frame, the glass, or the frame of the glass, which is the edge of the leaf.
+        parts.retain(|p| {
+            let name = p.part.as_deref();
+            (plan.style.frame || name != Some("Frame"))
+                && (plan.style.glass || !matches!(name, Some("Glazing" | "Glazing bars")))
+                && (plan.style.glass_frame || name != Some("Sash"))
+        });
         let symbols = made.plan_symbols(Lod::High)?;
+        // They go with the leaves, as far as those stand from where OPO makes them.
+        let symbols = symbols.into_iter().flat_map(|s| s.curves);
+        let symbols = symbols.map(|c| c.mapped(&|[x, y, z]| [x, y + across, z]));
         let own_hole = plan.recess.is_some() || (plan.turned && plan.outline.is_some());
         let hole = if own_hole {
             self.shaped_hole(width, height, plan, &host)?
@@ -149,7 +165,7 @@ impl Engine {
             parts,
             opening: hole.map(centred),
             depth: plan.style.frame_depth,
-            swing: symbols.into_iter().flat_map(|s| s.curves).collect(),
+            swing: symbols.collect(),
             ..DoorShape::default()
         })
     }

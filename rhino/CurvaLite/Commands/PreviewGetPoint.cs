@@ -29,6 +29,11 @@ internal sealed class PreviewGetPoint : GetPoint
         ActiveViews.Keep(RhinoDoc.ActiveDoc);
         // Walls that the preview changes are drawn differently, so the whole view has to be drawn.
         FullFrameRedrawDuringGet = true;
+        // The corners of the reference plans of the active view can be snapped to.
+        if (RhinoDoc.ActiveDoc is { Views.ActiveView: { } active } doc)
+        {
+            AddSnapPoints(Display.ReferencePlans.SnapPoints(doc, active.ActiveViewport));
+        }
     }
 
     /// <summary>The cursor moved to a point in a view.</summary>

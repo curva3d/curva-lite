@@ -6,7 +6,9 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::curtain_wall::{CurtainWall, CurtainWallStyle, starting_curtain_wall_styles};
-pub use crate::door::{Depth, Door, DoorKind, DoorSettings, Horizontal, Host, SlabHost, Vertical};
+pub use crate::door::{
+    Depth, Door, DoorKind, DoorSettings, Horizontal, Host, RoofHost, SlabHost, Vertical,
+};
 use crate::door_style::{DoorStyle, starting_door_styles};
 use crate::elevation_style::{ElevationStyle, starting_elevation_styles};
 use crate::furniture::{Furniture, FurnitureStyle};
@@ -34,7 +36,7 @@ use crate::{Error, Result, attributes, curtain_wall, guide, member, railing, spa
 /// An object's id. It never changes, and Rhino uses the same kind (a GUID).
 pub type Id = uuid::Uuid;
 
-/// The newest version of the saved data that can be read. An older Curva Lite refuses a newer
+/// The newest version that today's features write. An older Curva Lite refuses a newer
 /// one, so raise it when an older one would get something wrong. Records that have nothing newer than
 /// `VERSION_OF_LOOKS` still say that, so a file stays as it was until the user makes something new in it.
 pub const VERSION: u32 = 8;
@@ -383,7 +385,19 @@ impl Default for Model {
 impl Model {
     /// Whether it has an object with this id.
     pub fn has(&self, id: &Id) -> bool {
-        self.ids().any(|known| known == id)
+        self.walls.contains_key(id)
+            || self.doors.contains_key(id)
+            || self.slabs.contains_key(id)
+            || self.members.contains_key(id)
+            || self.roofs.contains_key(id)
+            || self.stairs.contains_key(id)
+            || self.railings.contains_key(id)
+            || self.curtain_walls.contains_key(id)
+            || self.spaces.contains_key(id)
+            || self.tags.contains_key(id)
+            || self.sections.contains_key(id)
+            || self.guides.contains_key(id)
+            || self.furniture.contains_key(id)
     }
 
     /// The ids of all objects.
@@ -420,6 +434,7 @@ impl Model {
     /// one mirrored door or one window counts for the whole model: a version that refuses only some of the
     /// walls would still change the walls that join them.
     pub(crate) fn set_versions(&mut self) {
+        self.reset_next();
         let has_opening = self.doors.values().any(|d| d.kind == DoorKind::Opening);
         let differs = |w: &Wall| w.style().is_ok_and(|s| !s.is_symmetrical());
         let hole_styles =
@@ -463,7 +478,7 @@ impl Model {
         let walls = self.walls.values_mut().map(|w| &mut w.version);
         let doors = self.doors.values_mut().map(|d| &mut d.version);
         // What comes from a newer version stays as it is, so that it is refused.
-        for old in walls.chain(doors).filter(|v| **v <= VERSION) {
+        for old in walls.chain(doors).filter(|v| **v <= crate::versions::WALL) {
             *old = version;
         }
         self.slabs.values_mut().for_each(Slab::set_version);
@@ -570,6 +585,7 @@ impl Model {
         {
             wall.version = curtain_wall::VERSION;
         }
+        self.raise_to_next();
     }
 }
 
@@ -690,7 +706,7 @@ pub(crate) const NEWER: &str =
     "This object was made by a newer version of Curva Lite. Update Curva Lite to edit it.";
 
 pub(crate) fn check_version(v: u32) -> Result<()> {
-    if crate::attached::too_new(v, VERSION) {
+    if crate::attached::too_new(v, crate::versions::WALL) {
         return Err(Error::new(NEWER));
     }
     Ok(())
@@ -807,7 +823,7 @@ mod tests {
     #[test]
     fn data_from_a_newer_version_is_refused() {
         let mut w = Wall::new(Id::nil(), [0.0, 0.0], [1.0, 0.0]);
-        w.version = VERSION + 1;
+        w.version = crate::versions::WALL + 1;
         assert!(w.check().unwrap_err().0.contains("newer version"));
     }
 

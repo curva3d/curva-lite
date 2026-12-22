@@ -200,3 +200,37 @@ Parameters in tables and tags come later.
 - Whether one wizard change is one undo step: settled, one step (see section 6).
 - Whether a copy of an object keeps its own values **(to confirm)**.
 - Whether Rhino needs Grasshopper installed for the wizard **(to confirm)**.
+
+## 11. Styles of kinds that run along a path (22 December 2026)
+
+For railings and curtain walls. Walls and stairs will follow the same rules. The help says only that a curve can be an input, and
+that step 2 has a "Linked properties" part (tried for the insert point of a column). **All of this section is our choice, to try in
+VisualARQ.**
+
+### What the definition is given
+
+| What | How it is linked | What it gets |
+|---|---|---|
+| Path | Step 2, **Path curve**: a list of the curve inputs of the file. A curve input is a Curve parameter with nothing wired into it. It starts at the input named `Path`, or else the first one. | A polyline: the line that the object stands on, after its alignment and alignment offset. |
+| Height | Step 2, **Height**: a list of the number inputs, or None. It starts at the input named `Height`, when there is one. | The height of the object: its own, or else that of the style. |
+
+- The definition is linked by these choices. A file without a curve input is refused for such a kind, with "The definition needs a
+  curve input that gets the path."
+- The two linked inputs are in no list of inputs. The object sets them.
+- **Where things are.** The path starts at the origin. Its first stretch runs along x, z is up, and the heights of its points are
+  measured from the elevation of the object. What the definition makes is put there.
+- **Units.** The path and the height are in the unit of the document. So are the other lengths that an object tells a definition:
+  the length of a beam, and the thickness and height of the wall of a door or window.
+- Give the height a number parameter. A slider keeps the value within its range.
+- Moving or turning the object runs nothing: the path is measured from the object. A new path, height or value runs the definition
+  again.
+- **Parts.** Model and Preview work as for columns. The plan is the cut and projection of what was made, as for other solids.
+- The style window shows the attributes, the inputs that the style sets, and the height when it is linked. Posts, rails and infill
+  are those of the definition.
+- A definition without any other input is allowed.
+- While a point of the path is dragged, the shape is made when the point is put down.
+
+A style with a definition is kept at a version that 0.1.3 refuses, and so are its objects.
+
+A curtain wall of such a style has no thickness that is known before the definition runs. Its line is the drawn one, moved by the
+alignment offset only; the alignment changes nothing. Its corners with other curtain walls are not mitred.

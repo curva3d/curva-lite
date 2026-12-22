@@ -6,14 +6,14 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 
 use crate::attributes::{self, Attributes, Looks, StyleAttributes};
-use crate::curtain_wall::{self, CurtainWall};
+use crate::curtain_wall::CurtainWall;
 use crate::guide::Guide;
-use crate::member::{self, Member};
-use crate::model::{Door, FIRST_LAYER_RIGHT, Model, VERSION, VERSION_OF_LOOKS, Wall};
-use crate::railing::{self, Railing};
+use crate::member::Member;
+use crate::model::{Door, FIRST_LAYER_RIGHT, Model, VERSION_OF_LOOKS, Wall};
+use crate::railing::Railing;
 use crate::slab::Slab;
 use crate::space::Space;
-use crate::stair::{self, Stair};
+use crate::stair::Stair;
 use crate::tag::Tag;
 use crate::{Error, Result};
 
@@ -39,6 +39,30 @@ pub enum LayerKind {
     Core,
     /// It covers the core.
     Finish,
+}
+
+/// What a layer does in the building, for information only: it changes no shape and no cut (docs/behaviour/38).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LayerFunction {
+    /// Nothing is said. It is what a layer starts with.
+    #[default]
+    None,
+    /// It carries.
+    Structure,
+    /// It keeps heat or sound.
+    Insulation,
+    /// It is a surface.
+    Finish,
+    /// It is for looks.
+    Decoration,
+}
+
+impl LayerFunction {
+    /// Whether nothing is said.
+    pub fn is_none(&self) -> bool {
+        *self == LayerFunction::None
+    }
 }
 
 /// Where a layer turns round the edge of the wall and covers the layers inside it (docs/behaviour/03, "Ends and openings").
@@ -88,6 +112,9 @@ pub struct Layer {
     /// Where it wraps. Not for a core.
     #[serde(default, skip_serializing_if = "Wrap::is_none")]
     pub wrap: Wrap,
+    /// What it does, for information. Files from before it have none.
+    #[serde(default, skip_serializing_if = "LayerFunction::is_none")]
+    pub function: LayerFunction,
 }
 
 /// A wall style.
@@ -128,6 +155,8 @@ pub trait Style: Clone + PartialEq + 'static {
     const VERSION: u32;
     /// The version of a list or record with what the published 0.1.2 does not know. Only styles that have such things raise it.
     const LATEST: u32 = Self::VERSION;
+    /// The version of a list or record with what the published 0.1.3 does not know.
+    const NEXT: u32 = Self::LATEST + 1;
     /// The version of a list in which no style has attributes of its own. An older Curva Lite can
     /// read it. It would drop the attributes without a word.
     const PLAIN: u32;
@@ -139,6 +168,14 @@ pub trait Style: Clone + PartialEq + 'static {
     /// `LATEST`, so that 0.1.2 refuses them and does not drop it without a word.
     fn needs_latest(&self) -> bool {
         false
+    }
+    /// Whether it has something that the published 0.1.3 does not know. See `versions`.
+    fn needs_next(&self) -> bool {
+        false
+    }
+    /// A part that looks like another one while it has no attributes of its own, as the pair of their names.
+    fn follows_part(&self) -> Option<(&'static str, &'static str)> {
+        None
     }
     /// Whether its objects are solids, which have a material and can be cut.
     const HAS_BODY: bool = true;
@@ -263,7 +300,9 @@ pub(crate) trait Styled {
 
 /// The version of a record that copies a style: the latest when the style has what 0.1.2 does not know.
 pub(crate) fn record_version<S: Style>(style: &S) -> u32 {
-    if style.needs_latest() {
+    if style.needs_next() {
+        S::NEXT
+    } else if style.needs_latest() {
         S::LATEST
     } else {
         S::VERSION
@@ -283,7 +322,9 @@ impl<S: Style> StyleList<S> {
     /// These styles, to save.
     pub fn new(styles: &[S]) -> StyleList<S> {
         StyleList {
-            version: if styles.iter().any(Style::needs_latest) {
+            version: if styles.iter().any(Style::needs_next) {
+                S::NEXT
+            } else if styles.iter().any(Style::needs_latest) {
                 S::LATEST
             } else if styles
                 .iter()
@@ -305,6 +346,7 @@ fn layers(all: &[(&str, f64, LayerKind)]) -> Vec<Layer> {
         kind,
         attributes: Attributes::new(),
         wrap: Wrap::None,
+        function: LayerFunction::None,
     };
     all.iter().map(layer).collect()
 }
@@ -391,6 +433,10 @@ impl Style for WallStyle {
     const PLAIN: u32 = FIRST_LAYER_RIGHT;
     const PART: &'static str = "layers";
 
+    fn needs_next(&self) -> bool {
+        self.layers.iter().any(|l| !l.function.is_none())
+    }
+
     fn of(&self) -> &'static str {
         "wall"
     }
@@ -469,6 +515,10 @@ impl Style for SlabStyle {
     const VERSION: u32 = 2;
     const PLAIN: u32 = 1;
     const PART: &'static str = "layers";
+
+    fn needs_next(&self) -> bool {
+        self.layers.iter().any(|l| !l.function.is_none())
+    }
 
     fn of(&self) -> &'static str {
         "slab"
@@ -611,7 +661,7 @@ pub(crate) fn delete<'a, O: Styled + 'a>(
 /// Replace the styles by those of a file. Damaged ones are left out: objects have their style in
 /// their own record too.
 pub(crate) fn restore<S: Style>(styles: &mut Vec<S>, list: &StyleList<S>) -> Result<()> {
-    if list.version > S::LATEST {
+    if list.version > S::NEXT {
         return Err(Error::new(crate::model::NEWER));
     }
     let first = styles.first().and_then(|s| s.starting_like().first());
@@ -640,46 +690,46 @@ impl Model {
     pub(crate) fn adopt_styles(&mut self) {
         let mut walls: Vec<&mut Wall> = self.walls.values_mut().collect();
         walls.sort_by_key(|w| (w.order, w.id));
-        walls.retain(|w| w.version <= VERSION && w.own_thickness.is_empty());
+        walls.retain(|w| w.version <= crate::versions::WALL && w.own_thickness.is_empty());
         // A wall with a thickness of its own keeps the copy that carries it, and the style under its name.
         adopt_all(&mut self.styles, walls);
         let mut slabs: Vec<&mut Slab> = self.slabs.values_mut().collect();
-        slabs.retain(|s| s.version <= crate::slab::VERSION);
+        slabs.retain(|s| s.version <= crate::versions::SLAB);
         adopt_all(&mut self.slab_styles, slabs);
         let mut roofs: Vec<&mut crate::roof::Roof> = self.roofs.values_mut().collect();
-        roofs.retain(|r| r.version <= crate::roof::VERSION);
+        roofs.retain(|r| r.version <= crate::versions::ROOF);
         adopt_all(&mut self.roof_styles, roofs);
         let members = self.members.values_mut();
         let (beams, columns): (Vec<&mut Member>, Vec<&mut Member>) = members
-            .filter(|m| m.version <= member::VERSION && m.style.of == m.kind)
+            .filter(|m| m.version <= crate::versions::MEMBER && m.style.of == m.kind)
             .partition(|m| m.end.is_some());
         adopt_all(&mut self.column_styles, columns);
         adopt_all(&mut self.beam_styles, beams);
         let mut stairs: Vec<&mut Stair> = self.stairs.values_mut().collect();
-        stairs.retain(|s| s.version <= stair::VERSION);
+        stairs.retain(|s| s.version <= crate::versions::STAIR);
         adopt_all(&mut self.stair_styles, stairs);
         let mut railings: Vec<&mut Railing> = self.railings.values_mut().collect();
-        railings.retain(|r| r.version <= railing::LATEST);
+        railings.retain(|r| r.version <= crate::versions::RAILING);
         adopt_all(&mut self.railing_styles, railings);
         let mut walls: Vec<&mut CurtainWall> = self.curtain_walls.values_mut().collect();
-        walls.retain(|w| w.version <= curtain_wall::LATEST);
+        walls.retain(|w| w.version <= crate::versions::CURTAIN_WALL);
         adopt_all(&mut self.curtain_wall_styles, walls);
         let mut spaces: Vec<&mut Space> = self.spaces.values_mut().collect();
-        spaces.retain(|s| s.version <= crate::space::LATEST);
+        spaces.retain(|s| s.version <= crate::versions::SPACE);
         adopt_all(&mut self.space_styles, spaces);
         let mut tags: Vec<&mut Tag> = self.tags.values_mut().collect();
-        tags.retain(|t| t.version <= crate::tag::LATEST);
+        tags.retain(|t| t.version <= crate::versions::TAG);
         adopt_all(&mut self.tag_styles, tags);
         let mut guides: Vec<&mut Guide> = self.guides.values_mut().collect();
-        guides.retain(|g| g.version <= crate::guide::LATEST);
+        guides.retain(|g| g.version <= crate::versions::GUIDE);
         adopt_all(&mut self.guide_styles, guides);
         let mut windows: Vec<&mut Door> = self.doors.values_mut().collect();
-        windows.retain(|d| d.is_window() && d.version <= VERSION);
+        windows.retain(|d| d.is_window() && d.version <= crate::versions::WALL);
         adopt_all(&mut self.window_styles, windows);
         let all = self.furniture.values_mut();
         let (mut things, mut others): (Vec<&mut crate::furniture::Furniture>, Vec<_>) =
             all.partition(|f| f.kind == crate::furniture::FurnitureKind::Furniture);
-        things.retain(|f| f.version <= crate::furniture::VERSION);
+        things.retain(|f| f.version <= crate::versions::FURNITURE);
         adopt_all(&mut self.furniture_styles, things);
         let (elements, notes): (Vec<_>, Vec<_>) = others
             .drain(..)

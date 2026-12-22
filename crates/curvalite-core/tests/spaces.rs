@@ -59,7 +59,16 @@ fn a_new_space_has_the_settings_it_was_given() {
     let seen = seen(&s, 9);
     assert!(near(seen.area, ROOM) && near(seen.volume, ROOM * 3.0));
     assert!(near(seen.perimeter, 2.0 * (2.7 + 3.7)));
-    assert_eq!(texts(&s, 9), ["Hall", "9.99 m²"]);
+    assert_eq!(
+        texts(&s, 9),
+        [
+            "Hall",
+            "Area: 9.99 m²",
+            "Perimeter: 12.8",
+            "Height: 3",
+            "Volume: 29.97 m³"
+        ]
+    );
     assert_eq!(seen.handles.point, Some([1.0, 1.0, 0.0]));
     assert_ne!(seen.handles.label, [1.0, 1.0, 0.0]);
     assert!(seen.handles.corners.is_empty());
@@ -114,7 +123,16 @@ fn a_space_changes_only_when_it_is_updated() {
     let open = seen(&s, 9);
     assert_eq!([open.area, open.perimeter, open.volume], [0.0; 3]);
     assert!(open.drawn.rings.is_empty());
-    assert_eq!(texts(&s, 9), ["Hall", "0 m²"]);
+    assert_eq!(
+        texts(&s, 9),
+        [
+            "Hall",
+            "Area: 0 m²",
+            "Perimeter: 0",
+            "Height: 3",
+            "Volume: 0 m³"
+        ]
+    );
 
     // It finds its room again.
     s.apply(&[add_wall(1, [0.0, 0.0], [6.0, 0.0]), update()])
@@ -315,7 +333,7 @@ fn a_space_can_go_up_to_the_next_level_again() {
 #[test]
 fn styles_change_how_spaces_look() {
     let mut s = hall();
-    let mut own = json!(s.model().space_styles[1]);
+    let mut own = json!(s.model().space_styles[0]);
     own["name"] = json!("Own");
     own["text"] = json!("%<tag>% %<area>%\\nh = %<height>%, %<nothing>%\\n%<style.name>%");
     own["text_height"] = json!(0.3);
@@ -351,9 +369,9 @@ fn styles_change_how_spaces_look() {
     }
     let delete = json!({ "do": "delete_space_style", "name": "Own" });
     refused(&mut s, edit(delete.clone()));
-    s.apply(&[change(&json!({ "style": "Room" })), edit(delete)])
+    s.apply(&[change(&json!({ "style": "Default" })), edit(delete)])
         .unwrap();
-    assert_eq!(s.model().space_styles.len(), 2);
+    assert_eq!(s.model().space_styles.len(), 1);
 }
 
 #[test]
@@ -362,7 +380,7 @@ fn numbers_in_labels_are_written_like_those_of_the_file() {
     let mut own = json!(s.model().space_styles[0]);
     own["text"] = json!("%<perimeter>% %<area>% %<volume>%");
     s.apply(&[edit(
-        json!({ "do": "change_space_style", "name": "Room", "style": own }),
+        json!({ "do": "change_space_style", "name": "Default", "style": own }),
     )])
     .unwrap();
     assert_eq!(texts(&s, 9), ["12.8 9.99 29.97"]);
@@ -490,5 +508,21 @@ fn a_space_style_can_name_a_rhino_annotation_style_and_one_without_keeps_the_old
     assert_eq!(
         seen(&s, 9).drawn.annotation_style.as_deref(),
         Some("Notes 2.5")
+    );
+}
+
+#[test]
+fn the_area_and_the_volume_of_the_starting_label_carry_the_unit_of_the_file() {
+    let mut s = hall();
+    assert_eq!(texts(&s, 9)[1], "Area: 9.99 m²");
+    s.set_format(Format {
+        decimals: 2,
+        unit: 1.0 / 0.0254,
+    })
+    .unwrap();
+    let label = texts(&s, 9);
+    assert!(
+        label[1].ends_with(" ft²") && label[4].ends_with(" ft³"),
+        "{label:?}"
     );
 }

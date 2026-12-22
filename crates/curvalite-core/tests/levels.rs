@@ -233,7 +233,7 @@ fn damaged_lists_are_replaced_and_newer_ones_are_left_alone() {
     assert!(damaged("/buildings/0/levels/1/elevation", json!("high")));
     assert!(damaged("/buildings/0/levels/1/id", json!(id(GROUND))));
     assert!(LevelList::read(&json!("nothing")).unwrap() == LevelList::starting());
-    let newer = json!({"version": 3, "towers": []});
+    let newer = json!({"version": 4, "towers": []});
     assert!(
         LevelList::read(&newer)
             .unwrap_err()

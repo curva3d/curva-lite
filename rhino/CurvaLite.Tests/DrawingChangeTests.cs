@@ -51,6 +51,16 @@ public sealed class DrawingChangeTests : DrawingsTest
     }
 
     [Test]
+    public void SettingAViewOnASectionShowsItWithHiddenLines()
+    {
+        AddBox(1, 1, 0, 2, 2, 2);
+        Guid line = Line(0, 0, 4, 0, 2, 3);
+        Section(line, p => p.Set());
+        string mode = OnRhino.Get(() => Doc.Views.ActiveView.ActiveViewport.DisplayMode.EnglishName);
+        Assert.That(mode, Is.EqualTo("Hidden").Or.EqualTo("Technical"));
+    }
+
+    [Test]
     public void UpdateDrawingsWithoutADrawingSaysSo()
     {
         Type("_UpdateDrawings");
@@ -140,7 +150,7 @@ public sealed class DrawingChangeTests : DrawingsTest
         OnRhino.Do(() => (Rhino.ApplicationSettings.ModelAidSettings.GridSnap, Rhino.ApplicationSettings.ModelAidSettings.Osnap,
             Rhino.ApplicationSettings.ModelAidSettings.Ortho) = (false, false, false));
         Rhino.Display.RhinoView view = OnRhino.Get(() => View("Top"));
-        Assert.That(OnRhino.Get(() => Handles.Shown(Doc, view.ActiveViewport)), Has.Length.EqualTo(4));
+        Assert.That(OnRhino.Get(() => Handles.Shown(Doc, view.ActiveViewport)), Has.Length.EqualTo(6));
         // The corner at 5,5 of the drawing is at 5,5 in the model too.
         OneAction(() => MouseMessages.Drag(view, MouseMessages.Pixel(view, new Point3d(5, 5, 0)), MouseMessages.Pixel(view, new Point3d(3, 7, 0))));
         (double width, double height) = OnRhino.Get(() => Placed(plan).Record.Size(1)!.Value);

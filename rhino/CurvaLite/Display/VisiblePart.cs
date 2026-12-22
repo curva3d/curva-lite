@@ -14,7 +14,7 @@ internal static class VisiblePart
     /// <param name="pieces">The pieces that show it.</param>
     /// <param name="pick">The rectangle.</param>
     public static bool Touches(RhinoObject item, Piece[] pieces, PickContext pick) =>
-        IsIn(pick, Edges(item, Transform.Identity), pieces) || IsIn(pick, CutEdges(item, pieces, pick.View.ActiveViewport), pieces);
+        IsIn(pick, Edges(item, pick.View.ActiveViewport, Transform.Identity), pieces) || IsIn(pick, CutEdges(item, pieces, pick.View.ActiveViewport), pieces);
 
     /// <summary>
     /// Whether the edge of a face where a live section cuts an object is here. Rhino does not know these edges, and a
@@ -24,7 +24,7 @@ internal static class VisiblePart
 
     private static IEnumerable<Line> CutEdges(RhinoObject item, Piece[] pieces, RhinoViewport view) =>
         pieces.SelectMany(p => p.Limits).Where(l => l.Keeps.Z == 0 && l.IsFacing(view)).Distinct()
-            .SelectMany(l => CutFaces.Of([item], l)).SelectMany(f => f.Face.Edges);
+            .SelectMany(l => CutFaces.Of([item], l, isPlan: LevelViews.IsPlan(view))).SelectMany(f => f.Face.Edges);
 
     private static bool IsIn(PickContext pick, IEnumerable<Line> edges, Piece[] pieces) =>
         edges.Any(edge => pieces.Any(piece => Cut(edge, piece) is { } line && IsIn(pick, line)));
@@ -39,11 +39,11 @@ internal static class VisiblePart
             ? new Line(line.PointAt(part.From), line.PointAt(part.To)) : null;
 
     /// <summary>The lines that Rhino draws for an object, and those of its box for what has none.</summary>
-    private static IEnumerable<Line> Edges(RhinoObject item, Transform place)
+    private static IEnumerable<Line> Edges(RhinoObject item, RhinoViewport view, Transform place)
     {
         if (item is InstanceObject block)
         {
-            return PartLooks.Shown(block).SelectMany(part => Edges(part, place * block.InstanceXform));
+            return PlanOnlyParts.Visible(block, view).SelectMany(part => Edges(part, view, place * block.InstanceXform));
         }
         IEnumerable<Line> lines = item.Geometry switch
         {

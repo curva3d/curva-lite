@@ -204,6 +204,9 @@ pub fn style_fields<'a>(model: &'a Model, id: &Id) -> Option<&'a FieldList> {
     if let Some(door) = model.doors.get(id) {
         return door.style.as_ref().map(|s| &s.attributes().fields);
     }
+    if let Some(section) = model.sections.get(id) {
+        return Some(&section.style.fields);
+    }
     if let Some(o) = model.furniture.get(id) {
         return Some(&o.style.attributes().fields);
     }
@@ -264,7 +267,7 @@ pub fn parameters_of(model: &Model, id: &Id) -> Vec<fields::Parameter> {
 pub const PLAIN_KIND: &str = "rhino object";
 
 /// The kinds of object that fields can be limited to, as the user sees them.
-pub const OBJECT_KINDS: [&str; 19] = [
+pub const OBJECT_KINDS: [&str; 21] = [
     "wall",
     "door",
     "opening",
@@ -283,6 +286,8 @@ pub const OBJECT_KINDS: [&str; 19] = [
     "furniture",
     "element",
     "annotation",
+    "plan drawing",
+    "section drawing",
     PLAIN_KIND,
 ];
 

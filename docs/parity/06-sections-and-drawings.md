@@ -40,7 +40,7 @@ in a new file with its first styles. "Needs the mouse" means it could not be tri
 
 - Reference: the prompt shows no starting value (tried). Ours offers S1, S2, ... — **differs**
 - Style: one called Default (tried) — **done**: the `_Style` option names one, and the first style starts a new line (`SectionJogTests.AJogCanBeDraggedAndANewLineStartsWithTheFirstStyle`)
-- Elevation: ours is that of the construction plane — **unsure**, only tried at 0
+- Elevation: ours is that of the construction plane — **done** (`follow_unsure.rs a_section_line_above_zero_is_drawn_at_its_height`); VisualARQ only tried at 0
 
 ## The insert dialog
 
@@ -54,7 +54,7 @@ Test: `SectionTests.ItsSettingsAreInTheProperties`.
 - Style — **done** (`SectionJogTests.TheStyleOfALineCanBeChangedInItsProperties`)
 - Elevation — **done** (`sections.rs the_elevation_does_not_change_the_cut`)
 - Depth — extra in Curva Lite, done in the same test
-- Own parameters — **missing**. Not in description
+- Own parameters — **done** in the core (`style_own_fields.rs`: a section line shows its own value, its style's, then the file's); the Fields page takes every object. Not tried in Rhino
 
 ## Style settings
 
@@ -63,7 +63,7 @@ Test: `SectionTests.ItsSettingsAreInTheProperties`.
 - Arrow: none, triangle (the start), arrow, two kinds of ribbon, line, circle, or a block — **done** (`SectionJogTests.StylesAreMadeChangedAndUsedByNewLines`; a block: `ABlockArrowStandsAtTheEndsOfTheLine`, `ATriangleStandsWhereTheBlockIsGone`, `ABlockArrowFollowsItsBlockWhenTheBlockChanges`)
 - Size and offset of the arrow, both starting at 500 in the units of the file (tried); filled or not; mirrored only for a block. The offset counts for the triangle, the arrow and the ribbons — **done** (same window; the lines of the arrows are made by the core)
 - Text at the start and at the end, each with the reference in it — **done** (`end_text`, `start_text`; `DrawingTextTests`). Tried: the end starts as A'
-- Own parameters — **missing**. Not in description
+- Own parameters — **done** (`style_own_fields.rs`; the window has a Fields tab; `DrawingTitleTests.ASectionLineStyleHasOwnFieldsAndTheirValues`, not run in Rhino yet). A section line shows the value it has itself, then its style's, then the file's. A style that has fields is saved in the next version of its list and of the line, so 0.1.2 leaves it alone
 
 ## Control points and arrows
 
@@ -109,10 +109,10 @@ Test: `SectionTests.ItsSettingsAreInTheProperties`.
 - Live section on or off, also with a double click, in one view — **done** (`LiveSectionTests.OneViewHasASectionAndAnotherACut`)
 - Align: the view looks at the section, live section on — **done** (`LiveSectionTests.AlignLooksStraightAtIt`)
 - With jogs, align looks at the first piece — **done**: the view direction is that of the first piece (not tried by hand)
-- Set: align, zoom, floor plan cut off — **differs**: VisualARQ also changes the display to hidden-line. Ours leaves it. Not in description
+- Set: align, zoom, floor plan cut off, hidden-line display — **done**: the display mode Hidden or, where Rhino has none, Technical, as for "Set floor plan" (`DrawingChangeTests.SettingAViewOnASectionShowsItWithHiddenLines`). Not in description
 - List by reference — **done** (`sections.rs the_list_is_by_reference`)
 - A row and its line highlight each other — **done** (`LiveSectionTests.ThePanelAndTheModelShowTheSameSection`)
-- A click beside the rows lets go of the highlight — **unsure**: no test
+- A click beside the rows lets go of the highlight — **unsure**: needs the mouse. Reading the code, nothing handles such a click, and the panel leaves the line selected when no row is chosen
 - Live sections in the details of layouts — **done** when a detail is active (`LiveSectionTests.ADetailOfALayoutCanShowALiveSection`); the panel refuses while the page itself is active
 - In the menu of a viewport title — **differs**: RhinoCommon has no way for a plug-in to add to that menu. The panel and the commands do it
 
@@ -120,7 +120,7 @@ Test: `SectionTests.ItsSettingsAreInTheProperties`.
 
 - Hides what is in front, beyond the depth and past the ends — **done** (`LiveSectionTests.ItHidesWhatIsInFrontTooFarAndPastTheEnds`)
 - Cuts fill solids, also closed Rhino polysurfaces — **done** (`LiveSectionTests.WhatItCutsIsFilled`)
-- Closed meshes are filled too — **unsure**: no test names them for a live section
+- Closed meshes are filled too — **done** (`LiveSectionTests.WhatItCutsIsFilled` has a closed mesh box among what it fills)
 - The fill uses the section style of the object: hatch, its scale, angle and color, outline — **done** (`CutHatchTests.AHatchShowsInAFloorPlan`, `AnOutlineCanBeLeftOut`; the same code draws live sections and drawings)
 
 ## Section styles of objects
@@ -130,7 +130,7 @@ This is about what a cut looks like, not about section lines.
 - By layer, in Rhino's panel of layers — **done**: Rhino's own section styles are used (`CutHatchTests.EachLayerHasItsOwnHatchInASection`)
 - By object: by parent, by layer, or its own — **done** (`CutLook.StyleOf`). By clipping plane (`FromSectioner`) gives nothing: the cuts of Curva Lite are no objects. **differs**
 - By style of the object, also for each layer of a wall or slab — **done**: each layer is a part with its own look
-- One switch for each object: can be cut or not — **unsure**: no test says that an object can be left out of the cut
+- One switch for each object: can be cut or not — **unsure**: description 38 does not know which switch VisualARQ means ("to confirm"), so it needs VisualARQ
 
 # Drawings
 
@@ -178,7 +178,7 @@ This is about what a cut looks like, not about section lines.
 | Show boundary | on (tried) | on | **done** |
 | Auto update | off: a plan did not follow its wall (tried) | off | **done** (`DrawingStyleTests.ADrawingThatUpdatesByItselfDoesSoAndOthersDoNot`) |
 | Scale | true size (tried) | true size | **done** (`DrawingStyleTests.ScaleTwoMakesTheLinesTwiceAsLong`) |
-| Tolerances | those of the document | none | **missing** |
+| Tolerances | those of the document | none | **done** |
 
 ## Ways of making a section drawing
 
@@ -202,7 +202,7 @@ This is about what a cut looks like, not about section lines.
 - Update by itself — **done** (`DrawingStyleTests.ADrawingThatUpdatesByItselfDoesSoAndOthersDoNot`): after a command, when Rhino is idle, in one undo step
 - Absolute and angle tolerance — **done** (`CommonGapsTests.TheTolerancesOfADrawingAreTypedAndEmptyMeansThoseOfTheFile`, `drawings.rs a_drawing_has_its_own_tolerances_or_those_of_the_file`): plans and sections; empty is the tolerance of the file. The absolute one joins the lines of the drawing and the angle one removes corners that are flatter than it. The absolute one goes with a change of unit, the angle one does not (`drawings.rs another_unit_makes_the_area_larger`). Written as record version 3 so that 0.1.2 refuses it
 - Elevation of the drawing — **done** (`CommonGapsTests.TheElevationOfADrawingIsTypedInItsPanelAndUndoneInOneStep`): typed in the panel, one undo step
-- Own parameters — **missing**. Not in description
+- Own parameters — **done**: the fields of the file that fit a drawing show below its settings, with a box for each; the value is the drawing's own and an empty box gives back the starting value of the file; the title shows `%<parameters["Name"]>%` (`DrawingTitleTests.ADrawingHasTheOwnFieldsOfTheFileAndItsTitleShowsThem`, `drawings.rs a_drawing_has_own_fields...`). Written as record version 3
 - A note when it is out of date — extra in Curva Lite (`DrawingChangeTests.ADrawingIsOnlyUpdatedWhenAsked`)
 
 ### Plans
@@ -227,14 +227,14 @@ Windows of `PlanViewStyles` and `SectionViewStyles`; tests `DrawingStyleTests.Th
 - Attributes of the title and the boundary: layer, text style, height, alignment, color, linetype, print color and width — **done** (the window)
 - Overrides of what objects look like beyond the cut: color, linetype, print width — **done** (`TheStyleOfASectionDrawingChangesWhatItLooksLike`)
 - The same for what is cut: outline colour, line type, width and whether it shows — **done**. The hatch itself comes from the section style of the object (`CutHatchTests`)
-- Own parameters — **missing**. Not in description
+- Own parameters — **done** (`style_own_fields.rs`, `drawings.rs a_drawing_whose_style_has_own_fields...`; the window has a Fields tab; `DrawingTitleTests.TheTitleReadsTheValueOfTheDrawingThenOfItsStyleThenOfTheFile`, not run in Rhino yet). The title reads the drawing's value, then its style's, then the starting value of the file. A field of the file can be limited to plan or section drawings
 
 ## Control points
 
 - Corners of the area of a plan — **done** (`DrawingChangeTests.ACornerOfTheAreaCanBeDragged`)
 - Points of an area from a curve — **done** (`DrawingStyleTests.APointOfTheCurveOfAnAreaCanBeMoved`)
-- Place of a section drawing — **missing**. Ours has one only on opening elevations. Not in description
-- Place of the title text — **missing**. Not in description
+- Place of a section drawing — **done**: a control point for the place of a plan drawing (the middle of its left edge, so that it does not lie on the first corner) and of a section drawing (its zero); dragging moves the block
+- Place of the title text — **done**: a control point at the top left of the title; dragging sets `title_offset` and makes the drawing again (`DrawingTitleTests.TheOffsetOfATitleMovesIt...`)
 
 ## Edits
 
@@ -254,10 +254,9 @@ Windows of `PlanViewStyles` and `SectionViewStyles`; tests `DrawingStyleTests.Th
 - Objects above the cut, dashed, where an object asks for it — **done** (the parts `Above`, `StepsAbove`, `OutlineAbove`)
 - Plain Rhino objects, blocks, meshes and curves — **done** (`PlanDrawingTests.BlocksSurfacesMeshesAndCurvesAreDrawn`). Curves show in VisualARQ too (tried)
 
-## Missing, in order of importance for an architect
+## Still to check
 
-1. The place of a section drawing and of its title, and "own parameters": not in description.
-3. A check by hand of everything marked done here: jogs, block arrows, drawing styles, ceiling plans.
+- A check by hand of everything marked done here: jogs, block arrows, drawing styles, ceiling plans.
 
 ## Steps 36 and 37: built in the core and in Rhino
 
@@ -266,3 +265,13 @@ Rhino, with the tests named above: jogs in section lines, section styles with th
 lists of styles for sections, plans and section drawings, ceiling plans, auto update, scale and projection, drawing styles with
 overrides, areas from a curve and their points, a plan border that starts on, and the section title `A - A'`. None of it has been
 tried by hand yet.
+
+## What is left (after the work for 0.1.4)
+
+Nothing here is **missing**. Every line that is not done is one of these:
+
+- **Rhino has no way** (**differs**): the right-click menu for Add jog, Remove jog and Reverse; the menu of a viewport title; "by clipping plane", because our cuts are no Rhino objects.
+- **Our choice, kept on purpose** (**differs**): the reference starts as S1, S2; the style of a new window or section is an option on the command line (a small window when there is more than one style); the two windows of the drawings ask on the command line and in `_Options`; the level of a plan is the current one, not one to pick first; the cut plane height counts from the level; a drawing lies on the current layer with two line weights.
+- **Unsure** (**unsure**): a click beside the rows of the Sections panel (needs the mouse); one switch for each object to be cut or not (needs VisualARQ); View depth (needs the mouse).
+- **Own fields**: a field of the file can be limited to plan drawings or section drawings (`field_kinds.rs`; `DrawingTitleTests.AFieldLimitedToSectionDrawingsHasNoValueAndNoBoxInAPlan`, not run in Rhino yet).
+- **Not run in Rhino yet**: the tests of the titles, the title offset, the place handle, the own fields of the styles; none of the drawings work was tried by hand.

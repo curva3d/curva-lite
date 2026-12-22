@@ -76,7 +76,8 @@ public sealed partial class LevelsPanel : Panel
                 ButtonRow.Button("Plan drawing", () => InsertPlanDrawing(false), "Draw the floor plan of the selected level"),
                 ButtonRow.Button("Ceiling drawing", () => InsertPlanDrawing(true), "Draw the ceiling plan of the selected level"),
                 ButtonRow.Button("Isolate", Isolate, "Show only the selected level in the active view, and make it current"),
-                ButtonRow.Button("Show all", ShowAll, "Show every level in the active view, without a cut")),
+                ButtonRow.Button("Show all", ShowAll, "Show every level in the active view, without a cut"),
+                ButtonRow.Button("Set construction plane", SetPlane, "Put the construction plane of the active view on the selected level. Nothing else changes.")),
             new TableRow(grid) { ScaleHeight = true },
             message)
         { Spacing = new Size(6, 6), Padding = new Padding(8) }, 260);
@@ -173,6 +174,8 @@ public sealed partial class LevelsPanel : Panel
         LevelViews.SetCut(view, LevelViews.Cut(doc, view)?.Id == level.Id ? null : level.Id));
 
     internal void ShowPlan() => SetFloorPlan();
+
+    internal void SetPlane() => WithLevel((doc, view, level) => LevelViews.SetPlane(doc, view, level));
 
     /// <summary>Show only the selected level.</summary>
     internal void Isolate() => WithLevel((doc, view, level) => LevelViews.Edit(doc, view, ViewEdits.Isolate(level.Id)));

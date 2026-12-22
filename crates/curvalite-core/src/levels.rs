@@ -14,9 +14,6 @@ use crate::{Error, Result};
 /// Version of the saved list. A list with offsets, sub-levels or a boundary has version 2: an older
 /// Curva Lite would lose them when it writes the list again, so it leaves such a list alone.
 const VERSION: u32 = 2;
-/// The version of a list with what the published 0.1.2 does not know. Nothing writes it yet; it is read.
-#[allow(dead_code)]
-const LATEST: u32 = VERSION + 1;
 /// How far a new level is above the highest one.
 const STOREY: f64 = 3.0;
 /// The cut plane height of a new level.
@@ -214,7 +211,7 @@ impl LevelList {
     /// The list that a file has. Damaged data and no data give the list of a new file.
     pub fn read(saved: &Json) -> Result<LevelList> {
         if let Some(version) = saved.get("version").and_then(Json::as_u64)
-            && version > VERSION.into()
+            && version > crate::versions::LEVELS.into()
         {
             return Err(Error::new(
                 "The levels of this file were made by a newer version of Curva Lite. They stay as \

@@ -198,6 +198,22 @@ internal sealed class ReferencePlans : DisplayConduit
         }
     }
 
+    /// <summary>
+    /// The corners of the reference plans of a view, on its construction plane. A command of ours adds them as snap points: they are
+    /// nothing in the file, so nothing is left behind. Rhino's own commands do not see them.
+    /// </summary>
+    public static Point3d[] SnapPoints(RhinoDoc doc, RhinoViewport view)
+    {
+        if (Of(view) is not { Length: > 0 } levels || LevelStore.Find(doc) is not { } store)
+        {
+            return [];
+        }
+        double unit = Units.Of(doc).Scale, flat = view.ConstructionPlane().OriginZ;
+        return [.. store.Places.Where(p => levels.Contains(p.Id))
+            .SelectMany(p => Cut(doc, p.Id, p.CutZ * unit))
+            .SelectMany(line => line.Select(c => new Point3d(c.X, c.Y, flat)))];
+    }
+
     /// <inheritdoc/>
     protected override void PostDrawObjects(DrawEventArgs e)
     {

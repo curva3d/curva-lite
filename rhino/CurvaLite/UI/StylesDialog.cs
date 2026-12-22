@@ -151,6 +151,8 @@ internal sealed class StylesDialog : StylesWindow
             "Kind", new ComboBoxCell { DataStore = LayerRow.Kinds, Binding = Binding.Property((LayerRow r) => r.Kind) }, 90));
         grid.Columns.Add(Column(
             "Wraps", new ComboBoxCell { DataStore = LayerRow.Wraps, Binding = Binding.Property((LayerRow r) => r.Wrap) }, 90));
+        grid.Columns.Add(Column(
+            "Function", new ComboBoxCell { DataStore = LayerRow.Functions, Binding = Binding.Property((LayerRow r) => r.Function) }, 100));
     }
 
     private void WithRow(Action<int> action)

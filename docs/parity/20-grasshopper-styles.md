@@ -17,7 +17,7 @@ Tests: `tests/grasshopper.rs` and `GrasshopperStyleTests.cs`.
 | Wizard step 1: Browse, recent list, preview when the file is read, Next off until read | **done** | `TheWizardGoesThroughItsFourStepsAndRefusesWhatIsMissing` |
 | Step 2: name, document unit, insert point None | **differs** | Unit and insert point are shown and fixed. `TheWizardGoesThroughItsFourStepsAndRefusesWhatIsMissing` |
 | Insert point taken from a point input | **missing** | Later version |
-| Step 3: Model, Plan and Preview for each piece; one for Preview needed | **differs** | Plan is shown and off. `TheWizardGoesThroughItsFourStepsAndRefusesWhatIsMissing` |
+| Step 3: Model, Plan and Preview for each piece; one for Preview needed | **differs** | For columns and beams Plan is shown and off; for doors and windows it works. `TheWizardGoesThroughItsFourStepsAndRefusesWhatIsMissing` |
 | Step 4: Editable by (Definition, Object, Style), default, type; Visibility of outputs | **done** | `TheWizardGoesThroughItsFourStepsAndRefusesWhatIsMissing`, `TheStyleValueChangesAllColumnsAndTheObjectValueOnlyItsOwn` |
 | Filter parameters by group; several rows at once | **missing** | No groups in this version |
 | Parameters of objects in the file that are not in the model (red rows, pick in Rhino) | **missing** | Geometry inputs are later |
@@ -34,7 +34,8 @@ Tests: `tests/grasshopper.rs` and `GrasshopperStyleTests.cs`.
 | Parameters in tables and tags | **missing** | Later |
 | Plan geometry (cut at the level) | **missing** | Later |
 | Beams | **done** | `ABeamStyleGetsTheLengthOfEachBeamAndEqualBeamsShareARun`; the input Length gets the length of each beam (our choice, to confirm in VisualARQ) |
-| Walls, doors and the other kinds | **missing** | Later |
+| Doors and windows | **differs** | Built as description 46 says; Rhino tests written and not run. Openings have none, as in VisualARQ (04-openings) |
+| Walls and the other kinds | **missing** | Later |
 | Value lists | **done** | `AValueListIsADropDownOfItsItemsAndTheObjectChoosesOne`; the value is the item number |
 | Trust by the SHA-256 of the definition; not even a preview runs before | **done** | `ATrustBelongsToTheDefinitionByItsHashAndNotToAPath` |
 | Esc counts only when Rhino is in front | **done** | `EscCountsOnlyWhenRhinoIsTheProgramInFront` (the stop itself: by hand, G10) |
@@ -44,7 +45,7 @@ Tests: `tests/grasshopper.rs` and `GrasshopperStyleTests.cs`.
 
 Status of the lines above that say **missing** and "Later": all of them are ours to build and none is started. What each needs:
 
-- **Another kind (railings, stairs, curtain walls, doors, windows, slabs, furniture, annotations):** a Grasshopper style is part of the column and beam style today (`profile.rs`, `member.rs`, `member_view.rs`, `rebuild.rs`). A kind needs its own place in its style, a run link in its view, a rebuild path that leaves the shape to Rhino, its inputs from the host (the thickness of a wall for a door, the text height for an annotation), the same steps in its styles window, and a test that runs Grasshopper in Rhino. The description (42) gives the host inputs for a door and an annotation only as examples, so the others are our choice. Kinds whose host inputs are named in the description should go first: doors and windows (the box that cuts the wall), annotations (the text height, alignment and font).
+- **Another kind (stairs, curtain walls, slabs, furniture, annotations):** a Grasshopper style is part of the column, beam, door, window and railing styles today (`profile.rs`, `member.rs`, `member_view.rs`, `rebuild.rs`). A kind needs its own place in its style, a run link in its view, a rebuild path that leaves the shape to Rhino, its inputs from the host (the thickness of a wall for a door, the text height for an annotation), the same steps in its styles window, and a test that runs Grasshopper in Rhino. The description (42) gives the host inputs for a door and an annotation only as examples, so the others are our choice. Kinds whose host inputs are named in the description should go first: annotations (the text height, alignment and font).
 - **Groups of the file for the wizard:** needs `GH_Group` read in `GhReader.Parameters`, a `group` on an input, and a filter in step 4. A group is only a label, so an older Curva Lite that drops it loses nothing but the filter; a style that holds one should still be saved at a version that 0.1.2 refuses.
 - **Insert point from a point input, geometry inputs, host reads, text and hatch outputs, digital scrollers:** each needs its input kind in `grasshopper.rs` (`InputKind`) and in the runner; a style that holds one is a record that an older Curva Lite cannot read, so it takes record version 8 like the rest of what is new.
 - **Parameters in tables and tags, and the plan geometry:** the plan geometry needs the cut of a shape that Rhino made, which the core does not see.

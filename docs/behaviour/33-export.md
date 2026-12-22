@@ -96,32 +96,39 @@ VisualARQ)**.
 
 ### What OPO can do
 
-OPO has a writer, `opo-ifc`. Curva Lite uses it since the pin `4025b64`, for walls, doors and windows of one level.
+OPO has a writer, `opo-ifc`. Curva Lite uses it for walls, doors and windows, and for the other objects that are made of an
+OPO object.
 
-| Part | OPO's writer |
+| Part | OPO's writer, at the pinned version `f730a50` |
 |---|---|
 | Version | IFC 4.3 only |
-| Project, site, building | Written. Only the name of the project can be given. |
-| Storey | One for each file, with a name and a height |
-| Walls | Yes, joined, as exact solids |
-| Doors and windows in walls | Yes, with the hole they cut and the link between wall, hole and door |
-| Data | The settings of the object, and the property sets that it names |
-| The same file again | The same identities, as long as the objects come in the same order |
+| Project, site, building | Written. Only the name of the project is given. |
+| Storey | One for each level, or only the one chosen |
+| Walls | Joined, as exact solids |
+| Doors and windows in walls | With the hole they cut and the link between wall, hole and door, and with the sizes of their style |
+| Holes in slabs and roofs | In the slab or roof itself, without an IfcOpeningElement |
+| Slabs, roofs, columns, beams, stairs, railings, curtain walls | As objects that stand on their own: the OPO shape, turned about the vertical and moved |
+| Name, description, tag, identity | Given for every object; the identity is the object's own id |
+| The same file again | The same identities |
 
-**Already asked for** in opo-rs issue 101: types (one `IfcDoorType` for all doors of a style), plan symbols, materials and
-layers, quantities, and the width and height of doors and windows. Rooms: library issue 141.
+**Not in the file, and said in the message** (to ask in opo-rs issue 118):
 
-**Cannot do.** Asked for in opo-rs issue 118, where free-standing doors, plain geometry,
-older versions, polylines and geometry only are for later:
+- Own fields of an object: the writer takes none.
+- Shapes that lean, as a sloped beam, and mirrored profiles: the writer only turns about the vertical and moves.
+- Added or removed solids, coatings, and profiles of the file.
+- Curtain walls with parts, corners shared with another, or cells of their own, which are made after OPO's shape.
+- Rooms (library issue 141): the writer takes OPO objects only, and there is none for a room.
+- Openings, and doors and windows that stand free. The writer puts doors and windows only in walls: of what lies in a
+  slab or a roof, only the hole is written. A wall is written without the holes of its openings.
+- Doors, windows, columns and beams made from a Grasshopper file, which the writer cannot take; a wall is then written
+  without the hole.
+- What is done to a door or window after OPO made it: a frame, glass or handle taken away, another place of the leaves,
+  open leaves, and a cut depth (the file cuts right through the wall).
+- Furniture.
+- Plain geometry from Rhino, IFC 2x3 and IFC 4, curves as polylines, and geometry only.
 
-- Slabs, columns, beams, stairs, railings and curtain walls. OPO has their shapes and knows their IFC types, but the writer
-  takes only walls and what is in them.
-- Doors, windows and openings that stand free.
-- More than one storey in a file.
-- Name, description and tag of an object. It writes the name of the kind and a number.
-- Identities from the application. Now they follow the order of the list, so a new wall at the start changes all the others.
-- Plain geometry: solids and meshes from Rhino, with a type.
-- IFC 2x3 and IFC 4, curves as polylines, and geometry only.
+Objects that cut each other are written as their styles make them, uncut, and the message says how many. Types (one `IfcDoorType` for all doors of a style),
+plan symbols, materials, layers and quantities are as the writer makes them (opo-rs issue 101).
 
 Curva Lite moves some shapes after OPO made them: the nine places of a column, the side a window opens to. The writer has to
 take the shape as it stands, or the file differs from the model.
@@ -132,8 +139,7 @@ level, and Rhino's geometry.
 ### In steps
 
 1. The newer engine, with walls, doors and windows for one storey.
-2. The request to OPO for the list above. With several storeys and all kinds of objects, the export is of use to an
-   architect.
+2. The request to OPO for the list above.
 3. Plain Rhino objects, with types by layer and by object.
 4. IFC 2x3 and the choices for meshes and polylines.
 

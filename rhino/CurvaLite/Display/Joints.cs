@@ -47,7 +47,7 @@ internal static class Joints
         }
         foreach ((Guid id, double near) in model.Joints[item.Id])
         {
-            if (model.Block(id) is { } other && IsVisible(other, view) && CutFaces.Of([other], limit) is [var found])
+            if (model.Block(id) is { } other && IsVisible(other, view) && CutFaces.Of([other], limit, isPlan: LevelViews.IsPlan(view)) is [var found])
             {
                 Line[] others = [.. found.Face.Edges];
                 between.AddRange(Shared(edges, others, near));

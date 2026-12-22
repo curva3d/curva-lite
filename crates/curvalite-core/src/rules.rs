@@ -75,14 +75,15 @@ pub fn door_in_thickness(settings: &DoorSettings, thickness: f64, depth: f64) ->
 /// An opening in the middle touches neither face, so it is cut right through: OPO makes no
 /// hollow inside a wall, and nobody could see it.
 pub fn recess(settings: &DoorSettings, thickness: f64) -> Option<(f64, Side)> {
-    let depth = settings.cut_depth?;
+    // A depth of 0 cuts no hole, so there is nothing to make part way.
+    let depth = settings.cut_depth.filter(|d| *d > 0.0)?;
     let middle = door_in_thickness(settings, thickness, depth);
     let (side, deep) = match settings.alignment {
         Depth::Exterior => (Side::Left, (thickness + depth) / 2.0 - middle),
         Depth::Interior => (Side::Right, (thickness + depth) / 2.0 + middle),
         Depth::Centre => return None,
     };
-    (deep < thickness - 1e-9).then_some((deep, side))
+    (deep >= 0.001 && deep < thickness - 1e-9).then_some((deep, side))
 }
 
 /// How far a door can open, in degrees, which is what its swing in a plan shows. The maximum aperture
@@ -162,13 +163,18 @@ pub fn mirror_door(s: &mut DoorSettings) {
     s.alignment_offset = -s.alignment_offset;
 }
 
+/// The other end of a wall.
+pub fn other_end(end: End) -> End {
+    match end {
+        End::Start => End::End,
+        End::End => End::Start,
+    }
+}
+
 /// Change a door's settings for a wall whose line runs the other way, so that it stays the same.
 pub fn turn_door(s: &mut DoorSettings) {
     mirror_door(s);
-    s.hinge = match s.hinge {
-        End::Start => End::End,
-        End::End => End::Start,
-    };
+    s.hinge = other_end(s.hinge);
     s.horizontal_alignment = match s.horizontal_alignment {
         Horizontal::Left => Horizontal::Right,
         Horizontal::Centre => Horizontal::Centre,

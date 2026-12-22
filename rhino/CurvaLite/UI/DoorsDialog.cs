@@ -10,6 +10,7 @@ internal sealed class DoorsDialog : HoleStylesDialog<DoorStyle>
     public DoorsDialog(RhinoDoc doc, StyleDraft draft)
         : base(doc, draft)
     {
+        AddFrame(s => s.Frame != false, (s, v) => s with { Frame = v ? null : false });
         AddLength("frame_width", "Frame width", s => s.FrameWidth, (s, v) => s with { FrameWidth = v });
         AddToggle("frame_follows", "Frame depth follows the wall", s => s.FrameDepth is null, (s, v) => s with { FrameDepth = v ? null : 0.1 });
         AddLength("frame_depth", "Frame depth", s => s.FrameDepth ?? 0.1, (s, v) => s with { FrameDepth = v });
@@ -22,6 +23,7 @@ internal sealed class DoorsDialog : HoleStylesDialog<DoorStyle>
         AddLength("stop_depth", "Stop depth", s => s.StopDepth ?? 0.038, (s, v) => s with { StopDepth = v });
         AddLength("handle_edge", "Handle from the edge", s => s.HandleEdge ?? 0.055, (s, v) => s with { HandleEdge = v });
         AddToggle("invert_opening", "Leaf opens the other way", s => s.InvertOpening == true, (s, v) => s with { InvertOpening = v ? true : null });
+        AddChoice("leaf_place", "Leaf in the frame", Places, s => s.LeafPlace ?? "interior", (s, key) => s with { LeafPlace = key == "interior" ? null : key });
         AddChoice("handle_side", "Handle side", [new("both", "Both sides", []), new("interior", "Interior", []), new("exterior", "Exterior", [])],
             s => s.HandleSide ?? "both", (s, key) => s with { HandleSide = key == "both" ? null : key });
         AddChoice("handle_kind", "Handle type", [new("lever", "Lever", []), new("knob", "Knob", []), new("embedded", "Set into the leaf", [])],

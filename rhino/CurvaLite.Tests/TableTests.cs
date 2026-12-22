@@ -17,7 +17,7 @@ public sealed class TableTests : TablesTest
     public void TheCommandsAndStartingStylesAreThere()
     {
         Assert.That(OnRhino.Get(() => StyleStore.AllOf(Doc, ObjectKind.Table).Select(s => s.Name).ToArray()),
-            Is.EqualTo(new[] { "Doors", "Windows", "Rooms" }));
+            Is.EqualTo(new[] { "Openings", "Spaces", "Doors", "Windows", "Rooms" }));
         foreach ((string name, Type command) in new[]
         {
             ("Tables", typeof(TablesCommand)), ("Table", typeof(TableCommand)), ("TableStyles", typeof(TableStylesCommand)),
@@ -33,6 +33,7 @@ public sealed class TableTests : TablesTest
     {
         ThreeDoors();
         OneAction(() => InPanel(p => p.New()));
+        ShowDoors();
         InPanel(p =>
         {
             Assert.That(p.Tables.Select(t => t.Name), Is.EqualTo(new[] { "Table 1" }));
@@ -49,7 +50,7 @@ public sealed class TableTests : TablesTest
     public void ThePanelFollowsTheModel()
     {
         (_, Guid[] doors) = ThreeDoors();
-        InPanel(p => p.New());
+        NewDoorTable();
         TablesPanel panel = OnRhino.Get(() => new TablesPanel());
         try
         {
@@ -70,7 +71,7 @@ public sealed class TableTests : TablesTest
     public void ARowSelectsItsObjectsAndSelectedObjectsSelectTheirRows()
     {
         (_, Guid[] doors) = ThreeDoors();
-        InPanel(p => p.New());
+        NewDoorTable();
         InPanel(p =>
         {
             p.SelectRows(0);
@@ -89,7 +90,7 @@ public sealed class TableTests : TablesTest
     public void TheMenuOfARowSelectsUnselectsAndClearsAndAddAndRemoveAreForTablesThatAreNotDynamic()
     {
         (_, Guid[] doors) = ThreeDoors();
-        InPanel(p => p.New());
+        NewDoorTable();
         InPanel(p =>
         {
             Assert.That(p.MenuItems, Is.EqualTo(new[]
@@ -117,7 +118,7 @@ public sealed class TableTests : TablesTest
         (_, Guid[] doors) = ThreeDoors();
         Guid more = Door(7, 0);
         Mark(more, "D10");
-        InPanel(p => p.New());
+        NewDoorTable();
         InPanel(p =>
         {
             Assert.That(Column(p, 0), Is.EqualTo(new[] { "D1", "D2", "D10" }));
@@ -135,7 +136,7 @@ public sealed class TableTests : TablesTest
     public void TypingInARowChangesAllItsObjectsButNotWhatIsWorkedOut()
     {
         (_, Guid[] doors) = ThreeDoors();
-        InPanel(p => p.New());
+        NewDoorTable();
         OneAction(() => InPanel(p => p.Type(0, 0, "D5")));
         Assert.That(new[] { Setting(doors[1], "tag"), Setting(doors[2], "tag") }.Select(t => t!.GetValue<string>()), Is.All.EqualTo("D5"));
         Assert.That(Setting(doors[0], "tag")!.GetValue<string>(), Is.EqualTo("D2"));
@@ -177,7 +178,7 @@ public sealed class TableTests : TablesTest
     public void APanelDoesNotStartACommandInAnother()
     {
         ThreeDoors();
-        InPanel(p => p.New());
+        NewDoorTable();
         RhinoApp.InvokeOnUiThread(() => RhinoApp.RunScript(Doc.RuntimeSerialNumber, "_-Wall", true));
         Thread.Sleep(500);
         string[] said;
@@ -209,7 +210,7 @@ public sealed class TableTests : TablesTest
     public void ATableThatIsNotDynamicListsOnlyItsObjects()
     {
         ThreeDoors();
-        InPanel(p => p.New());
+        NewDoorTable();
         InPanel(p => p.Change("dynamic", false));
         Assert.That(Tables()[0].Settings.Objects, Has.Length.EqualTo(3));
         Guid more = Door(7, 0);
@@ -228,7 +229,7 @@ public sealed class TableTests : TablesTest
     {
         (_, Guid[] doors) = ThreeDoors();
         OnLayer(doors[0], "Hidden doors");
-        InPanel(p => p.New());
+        NewDoorTable();
         InPanel(p =>
         {
             Assert.That(p.FilterText, Is.EqualTo("Filters"));
@@ -250,7 +251,7 @@ public sealed class TableTests : TablesTest
     public void TheTableStylesWindowChangesColumnsSortAndRows()
     {
         ThreeDoors();
-        InPanel(p => p.New());
+        NewDoorTable();
         OneAction(() => InWindow(ObjectKind.Table, draft => new TablesDialog(Doc, draft), (w, _) =>
         {
             w.Select("Doors");
@@ -262,7 +263,7 @@ public sealed class TableTests : TablesTest
             w.Type("text_height", "3");
             Assert.That(w.Values.First(v => v.Label == "Sort by").Value, Is.EqualTo("Mark down"));
         }));
-        TableStyle style = OnRhino.Get(() => (TableStyle)StyleStore.AllOf(Doc, ObjectKind.Table).First());
+        TableStyle style = OnRhino.Get(() => (TableStyle)StyleStore.AllOf(Doc, ObjectKind.Table).Single(s => s.Name == "Doors"));
         Assert.That(style.Columns[^1].ByKind, Is.EquivalentTo(new Dictionary<string, string> { ["window"] = "height" }));
         Assert.That(style.Sort, Is.EqualTo(new[] { new SortKey(0, true) }));
         Assert.That(style.TextHeight, Is.EqualTo(3));

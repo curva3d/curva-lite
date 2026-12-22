@@ -338,7 +338,11 @@ pub(crate) fn looks<S: Style>(style: &S) -> Looks {
     let named = parts
         .iter()
         .map(|(name, part)| (name.clone(), look_of_part(own, part)));
-    with_parts(whole, named)
+    let follower = style
+        .follows_part()
+        .filter(|(part, _)| !parts.contains_key(*part))
+        .and_then(|(part, of)| Some((part.to_owned(), look_of_part(own, parts.get(of)?))));
+    with_parts(whole, named.chain(follower))
 }
 
 /// The same for a style of layers. Layers that all look alike are one solid, so they have no names then.

@@ -41,8 +41,8 @@ internal sealed record CutLook(
     }
 
     /// <summary>
-    /// Whether two parts have the same hatch, so that no line is between them. The colour does not count. Parts without any hatch
-    /// keep their line, so that models without section styles stay as they are.
+    /// Whether two hatches are the same, so that no line is between the parts. The colour does not count. Parts without any hatch
+    /// are the same when their material is (see <see cref="SameHatch"/>): that is for the caller.
     /// </summary>
     public static bool IsSame(CutLook? a, CutLook? b) => a is { Pattern: >= 0 } && b is not null && a.Pattern == b.Pattern
         && Math.Abs(a.Scale - b.Scale) < 1e-6 && Math.Abs(a.Turn - b.Turn) < 1e-6;

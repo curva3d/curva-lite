@@ -72,7 +72,9 @@ fn layer_lines(wall: &WallShape, height: f64) -> Vec<Line> {
 
 fn doors(model: &Model, built: &Built, z: f64) -> Vec<CutLines> {
     let cut = |(id, door): (&Id, &crate::rebuild::BuiltDoor)| {
-        let height = model.doors.get(id)?.size().1;
+        // What lies in a slab or a slope has its swing there, not in the plan.
+        let lies = |d: &&crate::model::Door| d.slab.is_some() || d.roof.is_some();
+        let height = model.doors.get(id).filter(|d| !lies(d))?.size().1;
         let up = z - door.frame.origin[2];
         let shape = door.shape.as_ref().ok()?;
         let swing = || shape.swing.iter().map(curve_line).collect();

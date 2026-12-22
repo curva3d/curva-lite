@@ -220,3 +220,52 @@ fn another_style_drops_the_values_that_it_does_not_allow() {
     assert!(s.model().members[&id(1)].values.is_empty());
     assert_eq!(run(&s, 1)["values"]["Width"], json!(0.4));
 }
+
+/// Any kind of object can hold a Grasshopper style by saying where its definition and its own values are.
+struct Door {
+    definition: Option<curvalite_core::grasshopper::GrasshopperStyle>,
+    own: std::collections::BTreeMap<String, curvalite_core::grasshopper::Value>,
+}
+
+impl curvalite_core::grasshopper::Programmed for Door {
+    fn definition(&self) -> Option<&curvalite_core::grasshopper::GrasshopperStyle> {
+        self.definition.as_ref()
+    }
+
+    fn own_values(
+        &self,
+    ) -> &std::collections::BTreeMap<String, curvalite_core::grasshopper::Value> {
+        &self.own
+    }
+
+    fn own_values_mut(
+        &mut self,
+    ) -> &mut std::collections::BTreeMap<String, curvalite_core::grasshopper::Value> {
+        &mut self.own
+    }
+}
+
+#[test]
+fn an_object_that_is_no_column_runs_and_keeps_values_the_same_way() {
+    use curvalite_core::grasshopper::{run, set_values};
+    let definition = style("object")["grasshopper"].clone();
+    let mut door = Door {
+        definition: Some(serde_json::from_value(definition).unwrap()),
+        own: Default::default(),
+    };
+    let first = run(&door).unwrap();
+    assert_eq!(
+        serde_json::to_value(&first.values).unwrap(),
+        json!({"Width": 0.4, "Round": true, "Fixed": 2.0})
+    );
+    set_values(&mut door, json!({"Width": 0.6}).as_object().unwrap()).unwrap();
+    let second = run(&door).unwrap();
+    assert_ne!(first.key, second.key);
+    assert_eq!(
+        second.values["Width"],
+        curvalite_core::grasshopper::Value::Number(0.6)
+    );
+    // A value that the style does not let an object have is refused and nothing changes.
+    assert!(set_values(&mut door, json!({"Fixed": 3.0}).as_object().unwrap()).is_err());
+    assert_eq!(run(&door).unwrap().key, second.key);
+}

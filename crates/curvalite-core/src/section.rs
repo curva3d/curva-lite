@@ -250,7 +250,7 @@ impl Section {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if self.version > VERSION {
+        if self.version > crate::versions::SECTION {
             return Err(Error::new(
                 "This section line was made by a newer version of Curva Lite. Update Curva Lite \
                  to edit it.",

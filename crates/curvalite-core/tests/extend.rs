@@ -337,7 +337,7 @@ fn older_versions_leave_what_reaches_a_slab_alone() {
     assert!(s.model().curtain_walls[&id(3)].version > reads_curtain_wall);
     // A reader that has not got this version refuses a record above its own, as data from a newer version.
     let mut newer = wall(&s, 1);
-    newer.version = curvalite_core::model::VERSION + 1;
+    newer.version = curvalite_core::versions::WALL + 1;
     assert!(newer.check().unwrap_err().0.contains("newer version"));
     let record = serde_json::to_value(wall(&s, 1)).unwrap();
     assert_eq!(record["version"], 7);

@@ -2,7 +2,7 @@
 
 use std::sync::{MutexGuard, PoisonError};
 
-use opo_engine::{Body, Part};
+use opo_engine::{Body, Evaluated, Part};
 use opo_model::Lod;
 use serde_json::json;
 
@@ -323,6 +323,17 @@ impl Engine {
         height: f64,
         base: f64,
     ) -> Result<Vec<Part>> {
+        let made = self.made_curtain_wall(s, line, height, base)?;
+        Ok(made.model(Lod::High)?)
+    }
+
+    fn made_curtain_wall(
+        &self,
+        s: &CurtainWallStyle,
+        line: &[Point],
+        height: f64,
+        base: f64,
+    ) -> Result<Evaluated<'_>> {
         let object = &self.curtain_wall;
         let joint = |has_cap: bool| json!(if has_cap { "captured" } else { "butt_joint" });
         let join = match &s.through {
@@ -370,7 +381,13 @@ impl Engine {
         let slots = map([("surface", surface)]);
         let made = object.evaluate(&self.library, &values, &slots, None)?;
         check(object, &made)?;
-        Ok(made.model(Lod::High)?)
+        Ok(made)
+    }
+
+    /// A curtain wall of one grid, away from any corner, as OPO evaluates it.
+    pub(crate) fn evaluate_curtain_wall(&self, plan: &CurtainWallPlan) -> Result<Evaluated<'_>> {
+        plan.check()?;
+        self.made_curtain_wall(&plan.style, &plan.line(), plan.height, 0.0)
     }
 }
 

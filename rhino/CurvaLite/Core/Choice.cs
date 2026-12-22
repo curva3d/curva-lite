@@ -98,7 +98,7 @@ internal sealed record StylePart(string Name, string Label);
 internal static class StyleLooks
 {
     private static readonly StylePart[] Window = Same("Frame", "Sash", "Glazing", "Glazing bars", "Sill", "Hardware"),
-        Door = Same("Frame", "Leaf", "Hardware"), Railing = Same("Posts", "Top rail", "Infill"), CurtainWall = Same("Frame members", "Panels");
+        Door = Same("Frame", "Stop", "Leaf", "Hardware"), Railing = Same("Posts", "Top rail", "Infill"), CurtainWall = Same("Frame members", "Panels");
 
     private static readonly StylePart[] Coating = Same("Coating");
 

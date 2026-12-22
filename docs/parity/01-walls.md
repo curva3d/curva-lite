@@ -158,7 +158,7 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 - Link to levels — **done** (`FollowLevelTests.BothSwitchesMustBeOn`)
 - Link to guides — **differs**: our switch is the other way round, `Let go from guides` on a page of its own (`GuideTests.WhatWasLetGoStays`)
 - Own parameters — **done** (`FieldTests.AStyleHasAValueAndOneObjectCanHaveAnotherOfItsOwn`, `SeveralObjectsShowVariesAndTypingChangesAllOfThem`)
-- IFC tag — **missing** (`docs/behaviour/33-export.md`)
+- IFC tag (name, description, tag) — **done** for walls, doors and windows in the file: the three values of the General group are written, and the key keeps each identity (`ifc.rs the_name_description_and_tag_of_walls_doors_and_windows_are_in_the_file`, `an_object_keeps_its_identity_when_another_wall_comes_before_it`). Slabs, roofs, columns, beams, stairs, railings and plain curtain walls are written with them too (`ifc.rs: every_kind_that_stands_on_its_own_is_written_with_its_class_name_and_tag`). Own fields are not taken by the writer (opo-rs#118). Not for plain Rhino objects: no page IFC yet
 - Section style of this one wall — **done**: Rhino's own page on the block; a hatch set there shows in the view and in drawings (`CutHatchTests.AHatchLiesTheSameInTheViewAndInThePlanDrawing`)
 
 ## Style settings
@@ -191,7 +191,7 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Thickness — **done**
 - The order — **differs**: in VisualARQ the first layer is on the right of the wall, in all of 11 walls tried, so it lists from the inside to the outside. Ours has the first layer on the left
 - Type: core or normal — **differs**: ours are Core and Finish, with no effect on joints yet
-- Function, for information: none, structure, insulation, finish, decoration — **missing**. Tried: starts at none. Not in description
+- Function, for information: none, structure, insulation, finish, decoration — **done**: a column Function in the styles window, starts at none, changes no shape and is not in tags, tables or IFC (`layer_function.rs`, `StyleTests.ALayerHasAFunctionForInformationThatStartsAtNoneAndChangesNoShape`, written, not run). A style that sets one has the version that 0.1.2 refuses (`layer_function.rs a_wall_with_a_function_needs_the_newer_version_and_one_without_keeps_its_own`)
 - Wrapping of this layer: none, ends, openings, both; not for core — **differs** (`wraps.rs`): the Styles window has a column Wraps for each layer; the core is not stopped from choosing it (it does nothing for a core). Tried in Rhino (`StyleTests.WrappingAtTheEndsAndRoundADoorKeepsTheWallTheSameSize`: the wall keeps its volume, one solid for each layer).
 - Top offset, so that a layer stops lower or higher — **waits on OPO** (library 154). Tried: positive is longer, negative shorter
 - Bottom offset — **waits on OPO** (library 154). Tried: positive is shorter, negative longer
@@ -271,12 +271,12 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 ### Columns, beams, slabs, roofs, stairs
 
 - A column takes its volume out of the wall — **done** (`cuts.rs a_column_takes_its_space_from_every_layer_of_a_wall`, `CutTests`): the wall loses it in 3D. In plans the wall's lines inside the column are left out (`ColumnCoverTests`). Tried: from normal and from core layers
-- A beam that touches: no line where cut the same — **missing**. Tried: both stay whole in 3D
+- A beam that touches: no line where cut the same — **code written for 0.1.4, Rhino tests `CleanCutTests` and `CutHatchTests.NoLineIsBetweenEqualHatches` not run yet**. Tried: both stay whole in 3D
 - Core layers of a slab win from the normal layers of the wall — **done** (`cuts.rs the_core_of_a_slab_cuts_the_finish_layers_of_a_wall_and_the_core_of_a_wall_cuts_the_slab`, `CutTests`). Tried. A roof does not cut a wall nor a wall a roof, with any mix of core and normal (tried about 6 times), though the help says so
 - Core layers of the wall win from core layers of a slab — **done** (`cuts.rs`, the same test: the wall keeps its core, the core of the slab loses it). Tried in both orders; the help says the opposite
 - Normal layers of a wall and of a slab both stay whole — **done** (`slabs.rs slabs_and_walls_leave_each_other_whole`). Tried in both orders
 - Core layers of the wall win from normal layers of a slab — **done** (`cuts.rs`, `CutTests`). Tried
-- No line between wall and slab layers that are cut the same — **missing**
+- No line between wall and slab layers that are cut the same — **code written for 0.1.4, Rhino tests `CleanCutTests` and `CutHatchTests.NoLineIsBetweenEqualHatches` not run yet**: the same hatch, or no hatch and the same material (`SameHatch`)
 - Walls and stairs both stay whole, as ours do — **done**, without a test. Tried once for a stair with a slab, once each for a normal and a core layer; the help says that they cut each other
 - A curtain wall and a beam leave the wall whole, as ours do — **done**, without a test. Tried
 
