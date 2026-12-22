@@ -538,3 +538,26 @@ fn the_sum_and_the_average_of_a_column_of_text_show_nothing() {
             .unwrap();
     }
 }
+
+/// A list of tables must be read at every version that saving one gives.
+#[test]
+fn a_saved_table_of_roofs_is_there_when_the_file_is_opened_again() {
+    let json = serde_json::from_value::<Edit>;
+    let mut s = session();
+    let mut style = json!(s.model().table_styles[0]);
+    style["name"] = json!("Roofs");
+    style["kinds"] = json!(["roof"]);
+    s.apply(&[
+        json(json!({ "do": "add_table_style", "style": style })).unwrap(),
+        json(json!({ "do": "add_table", "id": id(2), "settings": { "style": "Roofs" } })).unwrap(),
+    ])
+    .unwrap();
+    let tables = s.model().tables.clone();
+    let list = curvalite_core::table::TableList::new(&tables);
+    assert_eq!(list.version, 3, "0.1.2 does not know roofs");
+    let styles = curvalite_core::styles::StyleList::new(&s.model().table_styles);
+    let mut other = session();
+    let file = json(json!({ "do": "restore", "table_styles": styles, "tables": list })).unwrap();
+    other.load_all(&file).unwrap();
+    assert_eq!(other.model().tables, tables);
+}

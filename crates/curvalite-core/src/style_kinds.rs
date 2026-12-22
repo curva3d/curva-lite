@@ -104,7 +104,7 @@ impl<S: Style + Serialize + DeserializeOwned> Of<S> {
         };
         let list: StyleList<S> =
             serde_json::from_value(list.clone()).map_err(|e| damaged(e.to_string()))?;
-        if list.version > S::VERSION {
+        if list.version > S::LATEST {
             return Err(Error::new(crate::model::NEWER));
         }
         for style in &list.styles {

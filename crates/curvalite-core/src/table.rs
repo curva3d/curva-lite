@@ -392,10 +392,10 @@ impl TableList {
 
     /// Put the tables of a file in a model. Those of a newer version are left out.
     pub(crate) fn restore(&self, model: &mut Model) -> Result<()> {
-        if self.version > VERSION {
+        if self.version > LATEST {
             return Err(Error::new(crate::model::NEWER));
         }
-        let usable = self.tables.iter().filter(|t| t.version <= VERSION);
+        let usable = self.tables.iter().filter(|t| t.version <= LATEST);
         model.tables = usable.cloned().collect();
         Ok(())
     }

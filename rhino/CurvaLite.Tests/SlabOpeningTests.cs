@@ -121,8 +121,8 @@ public sealed class SlabOpeningTests : MembersTest
         OneAction(() => Type("_Copy 0,0 0,3 _Enter"));
         Guid[] slabs = Ids(ObjectKind.Slab);
         Assert.That(slabs, Has.Length.EqualTo(2));
-        // The copy comes after the original, so it keeps only the 30 m² beside it. The original has its one hole and no second.
-        Assert.That((PlanArea(slab), PlanArea(slabs.Single(s => s != slab))), Is.EqualTo((97.0, 30.0)).Within(1e-6));
+        // The copy comes after the original, so it keeps the 30 m² beside it and the 3 m² in the hole of the original, where it has none itself. The original has its one hole and no second.
+        Assert.That((PlanArea(slab), PlanArea(slabs.Single(s => s != slab))), Is.EqualTo((97.0, 33.0)).Within(1e-6));
         Assert.That(Ids(ObjectKind.Opening), Has.Length.EqualTo(2));
         Type("_Undo");
         Assert.That(Ids(ObjectKind.Slab), Is.EquivalentTo(new[] { slab }));

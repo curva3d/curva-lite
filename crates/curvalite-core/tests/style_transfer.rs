@@ -223,3 +223,20 @@ fn scaling_makes_every_length_of_every_kind_larger_and_leaves_looks_alone() {
             .is_err()
     );
 }
+
+/// Reading a file of styles must accept every version that writing one gives.
+#[test]
+fn a_style_with_something_new_is_written_and_read_again() {
+    let mut s = session();
+    let mut door = json!(s.model().door_styles[0]);
+    door["name"] = json!("Opens the other way");
+    door["invert_opening"] = json!(true);
+    s.apply(&[edit(json!({ "do": "add_door_style", "style": door }))])
+        .unwrap();
+    let file = file_of(&s);
+    let again = StylesFile::parse(&file.text()).unwrap();
+    assert_eq!(again, file);
+    let mut other = session();
+    other.apply(&[import(&file.text(), json!({}))]).unwrap();
+    assert_eq!(other.model().door_styles, s.model().door_styles);
+}
