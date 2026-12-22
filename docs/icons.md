@@ -10,6 +10,7 @@ traced: each icon is drawn from what its button does.
 - **White with a dark line** is paper: drawings, tables and lists.
 - **Orange** is only what the button does. Usually it is a round mark at the lower right. A few edit tools, such as split and
   flip, show the action itself in orange instead.
+  The white shape in a mark has square ends and, where it can, lies on whole pixels at 24, so that it stays crisp.
 - **Red** is only a clash.
 
 The drawings are SVG files of 24 x 24 in `rhino/toolbar/icons`. `tools/toolbar.ps1` puts object and mark together, makes the

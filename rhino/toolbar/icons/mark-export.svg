@@ -1,3 +1,3 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-<circle cx="17.5" cy="17.5" r="6.3" fill="#ff6a1a"/><path d="M13.900 18.900v2h7.200v-2" fill="none" stroke="#fffffe" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.500 12.500l3.500 3.700h-2.200v2.900h-2.600v-2.900H14z" fill="#fffffe"/>
+<circle cx="18" cy="18" r="6" fill="#ff6a1a"/><path d="M18 12.700l3.700 3.800H19V19h-2v-2.500h-2.700zM14 19h2v1h4v-1h2v3h-8z" fill="#fffffe"/>
 </svg>
