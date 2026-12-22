@@ -2,10 +2,11 @@
 //! the other loses it, layer by layer. OPO works it out when the walls and the slabs that touch
 //! are given to it together; this gives them and takes the layers back.
 
+use std::panic::{AssertUnwindSafe, catch_unwind};
+
 use opo_engine::{Body, Part, Scene, build_scene_with_elements};
 use opo_model::Lod;
 
-use crate::Result;
 use crate::area::Area;
 use crate::attributes::layer_part;
 use crate::layer_solids::together;
@@ -14,6 +15,7 @@ use crate::opo::{Engine, WallPlan, slab_material, wall_material};
 use crate::slab::SlabAlignment;
 use crate::styles::LayerKind;
 use crate::tidy::tidy;
+use crate::{Error, Result};
 
 /// A slab as the walls near it see it: in their frame, with its height above that frame.
 #[derive(Debug, Clone, PartialEq)]
@@ -59,14 +61,19 @@ impl Engine {
             }
         }
         let whole = whole_slabs(evaluated.len(), slabs);
-        let scene = build_scene_with_elements(
-            &evaluated.iter().collect::<Vec<_>>(),
-            &[],
-            &others.iter().collect::<Vec<_>>(),
-            Lod::High,
-            &meet.overrides,
-            &whole,
-        )?;
+        // The polygon library under OPO can stop with a panic on some outlines. That is one cut that fails,
+        // so that the object stays whole, and not a whole edit (target/opo-missing-panic.md).
+        let scene = catch_unwind(AssertUnwindSafe(|| {
+            build_scene_with_elements(
+                &evaluated.iter().collect::<Vec<_>>(),
+                &[],
+                &others.iter().collect::<Vec<_>>(),
+                Lod::High,
+                &meet.overrides,
+                &whole,
+            )
+        }))
+        .map_err(|_| Error::new("OPO could not cut this."))??;
         Ok((scene, meet.which))
     }
 

@@ -227,6 +227,9 @@ fn corner_end(walls: &[WallLine], node: Node, other: usize, m: Option<Meeting>) 
         .map(|(_, n)| n)
 }
 
+/// Fewer walls than twice this are gone through on one core: handing them out takes longer than the work.
+pub(crate) const ONE_CORE: usize = 256;
+
 /// What the two ends of one wall do: the ends it forms a corner with, and the side it meets.
 type Ends = [(BTreeSet<Node>, Option<Meeting>); 2];
 
@@ -264,6 +267,7 @@ fn find_joins(walls: &[WallLine], nearby: &Nearby) -> Joins {
     // Each wall by itself, so on all cores.
     let all: Vec<Ends> = (0..walls.len())
         .into_par_iter()
+        .with_min_len(ONE_CORE)
         .map(|i| joins_of(walls, nearby, i, widest))
         .collect();
     let mut joins = Joins::default();
@@ -415,6 +419,7 @@ fn tips(walls: &[WallLine], lines: &[CleanLine], nearby: &Nearby) -> Vec<f64> {
     let reach = lines.iter().map(|l| l.reach).fold(0.0, f64::max);
     (0..walls.len())
         .into_par_iter()
+        .with_min_len(ONE_CORE)
         .map(|i| {
             let (w, l) = (&walls[i], &lines[i]);
             let most = (w.thickness + widest) / 2.0 + l.reach + reach + MEET;

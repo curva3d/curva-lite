@@ -17,7 +17,7 @@ use rstar::{AABB, RTree, primitives::GeomWithData, primitives::Rectangle};
 use serde::Serialize;
 
 use crate::attributes::StyleAttributes;
-use crate::cleanup::{CleanLine, WallLine, are_joined, clean, neighbours};
+use crate::cleanup::{CleanLine, ONE_CORE, WallLine, are_joined, clean, neighbours};
 use crate::curtain_wall_view::{self, BuiltCurtainWall};
 use crate::cuts::{Box3, Near, SlabCut, overlap};
 use crate::door_style::DoorStyle;
@@ -303,6 +303,7 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
     // Comparing what each wall depends on takes long for many walls, so it is done on all cores.
     let kept: Vec<_> = inputs
         .par_iter()
+        .with_min_len(ONE_CORE)
         .map(|(id, _, input)| {
             let old = old.walls.get(id).filter(|w| w.input == *input);
             old.map(|w| w.shape.clone())
@@ -631,6 +632,7 @@ fn wall_inputs(
     // Each wall by itself, so on all cores. The results stay in the order of the walls, and so does the first error.
     let made: Vec<Result<(Id, Frame, WallInput)>> = own_openings
         .into_par_iter()
+        .with_min_len(ONE_CORE)
         .enumerate()
         .map(|(i, openings)| {
             let wall = walls[i];
