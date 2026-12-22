@@ -15,6 +15,7 @@ use opo_engine::Body;
 use rayon::prelude::*;
 use serde::Serialize;
 
+use crate::area::Area;
 use crate::attributes::StyleAttributes;
 use crate::cleanup::{CleanLine, WallLine, are_joined, clean, neighbours};
 use crate::curtain_wall_view::{self, BuiltCurtainWall};
@@ -533,6 +534,11 @@ fn wall_inputs(
     let mut slabs: Vec<&Slab> = model.slabs.values().filter(|s| is_plain(s.scale)).collect();
     slabs.sort_by_key(|s| (s.order, s.id));
     let slab_boxes: Vec<Box3> = slabs.iter().map(|s| slab_box(s)).collect();
+    // With the holes of their openings, as what is cut must be the slab that is shown.
+    let slab_pieces: Vec<Vec<Area>> = slabs
+        .iter()
+        .map(|s| crate::slab_hole::pieces_of(model, s))
+        .collect();
     for (i, wall) in walls.iter().enumerate() {
         let origin = [wall.start[0], wall.start[1], wall.settings.elevation];
         let frame = Frame::upright(origin, wall.direction());
@@ -549,7 +555,7 @@ fn wall_inputs(
         let touching = if is_plain(wall.scale) {
             (0..slabs.len())
                 .filter(|&k| overlap(&wall_boxes[i], &slab_boxes[k]))
-                .map(|k| slab_cut(slabs[k], &frame))
+                .map(|k| slab_cut(slabs[k], &slab_pieces[k], &frame))
                 .collect()
         } else {
             Vec::new()
@@ -588,7 +594,10 @@ fn wall_inputs(
             slab.id,
             Near {
                 walls: near_walls,
-                slabs: others.iter().map(|&m| slab_cut(slabs[m], &frame)).collect(),
+                slabs: others
+                    .iter()
+                    .map(|&m| slab_cut(slabs[m], &slab_pieces[m], &frame))
+                    .collect(),
                 own: others.iter().position(|&m| m == k).unwrap_or(0),
             },
         );
@@ -946,11 +955,11 @@ pub(crate) fn slab_box(slab: &Slab) -> Box3 {
     ([low[0], low[1], z - thick], [high[0], high[1], z + thick])
 }
 
-/// A slab as something in a frame sees it. Only for objects of the size of their style.
-fn slab_cut(slab: &Slab, frame: &Frame) -> SlabCut {
+/// A slab, in these pieces, as something in a frame sees it. Only for objects of the size of their style.
+fn slab_cut(slab: &Slab, pieces: &[Area], frame: &Frame) -> SlabCut {
     SlabCut {
-        pieces: slab
-            .pieces()
+        pieces: pieces
+            .iter()
             .map(|a| a.mapped(|p| frame.see(p, 1.0)))
             .collect(),
         layers: slab.layers().collect(),

@@ -393,3 +393,35 @@ fn a_file_of_another_unit_has_the_hole_scaled_with_its_slab() {
     let area = slab_area(&s);
     assert!((area - 4.0 * 98.0).abs() < 1e-6, "{area}");
 }
+
+/// The hand test of 0.1.3 found that a slab was whole again, walls and all, as soon as it had an opening.
+#[test]
+fn walls_still_cut_a_slab_that_has_an_opening() {
+    let mut s = slab_with_opening();
+    let volume = |s: &Session| {
+        let slab = s.shapes(&[id(SLAB)]).unwrap().slabs.remove(0);
+        (slab.solid.unwrap().volume(), slab.parts.len())
+    };
+    let (with_hole, _) = volume(&s);
+    // One wall beside the hole and one that crosses it, both through the slab.
+    s.apply(&[
+        styled(3, "Outside wall 350 mm", [0.0, 8.0], [10.0, 8.0]),
+        styled(4, "Outside wall 350 mm", [5.0, 1.0], [5.0, 7.0]),
+        Edit::Transform {
+            ids: vec![id(3), id(4)],
+            by: Transform::Move {
+                by: [0.0, 0.0, -1.0],
+            },
+        },
+    ])
+    .unwrap();
+    let (cut, parts) = volume(&s);
+    assert!(parts > 0 && cut < with_hole - 0.1, "{cut} of {with_hole}");
+    // Without the opening the slab is closed again, and the walls still cut it.
+    s.apply(&[Edit::Delete {
+        ids: vec![id(OPENING)],
+    }])
+    .unwrap();
+    let (closed, parts) = volume(&s);
+    assert!(parts > 0 && closed > cut + 0.1, "{closed} and {cut}");
+}

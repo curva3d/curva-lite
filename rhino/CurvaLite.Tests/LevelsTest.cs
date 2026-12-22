@@ -73,7 +73,8 @@ public abstract class LevelsTest : RhinoTest
         picture.Save(file);
     }
 
-    private protected static RhinoView View(string name) => Doc.Views.First(v => v.ActiveViewport.Name == name || v.ActiveViewport.Name.StartsWith(name + " - ", StringComparison.Ordinal));
+    private protected static RhinoView View(string name) => Doc.Views.FirstOrDefault(v => v.ActiveViewport.Name == name || v.ActiveViewport.Name.StartsWith(name + " - ", StringComparison.Ordinal))
+        ?? throw new InvalidOperationException($"There is no view {name} in {Doc.RuntimeSerialNumber}, only: {string.Join(", ", Doc.Views.Select(v => v.ActiveViewport.Name))}.");
 
     private protected static void Activate(string view) => OnRhino.Do(() => Doc.Views.ActiveView = View(view));
 
