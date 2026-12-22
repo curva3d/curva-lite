@@ -13,6 +13,7 @@ use std::sync::Arc;
 
 use opo_engine::Body;
 use rayon::prelude::*;
+use rstar::{AABB, RTree, primitives::GeomWithData, primitives::Rectangle};
 use serde::Serialize;
 
 use crate::attributes::StyleAttributes;
@@ -299,11 +300,18 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
         .map(|(id, m)| (*id, build_member(engine, m, old.members.get(id))))
         .collect();
     let (inputs, mut joints, slab_near) = wall_inputs(model, &members)?;
-    for (id, frame, input) in inputs {
+    // Comparing what each wall depends on takes long for many walls, so it is done on all cores.
+    let kept: Vec<_> = inputs
+        .par_iter()
+        .map(|(id, _, input)| {
+            let old = old.walls.get(id).filter(|w| w.input == *input);
+            old.map(|w| w.shape.clone())
+        })
+        .collect();
+    for ((id, frame, input), shape) in inputs.into_iter().zip(kept) {
         let scale = model.walls.get(&id).map_or(1.0, |w| w.scale);
-        match old.walls.get(&id).filter(|w| w.input == input) {
-            Some(w) => {
-                let shape = w.shape.clone();
+        match shape {
+            Some(shape) => {
                 walls.insert(
                     id,
                     BuiltWall {
@@ -499,6 +507,86 @@ fn build_slab(
     }
 }
 
+/// Which of many boxes touch one box, without looking at all of them.
+struct Boxes<'a> {
+    tree: RTree<GeomWithData<Rectangle<[f64; 2]>, usize>>,
+    boxes: &'a [Box3],
+}
+
+impl<'a> Boxes<'a> {
+    fn new(boxes: &'a [Box3]) -> Boxes<'a> {
+        let flat = boxes.iter().enumerate().map(|(i, b)| {
+            let corners = Rectangle::from_corners([b.0[0], b.0[1]], [b.1[0], b.1[1]]);
+            GeomWithData::new(corners, i)
+        });
+        Boxes {
+            tree: RTree::bulk_load(flat.collect()),
+            boxes,
+        }
+    }
+
+    /// The boxes that [`overlap`] this one, in their order.
+    fn touching(&self, of: &Box3) -> Vec<usize> {
+        // A little wider than what `overlap` allows, which then decides.
+        let low = [of.0[0] - 1e-5, of.0[1] - 1e-5];
+        let high = [of.1[0] + 1e-5, of.1[1] + 1e-5];
+        let mut found: Vec<usize> = self
+            .tree
+            .locate_in_envelope_intersecting(&AABB::from_corners(low, high))
+            .map(|g| g.data)
+            .filter(|&i| overlap(&self.boxes[i], of))
+            .collect();
+        found.sort_unstable();
+        found
+    }
+}
+
+/// The columns that can cut walls, in the order of their ids.
+struct Columns<'a> {
+    all: Vec<&'a BuiltMember>,
+    around: Vec<Box3>,
+}
+
+impl<'a> Columns<'a> {
+    fn new(members: &'a BTreeMap<Id, BuiltMember>) -> Columns<'a> {
+        let (all, around) = members
+            .values()
+            .filter(|m| m.plan.kind == crate::profile::MemberKind::Column && is_plain(m.scale))
+            .filter(|m| m.shape.is_ok())
+            .map(|m| {
+                // As far as the profile can reach from the place of the column.
+                let p = &m.plan;
+                let reach =
+                    p.profile.width.hypot(p.profile.depth) + p.offset[0].abs() + p.offset[1].abs();
+                let at = m.frame.origin;
+                let around = (
+                    [at[0] - reach, at[1] - reach, at[2]],
+                    [at[0] + reach, at[1] + reach, at[2] + p.length],
+                );
+                (m, around)
+            })
+            .unzip();
+        Columns { all, around }
+    }
+
+    /// The solids of those that stand in a wall, in its frame.
+    fn within(&self, index: &Boxes, frame: &Frame, wall: &Box3, plain: bool) -> Vec<Body> {
+        if !plain || self.all.is_empty() {
+            return Vec::new();
+        }
+        index
+            .touching(wall)
+            .into_iter()
+            .filter_map(|i| {
+                let m = self.all[i];
+                let shape = m.shape.as_ref().as_ref().ok()?;
+                let place = |q: [f64; 3]| frame.local_of(m.frame.in_model(q));
+                Some(shape.solid.mapped(&place))
+            })
+            .collect()
+    }
+}
+
 type Inputs = Vec<(Id, Frame, WallInput)>;
 
 /// What each wall's shape depends on, and which walls join.
@@ -533,37 +621,60 @@ fn wall_inputs(
     let mut slabs: Vec<&Slab> = model.slabs.values().filter(|s| is_plain(s.scale)).collect();
     slabs.sort_by_key(|s| (s.order, s.id));
     let slab_boxes: Vec<Box3> = slabs.iter().map(|s| slab_box(s)).collect();
-    for (i, wall) in walls.iter().enumerate() {
-        let origin = [wall.start[0], wall.start[1], wall.settings.elevation];
-        let frame = Frame::upright(origin, wall.direction());
-        let mut plans = near[i]
-            .iter()
-            .map(|&j| wall_plan(walls[j], &cleaned[j], &frame, wall.scale))
-            .collect::<Result<Vec<_>>>()?;
-        // OPO has limits for a height. Those of a neighbour of another scale do not apply here, so
-        // it is joined as if it were as high as this wall.
-        let own = round(wall.height()? / wall.scale);
-        for plan in plans.iter_mut().filter(|p| p.scale != 1.0) {
-            (plan.bottom, plan.height) = (0.0, own);
-        }
-        let touching = if is_plain(wall.scale) {
-            (0..slabs.len())
-                .filter(|&k| overlap(&wall_boxes[i], &slab_boxes[k]))
-                .map(|k| slab_cut(slabs[k], &frame))
-                .collect()
-        } else {
-            Vec::new()
-        };
-        let input = WallInput {
-            which: near[i].iter().position(|&j| j == i).unwrap_or(0),
-            walls: plans,
-            openings: openings.remove(&wall.id).unwrap_or_default(),
-            slabs: touching,
-            columns: columns_in(members, &frame, &wall_boxes[i], is_plain(wall.scale)),
-            is_split: wall.style()?.is_split(),
-        };
-        inputs.push((wall.id, frame, input));
+    let slab_index = Boxes::new(&slab_boxes);
+    let columns = Columns::new(members);
+    let column_index = Boxes::new(&columns.around);
+    let own_openings: Vec<Vec<Opening>> = walls
+        .iter()
+        .map(|w| openings.remove(&w.id).unwrap_or_default())
+        .collect();
+    // Each wall by itself, so on all cores. The results stay in the order of the walls, and so does the first error.
+    let made: Vec<Result<(Id, Frame, WallInput)>> = own_openings
+        .into_par_iter()
+        .enumerate()
+        .map(|(i, openings)| {
+            let wall = walls[i];
+            let origin = [wall.start[0], wall.start[1], wall.settings.elevation];
+            let frame = Frame::upright(origin, wall.direction());
+            let mut plans = near[i]
+                .iter()
+                .map(|&j| wall_plan(walls[j], &cleaned[j], &frame, wall.scale))
+                .collect::<Result<Vec<_>>>()?;
+            // OPO has limits for a height. Those of a neighbour of another scale do not apply here, so
+            // it is joined as if it were as high as this wall.
+            let own = round(wall.height()? / wall.scale);
+            for plan in plans.iter_mut().filter(|p| p.scale != 1.0) {
+                (plan.bottom, plan.height) = (0.0, own);
+            }
+            let touching = if is_plain(wall.scale) {
+                slab_index
+                    .touching(&wall_boxes[i])
+                    .into_iter()
+                    .map(|k| slab_cut(slabs[k], &frame))
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            let input = WallInput {
+                which: near[i].iter().position(|&j| j == i).unwrap_or(0),
+                walls: plans,
+                openings,
+                slabs: touching,
+                columns: columns.within(
+                    &column_index,
+                    &frame,
+                    &wall_boxes[i],
+                    is_plain(wall.scale),
+                ),
+                is_split: wall.style()?.is_split(),
+            };
+            Ok((wall.id, frame, input))
+        })
+        .collect();
+    for one in made {
+        inputs.push(one?);
     }
+    let wall_index = Boxes::new(&wall_boxes);
     // Each slab with the walls and the slabs that touch it.
     let mut around = BTreeMap::new();
     for (k, slab) in slabs.iter().enumerate() {
@@ -571,12 +682,10 @@ fn wall_inputs(
         let origin = [start[0], start[1], slab.settings.elevation];
         let frame = Frame::upright(origin, slab.direction());
         // Only the walls in it: how they end outside it does not change what is cut inside it.
-        let touching: Vec<usize> = (0..walls.len())
-            .filter(|&i| is_plain(walls[i].scale) && overlap(&wall_boxes[i], &slab_boxes[k]))
-            .collect();
-        let others: Vec<usize> = (0..slabs.len())
-            .filter(|&m| m == k || overlap(&slab_boxes[m], &slab_boxes[k]))
-            .collect();
+        let mut touching = wall_index.touching(&slab_boxes[k]);
+        touching.retain(|&i| is_plain(walls[i].scale));
+        // A box touches itself, so the slab is among them.
+        let others = slab_index.touching(&slab_boxes[k]);
         if touching.is_empty() && others.len() < 2 {
             continue;
         }
@@ -963,39 +1072,4 @@ fn slab_cut(slab: &Slab, frame: &Frame) -> SlabCut {
 /// Whether an object is of the size of its style, which is all that cuts and is cut.
 fn is_plain(scale: f64) -> bool {
     (scale - 1.0).abs() < 1e-9
-}
-
-/// The columns that may reach a wall, as solids in its frame. A column takes its space from every layer
-/// of a wall (docs/behaviour/27). Only objects of the size of their style cut and are cut.
-fn columns_in(
-    members: &BTreeMap<Id, BuiltMember>,
-    frame: &Frame,
-    wall: &Box3,
-    plain: bool,
-) -> Vec<Body> {
-    if !plain {
-        return Vec::new();
-    }
-    members
-        .values()
-        .filter(|m| m.plan.kind == crate::profile::MemberKind::Column && is_plain(m.scale))
-        .filter_map(|m| {
-            let Ok(shape) = m.shape.as_ref() else {
-                return None;
-            };
-            // As far as the profile can reach from the place of the column.
-            let p = &m.plan;
-            let reach =
-                p.profile.width.hypot(p.profile.depth) + p.offset[0].abs() + p.offset[1].abs();
-            let at = m.frame.origin;
-            let around = (
-                [at[0] - reach, at[1] - reach, at[2]],
-                [at[0] + reach, at[1] + reach, at[2] + p.length],
-            );
-            overlap(wall, &around).then(|| {
-                let place = |q: [f64; 3]| frame.local_of(m.frame.in_model(q));
-                shape.solid.mapped(&place)
-            })
-        })
-        .collect()
 }

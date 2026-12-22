@@ -245,3 +245,68 @@ fn changing_one_wall_among_200_walls_with_and_without_slabs() {
         println!("{name}: worst {took:?}");
     }
 }
+
+/// `count` walls of 4 m on a grid that is ten points wide, with the same layout whatever the count.
+fn grid(count: usize, style: &str) -> Session {
+    let (mut edits, columns) = (Vec::new(), 10);
+    let rows = count / 15 + 3;
+    for y in 0..=rows {
+        for x in 0..=columns {
+            let at = |x: usize, y: usize| [x as f64 * 4.0, y as f64 * 4.0];
+            if x < columns {
+                let n = edits.len() as u128 + 1;
+                edits.push(styled(n, style, at(x, y), at(x + 1, y)));
+            }
+            if y < rows {
+                let n = edits.len() as u128 + 1;
+                edits.push(styled(n, style, at(x, y), at(x, y + 1)));
+            }
+        }
+    }
+    edits.truncate(count);
+    let mut s = session();
+    s.apply(&edits).unwrap();
+    assert_eq!(s.model().walls.len(), count);
+    s
+}
+
+/// The average time of changing one wall end among `count` walls.
+fn edit_time(count: usize, style: &str) -> Duration {
+    let mut s = grid(count, style);
+    // The same wall of the layout whatever the count: a level one, away from the edges. A row has 21 walls, a level and an
+    // upright one for each of ten points and one upright at the end.
+    let n = 4 * 21 + 5 * 2 + 1;
+    let end = wall(&s, n).end;
+    let edit = |i: u32| Edit::MoveWallEnd {
+        id: id(n),
+        end: End::End,
+        to: [end[0] + f64::from(i % 7) * 0.15 + 0.01, end[1]],
+    };
+    s.apply(&[edit(0)]).unwrap();
+    let start = Instant::now();
+    for i in 1..=20 {
+        s.apply(&[edit(i)]).unwrap();
+    }
+    start.elapsed() / 20
+}
+
+/// An edit should cost what lies around it, not the whole model. Parts of it still go over all walls (cleanup, the inputs
+/// of the walls, what changed), so this holds the growth down and not a number of milliseconds: four times the walls must
+/// not cost three times as long. Each time is the best of three, as the PC can be busy.
+#[test]
+fn an_edit_grows_much_slower_than_the_model() {
+    for style in [WALL_STYLE, "Outside wall 350 mm"] {
+        let mut times = Vec::new();
+        for count in [200, 800] {
+            let best = (0..3)
+                .map(|_| edit_time(count, style))
+                .min()
+                .unwrap_or_default();
+            println!("{style} {count} walls: {best:?} for one edit");
+            times.push(best);
+        }
+        if !cfg!(debug_assertions) {
+            assert!(times[1] < times[0] * 3, "{style}: {times:?}");
+        }
+    }
+}

@@ -383,7 +383,19 @@ impl Default for Model {
 impl Model {
     /// Whether it has an object with this id.
     pub fn has(&self, id: &Id) -> bool {
-        self.ids().any(|known| known == id)
+        self.walls.contains_key(id)
+            || self.doors.contains_key(id)
+            || self.slabs.contains_key(id)
+            || self.members.contains_key(id)
+            || self.roofs.contains_key(id)
+            || self.stairs.contains_key(id)
+            || self.railings.contains_key(id)
+            || self.curtain_walls.contains_key(id)
+            || self.spaces.contains_key(id)
+            || self.tags.contains_key(id)
+            || self.sections.contains_key(id)
+            || self.guides.contains_key(id)
+            || self.furniture.contains_key(id)
     }
 
     /// The ids of all objects.

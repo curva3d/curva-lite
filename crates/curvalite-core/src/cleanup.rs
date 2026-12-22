@@ -11,6 +11,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use rayon::prelude::*;
 use rstar::{AABB, RTree, primitives::GeomWithData, primitives::Rectangle};
 
 use crate::model::Wall;
@@ -226,31 +227,50 @@ fn corner_end(walls: &[WallLine], node: Node, other: usize, m: Option<Meeting>) 
         .map(|(_, n)| n)
 }
 
+/// What the two ends of one wall do: the ends it forms a corner with, and the side it meets.
+type Ends = [(BTreeSet<Node>, Option<Meeting>); 2];
+
+fn joins_of(walls: &[WallLine], nearby: &Nearby, i: usize, widest: f64) -> Ends {
+    let w = &walls[i];
+    [0, 1].map(|e| {
+        let p = w.end(e);
+        let mut corners = BTreeSet::new();
+        let mut side: Option<Meeting> = None;
+        for other in nearby.find([p, p], rules::joining_distance(w.radius, widest)) {
+            let o = &walls[other];
+            if other == i
+                || !rules::join_in_height(w.heights, o.heights)
+                || o.distance_to(p) > rules::joining_distance(w.radius, o.radius)
+            {
+                continue;
+            }
+            let m = meeting(walls, (i, e), other);
+            if let Some(f) = corner_end(walls, (i, e), other, m) {
+                corners.insert(f);
+            } else if let Some(m) = m {
+                let on_wall = m.along >= -MEET && m.along <= o.length + MEET;
+                let nearer = side.is_none_or(|s| m.extension.abs() < s.extension.abs());
+                if on_wall && nearer {
+                    side = Some(m);
+                }
+            }
+        }
+        (corners, side)
+    })
+}
+
 fn find_joins(walls: &[WallLine], nearby: &Nearby) -> Joins {
-    let mut joins = Joins::default();
     let widest = walls.iter().map(|w| w.radius).fold(0.0, f64::max);
-    for (i, w) in walls.iter().enumerate() {
-        for e in 0..2 {
-            let p = w.end(e);
-            let mut side: Option<Meeting> = None;
-            for other in nearby.find([p, p], rules::joining_distance(w.radius, widest)) {
-                let o = &walls[other];
-                if other == i
-                    || !rules::join_in_height(w.heights, o.heights)
-                    || o.distance_to(p) > rules::joining_distance(w.radius, o.radius)
-                {
-                    continue;
-                }
-                let m = meeting(walls, (i, e), other);
-                if let Some(f) = corner_end(walls, (i, e), other, m) {
-                    joins.corners.entry((i, e)).or_default().insert(f);
-                } else if let Some(m) = m {
-                    let on_wall = m.along >= -MEET && m.along <= o.length + MEET;
-                    let nearer = side.is_none_or(|s| m.extension.abs() < s.extension.abs());
-                    if on_wall && nearer {
-                        side = Some(m);
-                    }
-                }
+    // Each wall by itself, so on all cores.
+    let all: Vec<Ends> = (0..walls.len())
+        .into_par_iter()
+        .map(|i| joins_of(walls, nearby, i, widest))
+        .collect();
+    let mut joins = Joins::default();
+    for (i, ends) in all.into_iter().enumerate() {
+        for (e, (corners, side)) in ends.into_iter().enumerate() {
+            if !corners.is_empty() {
+                joins.corners.insert((i, e), corners);
             }
             if let Some(m) = side {
                 joins.sides.insert((i, e), m);
@@ -394,6 +414,7 @@ fn tips(walls: &[WallLine], lines: &[CleanLine], nearby: &Nearby) -> Vec<f64> {
     let widest = walls.iter().map(|w| w.thickness).fold(0.0, f64::max);
     let reach = lines.iter().map(|l| l.reach).fold(0.0, f64::max);
     (0..walls.len())
+        .into_par_iter()
         .map(|i| {
             let (w, l) = (&walls[i], &lines[i]);
             let most = (w.thickness + widest) / 2.0 + l.reach + reach + MEET;
@@ -444,7 +465,7 @@ pub fn neighbours(walls: &[WallLine], lines: &[CleanLine]) -> Vec<Vec<usize>> {
     let tip = tips(walls, lines, &nearby);
     let longest = tip.iter().copied().fold(0.0, f64::max);
     walls
-        .iter()
+        .par_iter()
         .zip(lines)
         .enumerate()
         .map(|(i, (w, l))| {
