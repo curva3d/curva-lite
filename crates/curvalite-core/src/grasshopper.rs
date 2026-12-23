@@ -8,7 +8,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use crate::member::Member;
+use crate::model::Wall;
 use crate::profile::MemberKind;
+use crate::rebuild::round;
 use crate::{Error, Result};
 
 /// The input of a beam style that gets the length of each beam.
@@ -83,6 +85,9 @@ pub struct Input {
     /// The names of the items of a value list, in the order of the list.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub items: Vec<String>,
+    /// The group of the file that it is in, to filter the parameters by.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
 }
 
 impl Input {
@@ -121,6 +126,9 @@ pub struct Output {
     /// Whether the properties of each object show it, read only.
     #[serde(default)]
     pub shown: bool,
+    /// The group of the file that it is in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
 }
 
 /// A piece of geometry that the definition makes, and where it shows.
@@ -178,6 +186,9 @@ pub struct GrasshopperStyle {
     /// The number input that gets the height of such an object.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub height: Option<String>,
+    /// The number input that gets the thickness of a wall.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thickness: Option<String>,
     /// The geometry.
     pub pieces: Vec<Piece>,
     /// The inputs.
@@ -191,6 +202,13 @@ pub struct GrasshopperStyle {
 }
 
 impl GrasshopperStyle {
+    /// Whether it has what the published 0.1.3 does not know: an insert point of the file, or groups.
+    pub(crate) fn is_newer(&self) -> bool {
+        self.insert_point.is_some()
+            || self.inputs.iter().any(|i| i.group.is_some())
+            || self.outputs.iter().any(|o| o.group.is_some())
+    }
+
     /// The pieces that are parts of the object: all but the one that was chosen as the hole.
     pub fn parts(&self) -> impl Iterator<Item = &Piece> {
         let hole = match &self.hole {
@@ -211,11 +229,6 @@ impl GrasshopperStyle {
                 "The definition needs at least one input and one output.",
             ));
         }
-        if self.insert_point.is_some() {
-            return Err(Error::new(
-                "This version places a Grasshopper style at the origin of its file only.",
-            ));
-        }
         if self.parts().next().is_some() && !self.parts().any(|p| p.preview) {
             return Err(Error::new("Tick at least one piece for Preview."));
         }
@@ -230,12 +243,14 @@ impl GrasshopperStyle {
             }
             seen.push(name);
         }
-        if let Some(name) = &self.height
-            && !self.input(name).is_some_and(|i| !i.kind.is_flag())
-        {
-            return Err(Error::new(
-                "The input chosen for the height is not a number of the definition.",
-            ));
+        for (name, what) in [(&self.height, "height"), (&self.thickness, "thickness")] {
+            if let Some(name) = name
+                && !self.input(name).is_some_and(|i| !i.kind.is_flag())
+            {
+                return Err(Error(format!(
+                    "The input chosen for the {what} is not a number of the definition."
+                )));
+            }
         }
         if let Hole::Output(name) = &self.hole
             && !self.pieces.iter().any(|p| &p.name == name)
@@ -469,6 +484,10 @@ fn keyed<T: Programmed>(style: &GrasshopperStyle, object: &T, host: HostValues) 
         text.as_bytes(),
         fnv(style.file.as_bytes(), 0xcbf2_9ce4_8422_2325),
     );
+    // What the definition makes is moved by the insert point, so another one is another shape.
+    if let Some(point) = &style.insert_point {
+        hash = fnv(point.as_bytes(), hash);
+    }
     if !curves.is_empty() {
         let drawn = serde_json::to_string(&curves).unwrap_or_default();
         hash = fnv(drawn.as_bytes(), hash);
@@ -478,5 +497,47 @@ fn keyed<T: Programmed>(style: &GrasshopperStyle, object: &T, host: HostValues) 
         values,
         curves,
         lengths,
+    }
+}
+
+impl Programmed for Wall {
+    fn definition(&self) -> Option<&GrasshopperStyle> {
+        self.style.as_ref().and_then(|s| s.grasshopper.as_ref())
+    }
+
+    fn own_values(&self) -> &BTreeMap<String, Value> {
+        &self.values
+    }
+
+    fn own_values_mut(&mut self) -> &mut BTreeMap<String, Value> {
+        &mut self.values
+    }
+
+    fn told(&self, style: &GrasshopperStyle, values: &mut BTreeMap<String, Value>) {
+        for (name, size) in [
+            (&style.height, self.height()),
+            (&style.thickness, self.thickness()),
+        ] {
+            if let (Some(name), Ok(size)) = (name, size) {
+                values.insert(name.clone(), Value::Number(round(size)));
+            }
+        }
+    }
+
+    fn lengths(&self, style: &GrasshopperStyle) -> Vec<String> {
+        [&style.height, &style.thickness]
+            .into_iter()
+            .flatten()
+            .cloned()
+            .collect()
+    }
+
+    /// The line in the middle of the wall, from its origin: its alignment puts it beside the drawn line.
+    fn curves(&self, style: &GrasshopperStyle, curves: &mut Curves) {
+        if let (Some(name), Ok(thickness)) = (&style.path, self.thickness()) {
+            let middle = round(crate::rules::middle_of_wall(&self.settings, thickness));
+            let ends = vec![[0.0, middle, 0.0], [round(self.length()), middle, 0.0]];
+            curves.insert(name.clone(), ends);
+        }
     }
 }

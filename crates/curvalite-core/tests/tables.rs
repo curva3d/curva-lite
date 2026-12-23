@@ -318,7 +318,7 @@ fn a_csv_file_opens_in_excel_with_a_decimal_point_or_comma() {
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("doors.csv");
     let view = TableView::default();
-    let write = |units, comma| {
+    let write = |units, comma, semicolon| {
         s.export_table(
             &id(TABLE),
             &view,
@@ -326,23 +326,29 @@ fn a_csv_file_opens_in_excel_with_a_decimal_point_or_comma() {
             Written {
                 units,
                 comma,
+                semicolon,
                 ..Written::default()
             },
         )
         .unwrap();
         std::fs::read_to_string(&path).unwrap()
     };
-    let point = write(true, false);
+    let point = write(true, false, false);
     assert!(point.starts_with('\u{feff}'));
     let lines: Vec<&str> = point.trim_start_matches('\u{feff}').lines().collect();
-    assert_eq!(lines[0], "Mark,Quantity,Width,Height,Style");
+    assert_eq!(lines[0], "Mark,Quantity,Width,Height,Style,");
     assert!(lines[1].starts_with("D1,2,"), "{}", lines[1]);
     assert!(lines[1].contains(" m,"), "{}", lines[1]);
     assert_eq!(lines.last().unwrap().split(',').nth(1), Some("Total: 3"));
-    let comma = write(false, true);
+    let comma = write(false, true, true);
     let lines: Vec<&str> = comma.trim_start_matches('\u{feff}').lines().collect();
-    assert_eq!(lines[0], "Mark;Quantity;Width;Height;Style");
-    assert_eq!(lines[1].split(';').nth(2), Some("0,7"), "{}", lines[1]);
+    assert_eq!(lines[0], "Mark;Quantity;Width;Height;Style;");
+    assert_eq!(
+        lines[1].split(';').nth(2),
+        Some("\"0,7\""),
+        "a decimal comma is quoted: {}",
+        lines[1]
+    );
 
     let excel = folder.join("doors.xlsx");
     s.export_table(
@@ -728,4 +734,70 @@ fn a_table_style_can_list_plain_rhino_objects_by_what_the_caller_says_of_them() 
     assert_eq!(column(&t, 1), ["Furniture", "Lines"]);
     assert_eq!(column(&t, 3), ["Chair", ""]);
     assert_eq!(column(&t, 4), ["1", "2"]);
+}
+
+#[test]
+fn a_table_shows_the_own_fields_of_plain_rhino_objects() {
+    use curvalite_core::field_edit::FieldEdit;
+    use curvalite_core::fields::{FieldDef, FieldKind};
+    let mut s = common::session();
+    s.apply(&[Edit::Field(FieldEdit::AddDocumentField {
+        field: FieldDef::new("Finish", FieldKind::Text),
+    })])
+    .unwrap();
+    let mut style = legacy_table_styles()[0].clone();
+    style.name = "PlainFields".into();
+    style.kinds = vec!["curve".into()];
+    style.group = Vec::new();
+    style.columns = serde_json::from_value(json!([
+        { "title": "Name", "value": "name" },
+        { "title": "Finish", "value": "parameters[\"Finish\"]" }
+    ]))
+    .unwrap();
+    style.sort = vec![SortKey {
+        column: 0,
+        descending: false,
+    }];
+    s.apply(&[
+        edit(json!({ "do": "add_table_style", "style": style })),
+        add_table(TABLE, &json!({ "style": "PlainFields" })),
+    ])
+    .unwrap();
+    let view: TableView = serde_json::from_value(json!({ "plain": [
+        { "id": id(301), "kind": "curve", "name": "Beam", "layer": "Lines", "length": 1.0, "block": "", "own": { "Finish": "Oak" } },
+        { "id": id(302), "kind": "curve", "name": "Edge", "layer": "Lines", "length": 1.0, "block": "", "own": {} },
+    ]}))
+    .unwrap();
+    let t = s.table(&id(TABLE), &view).unwrap();
+    assert_eq!(column(&t, 0), ["Beam", "Edge"]);
+    assert_eq!(column(&t, 1), ["Oak", ""]);
+}
+
+#[test]
+fn an_xml_file_is_an_excel_2003_sheet_named_table_with_text_values() {
+    let mut s = three_doors();
+    s.apply(&[add_table(TABLE, &json!({}))]).unwrap();
+    let folder = std::env::temp_dir().join(format!("curvalite-xml-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = folder.join("doors.xml");
+    s.export_table(
+        &id(TABLE),
+        &TableView::default(),
+        &path,
+        Written {
+            units: true,
+            ..Written::default()
+        },
+    )
+    .unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.starts_with("<?xml"));
+    assert!(text.contains("<Worksheet ss:Name=\"Table\">"));
+    assert!(
+        text.contains("<Interior ss:Color=\"#008080\""),
+        "the header fill"
+    );
+    assert!(text.contains("<Data ss:Type=\"String\">Mark</Data>"));
+    assert!(!text.contains("ss:Type=\"Number\""), "every value is text");
+    assert!(text.contains(" m</Data>"), "a length shows its unit");
 }

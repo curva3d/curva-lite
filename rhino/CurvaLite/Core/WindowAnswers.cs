@@ -37,6 +37,10 @@ internal sealed record WindowStyle(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? LeafPlace { get; init; }
 
+    /// <summary><c>sliding</c> for a sliding window; none is swing, as older files have it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Opening { get; init; }
+
     /// <summary>False when the style leaves out the glass; none is true.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? Glass { get; init; }

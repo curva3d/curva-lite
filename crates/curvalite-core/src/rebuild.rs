@@ -37,8 +37,10 @@ use crate::plan::{Point, dot, flat, left_of, offset, scale, sub};
 use crate::railing::Railing;
 use crate::roof_view::{BuiltRoof, build_roof};
 use crate::slab::Slab;
+use crate::slab_slope::SlabSlope;
 use crate::stair::Stair;
 use crate::stair_layout::Layout;
+use crate::stair_spiral::{Course, Spiral};
 use crate::styles::Layered;
 use crate::{Error, Result, rules};
 
@@ -128,8 +130,14 @@ struct WallInput {
     slabs: Vec<SlabCut>,
     /// The columns that stand in it, as solids in its frame.
     columns: Vec<Body>,
+    /// The sloped slabs that touch it, which take their space from its finishes.
+    slopes: Vec<crate::slope_cuts::SlopeNear>,
+    /// What is taken from its top, where that steps or slopes.
+    tops: Vec<Body>,
     /// Whether its layers look different, so that each is a solid of its own.
     is_split: bool,
+    /// Whether its style is a Grasshopper definition, which makes its shape: a column does not cut it.
+    by_definition: bool,
 }
 
 /// A wall with its shape.
@@ -301,7 +309,10 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
         .par_iter()
         .map(|(id, m)| (*id, build_member(engine, m, old.members.get(id))))
         .collect();
-    let (inputs, mut joints, slab_near) = wall_inputs(model, &members)?;
+    let (mut inputs, mut joints, slab_near) = wall_inputs(model, &members)?;
+    for (id, frame, input) in &mut inputs {
+        input.tops = engine.wall_top_cutters(model, &model.walls[id], frame);
+    }
     // Comparing what each wall depends on takes long for many walls.
     let kept = each(
         inputs.iter().collect(),
@@ -405,21 +416,32 @@ fn build_stair(engine: &Engine, stair: &Stair, old: Option<&BuiltStair>) -> Buil
     let first = stair.directions.first().copied().unwrap_or([1.0, 0.0]);
     let origin = [stair.start[0], stair.start[1], stair.settings.elevation];
     let frame = Frame::upright(origin, first);
-    let plan = stair.layout().map(|layout| StairPlan {
+    let local = |d: Point| [dot(d, first), dot(d, left_of(first))].map(round);
+    let s = &stair.settings;
+    let plan = stair.course().map(|course| StairPlan {
         steps: stair.steps(),
-        height: size(stair.settings.height),
+        height: size(s.height),
         slab: stair.style.slab_thickness,
-        layout: Layout {
-            start: [0.0, 0.0],
-            directions: layout
-                .directions
-                .iter()
-                .map(|d| [dot(*d, first), dot(*d, left_of(first))].map(round))
-                .collect(),
-            treads: layout.treads,
-            tread: size(layout.tread),
-            width: size(layout.width),
-            side: size(layout.side),
+        boards: stair.style.boards,
+        top: size(s.top_thickness),
+        bottom: size(s.bottom_thickness),
+        course: match course {
+            Course::Flights(layout) => Course::Flights(Layout {
+                start: [0.0, 0.0],
+                directions: layout.directions.iter().map(|d| local(*d)).collect(),
+                treads: layout.treads,
+                tread: size(layout.tread),
+                width: size(layout.width),
+                side: size(layout.side),
+            }),
+            Course::Spiral(spiral) => Course::Spiral(Spiral {
+                centre: [0.0, 0.0],
+                first: [1.0, 0.0],
+                radius: size(spiral.radius),
+                width: size(spiral.width),
+                tread: size(spiral.tread),
+                ..spiral
+            }),
         },
     });
     let shape = match old.filter(|o| o.plan == plan) {
@@ -456,6 +478,7 @@ fn build_railing(engine: &Engine, railing: &Railing, old: Option<&BuiltRailing>)
         middle: line.iter().map(seen).collect(),
         height: size(railing.height()),
         style,
+        overrides: Vec::new(),
     });
     let shape = match old.filter(|o| o.plan == plan) {
         _ if railing.style.grasshopper.is_some() => Arc::new(Err(Error::new(
@@ -494,6 +517,7 @@ fn build_slab(
         layers: slab.layers().collect(),
         alignment: slab.settings.alignment,
         is_split: slab.style.is_split(),
+        slope: slab.settings.slope.map(|s| slope_in(s, &frame, slab.scale)),
         near,
         roofs: crate::roof_cuts::roofs_near(model, slab, &frame),
     };
@@ -591,6 +615,39 @@ impl<'a> Columns<'a> {
 
 type Inputs = Vec<(Id, Frame, WallInput)>;
 
+/// Whether a wall goes up to a slab and follows it: then neither takes anything from the other.
+fn goes_up_to(wall: &Wall, slab: Id) -> bool {
+    let x = wall.extended.as_ref();
+    x.is_some_and(|x| x.follows && x.top.contains(&slab))
+}
+
+/// A sloped slab as a wall sees it, in its frame.
+fn slope_near(slab: &Slab, pieces: &[Area], frame: &Frame) -> Option<crate::slope_cuts::SlopeNear> {
+    let plan = SlabPlan {
+        pieces: pieces
+            .iter()
+            .map(|a| a.mapped(|p| frame.see(p, 1.0)))
+            .collect(),
+        layers: slab.layers().collect(),
+        alignment: slab.settings.alignment,
+        is_split: true,
+        slope: Some(slope_in(slab.settings.slope?, frame, 1.0)),
+        near: Default::default(),
+        roofs: Vec::new(),
+    };
+    Some(crate::slope_cuts::SlopeNear {
+        plan,
+        elevation: slab.settings.elevation - frame.origin[2],
+    })
+}
+
+/// The slope of a slab with its direction as a frame sees it.
+fn slope_in(slope: SlabSlope, frame: &Frame, scale: f64) -> SlabSlope {
+    let [o, to] = [[0.0, 0.0], slope.uphill()].map(|p| frame.see(p, scale));
+    let direction = (to[1] - o[1]).atan2(to[0] - o[0]).to_degrees();
+    SlabSlope { direction, ..slope }
+}
+
 /// What each wall's shape depends on, and which walls join.
 fn wall_inputs(
     model: &Model,
@@ -656,12 +713,26 @@ fn wall_inputs(
                 slab_index
                     .touching(&wall_boxes[i])
                     .into_iter()
+                    .filter(|&k| {
+                        slabs[k].settings.slope.is_none() && !goes_up_to(wall, slabs[k].id)
+                    })
                     .map(|k| slab_cut(slabs[k], &slab_pieces[k], &frame))
                     .collect()
             } else {
                 Vec::new()
             };
+            let slopes = if is_plain(wall.scale) {
+                slab_index
+                    .touching(&wall_boxes[i])
+                    .into_iter()
+                    .filter(|&k| !goes_up_to(wall, slabs[k].id))
+                    .filter_map(|k| slope_near(slabs[k], &slab_pieces[k], &frame))
+                    .collect()
+            } else {
+                Vec::new()
+            };
             let input = WallInput {
+                slopes,
                 which: near[i].iter().position(|&j| j == i).unwrap_or(0),
                 walls: plans,
                 openings,
@@ -672,7 +743,9 @@ fn wall_inputs(
                     &wall_boxes[i],
                     is_plain(wall.scale),
                 ),
+                tops: Vec::new(),
                 is_split: wall.style()?.is_split(),
+                by_definition: wall.style()?.grasshopper.is_some(),
             };
             Ok((wall.id, frame, input))
         },
@@ -689,9 +762,12 @@ fn wall_inputs(
         let frame = Frame::upright(origin, slab.direction());
         // Only the walls in it: how they end outside it does not change what is cut inside it.
         let mut touching = wall_index.touching(&slab_boxes[k]);
-        touching.retain(|&i| is_plain(walls[i].scale));
+        touching.retain(|&i| is_plain(walls[i].scale) && !goes_up_to(walls[i], slab.id));
         // A box touches itself, so the slab is among them.
-        let others = slab_index.touching(&slab_boxes[k]);
+        let mut others = slab_index.touching(&slab_boxes[k]);
+        // A sloped slab is cut by walls only, and cuts no other slab yet.
+        let sloped = slab.settings.slope.is_some();
+        others.retain(|&m| !sloped && slabs[m].settings.slope.is_none());
         if touching.is_empty() && others.len() < 2 {
             continue;
         }
@@ -866,6 +942,7 @@ pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
                     .map(|p| [round(p[0] / door.scale), round(p[1] / door.scale)])
                     .collect()
             }),
+        slides_left: door.settings.opens_to == crate::model::Side::Left,
     }
 }
 
@@ -913,6 +990,7 @@ pub(crate) fn window_plan(door: &Door, wall: Option<f64>) -> Option<WindowPlan> 
         outline,
         turned,
         recess,
+        aperture: door.settings.aperture,
     })
 }
 
@@ -922,7 +1000,22 @@ pub(crate) const TRY_AGAIN: &str = "To try again, change it, or save the file an
 /// The wall's shape with its openings cut out. A door that cannot be made cuts nothing; the
 /// door itself reports why.
 fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
-    let mut shape = engine.wall_shape(&input.walls, input.which)?;
+    // Where slabs meet the wall, its storey is joined twice: with the wraps for its shape, and without them
+    // for what the slabs take. These are two joins of their own, so they run at the same time. Not while a
+    // join that was left behind still runs: then one that does not end would be left behind twice.
+    let at_once = !input.slabs.is_empty()
+        && input.walls.iter().any(|w| !w.wraps.is_empty())
+        && crate::join::JOINS.none_left();
+    let (shape, ahead) = if at_once {
+        let (shape, joined) = rayon::join(
+            || engine.wall_shape(&input.walls, input.which),
+            || engine.joined_for_cut(&input.walls, input.which),
+        );
+        (shape, Some(joined))
+    } else {
+        (engine.wall_shape(&input.walls, input.which), None)
+    };
+    let mut shape = shape?;
     // A wall whose joins were given up stays alone from here on.
     let alone = &input.walls[input.which..=input.which];
     let (mut walls, mut which) = (input.walls.as_slice(), input.which);
@@ -941,7 +1034,12 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
     }
     // Slabs take their space from it, and it from them (docs/behaviour/27). Where that fails, it stays whole.
     if !input.slabs.is_empty() {
-        match engine.wall_cut(walls, which, &input.slabs) {
+        // A wall that is shown alone by now is cut alone.
+        let joined = match ahead {
+            Some(joined) if walls.len() == input.walls.len() => joined,
+            _ => engine.joined_for_cut(walls, which),
+        };
+        match joined.and_then(|joined| engine.wall_cut(joined, &input.slabs)) {
             Ok(Some(cut)) => {
                 (shape.solid, shape.parts) = (cut.solid, cut.parts);
                 shape.is_cut = true;
@@ -953,8 +1051,16 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
             }
         }
     }
-    // Columns take their space from every layer.
-    if !input.columns.is_empty() {
+    if !input.slopes.is_empty() {
+        let cut = engine.cut_wall_by_slopes(&mut shape, &input.walls, input.which, &input.slopes);
+        if let Err(e) = cut {
+            let what = "This wall is shown uncut where sloped slabs meet it.";
+            shape.uncut = Some(format!("{what} {e}"));
+        }
+    }
+    // Columns take their space from every layer. A wall of a Grasshopper style is made by its definition and is not cut by a
+    // column, so that its solid stays whole where a column stands in it.
+    if !input.columns.is_empty() && !input.by_definition {
         let mut cut_by_a_column = false;
         let mut take = |from: Body| {
             let here: Vec<Body> = input
@@ -980,6 +1086,15 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
         shape.solid = take(shape.solid.clone());
         shape.is_cut |= cut_by_a_column;
     }
+    if !input.tops.is_empty() {
+        let take = |from: &Body| Body::Difference {
+            from: Box::new(from.clone()),
+            minus: input.tops.clone(),
+        };
+        shape.parts.iter_mut().for_each(|p| p.body = take(&p.body));
+        shape.solid = take(&shape.solid);
+        shape.is_cut = true;
+    }
     let minus: Vec<Body> = input
         .openings
         .iter()
@@ -991,10 +1106,10 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
             Some(body.mapped(&|p: [f64; 3]| [p[0] * k + x, p[1] * k + y, p[2] * k + z]))
         })
         .collect();
+    shape.holes.extend(minus.iter().cloned());
     if !minus.is_empty() {
         crate::wrap_openings::wrap_openings(&mut shape.parts, &input.walls[input.which], &minus);
         shape.layer_lines = without_openings(shape.layer_lines, &minus);
-        shape.holes = minus.clone();
         let cut = |from: Body| Body::Difference {
             from: Box::new(from),
             minus: minus.clone(),
@@ -1102,7 +1217,14 @@ fn in_surface(engine: &Engine, model: &Model, door: &Door) -> Option<Result<Buil
 /// from it (docs/behaviour/27). Where that fails, the slab stays whole.
 fn slab_shape(engine: &Engine, plan: &SlabPlan) -> Result<SlabShape> {
     let mut shape = engine.slab_shape(plan)?;
-    if !plan.near.is_empty() {
+    if plan.slope.is_some() {
+        if !plan.near.walls.is_empty()
+            && let Err(e) = engine.cut_sloped_slab(&mut shape, plan)
+        {
+            let what = "This slab is shown uncut where walls meet it.";
+            shape.uncut = Some(format!("{what} {e}"));
+        }
+    } else if !plan.near.is_empty() {
         let near = &plan.near;
         match engine.slab_cut(&near.walls, &near.slabs, near.own, &shape.solid) {
             Ok(Some(cut)) => {

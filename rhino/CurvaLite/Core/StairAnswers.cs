@@ -7,12 +7,23 @@ namespace CurvaLite.Core;
 internal sealed record StairStyle(
     string Name, double SlabThickness, bool ShowsArrow, bool ShowsNumbers, bool ComfortRule, double ComfortLowest = 0.54, double ComfortHighest = 0.70) : IStyle
 {
+    /// <summary>Treads and risers as boards without a slab under them, or null for one slab.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StairBoards? Boards { get; init; }
+
     public IStyle Named(string name) => this with { Name = name };
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StyleAttributes? Attributes { get; init; }
 
     public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
+}
+
+/// <summary>The boards of a stair. A riser thickness of 0 leaves the steps open.</summary>
+internal sealed record StairBoards(double TreadThickness, double Nosing, double RiserThickness)
+{
+    /// <summary>What a style starts with when its boards are switched on.</summary>
+    public static readonly StairBoards Starting = new(0.025, 0.05, 0.025);
 }
 
 /// <summary>The stair styles of a file, as they are saved in it.</summary>
@@ -30,7 +41,11 @@ internal sealed record StairStyleList(int Version, StairStyle[] Styles) : IStyle
 /// <summary>The outline of the hole that a stair needs: closed rings in plan, and the height of the top of the stair.</summary>
 internal sealed record Clearance(double Z, double[][][] Outlines);
 
-internal sealed record StairFacts(double Height, int Steps, double Riser, string? Note, bool IsFull);
+internal sealed record StairFacts(double Height, int Steps, double Riser, string? Note, bool IsFull)
+{
+    /// <summary>The turning angle of a spiral stair, in degrees.</summary>
+    public double? Angle { get; init; }
+}
 
 /// <summary>
 /// A stair that changed. It is <c>Scale</c> times larger than its solid says; the other sizes are real ones. The points are
@@ -40,6 +55,9 @@ internal sealed record ChangedStair(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, int Steps, double Riser, double Volume,
     string? Note, double[][] Points)
 {
+    /// <summary>The turning angle of a spiral stair, in degrees.</summary>
+    public double? Angle { get; init; }
+
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
 }

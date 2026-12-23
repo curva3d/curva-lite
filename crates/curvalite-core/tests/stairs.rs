@@ -134,7 +134,7 @@ fn ring(l: &Loop) -> Vec<Space> {
 fn contains(body: &Body, p: Space) -> bool {
     match body {
         Body::Union { of } => of.iter().any(|b| contains(b, p)),
-        Body::Revolution { .. } => false,
+        Body::Revolution { .. } | Body::Loft { .. } => false,
         Body::Difference { from, minus } => {
             contains(from, p) && !minus.iter().any(|b| contains(b, p))
         }
@@ -165,6 +165,7 @@ fn contains(body: &Body, p: Space) -> bool {
             }
             is_inside
         }
+        _ => false,
     }
 }
 
@@ -648,7 +649,7 @@ fn a_saved_model_and_an_undo_bring_it_back() {
         .unwrap();
     assert_eq!(third.model().stair_styles, s.model().stair_styles);
     let mut newer = json!(stairs[0]);
-    newer["version"] = json!(5);
+    newer["version"] = json!(curvalite_core::versions::reads::STAIR + 1);
     let file = edit(json!({ "do": "restore", "stairs": [newer] }));
     assert!(other.load_all(&file).unwrap_err().0.contains("newer"));
     // An undo restores the record and removes what was new.

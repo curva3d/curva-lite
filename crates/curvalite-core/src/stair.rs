@@ -12,10 +12,11 @@ use crate::attributes::{self, StyleAttributes};
 use crate::edit::{Edit, changed};
 use crate::levels::LevelList;
 use crate::model::{Alignment, Id, Model, check_place, check_place_at, check_scale, check_size};
-use crate::plan::{Point, flat};
+use crate::plan::{Point, distance, flat};
 use crate::plan_visibility::PlanVisibility;
 use crate::slab::{self, SlabAlignment};
 use crate::stair_layout::{Drawn, Layout, draw};
+use crate::stair_spiral::{Course, Spiral, turning_angle};
 use crate::styles::{self, Style, Styled, check_name};
 use crate::{Error, Result};
 
@@ -77,9 +78,24 @@ pub struct StairStyle {
     /// The highest.
     #[serde(default = "highest")]
     pub comfort_highest: f64,
+    /// Treads and risers as boards of their own, without a slab under them. `None` is one slab with
+    /// the steps on it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub boards: Option<Boards>,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
+}
+
+/// The boards of a stair without a slab under its steps.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Boards {
+    /// Thickness of a tread board. A landing is as thick.
+    pub tread_thickness: f64,
+    /// How far a tread sticks out over the riser below it.
+    pub nosing: f64,
+    /// Thickness of a riser board, or 0 for open steps.
+    pub riser_thickness: f64,
 }
 
 static STARTING: LazyLock<[StairStyle; 1]> = LazyLock::new(|| {
@@ -92,6 +108,7 @@ static STARTING: LazyLock<[StairStyle; 1]> = LazyLock::new(|| {
         comfort_rule: true,
         comfort_lowest: COMFORTABLE[0],
         comfort_highest: COMFORTABLE[1],
+        boards: None,
         attributes: StyleAttributes::default(),
     }]
 });
@@ -112,6 +129,11 @@ impl Style for StairStyle {
     const VERSION: u32 = STYLES_VERSION;
     const PLAIN: u32 = 1;
     const PART: &'static str = "values";
+
+    fn needs_015(&self) -> bool {
+        // 0.1.4 would make a slab and drop the boards without a word.
+        self.boards.is_some()
+    }
 
     fn of(&self) -> &'static str {
         "stair"
@@ -148,6 +170,17 @@ impl Style for StairStyle {
             ));
         }
         attributes::check(self)?;
+        if let Some(boards) = self.boards {
+            check_size(
+                "The thickness of a tread board",
+                Some(boards.tread_thickness),
+            )?;
+            if !(boards.nosing >= 0.0 && boards.riser_thickness >= 0.0) {
+                return Err(Error::new(
+                    "The nosing and the riser boards cannot be less than zero.",
+                ));
+            }
+        }
         check_size("The thickness of the slab", Some(self.slab_thickness))
     }
 }
@@ -183,6 +216,19 @@ pub struct StairSettings {
     pub link_to_level: bool,
     /// How it shows in a floor plan with its cut on.
     pub plan_visibility: PlanVisibility,
+    /// The depth of the slab where the stair meets the floor above, or 0 for that of the style.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub top_thickness: f64,
+    /// The same where it meets the floor below.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub bottom_thickness: f64,
+    /// The radius of a spiral stair, from its centre to the middle of its steps. `None` for a
+    /// stair of straight flights.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub radius: Option<f64>,
+    /// Whether a spiral stair turns clockwise as it climbs.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub clockwise: bool,
 }
 
 impl Default for StairSettings {
@@ -201,8 +247,16 @@ impl Default for StairSettings {
             link_to_level: true,
             plan_visibility: PlanVisibility::Overhead,
             first_step: 1,
+            top_thickness: 0.0,
+            bottom_thickness: 0.0,
+            radius: None,
+            clockwise: false,
         }
     }
+}
+
+fn is_zero(v: &f64) -> bool {
+    *v == 0.0
 }
 
 impl StairSettings {
@@ -323,9 +377,32 @@ impl Stair {
             .flatten()
     }
 
-    /// Where its flights lie.
-    pub(crate) fn layout(&self) -> Result<Layout> {
+    /// Whether it has something that the published 0.1.4 would lose without a word.
+    pub(crate) fn needs_015(&self) -> bool {
         let s = &self.settings;
+        s.top_thickness != 0.0 || s.bottom_thickness != 0.0 || s.radius.is_some()
+    }
+
+    /// The turning angle of a spiral stair, in degrees.
+    pub fn angle(&self) -> Option<f64> {
+        let s = &self.settings;
+        Some(turning_angle(self.steps(), s.tread, s.radius?))
+    }
+
+    /// Where its flights lie, or its turn.
+    pub(crate) fn course(&self) -> Result<Course> {
+        let s = &self.settings;
+        if let Some(radius) = s.radius {
+            return Ok(Course::Spiral(Spiral {
+                centre: self.start,
+                first: self.directions.first().copied().unwrap_or([1.0, 0.0]),
+                radius,
+                width: s.width,
+                steps: self.steps(),
+                tread: s.tread,
+                clockwise: s.clockwise,
+            }));
+        }
         Layout::new(
             self.start,
             &self.directions,
@@ -334,19 +411,20 @@ impl Stair {
             [s.tread, s.width],
             s.alignment,
         )
+        .map(Course::Flights)
     }
 
     /// The points that a user drags, at the height of its foot: where it starts, where it turns
     /// and where it ends.
     pub fn points(&self) -> Result<Vec<[f64; 3]>> {
         let z = self.settings.elevation;
-        let points = self.layout()?.points();
+        let points = self.course()?.points();
         Ok(points.into_iter().map(|[x, y]| [x, y, z]).collect())
     }
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if crate::attached::too_new(self.version, crate::versions::STAIR) {
+        if crate::attached::too_new(self.version, crate::versions::reads::STAIR) {
             return Err(Error::new(crate::model::NEWER));
         }
         let s = &self.settings;
@@ -363,15 +441,40 @@ impl Stair {
         check_size("The stair's width", Some(s.width))?;
         check_size("The tread", Some(s.tread))?;
         check_place_at(self.scale, &[s.height, s.width, s.tread])?;
-        self.layout()?.check()
+        for (what, size) in [
+            ("The thickness of the slab at the top", s.top_thickness),
+            (
+                "The thickness of the slab at the bottom",
+                s.bottom_thickness,
+            ),
+        ] {
+            if !(size.is_finite() && size >= 0.0) {
+                return Err(Error(format!("{what} cannot be less than zero.")));
+            }
+        }
+        let has_floor_slab = s.top_thickness != 0.0 || s.bottom_thickness != 0.0;
+        if has_floor_slab && (s.radius.is_some() || self.style.boards.is_some()) {
+            return Err(Error::new(
+                "Only straight flights on a slab can have a thickness at the floors.",
+            ));
+        }
+        self.course()?.check()
     }
 
     /// Make everything about it this many times larger, as after another unit.
     pub(crate) fn enlarge(&mut self, factor: f64, scale: f64) {
         self.scale = scale;
         let s = &mut self.settings;
-        let sizes = [&mut s.height, &mut s.width, &mut s.tread, &mut s.elevation];
+        let sizes = [
+            &mut s.height,
+            &mut s.width,
+            &mut s.tread,
+            &mut s.elevation,
+            &mut s.top_thickness,
+            &mut s.bottom_thickness,
+        ];
         let all = sizes.into_iter().chain(&mut self.start);
+        let all = all.chain(&mut s.radius);
         all.for_each(|v| *v *= factor);
     }
 }
@@ -404,6 +507,8 @@ pub struct StairFacts {
     pub riser: f64,
     /// Why the steps are not comfortable, when the style wants to say so.
     pub note: Option<String>,
+    /// The turning angle of a spiral stair, in degrees.
+    pub angle: Option<f64>,
     /// Whether the clicks so far use all of its steps, so that the stair is finished.
     pub is_full: bool,
 }
@@ -430,6 +535,9 @@ impl Model {
             note: wanted
                 .then(|| settings.discomfort(1.0, style.limits()))
                 .flatten(),
+            angle: settings
+                .radius
+                .map(|r| turning_angle(steps, settings.tread, r)),
             is_full: drawn.is_some_and(|d| d.is_full),
         })
     }
@@ -443,6 +551,8 @@ fn starting(
     levels: Option<&LevelList>,
 ) -> Result<StairSettings> {
     let mut given = given.clone();
+    // The turning angle of a new spiral stair gives its tread.
+    let angle = given.remove("angle").and_then(|a| a.as_f64());
     if given.get("height").is_none_or(Json::is_null) {
         let above = given.get("elevation").and_then(Json::as_f64);
         let foot = plane + above.unwrap_or(0.0);
@@ -451,6 +561,10 @@ fn starting(
     }
     let mut settings = changed(&StairSettings::default(), &given)?;
     settings.elevation += plane;
+    if let (Some(angle), Some(radius)) = (angle, settings.radius) {
+        let steps = f64::from(settings.count(1.0).max(1));
+        settings.tread = angle.to_radians() * radius / steps;
+    }
     Ok(settings)
 }
 
@@ -479,8 +593,8 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         Edit::MoveStairPoint { id, point, to } => {
             check_place(to)?;
             let stair = stair_mut(model, *id)?;
-            let layout = stair.layout()?.turned(*point, *to)?;
-            (stair.start, stair.directions) = (layout.start, layout.directions);
+            let (start, directions) = stair.course()?.turned(*point, *to)?;
+            (stair.start, stair.directions) = (start, directions);
         }
         Edit::SubtractStair {
             id,
@@ -516,6 +630,11 @@ fn add(model: &mut Model, edit: &Edit) -> Result<()> {
     check_size("The tread", Some(settings.tread))?;
     let style = styles::find(&model.stair_styles, &settings.style)?.clone();
     let foot = flat(*start);
+    if settings.radius.is_some() && turns.first().is_some_and(|t| distance(*t, foot) < SAME) {
+        return Err(Error::new(
+            "The second point is at the centre. Click where the first step goes.",
+        ));
+    }
     let drawn = draw(foot, turns, *towards, &settings, style.slab_thickness)?;
     let Drawn {
         directions, stops, ..
@@ -538,6 +657,7 @@ fn add(model: &mut Model, edit: &Edit) -> Result<()> {
 
 fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()> {
     let stair = stair_mut(model, id)?;
+    let settings = &of_spiral(stair, settings)?;
     stair.settings = changed(&stair.settings, settings)?;
     let name = stair.settings.style.clone();
     if settings.contains_key("style") {
@@ -545,6 +665,45 @@ fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()>
         stair_mut(model, id)?.set_style(&style);
     }
     Ok(())
+}
+
+/// The changed values of a stair with what a spiral stair asks for: another radius keeps the angle,
+/// and another angle or tread keeps the radius.
+fn of_spiral(stair: &Stair, given: &Map<String, Json>) -> Result<Map<String, Json>> {
+    let mut settings = given.clone();
+    let angle = settings.remove("angle");
+    let Some(radius) = stair.settings.radius else {
+        if angle.is_some_and(|a| !a.is_null())
+            || settings.get("radius").is_some_and(|r| !r.is_null())
+        {
+            return Err(Error::new(
+                "A straight stair cannot become a spiral stair. Draw it again.",
+            ));
+        }
+        return Ok(settings);
+    };
+    if settings.get("radius").is_some_and(Json::is_null) {
+        return Err(Error::new(
+            "A spiral stair cannot become a straight stair. Draw it again.",
+        ));
+    }
+    let new_radius = settings.get("radius").and_then(Json::as_f64);
+    let steps = settings.get("steps").and_then(Json::as_u64);
+    let steps = steps.map_or(stair.steps(), |s| u32::try_from(s).unwrap_or(u32::MAX));
+    if let Some(angle) = angle.and_then(|a| a.as_f64()) {
+        if !(angle > 0.0 && angle <= 360.0) {
+            return Err(Error::new(
+                "The turning angle is more than 0° and at most 360°.",
+            ));
+        }
+        let tread = angle.to_radians() * new_radius.unwrap_or(radius) / f64::from(steps.max(1));
+        settings.insert("tread".into(), json!(tread));
+    } else if let Some(new) = new_radius
+        && !settings.contains_key("tread")
+    {
+        settings.insert("tread".into(), json!(stair.settings.tread * new / radius));
+    }
+    Ok(settings)
 }
 
 /// Cut the hole in a slab that keeps this height free above each step.
@@ -567,7 +726,7 @@ fn subtract(model: &mut Model, id: Id, stair: Id, free_height: f64) -> Result<()
         return Err(Error::new("The slab is not above the stair."));
     }
     let free_steps = ((bottom - free_height - foot) / stair.riser() + SAME).floor();
-    let areas = stair.layout()?.area_above(free_steps);
+    let areas = stair.course()?.area_above(free_steps);
     if areas.is_empty() {
         return Err(Error::new(
             "The stair has that free height under the slab already, so nothing was changed.",
@@ -616,7 +775,7 @@ impl Model {
         let top = foot + stair.settings.height;
         let free_steps =
             ((top - slab_thickness - free_height - foot) / stair.riser() + SAME).floor();
-        let areas = stair.layout()?.area_above(free_steps);
+        let areas = stair.course()?.area_above(free_steps);
         if areas.is_empty() {
             return Err(Error::new(
                 "The stair has that free height above it already, so it needs no hole.",

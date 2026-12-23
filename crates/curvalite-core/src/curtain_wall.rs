@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use crate::attributes::{self, StyleAttributes};
-use crate::curtain_wall_cells::CellMaterial;
+use crate::curtain_wall_cells::{CellMaterial, CellShape, set_shapes};
 use crate::edit::{Edit, changed};
 use crate::grasshopper::{self, Curves, GrasshopperStyle, Programmed, Value};
 use crate::model::{
@@ -87,12 +87,32 @@ pub struct CurtainWallStyle {
     /// grid over all of it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub split: Option<Split>,
+    /// Upright members behind the panels at their own spacing. `None` for none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supports: Option<Supports>,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
     /// The Grasshopper definition that makes the curtain wall along its line, in place of members and glass.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grasshopper: Option<GrasshopperStyle>,
+}
+
+/// The supports behind the panels of a curtain wall.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Supports {
+    /// The most that they are apart.
+    pub spacing: f64,
+    /// Whether there is one at each end too.
+    pub ends: bool,
+    /// How far behind the drawn line their front is.
+    pub offset: f64,
+    /// Width of their face.
+    pub width: f64,
+    /// Their depth.
+    pub depth: f64,
+    /// How far each is turned around its axis, in degrees.
+    pub turn: f64,
 }
 
 static STARTING: LazyLock<[CurtainWallStyle; 2]> = LazyLock::new(|| {
@@ -113,6 +133,7 @@ static STARTING: LazyLock<[CurtainWallStyle; 2]> = LazyLock::new(|| {
         glass_gap: 0.0,
         through: Through::Mullions,
         split: None,
+        supports: None,
         attributes: StyleAttributes::default(),
         grasshopper: None,
     };
@@ -157,6 +178,11 @@ impl Style for CurtainWallStyle {
 
     fn needs_next(&self) -> bool {
         self.grasshopper.is_some()
+    }
+
+    fn needs_015(&self) -> bool {
+        // 0.1.4 would drop the supports without a word.
+        self.supports.is_some()
     }
 
     fn of(&self) -> &'static str {
@@ -282,7 +308,18 @@ pub struct CurtainWallSettings {
     pub link_to_level: bool,
     /// How it shows in a floor plan with its cut on.
     pub plan_visibility: PlanVisibility,
+    /// How far it leans from upright, in degrees, positive towards its front, which is to the right of its line. Its
+    /// height is measured along its face. Not saved when it stands upright, so that the record stays as before.
+    #[serde(default, skip_serializing_if = "is_upright")]
+    pub lean: f64,
 }
+
+fn is_upright(lean: &f64) -> bool {
+    *lean == 0.0
+}
+
+/// The furthest that a curtain wall leans, in degrees.
+const MOST_LEAN: f64 = 60.0;
 
 impl Default for CurtainWallSettings {
     fn default() -> Self {
@@ -297,6 +334,7 @@ impl Default for CurtainWallSettings {
             elevation: 0.0,
             link_to_level: true,
             plan_visibility: PlanVisibility::Projection,
+            lean: 0.0,
         }
     }
 }
@@ -336,6 +374,9 @@ pub struct CurtainWall {
     /// Panels with a material of their own. Not saved when there are none, so that older files stay as they were.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cell_materials: Vec<CellMaterial>,
+    /// Cells that are open or have a grid of their own.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cell_shapes: Vec<CellShape>,
     /// The values of its own for a style from Grasshopper.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub values: BTreeMap<String, Value>,
@@ -373,7 +414,7 @@ impl CurtainWall {
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
         grasshopper::check_values(self)?;
-        if crate::attached::too_new(self.version, crate::versions::CURTAIN_WALL) {
+        if crate::attached::too_new(self.version, crate::versions::reads::CURTAIN_WALL) {
             return Err(Error::new(crate::model::NEWER));
         }
         let s = &self.settings;
@@ -384,6 +425,9 @@ impl CurtainWall {
             )));
         }
         self.style.check()?;
+        if !(-MOST_LEAN..=MOST_LEAN).contains(&s.lean) {
+            return Err(Error::new("A curtain wall leans at most 60° from upright."));
+        }
         check_scale(self.scale)?;
         let places = [self.start, self.end, [s.elevation, s.alignment_offset]];
         check_place_at(self.scale, places.as_flattened())?;
@@ -485,6 +529,7 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
                 solids: Attachments::default(),
                 settings,
                 cell_materials: Vec::new(),
+                cell_shapes: Vec::new(),
                 values: BTreeMap::new(),
             };
             walls.insert(*id, wall);
@@ -525,6 +570,12 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             let own = &mut wall_mut(model, *id)?.cell_materials;
             set_cells(own, cells, material.as_deref())?;
         }
+        Edit::SetCurtainWallCellShapes {
+            id,
+            cells,
+            empty,
+            grid,
+        } => set_shapes(&mut wall_mut(model, *id)?.cell_shapes, cells, *empty, *grid)?,
         _ => {}
     }
     Ok(())

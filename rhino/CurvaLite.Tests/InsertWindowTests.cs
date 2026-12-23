@@ -319,7 +319,7 @@ public sealed class InsertWindowTests : SlabsTest
             Press("Three points");
             Until(() => RhinoApp.CommandPrompt.StartsWith("Start of edge", StringComparison.Ordinal));
             Press("Surfaces");
-            Until(() => RhinoApp.CommandPrompt.StartsWith("Select level surfaces for slabs", StringComparison.Ordinal));
+            Until(() => RhinoApp.CommandPrompt.StartsWith("Select flat surfaces for slabs", StringComparison.Ordinal));
             Press("Two corners");
             Until(() => RhinoApp.CommandPrompt.StartsWith("First corner of slab", StringComparison.Ordinal));
             RhinoApp.SendKeystrokes("0,0", true);

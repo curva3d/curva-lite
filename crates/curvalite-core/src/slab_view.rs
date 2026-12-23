@@ -5,7 +5,7 @@ use serde::Serialize;
 
 use crate::attributes::{Looks, same_looks};
 use crate::model::Id;
-use crate::opo;
+use crate::opo::{self, SlabShape};
 use crate::preview::{Line, solid_lines};
 use crate::rebuild::{BuiltSlab, Frame};
 use crate::session::{Changes, PreviewObject, Problem, State, enlarge, problem};
@@ -114,14 +114,37 @@ pub(crate) fn changed_slabs(before: &State, after: &State, out: &mut Changes) {
             material: opo::slab_material(record.style.main_kind()),
             thickness,
             area,
-            volume: record.solids.volume(area * thickness, None),
-            corners: record.rings().map(|r| slab::at_height(r, z)).collect(),
+            volume: record
+                .solids
+                .volume(shape.map_or(0.0, |s| volume_of(s, new.scale)), None),
+            corners: corners(record, z),
             holes: record.pieces().map(|p| p.holes.len()).collect(),
             layers: layers(record),
             parts: shape.map_or(Vec::new(), |s| s.parts.clone()),
             looks: record.style.looks(),
         });
     }
+}
+
+/// What a slab comes to, in the size of the object: what its solid has left when others have cut it.
+pub(crate) fn volume_of(shape: &SlabShape, scale: f64) -> f64 {
+    let own = if shape.is_cut {
+        crate::preview::volume(&shape.solid)
+    } else {
+        shape.area * shape.thickness
+    };
+    // Nothing left is 0, and not -0.
+    own * scale * scale * scale + 0.0
+}
+
+/// Its corners in space. Those of a sloped slab lie on its reference face, the lowest one at its elevation.
+fn corners(slab: &Slab, z: f64) -> Vec<Vec<[f64; 3]>> {
+    let Some(slope) = slab.settings.slope else {
+        return slab.rings().map(|r| slab::at_height(r, z)).collect();
+    };
+    let low = slope.lowest(slab.pieces().flat_map(|a| a.boundary.iter().copied()));
+    let lift = |p: &[f64; 2]| [p[0], p[1], z + slope.rise(*p) - low];
+    slab.rings().map(|r| r.iter().map(lift).collect()).collect()
 }
 
 pub(crate) fn slabs_preview(before: &State, after: &State) -> Vec<PreviewObject> {

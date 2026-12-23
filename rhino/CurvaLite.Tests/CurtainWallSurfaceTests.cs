@@ -1,3 +1,4 @@
+using CurvaLite.Core;
 using NUnit.Framework;
 using Rhino.DocObjects;
 using Rhino.Geometry;
@@ -25,5 +26,22 @@ public sealed class CurtainWallSurfaceTests : CurtainWallsTest
         ShownSizes sizes = Known(wall).Sizes!;
         Assert.That(sizes.Area!.Value, Is.EqualTo(12).Within(1e-9));
         Assert.That(OnRhino.Get(() => Doc.Objects.FindId(surface)), Is.Not.Null, "the surface stays in the model");
+    }
+
+    [Test]
+    public void ALeaningSurfaceMakesACurtainWallThatLeansAsItDoes()
+    {
+        // 2 m high, its top 1 m towards -y.
+        Guid surface = OnRhino.Get(() => Doc.Objects.AddBrep(
+            Brep.CreateFromCornerPoints(new(0, 0, 0), new(6, 0, 0), new(6, -1, 2), new(0, -1, 2), 0.001)));
+        OnRhino.Get(() => Doc.Objects.Select(surface));
+        Type("_-CurtainWall _FromSurfaces _Enter");
+        AssertRight();
+        Guid wall = Ids(ObjectKind.CurtainWall).Single();
+        BoundingBox box = Box(wall);
+        Assert.That(box.Max.Z, Is.EqualTo(2).Within(0.1));
+        Assert.That(box.Min.Y, Is.EqualTo(-1).Within(0.15));
+        Assert.That(box.Max.Y, Is.EqualTo(0).Within(0.15));
+        Assert.That(Known(wall).Sizes!.Area!.Value, Is.EqualTo(6 * Math.Sqrt(5)).Within(1e-4));
     }
 }

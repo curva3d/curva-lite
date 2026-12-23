@@ -60,15 +60,18 @@ public sealed class CurtainWallJoiningTests : CurtainWallsTest
     [TestCase("Door")]
     [TestCase("Opening")]
     [TestCase("Window")]
-    public void DoorsOpeningsAndWindowsDoNotGoIntoOne(string name)
+    public void DoorsOpeningsAndWindowsGoIntoACurtainWall(string name)
     {
         ObjectKind kind = Enum.Parse<ObjectKind>(name);
         Guid wall = Curtain("0,0", "6,0");
         double before = Volume(wall);
-        Type(kind == ObjectKind.Opening ? $"_-Opening {OpeningSize} 3,0 _Enter" : $"_-{kind} 3,0 3,1 _Enter");
+        Type(kind == ObjectKind.Opening ? $"_-Opening {OpeningSize} 3,0 _Enter" : $"_-{kind} {DoorSize} 3,0 2,1 _Enter");
         AssertRight();
+        Assert.That(Ids(kind), Has.Length.EqualTo(1), "one is made");
+        // No ordinary wall is there, so the placed object is in the curtain wall and cuts it.
         Assert.That(Ids(kind).Select(Host), Is.All.Null);
-        AssertVolume(wall, before);
+        Assert.That(Ids(kind).Select(CurtainHost), Is.All.EqualTo(wall));
+        Assert.That(Volume(wall), Is.Not.EqualTo(before).Within(1e-6));
         AssertBox(wall, new(0, -Half, 0), new(6, Half, 3));
     }
 

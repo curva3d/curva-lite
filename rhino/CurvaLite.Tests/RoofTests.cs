@@ -29,6 +29,22 @@ public sealed class RoofTests : SlabsTest
         Assert.That(OnRhino.Get(() => Doc.Layers[Doc.Objects.FindId(roof).Attributes.LayerIndex].FullPath), Is.EqualTo("Roofs"));
     }
 
+    /// <summary>As VisualARQ does (description 47): a plain closed solid for each side, linked to nothing.</summary>
+    [Test]
+    public void ExplodingAHipRoofLeavesAClosedSolidForEachSide()
+    {
+        Guid roof = Roof(0, 0, 6, 4, "_Slope 30");
+        double volume = Volume(roof);
+        Select(roof);
+        OneAction(() => Type("_Explode"));
+        Assert.That(Ids(ObjectKind.Roof), Is.Empty);
+        double[] solids = OnRhino.Get(() => Doc.Objects.GetObjectList(ObjectType.Brep | ObjectType.Extrusion)
+            .Select(o => Brep.TryConvertBrep(o.Geometry)).Select(b => b.IsSolid ? b.GetVolume() : double.NaN).Order().ToArray());
+        Assert.That(solids, Has.Length.EqualTo(4));
+        Assert.That(solids.Sum(), Is.EqualTo(volume).Within(1e-4));
+        Assert.That((solids[0] - solids[1], solids[2] - solids[3]), Is.EqualTo((0.0, 0.0)).Within(1e-4), "the sides come in pairs");
+    }
+
     [TestCase("shed", 6.0)]
     [TestCase("gable", 3.0)]
     [TestCase("hip", 3.0)]

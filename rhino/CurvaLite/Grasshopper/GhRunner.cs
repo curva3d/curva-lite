@@ -137,12 +137,37 @@ internal static class GhRunner
             {
                 throw new GhException("The definition gave no solid, so the shape stays as it was.");
             }
+            MoveToInsertPoint(style, byName, pieces);
             return new GhResult(pieces, numbers);
         }
         finally
         {
             (document as IDisposable)?.Dispose();
         }
+    }
+
+    /// <summary>The point of the insert point input is where an object is put, so it goes to the origin with all that was made.</summary>
+    private static void MoveToInsertPoint(GhStyle style, Dictionary<string, IGH_DocumentObject> byName, Dictionary<string, GeometryBase[]> pieces)
+    {
+        if (style.InsertPoint is not { } name || !byName.TryGetValue(name, out IGH_DocumentObject? item) || item is not Param_Point input)
+        {
+            return;
+        }
+        if (input.VolatileData.AllData(true).Select(d => d.ScriptVariable()).OfType<Point3d>().ToArray() is not [Point3d at, ..])
+        {
+            throw new GhException($"The insert point “{name}” of the definition has no point.");
+        }
+        foreach (string piece in pieces.Keys.ToArray())
+        {
+            pieces[piece] = [.. pieces[piece].Select(g => Moved(g, Point3d.Origin - at))];
+        }
+    }
+
+    private static GeometryBase Moved(GeometryBase geometry, Vector3d by)
+    {
+        GeometryBase copy = geometry.Duplicate();
+        copy.Translate(by);
+        return copy;
     }
 
     private static void Set(IGH_DocumentObject item, JsonNode value)

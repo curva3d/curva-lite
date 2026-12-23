@@ -84,8 +84,11 @@ pub(crate) fn changed_railings(before: &State, after: &State, out: &mut Changes)
 
 /// The line in the middle of a round bar.
 fn middle_line(bar: &Body) -> Option<Line> {
-    let Body::Extrusion { direction, .. } = bar else {
-        return None;
+    let direction = match bar {
+        Body::Extrusion { direction, .. } => direction,
+        // A mitred bar is the whole bar less what is beyond the corner.
+        Body::Difference { from, .. } => return middle_line(from),
+        _ => return None,
     };
     let edge = base_lines(bar).into_iter().next()?;
     // Its last point is the first one again.

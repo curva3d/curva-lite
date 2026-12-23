@@ -37,6 +37,10 @@ internal sealed record LayerStyle(
     public StyleAttributes? Attributes { get; init; }
 
     public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
+
+    /// <summary>The Grasshopper definition that makes the shape in place of the layers.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Gh.GhStyle? Grasshopper { get; init; }
 }
 
 /// <summary>The wall styles or the slab styles of a file, as they are saved in it.</summary>
@@ -76,6 +80,12 @@ internal sealed record ChangedWall(
 
     /// <summary>Its volume without the openings.</summary>
     public double Volume { get; init; }
+
+    /// <summary>How to run the definition of its style, for a wall of a Grasshopper style. Rhino then makes the shape.</summary>
+    public Gh.GhRun? Grasshopper { get; init; }
+
+    /// <summary>What cuts that shape, in the frame, in the sizes of the solid.</summary>
+    public JsonElement[]? Holes { get; init; }
 
     /// <summary>How much a wall with a solid of its own is stretched, along its line and upwards.</summary>
     public double[]? Stretch { get; init; }

@@ -45,6 +45,8 @@ pub struct ChangedStair {
     pub volume: f64,
     /// Why its steps are not comfortable, when its style wants to say so.
     pub note: Option<String>,
+    /// The turning angle of a spiral stair, in degrees.
+    pub angle: Option<f64>,
     /// The points a user drags: where it starts, where it turns and where it ends.
     pub points: Vec<[f64; 3]>,
     /// How its parts look, where that is not as the object itself says.
@@ -85,6 +87,7 @@ pub(crate) fn changed_stairs(before: &State, after: &State, out: &mut Changes) {
                 .solids
                 .volume(shape.map_or(0.0, |s| s.volume * new.scale.powi(3)), None),
             note: record.note(),
+            angle: record.angle(),
             points: record.points().unwrap_or_default(),
             looks: record.style.looks(),
         });

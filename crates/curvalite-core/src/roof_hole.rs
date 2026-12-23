@@ -7,7 +7,7 @@
 
 use std::sync::Arc;
 
-use crate::area::{self, Ring};
+use crate::area::{self, Area, Ring};
 use crate::door::{Horizontal, RoofHost, Vertical};
 use crate::hole::{self, FromCurve};
 use crate::hosting::middle_along;
@@ -55,16 +55,30 @@ struct Planes {
     y: Point,
     low: [f64; 2],
     high: [f64; 2],
-    /// For each plane the direction it rises in and the distance of its eave along that direction.
-    list: Vec<([f64; 2], f64)>,
+    faces: Vec<Face>,
+    /// Whether a point is on the face whose outline holds it (a roof with a slope for each edge), rather than on the nearest plane.
+    contained: bool,
+    /// The courtyards of the roof, in the same frame: no roof lies in them.
+    courtyards: Vec<Ring>,
+}
+
+/// One plane of a roof: the direction it rises in, where its eave is along that direction, how steep it is, the height of its eave,
+/// and the part of the roof that it covers.
+struct Face {
+    up: [f64; 2],
+    eave: f64,
     tan: f64,
     base: f64,
+    region: Vec<([f64; 2], f64)>,
 }
 
 impl Planes {
     fn new(roof: &Roof) -> Option<Planes> {
+        if roof.settings.form == RoofForm::ByEdge {
+            return Planes::by_edge(roof);
+        }
         // Nothing lies in a roof over an L yet: its slopes are worked out here for a rectangle only.
-        if roof.area.boundary.len() != 4 {
+        if roof.is_composite() || roof.area.boundary.len() != 4 {
             return None;
         }
         let (x, y) = (roof.direction(), left_of(roof.direction()));
@@ -113,6 +127,8 @@ impl Planes {
                 ],
                 width.min(depth) / 2.0,
             ),
+            // The slopes of a roof with a slope for each edge are not the planes of a rectangle, so none are given.
+            RoofForm::ByEdge => return None,
         };
         let tan = match s.height {
             Some(h) if run > 0.0 => h / run,
@@ -126,16 +142,103 @@ impl Planes {
                 SlabAlignment::Centre => up / 2.0,
                 SlabAlignment::Bottom => up,
             };
+        let (low, high) = ([x0, y0], [x1, y1]);
+        let faces = (0..list.len())
+            .map(|i| {
+                let (up, eave) = list[i];
+                let mut region = vec![
+                    ([-1.0, 0.0], -low[0]),
+                    ([1.0, 0.0], high[0]),
+                    ([0.0, -1.0], -low[1]),
+                    ([0.0, 1.0], high[1]),
+                ];
+                for (_, (other, other_eave)) in list.iter().enumerate().filter(|(j, _)| *j != i) {
+                    region.push(([up[0] - other[0], up[1] - other[1]], eave - *other_eave));
+                }
+                Face {
+                    up,
+                    eave,
+                    tan,
+                    base,
+                    region,
+                }
+            })
+            .collect();
         Some(Planes {
+            origin,
+            x,
+            y,
+            low,
+            high,
+            faces,
+            contained: false,
+            courtyards: roof.local_holes(),
+        })
+    }
+
+    /// The planes of a roof with a slope for each edge: the engine's slopes, each over its own outline. A point is on the
+    /// slope whose outline holds it, so a window near a hip stays on the slope it was put on.
+    fn by_edge(roof: &Roof) -> Option<Planes> {
+        // The engine's slopes are for the outline alone, so a courtyard is left out of them here: `at` and `footprint` leave it out.
+        let slopes = crate::roof_faces::of(roof).ok()?;
+        let (x, y) = (roof.direction(), left_of(roof.direction()));
+        let origin = *roof.area.boundary.first()?;
+        let local = roof.local_ring();
+        let ends = |i: usize| {
+            let v = local.iter().map(|p| p[i]);
+            (
+                v.clone().fold(f64::INFINITY, f64::min),
+                v.fold(f64::NEG_INFINITY, f64::max),
+            )
+        };
+        let ((x0, x1), (y0, y1)) = (ends(0), ends(1));
+        let mut planes = Planes {
             origin,
             x,
             y,
             low: [x0, y0],
             high: [x1, y1],
-            list,
-            tan,
-            base,
-        })
+            faces: Vec::new(),
+            contained: true,
+            courtyards: roof.local_holes(),
+        };
+        let s = &roof.settings;
+        let mut faces = Vec::new();
+        for slope in &slopes {
+            let n = slope.normal;
+            // The engine's plane rises up its normal's level part, and its eave is the edge that the slope comes from.
+            let uphill = unit([-n[0], -n[1]])?;
+            let up = [dot(uphill, x), dot(uphill, y)];
+            let eave_corner = planes.local(*roof.area.boundary.get(slope.edge - 1)?);
+            let eave = up[0] * eave_corner[0] + up[1] * eave_corner[1];
+            let tan = n[0].hypot(n[1]) / n[2];
+            let thick = roof.thickness() * tan.hypot(1.0);
+            let base = s.elevation
+                + match s.alignment {
+                    SlabAlignment::Top => 0.0,
+                    SlabAlignment::Centre => thick / 2.0,
+                    SlabAlignment::Bottom => thick,
+                };
+            let outline: Vec<[f64; 2]> = slope.outline.iter().map(|p| planes.local(*p)).collect();
+            let mut region = Vec::new();
+            for i in 0..outline.len() {
+                let (a, b) = (outline[i], outline[(i + 1) % outline.len()]);
+                // Outside of a counter-clockwise outline lies to the right of each of its sides.
+                let Some(out) = unit([b[1] - a[1], a[0] - b[0]]) else {
+                    continue;
+                };
+                region.push((out, out[0] * a[0] + out[1] * a[1]));
+            }
+            faces.push(Face {
+                up,
+                eave,
+                tan,
+                base,
+                region,
+            });
+        }
+        planes.faces = faces;
+        Some(planes)
     }
 
     fn local(&self, p: Point) -> [f64; 2] {
@@ -153,30 +256,33 @@ impl Planes {
         if (0..2).any(|i| l[i] < self.low[i] - margin || l[i] > self.high[i] + margin) {
             return None;
         }
-        let distance = |(up, eave): &([f64; 2], f64)| up[0] * l[0] + up[1] * l[1] - eave;
-        let (nearest, d) = self
-            .list
-            .iter()
-            .enumerate()
-            .map(|(i, plane)| (i, distance(plane)))
-            .min_by(|a, b| a.1.total_cmp(&b.1))?;
-        let (up, eave) = self.list[nearest];
-        let mut region = vec![
-            ([-1.0, 0.0], -self.low[0]),
-            ([1.0, 0.0], self.high[0]),
-            ([0.0, -1.0], -self.low[1]),
-            ([0.0, 1.0], self.high[1]),
-        ];
-        for (_, (other, other_eave)) in self.list.iter().enumerate().filter(|(j, _)| *j != nearest)
-        {
-            region.push(([up[0] - other[0], up[1] - other[1]], eave - *other_eave));
+        // A courtyard is cut through the roof, so there is no roof in it to put anything on.
+        if self.courtyards.iter().any(|c| area::contains(c, l)) {
+            return None;
         }
-        let direction = add(times(self.x, up[0]), times(self.y, up[1]));
+        let distance = |f: &Face| f.up[0] * l[0] + f.up[1] * l[1] - f.eave;
+        // How far a point is outside a face: the most that it breaks one of the sides of its outline.
+        let outside = |f: &Face| {
+            f.region
+                .iter()
+                .map(|(n, k)| n[0] * l[0] + n[1] * l[1] - k)
+                .fold(f64::NEG_INFINITY, f64::max)
+        };
+        let face = if self.contained {
+            self.faces
+                .iter()
+                .min_by(|a, b| outside(a).total_cmp(&outside(b)))?
+        } else {
+            self.faces
+                .iter()
+                .min_by(|a, b| distance(a).total_cmp(&distance(b)))?
+        };
+        let direction = add(times(self.x, face.up[0]), times(self.y, face.up[1]));
         Some(Slope {
-            z: self.base + self.tan * d.max(0.0),
+            z: face.base + face.tan * distance(face).max(0.0),
             up: unit(direction)?,
-            tan: self.tan,
-            region,
+            tan: face.tan,
+            region: face.region.clone(),
         })
     }
 }
@@ -206,11 +312,18 @@ pub(crate) fn plan_factor(model: &Model, door: &Door) -> f64 {
     slope_of(model, door).map_or(1.0, |s| s.cos())
 }
 
-/// The corners of the hole of an object in the plan, cut to the plane that it lies on. A hole is a vertical prism through them.
-fn footprint(model: &Model, door: &Door) -> Option<Vec<Point>> {
-    let roof = model.roofs.get(&door.roof.as_ref()?.roof)?;
-    let planes = Planes::new(roof)?;
-    let slope = planes.at(door.place(), 1e-9 * roof.scale)?;
+/// The corners of the holes of an object in the plan, cut to the plane that it lies on and to the courtyards of its roof. A hole is a
+/// vertical prism through each. Pieces come out apart when a courtyard cuts the object in two.
+fn footprint(model: &Model, door: &Door) -> Vec<Vec<Point>> {
+    let Some(roof) = door.roof.as_ref().and_then(|h| model.roofs.get(&h.roof)) else {
+        return Vec::new();
+    };
+    let Some(planes) = Planes::new(roof) else {
+        return Vec::new();
+    };
+    let Some(slope) = planes.at(door.place(), 1e-9 * roof.scale) else {
+        return Vec::new();
+    };
     let (width, height) = door.size();
     let shape = door.outline().unwrap_or_else(|| {
         vec![
@@ -232,7 +345,35 @@ fn footprint(model: &Model, door: &Door) -> Option<Vec<Point>> {
     for (n, k) in &slope.region {
         polygon = clip(&polygon, *n, *k);
     }
-    (polygon.len() >= 3).then(|| polygon.into_iter().map(|l| planes.world(l)).collect())
+    if polygon.len() < 3 {
+        return Vec::new();
+    }
+    // The courtyards are taken out of what is left. A courtyard lying wholly inside the object would leave a hole in it, which is
+    // not kept: only the outer boundaries of the pieces are cut.
+    let whole = vec![Area {
+        boundary: polygon,
+        holes: Vec::new(),
+    }];
+    let courtyards: Vec<Area> = planes
+        .courtyards
+        .iter()
+        .map(|c| Area {
+            boundary: c.clone(),
+            holes: Vec::new(),
+        })
+        .collect();
+    area::minus(&whole, &courtyards, roof.scale)
+        .pieces
+        .into_iter()
+        .filter(|piece| piece.boundary.len() >= 3)
+        .map(|piece| {
+            piece
+                .boundary
+                .into_iter()
+                .map(|l| planes.world(l))
+                .collect()
+        })
+        .collect()
 }
 
 /// What is left of a polygon on the side `n · p <= k`.
@@ -260,7 +401,10 @@ pub(crate) fn areas(model: &Model, door: &Door) -> (f64, f64) {
     let whole = door
         .outline()
         .map_or(width * height, |ring| area::ring_area(&ring).abs());
-    let cut = footprint(model, door).map_or(0.0, |ring| area::ring_area(&ring).abs());
+    let cut: f64 = footprint(model, door)
+        .iter()
+        .map(|ring| area::ring_area(ring).abs())
+        .sum();
     (whole * cos, cut)
 }
 
@@ -273,7 +417,7 @@ pub(crate) fn holes_in(model: &Model, roof: &Roof) -> Vec<Ring> {
         .doors
         .values()
         .filter(|d| d.roof.as_ref().is_some_and(|h| h.roof == roof.id));
-    let rings = hosted.filter_map(|d| footprint(model, d));
+    let rings = hosted.flat_map(|d| footprint(model, d));
     let local = rings.map(|ring| ring.into_iter().map(|p| planes.local(p)).collect());
     area::merged(local.collect())
 }

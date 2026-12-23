@@ -6,7 +6,7 @@ use serde_json::{Map, Value as Json};
 use crate::area::{Area, Ring};
 use crate::edit::changed;
 use crate::model::{Id, Model, check_place_at, check_scale};
-use crate::plan::{Point, sub, unit};
+use crate::plan::{Point, flat, sub, unit};
 use crate::plan_visibility::PlanVisibility;
 use crate::roof_style::{ROOF_STYLE, RoofStyle};
 use crate::slab::{Outline, SlabAlignment};
@@ -29,6 +29,18 @@ pub enum RoofForm {
     /// A slope on every side.
     #[default]
     Hip,
+    /// A slope for each edge, each with its own angle; an edge not given has the slope of the roof.
+    ByEdge,
+}
+
+/// The slope of one edge of an outline. Edges are counted from 1, as OPO counts them: edge 1 runs from the first corner
+/// to the second, and the last edge runs back to the first corner.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct EdgeSlope {
+    /// The edge, from 1.
+    pub edge: usize,
+    /// The angle in degrees: above 0 up to 90, where 90 is a vertical edge.
+    pub angle: f64,
 }
 
 /// Along which side of the rectangle the ridge of a gable roof runs.
@@ -74,6 +86,9 @@ pub struct RoofSettings {
     pub link_to_level: bool,
     /// How it shows in a floor plan with its cut on.
     pub plan_visibility: PlanVisibility,
+    /// The slope of each edge that has its own, for a roof with the form "by_edge".
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub edge_slopes: Vec<EdgeSlope>,
 }
 
 impl Default for RoofSettings {
@@ -92,6 +107,7 @@ impl Default for RoofSettings {
             elevation: 0.0,
             link_to_level: true,
             plan_visibility: PlanVisibility::Overhead,
+            edge_slopes: Vec::new(),
         }
     }
 }
@@ -134,9 +150,29 @@ pub struct Roof {
     /// The thickness of each layer that is not the one of the style, from top to bottom. Empty when all are.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub own_thickness: Vec<Option<f64>>,
+    /// The flat faces of a roof made from surfaces, each as its corners in space. Empty for a roof over a rectangle.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub faces: Vec<Vec<[f64; 3]>>,
 }
 
 impl Roof {
+    /// Whether it is made from surfaces, one sloped slab for each face, and not over a rectangle.
+    pub fn is_composite(&self) -> bool {
+        !self.faces.is_empty()
+    }
+
+    /// Each face must be a flat ring of corners that does not stand upright.
+    fn check_faces(&self) -> Result<()> {
+        for face in &self.faces {
+            if face.len() < 3 || crate::slab_slope::of_ring(face, 1e-3 * self.scale).is_err() {
+                return Err(Error::new(
+                    "A roof from surfaces needs flat faces that do not stand upright.",
+                ));
+            }
+        }
+        Ok(())
+    }
+
     /// Its boundary.
     pub fn rings(&self) -> impl Iterator<Item = &Ring> {
         self.area.rings()
@@ -172,7 +208,7 @@ impl Roof {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if crate::attached::too_new(self.version, crate::versions::ROOF_OUTLINE) {
+        if crate::attached::too_new(self.version, crate::versions::reads::ROOF) {
             return Err(Error::new(crate::model::NEWER));
         }
         if self.style.name != self.settings.style {
@@ -191,8 +227,11 @@ impl Roof {
         RoofStyle::check_thickness(thick.iter().copied().flatten())?;
         check_scale(self.scale)?;
         check_place_at(self.scale, &[self.settings.elevation])?;
-        self.area.check("boundary", self.scale)?;
         self.check_settings()?;
+        if self.is_composite() {
+            return self.check_faces();
+        }
+        self.area.check("boundary", self.scale)?;
         self.check_outline()
     }
 
@@ -216,8 +255,12 @@ impl Roof {
         Ok(())
     }
 
-    /// OPO makes roofs over a rectangle, and a hip roof over an L with two equally wide, narrow arms.
+    /// OPO's straight skeleton covers any outline with straight edges, so a shed or hip roof may have any; a gable
+    /// roof is over a rectangle. Holes are cut out of the plan, as OPO's roof takes them.
     fn check_outline(&self) -> Result<()> {
+        if self.area.holes.iter().any(|h| h.len() < 3) {
+            return Err(Error::new("A hole of a roof needs at least three corners."));
+        }
         let ring = self.local_ring();
         let n = ring.len();
         let same = |a: f64, b: f64| (a - b).abs() < 1e-4 * self.scale;
@@ -226,10 +269,22 @@ impl Roof {
             let (a, b) = (ring[i], ring[(i + 1) % n]);
             same(a[0], b[0]) != same(a[1], b[1])
         });
-        let ell = n == 6 && self.settings.form == RoofForm::Hip && equal_arms(&ring, same);
-        if !square || !(n == 4 || ell) || !self.area.holes.is_empty() {
+        if self.settings.form == RoofForm::Gable && !(n == 4 && square) {
             return Err(Error::new(
-                "OPO makes roofs over rectangles for now, and hip roofs over an L with two arms of the same width, less than half of its length and depth. Neither may have holes.",
+                "A gable roof is over a rectangle for now. Use a hip or a shed roof over other outlines.",
+            ));
+        }
+        if n < 3 {
+            return Err(Error::new(
+                "A roof needs an outline of at least three corners.",
+            ));
+        }
+        let bad_edge =
+            |e: &EdgeSlope| e.edge < 1 || e.edge > n || !(e.angle > 0.0 && e.angle <= 90.0);
+        if self.settings.form == RoofForm::ByEdge && self.settings.edge_slopes.iter().any(bad_edge)
+        {
+            return Err(Error::new(
+                "An edge slope needs an edge the outline has and an angle above 0 up to 90 degrees.",
             ));
         }
         Ok(())
@@ -255,6 +310,24 @@ impl Roof {
             [crate::plan::dot(d, x), crate::plan::dot(d, y)]
         };
         self.area.boundary.iter().map(|p| at(*p)).collect()
+    }
+
+    /// The holes of the outline in the frame of the roof, as `local_ring` puts the outline.
+    pub(crate) fn local_holes(&self) -> Vec<Ring> {
+        let (x, y) = (self.direction(), crate::plan::left_of(self.direction()));
+        let origin = self.area.boundary.first().copied().unwrap_or_default();
+        self.area
+            .holes
+            .iter()
+            .map(|hole| {
+                hole.iter()
+                    .map(|p| {
+                        let d = sub(*p, origin);
+                        [crate::plan::dot(d, x), crate::plan::dot(d, y)]
+                    })
+                    .collect()
+            })
+            .collect()
     }
 }
 
@@ -294,26 +367,6 @@ fn kept_thickness(own: &[Option<f64>], old: &RoofStyle, new: &RoofStyle) -> Vec<
     }
 }
 
-/// Whether the two arms of an L, six corners with square turns, are equally wide.
-fn equal_arms(ring: &[Point], same: impl Fn(f64, f64) -> bool) -> bool {
-    let low = |i: usize| ring.iter().map(|p| p[i]).fold(f64::INFINITY, f64::min);
-    let high = |i: usize| ring.iter().map(|p| p[i]).fold(f64::NEG_INFINITY, f64::max);
-    let inside = |p: &&Point| (0..2).all(|i| !same(p[i], low(i)) && !same(p[i], high(i)));
-    // The corner of the box around it that the L leaves out, and the corner that turns inwards.
-    let corners = [low(0), high(0)].map(|x| [[x, low(1)], [x, high(1)]]);
-    let taken = |c: &Point| ring.iter().any(|p| same(p[0], c[0]) && same(p[1], c[1]));
-    let missing = corners.as_flattened().iter().find(|c| !taken(c));
-    let (Some(r), Some(missing)) = (ring.iter().find(inside), missing) else {
-        return false;
-    };
-    let arm = |i: usize| high(i) - low(i) - (missing[i] - r[i]).abs();
-    // OPO finds the corner that is left out by which sides the inner corner is nearer to: with an arm of half the box or
-    // wider it takes the wrong one.
-    let narrow =
-        |i: usize| 2.0 * arm(i) < high(i) - low(i) && !same(2.0 * arm(i), high(i) - low(i));
-    same(arm(0), arm(1)) && narrow(0) && narrow(1)
-}
-
 /// Where a roof rises, for a roof between two corners: away from the first corner along its shorter side, which keeps the roof low.
 pub(crate) fn rise_from(outline: &Outline) -> f64 {
     let local = match outline {
@@ -331,6 +384,8 @@ pub(crate) fn rise_from(outline: &Outline) -> f64 {
                 crate::plan::dot(sub(*width, *start), across),
             ]
         }
+        // Only a slab is made from a sloped boundary.
+        Outline::Sloped { .. } => return 90.0,
         // A closed curve goes round either way: a shed roof is low along its first edge in both.
         Outline::Area { area } => {
             let ring = &area.boundary;
@@ -383,9 +438,69 @@ pub(crate) fn add(
         own_thickness: Vec::new(),
         fields: Default::default(),
         solids: Default::default(),
+        faces: Vec::new(),
     };
     model.roofs.insert(id, roof);
     Ok(())
+}
+
+/// Add a roof made from flat surfaces: one sloped slab for each face, with the layers of its style. The surfaces
+/// stay where they are; the roof keeps their corners, and its outline seen from above is the hull of them.
+pub(crate) fn add_faces(
+    model: &mut Model,
+    id: Id,
+    faces: &[Vec<[f64; 3]>],
+    settings: &RoofSettings,
+) -> Result<()> {
+    let plan: Vec<Point> = faces.iter().flatten().map(|p| flat(*p)).collect();
+    let roof = Roof {
+        version: VERSION,
+        id,
+        area: Area {
+            boundary: hull(plan),
+            holes: Vec::new(),
+        },
+        scale: 1.0,
+        settings: settings.clone(),
+        style: styles::find(&model.roof_styles, &settings.style)?.clone(),
+        own_thickness: Vec::new(),
+        fields: Default::default(),
+        solids: Default::default(),
+        faces: faces.to_vec(),
+    };
+    roof.check()?;
+    model.roofs.insert(id, roof);
+    Ok(())
+}
+
+/// The convex hull of some points in plan, counter-clockwise from the lowest corner.
+fn hull(mut points: Vec<Point>) -> Ring {
+    points.sort_by(|a, b| a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1])));
+    points.dedup();
+    if points.len() < 3 {
+        return points;
+    }
+    let turn = |o: Point, a: Point, b: Point| {
+        (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    };
+    let mut lower: Vec<Point> = Vec::new();
+    for &p in &points {
+        while lower.len() >= 2 && turn(lower[lower.len() - 2], lower[lower.len() - 1], p) <= 0.0 {
+            lower.pop();
+        }
+        lower.push(p);
+    }
+    let mut upper: Vec<Point> = Vec::new();
+    for &p in points.iter().rev() {
+        while upper.len() >= 2 && turn(upper[upper.len() - 2], upper[upper.len() - 1], p) <= 0.0 {
+            upper.pop();
+        }
+        upper.push(p);
+    }
+    lower.pop();
+    upper.pop();
+    lower.extend(upper);
+    lower
 }
 
 fn roof_mut(model: &mut Model, id: Id) -> Result<&mut Roof> {
@@ -427,6 +542,11 @@ pub(crate) fn set_layer(
 /// Drag a corner of the boundary: the corners not next to it stay, and the sides stay along the same directions.
 pub(crate) fn move_corner(model: &mut Model, id: Id, corner: usize, to: Point) -> Result<()> {
     let roof = roof_mut(model, id)?;
+    if roof.is_composite() {
+        return Err(Error::new(
+            "A roof made from surfaces keeps its surfaces, so its corners cannot be moved.",
+        ));
+    }
     if corner >= roof.area.boundary.len() {
         return Err(Error::new("The roof has no such corner."));
     }
@@ -453,4 +573,20 @@ pub(crate) fn move_corner(model: &mut Model, id: Id, corner: usize, to: Point) -
     }
     .tidied(roof.scale);
     Ok(())
+}
+
+/// The corners of a roof's outline, in the model. Edge n runs from corner n-1 to corner n, the last edge back to the
+/// first, so the numbers are the ones `edge_slopes` counts. The outline is kept in the model, so it follows a move or a turn.
+pub(crate) fn outline(model: &Model, id: Id) -> Result<Vec<Point>> {
+    model
+        .roofs
+        .get(&id)
+        .map(|roof| roof.area.boundary.clone())
+        .ok_or_else(|| Error::new(NO_ROOF))
+}
+
+/// The slopes of a roof, as the engine lays them out.
+pub(crate) fn faces(model: &Model, id: Id) -> Result<Vec<crate::roof_faces::Face>> {
+    let roof = model.roofs.get(&id).ok_or_else(|| Error::new(NO_ROOF))?;
+    crate::roof_faces::of(roof).map_err(Error)
 }

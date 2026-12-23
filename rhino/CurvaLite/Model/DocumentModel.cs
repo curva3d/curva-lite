@@ -85,6 +85,41 @@ internal sealed class DocumentModel : IDisposable
     /// <summary>Whether a version that made other shapes, or wrote them down in another way, saved some of the objects or the wall styles.</summary>
     public bool HasOutdated => outdated.Length > 0 || updatedStyles is not null;
 
+    private long takenLate = CoreSession.Late;
+
+    /// <summary>The undo records that gave walls and slabs their late corners.</summary>
+    private readonly HashSet<uint> lateRecords = [];
+
+    /// <summary>Whether something was undone and nothing has changed since, so that it may be redone.</summary>
+    private bool redoable;
+
+    /// <summary>
+    /// Whether a join or cut that had run out of time has ended since the model last looked, and it can be shown now. A new
+    /// undo record would take away what can be redone, so after an undo this waits for the next change.
+    /// </summary>
+    public bool HasLate => CoreSession.Late != takenLate && !redoable;
+
+    /// <summary>Note that Rhino starts to undo a record. Undoing late corners brings the plain ends back, so they are made again later.</summary>
+    public void Undoing(uint record)
+    {
+        if (lateRecords.Contains(record))
+        {
+            takenLate = -1;
+        }
+    }
+
+    /// <summary>Note that Rhino is done with an undo.</summary>
+    public void Undone() => redoable = true;
+
+    /// <summary>Note that an object of the document came, went or changed. Such a change of the user takes away what could be redone.</summary>
+    public void ObjectsChanged()
+    {
+        if (Doc.UndoRecordingEnabled && !Doc.UndoActive && !Doc.RedoActive)
+        {
+            redoable = false;
+        }
+    }
+
     /// <summary>Whether layers look different than when the blocks were made.</summary>
     public bool LayersChanged => changedLayers.Count > 0;
 
@@ -246,6 +281,32 @@ internal sealed class DocumentModel : IDisposable
             Write(Core.Shapes(old));
         });
         updatedStyles = null;
+    }
+
+    /// <summary>
+    /// Give walls and slabs their corners and cuts, once these were worked out after all. The model stays as it is, so
+    /// this is no step of its own to undo: it is undone together with the step before it. It is recorded, as Rhino could
+    /// not undo an earlier step of an object whose block was changed without a record.
+    /// </summary>
+    public void TakeLate()
+    {
+        takenLate = CoreSession.Late;
+        Changes changes = Core.TakeLate();
+        if (changes.Walls.Length + changes.Doors.Length + changes.Slabs.Length == 0)
+        {
+            return;
+        }
+        uint record = Doc.BeginUndoRecord($"Update {ObjectRecord.Everything}");
+        try
+        {
+            Write(changes);
+        }
+        finally
+        {
+            Doc.EndUndoRecord(record);
+        }
+        lateRecords.Add(record);
+        UndoChain.Link(Doc, record);
     }
 
     /// <summary>A block of the user changed: only the tags that it frames are made again, when Rhino is idle. Nothing is written when they look the same.</summary>

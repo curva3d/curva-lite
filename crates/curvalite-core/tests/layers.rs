@@ -55,7 +55,8 @@ fn plan_of(b: &Body) -> Shape {
         Body::Extrusion { outer, holes, .. } => MultiPolygon(vec![polygon(outer, holes)]),
         Body::Union { of } => of.iter().fold(none(), |a, b| a.union(&plan_of(b))),
         Body::Difference { from, .. } => plan_of(from),
-        Body::Revolution { .. } => none(),
+        Body::Revolution { .. } | Body::Loft { .. } => none(),
+        _ => none(),
     }
 }
 

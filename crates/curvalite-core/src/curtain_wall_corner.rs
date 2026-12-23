@@ -48,6 +48,9 @@ fn are_alike(a: &CurtainWall, b: &CurtainWall) -> bool {
     let turn = cross(from, to).atan2(dot(from, to)).to_degrees().abs();
     let same = |a: f64, b: f64| (a - b).abs() < SAME;
     (TURNS[0] - SAME..=TURNS[1] + SAME).contains(&turn)
+        // Leaning walls do not meet on an upright mitre.
+        && s.lean == 0.0
+        && t.lean == 0.0
         && a.scale == b.scale
         && a.style == b.style
         && s.alignment == t.alignment

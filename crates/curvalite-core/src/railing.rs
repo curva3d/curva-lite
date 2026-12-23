@@ -78,6 +78,59 @@ pub struct RailingStyle {
     /// The Grasshopper definition that makes the railing along its path, in place of posts and infill.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grasshopper: Option<GrasshopperStyle>,
+    /// The parts of the style, when it is a list of its own: any number of rails, posts and balusters. Empty
+    /// for a style that has one of each in the fixed fields above; [`RailingStyle::part_list`] reads both.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<RailPart>,
+}
+
+/// What a part of a railing style is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PartKind {
+    /// A rail along the path, at the top.
+    Rail,
+    /// An upright post.
+    Post,
+    /// A round upright bar between the posts.
+    Baluster,
+    /// A round bar along the path, between the posts.
+    Bar,
+}
+
+/// One part of a railing style that is a list. Its size is the diameter of a rail, a baluster or a bar, or the
+/// width and depth of a post; its spacing is the most that posts are apart, or the gap between balusters and bars.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RailPart {
+    /// What it is.
+    pub kind: PartKind,
+    /// Its size, in metres.
+    pub size: f64,
+    /// Its spacing, in metres.
+    pub spacing: f64,
+    /// Its own name, shown in the style's list of parts. Empty for a part of a style with no list.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    /// Where it sits across the path, in metres from the middle. Zero is the middle.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub location: f64,
+    /// The name of its drawn profile, or `None` for the round or square one that its kind has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile: Option<String>,
+    /// Its own attributes: layer, material and the like. Plain unless the user set some.
+    #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
+    pub attributes: StyleAttributes,
+    /// Its turn, in degrees, about its own axis. Zero is none.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub turn: f64,
+    /// Its height, to its top, from the path. `None` is that of the railing; below 0.6 m or above 2.5 m OPO needs a lift
+    /// that it cannot give, so the builder keeps it within that range.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<f64>,
+}
+
+fn is_zero(v: &f64) -> bool {
+    *v == 0.0
 }
 
 /// The thickness of a panel that a style starts with.
@@ -105,6 +158,7 @@ static STARTING: LazyLock<[RailingStyle; 2]> = LazyLock::new(|| {
         panel_thickness: PANEL,
         attributes: StyleAttributes::default(),
         grasshopper: None,
+        parts: Vec::new(),
     };
     let bars = RailingStyle {
         name: "Horizontal bars".into(),
@@ -120,6 +174,45 @@ pub fn starting_railing_styles() -> &'static [RailingStyle] {
 }
 
 impl RailingStyle {
+    /// The parts of the style. A style with a list gives it; any other, as saved by 0.1.4 or before, gives the rail,
+    /// the posts and the infill that its fixed values say, so that an old file is read as the same railing. Glass and
+    /// mesh are panels, not parts, and are not in the list.
+    pub fn part_list(&self) -> Vec<RailPart> {
+        if !self.parts.is_empty() {
+            return self.parts.clone();
+        }
+        let mut list = Vec::new();
+        let plain = |kind, size, spacing| RailPart {
+            kind,
+            size,
+            spacing,
+            name: String::new(),
+            location: 0.0,
+            profile: None,
+            attributes: StyleAttributes::default(),
+            height: None,
+            turn: 0.0,
+        };
+        if let Some(diameter) = self.top_rail {
+            list.push(plain(PartKind::Rail, diameter, 0.0));
+        }
+        list.push(plain(PartKind::Post, self.post_size, self.post_spacing));
+        let infill = match self.infill {
+            Infill::Balusters => Some(PartKind::Baluster),
+            Infill::Bars => Some(PartKind::Bar),
+            _ => None,
+        };
+        if let Some(kind) = infill {
+            list.push(plain(kind, self.infill_diameter, self.clear_gap));
+        }
+        list
+    }
+
+    /// Whether the style is a list of its own. 0.1.4 would not read such a list, so its railings need the next version.
+    pub(crate) fn has_part_list(&self) -> bool {
+        !self.parts.is_empty()
+    }
+
     /// The width of its widest part.
     fn width(&self) -> f64 {
         let rail = self.top_rail.unwrap_or(0.0);
@@ -136,6 +229,11 @@ impl Style for RailingStyle {
         matches!(self.infill, Infill::Glass | Infill::Mesh) || !is_panel(&self.panel_thickness)
     }
     const PART: &'static str = "values";
+
+    // 0.1.4 would drop the list of parts without a word.
+    fn needs_015(&self) -> bool {
+        self.has_part_list()
+    }
 
     fn needs_next(&self) -> bool {
         self.grasshopper.is_some()
@@ -338,7 +436,7 @@ impl Railing {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if crate::attached::too_new(self.version, crate::versions::RAILING) {
+        if crate::attached::too_new(self.version, crate::versions::reads::RAILING) {
             return Err(Error::new(crate::model::NEWER));
         }
         let s = &self.settings;

@@ -296,7 +296,7 @@ fn a_copy_of_a_guide_moves_nothing_and_gets_the_next_label() {
     });
     s.apply(&[edit(copy)]).unwrap();
     assert_eq!(ends(&s, 1), [[X, -3.0], [X, 3.0]]);
-    assert_eq!(guide(&s, 101).settings.name, "2");
+    assert_eq!(guide(&s, 101).settings.name, "G2");
 }
 
 #[test]
@@ -308,8 +308,8 @@ fn new_guides_count_on() {
             .unwrap();
     }
     let names: Vec<String> = (0..3).map(|n| guide(&s, n).settings.name.clone()).collect();
-    assert_eq!(names, ["1", "2", "3"]);
-    assert_eq!(s.model().next_guide_label(Some("2")), "4");
+    assert_eq!(names, ["G1", "G2", "G3"]);
+    assert_eq!(s.model().next_guide_label(Some("2")), "3");
     assert_eq!(s.model().next_guide_label(Some("G3")), "G4");
     assert_eq!(s.model().next_guide_label(Some("A")), "B");
 }
@@ -401,9 +401,12 @@ fn labels_lie_beyond_the_ends_and_follow_the_settings() {
     // The guide is 20 long, and the text runs across it: a label is twice as high as its letters.
     let up = 0.25;
     assert!(near(&xs, &[-up, 20.0 + up]));
-    assert_eq!(both.labels[0].drawn.texts[0].text, "1");
+    assert_eq!(both.labels[0].drawn.texts[0].text, "G1");
     // Horizontal text on a guide that runs up runs to the right of the frame.
     assert!(near(&both.labels[0].frame.x_axis, &[0.0, -1.0]));
+    // A one-letter label keeps the widths below true; "G1" is wider.
+    let rename = json!({ "do": "change_guides", "ids": [id(GUIDE)], "settings": { "name": "1" } });
+    s.apply(&[edit(rename)]).unwrap();
     let start = json!({ "do": "change_guides", "ids": [id(GUIDE)],
         "settings": { "text_place": "start", "text_direction": "along" } });
     s.apply(&[edit(start)]).unwrap();
@@ -434,7 +437,7 @@ fn seen_from_aside_only_a_guide_that_runs_away_shows() {
     assert!(near(&g.lines[0].concat(), &[X, -10.0, -1.0, X, -10.0, 4.0]));
     let label = &g.labels[0];
     assert!(near(&label.frame.origin, &[X, -10.0, 4.25]));
-    assert_eq!(label.drawn.texts[0].text, "1");
+    assert_eq!(label.drawn.texts[0].text, "G1");
     // Behind a live section, it starts at the cut.
     let cut = model.seen_guides([0.0, -1.0], Some([0.0, 2.0, 0.0]));
     assert!(near(&cut[0].lines[0][0], &[X, 2.0, -1.0]));

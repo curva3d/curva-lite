@@ -13,7 +13,8 @@ namespace CurvaLite.Commands;
 internal sealed class ObjectsFromAreas(ObjectPrompt ask, ObjectKind kind, bool isSurfaces)
 {
     private readonly RhinoDoc doc = ask.Model.Doc;
-    private readonly FlatAreas areas = new(ask.Model.Doc, kind == ObjectKind.Space, objects: kind == ObjectKind.Roof ? "roofs" : "slabs");
+    private readonly FlatAreas areas = new(ask.Model.Doc, kind == ObjectKind.Space, objects: kind == ObjectKind.Roof ? "roofs" : "slabs",
+        keepsSlope: kind == ObjectKind.Slab);
     private readonly List<JsonObject> made = [];
     private readonly List<string> refused = [];
 
@@ -22,11 +23,8 @@ internal sealed class ObjectsFromAreas(ObjectPrompt ask, ObjectKind kind, bool i
     {
         if (kind == ObjectKind.Space)
         {
-            // What was selected before the command is used at once, with one name for all of it.
-            if (ask.Before.Has(isSurfaces ? ObjectType.Surface : ObjectType.Curve))
-            {
-                Run();
-            }
+            // What was selected before the command is ignored, as in VisualARQ: each curve or surface is picked one at a
+            // time, and its New Space window opens for it.
             while (RunOneSpace())
             {
             }
@@ -43,7 +41,7 @@ internal sealed class ObjectsFromAreas(ObjectPrompt ask, ObjectKind kind, bool i
     {
         string wanted = $"{kind.ToString().ToLowerInvariant()}s";
         GeometryBase[] shapes = CurvePicking.Pick(
-            doc, isSurfaces ? $"Select level surfaces for {wanted}" : $"Select closed curves for {wanted}",
+            doc, isSurfaces ? $"Select {(kind == ObjectKind.Slab ? "flat" : "level")} surfaces for {wanted}" : $"Select closed curves for {wanted}",
             isSurfaces ? ObjectType.Surface : ObjectType.Curve, ask.Before, ask.Form, ask.Preview, ShowSelected);
         if (shapes.Length == 0)
         {
@@ -77,7 +75,7 @@ internal sealed class ObjectsFromAreas(ObjectPrompt ask, ObjectKind kind, bool i
     /// <summary>Name each space that was read, then make them and say what was refused.</summary>
     private void Make()
     {
-        // A space picked on its own gets its name, as in VisualARQ. Several selected before the command share one. Enter keeps
+        // A space picked on its own gets its name, as in VisualARQ. Enter keeps
         // the name that is offered.
         if (kind == ObjectKind.Space && made.Count > 0)
         {
@@ -139,6 +137,6 @@ internal sealed class ObjectsFromAreas(ObjectPrompt ask, ObjectKind kind, bool i
         ObjectKind.Space => SpaceEdits.Add(
             Guid.NewGuid(), SpaceEdits.Outline(area.Area), area.Height / ask.Model.Units.Scale, SpatialElements.Around(doc), ask.Settings),
         ObjectKind.Roof => Edits.AddRoof(Guid.NewGuid(), Edits.OutlineOf(area.Area), ask.OnPlane(area.Height)),
-        _ => Edits.AddSlab(Guid.NewGuid(), Edits.OutlineOf(area.Area), ask.OnPlane(area.Height)),
+        _ => Edits.AddSlab(Guid.NewGuid(), area.IsSloped ? area.Area : Edits.OutlineOf(area.Area), ask.OnPlane(area.Height)),
     };
 }

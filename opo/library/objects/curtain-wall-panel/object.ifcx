@@ -4,7 +4,7 @@
     "ifcxVersion": "ifcx_alpha",
     "dataVersion": "0.1.0",
     "author": "opo-format.org",
-    "timestamp": "2026-12-14"
+    "timestamp": "2026-12-22"
   },
   "imports": [
     {
@@ -43,7 +43,7 @@
           "opo": "0.1",
           "license": "CC0-1.0",
           "author": "OPO format contributors",
-          "description": "A curtain wall infill panel for one grid cell: an insulating glass unit (vision) or opaque glass with an insulated back panel (spandrel). Fills the panel interface. Defaults are illustrative design values.",
+          "description": "A curtain wall infill panel for one grid cell (a rectangle, or a polygon of any number of corners at a sloping edge): an insulating glass unit (vision) or opaque glass with an insulated back panel (spandrel). Fills the panel interface. Defaults are illustrative design values.",
           "tags": [
             "curtain wall",
             "panel",
@@ -158,37 +158,47 @@
         "opo::rules": {
           "derived": [
             {
-              "name": "width",
-              "expr": "sqrt((outline[2][1] - outline[1][1]) * (outline[2][1] - outline[1][1]) + (outline[2][2] - outline[1][2]) * (outline[2][2] - outline[1][2]) + (outline[2][3] - outline[1][3]) * (outline[2][3] - outline[1][3]))"
+              "name": "edge1",
+              "expr": "for k in 1..3 return outline[2][k] - outline[1][k]"
             },
             {
-              "name": "height",
-              "expr": "sqrt((outline[4][1] - outline[1][1]) * (outline[4][1] - outline[1][1]) + (outline[4][2] - outline[1][2]) * (outline[4][2] - outline[1][2]) + (outline[4][3] - outline[1][3]) * (outline[4][3] - outline[1][3]))"
+              "name": "edge1_length",
+              "expr": "sqrt(edge1[1] * edge1[1] + edge1[2] * edge1[2] + edge1[3] * edge1[3])"
             },
             {
-              "name": "up",
-              "expr": "for k in 1..3 return (outline[4][k] - outline[1][k]) / height"
-            },
-            {
-              "name": "up_ref",
-              "expr": "if abs(up[3]) < 0.99 then [0, 0, 1] else [1, 0, 0]"
-            },
-            {
-              "name": "across_raw",
-              "expr": "[up_ref[2] * up[3] - up_ref[3] * up[2], up_ref[3] * up[1] - up_ref[1] * up[3], up_ref[1] * up[2] - up_ref[2] * up[1]]"
+              "name": "flat_length",
+              "expr": "sqrt(normal[1] * normal[1] + normal[2] * normal[2])"
             },
             {
               "name": "across",
-              "expr": "for k in 1..3 return across_raw[k] / sqrt(across_raw[1] * across_raw[1] + across_raw[2] * across_raw[2] + across_raw[3] * across_raw[3])"
+              "expr": "if flat_length < 0.001 then (for k in 1..3 return edge1[k] / edge1_length) else [-normal[2] / flat_length, normal[1] / flat_length, 0]",
+              "note": "The cell's x axis: horizontal in the plane of the panel (the first edge of a horizontal panel)."
             },
             {
               "name": "vert",
-              "expr": "[up[2] * across[3] - up[3] * across[2], up[3] * across[1] - up[1] * across[3], up[1] * across[2] - up[2] * across[1]]"
+              "expr": "[normal[2] * across[3] - normal[3] * across[2], normal[3] * across[1] - normal[1] * across[3], normal[1] * across[2] - normal[2] * across[1]]"
             },
             {
-              "name": "roll",
-              "expr": "atan2(normal[1] * vert[1] + normal[2] * vert[2] + normal[3] * vert[3], normal[1] * across[1] + normal[2] * across[2] + normal[3] * across[3])",
-              "note": "Turns the profile so its u axis points to the front (the normal)."
+              "name": "us",
+              "expr": "for p in outline return p[1] * across[1] + p[2] * across[2] + p[3] * across[3]"
+            },
+            {
+              "name": "vs",
+              "expr": "for p in outline return p[1] * vert[1] + p[2] * vert[2] + p[3] * vert[3]"
+            },
+            {
+              "name": "width",
+              "expr": "max(us) - min(us)",
+              "note": "Extent of the outline along the cell's x axis, as the cell reports it (any number of corners)."
+            },
+            {
+              "name": "height",
+              "expr": "max(vs) - min(vs)",
+              "note": "Extent of the outline up the panel."
+            },
+            {
+              "name": "corners",
+              "expr": "count(outline)"
             },
             {
               "name": "thickness",
@@ -201,11 +211,23 @@
               "note": "Reported: from the grid line to the front face."
             },
             {
+              "name": "rear",
+              "expr": "glass_thickness / 2 + (if kind = \"spandrel\" then back_panel_gap + back_panel_thickness else 0)",
+              "note": "Reported: how far the panel reaches behind the centre of the glass (the back panel of a spandrel included)."
+            },
+            {
               "name": "area",
-              "expr": "width * height"
+              "expr": "abs(sum(for k in 1..count(outline) return us[k] * vs[if k = count(outline) then 1 else k + 1] - us[if k = count(outline) then 1 else k + 1] * vs[k])) / 2",
+              "note": "Area of the outline (a polygon of any number of corners)."
             }
           ],
           "checks": [
+            {
+              "id": "outline_is_a_polygon",
+              "expr": "corners >= 3",
+              "severity": "error",
+              "message": "The panel outline needs at least three corners (the frames may be wider than the cell)."
+            },
             {
               "id": "size_positive",
               "expr": "width > 0.01 and height > 0.01",
@@ -216,41 +238,19 @@
         },
         "opo::recipe": [
           {
-            "id": "glass_profile",
-            "op": "rectangle",
-            "plane": "profile",
-            "args": {
-              "min": "[glass_shift - glass_thickness / 2, 0]",
-              "max": "[glass_shift + glass_thickness / 2, width]"
-            }
-          },
-          {
-            "id": "back_profile",
-            "op": "rectangle",
-            "plane": "profile",
-            "when": "kind = \"spandrel\"",
-            "args": {
-              "min": "[glass_shift - glass_thickness / 2 - back_panel_gap - back_panel_thickness, 0]",
-              "max": "[glass_shift - glass_thickness / 2 - back_panel_gap, width]"
-            }
-          },
-          {
             "id": "glass",
-            "op": "sweep",
+            "op": "loft",
             "args": {
-              "profile": "glass_profile",
-              "path": "[outline[1], outline[4]]",
-              "roll": "roll"
-            }
+              "sections": "[for p in outline return [p[1] + normal[1] * (glass_shift + glass_thickness / 2), p[2] + normal[2] * (glass_shift + glass_thickness / 2), p[3] + normal[3] * (glass_shift + glass_thickness / 2)], for p in outline return [p[1] + normal[1] * (glass_shift - glass_thickness / 2), p[2] + normal[2] * (glass_shift - glass_thickness / 2), p[3] + normal[3] * (glass_shift - glass_thickness / 2)]]"
+            },
+            "note": "The outline (any number of corners) pulled through the thickness of the glass."
           },
           {
             "id": "back",
-            "op": "sweep",
+            "op": "loft",
             "when": "kind = \"spandrel\"",
             "args": {
-              "profile": "back_profile",
-              "path": "[outline[1], outline[4]]",
-              "roll": "roll"
+              "sections": "[for p in outline return [p[1] + normal[1] * (glass_shift - glass_thickness / 2 - back_panel_gap), p[2] + normal[2] * (glass_shift - glass_thickness / 2 - back_panel_gap), p[3] + normal[3] * (glass_shift - glass_thickness / 2 - back_panel_gap)], for p in outline return [p[1] + normal[1] * (glass_shift - glass_thickness / 2 - back_panel_gap - back_panel_thickness), p[2] + normal[2] * (glass_shift - glass_thickness / 2 - back_panel_gap - back_panel_thickness), p[3] + normal[3] * (glass_shift - glass_thickness / 2 - back_panel_gap - back_panel_thickness)]]"
             }
           },
           {
@@ -458,7 +458,8 @@
           ],
           "reports": [
             "thickness",
-            "offset"
+            "offset",
+            "rear"
           ]
         }
       }
@@ -468,7 +469,7 @@
       "attributes": {
         "opo::representation": "model.medium",
         "usd::usdgeom::mesh": {
-          "points": [[0.0, 0.016, 0.0], [0.0, -0.016, 0.0], [1.5, -0.016, 0.0], [1.5, 0.016, 0.0], [0.0, 0.016, 2.4], [0.0, -0.016, 2.4], [1.5, -0.016, 2.4], [1.5, 0.016, 2.4]],
+          "points": [[0.0, -0.016, 2.4], [1.5, -0.016, 2.4], [1.5, -0.016, 0.0], [0.0, -0.016, 0.0], [0.0, 0.016, 2.4], [1.5, 0.016, 2.4], [1.5, 0.016, 0.0], [0.0, 0.016, 0.0]],
           "faceVertexIndices": [2, 0, 3, 0, 2, 1, 6, 7, 4, 4, 5, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
         },
         "bsi::ifc::material": {
@@ -497,7 +498,7 @@
       "attributes": {
         "opo::representation": "plan.medium",
         "usd::usdgeom::basiscurves": {
-          "points": [[0.0, -0.016, 0.0], [0.0, 0.016, 0.0], [0.0, 0.016, 0.0], [1.5, 0.016, 0.0], [1.5, -0.016, 0.0], [0.0, -0.016, 0.0], [1.5, 0.016, 0.0], [1.5, -0.016, 0.0]],
+          "points": [[0.0, -0.016, 0.0], [0.0, 0.016, 0.0], [0.0, -0.016, 0.0], [1.5, -0.016, 0.0], [1.5, -0.016, 0.0], [1.5, 0.016, 0.0], [1.5, 0.016, 0.0], [0.0, 0.016, 0.0]],
           "curveVertexCounts": [2, 2, 2, 2]
         },
         "opo::line_class": "projected"

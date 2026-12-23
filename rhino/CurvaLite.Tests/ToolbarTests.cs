@@ -196,7 +196,7 @@ public sealed class ToolbarTests : TagsTest
     [TestCase("Door", "0,0 1,0 0,1 _Enter", "Door")]
     [TestCase("Window", "0,0 1,0 0,1 _Enter", "Window")]
     [TestCase("Opening", "0,0 1,0 _Enter", "Opening")]
-    [TestCase("Stair", "0,0 10,0", "Stair")]
+    [TestCase("Stair", "0,0 10,0 _Enter", "Stair")]
     [TestCase("Railing", "0,0 4,0 _Enter _Enter", "Railing")]
     [TestCase("Slab from two corners", "0,0 4,3 _Enter", "Slab")]
     [TestCase("Slab from three points", "0,0 4,0 4,3 _Enter", "Slab")]

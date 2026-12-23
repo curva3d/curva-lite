@@ -80,7 +80,8 @@ The curtain wall takes the outline and the lean of the surface.
 |---|---|---|
 | The button From Surfaces | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | The option `FromSurfaces`: upright rectangular surfaces, also selected before; the surface stays and the height is that of the surface | **done** | `CurtainWallSurfaceTests.AnUprightSurfaceMakesOneCurtainWallOfItsOwnHeight`, `an_upright_rectangle_gives_its_bottom_edge_and_height`. A trimmed, leaning or level surface is skipped with a message |
-| A leaning one, or with an outline that is not a rectangle | **waits on OPO** | OPO has upright rectangles. Opo issue 67 |
+| A leaning one | **done** | The wall leans as the surface does, its height along it. `leaning_curtain_walls.rs`, `CurtainWallSurfaceTests.ALeaningSurfaceMakesACurtainWallThatLeansAsItDoes`. It meets no neighbour at a mitre, and cannot be extended |
+| With an outline that is not a rectangle | **waits** | OPO's curtain wall now takes a flat face of any convex outline; not used yet |
 
 ### 4. From a Grasshopper definition
 
@@ -188,8 +189,8 @@ supports can be added and deleted.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | One panel | **done** | Glass. `it_fills_its_length_and_height_with_equal_cells` |
-| Empty cell | **waits on OPO** | Library issue 140 |
-| Another curtain wall style inside a cell | **waits on OPO** | OPO makes one grid; its `overrides` change a cell's panel, not its frame. Request in `opo-missing-2.md` |
+| Empty cell | **done** | `CurtainWallCellMaterial`, option `Empty`, per curtain wall and not in the style. `a_cell_can_be_open_or_divided_and_one_panel_again` |
+| Another curtain wall style inside a cell | **differs** | A grid of equal panes with bars in one cell (option `Grid`, 1 to 10 across and up), not a style of its own. The same test |
 | Panel thickness | **done** | `Glass thickness`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Panel thickness 0, drawn as one surface | **waits on OPO** | The panel thickness is `glass_thickness`, at least 6 mm in OPO, and OPO has no panel as a surface. Request: `target/opo-request-panel.md`. Ours refuses with the limits |
 | Gap between panels | **waits on OPO** | Library issue 140 |
@@ -217,10 +218,10 @@ supports can be added and deleted.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Supports, any number, upright or level | **waits on OPO** | The curtain wall objects of OPO have no supports. Request in `opo-missing-2.md` |
-| Where they stand: at the start, at the end, in between | **waits on OPO** | The same |
-| Distance from the panels, along and across | **waits on OPO** | The same |
-| Profile, its sizes and its turn | **waits on OPO** | The same |
+| Supports, any number, upright or level | **differs** | One set of upright supports in the style, at most a spacing apart. No level ones. `supports_stand_behind_the_panels_and_do_not_move_the_wall` |
+| Where they stand: at the start, at the end, in between | **differs** | In between, and at both ends when `Supports at the ends` is on |
+| Distance from the panels, along and across | **differs** | The distance behind the line only |
+| Profile, its sizes and its turn | **differs** | A box: width, depth and turn |
 
 ### Ours only
 
@@ -238,7 +239,7 @@ supports can be added and deleted.
 | Arrow up: the height | **done** | `its_points_and_arrows_change_it` |
 | Arrow down: the elevation of the path | **done** | `its_points_and_arrows_change_it` |
 | Up and down arrows cannot be used in the Top view | **done** | An arrow seen end on is not drawn. No test for curtain walls |
-| Top point: lean the curtain wall to one side | **waits on OPO** | The curtain wall of our OPO has no value for it; that of the newer library (0.5.0) has a lean in degrees |
+| Top point: lean the curtain wall to one side | **differs** | A curtain wall can lean (from a surface); no point to drag yet |
 | A curtain wall from a curve has the points of that curve | **waits on OPO** | Needs curved ones: OPO issue 65 |
 | They show as Rhino's control points do, with F10 | **differs** | Ours show for one selected object, and for several with `PointsOn`; F10 does nothing. Not in description |
 
@@ -304,13 +305,13 @@ object also ends the link.
 
 1. A fixed number of columns and rows, and exact cells with a chosen starting side (waits on OPO, library issue 140).
 2. Curved curtain walls (waits on OPO, issue 65).
-3. Parts of different cell sizes, one above the other or side by side, are done. Another style inside a cell waits on OPO (`opo-missing-2.md`).
+3. Parts of different cell sizes, one above the other or side by side, and a grid of panes inside a cell are done. Another style inside a cell waits on OPO (`opo-missing-2.md`).
 4. Curtain walls from leaning surfaces and other outlines, and the top point that leans (wait on OPO).
-5. Supports behind the panels wait on OPO (`opo-missing-2.md`).
-6. Other panel materials. Empty cells, and leaving out the frame or mullions, wait on OPO, library issue 140.
+5. Level supports, more than one set of them, and supports with a profile are not built. One support cannot be left out.
+6. Other panel materials, and leaving out the frame or mullions, wait on OPO, library issue 140.
 7. A frame with its own profile, and a mitre where two meet (wait on OPO, library issue 140).
 8. Only the covered part extends (waits on OPO, no open issue), and a sloped top (opo issue 67).
 9. A picture and a tree of the parts in the style window. Not built.
 10. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
 
-Lines: 92 done, 19 differ, 4 missing, 30 wait on OPO, 2 unsure.
+Lines: not counted again since supports, empty cells and grids in a cell were added.

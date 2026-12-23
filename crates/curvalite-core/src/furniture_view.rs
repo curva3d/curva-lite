@@ -6,6 +6,7 @@ use serde::Serialize;
 use crate::attributes::Looks;
 use crate::block_source::BlockSource;
 use crate::furniture::Furniture;
+use crate::grasshopper::{self, Run};
 use crate::preview::Line;
 use crate::rebuild::Frame;
 use crate::session::{PreviewObject, State};
@@ -20,6 +21,9 @@ pub struct ChangedFurniture {
     pub frame: Frame,
     /// False when the block looks as it did.
     pub shape_changed: bool,
+    /// How to run its Grasshopper definition. Rhino makes the shape then, and there are no blocks.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grasshopper: Option<Run>,
     /// The blocks to draw.
     pub blocks: BlockSource,
     /// How much larger the block is than it was drawn, in x, y and z.
@@ -92,7 +96,12 @@ impl Furniture {
         ChangedFurniture {
             record: self.clone(),
             frame: self.frame(),
-            shape_changed: before.is_none_or(|b| b.look() != self.look() || b.kind != self.kind),
+            shape_changed: before.is_none_or(|b| {
+                b.look() != self.look()
+                    || b.kind != self.kind
+                    || grasshopper::run(b) != grasshopper::run(self)
+            }),
+            grasshopper: grasshopper::run(self),
             blocks: self.style.blocks.clone(),
             scale: self.frame_scale(),
             lines: self.box_lines(),

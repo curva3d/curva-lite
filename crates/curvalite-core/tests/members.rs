@@ -132,10 +132,11 @@ fn volume(body: &Body) -> f64 {
             direction,
         } => (outer, holes, direction),
         Body::Union { of } => return of.iter().map(volume).sum(),
-        Body::Revolution { .. } => return body.volume(),
+        Body::Revolution { .. } | Body::Loft { .. } => return body.volume(),
         Body::Difference { from, minus } => {
             return volume(from) - minus.iter().map(volume).sum::<f64>();
         }
+        _ => return body.volume(),
     };
     let area = |l: &Loop| {
         let p = points(l);

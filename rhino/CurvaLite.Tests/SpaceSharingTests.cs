@@ -75,7 +75,7 @@ public sealed class SpaceSharingTests : SpacesTest
         AssertRight();
         Assert.That(Area(space), Is.EqualTo(isScaled ? SixByFour : SixByFour * 1e-6).Within(1e-9));
         Assert.That(Box(space).Diagonal.X, Is.EqualTo(isScaled ? 5700 : 5.7).Within(isScaled ? 1 : 0.02));
-        Assert.That(Label(space), Is.EqualTo(new[] { isScaled ? "21.09 m²" : "0 m²" }));
+        Assert.That(Label(space), Is.EqualTo(new[] { "New space", isScaled ? "21.09 m²" : "0 m²" }));
         Select(space);
         OneAction(() => Type(isScaled ? "_Move 0,0 1000,0" : "_Move 0,0 1,0"));
     }

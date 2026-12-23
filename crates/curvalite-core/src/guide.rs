@@ -516,7 +516,8 @@ impl Model {
             let mut all = self.guides.values();
             all.any(|g| g.settings.name.trim().eq_ignore_ascii_case(name.trim()))
         };
-        let mut label = after.map_or_else(|| "1".to_owned(), next_label);
+        // VisualARQ 3.2 starts a new file at G1 (as tried).
+        let mut label = after.map_or_else(|| "G1".to_owned(), next_label);
         // One more than there are always finds one that is free.
         for _ in 0..=self.guides.len() {
             if !used(&label) {

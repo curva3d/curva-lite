@@ -55,6 +55,7 @@ public abstract class StylesCommand : Command
         TagStyle t => t.Text,
         TableStyle t => string.Join(", ", t.Columns.Select(c => c.Title)),
         GuideStyle g => SettingField.ShowExactly(g.TextHeight, doc),
+        FurnitureStyle { Grasshopper: { } definition } => definition.FileName,
         FurnitureStyle f => string.Join(", ", new[] { f.Blocks.Model, f.Blocks.Plan }.OfType<string>()),
         ElevationStyle e => SettingField.ShowExactly(e.TextHeight, doc),
         OwnProfile o => o.Outer.Length + " corners",

@@ -1,0 +1,60 @@
+{
+  "header": {
+    "id": "opo-format.org/library/objects/door-double-swing/layers/ruleset-accessibility-iso-21542.ifcx",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "0.3.0",
+    "author": "opo-format.org",
+    "timestamp": "2026-12-22"
+  },
+  "imports": [
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@openusd.org/usd@v1.ifcx"
+    },
+    {
+      "uri": "https://opo-format.org/schema/0.1/opo@v0.1.ifcx"
+    }
+  ],
+  "schemas": {},
+  "data": [
+    {
+      "path": "eee62751-9715-50a2-9292-bf83e39d67a1",
+      "attributes": {
+        "opo::ruleset": {
+          "id": "accessibility",
+          "label": "ISO 21542:2021",
+          "uri": "https://opo-format.org/rulesets/accessibility/iso-21542-2021@0.1",
+          "source": "ISO 21542:2021 door, control and ramp criteria. EN 17210 (EU) states the functional requirements.",
+          "values": {
+            "min_clear_width": "mm(800)",
+            "measure": "\"usable_clear_width\"",
+            "handle_min": "mm(800)",
+            "handle_max": "mm(1000)"
+          }
+        },
+        "opo::provenance": {
+          "ruleset.values.min_clear_width": {
+            "note": "Door clear opening width, measured with the door open.",
+            "source": "iso-21542-2021",
+            "status": "to_verify"
+          },
+          "ruleset.values.handle_min": {
+            "note": "Door hardware height, lowest.",
+            "source": "iso-21542-2021",
+            "status": "to_verify"
+          },
+          "ruleset.values.handle_max": {
+            "note": "Door hardware height, highest.",
+            "source": "iso-21542-2021",
+            "status": "to_verify"
+          }
+        }
+      }
+    }
+  ]
+}

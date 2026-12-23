@@ -7,12 +7,16 @@
 //! objects too, because starting values have changed since: what a record leaves open keeps its old meaning.
 
 mod common;
+#[path = "../../curvalite-ffi/tests/same_space/mod.rs"]
+#[allow(dead_code)]
+mod same_space;
 
 use common::*;
 use curvalite_core::saved::Saved;
 use curvalite_core::stair::Stair;
 use curvalite_core::styles::{StyleList, WallStyle, starting_styles};
 use curvalite_core::{Changes, Edit, Id, Session};
+use same_space::{is_mitred, is_same_prism};
 use serde_json::{Value, json};
 
 const OUTSIDE: &str = "Outside wall 350 mm";
@@ -86,6 +90,9 @@ fn assert_same(found: &Value, wanted: &Value, what: &str) {
             assert_eq!(a.len(), b.len(), "{what}");
             a.iter().zip(b).for_each(|(a, b)| assert_same(a, b, what));
         }
+        // Since the engine of 22 December 2026 round bars are mitred at a corner, and a pane can be pulled another way.
+        (Value::Object(_), Value::Object(_))
+            if is_mitred(wanted, found) || is_same_prism(wanted, found) => {}
         (Value::Object(a), Value::Object(b)) => {
             assert!(a.keys().eq(b.keys()), "{what}");
             a.iter().for_each(|(k, v)| assert_same(v, &b[k], what));

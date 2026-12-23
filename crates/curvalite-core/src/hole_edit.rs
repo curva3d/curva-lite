@@ -356,7 +356,7 @@ pub(crate) fn adopt_styles(model: &mut Model) {
     } = model;
     for door in doors
         .values_mut()
-        .filter(|d| d.version <= crate::versions::WALL)
+        .filter(|d| d.version <= crate::versions::reads::DOOR)
     {
         match door.kind {
             DoorKind::Door => {

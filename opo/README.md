@@ -8,20 +8,22 @@ Curva Lite reads these files at run time. The plug-in ships this whole folder ne
 | `examples/door/single-swing-door` | Single swing door | Every door |
 | `library/objects/window-casement` | Casement window | Every window |
 | `library/objects/stair-walkline` | Stair on a walkline | Every stair |
+| `library/objects/stair-curved` | Curved stair | Every spiral stair |
 | `library/objects/railing-guard` | Guard railing | Every railing |
 | `library/objects/curtain-wall-stick` | Stick curtain wall | Every curtain wall |
 | `library/objects/curtain-wall-mullion` | Curtain wall mullion | The members in a curtain wall |
 | `library/objects/curtain-wall-panel` | Curtain wall panel | The panels in a curtain wall |
 | `library/templates/IfcOpeningElement` | Opening (class template) | Every opening |
-| `library/templates/IfcSlab` | Slab (class template) | Every slab |
-| `library/objects/roof-pitched` | Pitched roof | Every roof |
+| `library/templates/IfcSlab` | Slab (class template) | Every level slab |
+| `library/templates/IfcSlabSloped` | Slab (class template), newer | Every sloped slab |
+| `library/objects/roof-pitched` | Pitched roof | Every roof (built from opo-format/library b0312fa with `opo build`) |
 | `library/templates/IfcBeam` | Beam (class template) | Every beam |
 | `library/templates/IfcColumn` | Column (class template) | Every column |
 
-All but the column, the slab, the roof, the window, the stair, the railing and the three of a curtain wall are unchanged copies from `conformance/fixtures` in
+The wall, the opening, the beam and the door are unchanged copies from `conformance/fixtures` in
 [opo-format/opo](https://github.com/opo-format/opo) at revision
-`f585c3e07868abda21498774683ec54ebe50eee3`, the one that
-[opo-rs](https://github.com/opo-format/opo-rs) `f730a50c9e7f413354b6a2d200812200697993fd` uses (its spec is now `3e25dbf`; the copies here are from `f585c3e` and load and evaluate as before: `old_files` passes).
+`c1e03b824e4540f0ed809d9563d9d32cfb8f1eaa`, the one that
+[opo-rs](https://github.com/opo-format/opo-rs) `d2b2aefee763312178d995e67ac7383f45408565` (the engine in use) uses. The door is as it was.
 
 OPO has no ready copy of the column. Its own tool made this one, and nothing in it was changed by hand. It is what
 `opo generate` gives for `IfcColumn` from `templates/classes.yaml` in
@@ -33,23 +35,24 @@ OPO has no ready copy of the column. Its own tool made this one, and nothing in 
 
 The same run gave files equal to the copies of the beam and the opening, apart from what names the tool and the date.
 
-These are made in the same way, by `opo build` of `objects/window-casement`, `objects/stair-walkline`, `objects/railing-guard`,
-`objects/curtain-wall-stick`, `objects/curtain-wall-mullion` and `objects/curtain-wall-panel` in the library at
-`2f3ecc7a53219fa2d3c45b1f9c193bafcecbfea7`, with the tool of opo-rs at `bee4e4b1726cb35fddbd24bccc0ee04b37dab050`
-and the same IFC definitions. Nothing in them was changed by hand.
+The window (`objects/window-casement`) and the guard railing (`objects/railing-guard`) are older: `opo build` in the library at
+`2f3ecc7a53219fa2d3c45b1f9c193bafcecbfea7`, with the tool of opo-rs at `bee4e4b1726cb35fddbd24bccc0ee04b37dab050` and the same IFC
+definitions. The newer ones of the library change the look of the windows and railings of files of an earlier version, which the test
+`old_files` forbids. They wait until that change is accepted.
+
+The stair, the three of a curtain wall and the roof are of the library at `0cde363ca6af2731f48d06940eabb7120cddd8c0` (22 December 2026),
+made by `opo build` with the tool of opo-rs at `d2b2aefee763312178d995e67ac7383f45408565`. Records of earlier files give the same shapes
+with them. Nothing in them was changed by hand.
 
 The slab (`library/templates/IfcSlab`) is newer: `opo generate` of `IfcSlab` from the library at
 `03b50de156c09c8769930a732f6958788c75c90d` (20 December 2026), with the tool of opo-rs at
-`4025b649699eb60b0d1137a3bc883b6b19315c4d` (the engine is now `f730a50c`) and the same IFC definitions. It has the reference `centre` (library 135). Nothing
-in it was changed by hand.
+`4025b649699eb60b0d1137a3bc883b6b19315c4d` and the same IFC definitions. It has the reference `centre` (library 135). Nothing
+in it was changed by hand. The newer slab of the library refuses holes that touch in a point, which a slab of an earlier file
+can have, and the newer column offers profile kinds that Curva Lite cannot make yet: both templates stay as they are.
 
-The roof (`library/objects/roof-pitched`, v0.3.0) is made by `opo build objects/roof-pitched/` in the library at
-`3238721b` (21 December 2026), with the tool of opo-rs at `f730a50c9e7f413354b6a2d200812200697993fd` (the engine in use). It makes
-shed, gable and hip roofs over a rectangle with one slope angle or ridge height. Nothing in it was changed by hand.
-
-The window and the railing of that library were built too, and not taken: they change the look of the windows and railings of
-files of an earlier version (a glazing bar and a bar of a railing move or are added), which the test `old_files` forbids. They wait
-until that change is accepted.
+`library/templates/IfcSlabSloped` is that newer slab, under another folder name: `opo generate` of `IfcSlab` from the library at
+`0cde363ca6af2731f48d06940eabb7120cddd8c0` with the tool of opo-rs at `d2b2aefee763312178d995e67ac7383f45408565`. No record of
+an earlier file uses it. Nothing in it was changed by hand.
 
 Do not edit any of them here: change them in OPO and copy or generate them again.
 
@@ -59,3 +62,27 @@ Do not edit any of them here: change them in OPO and copy or generate them again
   names its own licence, author and sources in its `opo::object` block.
 - The OPO engine compiled into the DLL: Copyright OPO format contributors, MIT OR Apache-2.0. Curva Lite
   uses it under MIT (`LICENSES/MIT.txt`).
+
+## Guard railing with a list of parts (`railing-guard-parts`)
+
+`library/objects/railing-guard-parts` is `objects/railing-guard` in [opo-format/library](https://github.com/opo-format/library) at
+`b0312fa85ee0de87f908ab7c7bbcd471aead2b3e`, built by `opo build` (opo-rs `d2b2aefee763312178d995e67ac7383f45408565`, tool built from
+that checkout) and checked by `opo check` (33 cases OK). Its licence is CC0-1.0 (`LICENSES/CC0-1.0.txt` of the library). It has the
+switches that a railing with a list of parts needs: the place of rails, posts and balusters, and posts left out.
+
+Both objects exist because the newer one changes the look of the railings of earlier files, which the test `old_files` forbids.
+`library/objects/railing-guard` stays for every railing, and `railing-guard-parts` is used only by a style that has a list of parts
+(`RailingStyle::parts`, railing version 5). Do not edit either here: change them in OPO and build them again.
+
+## Sliding door (draft, not yet used by the plug-in)
+
+`library/objects/door-sliding` is built by `opo build` (opo-rs `d2b2aefee763312178d995e67ac7383f45408565`, tool built from that
+checkout) from `objects/door-sliding` in [opo-format/library](https://github.com/opo-format/library) at `b0312fa`. The object is a
+draft there. `opo check` passes its 3 cases. Its settings that VisualARQ's public help does not give use OPO's defaults; see
+`docs/behaviour/49-sliding-doors-settings.md`. The library's licence is `opo/LICENSES`, as for the other objects.
+
+## Sliding window (draft, not yet used by the plug-in)
+
+`library/objects/window-sliding` is built by `opo build` (opo-rs `d2b2aefee763312178d995e67ac7383f45408565`) from
+`objects/window-sliding` in [opo-format/library](https://github.com/opo-format/library) at `b0312fa`. Draft there. `opo check`
+against this folder (which has the beam template it needs) gives 21 cases OK.

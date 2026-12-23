@@ -60,7 +60,10 @@ macro_rules! common {
 
 impl Values {
     /// The values of a plain Rhino object: all that the caller says of it.
-    pub(crate) fn of_plain(plain: &crate::table_rows::PlainRow) -> Values {
+    pub(crate) fn of_plain(
+        plain: &crate::table_rows::PlainRow,
+        document: &crate::fields::FieldList,
+    ) -> Values {
         Values {
             name: plain.name.clone(),
             length: plain.length,
@@ -68,6 +71,13 @@ impl Values {
             volume: plain.volume,
             layer: plain.layer.clone(),
             block: plain.block.clone(),
+            parameters: crate::fields::parameters(
+                crate::field_view::PLAIN_KIND,
+                &plain.layer,
+                &plain.own,
+                None,
+                document,
+            ),
             ..Values::default()
         }
     }
@@ -89,13 +99,30 @@ impl Values {
             return of_door(door);
         }
         if let Some(wall) = model.walls.get(id) {
-            return of_wall(wall);
+            let shape = built
+                .walls
+                .get(id)
+                .and_then(|w| w.shape.as_ref().as_ref().ok());
+            let own = shape.map(|s| crate::preview::volume(&s.solid) * wall.scale.powi(3));
+            return Values {
+                volume: measured(&wall.solids, own),
+                ..of_wall(wall)
+            };
         }
         if let Some(slab) = model.slabs.get(id) {
-            let area = slab.size();
+            // Along the slope, where it has one.
+            let area = slab.size() * slab.settings.slope.map_or(1.0, |s| s.stretch());
+            // What is left after others have cut it, when its shape is at hand.
+            let shape = built
+                .slabs
+                .get(id)
+                .and_then(|s| s.shape.as_ref().as_ref().ok());
+            let own = shape.map_or(area * slab.thickness(), |s| {
+                crate::slab_view::volume_of(s, slab.scale)
+            });
             return Values {
                 area: Some(area),
-                volume: measured(&slab.solids, Some(area * slab.thickness())),
+                volume: measured(&slab.solids, Some(own)),
                 ..common!(slab.settings)
             };
         }

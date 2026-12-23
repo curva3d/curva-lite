@@ -411,7 +411,7 @@ internal sealed class Definitions(RhinoDoc doc)
                 all.Add(Attributes("Outline", of));
             }
         }
-        if (of.Shape.Nested.Length == 0)
+        if (of.Shape.Nested.Length == 0 && parts.Count == 0)
         {
             parts.Add(new Rhino.Geometry.Point(Point3d.Origin));
             ObjectAttributes unseen = Attributes("Place", of);
@@ -472,6 +472,29 @@ internal sealed class Definitions(RhinoDoc doc)
         }
     }
 
+    /// <summary>Whether two of the solids share a volume, not only a face or an edge.</summary>
+    private static bool SolidsOverlap(IEnumerable<Brep> solids, double tolerance)
+    {
+        Brep[] all = [.. solids];
+        for (int i = 0; i < all.Length; i++)
+        {
+            for (int j = i + 1; j < all.Length; j++)
+            {
+                BoundingBox both = BoundingBox.Intersection(all[i].GetBoundingBox(true), all[j].GetBoundingBox(true));
+                if (!both.IsValid || both.Diagonal.MinimumCoordinate <= tolerance)
+                {
+                    continue;
+                }
+                Brep[]? common = Brep.CreateBooleanIntersection([all[i]], [all[j]], tolerance);
+                if (common is not null && common.Any(c => c.IsSolid && VolumeMassProperties.Compute(c)?.Volume > tolerance))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private (List<GeometryBase> Solids, List<string> Names, string? Error, double? Volume) Make(Shape shape, MeshingParameters meshes, bool forPreview = false)
     {
         List<GeometryBase> solids = [];
@@ -515,6 +538,11 @@ internal sealed class Definitions(RhinoDoc doc)
             {
                 return ([], [], e.Message, null);
             }
+        }
+        // Solids that overlap would count their common part twice, so a stair kept as overlapping solids keeps the core's volume.
+        if (volume is not null && shape.Kind == ObjectKind.Stair && SolidsOverlap(solids.OfType<Brep>(), doc.ModelAbsoluteTolerance))
+        {
+            volume = null;
         }
         SectionBlock[] placed = [.. shape.Blocks.Where(b => doc.InstanceDefinitions.Find(b.Name) is { IsDeleted: false })];
         foreach ((string name, GeometryBase geometry) in forPreview && shape.ReadyPreview.Count > 0 ? shape.ReadyPreview : shape.Ready)

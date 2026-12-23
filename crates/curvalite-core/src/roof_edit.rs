@@ -41,6 +41,21 @@ pub enum RoofEdit {
         #[serde(default)]
         settings: RoofSettings,
     },
+    /// Draw a roof from flat surfaces, one sloped slab for each face (VisualARQ's Composite roof).
+    AddRoofFromSurfaces {
+        /// Id of the new roof.
+        id: Id,
+        /// The corners of each flat face in space.
+        faces: Vec<Vec<[f64; 3]>>,
+        /// Settings.
+        #[serde(default)]
+        settings: RoofSettings,
+    },
+    /// Explode a roof made from surfaces into one roof slab for each face. The roof stays where it is.
+    ExplodeRoof {
+        /// The roof.
+        id: Id,
+    },
     /// Change some settings of roofs; the settings that are not named stay.
     ChangeRoofs {
         /// The roofs.
@@ -100,6 +115,12 @@ pub(crate) fn apply(model: &mut Model, edit: &RoofEdit) -> Result<()> {
             outline,
             settings,
         } => roof::add(model, *id, outline, settings)?,
+        RoofEdit::AddRoofFromSurfaces {
+            id,
+            faces,
+            settings,
+        } => roof::add_faces(model, *id, faces, settings)?,
+        RoofEdit::ExplodeRoof { id } => crate::roof_explode::explode(model, *id)?,
         RoofEdit::ChangeRoofs { ids, settings } => {
             for id in ids {
                 roof::change(model, *id, settings)?;

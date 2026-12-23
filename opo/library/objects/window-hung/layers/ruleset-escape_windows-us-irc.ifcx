@@ -1,0 +1,53 @@
+{
+  "header": {
+    "id": "opo-format.org/library/objects/window-hung/layers/ruleset-escape_windows-us-irc.ifcx",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "0.2.0",
+    "author": "opo-format.org",
+    "timestamp": "2026-12-22"
+  },
+  "imports": [
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@openusd.org/usd@v1.ifcx"
+    },
+    {
+      "uri": "https://opo-format.org/schema/0.1/opo@v0.1.ifcx"
+    }
+  ],
+  "schemas": {},
+  "data": [
+    {
+      "path": "2d892a3c-ff42-5303-be70-84a0bd9cbc3c",
+      "attributes": {
+        "opo::ruleset": {
+          "id": "escape_windows",
+          "label": "US International Residential Code, R310",
+          "uri": "https://opo-format.org/rulesets/escape_windows/us-irc@0.1",
+          "source": "IRC R310: emergency escape and rescue openings.",
+          "values": {
+            "net_area_min": "0.53",
+            "sill_max": "inch(44)"
+          }
+        },
+        "opo::provenance": {
+          "ruleset.values.net_area_min": {
+            "note": "IRC 2021 R310.2.1: net clear opening at least 5.7 sq ft (0.530 m²). Checked against the code text as quoted in municipal IRC handouts.",
+            "source": "us-irc",
+            "status": "norm"
+          },
+          "ruleset.values.sill_max": {
+            "note": "IRC 2021 R310.2.2: sill at most 44 in (1118 mm) above the floor. Checked against the code text as quoted in municipal IRC handouts.",
+            "source": "us-irc",
+            "status": "norm"
+          }
+        }
+      }
+    }
+  ]
+}

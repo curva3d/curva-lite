@@ -1,6 +1,10 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using CurvaLite.Core;
 using Eto.Forms;
 using Rhino;
+using Rhino.Geometry;
 using WindowStyle = CurvaLite.Core.WindowStyle;
 
 namespace CurvaLite.Gh;
@@ -8,11 +12,14 @@ namespace CurvaLite.Gh;
 /// <summary>Opens the wizard from the style list of a kind, and turns what it makes into a style.</summary>
 internal static class GhStyleDialogs
 {
-    /// <summary>Which kinds can have a style from a Grasshopper file: columns, beams, doors, windows, railings and curtain walls.</summary>
-    public static bool Supports(ObjectKind kind) => kind is ObjectKind.Column or ObjectKind.Beam || IsHosted(kind) || IsAlongPath(kind);
+    /// <summary>Which kinds can have a style from a Grasshopper file: columns, beams, doors, windows, railings, curtain walls, walls and what is placed from blocks.</summary>
+    public static bool Supports(ObjectKind kind) => kind is ObjectKind.Column or ObjectKind.Beam || IsHosted(kind) || IsAlongPath(kind) || IsFromBlocks(kind);
+
+    /// <summary>Whether a kind is placed at a point: furniture, elements and annotations.</summary>
+    public static bool IsFromBlocks(ObjectKind kind) => kind is ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation;
 
     /// <summary>Whether a kind runs along a path, which its definition gets as a curve.</summary>
-    public static bool IsAlongPath(ObjectKind kind) => kind is ObjectKind.Railing or ObjectKind.CurtainWall;
+    public static bool IsAlongPath(ObjectKind kind) => kind is ObjectKind.Railing or ObjectKind.CurtainWall or ObjectKind.Wall;
 
     /// <summary>Whether a kind stands in a hole of a wall, so that its style says what makes the hole.</summary>
     public static bool IsHosted(ObjectKind kind) => kind is ObjectKind.Door or ObjectKind.Window;
@@ -25,6 +32,8 @@ internal static class GhStyleDialogs
         WindowStyle s => s.Grasshopper,
         RailingStyle s => s.Grasshopper,
         CurtainWallStyle s => s.Grasshopper,
+        FurnitureStyle s => s.Grasshopper,
+        LayerStyle s => s.Grasshopper,
         _ => null,
     };
 
@@ -36,6 +45,8 @@ internal static class GhStyleDialogs
         WindowStyle s => s with { Grasshopper = gh },
         RailingStyle s => s with { Grasshopper = gh },
         CurtainWallStyle s => s with { Grasshopper = gh },
+        FurnitureStyle s => s with { Grasshopper = gh },
+        LayerStyle s => s with { Grasshopper = gh },
         _ => throw new InvalidOperationException("This kind of style cannot be made from a Grasshopper file."),
     };
 
@@ -50,7 +61,7 @@ internal static class GhStyleDialogs
     {
         (string, GhStyle)? existing = Of(old) is { } gh ? (old!.Name, gh) : null;
         string[] others = [.. used.Where(n => n != old?.Name)];
-        using GhWizard wizard = new(doc, kind.Words(), existing, others, IsHosted(kind), IsAlongPath(kind));
+        using GhWizard wizard = new(doc, kind.Words(), existing, others, IsHosted(kind), IsAlongPath(kind), kind == ObjectKind.Wall);
         GhStyle? made = Show is { } test ? test(wizard) : wizard.ShowModal(owner);
         if (made is null)
         {
@@ -59,6 +70,10 @@ internal static class GhStyleDialogs
         if (kind is ObjectKind.Column or ObjectKind.Beam)
         {
             return Basis(kind, wizard.Name, made, old as ProfileStyle);
+        }
+        if (IsFromBlocks(kind))
+        {
+            return Placed(doc, kind, wizard.Name, made, old as FurnitureStyle);
         }
         return (old ?? first) is { } basis ? With(basis, made).Named(wizard.Name) : null;
     }
@@ -74,6 +89,38 @@ internal static class GhStyleDialogs
             made = made with { Inputs = [.. made.Inputs.Select(i => i.Name == BeamLength ? i with { Editable = "definition" } : i)] };
         }
         return basis with { Name = name, Grasshopper = made };
+    }
+
+    /// <summary>
+    /// The style of furniture, an element or an annotation that holds this definition. Its outline is the box around what the
+    /// definition makes with the values of the style.
+    /// </summary>
+    public static FurnitureStyle Placed(RhinoDoc doc, ObjectKind kind, string name, GhStyle made, FurnitureStyle? old = null)
+    {
+        FurnitureStyle basis = old ?? new FurnitureStyle(kind.Key(), name, [1, 1, 1], [0, 0, 0], new BlockSource());
+        BoundingBox box = BoundingBox.Empty;
+        try
+        {
+            Dictionary<string, JsonNode> values = made.Inputs.ToDictionary(i => i.Name, i => i.Editable == "definition" ? i.Default : i.OfStyle);
+            string key = Convert.ToHexString(SHA1.HashData(made.Bytes())) + JsonSerializer.Serialize(values);
+            GhResult result = GhRunner.Run(key, made, values);
+            foreach ((_, GeometryBase part) in result.Copies(made.Pieces.Where(p => p.Model).Select(p => p.Name)))
+            {
+                box.Union(part.GetBoundingBox(true));
+            }
+        }
+        catch (Exception e) when (e is GhException or IOException or InvalidOperationException or FormatException)
+        {
+            // The wizard showed what is wrong; the style keeps the outline that it has.
+        }
+        if (!box.IsValid)
+        {
+            return basis with { Name = name, Grasshopper = made, Blocks = new BlockSource() };
+        }
+        double scale = Units.Of(doc).Scale;
+        // A flat shape still needs an outline that can be picked.
+        double[] size = [.. new[] { box.Diagonal.X, box.Diagonal.Y, box.Diagonal.Z }.Select(d => Math.Max(d / scale, 0.001))];
+        return basis with { Name = name, Grasshopper = made, Blocks = new BlockSource(), Size = size, Origin = [box.Min.X / scale, box.Min.Y / scale, box.Min.Z / scale] };
     }
 
     /// <summary>

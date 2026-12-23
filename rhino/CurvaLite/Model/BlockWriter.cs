@@ -24,7 +24,9 @@ internal sealed class BlockWriter(DocumentModel model)
 
     public void Write(Changes changes)
     {
-        List<Target> items = [.. ToWrite(changes)];
+        // An object can be in the changes twice (a stair made and changed in the same step): the later state
+        // is the one to write, so its block gets the name of its current shape.
+        List<Target> items = [.. ToWrite(changes).GroupBy(i => i.Id).Select(g => g.Last())];
         FindMissingShapes(items);
         items.ForEach(i => definitions.Prepare(i.Shape));
         Dictionary<Target, string> names = items.Where(i => i.Shape is not null)
@@ -105,6 +107,10 @@ internal sealed class BlockWriter(DocumentModel model)
 
     private Target ToWrite(ChangedWall w)
     {
+        if (w.Grasshopper is not null)
+        {
+            return ToWrite(Tracked.From(w), w.ShapeChanged && !dryRun ? Gh.GhShapes.Make(model, w, Gh.GhShapes.StyleOf(w.Record)) : null);
+        }
         bool made = (w.ShapeChanged || CarriedSolids.HasCutters(w.Record)) && w.Solid.ValueKind == JsonValueKind.Object;
         return ToWrite(Tracked.From(w), made ? ShapeOf(w) : null);
     }
@@ -264,7 +270,9 @@ internal sealed class BlockWriter(DocumentModel model)
             Lines = s.Lines, Texts = s.Texts, Fills = s.Fills, Blocks = s.Blocks, Looks = SectionLooks.Of(s.Style),
         } : null);
 
-    private Target ToWrite(ChangedFurniture f) => ToWrite(Tracked.From(f), f.ShapeChanged ? ShapeOf(f) : null);
+    private Target ToWrite(ChangedFurniture f) => f.Grasshopper is not null
+        ? ToWrite(Tracked.From(f), f.ShapeChanged && !dryRun ? Gh.GhShapes.Make(model, f, Gh.GhShapes.StyleOf(f.Record)) : null)
+        : ToWrite(Tracked.From(f), f.ShapeChanged ? ShapeOf(f) : null);
 
     /// <summary>The shape of furniture, an element or an annotation: the block of the file that it is drawn from, in its place.</summary>
     internal static Shape ShapeOf(ChangedFurniture f)

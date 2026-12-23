@@ -187,8 +187,8 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A slab for each slope | **waits on OPO** | Sloped slabs are in the newer OPO (library 145, 165 and 191, closed); the pin of this code has none |
-| Button and menu | **waits on OPO** | |
+| A plain closed solid for each side (description 47) | **done** | Rhino's `_Explode`; `RoofTests.ExplodingAHipRoofLeavesAClosedSolidForEachSide`. They are not slabs, as in VisualARQ |
+| Button and menu | **differs** | None of our own: `_Explode` does it |
 
 ### Others
 

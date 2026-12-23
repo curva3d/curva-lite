@@ -1,0 +1,60 @@
+{
+  "header": {
+    "id": "opo-format.org/library/objects/door-sliding/layers/ruleset-accessibility-us-ada.ifcx",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "0.2.0",
+    "author": "opo-format.org",
+    "timestamp": "2026-12-22"
+  },
+  "imports": [
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@openusd.org/usd@v1.ifcx"
+    },
+    {
+      "uri": "https://opo-format.org/schema/0.1/opo@v0.1.ifcx"
+    }
+  ],
+  "schemas": {},
+  "data": [
+    {
+      "path": "46aa7d1f-aec7-5148-ae75-23cfebdeeb39",
+      "attributes": {
+        "opo::ruleset": {
+          "id": "accessibility",
+          "label": "2010 ADA Standards",
+          "uri": "https://opo-format.org/rulesets/accessibility/us-ada-2010@0.1",
+          "source": "2010 ADA Standards: doors (404), ramps (405), toilet rooms (604, 606).",
+          "values": {
+            "min_clear_width": "inch(32)",
+            "measure": "\"usable_clear_width\"",
+            "handle_min": "inch(34)",
+            "handle_max": "inch(48)"
+          }
+        },
+        "opo::provenance": {
+          "ruleset.values.min_clear_width": {
+            "note": "2010 ADA Standards 404.2.3: door clear width at least 32 in (815 mm), measured between the face of the door open 90° and the stop. Checked against the Access Board text of the standards and its guides.",
+            "source": "us-ada-2010-standards",
+            "status": "norm"
+          },
+          "ruleset.values.handle_min": {
+            "note": "2010 ADA Standards 404.2.7: operable parts of door hardware at least 34 in (865 mm) above the floor. Checked against the Access Board text of the standards and its guides.",
+            "source": "us-ada-2010-standards",
+            "status": "norm"
+          },
+          "ruleset.values.handle_max": {
+            "note": "2010 ADA Standards 404.2.7: at most 48 in (1220 mm). Checked against the Access Board text of the standards and its guides.",
+            "source": "us-ada-2010-standards",
+            "status": "norm"
+          }
+        }
+      }
+    }
+  ]
+}

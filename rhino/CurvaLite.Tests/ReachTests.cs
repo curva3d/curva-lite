@@ -56,6 +56,30 @@ public sealed class ReachTests : MembersTest
     }
 
     [Test]
+    public void AWallStepsAtTheEdgeOfASlabOverAPartOfItAndFollowsASlopedOne()
+    {
+        Guid wall = Wall(0, 0, 4, 0);
+        double whole = Volume(wall), each = whole / (4 * 2.7);
+        Guid slab = Slab(-1, -1, 2, 3);
+        double thick = OnRhino.Get(() => Models.Find(Doc)!.Get(slab)!.Sizes!.Thickness!.Value);
+        Set(slab, "elevation", System.Text.Json.Nodes.JsonValue.Create(3.5 + thick)!);
+        OneAction(() => Extend("WallExtend", wall, slab));
+        Assert.That(Volume(wall), Is.EqualTo(each * ((2 * 3.5) + (2 * 2.7))).Within(1e-4), History);
+        Assert.That(Box(wall).Max.Z, Is.EqualTo(3.5).Within(1e-4));
+        OneAction(() => Type($"_-WallUnextend _SelID {wall} _Enter _All"));
+        Assert.That(Volume(wall), Is.EqualTo(whole).Within(1e-5));
+        OnRhino.Do(() => Doc.Objects.Delete(slab, true));
+        // Its top rises from 3 m at x = 0 to 4 m at x = 4.
+        Guid curve = Closed(new(0, -1, 3), new(4, -1, 4), new(4, 1, 4), new(0, 1, 3));
+        Type($"_-FloorSlab _FromCurves _SelID {curve} _Enter _Enter");
+        Guid sloped = Ids(ObjectKind.Slab).Single();
+        Extend("WallExtend", wall, sloped);
+        AssertRight();
+        double under = thick * Math.Sqrt(17) / 4;
+        Assert.That(Volume(wall), Is.EqualTo(each * 4 * (3.5 - under)).Within(1e-4), History);
+    }
+
+    [Test]
     public void AColumnReachesASlabAndLetsGo()
     {
         Guid column = Column(1, 1);

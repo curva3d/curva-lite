@@ -311,3 +311,42 @@ fn a_slab_that_touches_one_spot_of_a_wall_leaves_the_plan_lines_of_the_rest() {
         lines(&s)
     );
 }
+
+/// With the walls of the storey above, OPO took a gap at this corner below for closed, and the slab over it
+/// was cut 0.05 m3 differently.
+#[test]
+fn walls_of_the_storey_above_a_slab_do_not_change_how_it_is_cut() {
+    let volume = |storeys: u32| {
+        let mut s = session();
+        let mut n = 1;
+        for storey in 0..storeys {
+            for (end, style) in [
+                ([-3.290896534, 1.9], "Generic 300 mm"),
+                ([2.61629509, -2.61629509], OUTSIDE),
+                ([1.767766953, 1.767766953], "Generic 300 mm"),
+            ] {
+                let wall = json!({
+                    "do": "add_wall", "id": id(n), "start": [0.0, 0.0], "end": end,
+                    "settings": { "style": style, "elevation": 3.0 * f64::from(storey), "height": 3.0 }
+                });
+                s.apply(&[serde_json::from_value(wall).unwrap()]).unwrap();
+                n += 1;
+            }
+        }
+        let slab = json!({
+            "do": "add_slab", "id": id(90),
+            "outline": { "kind": "area", "area": {
+                "boundary": [[-6.0, -6.0], [6.0, -6.0], [6.0, 6.0], [-6.0, 6.0]], "holes": []
+            } },
+            "settings": { "elevation": 3.0 }
+        });
+        s.apply(&[serde_json::from_value(slab).unwrap()]).unwrap();
+        let parts = s.shapes(&[id(90)]).unwrap().slabs.remove(0).parts;
+        parts
+            .iter()
+            .map(|p| curvalite_core::preview::volume(&p.body))
+            .sum::<f64>()
+    };
+    let (alone, under) = (volume(1), volume(2));
+    assert!((alone - under).abs() < 1e-6, "{alone} {under}");
+}

@@ -102,8 +102,8 @@ fn a_record_of_the_new_version_is_read_and_one_above_it_is_refused() {
     let wall = json!(s.model().walls[&id(1)]);
     let slab = json!(s.model().slabs[&id(2)]);
     for (kind, record, newest) in [
-        ("walls", &wall, versions::WALL),
-        ("slabs", &slab, versions::SLAB),
+        ("walls", &wall, versions::WALL_STEPPED),
+        ("slabs", &slab, versions::SLAB_SLOPED),
     ] {
         assert_eq!(restored(kind, record, newest), Ok(()));
         assert!(

@@ -26,6 +26,12 @@ internal sealed partial class CoreSession : IDisposable
 
     public Changes Apply(IEnumerable<JsonObject> edits) => Read<Changes>("apply", ("edits", List(edits)));
 
+    /// <summary>Another number each time a join or cut that had run out of time has ended after all.</summary>
+    public static long Late => NativeCore.Call(new JsonObject { ["do"] = "late" }).GetInt64();
+
+    /// <summary>Make again what is shown without what was given up.</summary>
+    public Changes TakeLate() => Read<Changes>("renew");
+
     /// <summary>What edits would change, with full shapes and looks, without making them.</summary>
     public Changes Trial(IEnumerable<JsonObject> edits) => Read<Changes>("trial", ("edits", List(edits)));
 
@@ -55,7 +61,14 @@ internal sealed partial class CoreSession : IDisposable
     /// <summary>Objects with their full shapes, as if they were new.</summary>
     public Changes Shapes(IEnumerable<Guid> ids) => Read<Changes>("shapes", ("ids", Edits.Ids(ids)));
 
+    /// <summary>The corners of a roof's outline, in metres in the model. Edge n runs from corner n-1 to corner n, the last back to the first.</summary>
+    public double[][] RoofOutline(Guid roof) => Read<double[][]>("roof_outline", ("id", roof.ToString()));
+
     /// <summary>The wall for a door at a point, of those that are seen.</summary>
+    /// <summary>Whether a door at a point lies in a curtain wall.</summary>
+    public bool InCurtainWall(double[] point, JsonObject settings) => Read<bool>("in_curtain_wall",
+        ("point", Edits.Numbers(point)), ("settings", settings.DeepClone()));
+
     public Snap? FindWall(double[] point, JsonObject settings, SeenWalls seen) => Read<Snap?>("find_wall",
         ("point", Edits.Numbers(point)), ("settings", settings.DeepClone()), Edits.Heights(seen), Edits.Hidden(seen));
 
@@ -113,9 +126,9 @@ internal sealed partial class CoreSession : IDisposable
 
     /// <summary>Write what a table shows now to a file: Excel for <c>.xlsx</c>, else CSV.</summary>
     /// <exception cref="CoreException">The file could not be written.</exception>
-    public void ExportTable(Guid id, JsonObject view, string path, bool units, bool comma, bool areas = false, bool volumes = false, bool angles = false) =>
+    public void ExportTable(Guid id, JsonObject view, string path, bool units, bool comma, bool areas = false, bool volumes = false, bool angles = false, bool semicolon = false) =>
         Read<JsonElement>(
-            "table_export", ("id", id.ToString()), ("view", view.DeepClone()), ("path", path), ("units", units), ("areas", areas), ("volumes", volumes), ("angles", angles), ("comma", comma));
+            "table_export", ("id", id.ToString()), ("view", view.DeepClone()), ("path", path), ("units", units), ("areas", areas), ("volumes", volumes), ("angles", angles), ("comma", comma), ("semicolon", semicolon));
 
     /// <summary>Write the walls, doors and windows of one level to an IFC file.</summary>
     /// <param name="levels">The levels of the file.</param>

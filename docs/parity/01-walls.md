@@ -170,7 +170,7 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Duplicate, rename — **done**
 - Delete, only when no wall uses it — **done** (`TheWindowRefusesWhatCannotBe`)
 - New — **differs**: a copy of the first style. VisualARQ asks in steps for the name, number of layers, the layers and the height. Not in description
-- New from a Grasshopper definition — **missing**: not in the first version, which has columns and beams only (`docs/behaviour/42`)
+- New from a Grasshopper definition — **built**: the line, height and thickness go to inputs that the style links, and doors, windows and openings cut what the definition made (`docs/behaviour/42`, section 11; our choice, to try)
 - Open it from a wall — **differs**: the command and a double click with Alt, Shift or Ctrl do it (`PropertiesTests.Styled`). The right-click menu does not
 - Preview in plan and 3D in the window, where a layer can be clicked — **differs**: the window draws the style on an example in plan and in 3D (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`), and also previews on the walls in the model (`StyleTests.ThePreviewShowsTheLayers`). A layer cannot be clicked
 - Changes go to all walls of the style, in one step — **done** (`StyleTests.ChangingAStyleChangesItsWallsInOneStep`)
@@ -226,7 +226,7 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 3. Select what they reach: surface, polysurface, wall, stair, slab or roof; several are possible. Enter.
 
 - The steps — **done** (`ReachTests.AWallReachesASlabAndFollowsItAndLetsGo`)
-- The edge follows the shape of what is above or below; what is not covered keeps its height (tried, with a step) — **done** where it is level (`ReachTests.AWallReachesAPlainSurfaceAndFollowsItWhenItMovesOrGoes`), **waits on OPO** (library 152) where it slopes or steps
+- The edge follows the shape of what is above or below; what is not covered keeps its height (tried, with a step) — **done** for the top of a wall under slabs: it steps at the edge of a slab and follows a sloped one (core `wall_tops.rs`; `ReachTests.AWallStepsAtTheEdgeOfASlabOverAPartOfItAndFollowsASlopedOne`). A wall that was extended before stays as it was until it is extended again. **differs** at the bottom, which stays level. IFC and the joins of walls see the wall up to its highest point
 - It changes when the other object changes (tried) — **done** (`ReachTests.AWallReachesASlabAndFollowsItAndLetsGo`)
 - Several at different heights; the lower one where two lie above each other; also to make it shorter (tried) — **done** (`ReachTests.WithSeveralSlabsTheLowerOneAboveIsReachedAndAWallCanBecomeShorter`)
 - Deleting the other object gives back the own height — **done** (`ReachTests.AWallReachesAPlainSurfaceAndFollowsItWhenItMovesOrGoes`)

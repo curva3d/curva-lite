@@ -73,8 +73,14 @@ public abstract class LevelsTest : RhinoTest
         picture.Save(file);
     }
 
+    private static readonly List<string> Renames = [];
+
+    /// <summary>Remember what ran when a view got another name: in long runs Front was sometimes called Perspective.</summary>
+    static LevelsTest() => RhinoView.Rename += (_, e) =>
+        Renames.Add($"{e.View?.ActiveViewport.Name} at {DateTime.Now:HH:mm:ss.fff} in {TestContext.CurrentContext.Test.Name}:\n{Environment.StackTrace}");
+
     private protected static RhinoView View(string name) => Doc.Views.FirstOrDefault(v => v.ActiveViewport.Name == name || v.ActiveViewport.Name.StartsWith(name + " - ", StringComparison.Ordinal))
-        ?? throw new InvalidOperationException($"There is no view {name} in {Doc.RuntimeSerialNumber}, only: {string.Join(", ", Doc.Views.Select(v => v.ActiveViewport.Name))}.");
+        ?? throw new InvalidOperationException($"There is no view {name} in {Doc.RuntimeSerialNumber}, only: {string.Join(", ", Doc.Views.Select(v => $"{v.ActiveViewport.Name} (parallel {v.ActiveViewport.IsParallelProjection}, looks {v.ActiveViewport.CameraDirection}, maximized {v.Maximized})"))}, after {string.Join(", ", Rhino.Commands.Command.GetMostRecentCommands().TakeLast(4).Select(c => c.DisplayString))}. Renamed: {string.Join("\n", Renames.TakeLast(3))}");
 
     private protected static void Activate(string view) => OnRhino.Do(() => Doc.Views.ActiveView = View(view));
 

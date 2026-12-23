@@ -32,7 +32,7 @@ const TOLERANCE: f64 = 1e-9;
 
 /// The roofs that reach where a slab is, in the frame of the slab.
 pub(crate) fn roofs_near(model: &Model, slab: &Slab, frame: &Frame) -> Vec<RoofNear> {
-    if !is_plain(slab.scale) {
+    if !is_plain(slab.scale) || slab.settings.slope.is_some() {
         return Vec::new();
     }
     let around = slab_box(slab);
@@ -55,7 +55,11 @@ pub(crate) fn slabs_near(model: &Model, roof: &Roof, frame: &Frame) -> Vec<SlabC
         return Vec::new();
     }
     let around = roof_box(roof);
-    let mut slabs: Vec<&Slab> = model.slabs.values().filter(|s| is_plain(s.scale)).collect();
+    let mut slabs: Vec<&Slab> = model
+        .slabs
+        .values()
+        .filter(|s| is_plain(s.scale) && s.settings.slope.is_none())
+        .collect();
     slabs.retain(|s| overlap(&slab_box(s), &around));
     slabs.sort_by_key(|s| (s.order, s.id));
     slabs
@@ -102,10 +106,20 @@ fn between(from: &Frame, to: &Frame) -> [[f64; 4]; 3] {
 }
 
 /// One layer of an object: its place in the style, whether it carries, and its solid.
-struct Piece {
+pub(crate) struct Piece {
     layer: usize,
-    kind: LayerKind,
-    part: Part,
+    pub(crate) kind: LayerKind,
+    pub(crate) part: Part,
+}
+
+impl Piece {
+    pub(crate) fn new(layer: usize, layers: &[(f64, LayerKind)], part: Part) -> Piece {
+        Piece {
+            layer,
+            kind: kind_of(layers, layer),
+            part,
+        }
+    }
 }
 
 impl Engine {
@@ -199,7 +213,7 @@ fn kind_of(layers: &[(f64, LayerKind)], i: usize) -> LayerKind {
 }
 
 /// The parts of a slab as layers again, by their names.
-fn of_parts(parts: &[Part], layers: &[(f64, LayerKind)]) -> Vec<Piece> {
+pub(crate) fn of_parts(parts: &[Part], layers: &[(f64, LayerKind)]) -> Vec<Piece> {
     let layer_of = |name: &Option<String>| {
         (0..layers.len())
             .find(|i| name.as_deref() == Some(layer_part(*i).as_str()))
@@ -220,7 +234,7 @@ fn of_parts(parts: &[Part], layers: &[(f64, LayerKind)]) -> Vec<Piece> {
 
 /// The layers after the cutters that beat them have taken their space, or nothing when none did.
 /// A layer of which nothing is left is gone.
-fn cut(
+pub(crate) fn cut(
     mine: Vec<Piece>,
     cutters: &[(LayerKind, Body)],
     beats: impl Fn(LayerKind, LayerKind) -> bool,

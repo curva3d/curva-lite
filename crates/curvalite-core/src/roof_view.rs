@@ -8,12 +8,13 @@ use serde::Serialize;
 use crate::attributes::{Looks, same_looks};
 use crate::model::Id;
 use crate::opo;
-use crate::opo_roof::{RoofPlan, RoofShape};
+use crate::opo_roof::{FacePlan, RoofPlan, RoofShape};
 use crate::preview::{Line, solid_lines, volume};
 use crate::rebuild::Frame;
 use crate::roof::Roof;
 use crate::session::{Changes, PreviewObject, State, enlarge, problem};
 use crate::slab::at_height;
+use crate::slab_slope::SlabSlope;
 use crate::slab_view::SlabLayer;
 use crate::styles::{Layer, Layered, Style};
 use crate::{Result, rebuild::Built};
@@ -59,16 +60,60 @@ pub(crate) fn plan_of(model: &crate::model::Model, roof: &Roof) -> (Frame, RoofP
         ridge_along: s.ridge_along,
         rise_direction: s.rise_direction,
         is_split: roof.style.is_split(),
-        holes: crate::roof_hole::holes_in(model, roof)
+        edge_slopes: s.edge_slopes.iter().map(|e| (e.edge, e.angle)).collect(),
+        // The courtyards of the outline, then the holes that the openings cut.
+        holes: roof
+            .local_holes()
             .into_iter()
+            .chain(crate::roof_hole::holes_in(model, roof))
             .map(|r| {
                 r.into_iter()
                     .map(|p| [p[0] / roof.scale, p[1] / roof.scale])
                     .collect()
             })
             .collect(),
+        faces: faces_of(roof),
     };
     (frame, plan)
+}
+
+/// The faces of a roof made from surfaces, in the frame of the roof and in its units. Empty for any other roof.
+fn faces_of(roof: &Roof) -> Vec<FacePlan> {
+    if !roof.is_composite() {
+        return Vec::new();
+    }
+    let start = roof.area.boundary.first().copied().unwrap_or_default();
+    let x = roof.direction();
+    let y = crate::plan::left_of(x);
+    let turn = x[1].atan2(x[0]).to_degrees();
+    let elevation = roof.settings.elevation;
+    roof.faces
+        .iter()
+        .map(|face| {
+            let at = |p: [f64; 3]| {
+                let d = crate::plan::sub(crate::plan::flat(p), start);
+                [
+                    crate::plan::dot(d, x) / roof.scale,
+                    crate::plan::dot(d, y) / roof.scale,
+                ]
+            };
+            // The slope comes from the surface in plan, so its direction is turned into the frame of the roof.
+            let (slope, low) =
+                crate::slab_slope::of_ring(face, 1e-3 * roof.scale).unwrap_or((None, 0.0));
+            let slope = slope.map(|s| SlabSlope {
+                direction: (s.direction - turn).rem_euclid(360.0),
+                ..s
+            });
+            let heights = face.iter().map(|p| p[2]);
+            let high = heights.clone().fold(f64::NEG_INFINITY, f64::max);
+            FacePlan {
+                boundary: face.iter().map(|p| at(*p)).collect(),
+                slope,
+                low: (low - elevation) / roof.scale,
+                high: (high - elevation) / roof.scale,
+            }
+        })
+        .collect()
 }
 
 pub(crate) fn build_roof(
@@ -172,6 +217,13 @@ pub(crate) fn changed_roofs(before: &State, after: &State, out: &mut Changes) {
         out.problems.extend(problem(*id, shape.err()));
         let k = new.scale;
         let z = record.settings.elevation;
+        let top = shape.ok().and_then(|s| top_of(&s.solid, &new.frame, k));
+        // A by-edge roof has no one ridge, so its height is how high its top stands above the eaves.
+        let rise = if record.settings.form == crate::roof::RoofForm::ByEdge {
+            top.map_or(0.0, |t| t[2] - record.settings.elevation)
+        } else {
+            shape.map_or(0.0, |s| s.rise * k)
+        };
         out.roofs.push(ChangedRoof {
             record: record.clone(),
             frame: new.frame,
@@ -182,8 +234,8 @@ pub(crate) fn changed_roofs(before: &State, after: &State, out: &mut Changes) {
                 ),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
-            rise: shape.map_or(0.0, |s| s.rise * k),
-            top: shape.ok().and_then(|s| top_of(&s.solid, &new.frame, k)),
+            rise,
+            top,
             layer_lines: shape.map_or(Vec::new(), |s| s.layer_lines.clone()),
             material: opo::slab_material(record.style.main_kind()),
             thickness: shape.map_or(0.0, |s| s.thickness * k),

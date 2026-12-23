@@ -84,3 +84,56 @@ fn a_table_of_roofs_has_the_next_version_and_one_of_doors_keeps_its_own() {
     assert_eq!(version(5), 3);
     assert!(version(6) < 3);
 }
+
+#[test]
+fn a_roof_with_a_slope_for_each_edge_is_saved_at_the_version_that_0_1_3_refuses() {
+    use curvalite_core::versions::{ROOF_EDGES, ROOF_OUTLINE};
+    // 0.1.3 would read a by-edge roof as a plain hip roof, so the file must carry a version it refuses.
+    const { assert!(ROOF_EDGES > ROOF_OUTLINE) };
+    let mut s = session();
+    let outline = json!({ "kind": "area", "area": { "boundary":
+        [[0, 0], [10, 0], [10, 4], [4, 4], [4, 10], [0, 10]], "holes": [] } });
+    s.apply(&[edit(
+        json!({ "do": "add_roof", "id": id(1), "outline": outline,
+        "settings": { "form": "by_edge", "edge_slopes": [[1, 30.0]] } }),
+    )])
+    .unwrap();
+    assert_eq!(s.model().roofs[&id(1)].version, ROOF_EDGES);
+    // A plain roof over a rectangle keeps its own version.
+    roof(&mut s, 2);
+    assert!(s.model().roofs[&id(2)].version < ROOF_EDGES);
+}
+
+#[test]
+fn a_roof_with_a_courtyard_is_saved_at_the_version_that_0_1_4_refuses() {
+    use curvalite_core::versions::ROOF_EDGES;
+    // 0.1.4 would read a roof with a courtyard as a roof without one, so the file must carry a version it refuses.
+    let mut s = session();
+    let outline = json!({ "kind": "area", "area": { "boundary":
+        [[0, 0], [10, 0], [10, 10], [0, 10]], "holes": [[[4, 4], [6, 4], [6, 6], [4, 6]]] } });
+    s.apply(&[edit(
+        json!({ "do": "add_roof", "id": id(1), "outline": outline,
+        "settings": { "form": "hip", "slope": 30.0 } }),
+    )])
+    .unwrap();
+    assert_eq!(s.model().roofs[&id(1)].version, ROOF_EDGES);
+}
+
+#[test]
+fn a_roof_that_gives_up_its_slope_for_each_edge_can_be_read_by_0_1_4_again() {
+    use curvalite_core::versions::{ROOF_EDGES, ROOF_OUTLINE};
+    let mut s = session();
+    let outline = json!({ "kind": "area", "area": { "boundary":
+        [[0, 0], [10, 0], [10, 4], [4, 4], [4, 10], [0, 10]], "holes": [] } });
+    s.apply(&[edit(
+        json!({ "do": "add_roof", "id": id(1), "outline": outline,
+        "settings": { "form": "by_edge", "edge_slopes": [[1, 30.0]] } }),
+    )])
+    .unwrap();
+    assert_eq!(s.model().roofs[&id(1)].version, ROOF_EDGES);
+    s.apply(&[edit(
+        json!({ "do": "change_roofs", "ids": [id(1)], "settings": { "form": "hip" } }),
+    )])
+    .unwrap();
+    assert_eq!(s.model().roofs[&id(1)].version, ROOF_OUTLINE);
+}

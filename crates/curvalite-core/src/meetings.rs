@@ -20,6 +20,25 @@ pub(crate) struct Arranged {
     pub overrides: Vec<JoinOverride>,
 }
 
+impl Arranged {
+    /// Keeps only the walls at these places, given in order, and what was chosen for them.
+    pub(crate) fn keep(&mut self, places: &[usize]) {
+        let now = |was: usize| places.binary_search(&was).ok();
+        self.overrides = self
+            .overrides
+            .iter()
+            .filter_map(|o| {
+                Some(JoinOverride {
+                    wall: now(o.wall)?,
+                    ..*o
+                })
+            })
+            .collect();
+        self.which = now(self.which).unwrap_or(0);
+        self.walls = places.iter().map(|&i| self.walls[i].clone()).collect();
+    }
+}
+
 /// Puts the walls in the order of the rule, changes it where the user chose another order for a corner, and finds the ends
 /// that butt or are set to another kind.
 pub(crate) fn arrange(walls: &[WallPlan], which: usize) -> Arranged {

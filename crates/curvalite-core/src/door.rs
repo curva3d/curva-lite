@@ -9,8 +9,8 @@ use serde_json::Value as Json;
 use crate::door_style::DoorStyle;
 use crate::hole::{DEFAULT_SIZE, Shape};
 use crate::model::{
-    End, FIRST_VERSION, Id, Side, check_not_negative, check_percent, check_place_at, check_scale,
-    check_size, check_version, is_one, one, version,
+    End, FIRST_VERSION, Id, Side, check_door_version, check_not_negative, check_percent,
+    check_place_at, check_scale, check_size, is_one, one, version,
 };
 use crate::opening_style::{OPENING_STYLE, OpeningStyle};
 use crate::opo::Mirrored;
@@ -238,6 +238,15 @@ pub struct RoofHost {
     pub roof: Id,
 }
 
+/// The curtain wall that a door or a window lies in. Like a wall, it cuts its panels at its outline. Older files have none.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CurtainHost {
+    /// The curtain wall.
+    pub curtain_wall: Id,
+    /// Distance of the insertion point from the start of the curtain wall's line.
+    pub at: f64,
+}
+
 /// A door as it is saved, or an opening: that is a door without a frame and a leaf. A window is
 /// one too, with a style of its own.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -269,6 +278,9 @@ pub struct Door {
     /// The roof it lies in, or `None`. Not when it is in a wall or a slab.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub roof: Option<RoofHost>,
+    /// The curtain wall it is in, or `None`. Older files say nothing of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub curtain: Option<CurtainHost>,
     /// How many times larger it is than OPO makes a door of its size divided by this. It is not
     /// 1 after the file got another unit and kept its numbers.
     #[serde(default = "one", skip_serializing_if = "is_one")]
@@ -366,6 +378,7 @@ impl Door {
             host: None,
             slab: None,
             roof: None,
+            curtain: None,
             scale: 1.0,
             settings: kind.starting_settings(),
             style: (kind == DoorKind::Window).then(|| starting_window_styles()[0].clone()),
@@ -385,7 +398,7 @@ impl Door {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        check_version(self.version)?;
+        check_door_version(self.version)?;
         let (s, name) = (&self.settings, self.kind.name());
         match self.kind {
             DoorKind::Door => {

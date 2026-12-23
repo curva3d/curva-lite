@@ -105,6 +105,7 @@ internal sealed record Tracked(
         {
             SlabLayers = w.Layers ?? [],
             Sizes = new ShownSizes(w.Volume, w.Thickness, w.Area, w.Length),
+            GhKey = w.Grasshopper?.Key,
         };
 
     public static Tracked From(ChangedSlab s) => new(ObjectRecord.From(ObjectKind.Slab, s.Record), s.Frame, 0, null, null)
@@ -139,7 +140,7 @@ internal sealed record Tracked(
         return new(record, s.Frame, 0, null, null)
         {
             PathPoints = s.Points,
-            Sizes = new ShownSizes(s.Volume, Stair: new StairFacts(s.Riser * s.Steps, s.Steps, s.Riser, s.Note, true)),
+            Sizes = new ShownSizes(s.Volume, Stair: new StairFacts(s.Riser * s.Steps, s.Steps, s.Riser, s.Note, true) { Angle = s.Angle }),
         };
     }
 
@@ -185,6 +186,7 @@ internal sealed record Tracked(
         Base = f.Point[2],
         Blocks = f.Blocks,
         BlockScale = f.Scale,
+        GhKey = f.Grasshopper?.Key,
     };
 
     /// <summary>What kind of object a record of furniture, an element or an annotation is.</summary>

@@ -11,16 +11,16 @@ public sealed class SpaceNameTests : GuidesTest
     private static string NameOf(Guid space) => Setting(space, "name")!.GetValue<string>();
 
     [Test]
-    public void EachRoomIsNamedRightAfterItsClickAndTheLastNameIsOffered()
+    public void EachRoomIsNamedRightAfterItsClickAndStartsAsNewSpace()
     {
         Walls(0, 0, 6, 4);
         Wall(3, 0, 3, 4);
         Guid[] before = Ids(ObjectKind.Space);
         OneAction(() => Type("_-Space 1,1 Kitchen 5,1 _Enter _Enter"));
         Guid[] made = [.. Ids(ObjectKind.Space).Except(before)];
-        Assert.That(made.Select(NameOf), Is.EqualTo(new[] { "Kitchen", "Kitchen" }), "Enter keeps the name that is offered");
+        Assert.That(made.Select(NameOf), Is.EquivalentTo(new[] { "Kitchen", "New space" }), "each room is offered as New space, not the last name");
         OneAction(() => Type("_-Space 1,1 Hall _Enter"));
-        Assert.That(Ids(ObjectKind.Space).Select(NameOf).Order(), Is.EqualTo(new[] { "Hall", "Kitchen", "Kitchen" }));
+        Assert.That(Ids(ObjectKind.Space).Select(NameOf).Order(), Is.EqualTo(new[] { "Hall", "Kitchen", "New space" }));
     }
 
     [Test]
@@ -57,7 +57,7 @@ public sealed class SpaceNameTests : GuidesTest
     }
 
     [Test]
-    public void SeveralCurvesSelectedBeforeShareOneName()
+    public void CurvesSelectedBeforeTheCommandAreIgnoredAndEachIsPickedOneAtATime()
     {
         Guid[] curves = OnRhino.Get(() => new[]
         {
@@ -65,8 +65,9 @@ public sealed class SpaceNameTests : GuidesTest
             Doc.Objects.AddRectangle(new Rectangle3d(new Plane(new Point3d(10, 0, 0), Vector3d.ZAxis), 3, 3)),
         });
         Select(curves);
-        OneAction(() => Type("_-Space _FromCurves Lobby _Enter"));
-        Assert.That(Ids(ObjectKind.Space).Select(NameOf), Is.EqualTo(new[] { "Lobby", "Lobby" }));
+        Type("_-Space _FromCurves _Enter");
+        Assert.That(Ids(ObjectKind.Space), Is.Empty, "what was selected before is not made");
+        Assert.That(curves.All(Exists), "the curves stay");
     }
 
     [Test]

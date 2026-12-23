@@ -54,7 +54,8 @@ layers, and sets the edge cut.
 - `RoofAdd` and `RoofSubtract` add a closed curve to the boundary or cut it out, as for slabs. The curve does
   not have to be at the height of the roof.
 - `RoofChangeSlopeAngle` sets one angle for all slopes.
-- `RoofExplode` makes a separate roof slab of each slope. The original stays in place.
+- `RoofExplode` makes a separate roof slab of each slope, and the roof is removed; the slabs take its place. Undo brings the roof back. Seen in VisualARQ 3.2 (agents/tried, commit 1107d72): four closed slab solids, each with the volume of its share of the roof (2.851 and 1.425 m³ in the trial). Rhino's own `Explode` also removes the roof, but leaves four plain closed polysurfaces with no style, so it is not the yardstick.
+- The public help says the roof is kept and a copy is made. The program does not do that; the program wins. The doors and tags of the roof are not checked in the trial; the core removes them with the roof, as for a delete (to confirm).
 - Moving, rotating, copying, undo, saving and units work as for walls. Layer: Roofs.
 
 ## With other objects
@@ -71,6 +72,43 @@ layers, and sets the edge cut.
   cut shows its edges, ridge, hips and valleys **(to confirm)**.
 - Sections and section drawings show the layers, filled where they are cut.
 
+## Roofs from surfaces
+
+Tried in VisualARQ 3.2 on 22 December, in a new unsaved model in millimetres, with typed commands only.
+
+- `-vaRoof` offers `FromSurfaces` at its first prompt. If a surface is selected first, the roof is made at once. The surface
+  **stays** as a separate object. The roof hangs below the surface: the surface becomes the roof's top face.
+- Two surfaces were tried:
+  - A flat sloped surface, 6000 by 4000 in plan and rising 2000. The roof was 300 thick measured square to the slope
+    (335 upright). It had one part and a volume of 8.05 m³.
+  - A curved surface: a curve through 40000,0,0, 43000,0,1500 and 46000,0,0, extruded 4000 along y. The roof was one
+    solid of 7.97 m³.
+- **Holes (`vaRoofSubtract`).** The prompts are "Select roof", then "Select closed and planar curve to subtract".
+  - Flat sloped roof, with a level 1000 by 1000 square at z 0 under it: the hole went straight up and its sides were
+    upright. The volume fell by 0.335 m³, which is 1 m² times the upright depth.
+  - Curved roof, with the same kind of square at z 0, and again with a square at z 1458: **nothing changed**, and no
+    message was shown.
+  - For comparison, a roof drawn from two corners took a 2000 by 1000 hole without trouble (its volume fell by 0.713 m³).
+- **Windows and openings.** A window and an opening were each made with `FromCurves`, from a closed curve lying in the
+  plane of the flat roof's top. Both were laid in that plane, tilted with the slope, but the roof was **not** cut: its
+  volume stayed the same. The window and the opening were free objects, not held by the roof.
+  - With typed points, `vaWindow` asks for the insert point twice and places nothing. So placing a window or door
+    into a roof with the mouse was not tried.
+  - VisualARQ 3.2 has no separate skylight command: no command name contains "skylight".
+  - No door was tried in a roof.
+- **Tags.** `-vaTag` first opens a small window to choose the tag style ("Default" is the only one in a new model). Then it
+  asks "Select objects to tag. Press Enter when done ( Point )". The tag of a roof with no name shows "-".
+  - On the flat sloped roof from a surface, and on a roof drawn from two corners, the tag sits at z 0, at the roof's
+    middle in x and 500 in front of the low edge (y −500).
+  - On the curved roof from a surface, the tag went to the model's **origin** (0,0,0), far from the roof.
+- **Guides.** A guide, G1, was drawn with `-vaGuide` along y 0 from x 29000 to 37000, under the low edge of the flat roof.
+  Then only the guide was selected and moved 1000 in −y with Rhino's `Move`.
+  - The roof did **not** move or change.
+  - The plain surface the roof was made from, whose low edge lay on the guide, moved the whole 1000 with it. So the roof
+    and its surface came apart.
+  - Objects whose edges ran outside the guide's length did not move.
+  - Undo put both back.
+
 ## Later
 
-Roofs made from surfaces, and curved boundaries.
+Curved boundaries, and doors and windows placed into a roof with the mouse.

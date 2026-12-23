@@ -121,7 +121,7 @@ fn of_two_slabs_above_each_other_the_lower_one_counts() {
 }
 
 #[test]
-fn a_slab_that_does_not_cover_the_whole_wall_leaves_it_as_it_is_and_says_so() {
+fn a_wall_steps_under_a_slab_over_a_part_of_it_and_a_column_says_why_it_cannot() {
     let mut s = session();
     s.apply(&[
         add_wall(1, [0.5, 0.5], [5.5, 0.5]),
@@ -129,10 +129,8 @@ fn a_slab_that_does_not_cover_the_whole_wall_leaves_it_as_it_is_and_says_so() {
     ])
     .unwrap();
     let said = extend(&mut s, 1, ExtendSide::Top, &[5]);
-    assert!(said.iter().any(|m| m.contains("part")), "{said:?}");
-    assert!((top(&wall(&s, 1)) - 2.7).abs() < 1e-9);
-    let said = extend(&mut s, 1, ExtendSide::Top, &[5]);
-    assert!(!said.is_empty());
+    assert!(said.is_empty(), "{said:?}");
+    assert!((top(&wall(&s, 1)) - under(&s, 5)).abs() < 1e-9);
 }
 
 #[test]
@@ -158,7 +156,9 @@ fn a_wall_under_a_hole_is_not_covered() {
         areas: vec![hole],
     }])
     .unwrap();
-    assert!(!extend(&mut s, 1, ExtendSide::Top, &[5]).is_empty());
+    // The hole is a part that the slab does not cover, so the top steps around it.
+    assert!(extend(&mut s, 1, ExtendSide::Top, &[5]).is_empty());
+    assert_eq!(wall(&s, 1).version, curvalite_core::versions::WALL_STEPPED);
 }
 
 #[test]
@@ -337,7 +337,7 @@ fn older_versions_leave_what_reaches_a_slab_alone() {
     assert!(s.model().curtain_walls[&id(3)].version > reads_curtain_wall);
     // A reader that has not got this version refuses a record above its own, as data from a newer version.
     let mut newer = wall(&s, 1);
-    newer.version = curvalite_core::versions::WALL + 1;
+    newer.version = curvalite_core::versions::WALL_STEPPED + 1;
     assert!(newer.check().unwrap_err().0.contains("newer version"));
     let record = serde_json::to_value(wall(&s, 1)).unwrap();
     assert_eq!(record["version"], 7);

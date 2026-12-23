@@ -13,6 +13,7 @@ internal sealed class StylesDialog : StylesWindow
     private readonly GridView grid = new() { Size = new Size(360, 200), AllowMultipleSelection = false };
     private readonly Label total = new();
     private readonly TextBox height = new();
+    private readonly TableLayout styleInputs = new() { Spacing = new Size(8, 4) };
     private readonly ObservableCollection<LayerRow> rows = [];
 
     public StylesDialog(RhinoDoc doc, StyleDraft draft)
@@ -34,7 +35,8 @@ internal sealed class StylesDialog : StylesWindow
                 ButtonRow.Button("Add", () => AddLayer(grid.SelectedRow)), ButtonRow.Button("Remove", () => WithRow(RemoveLayer)),
                 ButtonRow.Button("Up", () => WithRow(i => MoveLayer(i, -1))), ButtonRow.Button("Down", () => WithRow(i => MoveLayer(i, 1)))),
             new TableRow(new TableLayout(new TableRow(new Label { Text = "Height", Visible = HasHeight(draft.Kind) }, height)) { Spacing = new Size(6, 0) }),
-            total);
+            total,
+            styleInputs);
         height.Visible = HasHeight(draft.Kind);
         height.LostFocus += (_, _) => TypeHeight(height.Text);
         height.KeyDown += (_, e) =>
@@ -98,6 +100,30 @@ internal sealed class StylesDialog : StylesWindow
             rows.Add(new LayerRow(layer, doc, LayersChanged));
         }
         ShowTotal();
+    }
+
+    /// <summary>The inputs that a Grasshopper style sets for all its objects, with what their controls show, for tests.</summary>
+    internal Dictionary<string, Control> StyleInputs { get; } = [];
+
+    /// <inheritdoc/>
+    protected override void AfterParts()
+    {
+        styleInputs.Rows.Clear();
+        StyleInputs.Clear();
+        styleInputs.Visible = Chosen?.Grasshopper is not null;
+        if (Chosen?.Grasshopper is not { } gh)
+        {
+            return;
+        }
+        // The layers stay: their thickness is that of the wall, which the definition is told and doors are placed in.
+        Gh.GhStyleDialogs.ShowInputs(styleInputs, StyleInputs, gh, (input, value) =>
+        {
+            if (!IsLoading && Chosen is { Grasshopper: { } now } current)
+            {
+                TryChange(current, current with { Grasshopper = now with { Inputs = [.. now.Inputs.Select(i => i.Name == input.Name ? i with { Value = value } : i)] } });
+            }
+        });
+        Say($"Made from the Grasshopper file {gh.FileName}. Press Edit to change its other parameters.");
     }
 
     private void Arrange(Action<List<StyleLayer>> change, int selected)

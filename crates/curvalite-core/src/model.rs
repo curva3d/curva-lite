@@ -227,6 +227,9 @@ pub struct Wall {
     /// Solids that belong to it besides its own shape.
     #[serde(default, skip_serializing_if = "Attachments::is_empty")]
     pub solids: Attachments,
+    /// The values of its own for a style from Grasshopper.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub values: BTreeMap<String, crate::grasshopper::Value>,
 }
 
 /// Every object and section line, by id, and the styles.
@@ -605,7 +608,13 @@ impl Wall {
             extended: None,
             own_thickness: Vec::new(),
             solids: Attachments::default(),
+            values: BTreeMap::new(),
         }
+    }
+
+    /// How to run the definition of its style, or `None` for a wall that Curva Lite makes itself.
+    pub fn run(&self) -> Option<crate::grasshopper::Run> {
+        crate::grasshopper::run(self)
     }
 
     /// This wall as it was saved, in the newest version. It looks the same.
@@ -659,6 +668,7 @@ impl Wall {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
+        crate::grasshopper::check_values(self)?;
         check_version(self.version)?;
         self.style()?.check()?;
         let s = &self.settings;
@@ -698,6 +708,7 @@ impl Styled for Wall {
             // Its own thicknesses do not fit this style.
             self.own_thickness.clear();
         }
+        crate::grasshopper::keep_values(self);
     }
 }
 
@@ -706,7 +717,15 @@ pub(crate) const NEWER: &str =
     "This object was made by a newer version of Curva Lite. Update Curva Lite to edit it.";
 
 pub(crate) fn check_version(v: u32) -> Result<()> {
-    if crate::attached::too_new(v, crate::versions::WALL) {
+    if crate::attached::too_new(v, crate::versions::reads::WALL) {
+        return Err(Error::new(NEWER));
+    }
+    Ok(())
+}
+
+/// The newest door record this build reads: doors in a curtain wall have their own version.
+pub(crate) fn check_door_version(v: u32) -> Result<()> {
+    if crate::attached::too_new(v, crate::versions::reads::DOOR) {
         return Err(Error::new(NEWER));
     }
     Ok(())
@@ -821,9 +840,17 @@ mod tests {
     }
 
     #[test]
+    fn a_door_reads_up_to_the_newest_door_and_a_wall_does_not() {
+        // A door with a kind of opening 0.1.4 does not know is saved at DOOR_NEWEST, which is read; walls do not reach it.
+        assert!(check_door_version(crate::versions::DOOR_NEWEST).is_ok());
+        assert!(check_door_version(crate::versions::reads::DOOR + 1).is_err());
+        assert!(check_version(crate::versions::DOOR_NEWEST).is_err());
+    }
+
+    #[test]
     fn data_from_a_newer_version_is_refused() {
         let mut w = Wall::new(Id::nil(), [0.0, 0.0], [1.0, 0.0]);
-        w.version = crate::versions::WALL + 1;
+        w.version = crate::versions::reads::WALL + 1;
         assert!(w.check().unwrap_err().0.contains("newer version"));
     }
 

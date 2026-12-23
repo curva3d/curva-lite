@@ -17,6 +17,10 @@ internal sealed record BlockSource(
 /// </summary>
 internal sealed record FurnitureStyle(string Of, string Name, double[] Size, double[] Origin, BlockSource Blocks) : IStyle
 {
+    /// <summary>The Grasshopper definition that makes the shape. There are no blocks then.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Gh.GhStyle? Grasshopper { get; init; }
+
     public IStyle Named(string name) => this with { Name = name };
 
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -41,6 +45,9 @@ internal sealed record ChangedFurniture(
 {
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
+
+    /// <summary>How to run its Grasshopper definition. Rhino makes the shape then, and there are no blocks.</summary>
+    public Gh.GhRun? Grasshopper { get; init; }
 }
 
 /// <summary>The edits of furniture, elements and annotations. Distances are in metres.</summary>

@@ -49,7 +49,12 @@ internal static class GhReader
     internal static string NameOf(IGH_DocumentObject item) => string.IsNullOrWhiteSpace(item.NickName) ? item.Name : item.NickName;
 
     /// <summary>One parameter of the file that the style uses: an input, a piece of geometry or a number.</summary>
-    internal sealed record Found(string Name, IGH_DocumentObject Item, GhInput? Input, bool IsGeometry, bool IsNumber);
+    internal sealed record Found(string Name, IGH_DocumentObject Item, GhInput? Input, bool IsGeometry, bool IsNumber)
+    {
+        public bool IsPoint => Item is Param_Point;
+
+        public bool IsCurve => Input is null && !IsGeometry && !IsNumber && !IsPoint;
+    }
 
     /// <summary>
     /// The inputs and outputs of a document, top to bottom and left to right. Names that repeat get a number. The reader and the
@@ -75,7 +80,7 @@ internal static class GhReader
                 string name = Free(item);
                 found.Add(new Found(name, item, input with { Name = name }, false, false));
             }
-            else if (item is Param_Curve { Sources.Count: 0 })
+            else if (item is Param_Curve { Sources.Count: 0 } or Param_Point { Sources.Count: 0 })
             {
                 found.Add(new Found(Free(item), item, null, false, false));
             }
@@ -95,15 +100,26 @@ internal static class GhReader
         try
         {
             List<Found> all = Parameters(document);
-            GhInput[] inputs = [.. all.Select(f => f.Input).OfType<GhInput>()];
+            // A group of the file with a name sorts the parameters that are in it.
+            Dictionary<Guid, string> groups = [];
+            foreach (GH_Group group in document.Objects.OfType<GH_Group>().Where(g => !string.IsNullOrWhiteSpace(g.NickName) && g.NickName != "Group"))
+            {
+                foreach (Guid member in group.ObjectIDs)
+                {
+                    groups.TryAdd(member, group.NickName);
+                }
+            }
+            string? GroupOf(Found f) => groups.GetValueOrDefault(f.Item.InstanceGuid);
+            GhInput[] inputs = [.. all.Where(f => f.Input is not null).Select(f => f.Input! with { Group = GroupOf(f) })];
             GhPiece[] pieces = [.. all.Where(f => f.IsGeometry).Select(f => new GhPiece(f.Name, true, true, true))];
-            GhOutput[] outputs = [.. all.Where(f => f.IsNumber).Select(f => new GhOutput(f.Name, false))];
-            string[] curves = [.. all.Where(f => f.Input is null && !f.IsGeometry && !f.IsNumber).Select(f => f.Name)];
+            GhOutput[] outputs = [.. all.Where(f => f.IsNumber).Select(f => new GhOutput(f.Name, false) { Group = GroupOf(f) })];
+            string[] curves = [.. all.Where(f => f.IsCurve).Select(f => f.Name)];
+            string[] points = [.. all.Where(f => f.IsPoint).Select(f => f.Name)];
             if (inputs.Length + curves.Length == 0 || pieces.Length + outputs.Length == 0)
             {
                 throw new GhException("The definition needs at least one input and one output.");
             }
-            return new GhStyle(fileName, Convert.ToBase64String(bytes), pieces, inputs, outputs) { Curves = curves };
+            return new GhStyle(fileName, Convert.ToBase64String(bytes), pieces, inputs, outputs) { Curves = curves, Points = points };
         }
         finally
         {

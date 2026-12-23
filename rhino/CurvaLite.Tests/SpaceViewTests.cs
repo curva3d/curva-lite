@@ -20,7 +20,7 @@ public sealed class SpaceViewTests : SpacesTest
         Space(2, 2, "_Style=Room _Elevation=3");
         Guid plan = Plan(-1, -1, 8, 5, 10, 0);
         Assert.That(Covered(plan), Is.EqualTo(SixByFour).Within(1e-3));
-        Assert.That(Says(plan, PartKind.SpaceLabel, "21.09 m²", 0.2));
+        Assert.That(Label(space), Is.EqualTo(new[] { "New space", "21.09 m²" }), "the label's own text; the plan draws it");
         Assert.That(HasLine(plan, PartKind.SpaceOutline, 3, 1.15));
         Rhino.DocObjects.ObjectAttributes look = OnRhino.Get(() => Placed(plan).Block.InstanceDefinition.GetObjects().First(p => p.Attributes.Name == "SpaceHatch").Attributes);
         Assert.That((look.ObjectColor.ToArgb() & 0xffffff, look.DisplayOrder), Is.EqualTo((0xe6ebf0, -2)));

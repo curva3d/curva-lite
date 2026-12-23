@@ -75,8 +75,8 @@ fn body_edges(body: &Body, out: &mut Vec<Segment>) {
                 .chain(holes)
                 .for_each(|l| loop_edges(l, out));
         }
-        // A turned solid has no flat layers.
-        Body::Revolution { .. } => {}
+        // A turned or lofted solid has no flat layers.
+        Body::Revolution { .. } | Body::Loft { .. } | Body::Face { .. } => {}
         Body::Union { of } => {
             // Where two parts of a wall touch, the seam between them is no edge of the wall.
             let parts: Vec<Vec<Segment>> = of
@@ -95,6 +95,8 @@ fn body_edges(body: &Body, out: &mut Vec<Segment>) {
             }
         }
         Body::Difference { from, .. } => body_edges(from, out),
+        // The engine may add kinds of solid this build does not draw yet; they show no layer lines.
+        _ => {}
     }
 }
 

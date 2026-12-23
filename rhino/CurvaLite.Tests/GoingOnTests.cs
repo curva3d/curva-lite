@@ -142,7 +142,7 @@ public sealed class GoingOnTests : GuidesTest
     [Test]
     public void ANewStairStartsWithFifteenSteps()
     {
-        Guid stair = Make("_-Stair 0,0 9,0", ObjectKind.Stair);
+        Guid stair = Make("_-Stair 0,0 9,0 _Enter", ObjectKind.Stair);
         Assert.That((Known(stair).Sizes!.Stair!.Steps, Setting(stair, "tread")!.GetValue<double>()), Is.EqualTo((15, 0.25)));
     }
 

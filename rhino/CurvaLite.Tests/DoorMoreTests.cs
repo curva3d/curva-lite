@@ -145,6 +145,7 @@ public sealed class DoorMoreTests : WindowsTest
         double before = Frame(window).Diagonal.Y;
         InWindow((w, draft) =>
         {
+            w.PartList!.Choose("Frame");
             Assert.That(w.IsShown("frame_depth"), Is.True);
             w.Type("frame_follows", "Yes");
             Assert.That(draft.Error, Is.Null);

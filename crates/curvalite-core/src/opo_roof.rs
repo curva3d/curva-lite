@@ -4,15 +4,29 @@ use opo_engine::{Body, Evaluated, Part};
 use opo_model::Lod;
 use serde_json::json;
 
-use crate::area::Ring;
+use crate::area::{Area, Ring};
 use crate::attributes::layer_part;
 use crate::layer_solids::together;
-use crate::opo::{Engine, check, check_limits, layer_values, map, slab_material};
+use crate::opo::{Engine, SlabPlan, check, check_limits, layer_values, map, slab_material};
+use crate::plan::Point;
 use crate::preview::{Line, base_lines};
 use crate::roof::{RidgeAlong, RoofForm};
 use crate::slab::SlabAlignment;
+use crate::slab_slope::SlabSlope;
 use crate::styles::LayerKind;
 use crate::{Error, Result};
+
+/// The area of a flat outline seen from above.
+fn shoelace(ring: &[Point]) -> f64 {
+    let n = ring.len();
+    let twice: f64 = (0..n)
+        .map(|i| {
+            let (a, b) = (ring[i], ring[(i + 1) % n]);
+            a[0] * b[1] - b[0] * a[1]
+        })
+        .sum();
+    twice.abs() / 2.0
+}
 
 /// What decides the shape of a roof, in its own frame: its first corner is the origin and its first edge runs along x.
 #[derive(Debug, Clone, PartialEq)]
@@ -37,6 +51,24 @@ pub struct RoofPlan {
     pub is_split: bool,
     /// The holes that doors, windows and openings in it cut, in the same frame, each a vertical prism.
     pub holes: Vec<Ring>,
+    /// The slope of each edge that has its own, as (edge from 1, angle in degrees), for the form "by_edge".
+    pub edge_slopes: Vec<(usize, f64)>,
+    /// The flat faces of a roof made from surfaces. Empty for a roof over a rectangle, which uses OPO's roof instead.
+    pub faces: Vec<FacePlan>,
+}
+
+/// One flat face of a roof made from surfaces, as a sloped slab: its outline in the frame of the roof, and how far it stands above
+/// the elevation of the roof, all measured in the units of the roof's shape.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FacePlan {
+    /// Its outline seen from above.
+    pub boundary: Ring,
+    /// Its slope, with the direction in the frame of the roof. None when it is level.
+    pub slope: Option<SlabSlope>,
+    /// The height of its lowest corner.
+    pub low: f64,
+    /// The height of its highest corner.
+    pub high: f64,
 }
 
 /// The shape of a roof, with its boundary at height 0.
@@ -63,8 +95,53 @@ pub struct RoofShape {
 }
 
 impl Engine {
+    /// The shape of a roof made from surfaces: one sloped slab for each face, with the layers of the roof.
+    fn faces_shape(&self, roof: &RoofPlan) -> Result<RoofShape> {
+        let (mut solids, mut layer_lines, mut parts, mut slope_areas) =
+            (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        let (mut thickness, mut plan_area) = (0.0, 0.0);
+        let (mut low, mut high) = (f64::INFINITY, f64::NEG_INFINITY);
+        for face in &roof.faces {
+            let plan = SlabPlan {
+                pieces: vec![Area {
+                    boundary: face.boundary.clone(),
+                    holes: Vec::new(),
+                }],
+                layers: roof.layers.clone(),
+                alignment: roof.alignment,
+                is_split: roof.is_split,
+                slope: face.slope,
+                near: Default::default(),
+                roofs: Vec::new(),
+            };
+            let shape = self.slab_shape_at(&plan, face.low)?;
+            solids.push(shape.solid);
+            layer_lines.extend(shape.layer_lines);
+            parts.extend(shape.parts);
+            slope_areas.push(shape.area);
+            thickness = shape.thickness;
+            plan_area += shoelace(&face.boundary);
+            low = low.min(face.low);
+            high = high.max(face.high);
+        }
+        Ok(RoofShape {
+            solid: together(solids),
+            rise: high - low,
+            layer_lines,
+            parts,
+            plan_area,
+            slope_areas,
+            ridge_length: 0.0,
+            thickness,
+            slope: 0.0,
+        })
+    }
+
     /// The shape of a roof.
     pub fn roof_shape(&self, roof: &RoofPlan) -> Result<RoofShape> {
+        if !roof.faces.is_empty() {
+            return self.faces_shape(roof);
+        }
         let made = self.evaluate_roof(roof)?;
         let number = |name: &str| Ok::<_, Error>(made.value(name)?.as_f64().unwrap_or(0.0));
         let slopes = made.model(Lod::Low)?;
@@ -114,6 +191,7 @@ impl Engine {
             RoofForm::Shed => "shed",
             RoofForm::Gable => "gable",
             RoofForm::Hip => "hip",
+            RoofForm::ByEdge => "by_edge",
         };
         let ridge = match roof.ridge_along {
             RidgeAlong::Longer => "auto",
@@ -137,9 +215,15 @@ impl Engine {
             values.insert("ridge_height".into(), json!(height));
         }
         check_limits(&self.roof, &values)?;
+        let edges: Vec<[serde_json::Value; 2]> = roof
+            .edge_slopes
+            .iter()
+            .map(|(edge, angle)| [json!(edge), json!(angle)])
+            .collect();
         let slots = map([
             ("boundary", json!(roof.boundary)),
             ("holes", json!(roof.holes)),
+            ("edge_slopes", json!(edges)),
         ]);
         let made = self.roof.evaluate(&self.library, &values, &slots, None)?;
         check(&self.roof, &made)?;

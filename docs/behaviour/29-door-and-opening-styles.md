@@ -175,7 +175,7 @@ roof window is left open.
 
 | # | Question | What was seen |
 |---|---|---|
-| 1 | A door without its frame | The tree of the style `Default` has the parts Frame, Stop and Leaf (with its own parts). Frame can be selected and deleted with the delete button, after "Are you sure you want to delete 'Frame'?". Stop and Leaf stay, and the picture shows the leaf with the stop around it. The size of the hole in a wall was not seen, as no door could be placed with the new style |
+| 1 | A door without its frame | The tree of the style `Default` has the parts Frame, Stop and Leaf (with its own parts). Frame can be selected and deleted with the delete button, after a question that asks whether to delete it (yes or no). Stop and Leaf stay, and the picture shows the leaf with the stop around it. The size of the hole in a wall was not seen, as no door could be placed with the new style |
 | 2 | Window frame that follows the wall | Yes. The part Frame of a window style has, on its Geometry tab, a width (50) and under Depth the switch `Adjust depth to wall thickness`, off at the start, and a value of 100. Switched on, the value is greyed out. No separate value for a window standing free is shown |
 | 3 | A window without its frame | The parts of the window style `Default` are Frame, Stop, Leaf and Sill. The delete button is on for Frame, as for doors. What stays was not looked at further |
 | 4 | Leaves in the frame | The style's Geometry tab has Leaves, `Alignment`: Interior (start), Center, Exterior. In the picture the leaf and the stop move across the frame toward the other face for Exterior. Where exactly, and whether the plan swing follows, was not measured **(to try)** |

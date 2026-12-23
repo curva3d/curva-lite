@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using CurvaLite.Core;
 using Eto.Forms;
 using Rhino;
@@ -22,9 +23,46 @@ internal abstract class HoleStylesDialog<T> : ValuesWindow<T>
     /// <summary>The inputs that a Grasshopper style sets for all its objects, with what their controls show, for tests.</summary>
     internal Dictionary<string, Control> StyleInputs { get; } = [];
 
+    /// <summary>Shows the steps and answers the style they made; a test answers instead of the user.</summary>
+    internal static Func<StyleWizard, IStyle?>? ShowSteps;
+
+    /// <summary>What the steps of this kind of style ask, or null where there are none.</summary>
+    protected virtual WizardQuestions? Questions => null;
+
+    /// <inheritdoc/>
+    protected override bool HasSteps => Questions is not null;
+
+    /// <inheritdoc/>
+    protected override IStyle? Steps(IStyle? existing)
+    {
+        if (Questions is not { } ask || (existing ?? Draft.Styles.FirstOrDefault()) is not { } start)
+        {
+            return null;
+        }
+        string[] others = [.. Draft.Styles.Select(s => s.Name).Where(n => n != existing?.Name)];
+        using StyleWizard wizard = new(Draft.Doc, Draft.Kind.Words().ToLowerInvariant().TrimEnd('s'), ask,
+            existing ?? start.Named(Draft.FreeName("New style")), existing is null, others, PreviewOf);
+        return ShowSteps is { } test ? test(wizard) : wizard.ShowModal(this);
+    }
+
+    /// <summary>What an object of a style looks like that the window does not have yet.</summary>
+    private Looks PreviewOf(IStyle style)
+    {
+        IStyle shown = style.Named(Draft.FreeName("Preview"));
+        JsonObject settings = SettingField.Starting(Draft.Kind);
+        settings["style"] = shown.Name;
+        return Example.Of(Draft.Doc, Draft.Kind, settings, Edits.AddStyle(shown, Draft.Kind));
+    }
+
     /// <summary>Asks whether to go on, with a text. A test answers it.</summary>
     internal Func<string, bool> Ask { get; set; } = text =>
         MessageBox.Show(text, "Curva Lite", MessageBoxButtons.YesNo, MessageBoxType.Question) == DialogResult.Yes;
+
+    /// <summary>The keys of the values of the named sizes.</summary>
+    protected static readonly string[] SizeKeys = ["size", "size_name", "size_width", "size_height", "size_buttons"];
+
+    /// <summary>The keys of what the style goes into.</summary>
+    protected static readonly string[] HostKeys = ["walls", "curtain_walls", "slabs", "roofs"];
 
     /// <summary>The row of the frame: deleting it asks first, and adding it again does not.</summary>
     protected void AddFrame(Func<T, bool> has, Func<T, bool, T> write) =>
@@ -53,6 +91,9 @@ internal abstract class HoleStylesDialog<T> : ValuesWindow<T>
         AddToggle("roofs", "Goes into roofs", s => GoesOf(s).Roofs, (s, v) => WithGoes(s, GoesOf(s) with { Roofs = v }));
     }
 
+    /// <summary>Whether the first size is the style's own, which has no name of its own and cannot be deleted.</summary>
+    protected virtual bool FirstSizeStays => false;
+
     /// <summary>The named sizes of a style.</summary>
     protected abstract NamedSize[] SizesOf(T style);
 
@@ -76,6 +117,11 @@ internal abstract class HoleStylesDialog<T> : ValuesWindow<T>
     /// <inheritdoc/>
     protected override void AfterParts()
     {
+        base.AfterParts();
+        if (FirstSizeStays && chosenSize == 0)
+        {
+            Show("size_name", "Size name", false);
+        }
         styleInputs.Rows.Clear();
         StyleInputs.Clear();
         if (Gh.GhStyleDialogs.Of(Current) is not { } gh)
@@ -85,6 +131,7 @@ internal abstract class HoleStylesDialog<T> : ValuesWindow<T>
         }
         // As in VisualARQ, such a style has its attributes and its values only: no sizes, no geometry and no host.
         HideAllBut("gh_inputs");
+        WithoutParts();
         foreach (Gh.GhInput input in gh.Listed.Where(i => i.Editable == "style"))
         {
             Control editor = Gh.GhEditors.Make(input, input.OfStyle, value =>
@@ -124,6 +171,11 @@ internal abstract class HoleStylesDialog<T> : ValuesWindow<T>
     /// <summary>Delete the size that is shown. The last one stays.</summary>
     internal void DeleteSize()
     {
+        if (FirstSizeStays && chosenSize == 0)
+        {
+            Say("\u201cDefault\u201d is the style's own size and stays.");
+            return;
+        }
         if (Chosen is { } style && SizesOf(style).Length > 1)
         {
             int at = Math.Min(chosenSize, SizesOf(style).Length - 1);

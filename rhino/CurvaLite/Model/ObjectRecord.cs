@@ -121,6 +121,9 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
     /// <summary>The object that this one belongs to: the wall a door is in, or what a tag is about.</summary>
     public Guid? Host() => (Kind == ObjectKind.Tag ? Node()["element"] : Node()["host"]?["wall"])?.GetValue<string>() is { } id ? Guid.Parse(id) : null;
 
+    /// <summary>The curtain wall that a door, opening or window lies in, if it does.</summary>
+    public Guid? CurtainHost() => Node()["curtain"]?["curtain_wall"]?.GetValue<string>() is { } id ? Guid.Parse(id) : null;
+
     /// <summary>The slab an opening lies in, if it does.</summary>
     public Guid? SlabHost() => (Node()["slab"]?["slab"] ?? Node()["roof"]?["roof"])?.GetValue<string>() is { } id ? Guid.Parse(id) : null;
 

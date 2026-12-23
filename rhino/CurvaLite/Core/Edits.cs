@@ -97,6 +97,13 @@ internal static class Edits
     /// <summary>The same, of any shape.</summary>
     public static JsonObject OutlineOf(JsonObject area) => new() { ["kind"] = "area", ["area"] = area.DeepClone() };
 
+    /// <summary>The outline of a slab from corners in space, which may slope: its outer edge and then each hole.</summary>
+    public static JsonObject Sloped(IReadOnlyList<double[][]> rings) => new()
+    {
+        ["kind"] = "sloped",
+        ["rings"] = new JsonArray([.. rings.Select(r => new JsonArray([.. r.Select(p => new JsonArray([.. p.Select(v => JsonValue.Create(v))]))]))]),
+    };
+
     /// <summary>An area in plan: the corners of its outer edge, and those of each hole.</summary>
     public static JsonObject Area(IReadOnlyList<double[][]> rings) => new()
     {
@@ -110,6 +117,13 @@ internal static class Edits
     /// <param name="to">Where to.</param>
     public static JsonObject MoveSlabCorner(Guid id, int ring, int corner, double[] to) =>
         Make("move_slab_corner", id, ("ring", ring), ("corner", corner), ("to", Flat(to)));
+
+    /// <summary>Make a roof from flat surfaces: one sloped slab for each face, each face given as its corners in metres.</summary>
+    public static JsonObject AddRoofFromSurfaces(Guid id, IEnumerable<JsonArray> faces, JsonObject settings) =>
+        Make("add_roof_from_surfaces", id, ("faces", new JsonArray([.. faces.Select(f => (JsonNode)f)])), ("settings", settings.DeepClone()));
+
+    /// <summary>Explode a roof made from surfaces into one roof slab for each face. The roof stays.</summary>
+    public static JsonObject ExplodeRoof(Guid id) => Make("explode_roof", id);
 
     /// <summary>Draw a roof between two corners, or from an edge and a width.</summary>
     public static JsonObject AddRoof(Guid id, JsonObject outline, JsonObject settings) =>
@@ -172,9 +186,17 @@ internal static class Edits
     public static JsonObject SetRailingValues(IEnumerable<Guid> ids, JsonObject values) =>
         new() { ["do"] = "set_railing_values", ["ids"] = Ids(ids), ["values"] = values.DeepClone() };
 
+    /// <summary>The same for walls.</summary>
+    public static JsonObject SetWallValues(IEnumerable<Guid> ids, JsonObject values) =>
+        new() { ["do"] = "set_wall_values", ["ids"] = Ids(ids), ["values"] = values.DeepClone() };
+
     /// <summary>The same for curtain walls.</summary>
     public static JsonObject SetCurtainWallValues(IEnumerable<Guid> ids, JsonObject values) =>
         new() { ["do"] = "set_curtain_wall_values", ["ids"] = Ids(ids), ["values"] = values.DeepClone() };
+
+    /// <summary>The same for furniture, elements and annotations.</summary>
+    public static JsonObject SetFurnitureValues(IEnumerable<Guid> ids, JsonObject values) =>
+        new() { ["do"] = "set_furniture_values", ["ids"] = Ids(ids), ["values"] = values.DeepClone() };
 
     /// <summary>Move an end of a beam, or a column by its point.</summary>
     public static JsonObject MoveMemberEnd(Guid id, string end, double[] to) =>

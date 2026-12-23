@@ -1,5 +1,5 @@
 //! Door styles: sizes, what the style goes into, and the parts of OPO's door that it can change.
-//! Double, sliding and folding doors, other shapes and glass wait for OPO (library 147, 151).
+//! Other shapes and glass wait for OPO (library 147, 151).
 
 use std::sync::LazyLock;
 
@@ -10,6 +10,38 @@ use crate::block_source::BlockSource;
 use crate::door_handle::{HandleFrom, HandleSide};
 use crate::hole::{DEFAULT_SIZE, GoesInto, NamedSize, check_sizes};
 use crate::leaf_place::LeafPlace;
+
+/// How the leaves of a door move. Swing is the default: older files have no other.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OpeningKind {
+    /// Hung on hinges and turned to open.
+    #[default]
+    Swing,
+    /// Slid along a track to one side.
+    Sliding,
+    /// Hung in a frame, both sashes sliding up and down (a double hung window).
+    Hung,
+    /// Folded: the leaf is in panels that fold back along a track, to one side or both.
+    Folding,
+    /// Two leaves, each hung on its own side and turned to open.
+    DoubleSwing,
+    /// The leaf slides into a pocket in the wall, to one side.
+    Pocket,
+    /// Hung in a frame, the top sash and the bottom sash each sliding in its own half (a top and bottom hung window).
+    TopBottomHung,
+    /// The sash slides up its own height and steps out of the frame by its thickness, as an awning window does.
+    Awning,
+    /// The sash slides down its own height and steps out of the frame by its thickness, as a hopper window does.
+    Hopper,
+}
+
+impl OpeningKind {
+    /// Whether it is a swing door, the one that is left out of a file.
+    pub fn is_swing(&self) -> bool {
+        matches!(self, OpeningKind::Swing)
+    }
+}
 use crate::model::{Door, check_size};
 use crate::styles::{DOOR_STYLE, Style, check_name};
 use crate::window_handle::{HandleLook, Plate};
@@ -55,6 +87,9 @@ pub struct DoorStyle {
     /// Where the leaf stands in the frame: at the interior side as it starts, in the middle, or at the exterior side.
     #[serde(default, skip_serializing_if = "LeafPlace::is_interior")]
     pub leaf_place: LeafPlace,
+    /// How the leaves move: swung on hinges, or slid along a track. Swing is what older files mean.
+    #[serde(default, skip_serializing_if = "OpeningKind::is_swing")]
+    pub opening: OpeningKind,
     /// Whether it has its frame. A style can leave it out; the stop and the leaf stay.
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub frame: bool,
@@ -86,6 +121,7 @@ fn hinged() -> DoorStyle {
         handle_height: 0.9,
         handle_from: HandleFrom::Floor,
         leaf_place: LeafPlace::Interior,
+        opening: OpeningKind::Swing,
         frame: true,
         invert_opening: false,
         stop_depth: Some(0.03),
@@ -113,6 +149,7 @@ fn legacy() -> DoorStyle {
         handle_height: 1.0,
         handle_from: HandleFrom::Floor,
         leaf_place: LeafPlace::Interior,
+        opening: OpeningKind::Swing,
         frame: true,
         invert_opening: false,
         stop_depth: None,
@@ -142,6 +179,10 @@ impl Style for DoorStyle {
             || self.handle_edge.is_some()
             || !self.handle_side.is_both()
             || self.look.is_new()
+    }
+
+    fn needs_015(&self) -> bool {
+        !self.opening.is_swing()
     }
 
     fn needs_latest(&self) -> bool {
@@ -224,7 +265,17 @@ impl DoorStyle {
             sizes: Vec::new(),
             goes_into: GoesInto::default(),
             blocks: BlockSource::default(),
-            attributes: StyleAttributes::default(),
+            // The colours of the parts do not change the shape, but the name of a part that has attributes of its own does
+            // (the stop, in door_parts), so only the names of the parts are kept.
+            attributes: StyleAttributes {
+                parts: self
+                    .attributes
+                    .parts
+                    .keys()
+                    .map(|name| (name.clone(), Default::default()))
+                    .collect(),
+                ..StyleAttributes::default()
+            },
             ..self.clone()
         }
     }

@@ -15,9 +15,10 @@ use crate::plan::{
 use crate::profile::MemberKind;
 use crate::railing::Railing;
 use crate::section::Section;
+use crate::slab_slope::{self, SlabSlope};
 use crate::space::Space;
 use crate::stair::Stair;
-use crate::{Error, Result, hosting, rules};
+use crate::{Error, Result, curtain_host, hosting, rules};
 
 /// A way to transform objects. Everything stays upright.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -51,6 +52,20 @@ pub enum Transform {
         /// The factor.
         factor: f64,
     },
+}
+
+/// The slope that a slab has after a transform: that of three points of its plane, moved as the slab is.
+fn transform_slope(slope: SlabSlope, t: &Ready) -> Option<SlabSlope> {
+    let plane = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]].map(|p| {
+        let [x, y] = t.point(p);
+        [x, y, t.level(slope.rise(p))]
+    });
+    // Three points are flat, and a plane that stays upright is not turned on end.
+    let (moved, _) = slab_slope::of_ring(&plane, 1e-9).ok()?;
+    moved.map(|m| SlabSlope {
+        edge: slope.edge,
+        ..m
+    })
 }
 
 /// A transform, checked and ready to use.
@@ -202,6 +217,12 @@ impl Ready {
 }
 
 /// A section line keeps looking at what it looked at.
+/// Where a point in space goes: its plan moves as the plan does, and its height as the level does.
+fn space(t: &Ready, p: [f64; 3]) -> [f64; 3] {
+    let [x, y] = t.point(flat(p));
+    [x, y, t.level(p[2])]
+}
+
 fn transform_section(section: &mut Section, t: &Ready) {
     let looks = section.looks();
     section.start = t.point(section.start);
@@ -261,6 +282,9 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
         if ids.contains(&slab.id) {
             slab.pieces_mut()
                 .for_each(|a| *a = a.mapped(|p| t.point(p)));
+            if let Some(slope) = slab.settings.slope {
+                slab.settings.slope = transform_slope(slope, &t);
+            }
             // Its thickness comes from its style, like that of a wall.
             slab.settings.elevation = t.level(slab.settings.elevation);
         }
@@ -268,6 +292,11 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
     for roof in model.roofs.values_mut() {
         if ids.contains(&roof.id) {
             roof.area = roof.area.mapped(|p| t.point(p));
+            for face in &mut roof.faces {
+                for p in face.iter_mut() {
+                    *p = space(&t, *p);
+                }
+            }
             // The rise is measured from the first edge, which the mirror flips with the rest.
             if let Ready::Mirror { .. } = t {
                 roof.settings.rise_direction = (-roof.settings.rise_direction).rem_euclid(360.0);
@@ -337,13 +366,22 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
     }
     let factors = crate::roof_hole::plan_factors(model);
     let Model {
-        walls: all, doors, ..
+        walls: all,
+        doors,
+        curtain_walls: curtains,
+        ..
     } = model;
     for door in doors.values_mut() {
         let selected = ids.contains(&door.id);
         let with_wall = door.host.as_ref().is_some_and(|h| ids.contains(&h.wall));
+        let with_curtain = door
+            .curtain
+            .as_ref()
+            .is_some_and(|h| ids.contains(&h.curtain_wall));
         if with_wall {
             door_with_wall(door, &t, selected);
+        } else if with_curtain {
+            door_in_curtain_wall(door, &t, selected);
         } else if selected {
             let before = door.clone();
             if door.slab.is_some() || door.roof.is_some() {
@@ -358,10 +396,22 @@ pub fn transform(model: &mut Model, ids: &BTreeSet<Id>, by: &Transform) -> Resul
             if !keeps_place {
                 snap_again(all, door, &before, &t);
             }
+            // A door that landed in an ordinary wall stays out of the curtain walls.
+            if door.host.is_some() {
+                door.curtain = None;
+            } else {
+                curtain_host::join_or_free(curtains, door);
+            }
         } else if door.slab.as_ref().is_some_and(|h| ids.contains(&h.slab))
             || door.roof.as_ref().is_some_and(|h| ids.contains(&h.roof))
         {
             door_in_slab(door, &t, factors.get(&door.id).copied().unwrap_or(1.0));
+        }
+    }
+    // Doors in a curtain wall that was moved are measured along it again.
+    for id in ids {
+        if model.curtain_walls.contains_key(id) {
+            curtain_host::follow_path(model, *id);
         }
     }
     Ok(())
@@ -378,6 +428,8 @@ fn transform_stair(stair: &mut Stair, t: &Ready) {
     s.height *= t.height_factor();
     if let Ready::Mirror { .. } = t {
         s.alignment = other_side(s.alignment);
+        // A spiral stair turns the other way in the mirror.
+        s.clockwise = s.radius.is_some() && !s.clockwise;
     }
 }
 
@@ -415,7 +467,11 @@ fn transform_curtain_wall(wall: &mut CurtainWall, t: &Ready) {
     wall.end = t.point(wall.end);
     wall.settings.elevation = t.level(wall.settings.elevation);
     if let Ready::Raise { factor, .. } = t {
-        wall.settings.height = Some(height * factor);
+        // Only the upright part of the height is scaled, so a leaning wall leans less or more.
+        let (sin, cos) = wall.settings.lean.to_radians().sin_cos();
+        let [out, up] = [height * sin, height * cos * factor];
+        wall.settings.height = Some(out.hypot(up));
+        wall.settings.lean = out.atan2(up).to_degrees();
     }
     if let Ready::Mirror { .. } = t {
         std::mem::swap(&mut wall.start, &mut wall.end);
@@ -542,6 +598,20 @@ fn resize(door: &mut Door, t: &Ready) {
     // A size of its own, no longer that of its style.
     if (new.0 - width).abs() > 1e-9 || (new.1 - height).abs() > 1e-9 {
         door.settings.profile = None;
+    }
+}
+
+/// A door in a curtain wall that is transformed. It is measured along the wall again afterwards,
+/// as a door in a wall is, so only its place, its mirror image and its size change here.
+fn door_in_curtain_wall(door: &mut Door, t: &Ready, selected: bool) {
+    let place = t.point(door.place());
+    door.point = [place[0], place[1], t.level(door.point[2])];
+    if let Ready::Mirror { .. } = t {
+        rules::mirror_door(&mut door.settings);
+    }
+    if selected {
+        resize(door, t);
+        door.settings.elevation *= t.height_factor();
     }
 }
 
@@ -719,6 +789,9 @@ pub fn copy(model: &mut Model, copies: &[(Id, Id)], by: &Transform) -> Result<()
             model.walls.insert(*new, wall);
         } else if let Some(mut door) = model.doors.get(old).cloned() {
             door.id = *new;
+            if let Some(host) = &mut door.curtain {
+                host.curtain_wall = new_id(&host.curtain_wall).unwrap_or(host.curtain_wall);
+            }
             if let Some(host) = &mut door.host {
                 host.wall = new_id(&host.wall).unwrap_or(host.wall);
             }

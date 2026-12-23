@@ -66,12 +66,13 @@ fn pieces(b: &opo_engine::Body, out: &mut Vec<String>) {
     match b {
         Body::Union { of } => of.iter().for_each(|b| pieces(b, out)),
         Body::Difference { from, .. } => pieces(from, out),
-        Body::Revolution { .. } => {}
+        Body::Revolution { .. } | Body::Loft { .. } => {}
         Body::Extrusion { outer, .. } => {
             if let Some(first) = outer.0.first() {
                 out.push(format!("{:?}", first.points[0]));
             }
         }
+        _ => {}
     }
 }
 /// Only the engine, given the three walls (4, 5 and 6) together: it joins them without any overlap. The fault was in what we

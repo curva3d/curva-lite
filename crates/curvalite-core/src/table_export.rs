@@ -1,4 +1,4 @@
-//! Writing a table to a file that a spreadsheet opens: Excel or CSV. The file does not change afterwards.
+//! Writing a table to a file that a spreadsheet opens: Excel XML 2003, Excel, or CSV. The file does not change afterwards.
 
 use std::path::Path;
 
@@ -7,7 +7,7 @@ use rust_xlsxwriter::{Format as Look, Workbook, XlsxError};
 use crate::table_rows::{Cell, Grid};
 use crate::{Error, Result};
 
-/// How numbers are written in the file.
+/// How a table is written: which unit shows, the decimal mark, and the CSV delimiter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Written {
     /// Whether lengths show their unit.
@@ -18,8 +18,10 @@ pub struct Written {
     pub volumes: bool,
     /// Whether angles show theirs.
     pub angles: bool,
-    /// Whether numbers have a decimal comma. Only CSV needs to know: Excel shows numbers as its user wants them.
+    /// Whether numbers have a decimal comma. Excel shows numbers as its user wants them, so only the text files use it.
     pub comma: bool,
+    /// Whether a CSV file separates its values with a semicolon instead of a comma. It follows the file type chosen, not the decimal mark.
+    pub semicolon: bool,
 }
 
 impl Written {
@@ -35,15 +37,17 @@ impl Written {
     }
 }
 
-/// Write a table to a file. Its extension says which kind: `.xlsx` for Excel, any other for CSV.
+/// Write a table to a file. Its extension says which kind: `.xlsx` for Excel, `.xml` for Excel XML 2003, else CSV.
 pub(crate) fn export(grid: &Grid, path: &Path, written: Written) -> Result<()> {
-    let is_excel = path
+    let ext = path
         .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("xlsx"));
-    let made = if is_excel {
-        excel(grid, path, written).map_err(|e| e.to_string())
-    } else {
-        std::fs::write(path, csv(grid, written)).map_err(|e| e.to_string())
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_default();
+    let made = match ext.as_str() {
+        "xlsx" => excel(grid, path, written).map_err(|e| e.to_string()),
+        "xml" => std::fs::write(path, xml(grid, written)).map_err(|e| e.to_string()),
+        _ => std::fs::write(path, csv(grid, written)).map_err(|e| e.to_string()),
     };
     made.map_err(|e| Error(format!("The file could not be written: {e}")))
 }
@@ -57,24 +61,74 @@ fn lines(grid: &Grid) -> Vec<Vec<Cell>> {
     all
 }
 
-/// A CSV text. Excel takes a comma between values where numbers have a decimal point, and a semicolon where they
-/// have a comma. The mark at the start tells it that the text is UTF-8, for m² and names in other scripts.
+/// A CSV text. Every line, the header too, ends with one extra delimiter, as VisualARQ writes it. A field with the
+/// delimiter, the decimal comma, a quote or a line break is put in double quotes. The mark at the start tells the
+/// spreadsheet that the text is UTF-8.
 pub(crate) fn csv(grid: &Grid, written: Written) -> String {
-    let between = if written.comma { ';' } else { ',' };
+    let between = if written.semicolon { ';' } else { ',' };
     let field = |cell: &Cell| {
         let text = cell.shown(written.shows(cell.unit()), written.comma);
-        if text.contains(['"', between, '\n', '\r']) {
+        if text.contains(['"', ',', ';', '\n', '\r']) {
             format!("\"{}\"", text.replace('"', "\"\""))
         } else {
             text
         }
     };
-    let rows = lines(grid).into_iter().map(|line| {
-        let fields: Vec<String> = line.iter().map(field).collect();
-        fields.join(&between.to_string())
-    });
-    let text: Vec<String> = rows.collect();
-    format!("\u{feff}{}\r\n", text.join("\r\n"))
+    let rows: Vec<String> = lines(grid)
+        .iter()
+        .map(|line| {
+            line.iter()
+                .map(|c| format!("{}{between}", field(c)))
+                .collect()
+        })
+        .collect();
+    format!("\u{feff}{}\r\n", rows.join("\r\n"))
+}
+
+/// An Excel XML 2003 workbook with one sheet named Table. The header is bold white on a teal fill, every cell has a
+/// thin border, and every value is text, as VisualARQ writes it.
+pub(crate) fn xml(grid: &Grid, written: Written) -> String {
+    const BORDERS: &str = "<Borders>\
+        <Border ss:Position=\"Top\" ss:LineStyle=\"Continuous\" ss:Weight=\"1\"/>\
+        <Border ss:Position=\"Bottom\" ss:LineStyle=\"Continuous\" ss:Weight=\"1\"/>\
+        <Border ss:Position=\"Left\" ss:LineStyle=\"Continuous\" ss:Weight=\"1\"/>\
+        <Border ss:Position=\"Right\" ss:LineStyle=\"Continuous\" ss:Weight=\"1\"/>\
+        </Borders>";
+    let mut out = String::from(
+        "<?xml version=\"1.0\"?>\n<?mso-application progid=\"Excel.Sheet\"?>\n\
+         <Workbook xmlns=\"urn:schemas-microsoft-com:office:spreadsheet\" \
+         xmlns:ss=\"urn:schemas-microsoft-com:office:spreadsheet\">\n<Styles>\n",
+    );
+    out.push_str(&format!(
+        "<Style ss:ID=\"Header\">{BORDERS}<Font ss:Bold=\"1\" ss:Color=\"#FFFFFF\"/>\
+         <Interior ss:Color=\"#008080\" ss:Pattern=\"Solid\"/></Style>\n"
+    ));
+    out.push_str(&format!(
+        "<Style ss:ID=\"Cell\">{BORDERS}</Style>\n</Styles>\n"
+    ));
+    out.push_str("<Worksheet ss:Name=\"Table\">\n<Table>\n");
+    for (r, line) in lines(grid).iter().enumerate() {
+        let style = if r == 0 { "Header" } else { "Cell" };
+        out.push_str("<Row>");
+        for cell in line {
+            let text = cell.shown(written.shows(cell.unit()), written.comma);
+            out.push_str(&format!(
+                "<Cell ss:StyleID=\"{style}\"><Data ss:Type=\"String\">{}</Data></Cell>",
+                escape(&text)
+            ));
+        }
+        out.push_str("</Row>\n");
+    }
+    out.push_str("</Table>\n</Worksheet>\n</Workbook>\n");
+    out
+}
+
+/// The text with the characters that XML does not allow in text.
+fn escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
 }
 
 /// An Excel file. Numbers stay numbers, so that Excel can add them up. Their unit is part of how they look.

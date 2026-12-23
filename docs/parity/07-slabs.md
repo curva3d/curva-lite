@@ -59,7 +59,7 @@ In every way the insert dialog opens first, with the style and the starting opti
 - Preview of the slabs while picking — **done** (`SlabTests.ThePreviewShowsTheSlabsOfThePickedCurves`)
 - Curves with arcs, circles and free curves — **waits on OPO** (opo 65): skipped with a message (`FlatAreas`). Tried: the edges are true curves
 - A curve inside another — tried: two separate slabs that overlap, and no hole — **done**, ours makes two slabs too (`SlabTests.ACurveInsideAnotherGivesTwoSlabsThatOverlapAndNoHole`)
-- Flat curves that are not level, for a sloped slab — **waits on OPO** (library 145, closed; needs the newer OPO): skipped. Tried: it works; an upright curve leaves an empty object
+- Flat curves that are not level, for a sloped slab — **done** (`SlabTests.ASlopedSurfaceAndASlopedCurveGiveSlopedSlabs`; core `sloped_slabs.rs`): the curve is the top face, the thickness square to it, the elevation its lowest point. An upright curve is skipped
 - Curves selected before the command are used as soon as `FromCurves` is chosen (tried) — **done** (`GoingOnTests.SelectedAreasAreUsedAtOnce`)
 
 ### 4. From surfaces
@@ -71,7 +71,7 @@ In every way the insert dialog opens first, with the style and the starting opti
 - Several surfaces at once, with their holes — **done** (`SlabTests.LevelSurfacesGiveSlabsWithTheirHoles`)
 - Surfaces selected before the command — **done** (`GoingOnTests.SelectedAreasAreUsedAtOnce`)
 - Surfaces with curved edges — **waits on OPO** (opo 65): skipped with a message
-- Flat surfaces that slope (tried) — **waits on OPO** (library 145, closed; needs the newer OPO): skipped
+- Flat surfaces that slope (tried) — **done** (same tests)
 
 ## Command-line options and starting values
 
@@ -83,7 +83,7 @@ In every way the insert dialog opens first, with the style and the starting opti
 | Style | 300 mm thick, one normal layer (tried) | first is "Floor 290 mm": screed 60, insulation 30, concrete 200 mm, as OPO starts | **differs**: own styles, which the plan wants |
 | Alignment | Top; also Center and Bottom (tried) | Top | **done** (`TypedOptionTests.ASlabReadsItsAlignment`) |
 | Elevation | no such field in the insert panel (tried) | 0 above the construction plane | **differs**: ours is extra |
-| Edge cut | By style, which is Plumb (tried) | no setting | **waits on OPO** (library 145, closed; needs the newer OPO) |
+| Edge cut | By style, which is Plumb (tried) | Plumb; square and level are in the record only | **differs**: no row and no style value to choose it. Core `every_edge_cut_and_alignment_makes_a_solid` |
 | Load bearing | on (tried) | Yes | **done** (`SlabPieceTests.ASlabStartsAsLoadBearingAndThatCanBeChanged`) |
 | Other options of the command | none (tried) | name, description, tag, link to level can be typed too | **differs**: ours are extra |
 
@@ -117,7 +117,8 @@ Tests: `SlabTests.ThePanelChangesSlabsAndShowsTheirSizes`.
 
 - Volume, area and thickness, shown — **done**
 - Thickness of each layer of this one slab, apart from its style — **done** (`SlabPieceTests.OneSlabCanHaveItsOwnThicknessOfALayer`, `TheLayersHideForSlabsOfDifferentStyles`, `slab_layers.rs one_slab_can_have_another_thickness_of_a_layer`, `an_own_thickness_stays_while_its_layer_is_there`). Where the selected slabs differ, the box is empty already, so emptying it does not give the thickness of the style: type a number first
-- Edge cut: by style, plumb, square or flat — **waits on OPO** (library 145, closed; needs the newer OPO). Matters only for a slope. Tried: the thickness is measured square to the slope; plumb is upright, square is square to the slope, flat makes the underside level at the low edge
+- Edge cut: by style, plumb, square or flat — **differs**: a sloped slab is cut plumb; the engine takes square and level too (core `every_edge_cut_and_alignment_makes_a_solid`), with no way to choose them yet
+- A sloped slab and a wall that meet cut each other: the core of the wall takes its space, and the core of the slab takes the finishes of the wall — **done** (core `slope_cuts.rs`); a wall that goes up to the slab already ends at it
 
 ### Location
 
@@ -195,7 +196,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 - A hole that touches the edge or another hole in one point — **done**: ours takes it, with the hole a hair smaller where two edges would meet (`slabs.rs shapes_that_meet_in_a_point_are_a_slab`)
 - Curves with arcs: round holes — **waits on OPO** (opo 65)
 - Flat curves that slope — **done** (same test as for several slabs)
-- In a sloped slab the hole is cut upright — **waits on OPO** (library 145, closed; needs the newer OPO), as there are no sloped slabs. From the help, not tried
+- In a sloped slab the hole is cut upright — **done** for openings (`a_sloped_slab_refuses_a_window_and_takes_an_opening`). Doors and windows are refused in a sloped slab (**differs**)
 
 ### Subtract the free height of a stair
 
@@ -252,6 +253,6 @@ The rules are in `docs/behaviour/27-how-objects-cut-each-other.md`.
 
 ## Missing, in order of importance for an architect
 
-1. Sloped slabs, with the three edge cuts (library 145, 165 and 191, closed; needs the newer OPO).
+1. Sloped slabs: cuts with other slabs, roofs, columns and beams; a way to choose the edge cut; doors and windows in them (docs/behaviour/47, "Plan").
 2. Curved boundaries: arcs, circles and free curves, also for round holes (opo 65).
 3. A style from a Grasshopper definition.

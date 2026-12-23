@@ -83,8 +83,9 @@
       <menu guid="ecb7cc15-e797-fd38-c943-1043bbeb9abf">
         <text><locale_1033>Stair</locale_1033></text>
         <menu_item guid="b90088c7-21eb-dc6c-db92-eddea1fcb4fe"><macro_id>ee21ff70-a5ec-6ce1-ee97-aa651bf21a36</macro_id></menu_item>
+        <menu_item guid="7ce7638d-5a48-1d62-58e6-3894a48c968e"><macro_id>31992710-addf-9629-efa1-495f3cba2e52</macro_id></menu_item>
         <menu_item guid="5331430c-34f5-0abd-2c95-ed06ce63a08f"><macro_id>d736f0a1-e318-9f57-40e4-91f99449e503</macro_id></menu_item>
-        <menu_item guid="ae238852-788a-f97c-35ef-c0c8efa02dd8" item_type="separator" />
+        <menu_item guid="9f8b2719-524b-731b-144b-330a0a357f84" item_type="separator" />
         <menu_item guid="acaab660-ce6c-37cc-163a-fe463d4de0ba"><macro_id>b8f8d06f-90a2-b8a8-e1e6-0314c1c33fe3</macro_id></menu_item>
       </menu>
       <menu guid="b32e8368-074a-f9d5-3226-7676d9c72d04">
@@ -115,11 +116,14 @@
         <menu_item guid="a9342876-a2eb-51b4-8a7b-ce9f6665a651"><macro_id>fb9a2590-911b-d4aa-97aa-c0844df75f18</macro_id></menu_item>
         <menu_item guid="a063e963-240b-ac52-0cd3-c41b48191f0d"><macro_id>e639236f-6ba3-fe63-0f05-3f4d9c78d626</macro_id></menu_item>
         <menu_item guid="851fa4de-5dd2-e927-059e-5abb9ab26f75"><macro_id>8d83dd96-c5dd-dd7d-fb2d-5037fd641887</macro_id></menu_item>
-        <menu_item guid="81eb0a29-88f1-0067-a470-3bd9be0e4291" item_type="separator" />
+        <menu_item guid="408e2d07-0d21-90a1-1d96-e76aa0716b1b"><macro_id>85cf6411-eba0-e526-caf0-16bd5551daf0</macro_id></menu_item>
+        <menu_item guid="85e77578-91be-16b3-2ebb-ec94ec97f313" item_type="separator" />
         <menu_item guid="4039571c-1a17-b1e9-3897-77c570f52d91"><macro_id>3958337b-4772-9259-ea9d-cac77f3cd747</macro_id></menu_item>
         <menu_item guid="adac7340-61c9-b5e6-aeec-b91baff0a5ad"><macro_id>5ba4247b-d016-8190-25af-e7e83ef09c68</macro_id></menu_item>
         <menu_item guid="e124fef4-4cb9-0cb5-8c9f-72236942eef7"><macro_id>34c40df3-d4ae-2e8b-c775-a6f2048e5cc9</macro_id></menu_item>
-        <menu_item guid="da32e181-4231-5e1a-a47c-56d99b1667fc" item_type="separator" />
+        <menu_item guid="baf389bb-b67d-7eeb-25d5-87c7612c966d"><macro_id>04a10ed7-fa07-5421-be2b-db47894e3f61</macro_id></menu_item>
+        <menu_item guid="f4e9de1c-6c69-78a5-e293-444318aa59fe"><macro_id>43a8e63d-9d6d-a221-bbe8-65d6d1e0431a</macro_id></menu_item>
+        <menu_item guid="44fa7cc2-9aaa-2b0b-10c1-35a9d5479643" item_type="separator" />
         <menu_item guid="28caeb25-8945-c6a7-4b3a-8aad4abf4f67"><macro_id>30846f53-378e-a08d-3bf9-8e7f6cae7f3c</macro_id></menu_item>
       </menu>
       <menu guid="6b66bb47-3182-fc2e-ea82-2f94a98c8a64">
@@ -699,6 +703,9 @@
         <left_macro_id>ee21ff70-a5ec-6ce1-ee97-aa651bf21a36</left_macro_id>
         <right_macro_id>b8f8d06f-90a2-b8a8-e1e6-0314c1c33fe3</right_macro_id>
       </tool_bar_item>
+      <tool_bar_item guid="10c712ae-7288-4cdf-e23e-93b4edc86f46">
+        <left_macro_id>31992710-addf-9629-efa1-495f3cba2e52</left_macro_id>
+      </tool_bar_item>
       <tool_bar_item guid="7049ee4a-c92c-5a52-3afc-4ffea8b97bb6">
         <left_macro_id>d736f0a1-e318-9f57-40e4-91f99449e503</left_macro_id>
       </tool_bar_item>
@@ -772,6 +779,9 @@
       <tool_bar_item guid="44488fbc-2d8e-7e09-5470-e25059b6be16">
         <left_macro_id>8d83dd96-c5dd-dd7d-fb2d-5037fd641887</left_macro_id>
       </tool_bar_item>
+      <tool_bar_item guid="2750987f-d0fc-1df2-c031-942aa6695931">
+        <left_macro_id>85cf6411-eba0-e526-caf0-16bd5551daf0</left_macro_id>
+      </tool_bar_item>
       <tool_bar_item guid="aca10804-28c2-7c18-3568-b479c40ad8ba">
         <left_macro_id>3958337b-4772-9259-ea9d-cac77f3cd747</left_macro_id>
       </tool_bar_item>
@@ -780,6 +790,12 @@
       </tool_bar_item>
       <tool_bar_item guid="749f1883-db0f-dc8d-304b-f77e201e2be6">
         <left_macro_id>34c40df3-d4ae-2e8b-c775-a6f2048e5cc9</left_macro_id>
+      </tool_bar_item>
+      <tool_bar_item guid="20bb4bf0-a78e-bc06-d30c-1a5ef621affa">
+        <left_macro_id>04a10ed7-fa07-5421-be2b-db47894e3f61</left_macro_id>
+      </tool_bar_item>
+      <tool_bar_item guid="b8b7ec17-7e79-7226-d136-e4691ee9b427">
+        <left_macro_id>43a8e63d-9d6d-a221-bbe8-65d6d1e0431a</left_macro_id>
       </tool_bar_item>
     </tool_bar>
     <tool_bar guid="410ff51b-7122-0427-c3b6-8390a0ecdf7f">
@@ -1202,11 +1218,19 @@
     </macro_item>
     <macro_item guid="ee21ff70-a5ec-6ce1-ee97-aa651bf21a36" bitmap_id="a19f0761-369b-3be8-dd30-c209f107a356">
       <text><locale_1033>Stair</locale_1033></text>
-      <tooltip><locale_1033>Left click: Draw a stair. Hold: Clearance contour of a stair. Right click: Stair styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Draw a stair. Hold: Spiral stair, Clearance contour of a stair. Right click: Stair styles</locale_1033></tooltip>
       <help_text><locale_1033>Draw a stair</locale_1033></help_text>
       <button_text><locale_1033>Stair</locale_1033></button_text>
       <menu_text><locale_1033>Stair</locale_1033></menu_text>
       <script>! _Stair</script>
+    </macro_item>
+    <macro_item guid="31992710-addf-9629-efa1-495f3cba2e52" bitmap_id="1b04a64a-bbc2-1d90-9fbb-de54f63f93ee">
+      <text><locale_1033>Spiral stair</locale_1033></text>
+      <tooltip><locale_1033>Draw a spiral stair around a centre</locale_1033></tooltip>
+      <help_text><locale_1033>Draw a spiral stair around a centre</locale_1033></help_text>
+      <button_text><locale_1033>Spiral stair</locale_1033></button_text>
+      <menu_text><locale_1033>Spiral stair</locale_1033></menu_text>
+      <script>! _Stair _Spiral</script>
     </macro_item>
     <macro_item guid="d736f0a1-e318-9f57-40e4-91f99449e503" bitmap_id="9d067d2e-05b3-ed75-fa81-c10bcb9fb1e0">
       <text><locale_1033>Clearance contour of a stair</locale_1033></text>
@@ -1314,7 +1338,7 @@
     </macro_item>
     <macro_item guid="fb9a2590-911b-d4aa-97aa-c0844df75f18" bitmap_id="aefa27b5-a9d0-b00c-17ee-6dee46a6512a">
       <text><locale_1033>Roof from two corners</locale_1033></text>
-      <tooltip><locale_1033>Left click: Draw a shed, gable or hip roof between two corners. Hold: Roof from three points, Roof from curves, Add boundary to roof and more. Right click: Roof styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Draw a shed, gable or hip roof between two corners. Hold: Roof from three points, Roof from curves, Roof from surfaces and more. Right click: Roof styles</locale_1033></tooltip>
       <help_text><locale_1033>Draw a shed, gable or hip roof between two corners</locale_1033></help_text>
       <button_text><locale_1033>Roof from two corners</locale_1033></button_text>
       <menu_text><locale_1033>Roof from two corners</locale_1033></menu_text>
@@ -1335,6 +1359,14 @@
       <button_text><locale_1033>Roof from curves</locale_1033></button_text>
       <menu_text><locale_1033>Roof from curves</locale_1033></menu_text>
       <script>! _Roof _FromCurves</script>
+    </macro_item>
+    <macro_item guid="85cf6411-eba0-e526-caf0-16bd5551daf0" bitmap_id="edf4bde9-0ca9-fd45-620c-ff968302865c">
+      <text><locale_1033>Roof from surfaces</locale_1033></text>
+      <tooltip><locale_1033>Make a roof from flat surfaces, with a sloped slab for each face</locale_1033></tooltip>
+      <help_text><locale_1033>Make a roof from flat surfaces, with a sloped slab for each face</locale_1033></help_text>
+      <button_text><locale_1033>Roof from surfaces</locale_1033></button_text>
+      <menu_text><locale_1033>Roof from surfaces</locale_1033></menu_text>
+      <script>! _RoofFromSurfaces</script>
     </macro_item>
     <macro_item guid="3958337b-4772-9259-ea9d-cac77f3cd747" bitmap_id="51535fef-d52a-4bd9-f5f6-15e5c0de2203">
       <text><locale_1033>Add boundary to roof</locale_1033></text>
@@ -1359,6 +1391,22 @@
       <button_text><locale_1033>Change roof slope angle</locale_1033></button_text>
       <menu_text><locale_1033>Change roof slope angle</locale_1033></menu_text>
       <script>! _RoofChangeSlopeAngle</script>
+    </macro_item>
+    <macro_item guid="43a8e63d-9d6d-a221-bbe8-65d6d1e0431a" bitmap_id="ce15d04b-98a8-91bb-6e9e-c8b5d3e074ce">
+      <text><locale_1033>Roof edge slopes</locale_1033></text>
+      <tooltip><locale_1033>Give each edge of a roof its own slope</locale_1033></tooltip>
+      <help_text><locale_1033>Give each edge of a roof its own slope</locale_1033></help_text>
+      <button_text><locale_1033>Roof edge slopes</locale_1033></button_text>
+      <menu_text><locale_1033>Roof edge slopes</locale_1033></menu_text>
+      <script>! _RoofEdgeSlopes</script>
+    </macro_item>
+    <macro_item guid="04a10ed7-fa07-5421-be2b-db47894e3f61" bitmap_id="853726c9-f696-8e8a-8442-d73724922ad8">
+      <text><locale_1033>Explode to roof slabs</locale_1033></text>
+      <tooltip><locale_1033>Make a roof slab for each face of a roof made from surfaces</locale_1033></tooltip>
+      <help_text><locale_1033>Make a roof slab for each face of a roof made from surfaces</locale_1033></help_text>
+      <button_text><locale_1033>Explode to roof slabs</locale_1033></button_text>
+      <menu_text><locale_1033>Explode to roof slabs</locale_1033></menu_text>
+      <script>! _RoofExplode</script>
     </macro_item>
     <macro_item guid="30846f53-378e-a08d-3bf9-8e7f6cae7f3c" bitmap_id="e696aa07-2221-49b6-3bce-b1eed1fe2420">
       <text><locale_1033>Roof styles</locale_1033></text>
@@ -2426,6 +2474,10 @@
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 0.5L13 2.25L5 6.25L1.5 4.5z" fill="#a9ceff" /><path d="M1.5 4.5L5 6.25L5 17.75L1.5 16z" fill="#5b9dff" /><path d="M13 2.25L5 6.25L5 17.75L13 13.75z" fill="#2464e0" /><path d="M13 6.05L16.5 7.8L8.5 11.8L5 10.05z" fill="#a9ceff" /><path d="M5 10.05L8.5 11.8L8.5 19.5L5 17.75z" fill="#5b9dff" /><path d="M16.5 7.8L8.5 11.8L8.5 19.5L16.5 15.5z" fill="#2464e0" /><path d="M16.5 11.6L20 13.35L12 17.35L8.5 15.6z" fill="#a9ceff" /><path d="M8.5 15.6L12 17.35L12 21.25L8.5 19.5z" fill="#5b9dff" /><path d="M20 13.35L12 17.35L12 21.25L20 17.25z" fill="#2464e0" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 0.5L13 2.25L5 6.25L1.5 4.5z" fill="#b9d7ff" /><path d="M1.5 4.5L5 6.25L5 17.75L1.5 16z" fill="#6aa6ff" /><path d="M13 2.25L5 6.25L5 17.75L13 13.75z" fill="#3b7bf0" /><path d="M13 6.05L16.5 7.8L8.5 11.8L5 10.05z" fill="#b9d7ff" /><path d="M5 10.05L8.5 11.8L8.5 19.5L5 17.75z" fill="#6aa6ff" /><path d="M16.5 7.8L8.5 11.8L8.5 19.5L16.5 15.5z" fill="#3b7bf0" /><path d="M16.5 11.6L20 13.35L12 17.35L8.5 15.6z" fill="#b9d7ff" /><path d="M8.5 15.6L12 17.35L12 21.25L8.5 19.5z" fill="#6aa6ff" /><path d="M20 13.35L12 17.35L12 21.25L20 17.25z" fill="#3b7bf0" /></svg></dark>
     </icon>
+    <icon guid="1b04a64a-bbc2-1d90-9fbb-de54f63f93ee" name="stair-spiral.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12.00 1.50A10.5 10.5 0 0 1 18.17 3.51L14.12 9.09A3.6 3.6 0 0 0 12.00 8.40z" fill="#a9ceff" /><path d="M19.42 4.58A10.5 10.5 0 0 1 22.37 10.36L15.56 11.44A3.6 3.6 0 0 0 14.55 9.45z" fill="#5b9dff" /><path d="M22.50 12.00A10.5 10.5 0 0 1 20.49 18.17L14.91 14.12A3.6 3.6 0 0 0 15.60 12.00z" fill="#2464e0" /><path d="M19.42 19.42A10.5 10.5 0 0 1 13.64 22.37L12.56 15.56A3.6 3.6 0 0 0 14.55 14.55z" fill="#a9ceff" /><path d="M12.00 22.50A10.5 10.5 0 0 1 5.83 20.49L9.88 14.91A3.6 3.6 0 0 0 12.00 15.60z" fill="#5b9dff" /><path d="M4.58 19.42A10.5 10.5 0 0 1 1.63 13.64L8.44 12.56A3.6 3.6 0 0 0 9.45 14.55z" fill="#2464e0" /><path d="M1.50 12.00A10.5 10.5 0 0 1 3.51 5.83L9.09 9.88A3.6 3.6 0 0 0 8.40 12.00z" fill="#a9ceff" /><path d="M4.58 4.58A10.5 10.5 0 0 1 10.36 1.63L11.44 8.44A3.6 3.6 0 0 0 9.45 9.45z" fill="#5b9dff" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12.00 1.50A10.5 10.5 0 0 1 18.17 3.51L14.12 9.09A3.6 3.6 0 0 0 12.00 8.40z" fill="#b9d7ff" /><path d="M19.42 4.58A10.5 10.5 0 0 1 22.37 10.36L15.56 11.44A3.6 3.6 0 0 0 14.55 9.45z" fill="#6aa6ff" /><path d="M22.50 12.00A10.5 10.5 0 0 1 20.49 18.17L14.91 14.12A3.6 3.6 0 0 0 15.60 12.00z" fill="#3b7bf0" /><path d="M19.42 19.42A10.5 10.5 0 0 1 13.64 22.37L12.56 15.56A3.6 3.6 0 0 0 14.55 14.55z" fill="#b9d7ff" /><path d="M12.00 22.50A10.5 10.5 0 0 1 5.83 20.49L9.88 14.91A3.6 3.6 0 0 0 12.00 15.60z" fill="#6aa6ff" /><path d="M4.58 19.42A10.5 10.5 0 0 1 1.63 13.64L8.44 12.56A3.6 3.6 0 0 0 9.45 14.55z" fill="#3b7bf0" /><path d="M1.50 12.00A10.5 10.5 0 0 1 3.51 5.83L9.09 9.88A3.6 3.6 0 0 0 8.40 12.00z" fill="#b9d7ff" /><path d="M4.58 4.58A10.5 10.5 0 0 1 10.36 1.63L11.44 8.44A3.6 3.6 0 0 0 9.45 9.45z" fill="#6aa6ff" /></svg></dark>
+    </icon>
     <icon guid="9d067d2e-05b3-ed75-fa81-c10bcb9fb1e0" name="stair-outline.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M9.5 0.5L13 2.25L5 6.25L1.5 4.5z" fill="#a9ceff" /><path d="M1.5 4.5L5 6.25L5 17.75L1.5 16z" fill="#5b9dff" /><path d="M13 2.25L5 6.25L5 17.75L13 13.75z" fill="#2464e0" /><path d="M13 6.05L16.5 7.8L8.5 11.8L5 10.05z" fill="#a9ceff" /><path d="M5 10.05L8.5 11.8L8.5 19.5L5 17.75z" fill="#5b9dff" /><path d="M16.5 7.8L8.5 11.8L8.5 19.5L16.5 15.5z" fill="#2464e0" /><path d="M16.5 11.6L20 13.35L12 17.35L8.5 15.6z" fill="#a9ceff" /><path d="M8.5 15.6L12 17.35L12 21.25L8.5 19.5z" fill="#5b9dff" /><path d="M20 13.35L12 17.35L12 21.25L20 17.25z" fill="#2464e0" /></g><circle cx="18" cy="18" r="6" fill="#ff6a1a" /><path d="M14.500 14.500H17V16h-1v1h-1.500zM19 14.500h2.500V17H20v-1h-1zM14.500 19H16v1h1v1.500h-2.500zM20 19h1.500v2.500H19V20h1z" fill="#fffffe" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M9.5 0.5L13 2.25L5 6.25L1.5 4.5z" fill="#b9d7ff" /><path d="M1.5 4.5L5 6.25L5 17.75L1.5 16z" fill="#6aa6ff" /><path d="M13 2.25L5 6.25L5 17.75L13 13.75z" fill="#3b7bf0" /><path d="M13 6.05L16.5 7.8L8.5 11.8L5 10.05z" fill="#b9d7ff" /><path d="M5 10.05L8.5 11.8L8.5 19.5L5 17.75z" fill="#6aa6ff" /><path d="M16.5 7.8L8.5 11.8L8.5 19.5L16.5 15.5z" fill="#3b7bf0" /><path d="M16.5 11.6L20 13.35L12 17.35L8.5 15.6z" fill="#b9d7ff" /><path d="M8.5 15.6L12 17.35L12 21.25L8.5 19.5z" fill="#6aa6ff" /><path d="M20 13.35L12 17.35L12 21.25L20 17.25z" fill="#3b7bf0" /></g><circle cx="18" cy="18" r="6" fill="#ff7a2e" /><path d="M14.500 14.500H17V16h-1v1h-1.500zM19 14.500h2.500V17H20v-1h-1zM14.500 19H16v1h1v1.500h-2.500zM20 19h1.500v2.500H19V20h1z" fill="#fffffe" /></svg></dark>
@@ -2490,6 +2542,10 @@
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M4.5 12h9v9.5h-9z" fill="#dfe4ec" /><path d="M13.5 12l6-3v9.5l-6 3z" fill="#98a3b5" /><path d="M4.5 12L9 5.5l4.5 6.5z" fill="#dfe4ec" /><path d="M9 2.5l7.5-1.5 6.5 9.5-8 3z" fill="#2464e0" /><path d="M9 2.5L1 12.8l2.6 1.2L9 6.8l4 6.7 2 0z" fill="#a9ceff" /></g><circle cx="18" cy="18" r="6" fill="#ff6a1a" /><path d="M13.9 19.4c1.2-6.8 5.4 2 7.2-4" fill="none" stroke="#fffffe" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M4.5 12h9v9.5h-9z" fill="#8f9bb0" /><path d="M13.5 12l6-3v9.5l-6 3z" fill="#5b667c" /><path d="M4.5 12L9 5.5l4.5 6.5z" fill="#8f9bb0" /><path d="M9 2.5l7.5-1.5 6.5 9.5-8 3z" fill="#3b7bf0" /><path d="M9 2.5L1 12.8l2.6 1.2L9 6.8l4 6.7 2 0z" fill="#b9d7ff" /></g><circle cx="18" cy="18" r="6" fill="#ff7a2e" /><path d="M13.9 19.4c1.2-6.8 5.4 2 7.2-4" fill="none" stroke="#fffffe" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg></dark>
     </icon>
+    <icon guid="edf4bde9-0ca9-fd45-620c-ff968302865c" name="roof-surfaces.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M4.5 12h9v9.5h-9z" fill="#dfe4ec" /><path d="M13.5 12l6-3v9.5l-6 3z" fill="#98a3b5" /><path d="M4.5 12L9 5.5l4.5 6.5z" fill="#dfe4ec" /><path d="M9 2.5l7.5-1.5 6.5 9.5-8 3z" fill="#2464e0" /><path d="M9 2.5L1 12.8l2.6 1.2L9 6.8l4 6.7 2 0z" fill="#a9ceff" /></g><circle cx="18" cy="18" r="6" fill="#ff6a1a" /><path d="M13.500 21l2.700-6h6.300l-2.700 6z" fill="#fffffe" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M4.5 12h9v9.5h-9z" fill="#8f9bb0" /><path d="M13.5 12l6-3v9.5l-6 3z" fill="#5b667c" /><path d="M4.5 12L9 5.5l4.5 6.5z" fill="#8f9bb0" /><path d="M9 2.5l7.5-1.5 6.5 9.5-8 3z" fill="#3b7bf0" /><path d="M9 2.5L1 12.8l2.6 1.2L9 6.8l4 6.7 2 0z" fill="#b9d7ff" /></g><circle cx="18" cy="18" r="6" fill="#ff7a2e" /><path d="M13.500 21l2.700-6h6.300l-2.700 6z" fill="#fffffe" /></svg></dark>
+    </icon>
     <icon guid="51535fef-d52a-4bd9-f5f6-15e5c0de2203" name="roof-add.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M4.5 12h9v9.5h-9z" fill="#dfe4ec" /><path d="M13.5 12l6-3v9.5l-6 3z" fill="#98a3b5" /><path d="M4.5 12L9 5.5l4.5 6.5z" fill="#dfe4ec" /><path d="M9 2.5l7.5-1.5 6.5 9.5-8 3z" fill="#2464e0" /><path d="M9 2.5L1 12.8l2.6 1.2L9 6.8l4 6.7 2 0z" fill="#a9ceff" /></g><circle cx="18" cy="18" r="6" fill="#ff6a1a" /><path d="M17 14h2v3h3v2h-3v3h-2v-3h-3v-2h3z" fill="#fffffe" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M4.5 12h9v9.5h-9z" fill="#8f9bb0" /><path d="M13.5 12l6-3v9.5l-6 3z" fill="#5b667c" /><path d="M4.5 12L9 5.5l4.5 6.5z" fill="#8f9bb0" /><path d="M9 2.5l7.5-1.5 6.5 9.5-8 3z" fill="#3b7bf0" /><path d="M9 2.5L1 12.8l2.6 1.2L9 6.8l4 6.7 2 0z" fill="#b9d7ff" /></g><circle cx="18" cy="18" r="6" fill="#ff7a2e" /><path d="M17 14h2v3h3v2h-3v3h-2v-3h-3v-2h3z" fill="#fffffe" /></svg></dark>
@@ -2501,6 +2557,14 @@
     <icon guid="7f0d3a56-1dd7-3d80-d799-60b9fe895352" name="roof-slope.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M4.5 12h9v9.5h-9z" fill="#dfe4ec" /><path d="M13.5 12l6-3v9.5l-6 3z" fill="#98a3b5" /><path d="M4.5 12L9 5.5l4.5 6.5z" fill="#dfe4ec" /><path d="M9 2.5l7.5-1.5 6.5 9.5-8 3z" fill="#2464e0" /><path d="M9 2.5L1 12.8l2.6 1.2L9 6.8l4 6.7 2 0z" fill="#a9ceff" /></g><circle cx="18" cy="18" r="6" fill="#ff6a1a" /><path d="M21.500 14L15.200 20.500H22.500" fill="none" stroke="#fffffe" stroke-width="2" stroke-miterlimit="8" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M4.5 12h9v9.5h-9z" fill="#8f9bb0" /><path d="M13.5 12l6-3v9.5l-6 3z" fill="#5b667c" /><path d="M4.5 12L9 5.5l4.5 6.5z" fill="#8f9bb0" /><path d="M9 2.5l7.5-1.5 6.5 9.5-8 3z" fill="#3b7bf0" /><path d="M9 2.5L1 12.8l2.6 1.2L9 6.8l4 6.7 2 0z" fill="#b9d7ff" /></g><circle cx="18" cy="18" r="6" fill="#ff7a2e" /><path d="M21.500 14L15.200 20.500H22.500" fill="none" stroke="#fffffe" stroke-width="2" stroke-miterlimit="8" /></svg></dark>
+    </icon>
+    <icon guid="ce15d04b-98a8-91bb-6e9e-c8b5d3e074ce" name="roof-edges.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M4.5 12h9v9.5h-9z" fill="#dfe4ec" /><path d="M13.5 12l6-3v9.5l-6 3z" fill="#98a3b5" /><path d="M4.5 12L9 5.5l4.5 6.5z" fill="#dfe4ec" /><path d="M9 2.5l7.5-1.5 6.5 9.5-8 3z" fill="#2464e0" /><path d="M9 2.5L1 12.8l2.6 1.2L9 6.8l4 6.7 2 0z" fill="#a9ceff" /></g><circle cx="18" cy="18" r="6" fill="#ff6a1a" /><path d="M14 16.5h1.5v5h-1.5zM20.5 16.5H22v5h-1.5zM14 18.5h8v1h-8z" fill="#fffffe" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M4.5 12h9v9.5h-9z" fill="#8f9bb0" /><path d="M13.5 12l6-3v9.5l-6 3z" fill="#5b667c" /><path d="M4.5 12L9 5.5l4.5 6.5z" fill="#8f9bb0" /><path d="M9 2.5l7.5-1.5 6.5 9.5-8 3z" fill="#3b7bf0" /><path d="M9 2.5L1 12.8l2.6 1.2L9 6.8l4 6.7 2 0z" fill="#b9d7ff" /></g><circle cx="18" cy="18" r="6" fill="#ff7a2e" /><path d="M14 16.5h1.5v5h-1.5zM20.5 16.5H22v5h-1.5zM14 18.5h8v1h-8z" fill="#fffffe" /></svg></dark>
+    </icon>
+    <icon guid="853726c9-f696-8e8a-8442-d73724922ad8" name="roof-explode.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M4.5 12h9v9.5h-9z" fill="#dfe4ec" /><path d="M13.5 12l6-3v9.5l-6 3z" fill="#98a3b5" /><path d="M4.5 12L9 5.5l4.5 6.5z" fill="#dfe4ec" /><path d="M9 2.5l7.5-1.5 6.5 9.5-8 3z" fill="#2464e0" /><path d="M9 2.5L1 12.8l2.6 1.2L9 6.8l4 6.7 2 0z" fill="#a9ceff" /></g><circle cx="18" cy="18" r="6" fill="#ff6a1a" /><path d="M14.300 14.300l2.600 2.600M21.700 14.300l-2.600 2.600M14.300 21.700l2.600-2.600M21.700 21.700l-2.600-2.600" fill="none" stroke="#fffffe" stroke-width="1.9" stroke-miterlimit="8" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M4.5 12h9v9.5h-9z" fill="#8f9bb0" /><path d="M13.5 12l6-3v9.5l-6 3z" fill="#5b667c" /><path d="M4.5 12L9 5.5l4.5 6.5z" fill="#8f9bb0" /><path d="M9 2.5l7.5-1.5 6.5 9.5-8 3z" fill="#3b7bf0" /><path d="M9 2.5L1 12.8l2.6 1.2L9 6.8l4 6.7 2 0z" fill="#b9d7ff" /></g><circle cx="18" cy="18" r="6" fill="#ff7a2e" /><path d="M14.300 14.300l2.600 2.600M21.700 14.300l-2.600 2.600M14.300 21.700l2.600-2.600M21.700 21.700l-2.600-2.600" fill="none" stroke="#fffffe" stroke-width="1.9" stroke-miterlimit="8" /></svg></dark>
     </icon>
     <icon guid="e696aa07-2221-49b6-3bce-b1eed1fe2420" name="roof-styles.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M4.5 12h9v9.5h-9z" fill="#dfe4ec" /><path d="M13.5 12l6-3v9.5l-6 3z" fill="#98a3b5" /><path d="M4.5 12L9 5.5l4.5 6.5z" fill="#dfe4ec" /><path d="M9 2.5l7.5-1.5 6.5 9.5-8 3z" fill="#2464e0" /><path d="M9 2.5L1 12.8l2.6 1.2L9 6.8l4 6.7 2 0z" fill="#a9ceff" /></g><circle cx="18" cy="18" r="6" fill="#ff6a1a" /><path d="M22 14l-4.200 4.200" fill="none" stroke="#fffffe" stroke-width="2.4" stroke-miterlimit="8" /><path d="M16.600 17.200l2.200 2.200-1.300 2.600H13.500z" fill="#fffffe" /></svg></light>

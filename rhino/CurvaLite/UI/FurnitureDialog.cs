@@ -14,6 +14,8 @@ internal sealed class FurnitureDialog : ValuesWindow<FurnitureStyle>
     private readonly ObjectKind kind;
     private readonly DropDown model;
     private readonly DropDown plan;
+    private readonly Button[] bring;
+    private readonly TableLayout styleInputs = new() { Spacing = new Eto.Drawing.Size(6, 4) };
 
     public FurnitureDialog(RhinoDoc doc, StyleDraft draft)
         : base(doc, draft)
@@ -25,11 +27,10 @@ internal sealed class FurnitureDialog : ValuesWindow<FurnitureStyle>
         AddLength("width", "Width", s => s.Size[0], (s, v) => s with { Size = [v, s.Size[1], s.Size[2]] });
         AddLength("depth", "Depth", s => s.Size[1], (s, v) => s with { Size = [s.Size[0], v, s.Size[2]] });
         AddLength("height", "Height", s => s.Size[2], (s, v) => s with { Size = [s.Size[0], s.Size[1], v] });
-        Fill(
-            Table(),
-            new TableRow(ButtonRow.Of(
-                kind == ObjectKind.Annotation ? null : ButtonRow.Button("Model block from file...", () => Bring(true)),
-                ButtonRow.Button("Plan block from file...", () => Bring(false)))));
+        AddControl("gh_inputs", "", styleInputs, _ => { });
+        Button fromModel = ButtonRow.Button("Model block from file...", () => Bring(true));
+        bring = [fromModel, ButtonRow.Button("Plan block from file...", () => Bring(false))];
+        Fill(Table(), new TableRow(ButtonRow.Of(kind == ObjectKind.Annotation ? null : fromModel, bring[1])));
     }
 
     /// <summary>The choices of a block: none, and what the file holds.</summary>
@@ -41,10 +42,40 @@ internal sealed class FurnitureDialog : ValuesWindow<FurnitureStyle>
     /// <inheritdoc/>
     protected override void ShowParts()
     {
+        // A style of Grasshopper hides most rows; another style has them again.
+        ShowAll();
         base.ShowParts();
         Show("model", "Block for the model", kind != ObjectKind.Annotation);
         Show("plan", "Block for plans", true);
         Show("height", "Height", kind != ObjectKind.Annotation);
+    }
+
+    /// <summary>The inputs that a Grasshopper style sets for all its objects, with what their controls show, for tests.</summary>
+    internal Dictionary<string, Control> StyleInputs { get; } = [];
+
+    /// <inheritdoc/>
+    protected override void AfterParts()
+    {
+        styleInputs.Rows.Clear();
+        StyleInputs.Clear();
+        var gh = Chosen?.Grasshopper;
+        Array.ForEach(bring, b => b.Visible = gh is null);
+        if (gh is null)
+        {
+            Show("gh_inputs", "", false);
+            return;
+        }
+        // The shape and its outline are those of the definition.
+        HideAllBut("gh_inputs");
+        Gh.GhStyleDialogs.ShowInputs(styleInputs, StyleInputs, gh, (input, value) =>
+        {
+            if (!IsLoading && Chosen is { Grasshopper: { } now } current)
+            {
+                Gh.GhStyle changed = now with { Inputs = [.. now.Inputs.Select(i => i.Name == input.Name ? i with { Value = value } : i)] };
+                TryChange(current, Gh.GhStyleDialogs.Placed(doc, kind, current.Name, changed, current));
+            }
+        });
+        Say($"Made from the Grasshopper file {gh.FileName}. Press Edit to change its other parameters.");
     }
 
     /// <inheritdoc/>

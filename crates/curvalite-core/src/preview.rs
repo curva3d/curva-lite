@@ -57,18 +57,30 @@ pub fn bounds(body: &Body) -> Option<[[f64; 3]; 2]> {
     })
 }
 
+/// A ring of points, closed.
+fn closed_ring(points: &[[f64; 3]]) -> Line {
+    points.iter().chain(points.first()).copied().collect()
+}
+
 /// The closed edges of the bottom of a solid.
 pub fn base_lines(body: &Body) -> Vec<Line> {
     match body {
         Body::Extrusion { outer, holes, .. } => {
             std::iter::once(outer).chain(holes).map(loop_line).collect()
         }
-        Body::Revolution { .. } => Vec::new(),
+        Body::Revolution { .. } | Body::Face { .. } => Vec::new(),
+        Body::Loft { sections } => sections
+            .first()
+            .map(|s| closed_ring(s))
+            .into_iter()
+            .collect(),
         Body::Union { of } => of.iter().flat_map(base_lines).collect(),
         Body::Difference { from, minus } => {
             let cut = minus.iter().flat_map(base_lines);
             base_lines(from).into_iter().chain(cut).collect()
         }
+        // Kinds of solid added by a newer engine have no outline this build can draw.
+        _ => Vec::new(),
     }
 }
 
@@ -76,9 +88,15 @@ pub fn base_lines(body: &Body) -> Vec<Line> {
 pub(crate) fn outlines(body: &Body) -> Vec<Line> {
     match body {
         Body::Extrusion { outer, .. } => vec![closed_line(outer, SMOOTH)],
-        Body::Revolution { .. } => Vec::new(),
+        Body::Revolution { .. } | Body::Face { .. } => Vec::new(),
+        Body::Loft { sections } => sections
+            .first()
+            .map(|s| closed_ring(s))
+            .into_iter()
+            .collect(),
         Body::Union { of } => of.iter().flat_map(outlines).collect(),
         Body::Difference { from, .. } => outlines(from),
+        _ => Vec::new(),
     }
 }
 
@@ -105,13 +123,26 @@ pub fn solid_lines(body: &Body, edges: &mut Vec<Line>, cuts: &mut Vec<Line>) {
                 edges.extend(corners.filter_map(|c| c.points.first().map(|p| vec![*p, up(p)])));
             }
         }
-        Body::Revolution { .. } => {}
+        Body::Revolution { .. } | Body::Face { .. } => {}
+        Body::Loft { sections } => {
+            // The outline of each section, and a line from each of its corners to the next one.
+            edges.extend(sections.iter().map(|s| closed_ring(s)));
+            for pair in sections.windows(2) {
+                edges.extend(pair[0].iter().zip(&pair[1]).map(|(a, b)| vec![*a, *b]));
+            }
+        }
         Body::Union { of } => of.iter().for_each(|b| solid_lines(b, edges, cuts)),
         Body::Difference { from, minus } => {
+            if let Some([start, end]) = mitred(from, minus) {
+                edges.extend([0, start.len() / 2].map(|i| vec![start[i], end[i]]));
+                edges.extend([start, end]);
+                return;
+            }
             solid_lines(from, edges, cuts);
             let mut deeper = Vec::new();
             minus.iter().for_each(|b| solid_lines(b, cuts, &mut deeper));
         }
+        _ => {}
     }
 }
 
@@ -126,13 +157,97 @@ pub fn volume(body: &Body) -> f64 {
             let size = |l: &Loop| triple(&closed_line(l, FINE), *direction).abs();
             size(outer) - holes.iter().map(size).sum::<f64>()
         }
-        Body::Revolution { .. } => body.volume(),
+        Body::Revolution { .. } | Body::Loft { .. } => body.volume(),
+        Body::Face { .. } => 0.0,
         Body::Union { of } => of.iter().map(volume).sum(),
         // What is cut away may reach beyond the body, as when a roof goes through a slab.
         Body::Difference { from, minus } => body
             .exact_volume()
-            .unwrap_or_else(|_| volume(from) - minus.iter().map(volume).sum::<f64>()),
+            .unwrap_or_else(|_| volume(from) - minus.iter().map(|m| taken(from, m)).sum::<f64>()),
+        _ => body.volume(),
     }
+}
+
+/// The two ends of a round bar whose ends are cut off by round pieces along it, as in a mitre.
+fn mitred(from: &Body, minus: &[Body]) -> Option<[Line; 2]> {
+    let round = |body: &Body| match body {
+        Body::Extrusion { outer, .. } if outer.0.len() == 1 => Some(loop_line(outer)),
+        _ => None,
+    };
+    let (middle, along) = axis(from)?;
+    let start = round(from)?;
+    let end: Line = start
+        .iter()
+        .map(|p| [0, 1, 2].map(|i| p[i] + along[i]))
+        .collect();
+    let mut ends = [start, end];
+    for cutter in minus {
+        let (at, way) = axis(cutter)?;
+        let cut = round(cutter)?;
+        let size = |v: [f64; 3]| v.iter().map(|x| x * x).sum::<f64>().sqrt();
+        let same = (0..3).map(|i| along[i] * way[i]).sum::<f64>() / (size(along) * size(way));
+        if same.abs() < 1.0 - 1e-9 || cut.len() != ends[0].len() {
+            return None;
+        }
+        // One that stops inside the bar leaves something beyond it.
+        let far = (0..3)
+            .map(|i| (at[i] + way[i] - middle[i]) * along[i])
+            .sum::<f64>();
+        if (same > 0.0 && far < size(along).powi(2)) || (same < 0.0 && far > 0.0) {
+            return None;
+        }
+        ends[usize::from(same > 0.0)] = cut;
+    }
+    Some(ends)
+}
+
+/// What a cutter takes from a solid. One along the solid, as the mitre of a round bar, often goes on beyond its end:
+/// then only the length that the two share counts.
+fn taken(from: &Body, cutter: &Body) -> f64 {
+    let whole = volume(cutter);
+    let (Some((start, along)), Some((from_cut, way))) = (axis(from), axis(cutter)) else {
+        return whole;
+    };
+    let dot = |a: [f64; 3], b: [f64; 3]| (0..3).map(|i| a[i] * b[i]).sum::<f64>();
+    let size = |v: [f64; 3]| dot(v, v).sqrt();
+    let unit = along.map(|x| x / size(along));
+    let reach = dot(way, unit);
+    let is_along = size([0, 1, 2].map(|i| way[i] - unit[i] * reach)) < 1e-6 * size(way);
+    let aside = [0, 1, 2].map(|i| from_cut[i] - start[i]);
+    let at = dot(aside, unit);
+    let is_same_axis = size([0, 1, 2].map(|i| aside[i] - unit[i] * at)) < 1e-6;
+    if !is_along || !is_same_axis || reach == 0.0 {
+        return whole;
+    }
+    let (low, high) = (at.min(at + reach), at.max(at + reach));
+    let shared = high.min(size(along)) - low.max(0.0);
+    whole * (shared / reach.abs()).clamp(0.0, 1.0)
+}
+
+/// The middle of the outline of a plain extrusion, and where it goes.
+fn axis(body: &Body) -> Option<([f64; 3], [f64; 3])> {
+    let Body::Extrusion {
+        outer,
+        holes,
+        direction,
+    } = body
+    else {
+        return None;
+    };
+    if !holes.is_empty() {
+        return None;
+    }
+    let line = closed_line(outer, FINE);
+    let first = *line.first()?;
+    let (mut middle, mut all) = ([0.0; 3], 0.0);
+    for pair in line.windows(2) {
+        let part = triple(&[first, pair[0], pair[1]], *direction);
+        all += part;
+        for i in 0..3 {
+            middle[i] += part * (first[i] + pair[0][i] + pair[1][i]) / 3.0;
+        }
+    }
+    (all != 0.0).then(|| (middle.map(|m| m / all), *direction))
 }
 
 /// The area inside a closed flat line, times how far `way` goes square to it.

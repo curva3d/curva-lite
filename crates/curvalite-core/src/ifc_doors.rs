@@ -8,8 +8,10 @@ use crate::ifc_export::{HostWall, count};
 use crate::ifc_things::Gathered;
 use crate::model::{Door, DoorKind, Id};
 use crate::opo_ifc::IfcDoor;
-use crate::plan::{dot, offset, sub, unit};
+use crate::plan::{dot, left_of, offset, sub, unit};
+use crate::rebuild::Frame;
 use crate::session::Session;
+use crate::window::Leaf;
 
 /// The doors and windows of a file.
 #[derive(Default)]
@@ -29,6 +31,7 @@ enum Change {
     Leaves,
     Open,
     CutDepth,
+    Side,
 }
 
 impl Change {
@@ -48,6 +51,11 @@ impl Change {
             Change::Open => format!("the open leaves of {of}: the file shows them closed"),
             Change::CutDepth => {
                 format!("the cut depth of {of}: the file cuts right through the wall")
+            }
+            Change::Side => {
+                format!(
+                    "the side that {of} opens to: OPO's window cannot be turned round in the file"
+                )
             }
         }
     }
@@ -77,9 +85,20 @@ pub(crate) fn gather(
                 all.note(door.id, &door.fields, !door.solids.is_empty());
                 let n = doors.made.len();
                 let thickness = hosts[i].wall.thickness().ok();
-                let changes = changes(door, thickness);
-                doors.changed.extend(changes.into_iter().map(|c| (n, c)));
-                doors.made.push((door.kind, ifc_door(door, &hosts[i], i)));
+                let drawn = session.built().doors.get(&door.id).map(|b| b.frame);
+                let written = ifc_door(door, drawn, &hosts[i], i);
+                // A fixed pane opens to neither side.
+                let opens = written
+                    .values
+                    .window
+                    .as_ref()
+                    .is_some_and(|w| w.style.leaves.iter().any(|l| *l != Leaf::Fixed));
+                let side = written.turned && opens;
+                let changes = changes(door, thickness)
+                    .into_iter()
+                    .chain(side.then_some(Change::Side));
+                doors.changed.extend(changes.map(|c| (n, c)));
+                doors.made.push((door.kind, written));
             }
             _ => {
                 let why = why_out(door, wall.is_some(), in_hole_of);
@@ -136,15 +155,25 @@ fn changes(door: &Door, wall: Option<f64>) -> Vec<Change> {
     .collect()
 }
 
-fn ifc_door(door: &Door, host: &HostWall<'_>, index: usize) -> IfcDoor {
+fn ifc_door(door: &Door, drawn: Option<Frame>, host: &HostWall<'_>, index: usize) -> IfcDoor {
     let wall = host.wall;
     let (along, up) = middle_of_opening(door);
     let at_wall = door.host.as_ref().map_or(0.0, |h| h.at) + along;
     let point = offset(wall.start, wall.direction(), at_wall, 0.0);
     let path = host.ends;
     let direction = unit(sub(path[1], path[0])).unwrap_or(wall.direction());
+    // Where the model draws it: how far from the middle line of the wall, and which way round.
+    let (across, turned) = drawn.map_or((0.0, false), |f| {
+        let from = sub([f.origin[0], f.origin[1]], path[0]);
+        (
+            dot(from, left_of(direction)),
+            dot(f.x_axis, direction) < 0.0,
+        )
+    });
     let s = &door.settings;
     IfcDoor {
+        across,
+        turned,
         values: crate::rebuild::door_values(door, wall.thickness().ok()),
         wall: index,
         at: dot(sub(point, path[0]), direction),

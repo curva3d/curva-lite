@@ -269,3 +269,21 @@ fn an_object_that_is_no_column_runs_and_keeps_values_the_same_way() {
     assert!(set_values(&mut door, json!({"Fixed": 3.0}).as_object().unwrap()).is_err());
     assert_eq!(run(&door).unwrap().key, second.key);
 }
+
+#[test]
+fn an_insert_point_and_groups_are_kept_and_need_the_newer_version() {
+    let mut newer = style("object");
+    newer["grasshopper"]["insert_point"] = json!("Corner");
+    newer["grasshopper"]["inputs"][0]["group"] = json!("Size");
+    let s = with(&newer);
+    let record = serde_json::to_value(&s.model().members[&id(1)]).unwrap();
+    assert_eq!(record["style"]["grasshopper"]["insert_point"], "Corner");
+    assert_eq!(record["style"]["grasshopper"]["inputs"][0]["group"], "Size");
+    assert!(
+        record["version"].as_u64() > Some(2),
+        "0.1.3 does not know them"
+    );
+
+    // Another insert point is another shape, so the definition runs again.
+    assert_ne!(run(&s, 1)["key"], run(&with(&style("object")), 1)["key"]);
+}

@@ -85,11 +85,11 @@ public sealed class SlabTests : SlabsTest
         Type("_Undo");
         Type($"_-FloorSlab _FromCurves {string.Join(" ", all.Select(c => $"_SelID {c}"))} _Enter _Enter");
         AssertRight();
-        Assert.That(Ids(ObjectKind.Slab).Select(s => Math.Round(Volume(s) / Thick, 5)), Is.EquivalentTo(new[] { 12.0, 4 }));
-        Assert.That(Ids(ObjectKind.Slab).Select(s => Math.Round(Box(s).Max.Z, 5)), Is.EquivalentTo(new[] { 1.0, 0 }));
+        Assert.That(Ids(ObjectKind.Slab).Select(s => Math.Round(Volume(s) / Thick, 5)), Is.EquivalentTo(new[] { 12.0, 4, 8.24621 }));
+        Assert.That(Ids(ObjectKind.Slab).Select(s => Math.Round(Box(s).Max.Z, 5)), Is.EquivalentTo(new[] { 1.0, 0, 1 }));
         Assert.That(all.All(Exists), "the curves stay");
         Assert.That(History, Does.Contain(
-            "Skipped: 1 curve that is not closed; 1 curve with arcs, as slabs have straight edges; 1 curve that is not level."));
+            "Skipped: 1 curve that is not closed; 1 curve with arcs, as slabs have straight edges."));
         Assert.That(History, Does.Contain("cross"));
     }
 
@@ -112,7 +112,28 @@ public sealed class SlabTests : SlabsTest
         AssertVolume(slab, (24 - 1 - 4) * Thick);
         Assert.That(Box(slab).Max.Z, Is.EqualTo(2).Within(1e-6));
         Assert.That(surfaces.All(Exists), "the surfaces stay");
-        Assert.That(History, Does.Contain("1 surface with arcs, as slabs have straight edges").And.Contain("1 surface that is not flat and level"));
+        Assert.That(History, Does.Contain("1 surface with arcs, as slabs have straight edges").And.Contain("1 surface that is not flat, or upright"));
+    }
+
+    [Test]
+    public void ASlopedSurfaceAndASlopedCurveGiveSlopedSlabs()
+    {
+        // 4 m by 3 m seen from above, rising 2 m.
+        Point3d[] corners = [new(0, 0, 1), new(4, 0, 3), new(4, 3, 3), new(0, 3, 1)];
+        Guid surface = OnRhino.Get(() => Doc.Objects.AddBrep(Brep.CreateFromCornerPoints(corners[0], corners[1], corners[2], corners[3], 0.001)));
+        Type($"_-FloorSlab _FromSurface _SelID {surface} _Enter _Enter");
+        AssertRight();
+        Guid first = Ids(ObjectKind.Slab).Single();
+        double along = 3 * Math.Sqrt(20);
+        AssertVolume(first, along * Thick);
+        Assert.That(Box(first).Max.Z, Is.EqualTo(3).Within(1e-6));
+        Assert.That(Box(first).Min.Z, Is.EqualTo(1 - (Thick * Math.Sqrt(20) / 4)).Within(1e-6));
+        Guid curve = Closed([.. corners.Select(p => p + new Vector3d(10, 0, 0))]);
+        Type($"_-FloorSlab _FromCurves _SelID {curve} _Enter _Enter");
+        AssertRight();
+        Assert.That(Ids(ObjectKind.Slab), Has.Length.EqualTo(2));
+        Assert.That(Ids(ObjectKind.Slab).Select(s => Math.Round(Box(s).Max.Z, 5)), Is.All.EqualTo(3.0));
+        Assert.That(Exists(surface) && Exists(curve), "the sources stay");
     }
 
     [Test]

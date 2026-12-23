@@ -173,10 +173,11 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "curvalite-core"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "geo",
  "opo-engine",
+ "opo-feel",
  "opo-ifc",
  "opo-model",
  "opo-recipe",
@@ -191,7 +192,7 @@ dependencies = [
 
 [[package]]
 name = "curvalite-ffi"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "curvalite-core",
  "serde",
@@ -533,8 +534,8 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "opo-engine"
-version = "0.1.0"
-source = "git+https://github.com/opo-format/opo-rs?rev=f730a50c9e7f413354b6a2d200812200697993fd#f730a50c9e7f413354b6a2d200812200697993fd"
+version = "0.3.0"
+source = "git+https://github.com/opo-format/opo-rs?rev=6f39912e0b984d6a608318b9d55be11aa213fdc4#6f39912e0b984d6a608318b9d55be11aa213fdc4"
 dependencies = [
  "opo-feel",
  "opo-model",
@@ -546,27 +547,29 @@ dependencies = [
 
 [[package]]
 name = "opo-feel"
-version = "0.1.0"
-source = "git+https://github.com/opo-format/opo-rs?rev=f730a50c9e7f413354b6a2d200812200697993fd#f730a50c9e7f413354b6a2d200812200697993fd"
+version = "0.3.0"
+source = "git+https://github.com/opo-format/opo-rs?rev=6f39912e0b984d6a608318b9d55be11aa213fdc4#6f39912e0b984d6a608318b9d55be11aa213fdc4"
 dependencies = [
+ "geo",
  "serde_json",
 ]
 
 [[package]]
 name = "opo-ifc"
-version = "0.1.0"
-source = "git+https://github.com/opo-format/opo-rs?rev=f730a50c9e7f413354b6a2d200812200697993fd#f730a50c9e7f413354b6a2d200812200697993fd"
+version = "0.3.0"
+source = "git+https://github.com/opo-format/opo-rs?rev=6f39912e0b984d6a608318b9d55be11aa213fdc4#6f39912e0b984d6a608318b9d55be11aa213fdc4"
 dependencies = [
  "opo-engine",
  "opo-model",
+ "opo-recipe",
  "serde_json",
  "uuid",
 ]
 
 [[package]]
 name = "opo-ifcx"
-version = "0.1.0"
-source = "git+https://github.com/opo-format/opo-rs?rev=f730a50c9e7f413354b6a2d200812200697993fd#f730a50c9e7f413354b6a2d200812200697993fd"
+version = "0.3.0"
+source = "git+https://github.com/opo-format/opo-rs?rev=6f39912e0b984d6a608318b9d55be11aa213fdc4#6f39912e0b984d6a608318b9d55be11aa213fdc4"
 dependencies = [
  "serde",
  "serde_json",
@@ -574,8 +577,8 @@ dependencies = [
 
 [[package]]
 name = "opo-model"
-version = "0.1.0"
-source = "git+https://github.com/opo-format/opo-rs?rev=f730a50c9e7f413354b6a2d200812200697993fd#f730a50c9e7f413354b6a2d200812200697993fd"
+version = "0.3.0"
+source = "git+https://github.com/opo-format/opo-rs?rev=6f39912e0b984d6a608318b9d55be11aa213fdc4#6f39912e0b984d6a608318b9d55be11aa213fdc4"
 dependencies = [
  "serde",
  "serde_json",
@@ -583,8 +586,8 @@ dependencies = [
 
 [[package]]
 name = "opo-recipe"
-version = "0.1.0"
-source = "git+https://github.com/opo-format/opo-rs?rev=f730a50c9e7f413354b6a2d200812200697993fd#f730a50c9e7f413354b6a2d200812200697993fd"
+version = "0.3.0"
+source = "git+https://github.com/opo-format/opo-rs?rev=6f39912e0b984d6a608318b9d55be11aa213fdc4#6f39912e0b984d6a608318b9d55be11aa213fdc4"
 dependencies = [
  "earcutr",
  "geo",

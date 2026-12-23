@@ -1,13 +1,13 @@
 //! The OPO object behind railings.
 
-use opo_engine::{Evaluated, Part};
+use opo_engine::{Evaluated, Object, Part};
 use opo_model::Lod;
 use serde_json::{Value as Json, json};
 
 use crate::opo::{Engine, check, check_between, map};
 use crate::plan::{distance, flat};
 use crate::preview::volume;
-use crate::railing::{Infill, RailingStyle};
+use crate::railing::{Infill, PartKind, RailPart, RailingStyle};
 use crate::railing_path::{SAME, Space};
 use crate::{Error, Result};
 
@@ -20,6 +20,8 @@ pub(crate) struct RailingPlan {
     pub(crate) height: f64,
     /// Its style, without what does not change the shape.
     pub(crate) style: RailingStyle,
+    /// Values of the object that a part sets by itself, such as the place and lift of a rail.
+    pub(crate) overrides: Vec<(String, Json)>,
 }
 
 /// The shape of a railing, with the lowest point of its path at height 0.
@@ -35,9 +37,30 @@ pub struct RailingShape {
 impl Engine {
     /// The shape of a railing.
     pub(crate) fn railing_shape(&self, plan: &RailingPlan) -> Result<RailingShape> {
+        if plan.style.has_part_list() {
+            return self.railing_shape_by_parts(plan);
+        }
         let made = self.evaluate_railing(plan)?;
         check_apart(plan, &made)?;
         let parts = made.model(Lod::High)?;
+        Ok(RailingShape {
+            volume: parts.iter().map(|p| volume(&p.body)).sum(),
+            parts,
+        })
+    }
+
+    /// A railing of a style that is a list of parts: each part is made by its own evaluation of the newer object,
+    /// with that part's sizes, and only the solids of that part are kept. OPO makes several rails, posts or balusters
+    /// in one evaluation only as one size each, so this is how a list of different sizes is built.
+    fn railing_shape_by_parts(&self, plan: &RailingPlan) -> Result<RailingShape> {
+        let mut parts = Vec::new();
+        for part in plan.style.part_list() {
+            let solo = part_plan(plan, &part)?;
+            let made = self.evaluate_railing_in(&self.railing_parts, &solo)?;
+            check_apart(&solo, &made)?;
+            let kept = made.model(Lod::High)?;
+            parts.extend(kept.into_iter().filter(|p| keeps(&part, p)));
+        }
         Ok(RailingShape {
             volume: parts.iter().map(|p| volume(&p.body)).sum(),
             parts,
@@ -50,13 +73,22 @@ impl Engine {
             middle: vec![[0.0; 3], [1.0, 0.0, 0.0]],
             height: style.height,
             style: style.clone(),
+            overrides: Vec::new(),
         };
         self.evaluate_railing(&plan).map(|_| ())
     }
 
     pub(crate) fn evaluate_railing(&self, plan: &RailingPlan) -> Result<Evaluated<'_>> {
+        self.evaluate_railing_in(&self.railing, plan)
+    }
+
+    /// The railing that one of the railing objects makes: the old one, or the one for a list of parts.
+    pub(crate) fn evaluate_railing_in<'a>(
+        &'a self,
+        object: &'a Object,
+        plan: &RailingPlan,
+    ) -> Result<Evaluated<'a>> {
         let s = &plan.style;
-        let object = &self.railing;
         let infill = match &s.infill {
             Infill::Balusters => "balusters",
             Infill::Bars => "rails",
@@ -98,10 +130,109 @@ impl Engine {
             size("top_rail_diameter", what, diameter)?;
             values.insert("top_rail".into(), json!("yes"));
         }
+        for (name, value) in &plan.overrides {
+            values.insert(name.clone(), value.clone());
+        }
         let path = map([("path", json!(plan.middle))]);
         let made = object.evaluate(&self.library, &values, &path, None)?;
         check(object, &made)?;
         Ok(made)
+    }
+}
+
+/// The plan for one part of a list: the style with that part's sizes, and the infill that the part is.
+/// The lowest and highest height that OPO's railing takes for its own height, and the most that its top rail lifts from
+/// there. A rail lower than the lowest is the lowest height with a lift down.
+const HEIGHTS: (f64, f64) = (0.6, 2.5);
+const LIFT: f64 = 0.5;
+
+/// The shape that a part takes from its profile, when OPO has it among those listed. A drawn profile is not passed yet.
+fn shape_of(profile: &Option<String>, allowed: &[&'static str]) -> Result<Option<&'static str>> {
+    match profile.as_deref() {
+        None => Ok(None),
+        Some(name) => match allowed.iter().find(|a| **a == name) {
+            Some(shape) => Ok(Some(shape)),
+            None => Err(Error(format!(
+                "This part can be round or square for now, not \"{name}\"."
+            ))),
+        },
+    }
+}
+
+/// Adds a turn, in degrees, when there is one.
+fn turn(overrides: &mut Vec<(String, Json)>, name: &str, degrees: f64) {
+    if degrees != 0.0 {
+        overrides.push((name.to_owned(), json!(degrees)));
+    }
+}
+
+fn part_plan(plan: &RailingPlan, part: &RailPart) -> Result<RailingPlan> {
+    let mut style = plan.style.clone();
+    let mut height = plan.height;
+    let mut overrides = Vec::new();
+    match part.kind {
+        PartKind::Rail => {
+            style.top_rail = Some(part.size);
+            // Each rail has its own evaluation, so its own height is that evaluation's height, with a lift when it is
+            // below the lowest height that OPO takes.
+            let top = part.height.unwrap_or(plan.height);
+            let base = top.clamp(HEIGHTS.0, HEIGHTS.1);
+            let lift = top - base;
+            if lift.abs() > LIFT {
+                return Err(Error::new(
+                    "A rail can only be put between 0.1 m and 2.5 m high.",
+                ));
+            }
+            height = base;
+            overrides.push(("rail_place".to_owned(), json!("centre")));
+            overrides.push(("rail_distance".to_owned(), json!(part.location)));
+            overrides.push(("rail_lift".to_owned(), json!(lift)));
+            if let Some(shape) = shape_of(&part.profile, &["round", "square"])? {
+                overrides.push(("rail_shape".to_owned(), json!(shape)));
+            }
+            turn(&mut overrides, "rail_turn", part.turn);
+        }
+        PartKind::Post => {
+            style.post_size = part.size;
+            style.post_spacing = part.spacing;
+            overrides.push(("post_place".to_owned(), json!("centre")));
+            overrides.push(("post_distance".to_owned(), json!(part.location)));
+            if let Some(shape) = shape_of(&part.profile, &["square"])? {
+                overrides.push(("post_shape".to_owned(), json!(shape)));
+            }
+            turn(&mut overrides, "post_turn", part.turn);
+        }
+        PartKind::Baluster | PartKind::Bar => {
+            overrides.push(("infill_place".to_owned(), json!("centre")));
+            overrides.push(("infill_distance".to_owned(), json!(part.location)));
+            if let Some(shape) = shape_of(&part.profile, &["round", "square"])? {
+                overrides.push(("infill_shape".to_owned(), json!(shape)));
+            }
+            turn(&mut overrides, "infill_turn", part.turn);
+            style.infill = if part.kind == PartKind::Bar {
+                Infill::Bars
+            } else {
+                Infill::Balusters
+            };
+            style.infill_diameter = part.size;
+            style.clear_gap = part.spacing;
+        }
+    }
+    Ok(RailingPlan {
+        middle: plan.middle.clone(),
+        height,
+        style,
+        overrides,
+    })
+}
+
+/// Whether a solid that one evaluation made is the part that it was made for. OPO names the top rail, the infill
+/// and the posts; each evaluation also makes the others, which are dropped here.
+fn keeps(part: &RailPart, solid: &Part) -> bool {
+    match (part.kind, solid.part.as_deref()) {
+        (PartKind::Rail, name) => name == Some("Top rail"),
+        (PartKind::Post, name) => name.is_none(),
+        (PartKind::Baluster | PartKind::Bar, name) => name == Some("Infill"),
     }
 }
 
@@ -171,4 +302,224 @@ fn neighbours(points: &Json) -> Vec<(Space, Space)> {
         .filter_map(point)
         .collect();
     all.windows(2).map(|p| (p[0], p[1])).collect()
+}
+
+#[cfg(test)]
+mod part_list_tests {
+    use super::*;
+    use crate::railing::starting_railing_styles;
+
+    fn shape_of(parts: Vec<RailPart>) -> RailingShape {
+        let engine = Engine::open(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../opo")
+                .as_path(),
+        )
+        .unwrap();
+        let mut style = starting_railing_styles()[0].clone();
+        style.parts = parts;
+        let plan = RailingPlan {
+            middle: vec![[0.0; 3], [3.0, 0.0, 0.0]],
+            height: style.height,
+            style,
+            overrides: Vec::new(),
+        };
+        engine.railing_shape(&plan).unwrap()
+    }
+
+    fn named(shape: &RailingShape, name: Option<&str>) -> usize {
+        shape
+            .parts
+            .iter()
+            .filter(|p| p.part.as_deref() == name)
+            .count()
+    }
+
+    #[test]
+    fn two_rails_of_different_sizes_are_both_made() {
+        let rail = |size| RailPart {
+            kind: PartKind::Rail,
+            size,
+            spacing: 0.0,
+            name: String::new(),
+            location: 0.0,
+            profile: None,
+            attributes: Default::default(),
+            height: None,
+            turn: 0.0,
+        };
+        let post = RailPart {
+            kind: PartKind::Post,
+            size: 0.05,
+            spacing: 1.2,
+            name: String::new(),
+            location: 0.0,
+            profile: None,
+            attributes: Default::default(),
+            height: None,
+            turn: 0.0,
+        };
+        let one = shape_of(vec![rail(0.04), post.clone()]);
+        let two = shape_of(vec![rail(0.04), rail(0.03), post]);
+        assert!(named(&one, Some("Top rail")) >= 1);
+        assert!(named(&two, Some("Top rail")) > named(&one, Some("Top rail")));
+        assert!(two.volume > one.volume);
+    }
+
+    #[test]
+    fn a_style_with_no_balusters_makes_none() {
+        let post = RailPart {
+            kind: PartKind::Post,
+            size: 0.05,
+            spacing: 1.2,
+            name: String::new(),
+            location: 0.0,
+            profile: None,
+            attributes: Default::default(),
+            height: None,
+            turn: 0.0,
+        };
+        let shape = shape_of(vec![post]);
+        assert_eq!(named(&shape, Some("Infill")), 0);
+        assert!(named(&shape, None) >= 2);
+    }
+}
+
+#[cfg(test)]
+mod rail_height_tests {
+    use super::*;
+    use crate::railing::starting_railing_styles;
+
+    fn top_z(shape: &RailingShape) -> Vec<f64> {
+        shape
+            .parts
+            .iter()
+            .filter(|p| p.part.as_deref() == Some("Top rail"))
+            .filter_map(|p| crate::preview::bounds(&p.body))
+            .map(|b| b[1][2])
+            .collect()
+    }
+
+    #[test]
+    fn each_part_is_made_once_so_plan_and_section_show_it_once() {
+        let engine = Engine::open(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../opo")
+                .as_path(),
+        )
+        .unwrap();
+        let mut style = starting_railing_styles()[0].clone();
+        let rail = |height| RailPart {
+            kind: PartKind::Rail,
+            size: 0.04,
+            spacing: 0.0,
+            name: String::new(),
+            location: 0.0,
+            profile: None,
+            attributes: Default::default(),
+            height,
+            turn: 0.0,
+        };
+        let post = RailPart {
+            kind: PartKind::Post,
+            size: 0.05,
+            spacing: 1.2,
+            name: String::new(),
+            location: 0.0,
+            profile: None,
+            attributes: Default::default(),
+            height: None,
+            turn: 0.0,
+        };
+        style.parts = vec![rail(None), rail(Some(0.5)), post];
+        let plan = RailingPlan {
+            middle: vec![[0.0; 3], [3.0, 0.0, 0.0]],
+            height: style.height,
+            style,
+            overrides: Vec::new(),
+        };
+        let shape = engine.railing_shape(&plan).unwrap();
+        let boxes: Vec<_> = shape
+            .parts
+            .iter()
+            .filter_map(|p| crate::preview::bounds(&p.body))
+            .collect();
+        assert_eq!(boxes.len(), shape.parts.len());
+        for (i, a) in boxes.iter().enumerate() {
+            for b in &boxes[i + 1..] {
+                assert!(a != b, "two parts are the same solid: {a:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_square_rail_is_bigger_than_a_round_one_of_the_same_size() {
+        let engine = Engine::open(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../opo")
+                .as_path(),
+        )
+        .unwrap();
+        let volume = |profile: &str| {
+            let mut style = starting_railing_styles()[0].clone();
+            style.parts = vec![RailPart {
+                kind: PartKind::Rail,
+                size: 0.04,
+                spacing: 0.0,
+                name: String::new(),
+                location: 0.0,
+                profile: Some(profile.into()),
+                attributes: Default::default(),
+                height: None,
+                turn: 0.0,
+            }];
+            let plan = RailingPlan {
+                middle: vec![[0.0; 3], [3.0, 0.0, 0.0]],
+                height: style.height,
+                style,
+                overrides: Vec::new(),
+            };
+            engine.railing_shape(&plan).unwrap().volume
+        };
+        assert!(volume("square") > 1.1 * volume("round"));
+    }
+
+    #[test]
+    fn a_rail_halfway_up_is_lower_than_the_handrail() {
+        let engine = Engine::open(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../opo")
+                .as_path(),
+        )
+        .unwrap();
+        let mut style = starting_railing_styles()[0].clone();
+        let rail = |height| RailPart {
+            kind: PartKind::Rail,
+            size: 0.04,
+            spacing: 0.0,
+            name: String::new(),
+            location: 0.0,
+            profile: None,
+            attributes: Default::default(),
+            height,
+            turn: 0.0,
+        };
+        style.parts = vec![rail(None), rail(Some(0.5))];
+        let plan = RailingPlan {
+            middle: vec![[0.0; 3], [3.0, 0.0, 0.0]],
+            height: style.height,
+            style,
+            overrides: Vec::new(),
+        };
+        let shape = engine.railing_shape(&plan).unwrap();
+        let tops = top_z(&shape);
+        assert!(
+            tops.iter().any(|z| *z > 0.9),
+            "the handrail at 1.0 m: {tops:?}"
+        );
+        assert!(
+            tops.iter().any(|z| *z < 0.6 && *z > 0.4),
+            "the rail halfway: {tops:?}"
+        );
+    }
 }

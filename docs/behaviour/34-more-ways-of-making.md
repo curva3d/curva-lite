@@ -13,7 +13,7 @@ and the insert window with its last settings.
 
 | | What | Can be built |
 |---|---|---|
-| 1 | Spiral stairs | Waits on OPO |
+| 1 | Spiral stairs | Built |
 | 2 | Spaces: the name of each room at once, and one at a time from curves and surfaces | Now |
 | 3 | Curved beams, railings and curtain walls | Waits on OPO |
 | 4 | Guides along curves, labels from the first one, and a grid that is set while it is drawn | Now |
@@ -231,12 +231,12 @@ The same work serves furniture and elements (description 21), and doors and wind
 
 # What waits on OPO
 
-Curva Lite does not offer these before OPO can make them. The steps are here so that the wishes to OPO can be checked against
+Curva Lite does not offer these before OPO can make them, except spiral stairs, which are built (on OPO's curved stair). The steps are here so that the wishes to OPO can be checked against
 them.
 
 ## Spiral stairs
 
-Library issue 146.
+Built on OPO's curved stair, with a block under each tread or the boards of the style. OPO has no cut line, no handrail and no smooth underside for it. Behaviour as tried: `48-stairs-tried.md`.
 
 As tried in VisualARQ 3.2:
 
@@ -249,7 +249,7 @@ As tried in VisualARQ 3.2:
 |---|---|---|
 | Turning angle | From the first step to the last. At most 360°. More needs a second stair on top. A negative angle is refused, as tried there. | Follows from the steps: 214.86° for 15 steps of 250 mm and a radius of 1 m, as tried there |
 | Radius | From the centre to the line of the alignment. With a width of 1 m, centred, the stair lies between 500 and 1500 mm. Tried there. | 1 m, as tried there |
-| Clockwise | Ours only. VisualARQ 3.2 always turns counter-clockwise, as tried in three directions. | No |
+| Clockwise | A tick box. Tried there: `48-stairs-tried.md`. | No |
 
 - Width, height, number of steps and style are those of other stairs. The angle is the number of steps times the tread, divided by
   the radius. Changing the angle or the radius changes the tread. Tried there.

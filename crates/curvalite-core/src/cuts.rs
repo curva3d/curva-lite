@@ -2,10 +2,11 @@
 //! the other loses it, layer by layer. OPO works it out when the walls and the slabs that touch
 //! are given to it together; this gives them and takes the layers back.
 
-use std::collections::BTreeSet;
+use std::any::Any;
+use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
 use std::time::Duration;
 
@@ -18,8 +19,9 @@ use rayon::ThreadPoolBuilder;
 
 use crate::area::Area;
 use crate::attributes::layer_part;
+use crate::join::sets_between;
 use crate::layer_solids::together;
-use crate::meetings::arrange;
+use crate::meetings::{Arranged, arrange};
 use crate::opo::{Engine, WallPlan, slab_material, wall_material};
 use crate::slab::SlabAlignment;
 use crate::styles::LayerKind;
@@ -41,6 +43,9 @@ pub struct SlabCut {
     pub order: u64,
 }
 
+/// Walls joined as the cuts take them, and where the wall that was asked for is among them.
+pub(crate) type Joined = (Vec<WallPlan>, usize, Scene);
+
 /// What is left of an object after the cuts: its solid, and a solid for each layer.
 pub struct Cut {
     /// The solid.
@@ -50,9 +55,13 @@ pub struct Cut {
 }
 
 impl Engine {
-    /// These walls joined as OPO joins them, and where the wall that was asked for is among them.
-    fn joined(&self, walls: &[WallPlan], which: usize) -> Result<(Vec<WallPlan>, usize, Scene)> {
-        let mut meet = arrange(walls, which);
+    /// These walls joined as the cuts of one of them take them. It needs nothing of the shape of the wall, so
+    /// the two can be worked out at the same time: each takes long for a large storey.
+    pub(crate) fn joined_for_cut(&self, walls: &[WallPlan], which: usize) -> Result<Joined> {
+        caught(|| self.join_arranged(arrange(walls, which)))
+    }
+
+    fn join_arranged(&self, mut meet: Arranged) -> Result<Joined> {
         // What a slab takes from a layer does not depend on how the layer wraps round an end.
         meet.walls.iter_mut().for_each(|w| w.wraps.clear());
         let scene = self.join(&meet.walls, &meet.overrides, &Context::default())?;
@@ -92,14 +101,9 @@ impl Engine {
     /// OPO can cut a whole scene, but then it also joins the outlines of every part of every layer for a
     /// drawing that nothing here asks for, and its polygon library can go on with that for ever
     /// (target/opo-missing-panic.md). So OPO joins the walls, and only what is asked for is cut.
-    pub(crate) fn wall_cut(
-        &self,
-        walls: &[WallPlan],
-        which: usize,
-        slabs: &[SlabCut],
-    ) -> Result<Option<Cut>> {
+    pub(crate) fn wall_cut(&self, joined: Joined, slabs: &[SlabCut]) -> Result<Option<Cut>> {
         caught(|| {
-            let (walls, which, scene) = self.joined(walls, which)?;
+            let (walls, which, scene) = joined;
             let (Some(made), Some(plan)) = (scene.walls.into_iter().nth(which), walls.get(which))
             else {
                 return Ok(None);
@@ -160,31 +164,43 @@ impl Engine {
         plain: &Body,
     ) -> Result<Option<Cut>> {
         caught(|| {
-            let (walls, _, scene) = self.joined(walls, 0)?;
-            // Only the core of a wall takes space from a slab.
-            let mut all: Vec<Element> = scene
-                .walls
-                .iter()
-                .zip(&walls)
-                .map(|(made, plan)| {
-                    let mut wall = wall_element(&made.layers, plan);
-                    wall.layers.retain(|l| l.core);
-                    wall
-                })
-                .collect();
-            let before: usize = slabs[..own].iter().map(|s| s.pieces.len()).sum();
-            let first = all.len() + before;
+            let mut pieces = Vec::new();
             let mut originals = Vec::new();
             for (k, slab) in slabs.iter().enumerate() {
                 for piece in &slab.pieces {
                     let (element, parts) = self.slab_piece(slab, piece)?;
-                    all.push(element);
+                    pieces.push(element);
                     if k == own {
                         originals.push(parts);
                     }
                 }
             }
-            let whole = whole_slabs(walls.len(), slabs);
+            let before: usize = slabs[..own].iter().map(|s| s.pieces.len()).sum();
+            // Only walls at the heights of this slab can take space from it, so the sets of walls that do
+            // not stand there are not joined: in a building of many storeys that is most of the walls.
+            let own_layers = pieces[before..before + originals.len()]
+                .iter()
+                .flat_map(|e| &e.layers);
+            let [low, high] = own_layers
+                .fold([f64::INFINITY, f64::NEG_INFINITY], |[low, high], l| {
+                    [low.min(l.bottom), high.max(l.top)]
+                });
+            let mut meet = arrange(walls, 0);
+            meet.keep(&sets_between(&meet.walls, low, high));
+            // Only the core of a wall takes space from a slab.
+            let mut all: Vec<Element> = Vec::new();
+            if !meet.walls.is_empty() {
+                let (walls, _, scene) = self.join_arranged(meet)?;
+                all.extend(scene.walls.iter().zip(&walls).map(|(made, plan)| {
+                    let mut wall = wall_element(&made.layers, plan);
+                    wall.layers.retain(|l| l.core);
+                    wall
+                }));
+            }
+            let standing = all.len();
+            let first = standing + before;
+            all.append(&mut pieces);
+            let whole = whole_slabs(standing, slabs);
             let (all, result, _) = cut_in_time(all, whole, |_, _| Vec::new())?;
             let mine = &result[first..first + originals.len()];
             let left: f64 = mine.iter().flatten().map(|l| l.volume).sum();
@@ -250,6 +266,8 @@ pub(crate) struct Watch {
     tried: Mutex<BTreeSet<u64>>,
     /// What has ended in time at least once.
     good: Mutex<BTreeSet<u64>>,
+    /// What the threads that were left behind made once they ended, by exactly what was asked.
+    made: Mutex<BTreeMap<u64, Box<dyn Any + Send>>>,
     /// How many threads that were left behind still run.
     left: AtomicUsize,
     /// How many of those there may be.
@@ -257,6 +275,26 @@ pub(crate) struct Watch {
 }
 
 pub(crate) static WATCH: Watch = Watch::new(GIVE_UP);
+
+/// How many threads that were left behind have ended with a result, since the program started.
+static LATE: AtomicU64 = AtomicU64::new(0);
+
+/// Another number each time a join or cut that had run out of time has ended after all, so that what was shown
+/// without it can be made again.
+pub fn late_results() -> u64 {
+    LATE.load(Ordering::SeqCst)
+}
+
+static HURRY: AtomicBool = AtomicBool::new(false);
+
+/// While this is on, every join and cut that has a limit is given up at once, as on a very slow computer. For
+/// tests of what follows from that.
+pub fn hurry(on: bool) {
+    HURRY.store(on, Ordering::SeqCst);
+}
+
+/// As many late results as are kept. Dragging can leave many that nothing asks for again.
+const KEPT: usize = 32;
 
 /// Where a thread stands: running, at its end, or left behind.
 const RUNNING: u8 = 0;
@@ -286,22 +324,45 @@ impl Watch {
         Watch {
             tried: Mutex::new(BTreeSet::new()),
             good: Mutex::new(BTreeSet::new()),
+            made: Mutex::new(BTreeMap::new()),
             left: AtomicUsize::new(0),
             limit,
         }
     }
 
+    /// Whether no thread that was left behind still runs.
+    pub(crate) fn none_left(&self) -> bool {
+        self.left.load(Ordering::SeqCst) == 0
+    }
+
     /// Try again what did not end before, as for a file that is opened.
     pub(crate) fn forget(&self) {
         locked(&self.tried).clear();
+        self.results().clear();
     }
 
-    pub(crate) fn run<T: Send + 'static>(
+    fn results(&self) -> MutexGuard<'_, BTreeMap<u64, Box<dyn Any + Send>>> {
+        self.made.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// `key` says what is known not to end, `exact` what a late result answers: the same for both where the
+    /// result depends on nothing but the key.
+    pub(crate) fn run<T: Clone + Send + 'static>(
         &'static self,
         key: u64,
+        exact: u64,
         deadline: Duration,
         work: impl FnOnce() -> T + Send + 'static,
     ) -> Result<T> {
+        let hurried = HURRY.load(Ordering::SeqCst);
+        let late = self
+            .results()
+            .get(&exact)
+            .and_then(|made| made.downcast_ref::<T>().cloned())
+            .filter(|_| !hurried);
+        if let Some(made) = late {
+            return Ok(made);
+        }
         let full =
             self.left.load(Ordering::SeqCst) >= self.limit && !locked(&self.good).contains(&key);
         if full || locked(&self.tried).contains(&key) {
@@ -323,22 +384,50 @@ impl Watch {
             .build()
             .map_err(|_| Error::new(FAILED))?;
         own.spawn(move || {
-            let _ending = ending;
             // A panic only drops the sender.
-            let _ = catch_unwind(AssertUnwindSafe(move || send.send(work())));
+            let _ = catch_unwind(AssertUnwindSafe(move || {
+                let ending = ending;
+                let made = work();
+                let state = &ending.state;
+                if state
+                    .compare_exchange(RUNNING, ENDED, Ordering::SeqCst, Ordering::SeqCst)
+                    .is_ok()
+                {
+                    let _ = send.send(made);
+                    return;
+                }
+                // Nobody waits for it any more: it is kept for the next time it is asked.
+                let mut results = self.results();
+                if results.len() >= KEPT {
+                    results.clear();
+                }
+                results.insert(exact, Box::new(made));
+                drop(results);
+                locked(&self.tried).remove(&key);
+                locked(&self.good).insert(key);
+                LATE.fetch_add(1, Ordering::SeqCst);
+            }));
         });
+        let deadline = if hurried { Duration::ZERO } else { deadline };
         match receive.recv_timeout(deadline) {
             Ok(made) => {
                 locked(&self.good).insert(key);
                 Ok(made)
             }
             Err(mpsc::RecvTimeoutError::Timeout) => {
+                // Counted and written down before it is left, as the thread takes both back when it ends.
                 locked(&self.tried).insert(key);
                 self.left.fetch_add(1, Ordering::SeqCst);
-                if state.swap(LEFT, Ordering::SeqCst) == ENDED {
-                    self.left.fetch_sub(1, Ordering::SeqCst);
+                if state
+                    .compare_exchange(RUNNING, LEFT, Ordering::SeqCst, Ordering::SeqCst)
+                    .is_ok()
+                {
+                    return Err(Error::new(TOO_LONG));
                 }
-                Err(Error::new(TOO_LONG))
+                // It ended just now.
+                self.left.fetch_sub(1, Ordering::SeqCst);
+                locked(&self.tried).remove(&key);
+                receive.recv().map_err(|_| Error::new(FAILED))
             }
             // The thread stopped with a panic.
             Err(mpsc::RecvTimeoutError::Disconnected) => Err(Error::new(FAILED)),
@@ -354,7 +443,9 @@ fn cut_in_time(
     whole: Vec<(usize, usize)>,
     then: fn(&[Element], &[Vec<CutLayer>]) -> Vec<Body>,
 ) -> Result<Cutting> {
-    WATCH.run(key(&all, &whole), DEADLINE, move || {
+    let known = key(&all, &whole);
+    // A wall and a slab ask different things of the same pieces.
+    WATCH.run(known, known ^ then as usize as u64, DEADLINE, move || {
         let result = cut(&all, &whole);
         let more = then(&all, &result);
         (all, result, more)
@@ -595,17 +686,17 @@ mod tests {
         let watch = &WATCHED;
         let soon = Duration::from_millis(20);
         let never = || thread::sleep(Duration::from_secs(60));
-        assert_eq!(watch.run(1, DEADLINE, || 7).unwrap(), 7);
-        assert_eq!(watch.run(2, soon, never).unwrap_err().0, TOO_LONG);
+        assert_eq!(watch.run(1, 1, DEADLINE, || 7).unwrap(), 7);
+        assert_eq!(watch.run(2, 2, soon, never).unwrap_err().0, TOO_LONG);
         // It is not tried again, while others still are.
-        assert_eq!(watch.run(2, DEADLINE, || ()).unwrap_err().0, TOO_LONG);
-        assert_eq!(watch.run(1, DEADLINE, || 8).unwrap(), 8);
+        assert_eq!(watch.run(2, 2, DEADLINE, || ()).unwrap_err().0, TOO_LONG);
+        assert_eq!(watch.run(1, 1, DEADLINE, || 8).unwrap(), 8);
         for key in 3..5 {
-            assert!(watch.run(key, soon, never).is_err());
+            assert!(watch.run(key, key, soon, never).is_err());
         }
         // What has ended before still runs; what is new does not.
-        assert_eq!(watch.run(1, DEADLINE, || 9).unwrap(), 9);
-        assert_eq!(watch.run(9, DEADLINE, || 9).unwrap_err().0, TOO_LONG);
+        assert_eq!(watch.run(1, 1, DEADLINE, || 9).unwrap(), 9);
+        assert_eq!(watch.run(9, 9, DEADLINE, || 9).unwrap_err().0, TOO_LONG);
         // A thread that ends late gives its place back, and a file that is opened tries again.
         static SLOW: Watch = Watch::new(2);
         static MAY_END: AtomicBool = AtomicBool::new(false);
@@ -615,16 +706,20 @@ mod tests {
             }
         };
         for key in 0..2 {
-            assert!(SLOW.run(key, soon, slow).is_err());
+            assert!(SLOW.run(key, key, soon, slow).is_err());
         }
-        assert!(SLOW.run(5, DEADLINE, slow).is_err());
+        assert!(SLOW.run(5, 5, DEADLINE, slow).is_err());
         MAY_END.store(true, Ordering::SeqCst);
         while SLOW.left.load(Ordering::SeqCst) > 0 {
             thread::sleep(Duration::from_millis(5));
         }
-        assert!(SLOW.run(5, DEADLINE, slow).is_ok());
-        assert!(SLOW.run(0, DEADLINE, slow).is_err());
+        assert!(SLOW.run(5, 5, DEADLINE, slow).is_ok());
+        // What ended late answers at once, and another file asks afresh.
+        MAY_END.store(false, Ordering::SeqCst);
+        assert!(SLOW.run(0, 0, soon, slow).is_ok());
+        assert!(late_results() >= 2);
         SLOW.forget();
-        assert!(SLOW.run(0, DEADLINE, slow).is_ok());
+        assert!(SLOW.run(0, 0, soon, slow).is_err());
+        MAY_END.store(true, Ordering::SeqCst);
     }
 }

@@ -16,7 +16,7 @@ use serde_json::{Map, Value as Json, json};
 use crate::area::Area;
 use crate::attributes::layer_part;
 use crate::curtain_wall::CurtainWallStyle;
-use crate::door_style::DoorStyle;
+use crate::door_style::{DoorStyle, OpeningKind};
 use crate::join::gave_up;
 use crate::layer_solids::together;
 use crate::layers::layer_lines;
@@ -35,12 +35,20 @@ const WALL: &str = "library/templates/IfcWall";
 const DOOR: &str = "examples/door/single-swing-door";
 const OPENING: &str = "library/templates/IfcOpeningElement";
 const SLAB: &str = "library/templates/IfcSlab";
+const SLAB_SLOPED: &str = "library/templates/IfcSlabSloped";
 const COLUMN: &str = "library/templates/IfcColumn";
 const BEAM: &str = "library/templates/IfcBeam";
 const WINDOW: &str = "library/objects/window-casement";
 const STAIR: &str = "library/objects/stair-walkline";
+const SPIRAL: &str = "library/objects/stair-curved";
 const RAILING: &str = "library/objects/railing-guard";
+/// The newer guard railing of library b0312fa. It has the switches that a railing with a list of parts needs, and
+/// changes the look of older railings, so only styles with a list use it. See opo/README.md.
+const RAILING_PARTS: &str = "library/objects/railing-guard-parts";
 const CURTAIN_WALL: &str = "library/objects/curtain-wall-stick";
+// The same object, built from library b0312fa, which takes the openings of doors and windows (holes). Used only for a curtain
+// wall that has one, so every other curtain wall comes out as it did.
+const CURTAIN_WALL_OPENINGS: &str = "library/objects/curtain-wall-stick-openings";
 const ROOF: &str = "library/objects/roof-pitched";
 
 /// Parts of doors and windows that are not drawn yet: handles come in a later step.
@@ -60,14 +68,35 @@ pub struct Engine {
     pub(crate) library: Arc<Library>,
     pub(crate) wall: Arc<Object>,
     pub(crate) door: Object,
+    /// The draft sliding door, for doors whose style is sliding.
+    pub(crate) sliding_door: Object,
+    /// The draft folding door, for doors whose style is folding.
+    pub(crate) folding_door: Object,
+    /// The draft double swing door, for doors whose style is double swing.
+    pub(crate) double_swing_door: Object,
+    /// The draft pocket door, for doors whose style is pocket.
+    pub(crate) pocket_door: Object,
+    /// The draft sliding window, for windows whose style is sliding.
+    pub(crate) sliding_window: Object,
+    /// The hung window object, for windows whose style is hung.
+    pub(crate) hung_window: Object,
+    /// The top and bottom hung window object, for windows whose style is top and bottom hung.
+    pub(crate) top_bottom_hung_window: Object,
     pub(crate) opening: Object,
     pub(crate) slab: Object,
+    pub(crate) slab_sloped: Object,
     pub(crate) column: Object,
     pub(crate) beam: Object,
     pub(crate) window: Object,
     pub(crate) stair: Object,
+    /// The curved stair, for spiral stairs.
+    pub(crate) spiral: Object,
     pub(crate) railing: Object,
+    /// The guard railing for styles that are a list of parts.
+    pub(crate) railing_parts: Object,
     pub(crate) curtain_wall: Object,
+    /// The curtain wall object that takes openings: see [`CURTAIN_WALL_OPENINGS`].
+    pub(crate) curtain_wall_openings: Object,
     pub(crate) roof: Object,
     pub(crate) curtain_wall_sides: Mutex<Vec<(CurtainWallStyle, [f64; 2])>>,
     doors: Mutex<HashMap<DoorKey, Arc<DoorShape>>>,
@@ -120,7 +149,7 @@ pub struct WallShape {
     /// A solid for each layer, when they look different. Otherwise it is empty.
     pub parts: Vec<Part>,
     /// The openings and columns that interrupt its lines in a plan. What slabs took is not among them: the box
-    /// round such a piece can be far larger than the piece.
+    /// round such a piece can be far larger than the piece. A shape of Grasshopper is cut by these too.
     pub holes: Vec<Body>,
     /// Why it is shown without what slabs take from it, for the user.
     pub uncut: Option<String>,
@@ -209,6 +238,8 @@ pub struct SlabPlan {
     pub alignment: SlabAlignment,
     /// Whether its layers look different, so that each is a solid of its own.
     pub is_split: bool,
+    /// Its slope, with the direction in the frame of the slab.
+    pub slope: Option<crate::slab_slope::SlabSlope>,
     /// What touches it, which cuts it and is cut by it.
     pub near: crate::cuts::Near,
     /// The roofs that reach it.
@@ -299,6 +330,8 @@ pub struct DoorValues {
     pub plan: Option<DoorStyle>,
     /// The corners of the hole of an opening that is not a rectangle, for its size.
     pub outline: Option<Vec<Point>>,
+    /// For a sliding door: whether its leaf slides to the left, seen from the front.
+    pub slides_left: bool,
 }
 
 /// A mirror image of a door. The fourth way to hang it, with both the other way round, is the
@@ -377,23 +410,45 @@ impl Engine {
             })
         };
         let (wall, door) = (load(WALL)?, load(DOOR)?);
+        let sliding_door = load(crate::sliding_door::SLIDING_DOOR)?;
+        let folding_door = load(crate::folding_door::FOLDING_DOOR)?;
+        let double_swing_door = load(crate::double_swing_door::DOUBLE_SWING_DOOR)?;
+        let pocket_door = load(crate::pocket_door::POCKET_DOOR)?;
+        let sliding_window = load(crate::sliding_window::SLIDING_WINDOW)?;
+        let hung_window = load(crate::hung_window::HUNG_WINDOW)?;
+        let top_bottom_hung_window = load(crate::hung_window::TOP_BOTTOM_HUNG_WINDOW)?;
         let (opening, slab) = (load(OPENING)?, load(SLAB)?);
+        let slab_sloped = load(SLAB_SLOPED)?;
         let (column, beam) = (load(COLUMN)?, load(BEAM)?);
         let (window, stair) = (load(WINDOW)?, load(STAIR)?);
+        let spiral = load(SPIRAL)?;
         let (railing, curtain_wall) = (load(RAILING)?, load(CURTAIN_WALL)?);
+        let curtain_wall_openings = load(CURTAIN_WALL_OPENINGS)?;
+        let railing_parts = load(RAILING_PARTS)?;
         let roof = load(ROOF)?;
         Ok(Engine {
             library: Arc::new(library),
             wall: Arc::new(wall),
             door,
+            sliding_door,
+            folding_door,
+            double_swing_door,
+            pocket_door,
+            sliding_window,
+            hung_window,
+            top_bottom_hung_window,
             opening,
             slab,
+            slab_sloped,
             column,
             beam,
             window,
             stair,
+            spiral,
             railing,
+            railing_parts,
             curtain_wall,
+            curtain_wall_openings,
             roof,
             curtain_wall_sides: Mutex::new(Vec::new()),
             doors: Mutex::new(HashMap::new()),
@@ -509,21 +564,12 @@ impl Engine {
 
     /// The shape of a slab.
     pub fn slab_shape(&self, slab: &SlabPlan) -> Result<SlabShape> {
-        // Since the library object of 20 December 2026 OPO has a reference face in the middle.
-        let reference = match slab.alignment {
-            SlabAlignment::Top => "top",
-            SlabAlignment::Centre => "centre",
-            SlabAlignment::Bottom => "bottom",
-        };
-        let values = map([
-            (
-                "layers",
-                layer_values(&slab.layers, &[], 1.0, slab_material),
-            ),
-            ("reference", json!(reference)),
-            ("elevation_offset", json!(0.0)),
-        ]);
-        check_limits(&self.slab, &values)?;
+        self.slab_shape_at(slab, 0.0)
+    }
+
+    /// The shape of a slab standing `elevation` above its frame; for a sloped one, the lowest point of its reference face.
+    pub(crate) fn slab_shape_at(&self, slab: &SlabPlan, elevation: f64) -> Result<SlabShape> {
+        let (object, values) = self.slab_object(slab, elevation)?;
         let number = |made: &Evaluated, name: &str| {
             Ok::<_, Error>(made.value(name)?.as_f64().unwrap_or(0.0))
         };
@@ -535,8 +581,8 @@ impl Engine {
                 ("boundary", json!(piece.boundary)),
                 ("holes", json!(piece.holes)),
             ]);
-            let made = self.slab.evaluate(&self.library, &values, &slots, None)?;
-            check(&self.slab, &made)?;
+            let made = object.evaluate(&self.library, &values, &slots, None)?;
+            check(object, &made)?;
             // The low level of detail is one solid, and the high one has a solid for each layer.
             solids.extend(made.model(Lod::Low)?.into_iter().next().map(|s| s.body));
             let layers = made.model(Lod::High)?;
@@ -549,7 +595,9 @@ impl Engine {
                 });
                 parts.extend(named);
             }
-            area += number(&made, "net_area")?;
+            // Along the slope, where it has one.
+            let stretch = slab.slope.map_or(1.0, |s| s.stretch());
+            area += number(&made, "net_area")? * stretch;
             thickness = number(&made, "total_thickness")?;
         }
         if solids.is_empty() || solids.len() != slab.pieces.len() {
@@ -634,6 +682,13 @@ impl Engine {
     }
 
     fn make_door(&self, door: &DoorValues) -> Result<DoorShape> {
+        match door.plan.as_ref().map(|p| p.opening) {
+            Some(OpeningKind::Sliding) => return self.make_sliding_door(door),
+            Some(OpeningKind::Folding) => return self.make_folding_door(door),
+            Some(OpeningKind::DoubleSwing) => return self.make_double_swing_door(door),
+            Some(OpeningKind::Pocket) => return self.make_pocket_door(door),
+            _ => {}
+        }
         let mut values = map([
             ("nominal_reference", json!("opening")),
             ("nominal_width", json!(door.width)),
@@ -747,6 +802,7 @@ impl Engine {
             &self.stair,
             &self.railing,
             &self.curtain_wall,
+            &self.curtain_wall_openings,
         ] {
             for (key, m) in object.definition().materials.iter().flatten() {
                 if all.iter().all(|x| x.key != *key) {
@@ -902,6 +958,7 @@ impl Engine {
                 window: None,
                 plan: Some(style.plan()),
                 outline: None,
+                slides_left: false,
             };
             self.make_door(&values)?;
         }
@@ -925,6 +982,7 @@ impl Engine {
                 outline: style.shape.as_ref().map(|s| {
                     crate::hole::scaled(s, crate::hole::size_of(s), (size.width, size.height))
                 }),
+                slides_left: false,
             };
             self.make_opening(&values)?;
         }

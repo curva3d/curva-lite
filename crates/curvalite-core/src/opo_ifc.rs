@@ -14,7 +14,6 @@ use crate::opo_profile::MemberPlan;
 use crate::opo_railing::RailingPlan;
 use crate::opo_roof::RoofPlan;
 use crate::opo_stair::StairPlan;
-use crate::opo_window::window_values;
 use crate::{Error, Result};
 
 /// A storey of a file.
@@ -60,6 +59,10 @@ pub struct IfcDoor {
     pub at: f64,
     /// How far above the bottom of that wall its own bottom is.
     pub height: f64,
+    /// How far its own y = 0 lies from the middle line of that wall, to the left of the line.
+    pub across: f64,
+    /// Whether it is turned half a turn against the wall, as the model draws one that opens to the other side.
+    pub turned: bool,
     /// Its name, description and tag, and the key that keeps its identity.
     pub info: Info,
 }
@@ -143,22 +146,21 @@ impl Engine {
         let (mut objects, mut refused) = (Vec::new(), Vec::new());
         for (n, door) in doors.iter().enumerate() {
             let context = storeys[walls[door.wall].storey].context();
-            match self.evaluate_hosted(&door.values, &hosts[door.wall], &context) {
-                Ok(evaluated) => objects.push((n, door, evaluated)),
+            match self.evaluate_seated(door, &hosts[door.wall], &context) {
+                Ok((evaluated, offset)) => objects.push((n, door, evaluated, offset)),
                 Err(e) => refused.push((n, e.0)),
             }
         }
         let placed: Vec<Hosted> = objects
             .iter()
-            .map(|(_, d, e)| Hosted {
+            .map(|(_, d, e, offset)| Hosted {
                 info: d.info.clone(),
-                placement: Placement {
-                    object: e,
-                    wall: d.wall,
-                    at: d.at,
-                    height: d.height,
-                    offset: 0.0,
-                    width: None,
+                placement: {
+                    // Placement is non-exhaustive, so it is made by its constructor and then given its height and offset.
+                    let mut placed = Placement::new(e, d.wall, d.at);
+                    placed.height = d.height;
+                    placed.offset = *offset;
+                    placed
                 },
             })
             .collect();
@@ -202,9 +204,7 @@ impl Engine {
 
     fn evaluate_thing(&self, made: &Made<'_>, context: &Context) -> Result<Evaluated<'_>> {
         match made {
-            Made::Slab(plan, piece) => {
-                self.evaluate_slab_piece(plan.alignment, &plan.layers, 0.0, piece)
-            }
+            Made::Slab(plan, piece) => self.evaluate_plan_piece(plan, piece),
             Made::Roof(plan) => self.evaluate_roof(plan),
             Made::Member(plan) => self.evaluate_member(plan),
             Made::Stair(plan) => self.evaluate_stair(plan, context),
@@ -213,13 +213,41 @@ impl Engine {
         }
     }
 
+    /// A door or window, and how far to move it from where OPO seats its kind to where the model has it.
+    fn evaluate_seated(
+        &self,
+        door: &IfcDoor,
+        host: &Map<String, Json>,
+        context: &Context,
+    ) -> Result<(Evaluated<'_>, f64)> {
+        let first = self.evaluate_hosted(door, host, context)?;
+        let offset = door.across - first.seat(host);
+        // A window is told where the faces are, as the model tells it. The hole of a door is as deep as the wall that it is
+        // told of, around its own middle: one that is moved is told of a wall thick enough for the hole to go through, and
+        // keeps the frame as deep as it was.
+        let thickness = host.get("thickness").and_then(Json::as_f64);
+        let Some(t) =
+            thickness.filter(|_| door.values.kind == DoorKind::Door && offset.abs() > 1e-9)
+        else {
+            return Ok((first, offset));
+        };
+        let mut moved = door.clone();
+        if let Some(plan) = &mut moved.values.plan {
+            plan.frame_depth.get_or_insert(t);
+        }
+        let mut told = host.clone();
+        told.insert("thickness".into(), json!(t + 2.0 * offset.abs()));
+        Ok((self.evaluate_hosted(&moved, &told, context)?, offset))
+    }
+
     /// A door or window made for the wall that it stands in, as that wall says it provides.
     fn evaluate_hosted(
         &self,
-        door: &DoorValues,
+        placed: &IfcDoor,
         host: &Map<String, Json>,
         context: &Context,
     ) -> Result<Evaluated<'_>> {
+        let door = &placed.values;
         let none = Map::new();
         let made = match (door.kind, &door.window) {
             (DoorKind::Door, _) => {
@@ -235,19 +263,25 @@ impl Engine {
                 values.extend(crate::opo::door_plan_values(&plan));
                 check_limits(&self.door, &values)?;
                 values.insert("opening_angle".into(), json!(door.angle));
-                match door.mirrored {
-                    Mirrored::No => None,
-                    Mirrored::Along => values.insert("flip".into(), json!({ "x": "right" })),
-                    Mirrored::Across => values.insert("flip".into(), json!({ "y": "back" })),
-                };
+                // Half a turn is both flips, so it undoes the one of a mirror image and adds the other.
+                let along = (door.mirrored == Mirrored::Along) != placed.turned;
+                let across = (door.mirrored == Mirrored::Across) != placed.turned;
+                flip(&mut values, along, across);
                 self.door
                     .evaluate_in(&self.library, &values, &none, Some(host), context)?
             }
+            // OPO's window cannot be turned round. One that is turned keeps its place when it is told of the faces the
+            // other way round, and then opens to the other side, which the message says.
+            (DoorKind::Window, Some(plan)) if placed.turned => {
+                let mut plan = plan.clone();
+                if let Some([near, far]) = plan.faces {
+                    plan.faces = Some([far, near]);
+                }
+                plan.turned = false;
+                self.evaluate_window(door.width, door.height, &plan)?
+            }
             (DoorKind::Window, Some(plan)) => {
-                let values = window_values(&plan.style, door.width, door.height);
-                check_limits(&self.window, &values)?;
-                self.window
-                    .evaluate_in(&self.library, &values, &none, Some(host), context)?
+                self.evaluate_window(door.width, door.height, plan)?
             }
             (DoorKind::Window, None) => return Err(Error::new("The window has no style.")),
             (DoorKind::Opening, _) => return Err(Error::new("An opening is not written yet.")),
@@ -261,6 +295,20 @@ impl Engine {
             &made,
         )?;
         Ok(made)
+    }
+}
+
+/// Mirror a door or window along its wall, across it, or both.
+fn flip(values: &mut Map<String, Json>, along: bool, across: bool) {
+    let mut flips = Map::new();
+    if along {
+        flips.insert("x".into(), json!("right"));
+    }
+    if across {
+        flips.insert("y".into(), json!("back"));
+    }
+    if !flips.is_empty() {
+        values.insert("flip".into(), Json::Object(flips));
     }
 }
 

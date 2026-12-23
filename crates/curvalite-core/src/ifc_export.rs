@@ -293,23 +293,51 @@ pub(crate) fn info_of(name: &str, description: &str, tag: &str, id: Id) -> Info 
 /// The rooms and the furniture, which no file has yet.
 fn never_written(session: &Session, wanted: &impl Fn(&Id) -> bool) -> Vec<String> {
     let model = session.model();
-    let rooms = model.spaces.keys().filter(|id| wanted(id)).count();
-    let furniture = model.furniture.keys().filter(|id| wanted(id)).count();
-    [
-        (rooms, "space", "rooms wait for OPO (library issue 141)"),
-        (furniture, "piece of furniture", "OPO's writer takes none"),
-    ]
-    .into_iter()
-    .filter(|(n, ..)| *n > 0)
-    .map(|(n, one, why)| {
-        let what = match one {
-            "space" => count(n, one),
-            _ if n == 1 => "1 piece of furniture".to_string(),
-            _ => format!("{n} pieces of furniture"),
-        };
-        format!("{what}: {why}")
-    })
-    .collect()
+    // Every kind of object that the file does not hold, with its name in the singular and the plural.
+    let counts = [
+        (
+            model.spaces.keys().filter(|id| wanted(id)).count(),
+            "space",
+            "spaces",
+            "rooms wait for OPO (library issue 141)",
+        ),
+        (
+            model.furniture.keys().filter(|id| wanted(id)).count(),
+            "piece of furniture",
+            "pieces of furniture",
+            "OPO's writer takes none",
+        ),
+        (
+            model.tags.keys().filter(|id| wanted(id)).count(),
+            "tag",
+            "tags",
+            "annotations, not building elements",
+        ),
+        (
+            model.sections.keys().filter(|id| wanted(id)).count(),
+            "section",
+            "sections",
+            "cut lines for drawings, not building elements",
+        ),
+        (
+            model.guides.keys().filter(|id| wanted(id)).count(),
+            "guide",
+            "guides",
+            "guide lines, not building elements",
+        ),
+    ];
+    counts
+        .into_iter()
+        .filter(|(n, ..)| *n > 0)
+        .map(|(n, one, many, why)| {
+            let what = if n == 1 {
+                format!("1 {one}")
+            } else {
+                format!("{n} {many}")
+            };
+            format!("{what}: {why}")
+        })
+        .collect()
 }
 
 /// How many objects of each kind are in the file, apart from walls, doors and windows.

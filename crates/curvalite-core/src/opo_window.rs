@@ -6,6 +6,7 @@ use serde::Serialize;
 use serde_json::{Map, Value as Json, json};
 
 use crate::door_handle::HandleFrom;
+use crate::door_style::OpeningKind;
 use crate::hole::{self, Shape};
 use crate::leaf_place;
 use crate::model::Side;
@@ -60,6 +61,8 @@ const FITS: [(&str, &str); 5] = [
 ];
 
 /// The parts of a window that stand in the leaves, and so move with them across the frame.
+/// The parts that a sash moves with: the sash, its glass, its bars and its handle.
+const SASH_PARTS: &[&str] = &["Sash", "Glazing", "Glazing bars", "Hardware"];
 const WINDOW_LEAF: &[&str] = &["Sash", "Glazing", "Glazing bars", HIDDEN_PART];
 
 /// What decides the shape of a window besides its size.
@@ -79,6 +82,8 @@ pub struct WindowPlan {
     /// Whether the window is OPO's turned half round, so that its parts see the outline the other way. Its hole
     /// is in the frame of the wall, and does not turn.
     pub turned: bool,
+    /// How far it is open, from 0 (closed) to 100, as the aperture the user set. Kinds that move their sashes follow it.
+    pub aperture: f64,
 }
 
 /// What a window style can be made of.
@@ -86,6 +91,21 @@ pub struct WindowPlan {
 pub struct WindowChoices {
     /// The materials of the frame.
     pub materials: Vec<Choice>,
+}
+
+/// How far the faces of the wall are from the frame's own middle, towards -y and +y.
+fn faces(plan: &WindowPlan) -> [f64; 2] {
+    let half = plan.style.frame_depth / 2.0;
+    plan.faces.unwrap_or([half, half])
+}
+
+fn told_faces(plan: &WindowPlan) -> Map<String, Json> {
+    let [near, far] = faces(plan);
+    map([
+        ("thickness", json!(near + far)),
+        ("y_min", json!(-near)),
+        ("y_max", json!(far)),
+    ])
 }
 
 impl Engine {
@@ -96,13 +116,78 @@ impl Engine {
         height: f64,
         plan: &WindowPlan,
     ) -> Result<DoorShape> {
-        let half = plan.style.frame_depth / 2.0;
-        let [near, far] = plan.faces.unwrap_or([half, half]);
-        let host = map([
-            ("thickness", json!(near + far)),
-            ("y_min", json!(-near)),
-            ("y_max", json!(far)),
-        ]);
+        match plan.style.opening {
+            OpeningKind::Swing
+            | OpeningKind::Folding
+            | OpeningKind::DoubleSwing
+            | OpeningKind::Pocket
+            | OpeningKind::Awning
+            | OpeningKind::Hopper => {}
+            OpeningKind::Sliding => return self.make_sliding_window(width, height),
+            OpeningKind::Hung => return self.make_hung_window(width, height),
+            OpeningKind::TopBottomHung => return self.make_top_bottom_hung_window(width, height),
+        }
+        let host = told_faces(plan);
+        let made = self.evaluate_window(width, height, plan)?;
+        let [near, far] = faces(plan);
+        let mut parts = made.model(Lod::High)?;
+        parts.retain(|p| plan.style.handle || p.part.as_deref() != Some(HIDDEN_PART));
+        let parts = window_handle::made(parts, &plan.style.look);
+        let across = leaf_place::offset(&parts, &["Sash"], plan.style.leaf_place);
+        let mut parts = leaf_place::moved(parts, WINDOW_LEAF, across);
+        // An awning or hopper sash slides its own height up or down, and steps out of the frame by its thickness, in
+        // step with the aperture. OPO makes these closed (opo-format/library#133 would do it).
+        let direction = match plan.style.opening {
+            OpeningKind::Awning => 1.0,
+            OpeningKind::Hopper => -1.0,
+            _ => 0.0,
+        };
+        if let Some((height, thickness)) = crate::window_open::sash_size(&parts, &["Sash"]) {
+            let share = crate::window_open::share(plan.aperture);
+            parts = crate::window_open::moved(
+                parts,
+                SASH_PARTS,
+                direction * height * share,
+                direction.abs() * thickness * share,
+            );
+        }
+        // The style can leave out the frame, the glass, or the frame of the glass, which is the edge of the leaf.
+        parts.retain(|p| {
+            let name = p.part.as_deref();
+            (plan.style.frame || name != Some("Frame"))
+                && (plan.style.glass || !matches!(name, Some("Glazing" | "Glazing bars")))
+                && (plan.style.glass_frame || name != Some("Sash"))
+        });
+        let symbols = made.plan_symbols(Lod::High)?;
+        // They go with the leaves, as far as those stand from where OPO makes them.
+        let symbols = symbols.into_iter().flat_map(|s| s.curves);
+        let symbols = symbols.map(|c| c.mapped(&|[x, y, z]| [x, y + across, z]));
+        let own_hole = plan.recess.is_some() || (plan.turned && plan.outline.is_some());
+        let hole = if own_hole {
+            self.shaped_hole(width, height, plan, &host)?
+        } else {
+            made.void()?
+        };
+        // The wall wants the hole around its own middle.
+        let middle = (far - near) / 2.0;
+        let centred = |b: Body| b.mapped(&|[x, y, z]: [f64; 3]| [x, y - middle, z]);
+        Ok(DoorShape {
+            parts,
+            opening: hole.map(centred),
+            depth: plan.style.frame_depth,
+            swing: symbols.collect(),
+            ..DoorShape::default()
+        })
+    }
+
+    /// The window as OPO evaluates it for the model: told where the faces of its wall are, and without a sill that has no room.
+    pub(crate) fn evaluate_window(
+        &self,
+        width: f64,
+        height: f64,
+        plan: &WindowPlan,
+    ) -> Result<Evaluated<'_>> {
+        let host = told_faces(plan);
         let mut values = window_values(&plan.style, width, height);
         let mut slots = Map::new();
         if let Some(outline) = &plan.outline {
@@ -136,38 +221,7 @@ impl Engine {
             }
         }
         made = evaluate(&values)?;
-        let mut parts = made.model(Lod::High)?;
-        parts.retain(|p| plan.style.handle || p.part.as_deref() != Some(HIDDEN_PART));
-        let parts = window_handle::made(parts, &plan.style.look);
-        let across = leaf_place::offset(&parts, &["Sash"], plan.style.leaf_place);
-        let mut parts = leaf_place::moved(parts, WINDOW_LEAF, across);
-        // The style can leave out the frame, the glass, or the frame of the glass, which is the edge of the leaf.
-        parts.retain(|p| {
-            let name = p.part.as_deref();
-            (plan.style.frame || name != Some("Frame"))
-                && (plan.style.glass || !matches!(name, Some("Glazing" | "Glazing bars")))
-                && (plan.style.glass_frame || name != Some("Sash"))
-        });
-        let symbols = made.plan_symbols(Lod::High)?;
-        // They go with the leaves, as far as those stand from where OPO makes them.
-        let symbols = symbols.into_iter().flat_map(|s| s.curves);
-        let symbols = symbols.map(|c| c.mapped(&|[x, y, z]| [x, y + across, z]));
-        let own_hole = plan.recess.is_some() || (plan.turned && plan.outline.is_some());
-        let hole = if own_hole {
-            self.shaped_hole(width, height, plan, &host)?
-        } else {
-            made.void()?
-        };
-        // The wall wants the hole around its own middle.
-        let middle = (far - near) / 2.0;
-        let centred = |b: Body| b.mapped(&|[x, y, z]: [f64; 3]| [x, y - middle, z]);
-        Ok(DoorShape {
-            parts,
-            opening: hole.map(centred),
-            depth: plan.style.frame_depth,
-            swing: symbols.collect(),
-            ..DoorShape::default()
-        })
+        Ok(made)
     }
 
     /// The hole of a window that is cut to a depth: OPO's plain opening, with the shape of the window.
@@ -212,6 +266,7 @@ impl Engine {
             outline: style.shape.clone(),
             recess: None,
             turned: false,
+            aperture: 0.0,
         };
         self.make_window(style.width, style.height, &plan)
             .map(|_| ())

@@ -80,7 +80,7 @@ public sealed class SpaceStyleTests : SpacesTest
             w.Type("pattern", SpacesDialog.NoHatch);
             Assert.That(w.Values.Select(v => v.Label), Does.Not.Contain("Hatch scale").And.Not.Contain("Hatch colour"));
         }));
-        Assert.That((PartsOf(space, "Hatch").Length, PartsOf(space, "Label").Length), Is.EqualTo((0, 7)));
+        Assert.That((PartsOf(space, "Hatch").Length, PartsOf(space, "Label").Length), Is.EqualTo((0, 15)), "the 8 letters of New space are in the label too");
         OneAction(() => InWindow((w, _) =>
         {
             w.Select(Room);
@@ -113,7 +113,7 @@ public sealed class SpaceStyleTests : SpacesTest
         OnRhino.Do(() => Doc.ModelDistanceDisplayPrecision = 5);
         OnRhino.WaitUntilIdle();
         AssertRight();
-        Assert.That((before[0], Label(space)[0]), Is.EqualTo(("21.545 m²", "21.5451 m²")));
+        Assert.That((before[1], Label(space)[1]), Is.EqualTo(("21.545 m²", "21.5451 m²")));
         Select(space);
         OneAction(() => Type("_Move 0,0 1,0"));
     }

@@ -7,6 +7,13 @@ namespace CurvaLite.Core;
 /// A curtain wall style. The cells are as near to their width as they can be. A spandrel is the closed part at the bottom of a
 /// storey; a height of zero is none. The members that run through are those that do not stop where they meet the others.
 /// </summary>
+/// <summary>The supports behind the panels. The turn is in degrees.</summary>
+internal sealed record CurtainWallSupports(double Spacing, bool Ends, double Offset, double Width, double Depth, double Turn)
+{
+    /// <summary>What a style starts with when its supports are switched on.</summary>
+    public static readonly CurtainWallSupports Starting = new(1.2, false, 0.2, 0.05, 0.15, 0);
+}
+
 /// <summary>A curtain wall style cut into parts, one above the other or side by side, each with cells of its own.</summary>
 internal sealed record CurtainWallSplit(bool Stacked, CurtainWallPart[] Parts);
 
@@ -23,6 +30,10 @@ internal sealed record CurtainWallStyle(
     double TransomWidth, double TransomDepth, bool MullionCaps, bool TransomCaps, double CapDepth, double GlassThickness,
     double GlassGap, string Through, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CurtainWallSplit? Split = null) : IStyle
 {
+    /// <summary>Upright members behind the panels, or null for none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CurtainWallSupports? Supports { get; init; }
+
     /// <summary>How the core names the members that can run through.</summary>
     public const string Mullions = "mullions", Transoms = "transoms";
 

@@ -10,13 +10,14 @@ using Rhino.Input.Custom;
 namespace CurvaLite.Commands;
 
 /// <summary>
-/// Gives the panels of some cells of one curtain wall another material. Click the cells, press Enter, then name the material.
-/// The choice counts for that curtain wall only. <c>AsStyle</c> gives the cells the material of the style again.
+/// Changes some cells of one curtain wall. Click the cells, press Enter, then name a material for their panels, or
+/// <c>Empty</c> for no panel, <c>Grid</c> for panes with bars between them, or <c>OnePanel</c> to undo both. The choice
+/// counts for that curtain wall only. <c>AsStyle</c> gives the cells the material of the style again.
 /// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a5e")]
 public sealed class CurtainWallCellMaterialCommand : Command
 {
-    private const string AsStyle = "AsStyle", AllAsStyle = "AllAsStyle";
+    private const string AsStyle = "AsStyle", AllAsStyle = "AllAsStyle", Empty = "Empty", Grid = "Grid", OnePanel = "OnePanel";
 
     /// <inheritdoc/>
     public override string EnglishName => "CurtainWallCellMaterial";
@@ -53,17 +54,64 @@ public sealed class CurtainWallCellMaterialCommand : Command
         {
             return Result.Cancel;
         }
-        model.Edit(Edit(wall, cells, chosen == AsStyle ? null : chosen));
+        if (chosen is Empty or Grid or OnePanel)
+        {
+            (int Across, int Up)? panes = null;
+            if (chosen == Grid)
+            {
+                if (AskPanes() is not { } asked)
+                {
+                    return Result.Cancel;
+                }
+                panes = asked;
+            }
+            model.Edit(Shapes(wall, cells, chosen == Empty, panes));
+        }
+        else
+        {
+            model.Edit(Edit(wall, cells, chosen == AsStyle ? null : chosen));
+        }
         doc.Views.Redraw();
         RhinoApp.WriteLine($"{cells.Count} cell{(cells.Count == 1 ? string.Empty : "s")} changed.");
         return Result.Success;
     });
 
+    private static JsonArray Numbers(List<int[]> cells) => new([.. cells.Select(c => (JsonNode)new JsonArray(c[0], c[1]))]);
+
+    private static JsonObject Shapes(Guid wall, List<int[]> cells, bool empty, (int Across, int Up)? panes) => new()
+    {
+        ["do"] = "set_curtain_wall_cell_shapes",
+        ["id"] = wall.ToString(),
+        ["cells"] = Numbers(cells),
+        ["empty"] = empty,
+        ["grid"] = panes is { } p ? new JsonArray(p.Across, p.Up) : null,
+    };
+
+    /// <summary>Asks how many panes a cell has across and up. Null when the user stops.</summary>
+    private static (int Across, int Up)? AskPanes()
+    {
+        int across = 2, up = 1;
+        return Ask("Panes across", ref across) && Ask("Panes up", ref up) ? (across, up) : null;
+
+        static bool Ask(string prompt, ref int count)
+        {
+            using GetInteger get = new();
+            get.SetCommandPrompt(prompt);
+            get.SetDefaultInteger(count);
+            get.SetLowerLimit(1, false);
+            get.SetUpperLimit(10, false);
+            get.AcceptNothing(true);
+            GetResult result = get.Get();
+            count = result == GetResult.Number ? get.Number() : count;
+            return result is GetResult.Number or GetResult.Nothing;
+        }
+    }
+
     private static JsonObject Edit(Guid wall, List<int[]> cells, string? material) => new()
     {
         ["do"] = "set_curtain_wall_cells",
         ["id"] = wall.ToString(),
-        ["cells"] = new JsonArray([.. cells.Select(c => (JsonNode)new JsonArray(c[0], c[1]))]),
+        ["cells"] = Numbers(cells),
         ["material"] = material,
     };
 
@@ -106,9 +154,12 @@ public sealed class CurtainWallCellMaterialCommand : Command
     private static string? Choose(ProfileChoice[] materials)
     {
         using GetOption get = new();
-        get.SetCommandPrompt("Material of these cells");
+        get.SetCommandPrompt("Material of these cells, or what they are");
         Dictionary<int, string> keys = [];
-        keys[get.AddOption(AsStyle)] = AsStyle;
+        foreach (string option in (string[])[AsStyle, Empty, Grid, OnePanel])
+        {
+            keys[get.AddOption(option)] = option;
+        }
         foreach (ProfileChoice material in materials)
         {
             keys[get.AddOption(material.Key)] = material.Key;

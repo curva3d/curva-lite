@@ -28,6 +28,15 @@ internal sealed class GhValuesPanel : Panel
     /// <summary>The controls of the rows, for tests.</summary>
     internal Dictionary<string, Control> Editors { get; } = [];
 
+    private readonly Dictionary<string, Action> commits = [];
+
+    /// <summary>Type a number in a row and leave the box, for tests.</summary>
+    internal void Enter(string name, string text)
+    {
+        ((TextBox)Editors[name]).Text = text;
+        commits[name]();
+    }
+
     /// <summary>Show the parameters of these objects.</summary>
     /// <returns>False when they are not all of one Grasshopper style, so that there is nothing to show.</returns>
     public bool Show(RhinoDoc doc, IReadOnlyList<Tracked> columns)
@@ -36,6 +45,7 @@ internal sealed class GhValuesPanel : Panel
         table.Rows.Clear();
         Rows.Clear();
         Editors.Clear();
+        commits.Clear();
         try
         {
             (GhStyle Style, JsonObject Record)[] all = [.. columns.Select(Read).OfType<(GhStyle, JsonObject)>()];
@@ -111,6 +121,7 @@ internal sealed class GhValuesPanel : Panel
                     Raise(input.Name, JsonValue.Create(number)!);
                 }
             }
+            commits[input.Name] = Commit;
             box.LostFocus += (_, _) => Commit();
             box.KeyDown += (_, e) =>
             {

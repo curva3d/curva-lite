@@ -57,4 +57,17 @@ public sealed class CurtainWallCellTests : CurtainWallsTest
         OneAction(() => Type($"_-CurtainWallCellMaterial _SelID {wall} _AllAsStyle"));
         Assert.That(PanelMaterials(wall), Is.All.Empty);
     }
+
+    [Test]
+    public void CellsCanBeOpenedDividedAndMadeOnePanelAgain()
+    {
+        Guid wall = Curtain("0,0", "6,0");
+        int plain = PanelMaterials(wall).Length;
+        ChooseCells(wall, "4.4,0,1.5", "_Empty");
+        Assert.That(PanelMaterials(wall), Has.Length.EqualTo(plain - 1));
+        ChooseCells(wall, "4.4,0,1.5", "_Grid 2 2");
+        Assert.That(PanelMaterials(wall), Has.Length.EqualTo(plain + 3));
+        ChooseCells(wall, "4.4,0,1.5", "_OnePanel");
+        Assert.That(PanelMaterials(wall), Has.Length.EqualTo(plain));
+    }
 }

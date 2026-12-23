@@ -5,6 +5,7 @@ use opo_engine::{Body, Part};
 use serde::Serialize;
 
 use crate::attributes::{Looks, same_looks};
+use crate::door_style::OpeningKind;
 use crate::model::{Depth, Door, DoorKind, Model, Wall};
 use crate::opo;
 use crate::plan::{flat, offset};
@@ -93,6 +94,12 @@ pub struct ChangedWall {
     /// How its parts look, where that is not as the object itself says.
     #[serde(skip_serializing_if = "Looks::is_empty")]
     pub looks: Looks,
+    /// How to run its Grasshopper definition. Rhino then makes the shape, and `solid` and `parts` are not drawn.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grasshopper: Option<crate::grasshopper::Run>,
+    /// What cuts that shape, in the frame, in the sizes of `solid`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub holes: Vec<Body>,
 }
 
 /// A door that changed: what to save and what to draw.
@@ -176,10 +183,13 @@ pub(crate) fn changed_walls(before: &State, after: &State, out: &mut Changes) ->
         {
             out.problems.push(Problem { id: *id, message });
         }
+        let run = record.run();
+        let run_changed = before.model.walls.get(id).map(Wall::run) != Some(run.clone());
         out.walls.push(ChangedWall {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+            shape_changed: run_changed
+                || !(looks_same && old.is_some_and(|o| o.same_shape(new)))
                 || crate::attached::changed(
                     before.model.walls.get(id).map(|r| &r.solids),
                     &record.solids,
@@ -210,6 +220,11 @@ pub(crate) fn changed_walls(before: &State, after: &State, out: &mut Changes) ->
                 .filter(|_| record.solids.base().is_none())
                 .map_or(Vec::new(), |s| s.parts.clone()),
             looks: record.style()?.looks(),
+            holes: shape
+                .ok()
+                .filter(|_| run.is_some())
+                .map_or(Vec::new(), |s| s.holes.clone()),
+            grasshopper: run,
         });
     }
     Ok(())
@@ -318,9 +333,13 @@ fn host_thickness(model: &Model, door: &Door) -> Option<f64> {
 /// The settings that the shape does not show yet, for a door in a wall this thick.
 fn not_shown(door: &Door, wall: Option<f64>) -> Vec<&'static str> {
     let s = &door.settings;
-    // How far a leaf of a window stands open waits on OPO (library issue 133).
+    // How far a leaf of a window stands open waits on OPO (library issue 133), but for sashes that slide out of the frame.
     if door.is_window() {
-        return rules::is_open(s)
+        let slides = door
+            .style
+            .as_ref()
+            .is_some_and(|w| matches!(w.opening, OpeningKind::Awning | OpeningKind::Hopper));
+        return (rules::is_open(s) && !slides)
             .then_some("aperture")
             .into_iter()
             .collect();

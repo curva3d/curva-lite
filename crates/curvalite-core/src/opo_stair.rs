@@ -7,8 +7,9 @@ use serde_json::{Value as Json, json};
 use crate::opo::{Engine, check, check_between, map};
 use crate::plan::{Point, add, scale, sub};
 use crate::preview::{Line, curve_line, loop_line, volume};
-use crate::stair::StairStyle;
+use crate::stair::{Boards, StairStyle};
 use crate::stair_layout::{Layout, first_flight};
+use crate::stair_spiral::{Course, Spiral};
 use crate::{Error, Result};
 
 /// How far beside the arrow the number of a step stands, as a part of the width.
@@ -24,8 +25,14 @@ pub(crate) struct StairPlan {
     pub(crate) height: f64,
     /// Thickness of the slab under the steps.
     pub(crate) slab: f64,
-    /// Its flights.
-    pub(crate) layout: Layout,
+    /// The boards that it is made of instead.
+    pub(crate) boards: Option<Boards>,
+    /// The depth of the slab at the floor above, or 0 for that of the style.
+    pub(crate) top: f64,
+    /// The same at the floor below.
+    pub(crate) bottom: f64,
+    /// Its flights, or its turn.
+    pub(crate) course: Course,
 }
 
 /// The shape of a stair, with its foot at height 0.
@@ -66,6 +73,9 @@ impl Engine {
 
     /// What a plan shows of a stair that is cut at a height above its foot.
     pub(crate) fn stair_symbols(&self, plan: &StairPlan, cut: f64) -> Result<StairSymbols> {
+        if let Course::Spiral(spiral) = &plan.course {
+            return Ok(spiral_symbols(spiral, plan.height, cut));
+        }
         let context = Context {
             cut_height: cut,
             ..Context::default()
@@ -96,22 +106,26 @@ impl Engine {
         plan: &StairPlan,
         context: &Context,
     ) -> Result<Evaluated<'_>> {
-        let layout = &plan.layout;
         let riser = plan.height / f64::from(plan.steps.max(1));
         self.check_stair("rise_value", "The stair's height", plan.height, 1.0)?;
+        self.check_stair("max_riser", "The riser", riser, 1.0)?;
+        match &plan.course {
+            Course::Flights(layout) => self.evaluate_flights(plan, layout, riser, context),
+            Course::Spiral(spiral) => self.evaluate_spiral(plan, spiral, riser, context),
+        }
+    }
+
+    fn evaluate_flights(
+        &self,
+        plan: &StairPlan,
+        layout: &Layout,
+        riser: f64,
+        context: &Context,
+    ) -> Result<Evaluated<'_>> {
         // OPO has one width for each side of the middle.
         self.check_stair("left_width", "The stair's width", layout.width, 2.0)?;
-        self.check_stair("max_riser", "The riser", riser, 1.0)?;
-        self.check_slab(plan.slab)?;
-        let fewest = first_flight(riser, layout.tread, plan.slab);
-        if layout.treads.first().is_some_and(|t| *t < fewest) {
-            return Err(Error(format!(
-                "The first flight is lower than the slab under it. It needs at least {fewest} \
-                 treads, or a thinner slab."
-            )));
-        }
         let half = layout.width / 2.0;
-        let values = map([
+        let mut values = map([
             ("rise_mode", json!("value")),
             ("rise_value", json!(plan.height)),
             // OPO takes as many steps as this needs, so rounding must not add one.
@@ -121,8 +135,41 @@ impl Engine {
             ("corners", json!("landings")),
             ("railing_right", json!(false)),
             ("railing_left", json!(false)),
-            ("waist_thickness", json!(plan.slab)),
         ]);
+        if let Some(boards) = plan.boards {
+            self.check_boards(boards)?;
+            values.insert("structure".into(), json!("boards"));
+            values.insert("tread_thickness".into(), json!(boards.tread_thickness));
+            values.insert("nosing".into(), json!(boards.nosing));
+            if boards.riser_thickness > 0.0 {
+                values.insert("riser_thickness".into(), json!(boards.riser_thickness));
+            } else {
+                values.insert("riser_type".into(), json!("open"));
+            }
+        } else {
+            self.check_slab(plan.slab)?;
+            let fewest = first_flight(riser, layout.tread, plan.slab);
+            if layout.treads.first().is_some_and(|t| *t < fewest) {
+                return Err(Error(format!(
+                    "The first flight is lower than the slab under it. It needs at least \
+                     {fewest} treads, or a thinner slab."
+                )));
+            }
+            values.insert("waist_thickness".into(), json!(plan.slab));
+            for (name, what, size) in [
+                ("top_thickness", "The thickness at the top", plan.top),
+                (
+                    "bottom_thickness",
+                    "The thickness at the bottom",
+                    plan.bottom,
+                ),
+            ] {
+                if size != 0.0 {
+                    self.check_stair(name, what, size, 1.0)?;
+                    values.insert(name.into(), json!(size));
+                }
+            }
+        }
         let line = map([("walkline", json!(layout.middle()))]);
         let made = self
             .stair
@@ -131,9 +178,76 @@ impl Engine {
         Ok(made)
     }
 
+    /// A spiral stair is OPO's curved stair along an arc: a block under each tread, or the tread
+    /// boards alone.
+    fn evaluate_spiral(
+        &self,
+        plan: &StairPlan,
+        spiral: &Spiral,
+        riser: f64,
+        context: &Context,
+    ) -> Result<Evaluated<'_>> {
+        spiral.check()?;
+        let half = spiral.width / 2.0;
+        let mut values = map([
+            ("rise_mode", json!("value")),
+            ("rise_value", json!(plan.height)),
+            ("max_riser", json!(riser * (1.0 + 1e-9))),
+            ("left_width", json!(half)),
+            ("right_width", json!(half)),
+            ("min_inner_going", json!(0.0)),
+        ]);
+        check_between(
+            &self.spiral,
+            "left_width",
+            "The stair's width",
+            spiral.width,
+            2.0,
+        )?;
+        let (structure, name, what, size) = match plan.boards {
+            Some(boards) => (
+                "treads",
+                "tread_thickness",
+                "The thickness of a tread board",
+                boards.tread_thickness,
+            ),
+            None => (
+                "blocks",
+                "waist_thickness",
+                "The thickness of the slab",
+                plan.slab,
+            ),
+        };
+        check_between(&self.spiral, name, what, size, 1.0)?;
+        values.insert("structure".into(), json!(structure));
+        values.insert(name.into(), json!(size));
+        let line = map([("walkline", spiral.walkline())]);
+        let made = self
+            .spiral
+            .evaluate_in(&self.library, &values, &line, None, context)?;
+        check(&self.spiral, &made)?;
+        Ok(made)
+    }
+
     /// Whether OPO can make a stair of this style.
     pub(crate) fn check_stair_style(&self, style: &StairStyle) -> Result<()> {
-        self.check_slab(style.slab_thickness)
+        match style.boards {
+            Some(boards) => self.check_boards(boards),
+            None => self.check_slab(style.slab_thickness),
+        }
+    }
+
+    fn check_boards(&self, boards: Boards) -> Result<()> {
+        let what = "The thickness of a tread board";
+        self.check_stair("tread_thickness", what, boards.tread_thickness, 1.0)?;
+        if boards.nosing != 0.0 {
+            self.check_stair("nosing", "The nosing", boards.nosing, 1.0)?;
+        }
+        if boards.riser_thickness != 0.0 {
+            let what = "The thickness of a riser board";
+            self.check_stair("riser_thickness", what, boards.riser_thickness, 1.0)?;
+        }
+        Ok(())
     }
 
     fn check_slab(&self, thickness: f64) -> Result<()> {
@@ -143,6 +257,28 @@ impl Engine {
 
     fn check_stair(&self, value: &str, what: &str, size: f64, parts: f64) -> Result<()> {
         check_between(&self.stair, value, what, size, parts)
+    }
+}
+
+/// What a plan shows of a spiral stair cut this far above its foot.
+fn spiral_symbols(spiral: &Spiral, height: f64, cut: f64) -> StairSymbols {
+    let riser = height / f64::from(spiral.steps.max(1));
+    let below = ((cut / riser + 1e-9).floor().max(0.0) as u32).min(spiral.steps);
+    let closed = |mut ring: Vec<Point>| {
+        ring.extend(ring.first().copied());
+        ring.into_iter().map(|[x, y]| [x, y, 0.0]).collect()
+    };
+    let line = |l: Vec<Point>| l.into_iter().map(|[x, y]| [x, y, 0.0]).collect();
+    StairSymbols {
+        cut: (below < spiral.steps)
+            .then(|| line(spiral.slash(below)))
+            .into_iter()
+            .collect(),
+        arrow: spiral.arrow().into_iter().map(line).collect(),
+        above: (below + 1..=spiral.steps)
+            .map(|s| closed(spiral.outline(s)))
+            .collect(),
+        numbers: (1..=below).map(|s| spiral.number(s)).collect(),
     }
 }
 

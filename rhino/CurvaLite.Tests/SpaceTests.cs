@@ -20,7 +20,7 @@ public sealed class SpaceTests : SpacesTest
         ShownSizes sizes = Known(space).Sizes!;
         Assert.That(new[] { sizes.Area!.Value, sizes.Perimeter!.Value, sizes.Volume }, Is.EqualTo(new[] { SixByFour, 18.8, SixByFour * 3 }).Within(1e-6));
         Assert.That(Hatched(space), Is.EqualTo(SixByFour).Within(1e-4));
-        Assert.That(Label(space), Is.EqualTo(new[] { "21.09 m²" }), "a line without a name is left out");
+        Assert.That(Label(space), Is.EqualTo(new[] { "New space", "21.09 m²" }), "a room starts as New space, and its area is the second line");
         Assert.That(PartsOf(space, "Label"), Is.Not.Empty.And.All.InstanceOf<Hatch>(), "letters that layouts do not enlarge");
         Assert.That(OnRhino.Get(() => Doc.Layers[Doc.Objects.FindId(space).Attributes.LayerIndex].FullPath), Is.EqualTo("Spaces"));
         Assert.That(OnRhino.Get(() => Doc.Objects.FindId(space).Attributes.GetUserString("CurvaLiteSpace")), Is.Not.Null);
@@ -76,7 +76,7 @@ public sealed class SpaceTests : SpacesTest
         Assert.That(History, Does.Contain("Nothing closes off this room"));
         Assert.That((Area(space), Known(space).Sizes!.Perimeter!.Value, Known(space).Sizes!.Volume), Is.EqualTo((0.0, 0.0, 0.0)));
         Assert.That(PartsOf(space, "Hatch"), Is.Empty);
-        Assert.That(Label(space), Is.EqualTo(new[] { "0 m²" }));
+        Assert.That(Label(space), Is.EqualTo(new[] { "New space", "0 m²" }));
         // It is filled when the room is closed later.
         Wall(6, 4, 0, 4);
         Wall(0, 4, 0, 0);
@@ -186,7 +186,7 @@ public sealed class SpaceTests : SpacesTest
         Guid copy = Ids(ObjectKind.Space).Single(s => s != space);
         Assert.That((Area(copy), Area(space)), Is.EqualTo((3.7 * 3.7, 1.7 * 3.7)).Using<double>((a, b) => Math.Abs(a - b) < 1e-6 ? 0 : 1));
         OneAction(() => PanelTests.Change(ObjectKind.Space, [copy], "name", "Kitchen"));
-        Assert.That((Label(copy)[0], Label(space)[0]), Is.EqualTo(("Kitchen", "6.29 m²")));
+        Assert.That((Label(copy)[0], Label(space)[^1]), Is.EqualTo(("Kitchen", "6.29 m²")));
         Select(space);
         OneAction(() => Type("_Move 0,0 20,0"));
         Assert.That(Area(space), Is.Zero, "outside every room");

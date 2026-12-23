@@ -24,10 +24,24 @@ fn covers(slab: &Slab, p: Point) -> bool {
     })
 }
 
+/// The heights of the faces of a slab at a point of the plan.
+pub(crate) fn faces_at(slab: &Slab, p: Point) -> (f64, f64) {
+    let (low, high) = slab_faces(slab);
+    let Some(slope) = slab.settings.slope else {
+        return (low, high);
+    };
+    let corners = slab.pieces().flat_map(|a| a.boundary.iter().copied());
+    let rise = slope.rise(p) - slope.lowest(corners);
+    // The thickness is square to the slope, so each face is further from the reference face from top to bottom.
+    let at = slab.settings.elevation;
+    let deeper = |z: f64| at + rise + (z - at) * slope.stretch();
+    (deeper(low), deeper(high))
+}
+
 /// The slab that has a point of the plan on it, and whose faces are at this height. The first one by id when two do.
 fn find(model: &Model, p: Point, z: f64) -> Option<&Slab> {
     model.slabs.values().find(|s| {
-        let (low, high) = slab_faces(s);
+        let (low, high) = faces_at(s, p);
         z >= low - NEAR * s.scale && z <= high + NEAR * s.scale && covers(s, p)
     })
 }
@@ -93,7 +107,7 @@ pub(crate) fn lay(model: &Model, door: &mut Door) {
     crate::roof_hole::centred(door);
     let (_, height) = door.size();
     let base = sub(door.place(), times(left_of(door.direction), height / 2.0));
-    door.point = [base[0], base[1], slab_faces(slab).1];
+    door.point = [base[0], base[1], faces_at(slab, door.place()).1];
     lie(door);
     door.slab = Some(SlabHost { slab: slab.id });
 }
@@ -123,7 +137,7 @@ pub(crate) fn settle(model: &mut Model) {
             .and_then(|h| model.slabs.get(&h.slab))
             .filter(|s| covers(s, at));
         let found = own.or_else(|| find(model, at, door.point[2]));
-        let now = found.map(|s| (s.id, slab_faces(s).1));
+        let now = found.map(|s| (s.id, faces_at(s, at).1));
         let door = model.doors.get_mut(&id).expect("it was listed");
         match now {
             Some((slab, top)) => {

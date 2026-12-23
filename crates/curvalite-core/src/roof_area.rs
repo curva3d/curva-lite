@@ -24,6 +24,11 @@ pub(crate) fn change(model: &mut Model, id: Id, areas: &[Area], is_added: bool) 
         .roofs
         .get(&id)
         .ok_or_else(|| Error::new("There is no such roof."))?;
+    if roof.is_composite() {
+        return Err(Error::new(
+            "A roof made from surfaces keeps its surfaces, so its outline cannot be changed.",
+        ));
+    }
     let size = roof.scale;
     let shape = roof.area.boundary.clone();
     let origin = shape.first().copied().unwrap_or_default();

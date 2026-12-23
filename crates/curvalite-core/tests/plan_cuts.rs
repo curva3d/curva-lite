@@ -85,3 +85,20 @@ fn a_hidden_one_leaves_the_wall_whole() {
     );
     assert!(s.own_cuts(CUT, Some(0.0), TOP).is_empty());
 }
+
+#[test]
+fn a_column_interrupts_the_lines_of_a_wall_that_has_a_door_too() {
+    // How many of the lines between the layers go on at x = 4, where the column stands.
+    let lines_there = |s: &Session| {
+        let wall = s.plan_lines(CUT, &[]).into_iter().find(|w| w.id == id(1));
+        let goes_on =
+            |l: &&Vec<[f64; 3]>| l.iter().any(|p| p[0] < 3.99) && l.iter().any(|p| p[0] > 4.01);
+        wall.unwrap().lines.iter().filter(goes_on).count()
+    };
+    let mut s = high("opening", &json!({ "elevation": 0.0, "height": 2.0 }));
+    let before = lines_there(&s);
+    let column =
+        json!({ "do": "add_member", "id": id(3), "kind": "column", "start": [4.0, 0.0, 0.0] });
+    s.apply(&[edit(column)]).unwrap();
+    assert!(lines_there(&s) < before, "{} of {before}", lines_there(&s));
+}

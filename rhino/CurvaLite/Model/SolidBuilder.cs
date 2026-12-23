@@ -19,13 +19,82 @@ internal static class SolidBuilder
     {
         "extrusion" => [Extrude(body, scale)],
         "union" => Join([.. body.GetProperty("of").EnumerateArray().SelectMany(b => Build(b, scale))], scale),
-        "difference" => Cut(
-            Build(body.GetProperty("from"), scale),
-            [.. body.GetProperty("minus").EnumerateArray().SelectMany(b => Build(b, scale))],
-            scale),
+        "difference" => Less(body, scale),
         string kind => throw new InvalidOperationException($"Curva Lite does not know the solid “{kind}”."),
         null => throw new InvalidOperationException("A solid has no kind."),
     };
+
+    private static List<Brep> Less(JsonElement body, double scale)
+    {
+        JsonElement from = body.GetProperty("from");
+        JsonElement[] minus = [.. body.GetProperty("minus").EnumerateArray()];
+        return Mitred(from, minus, scale) is { } bar
+            ? [bar]
+            : Cut(Build(from, scale), [.. minus.SelectMany(b => Build(b, scale))], scale);
+    }
+
+    /// <summary>
+    /// A round bar with mitred ends, or null when it is something else. The bar and what is cut off its end have the same
+    /// sides, which Rhino's Boolean does not handle reliably. The points of the two ends lie across from each other, so
+    /// the straight surface between them is exactly the side of the bar.
+    /// </summary>
+    private static Brep? Mitred(JsonElement bar, JsonElement[] cutters, double scale)
+    {
+        if (!IsRound(bar) || cutters.Length == 0 || !Array.TrueForAll(cutters, IsRound))
+        {
+            return null;
+        }
+        Vector3d along = Direction(bar);
+        double length = along.Length;
+        along.Unitize();
+        JsonElement start = bar.GetProperty("outer"), end = start;
+        Vector3d beyond = along * length;
+        Point3d[] sides = Points(bar);
+        foreach (JsonElement cutter in cutters)
+        {
+            Point3d[] cut = Points(cutter);
+            Vector3d way = Direction(cutter);
+            bool isAtEnd = way * along > 0;
+            if (sides.Length != cut.Length || along.IsParallelTo(way, 1e-6) == 0
+                || !sides.Zip(cut).All(p => Vector3d.CrossProduct(p.Second - p.First, along).Length < Exactness))
+            {
+                return null;
+            }
+            // Its middle line must go on past the end, or something of the bar is left there. Not each point: some that
+            // hold a round outline lie outside it.
+            double at = sides.Zip(cut).Average(p => (p.Second - p.First) * along) + (way * along);
+            if (isAtEnd ? at < length : at > 0)
+            {
+                return null;
+            }
+            if (isAtEnd)
+            {
+                (end, beyond) = (cutter.GetProperty("outer"), Vector3d.Zero);
+            }
+            else
+            {
+                start = cutter.GetProperty("outer");
+            }
+        }
+        Curve far = Loop(end, scale);
+        far.Translate(beyond * scale);
+        Brep? solid = NurbsSurface.CreateRuledSurface(Loop(start, scale), far)?.ToBrep()?.CapPlanarHoles(Exactness * scale);
+        return Checked(solid is null ? null : [solid])?[0];
+    }
+
+    /// <summary>Whether it is an extrusion of one curve that closes on itself.</summary>
+    private static bool IsRound(JsonElement body) =>
+        body.GetProperty("kind").GetString() == "extrusion" && body.GetProperty("holes").GetArrayLength() == 0
+        && body.GetProperty("outer").GetArrayLength() == 1;
+
+    private static Point3d[] Points(JsonElement extrusion) =>
+        [.. extrusion.GetProperty("outer")[0].GetProperty("points").Deserialize<double[][]>()!.Select(p => new Point3d(p[0], p[1], p[2]))];
+
+    private static Vector3d Direction(JsonElement extrusion)
+    {
+        double[] d = extrusion.GetProperty("direction").Deserialize<double[]>()!;
+        return new(d[0], d[1], d[2]);
+    }
 
     private static Brep Extrude(JsonElement body, double scale)
     {
@@ -93,7 +162,13 @@ internal static class SolidBuilder
             return solids;
         }
         Brep[]? joined = Brep.CreateBooleanUnion(solids, Exactness * scale);
-        foreach (Brep solid in joined ?? [])
+        if (Checked(joined) is not { } united)
+        {
+            // When the parts cannot be united, the block keeps them as separate solids, so it still shows the
+            // current shape instead of failing and keeping the old block.
+            return Checked(solids.ToArray()) ?? throw new InvalidOperationException("Rhino could not join the parts of this shape.");
+        }
+        foreach (Brep solid in united)
         {
             // Parts on top of each other would keep a line where they meet.
             solid.MergeCoplanarFaces(Exactness * scale);

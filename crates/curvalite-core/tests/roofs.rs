@@ -260,10 +260,13 @@ fn what_cannot_be_made_is_refused_and_leaves_the_model_alone() {
         let e = edit(json!({ "do": "change_roofs", "ids": [id(1)], "settings": settings }));
         refused(&mut s, &e);
     }
+    // A hip roof lies over an L now; a gable roof still needs a rectangle.
     let l_shape = json!({ "kind": "area", "area": { "boundary":
         [[0, 0], [10, 0], [10, 4], [5, 4], [5, 10], [0, 10]], "holes": [] } });
-    let e = edit(json!({ "do": "add_roof", "id": id(2), "outline": l_shape }));
-    assert!(refused(&mut s, &e).contains("rectangles"));
+    let e = edit(
+        json!({ "do": "add_roof", "id": id(2), "outline": l_shape, "settings": { "form": "gable" } }),
+    );
+    assert!(refused(&mut s, &e).contains("rectangle"));
     let e =
         edit(json!({ "do": "change_roofs", "ids": [id(1)], "settings": { "style": "Nothing" } }));
     assert!(refused(&mut s, &e).contains("no roof style"));
@@ -301,7 +304,8 @@ fn roofs_bring_their_style_to_another_file_and_are_saved() {
     );
     assert!(near(shape(&b, 1).thickness, 0.365));
     let mut newer = saved.clone();
-    newer["version"] = json!(4);
+    // One above the newest version this build reads, which is the one for roofs with a slope for each edge.
+    newer["version"] = json!(curvalite_core::versions::ROOF_EDGES + 1);
     let mut c = session();
     let e = edit(json!({ "do": "restore", "roofs": [newer] }));
     assert!(refused(&mut c, &e).contains("newer version"));
@@ -476,4 +480,195 @@ fn a_new_height_of_the_ridge_changes_the_slopes() {
     let c = shape(&s, 1);
     assert!(near(c.rise, 3.0), "{}", c.rise);
     assert!(near(c.slope, 45.0), "{}", c.slope);
+}
+
+#[test]
+fn a_hip_or_shed_roof_takes_any_straight_outline_but_a_gable_needs_a_rectangle() {
+    // OPO's straight skeleton gives hip and shed roofs over any straight outline, pentagons and diamonds included.
+    // A gable still needs a rectangle, and says so.
+    let mut s = roof(json!({}));
+    let pentagon = json!({ "kind": "area", "area": { "boundary":
+        [[0, 0], [10, 0], [12, 5], [5, 9], [-2, 5]], "holes": [] } });
+    s.apply(&[edit(
+        json!({ "do": "add_roof", "id": id(2), "outline": pentagon }),
+    )])
+    .unwrap();
+    let diamond = json!({ "kind": "area", "area": { "boundary":
+        [[0, 0], [6, 4], [0, 8], [-6, 4]], "holes": [] } });
+    s.apply(&[edit(
+        json!({ "do": "add_roof", "id": id(3), "outline": diamond }),
+    )])
+    .unwrap();
+    let gable = json!({ "kind": "area", "area": { "boundary":
+        [[0, 0], [10, 0], [12, 5], [5, 9], [-2, 5]], "holes": [] } });
+    let e = edit(json!({ "do": "add_roof", "id": id(4), "outline": gable,
+        "settings": { "form": "gable" } }));
+    assert!(refused(&mut s, &e).contains("rectangle"));
+}
+
+#[test]
+fn an_outline_that_crosses_itself_is_refused_with_its_reason() {
+    // A bow tie has no inside for a roof to lie over, so it is refused whatever the form.
+    let mut s = roof(json!({}));
+    let bow_tie = json!({ "kind": "area", "area": { "boundary":
+        [[0, 0], [10, 10], [10, 0], [0, 10]], "holes": [] } });
+    let e = edit(json!({ "do": "add_roof", "id": id(2), "outline": bow_tie }));
+    let message = refused(&mut s, &e);
+    assert!(!message.is_empty(), "the refusal has no reason");
+}
+
+/// Two flat faces of 10 m wide, each sloping 45 degrees, that meet at a ridge 3 m up, over a 6 m deep base.
+fn two_faces(s: &mut Session, n: u128) -> Result<(), String> {
+    let faces = json!([
+        [
+            [0.0, 0.0, 0.0],
+            [10.0, 0.0, 0.0],
+            [10.0, 3.0, 3.0],
+            [0.0, 3.0, 3.0]
+        ],
+        [
+            [0.0, 6.0, 0.0],
+            [10.0, 6.0, 0.0],
+            [10.0, 3.0, 3.0],
+            [0.0, 3.0, 3.0]
+        ]
+    ]);
+    let e = edit(json!({ "do": "add_roof_from_surfaces", "id": id(n), "faces": faces }));
+    s.apply(&[e]).map(|_| ()).map_err(|e| e.0)
+}
+
+#[test]
+fn a_roof_from_two_flat_faces_has_a_sloped_slab_for_each() {
+    let mut s = session();
+    two_faces(&mut s, 1).unwrap();
+    assert!(record(&s, 1).is_composite());
+    let c = shape(&s, 1);
+    // Each face is 10 m by 3 m on the slope of 45 degrees, so 30 m2 seen from above and 42.426 m2 on the slope.
+    assert_eq!(c.slope_areas.len(), 2);
+    for a in &c.slope_areas {
+        assert!(near(*a, 30.0 * 2f64.sqrt()), "{a}");
+    }
+    assert!(near(c.area, 60.0), "{}", c.area);
+    assert!(near(c.thickness, 0.365), "{}", c.thickness);
+    assert!(near(rise(&c), 3.0), "{}", rise(&c));
+}
+
+#[test]
+fn a_roof_from_surfaces_moves_with_its_faces() {
+    let mut s = session();
+    two_faces(&mut s, 1).unwrap();
+    s.apply(&[edit(json!({ "do": "transform", "ids": [id(1)],
+        "by": { "kind": "rotate", "centre": [0, 0], "angle": 90 } }))])
+        .unwrap();
+    let corner = record(&s, 1).faces[0][1];
+    assert!(near(corner[0], 0.0) && near(corner[1], 10.0), "{corner:?}");
+    assert!(near(corner[2], 0.0));
+    assert!(near(
+        shape(&s, 1).slope_areas.iter().sum(),
+        2.0 * 30.0 * 2f64.sqrt()
+    ));
+}
+
+#[test]
+fn a_face_that_stands_upright_or_is_too_few_is_refused() {
+    let mut s = session();
+    let upright = edit(
+        json!({ "do": "add_roof_from_surfaces", "id": id(1), "faces":
+        [[[0.0, 0.0, 0.0], [10.0, 0.0, 0.0], [10.0, 0.0, 5.0], [0.0, 0.0, 5.0]]] }),
+    );
+    assert!(refused(&mut s, &upright).contains("flat faces"));
+    let two = edit(
+        json!({ "do": "add_roof_from_surfaces", "id": id(2), "faces":
+        [[[0.0, 0.0, 0.0], [10.0, 0.0, 0.0]]] }),
+    );
+    assert!(refused(&mut s, &two).contains("flat faces"));
+}
+
+#[test]
+fn a_roof_from_surfaces_keeps_its_surfaces_when_its_corners_are_asked_to_move() {
+    let mut s = session();
+    two_faces(&mut s, 1).unwrap();
+    let e = edit(json!({ "do": "move_roof_corner", "id": id(1), "corner": 0, "to": [1.0, 1.0] }));
+    assert!(refused(&mut s, &e).contains("surfaces"));
+}
+
+#[test]
+fn a_roof_from_surfaces_is_saved_at_the_version_that_0_1_3_refuses_to_drop() {
+    let mut s = session();
+    two_faces(&mut s, 1).unwrap();
+    assert_eq!(
+        record(&s, 1).version,
+        curvalite_core::versions::ROOF_SURFACES
+    );
+    // A roof over a rectangle stays at the version it always had.
+    let mut plain = roof(json!({}));
+    plain.apply(&[]).unwrap();
+    assert!(record(&plain, 1).version < curvalite_core::versions::ROOF_SURFACES);
+}
+
+#[test]
+fn exploding_a_roof_from_surfaces_puts_a_sloped_slab_for_each_face_in_its_place() {
+    // VisualARQ 3.2 removes the roof and leaves one closed slab per slope (the program wins over its help).
+    let mut s = session();
+    two_faces(&mut s, 1).unwrap();
+    s.apply(&[edit(json!({ "do": "explode_roof", "id": id(1) }))])
+        .unwrap();
+    assert!(
+        !s.model().roofs.contains_key(&id(1)),
+        "the roof is replaced by its slabs"
+    );
+    let slabs: Vec<_> = s.model().slabs.values().collect();
+    assert_eq!(slabs.len(), 2);
+    for slab in slabs {
+        let slope = slab.settings.slope.expect("each face is sloped");
+        assert!(near(slope.angle, 45.0), "{}", slope.angle);
+        assert_eq!(slab.settings.style, "Concrete roof 365 mm");
+    }
+    // The slab style of the roof's name is made from its layers, once.
+    assert_eq!(
+        s.model()
+            .slab_styles
+            .iter()
+            .filter(|st| st.name == "Concrete roof 365 mm")
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn a_roof_from_surfaces_hangs_below_its_surface_square_to_the_slope() {
+    // The drawn surface is the top of the roof; the roof hangs down from it. Its thickness from the style (0.365 m)
+    // is measured square to the slope, so the vertical drop is 0.365 / cos(45°).
+    let mut s = session();
+    two_faces(&mut s, 1).unwrap();
+    let solid = shape(&s, 1).solid.expect("the roof has a solid");
+    let parts = match solid {
+        opo_engine::Body::Union { of } => of,
+        other => vec![other],
+    };
+    assert_eq!(parts.len(), 2);
+    let drop = 0.365 / (std::f64::consts::PI / 4.0).cos();
+    for part in parts {
+        let opo_engine::Body::Extrusion {
+            outer, direction, ..
+        } = part
+        else {
+            panic!("each face is an extrusion");
+        };
+        assert!(near(direction[2], -drop), "{:?}", direction);
+        // The top outline lies on the surface: the face's own corners, from z 0 at the eaves to z 3 at the ridge.
+        let zs: Vec<f64> = outer.0.iter().map(|c| c.points[0][2]).collect();
+        assert!(zs.iter().all(|z| *z >= -1e-9 && *z <= 3.0 + 1e-9), "{zs:?}");
+        assert!(
+            zs.iter().any(|z| near(*z, 3.0)),
+            "the ridge is on the surface"
+        );
+    }
+}
+
+#[test]
+fn exploding_refuses_a_roof_over_a_rectangle_and_a_wrong_number_of_slabs() {
+    let mut s = roof(json!({}));
+    let e = edit(json!({ "do": "explode_roof", "id": id(1) }));
+    assert!(refused(&mut s, &e).contains("waits on OPO"));
 }

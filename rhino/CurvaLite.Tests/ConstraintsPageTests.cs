@@ -111,6 +111,6 @@ public sealed class ConstraintsPageTests : GuidesTest
         Assert.That(Ids(ObjectKind.Guide).Select(GuideLabelOf).Order(), Is.EqualTo(new[] { "G3", "G4", "G5" }));
         Select(Line(9, 0, 9, 4));
         OneAction(() => Type("_-Guide _FromCurves _Enter _Enter"));
-        Assert.That(Ids(ObjectKind.Guide).Select(GuideLabelOf), Does.Contain("1"), "the offered label is used on Enter");
+        Assert.That(Ids(ObjectKind.Guide).Select(GuideLabelOf), Does.Contain("G1"), "the offered label is used on Enter");
     }
 }

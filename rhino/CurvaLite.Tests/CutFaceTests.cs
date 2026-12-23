@@ -67,7 +67,7 @@ public sealed class CutFaceTests : GuidesTest
         Slab(-1, -2, 12, 6);
         Wall(0, 4, 4, 4);
         Column(7, 4);
-        Guid stair = Make("_-Stair 0,0 9,0", ObjectKind.Stair);
+        Guid stair = Make("_-Stair 0,0 9,0 _Enter", ObjectKind.Stair);
         Show("Top", new BoundingBox(-1, -2, 0, 12, 6, 3));
         On("Floor 1", (p, _) => p.ToggleCut());
         Draw("Top", mode);

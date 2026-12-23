@@ -3,6 +3,7 @@
 
 pub mod curtain;
 pub mod space;
+pub mod step;
 
 use std::path::Path;
 
@@ -158,7 +159,8 @@ pub fn collect(
         }
         Body::Union { of } => of.iter().for_each(|x| collect(x, place, out)),
         Body::Difference { from, .. } => collect(from, place, out),
-        Body::Revolution { .. } => {}
+        Body::Revolution { .. } | Body::Loft { .. } => {}
+        _ => {}
     }
 }
 
@@ -170,7 +172,7 @@ pub fn plan_at(w: &ChangedWall, height: f64) -> MultiPolygon<f64> {
                 of: of.iter().map(|b| keep(b, z)).collect(),
             },
             Body::Difference { from, .. } => keep(from, z),
-            Body::Revolution { .. } => Body::Union { of: Vec::new() },
+            Body::Revolution { .. } | Body::Loft { .. } => Body::Union { of: Vec::new() },
             Body::Extrusion {
                 outer, direction, ..
             } => {
@@ -184,6 +186,7 @@ pub fn plan_at(w: &ChangedWall, height: f64) -> MultiPolygon<f64> {
                     Body::Union { of: Vec::new() }
                 }
             }
+            _ => Body::Union { of: Vec::new() },
         }
     }
     let solid = w.solid.as_ref().map(|b| keep(b, height / w.scale));
@@ -273,7 +276,7 @@ pub fn flat_at(b: &opo_engine::Body, z: f64) -> geo::MultiPolygon<f64> {
         match b {
             Body::Union { of } => of.iter().for_each(|b| walk(b, z, out)),
             Body::Difference { from, .. } => walk(from, z, out),
-            Body::Revolution { .. } => {}
+            Body::Revolution { .. } | Body::Loft { .. } => {}
             Body::Extrusion {
                 outer, direction, ..
             } => {
@@ -291,6 +294,7 @@ pub fn flat_at(b: &opo_engine::Body, z: f64) -> geo::MultiPolygon<f64> {
                     out.push(Polygon::new(LineString::from(ring), vec![]));
                 }
             }
+            _ => {}
         }
     }
     walk(b, z, &mut out);
@@ -334,7 +338,8 @@ pub fn contains(b: &Body, p: [f64; 3]) -> bool {
         Body::Difference { from, minus } => {
             contains(from, p) && !minus.iter().any(|m| contains(m, p))
         }
-        Body::Revolution { .. } => false,
+        Body::Revolution { .. } | Body::Loft { .. } => false,
+        _ => false,
     }
 }
 
@@ -346,7 +351,8 @@ pub fn middle(b: &Body) -> f64 {
             Body::Extrusion { outer, .. } => all.extend(outer.0.iter().map(|c| c.points[0][1])),
             Body::Union { of } => of.iter().for_each(|b| collect(b, all)),
             Body::Difference { from, .. } => collect(from, all),
-            Body::Revolution { .. } => {}
+            Body::Revolution { .. } | Body::Loft { .. } => {}
+            _ => {}
         }
     }
     collect(b, &mut all);

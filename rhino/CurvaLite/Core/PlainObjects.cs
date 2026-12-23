@@ -77,6 +77,7 @@ internal static class PlainObjects
             ["area"] = area,
             ["volume"] = volume,
             ["block"] = item is InstanceObject block ? block.InstanceDefinition.Name ?? "" : "",
+            ["own"] = CurvaLite.PlainValues.Read(item),
         };
     }
 

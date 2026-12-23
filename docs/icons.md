@@ -66,6 +66,7 @@ Every two buttons must differ enough at 16, 24 and 32 pixels, in light and dark
 | Roof from two corners | Draw a shed, gable or hip roof between two corners | `roof` |  |
 | Roof from three points | Draw a roof from one edge and its width | `roof` | `three-points` |
 | Change roof slope angle | Give roofs one slope angle | `roof` | `slope` |
+| Roof edge slopes | Give each edge of a roof its own slope | `roof` | `edges` |
 | Roof styles | Roof styles | `roof` | `styles` |
 | Space | Fill rooms with spaces | `space` |  |
 | Space from curves | Make spaces from closed curves | `space` | `curves` |

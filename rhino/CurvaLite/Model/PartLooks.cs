@@ -92,7 +92,7 @@ internal sealed class PartLooks(RhinoDoc doc)
             key += string.Concat(found.Select(f => f ? '1' : '0'));
             if (look.Values.Any(c => c.From == Choice.ByObjectLayer))
             {
-                key += KeyOf(doc.Layers[layer]);
+                key += NameKeyOf(doc.Layers[layer]);
             }
         }
         return shape.Looks is { Count: > 0 } looks ? key + JsonSerializer.Serialize(looks) : key;
@@ -215,8 +215,23 @@ internal sealed class PartLooks(RhinoDoc doc)
     private static string KeyOf(Layer layer) => string.Create(CultureInfo.InvariantCulture,
         $"{layer.Color.ToArgb()} {layer.PlotColor.ToArgb()} {layer.PlotWeight} {layer.LinetypeIndex} {layer.RenderMaterialIndex} {KeyOf(layer.GetCustomSectionStyle())}");
 
-    private static string KeyOf(Rhino.DocObjects.SectionStyle? style) => style is null ? "" : string.Create(CultureInfo.InvariantCulture,
-        $"{style.HatchIndex} {style.HatchScale} {style.HatchRotationRadians} {style.HatchPatternColor.ToArgb()} {style.BackgroundFillMode} {style.BackgroundFillColor.ToArgb()} {style.BoundaryVisible} {style.BoundaryColor.ToArgb()} {style.BoundaryWidthScale}");
+    private static string KeyOf(Rhino.DocObjects.SectionStyle? style) => style is null ? "" : KeyOf(style, style.HatchIndex.ToString(CultureInfo.InvariantCulture));
+
+    private static string KeyOf(Rhino.DocObjects.SectionStyle style, string hatch) => string.Create(CultureInfo.InvariantCulture,
+        $"{hatch} {style.HatchScale} {style.HatchRotationRadians} {style.HatchPatternColor.ToArgb()} {style.BackgroundFillMode} {style.BackgroundFillColor.ToArgb()} {style.BoundaryVisible} {style.BoundaryColor.ToArgb()} {style.BoundaryWidthScale}");
+
+    /// <summary>
+    /// The look of a layer, as the name of a block is made. Rhino's numbers for a line type, material or hatch can
+    /// change when a file is opened, so the names of the things they stand for are used. Then one look gives one name.
+    /// </summary>
+    private string NameKeyOf(Layer layer)
+    {
+        SectionStyle? style = layer.GetCustomSectionStyle();
+        string line = layer.LinetypeIndex >= 0 && layer.LinetypeIndex < doc.Linetypes.Count ? doc.Linetypes[layer.LinetypeIndex].Id.ToString() : "";
+        string hatch = style is not null && style.HatchIndex >= 0 && style.HatchIndex < doc.HatchPatterns.Count ? doc.HatchPatterns[style.HatchIndex].Id.ToString() : "";
+        return string.Create(CultureInfo.InvariantCulture,
+            $"{layer.Color.ToArgb()} {layer.PlotColor.ToArgb()} {layer.PlotWeight} {line} {layer.RenderMaterial?.Id} {(style is null ? "" : KeyOf(style, hatch))}");
+    }
 
     private RenderMaterial? Material(ObjectAttributes part, Choice choice, Layer of)
     {

@@ -21,6 +21,8 @@ internal sealed class WindowsDialog : HoleStylesDialog<WindowStyle>
         new("sliding_end", "Slides towards the end", []),
     ];
 
+    protected override WizardQuestions? Questions => StyleWizardQuestions.Window;
+
     public WindowsDialog(RhinoDoc doc, StyleDraft draft)
         : base(doc, draft)
     {
@@ -46,10 +48,13 @@ internal sealed class WindowsDialog : HoleStylesDialog<WindowStyle>
         AddLength("leaf_width", "Sash width", s => s.LeafWidth, (s, v) => s with { LeafWidth = v });
         AddLength("leaf_depth", "Sash depth", s => s.LeafDepth, (s, v) => s with { LeafDepth = v });
         AddLength("glass_thickness", "Glass thickness", s => s.GlassThickness, (s, v) => s with { GlassThickness = v });
+        AddToggle("bars", "Glazing bars", s => s.BarRows > 0 || s.BarColumns > 0, (s, v) => s with { BarRows = v ? 1 : 0, BarColumns = v ? 1 : 0 });
         AddCount("bar_rows", "Glazing bar rows", s => s.BarRows, (s, v) => s with { BarRows = v });
         AddCount("bar_columns", "Glazing bar columns", s => s.BarColumns, (s, v) => s with { BarColumns = v });
         AddLength("bar_width", "Glazing bar width", s => s.BarWidth, (s, v) => s with { BarWidth = v });
         AddChoice("leaf_place", "Leaves in the frame", Places, s => s.LeafPlace ?? "interior", (s, key) => s with { LeafPlace = key == "interior" ? null : key });
+        AddChoice("opening", "Opening kind", [new("swing", "Swing", []), new("sliding", "Sliding", []), new("hung", "Hung", []), new("top_bottom_hung", "Top and bottom hung", []), new("awning", "Awning", []), new("hopper", "Hopper", [])],
+            s => s.Opening ?? "swing", (s, key) => s with { Opening = key == "swing" ? null : key });
         AddToggle("glass", "Glass", s => s.Glass != false, (s, v) => s with { Glass = v ? null : false });
         AddToggle("glass_frame", "Frame of the glass", s => s.GlassFrame != false, (s, v) => s with { GlassFrame = v ? null : false });
         AddToggle("handle", "Handle", s => s.Handle, (s, v) => s with { Handle = v });
@@ -68,7 +73,17 @@ internal sealed class WindowsDialog : HoleStylesDialog<WindowStyle>
         AddChoice("shape", "Shape", ReadyShapes.Choices, s => ReadyShapes.KeyOf(s.Shape), (s, key) => key == "own" ? s : s with { Shape = ReadyShapes.Of(key) });
         AddChoice("model_block", "Block for the model", BlockLibrary.Choices(doc), s => s.Blocks?.Model ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, true, key) });
         AddChoice("plan_block", "Block for plans", BlockLibrary.Choices(doc), s => s.Blocks?.Plan ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, false, key) });
-        Fill(Table(), new TableRow { ScaleHeight = true });
+        Fill(PartsAndValues(
+            new("General", ["gh_inputs", "width", "height", .. SizeKeys, "shape", "leaves", .. Enumerable.Range(1, MostLeaves).Select(n => $"leaf_{n}"), .. HostKeys]),
+            new("Frame", ["frame_width", "frame_follows", "frame_depth", "frame_material"], "frame"),
+            new("Sash", ["leaf_width", "leaf_depth", "leaf_place"]),
+            new("Glass", ["glass_thickness"], "glass"),
+            new("Glass frame", [], "glass_frame"),
+            new("Glazing bars", ["bar_rows", "bar_columns", "bar_width"], "bars"),
+            new("Handle", ["handle_height", "handle_from", "handle_kind", "handle_plate", "handle_plate_direction"], "handle"),
+            new("Interior sill", ["sill_projection"], "interior_sill"),
+            new("Exterior sill", ["sill_projection"], "exterior_sill"),
+            new("Blocks", ["model_block", "plan_block"])));
     }
 
     /// <inheritdoc/>
@@ -85,7 +100,7 @@ internal sealed class WindowsDialog : HoleStylesDialog<WindowStyle>
         bool hasSash = s is not null && s.Leaves.Any(l => l != "fixed");
         Show("leaf_width", "Sash width", hasSash);
         Show("leaf_depth", "Sash depth", hasSash);
-        Show("bar_width", "Glazing bar width", s is { BarRows: > 0 } or { BarColumns: > 0 });
+        Show("bar_width", "Glazing bar width", IsOn("bars"));
         Show("handle_height", "Handle height (0: middle)", s is { Handle: true });
         Show("handle_from", "Handle height from", s is { Handle: true });
         Show("handle_kind", "Handle type", s is { Handle: true });
@@ -93,6 +108,8 @@ internal sealed class WindowsDialog : HoleStylesDialog<WindowStyle>
         Show("handle_plate_direction", "Plate direction", s is { Handle: true, HandlePlate: "rectangle" });
         Show("sill_projection", "Sill projection", s is { InteriorSill: true } or { ExteriorSill: true });
     }
+
+    protected override bool FirstSizeStays => true;
 
     /// <summary>The window's own size is the first, <c>Default</c>; the others follow.</summary>
     protected override NamedSize[] SizesOf(WindowStyle style) =>

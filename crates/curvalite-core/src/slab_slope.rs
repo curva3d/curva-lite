@@ -1,9 +1,14 @@
 //! The slope of a slab, as the newer OPO slab takes it: an angle, the direction it rises in and how its edges are cut.
-//! Until that OPO is here, a slab with a slope is refused.
+//! The boundary of a sloped slab is its outline seen from above, and its elevation is the height of the lowest point of
+//! its reference face.
 
 use serde::{Deserialize, Serialize};
 
+use crate::plan::Point;
 use crate::{Error, Result};
+
+/// The steepest slope that the OPO slab takes, in degrees.
+const STEEPEST: f64 = 60.0;
 
 /// How the outer edges of a sloped slab are cut.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -33,12 +38,35 @@ pub struct SlabSlope {
 impl SlabSlope {
     /// Whether its values can be used.
     pub(crate) fn check(&self) -> Result<()> {
-        if !(self.angle > 0.0 && self.angle <= 80.0 && self.direction.is_finite()) {
+        if !(self.angle > 0.0 && self.angle <= STEEPEST && self.direction.is_finite()) {
             return Err(Error::new(
-                "The slope of a slab must be more than 0° and at most 80°.",
+                "The slope of a slab must be more than 0° and at most 60°.",
             ));
         }
         Ok(())
+    }
+
+    /// The direction in which it rises, as a unit vector.
+    pub(crate) fn uphill(&self) -> Point {
+        let turn = self.direction.to_radians();
+        [turn.cos(), turn.sin()]
+    }
+
+    /// The height of its plane at a point, above the point of the plane over the origin.
+    pub(crate) fn rise(&self, p: Point) -> f64 {
+        let [x, y] = self.uphill();
+        self.angle.to_radians().tan() * (x * p[0] + y * p[1])
+    }
+
+    /// The lowest of those heights over some corners.
+    pub(crate) fn lowest(&self, corners: impl Iterator<Item = Point>) -> f64 {
+        let low = corners.map(|p| self.rise(p)).fold(f64::INFINITY, f64::min);
+        if low.is_finite() { low } else { 0.0 }
+    }
+
+    /// How much larger an area along the slope is than seen from above.
+    pub(crate) fn stretch(&self) -> f64 {
+        1.0 / self.angle.to_radians().cos()
     }
 }
 
@@ -124,34 +152,5 @@ mod tests {
         assert!(of_ring(&bent, 1e-6).is_err());
         let upright = [[0.0, 0.0, 0.0], [4.0, 0.0, 0.0], [4.0, 0.0, 3.0]];
         assert!(of_ring(&upright, 1e-6).is_err());
-    }
-
-    #[test]
-    fn a_sloped_slab_is_above_what_0_1_3_reads_and_waits_for_opo() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../opo");
-        let mut s = crate::Session::open(&dir).unwrap();
-        let id = crate::model::Id::from_u128(1);
-        let add = serde_json::from_value(serde_json::json!({ "do": "add_slab", "id": id,
-            "outline": { "kind": "rectangle", "from": [0, 0], "to": [4, 3], "along": [1, 0] } }))
-        .unwrap();
-        s.apply(&[add]).unwrap();
-        let mut model = s.model().clone();
-        let slab = model.slabs.get_mut(&id).unwrap();
-        let level = serde_json::to_string(slab).unwrap();
-        assert!(!level.contains("slope"));
-        slab.settings.slope = Some(SlabSlope {
-            angle: 10.0,
-            direction: 0.0,
-            edge: EdgeCut::Plumb,
-        });
-        model.reset_next();
-        model.raise_to_next();
-        let slab = &model.slabs[&id];
-        assert_eq!(slab.version, crate::versions::SLAB_SLOPED);
-        // Refused as too new for now, and with its own reason at a version that is read.
-        assert!(slab.check().is_err());
-        let mut slab = slab.clone();
-        slab.version = crate::versions::SLAB;
-        assert!(slab.check().unwrap_err().0.contains("newer OPO"));
     }
 }

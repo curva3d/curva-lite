@@ -121,9 +121,9 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 ### The window
 
 - List of styles; new, duplicate, rename, delete — **done** (`WindowStyleTests.AStyleInUseCannotBeDeletedAndANewNameGoesToItsWindows`)
-- New asks in steps for the parts and sizes — **missing**
+- New asks in steps for the parts and sizes — **done**: kind, parts and sizes, with a picture; Edit goes through them again (`StyleWindowTests`)
 - New from a Grasshopper definition — **differs**. New, then Grasshopper style (description 46). As tried: inputs named after the host fill themselves and are in no list, the hole is chosen from the outputs, numbers show in Properties, the style window has attributes and values. Which number is which opening side is still to try; aperture and swing are not given to the definition. The Rhino tests of such doors pass; no Rhino test places such a window. `tests/grasshopper_doors.rs`
-- Parts are added and deleted in a tree with a right-click menu or buttons — **missing**
+- Parts are added and deleted in a tree with a right-click menu or buttons — **differs**: a list, not a tree, with the values of the chosen part beside it; Add and Leave out by button and right-click menu for the frame, the glass, the frame of the glass, the glazing bars, the handle and the sills. The parts have a fixed order (`StyleWindowTests`)
 - Preview in plan and 3D, where a part can be clicked — **differs**: drawn on an example in plan and in 3D (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`); a part cannot be clicked
 - Open it from an object — **differs**: the command and a double click with Alt, Shift or Ctrl do it (`PropertiesTests.Styled`). The right-click menu does not
 - Attributes: layer, visible or not, material, color, linetype, print color and width, section style; for the style and each part (frame, sash, glazing, glazing bars, sill, hardware); by object, parent or layer — **done** (`attributes.rs`, `AttributeTests.EachPartOfAStyleHasItsOwnLook`). Description 31
@@ -140,7 +140,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 - Shape: any outline with straight sides — **done**: `a_style_with_a_shape_gives_every_window_of_it_that_shape_at_its_own_size`. Circle, arcs and arches — **waits on OPO** (library 153)
 - Shape from a curve of one's own, with straight sides — **done**: `an_upright_curve_in_a_wall_gives_a_window_with_its_shape_and_its_hole`. Curves with arcs — **waits on OPO**
 - Place of the leaves in the frame: interior, center, exterior — **done** (`leaf_place.rs the_leaves_of_a_window_stand_where_the_style_says`). Starts at interior. Description 29 and 30
-- List of named sizes: add, delete, rename, edit — **missing**: ours has one width and height for each style. Tried as for doors. Description 29
+- List of named sizes: add, delete, rename, edit — **done**: the Size list in the style window; a window takes one by its Profile (`StyleWindowTests.AWindowStyleHasNamedSizesAndItsWindowsFollowThem`). The first size is the style's own, `Default`, and cannot be renamed or deleted. Tried as for doors. Description 29
 - Which objects it goes into: walls, curtain walls, slabs, roofs — **partly**: walls, curtain walls, slabs and roofs. Walls and curtain walls start on, the others off (tried). Description 29
 - Made from blocks: a 2D block for plans, a 3D block for the model, or one of the two — **done** (`furniture.rs a_window_style_takes_a_block`, `FurnitureTests`)
 

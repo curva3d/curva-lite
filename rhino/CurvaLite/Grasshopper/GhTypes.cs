@@ -25,6 +25,10 @@ internal sealed record GhInput(string Name, string Kind, string Editable, JsonNo
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string[]? Items { get; init; }
 
+    /// <summary>The group of the file that it is in.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Group { get; init; }
+
     [JsonIgnore]
     public bool IsList => Kind == "list";
 
@@ -44,7 +48,12 @@ internal sealed record GhInput(string Name, string Kind, string Editable, JsonNo
 }
 
 /// <summary>A number that a definition gives back. The properties of an object show it where <c>Shown</c> is true.</summary>
-internal sealed record GhOutput(string Name, bool Shown);
+internal sealed record GhOutput(string Name, bool Shown)
+{
+    /// <summary>The group of the file that it is in.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Group { get; init; }
+}
 
 /// <summary>The part of a style that comes from a Grasshopper file, as the core keeps it.</summary>
 internal sealed record GhStyle(
@@ -58,6 +67,18 @@ internal sealed record GhStyle(
     /// <summary>The number input that gets the height of such an object.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Height { get; init; }
+
+    /// <summary>The number input that gets the thickness of a wall.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Thickness { get; init; }
+
+    /// <summary>The point input whose point is where an object is put, or null for the origin of the file.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? InsertPoint { get; init; }
+
+    /// <summary>The point inputs that the file has, for the wizard.</summary>
+    [JsonIgnore]
+    public string[] Points { get; init; } = [];
 
     /// <summary>The curve inputs that the file has, for the wizard. The style does not keep them.</summary>
     [JsonIgnore]
@@ -75,7 +96,7 @@ internal sealed record GhStyle(
 
     /// <summary>The inputs that a list of inputs shows.</summary>
     [JsonIgnore]
-    public IEnumerable<GhInput> Listed => Inputs.Where(i => !i.IsByName && i.Name != Height);
+    public IEnumerable<GhInput> Listed => Inputs.Where(i => !i.IsByName && i.Name != Height && i.Name != Thickness);
 
     /// <summary>
     /// As a new door or window style starts: its numbers show in the Properties of each object, as VisualARQ shows them.

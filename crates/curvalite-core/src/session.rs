@@ -6,6 +6,7 @@ use std::path::Path;
 use serde::Serialize;
 
 use crate::apply::apply;
+use crate::curtain_host;
 use crate::curtain_wall::{CurtainWall, CurtainWallStyle};
 use crate::curtain_wall_view::{ChangedCurtainWall, changed_curtain_walls, curtain_walls_preview};
 use crate::door_style::DoorStyle;
@@ -301,6 +302,15 @@ impl Session {
         )
     }
 
+    /// Whether a door or window at this point lies in a curtain wall. Placed there, it asks for its place as it does in a wall.
+    pub fn in_curtain_wall(&self, point: [f64; 3], door: &DoorSettings) -> bool {
+        curtain_host::lies_in(
+            &self.state.model.curtain_walls,
+            point,
+            hosting::edges_for(&self.state.model, door),
+        )
+    }
+
     /// Replace the whole model, as when a file is opened.
     pub fn load(&mut self, walls: Vec<Wall>, doors: Vec<Door>) -> Result<Changes> {
         self.load_with(walls, doors, Vec::new(), None)
@@ -467,6 +477,16 @@ impl Session {
         Ok(preview(&before, &self.after(&before, edits, true)?))
     }
 
+    /// The corners of a roof's outline in the model; edge n runs from corner n-1 to corner n.
+    pub fn roof_outline(&self, id: Id) -> Result<Vec<crate::plan::Point>> {
+        crate::roof::outline(self.model(), id)
+    }
+
+    /// The slopes of a roof with a slope for each edge, each over its own outline in the model.
+    pub fn roof_faces(&self, id: Id) -> Result<Vec<crate::roof_faces::Face>> {
+        crate::roof::faces(self.model(), id)
+    }
+
     /// Objects with their shapes, as if they had just changed.
     pub fn shapes(&self, ids: &[Id]) -> Result<Changes> {
         let mut all = changes(&self.empty(), &self.state)?;
@@ -485,6 +505,34 @@ impl Session {
         all.furniture.retain(|f| ids.contains(&f.record.id));
         all.problems.retain(|p| ids.contains(&p.id));
         Ok(all)
+    }
+
+    /// Make again the walls and slabs that are shown without what was given up, once a late result has
+    /// arrived (see [`crate::late_results`]). The model does not change, so it is no step to undo.
+    pub fn renew(&mut self) -> Result<Changes> {
+        let mut before = self.state.clone();
+        before
+            .built
+            .walls
+            .retain(|_, w| !(*w.shape).as_ref().is_ok_and(|s| s.uncut.is_some()));
+        before
+            .built
+            .slabs
+            .retain(|_, w| !(*w.shape).as_ref().is_ok_and(|s| s.uncut.is_some()));
+        let built = &self.state.built;
+        if before.built.walls.len() == built.walls.len()
+            && before.built.slabs.len() == built.slabs.len()
+        {
+            return Ok(Changes::default());
+        }
+        let next = State {
+            model: self.state.model.clone(),
+            built: rebuild(&self.engine, &self.state.model, &before.built, false)?,
+            format: self.state.format,
+        };
+        let changes = changes(&self.state, &next)?;
+        self.state = next;
+        Ok(changes)
     }
 
     /// The state after edits. An object that the user changed must be usable; one that is put

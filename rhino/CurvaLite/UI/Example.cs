@@ -19,11 +19,12 @@ internal sealed record Looks((Line[] Lines, bool IsDetail)[] Lines, string? Refu
 internal static class Example
 {
     /// <summary>What an object with these settings looks like. It is never added to the model.</summary>
-    public static Looks Of(RhinoDoc doc, ObjectKind kind, JsonObject settings)
+    /// <param name="first">A change to make before, such as adding a style that is only shown.</param>
+    public static Looks Of(RhinoDoc doc, ObjectKind kind, JsonObject settings, JsonObject? first = null)
     {
         try
         {
-            return new Looks(Lines(doc, kind, settings), null);
+            return new Looks(Lines(doc, kind, settings, first), null);
         }
         catch (CoreException e)
         {
@@ -31,7 +32,7 @@ internal static class Example
         }
     }
 
-    private static (Line[] Lines, bool IsDetail)[] Lines(RhinoDoc doc, ObjectKind kind, JsonObject settings)
+    private static (Line[] Lines, bool IsDetail)[] Lines(RhinoDoc doc, ObjectKind kind, JsonObject settings, JsonObject? first)
     {
         if (kind == ObjectKind.Table)
         {
@@ -39,7 +40,8 @@ internal static class Example
         }
         Guid id = Guid.NewGuid();
         Units units = Units.Of(doc);
-        Preview preview = Models.For(doc).Core.Example(Edit(doc, id, kind, settings));
+        JsonObject[] edits = Edit(doc, id, kind, settings);
+        Preview preview = Models.For(doc).Core.Example(first is null ? edits : [first, .. edits]);
         return
         [
             .. preview.Objects.Where(o => o.Id == id).SelectMany(o =>

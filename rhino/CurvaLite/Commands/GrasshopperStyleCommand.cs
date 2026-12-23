@@ -31,13 +31,16 @@ public sealed class GrasshopperStyleCommand : Command
         get.SetCommandPrompt("Style of");
         get.AcceptNothing(true);
         int column = get.AddOption("Column"), beam = get.AddOption("Beam"), door = get.AddOption("Door"), window = get.AddOption("Window"),
-            railing = get.AddOption("Railing"), curtainWall = get.AddOption("CurtainWall");
+            railing = get.AddOption("Railing"), curtainWall = get.AddOption("CurtainWall"), wall = get.AddOption("Wall"),
+            furniture = get.AddOption("Furniture"), element = get.AddOption("Element"), annotation = get.AddOption("Annotation");
         switch (get.Get())
         {
             case GetResult.Nothing:
                 return ObjectKind.Column;
             case GetResult.Option:
-                return get.OptionIndex() == railing ? ObjectKind.Railing : get.OptionIndex() == curtainWall ? ObjectKind.CurtainWall
+                return get.OptionIndex() == wall ? ObjectKind.Wall : get.OptionIndex() == furniture ? ObjectKind.Furniture
+                    : get.OptionIndex() == element ? ObjectKind.Element : get.OptionIndex() == annotation ? ObjectKind.Annotation
+                    : get.OptionIndex() == railing ? ObjectKind.Railing : get.OptionIndex() == curtainWall ? ObjectKind.CurtainWall
                     : get.OptionIndex() == beam ? ObjectKind.Beam : get.OptionIndex() == column ? ObjectKind.Column
                     : get.OptionIndex() == door ? ObjectKind.Door : get.OptionIndex() == window ? ObjectKind.Window : null;
             default:
@@ -70,12 +73,17 @@ public sealed class GrasshopperStyleCommand : Command
         GetString ask = new();
         ask.SetCommandPrompt("Grasshopper file");
         int beamOption = ask.AddOption("Beam"), doorOption = ask.AddOption("Door"), windowOption = ask.AddOption("Window");
-        int railingOption = ask.AddOption("Railing"), curtainWallOption = ask.AddOption("CurtainWall");
+        int railingOption = ask.AddOption("Railing"), curtainWallOption = ask.AddOption("CurtainWall"), wallOption = ask.AddOption("Wall");
+        int furnitureOption = ask.AddOption("Furniture"), elementOption = ask.AddOption("Element"), annotationOption = ask.AddOption("Annotation");
         ObjectKind kind = ObjectKind.Column;
         GetResult got;
         while ((got = ask.Get()) == GetResult.Option)
         {
-            kind = ask.OptionIndex() == railingOption ? ObjectKind.Railing
+            kind = ask.OptionIndex() == wallOption ? ObjectKind.Wall
+                : ask.OptionIndex() == furnitureOption ? ObjectKind.Furniture
+                : ask.OptionIndex() == elementOption ? ObjectKind.Element
+                : ask.OptionIndex() == annotationOption ? ObjectKind.Annotation
+                : ask.OptionIndex() == railingOption ? ObjectKind.Railing
                 : ask.OptionIndex() == curtainWallOption ? ObjectKind.CurtainWall
                 : ask.OptionIndex() == beamOption ? ObjectKind.Beam
                 : ask.OptionIndex() == doorOption ? ObjectKind.Door
@@ -110,12 +118,21 @@ public sealed class GrasshopperStyleCommand : Command
         }
         if (GhStyleDialogs.IsAlongPath(kind))
         {
-            style = GhWizard.Link(style);
+            style = GhWizard.Link(style, kind == ObjectKind.Wall);
             if (style.Path is null)
             {
                 RhinoApp.WriteLine("The definition needs a curve input that gets the path.");
                 return Result.Failure;
             }
+        }
+        else if (style.Points.Length > 0)
+        {
+            string point = "None";
+            if (RhinoGet.GetString("Insert point (None, or a point input)", true, ref point) != Result.Success)
+            {
+                return Result.Cancel;
+            }
+            style = style with { InsertPoint = style.Points.FirstOrDefault(p => p.Equals(point.Trim(), StringComparison.OrdinalIgnoreCase)) };
         }
         if (Choose(style) is not { } chosen)
         {
@@ -133,7 +150,10 @@ public sealed class GrasshopperStyleCommand : Command
             return AddToFirst(model, kind, name.Trim(), style);
         }
         GhTrust.Grant(style);
-        return Add(model, kind, GhStyleDialogs.Basis(kind, name.Trim(), style));
+        IStyle made = GhStyleDialogs.IsFromBlocks(kind)
+            ? GhStyleDialogs.Placed(model.Doc, kind, name.Trim(), style)
+            : GhStyleDialogs.Basis(kind, name.Trim(), style);
+        return Add(model, kind, made);
     }
 
     /// <summary>What cuts the hole in the wall: Auto, the box around all parts, or the name of an output.</summary>

@@ -34,7 +34,7 @@ fn house() -> curvalite_core::Session {
     let mut s = session();
     let window = edit(
         json!({ "do": "add_door", "id": id(4), "kind": "window", "at": [3.0, 0.0, 0.0],
-        "settings": { "elevation": 0.9, "style": "One leaf", "width": null, "height": null } }),
+        "settings": { "elevation": 0.9, "style": "One leaf", "width": null, "height": null, "opens_to": "right" } }),
     );
     s.apply(&[
         add_wall(1, [0.0, 0.0], [4.0, 0.0]),
@@ -59,6 +59,42 @@ fn walls_doors_and_windows_are_in_the_file() {
     assert!(done.left_out.is_empty(), "{:?}", done.left_out);
     assert!(
         done.message.contains("2 walls, 1 door and 1 window"),
+        "{}",
+        done.message
+    );
+}
+
+#[test]
+fn a_spiral_stair_is_one_ifcstair_with_its_name_and_tag() {
+    let mut s = house();
+    s.apply(&[edit(json!({
+        "do": "add_stair", "id": id(13), "start": [0.0, 0.0, 0.0], "turns": [[1.0, 0.0]],
+        "settings": { "name": "Spiral", "description": "Turning", "tag": "S1", "height": 2.8 }
+    }))])
+    .unwrap();
+    let (done, text) = write(&s, "spiral");
+    assert_eq!(count(&text, "IFCSTAIR"), 1, "{text}");
+    assert!(text.contains("Spiral") && text.contains("S1"), "{text}");
+    assert!(done.message.contains("1 stair"), "{}", done.message);
+}
+
+#[test]
+fn a_guide_that_is_not_written_is_named_in_the_message() {
+    let mut s = house();
+    s.apply(&[edit(
+        json!({ "do": "add_guide", "id": id(40), "start": [0.0, 0.0], "end": [4.0, 0.0] }),
+    )])
+    .unwrap();
+    let (done, _) = write(&s, "guide");
+    assert!(
+        done.left_out
+            .iter()
+            .any(|l| l.starts_with("1 guide: guide lines")),
+        "{:?}",
+        done.left_out
+    );
+    assert!(
+        done.message.contains("Left out: 1 guide"),
         "{}",
         done.message
     );

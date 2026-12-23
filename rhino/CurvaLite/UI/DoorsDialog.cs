@@ -7,6 +7,8 @@ namespace CurvaLite.UI;
 /// <summary>The window with the door styles.</summary>
 internal sealed class DoorsDialog : HoleStylesDialog<DoorStyle>
 {
+    protected override WizardQuestions? Questions => StyleWizardQuestions.Door;
+
     public DoorsDialog(RhinoDoc doc, StyleDraft draft)
         : base(doc, draft)
     {
@@ -14,6 +16,7 @@ internal sealed class DoorsDialog : HoleStylesDialog<DoorStyle>
         AddLength("frame_width", "Frame width", s => s.FrameWidth, (s, v) => s with { FrameWidth = v });
         AddToggle("frame_follows", "Frame depth follows the wall", s => s.FrameDepth is null, (s, v) => s with { FrameDepth = v ? null : 0.1 });
         AddLength("frame_depth", "Frame depth", s => s.FrameDepth ?? 0.1, (s, v) => s with { FrameDepth = v });
+        AddToggle("stop", "Stop", s => s.StopWidth > 0, (s, v) => s with { StopWidth = v ? 0.02 : 0 });
         AddLength("stop_width", "Stop width", s => s.StopWidth, (s, v) => s with { StopWidth = v });
         AddLength("leaf_thickness", "Leaf thickness", s => s.LeafThickness, (s, v) => s with { LeafThickness = v });
         AddToggle("handle", "Handle", s => s.Handle, (s, v) => s with { Handle = v });
@@ -24,6 +27,8 @@ internal sealed class DoorsDialog : HoleStylesDialog<DoorStyle>
         AddLength("handle_edge", "Handle from the edge", s => s.HandleEdge ?? 0.055, (s, v) => s with { HandleEdge = v });
         AddToggle("invert_opening", "Leaf opens the other way", s => s.InvertOpening == true, (s, v) => s with { InvertOpening = v ? true : null });
         AddChoice("leaf_place", "Leaf in the frame", Places, s => s.LeafPlace ?? "interior", (s, key) => s with { LeafPlace = key == "interior" ? null : key });
+        AddChoice("opening", "Opening kind", [new("swing", "Swing", []), new("sliding", "Sliding", []), new("folding", "Folding", []), new("double_swing", "Double swing", []), new("pocket", "Pocket", [])],
+            s => s.Opening ?? "swing", (s, key) => s with { Opening = key == "swing" ? null : key });
         AddChoice("handle_side", "Handle side", [new("both", "Both sides", []), new("interior", "Interior", []), new("exterior", "Exterior", [])],
             s => s.HandleSide ?? "both", (s, key) => s with { HandleSide = key == "both" ? null : key });
         AddChoice("handle_kind", "Handle type", [new("lever", "Lever", []), new("knob", "Knob", []), new("embedded", "Set into the leaf", [])],
@@ -34,7 +39,13 @@ internal sealed class DoorsDialog : HoleStylesDialog<DoorStyle>
             s => s.HandlePlateDirection ?? "upright", (s, key) => s with { HandlePlateDirection = key == "upright" ? null : key });
         AddChoice("model_block", "Block for the model", BlockLibrary.Choices(doc), s => s.Blocks?.Model ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, true, key) });
         AddChoice("plan_block", "Block for plans", BlockLibrary.Choices(doc), s => s.Blocks?.Plan ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, false, key) });
-        Fill(Table(), new TableRow { ScaleHeight = true });
+        Fill(PartsAndValues(
+            new("General", ["gh_inputs", .. SizeKeys, .. HostKeys]),
+            new("Frame", ["frame_width", "frame_follows", "frame_depth"], "frame"),
+            new("Stop", ["stop_width", "stop_depth"], "stop"),
+            new("Leaf", ["leaf_thickness", "leaf_place", "invert_opening"]),
+            new("Handle", ["handle_height", "handle_from", "handle_edge", "handle_side", "handle_kind", "handle_plate", "handle_plate_direction"], "handle"),
+            new("Blocks", ["model_block", "plan_block"])));
     }
 
     /// <inheritdoc/>

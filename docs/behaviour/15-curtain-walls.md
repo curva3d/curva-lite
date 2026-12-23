@@ -71,6 +71,18 @@ it needs no cells in the style:
 - Copying, undo and saving keep it. Another style keeps it too, for cells that are there.
 - Each change is one undo step.
 
+## Open cells and panes inside a cell
+
+In `CurtainWallCellMaterial`, after the cells are chosen: `Empty` leaves them without a panel, `Grid` asks how many panes
+across and up (1 to 10, two at least together) and puts bars between them, and `OnePanel` undoes both. This counts for that
+curtain wall only and is remembered by column and row, like a material. 0.1.3 cannot open such a curtain wall.
+
+## Supports
+
+A style can have upright supports behind the panels: the most that they are apart, whether there is one at each end, how far
+behind the line their front is, their width, depth and turn. They are made of aluminium and do not move the line of the
+wall. 0.1.3 cannot open such a style.
+
 ## Joining
 
 Where two curtain walls end in one point, their horizontal frames meet in a mitre, and the upright ones stay whole. Tried in VisualARQ 3.2 once.
@@ -91,5 +103,5 @@ A plan and a section show the frame, mullions and panels they cut, filled. A sec
 
 ## Later
 
-Curved and leaning curtain walls, curtain walls from surfaces, cells divided again, a style inside a cell,
-supports behind the panels, doors in a curtain wall, and extending one to a slab or roof.
+Curved and leaning curtain walls, curtain walls from surfaces, a style inside a cell,
+level supports, doors in a curtain wall, and extending one to a slab or roof.

@@ -6,7 +6,7 @@ Read from VisualARQ's public help on 15 December 2026 and compared with our code
 Status: **done** (with the command and the test that shows it), **differs** (how), **missing**, **waits on OPO**,
 **unsure** (why). "Not in description" means that `docs/behaviour` leaves it out too.
 
-Our description: `docs/behaviour/12-stairs.md`. Core: `stair.rs`, `stair_layout.rs`, `opo_stair.rs`, `stair_view.rs`. Tests: `stairs.rs`,
+Our description: `docs/behaviour/12-stairs.md` and `48-stairs-tried.md`. Core: `stair.rs`, `stair_layout.rs`, `stair_spiral.rs`, `opo_stair.rs`, `stair_view.rs`. Tests: `stairs.rs`, `stair_spiral.rs`,
 `StairTests.cs`, `StairStyleTests.cs`, `StairViewTests.cs`, `StairSharingTests.cs`. Gaps in OPO's stair are in library issue 138.
 
 ## Commands and buttons
@@ -18,10 +18,10 @@ Curva Lite has toolbars and a menu since commit f07e087. Buttons and entries exi
 | Command to draw a stair | **done** | `Stair`. `OneFlightHasTheFewestComfortableStepsOnItsOwnLayer` |
 | Button Stair on the Objects toolbar, left click | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
 | The same button, right click: Stair Styles | **done** | `ToolbarTests.TheRightClickIsForStylesAndTheTooltipNamesBothClicks` |
-| Toolbar Stairs of its own: Stair, Stair Styles, Spiral Stair, Clearance Contour | **differs** | Without Spiral Stair; with Clearance Contour. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
-| Menu Stair: Stair, Spiral Stair, Clearance Contour, Stair Styles | **differs** | Without Spiral Stair; with Clearance Contour. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| Toolbar Stairs of its own: Stair, Stair Styles, Spiral Stair, Clearance Contour | **differs** | Spiral stairs are an option of `Stair` (`_Stair _Spiral`), without a button of their own. `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
+| Menu Stair: Stair, Spiral Stair, Clearance Contour, Stair Styles | **differs** | Spiral stairs are an option of `Stair`, without an entry of their own |
 | Command for stair styles | **done** | `StairStyles`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
-| Button Spiral Stair | **waits on OPO** | OPO makes no spiral stair: library issue 146 |
+| Button Spiral Stair | **differs** | The option `Spiral` of `Stair`, no button |
 | Button and command Clearance Contour: free height and slab thickness are typed; closed curves at the top of the stair | **done** | `the_clearance_contour_is_the_hole_that_a_stair_needs`, `StairExtrasTests.TheClearanceContourIsAClosedCurveAtTheTopOfTheStair`. No starting values: to try in VisualARQ |
 | Command to cut the hole for a stair in a slab | **done** | `SlabSubtractStair`. `ASlabGetsAHoleWithTwoMetresFree` |
 | Its button on the Slabs toolbar, and menu Slab > Subtract Stair Clearance | **done** | `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot` |
@@ -44,12 +44,12 @@ The length follows from the height, the tread and the number of steps, not from 
 | Pick style and settings first, and change them while drawing | **done** | `Stair` opens the panel. `ItWorksWithThePanelOpen` |
 | Click the foot | **done** | Prompt "Start of stair, at its foot". `OneFlightHasTheFewestComfortableStepsOnItsOwnLayer` |
 | Click more points; each starts a new flight with its own direction | **done** | Prompt "End of flight". `ClicksSayWhereTheFlightsStopAndTurn` |
-| Any number of flights | **done** | Until the steps are used up. `three_flights_turn_back` |
+| Any number of flights | **done** | Points after the steps are used up do nothing. `three_flights_turn_back` |
 | Flights are joined by landings | **done** | `two_flights_meet_at_a_landing` |
 | Two flights in one line with a landing between them | **waits on OPO** | OPO makes no landing in a straight line. Library issue 138, point 3 |
 | A turn of 120 degrees or more at one landing | **waits on OPO** | Refused with a message. OPO cannot make it (`docs/architecture.md`). Library issue 150 |
 | Enter finishes; the last flight takes the steps that are left | **done** | `EnterFinishesWithTheStepsThatAreLeft` |
-| The command ends by itself when all steps are used | **unsure** | Ours does. The help does not say: to try in VisualARQ |
+| The command waits for Enter, also when all steps are used | **done** | As tried. `StairCommand` |
 | Live preview of the whole stair while you click | **done** | `ThePreviewShowsTheWholeStair` |
 | It stands on the construction plane | **done** | The elevation is added to it. The help does not say so: to try in VisualARQ |
 
@@ -58,16 +58,16 @@ The length follows from the height, the tread and the number of steps, not from 
 Steps in VisualARQ:
 
 1. Start Stair and choose `Spiral`, or use the button or menu Spiral Stair. The insert panel changes: it now shows Turning angle, Radius and Clockwise.
-2. Click the insertion point and the next point. Which point is which: to try in VisualARQ.
+2. Click the centre, then a point that gives the direction of the first step.
 3. The stair is made. It cannot be changed into a straight one later, or the other way round: you draw it again.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Spiral stair from a button or an option | **waits on OPO** | OPO's `stair-spiral` is only planned. Library issue 146. `docs/behaviour/34` |
-| Turning angle, at most 360 degrees | **waits on OPO** | Library issue 146. Starting value: to try in VisualARQ |
-| Radius | **waits on OPO** | Library issue 146. Starting value: to try in VisualARQ |
-| Clockwise, yes or no | **waits on OPO** | Library issue 146. Starting value: to try in VisualARQ |
-| More than one full turn needs a second spiral on top | **waits on OPO** | Library issue 146 |
+| Spiral stair from a button or an option | **done** as an option of `Stair` | `_Stair _Spiral`. `StairTests.ASpiralStairIsItsCentreAndTheDirectionOfItsFirstStep`, `stair_spiral.rs` |
+| Turning angle, at most 360 degrees | **done** | `a_spiral_stair_turns_as_far_as_its_steps_reach`, `a_spiral_stair_that_cannot_be_is_refused_with_the_reason` |
+| Radius | **done** | Starts at 1 m; another radius keeps the angle. `another_radius_keeps_the_angle_and_another_tread_keeps_the_radius` |
+| Clockwise, yes or no | **done** | `mirroring_turns_a_spiral_stair_the_other_way` shows it at work |
+| More than one full turn needs a second spiral on top | **done** | Refused with a message that says so |
 
 ### 3. Balanced stair: winders instead of landings
 
@@ -88,7 +88,7 @@ tread is measured on the middle of the steps.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Spiral | **waits on OPO** | Library issue 146 |
+| Spiral | **done** | Option of the first prompt |
 | Start style | **unsure** | Ours: Concrete 150 mm. VisualARQ: to try in VisualARQ |
 | Start height | **unsure** | Ours: up to the next level, or 3 m. VisualARQ 3.2, as tried: 3000 mm. With a next level: to try in VisualARQ |
 | Start width | **done** | 1 m, as tried in VisualARQ 3.2 |
@@ -110,7 +110,7 @@ tread is measured on the middle of the steps.
 | Groups that fold open and shut: General, Display, Geometry, Location | **done** | `InsertWindowTests.TheSettingsAreInFourGroupsInTheSameOrder`, `AFoldedGroupStaysFoldedInTheNextWindow` |
 | A picture of the chosen style, in plan and in 3D, which folds away | **done** | `InsertWindowTests.EveryKindHasAPictureThatLeavesTheModelAlone`, `AFoldedPictureIsNotWorkedOut` |
 | The settings you used last are there the next time | **done** | Until the file closes. `InsertWindowTests.TheValuesStayForTheNextObjectOfThatKind` |
-| It changes to other fields for a spiral stair | **waits on OPO** | OPO makes no spiral stair: library issue 146 |
+| It changes to other fields for a spiral stair | **done** | Radius, Turning angle and Clockwise; no Alignment. Not tried by hand |
 
 ## Settings in the properties panel
 
@@ -131,8 +131,8 @@ tread is measured on the middle of the steps.
 | Riser, shown: height divided by steps | **done** | `ThePanelChangesThemAndShowsWhatFollows` |
 | Pass slope rule, on or off for this stair | **done** | Tried: VisualARQ 3.2 has the switch in the style only, and so do we. Ours also asks Yes or No whether to go on, when a stair that is drawn breaks the rule; a script goes on. `StairCommand`, not tested by hand `the_panel_hears_about_steps_that_are_not_comfortable` |
 | First step number in plan; starts at 1 | **done** | `the_first_step_number_is_one_unless_it_is_set_and_can_be_zero_or_negative` |
-| Slab thickness at the top, to meet the floor there | **waits on OPO** | OPO's stair has one waist thickness. Request in `opo-missing-2.md` |
-| Slab thickness at the bottom, to meet the floor there | **waits on OPO** | The same |
+| Slab thickness at the top, to meet the floor there | **done** for straight flights on a slab | `the_slab_can_be_thicker_at_the_floors` |
+| Slab thickness at the bottom, to meet the floor there | **done** | The same |
 | Landing thickness | **waits on OPO** | Ours is thicker than the slab by a riser and the slope: 384 mm for a 150 mm slab. Library issue 138, point 1. The help names no such setting |
 | Isocurve density | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
 | Show isocurves, on or off | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
@@ -176,11 +176,11 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 | Attributes: section style, the fill and outline where it is cut | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (section style) |
 | Each attribute can come from the object, its parent, the layer or the projection | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (by object, parent, layer, display) |
 | Slab: thickness | **done** | `Slab thickness`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
-| Slab: leave it out, or add it again | **waits on OPO** | OPO's stair always has a slab. Library issue 138, point 2 |
+| Slab: leave it out, or add it again | **done** with boards | Switch the boards on in the style |
 | Type: Default (landings) or Balanced (winders) | **waits on OPO** | Landings only. Winders fail in the pinned OPO ("winder_soffits has no exact geometry yet"); see way 3 and library issue 146 |
-| Tread board: on or off, thickness | **waits on OPO** | Library issue 138, point 2 |
-| Tread board: nosing, how far it sticks out | **waits on OPO** | Library issue 138, point 2. The `nosing` that OPO has is only a line in plan |
-| Riser board: on or off, thickness | **waits on OPO** | Library issue 138, point 2 |
+| Tread board: on or off, thickness | **differs** | Boards come without a slab under them; OPO has one or the other. `a_style_of_boards_makes_treads_and_risers_without_a_slab` |
+| Tread board: nosing, how far it sticks out | **done** with boards | The same test. 0 to 60 mm, as OPO has it |
+| Riser board: on or off, thickness | **done** with boards | A thickness of 0 leaves the steps open. Not on a spiral stair, which OPO gives treads only |
 | Show the arrow in plan | **done** | `Arrow in plans`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Show the step numbers in plan | **done** | `Step numbers in plans`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Comfort rule (two risers and one tread), on or off | **done** | `Comfort rule`. `the_panel_hears_about_steps_that_are_not_comfortable` |
@@ -196,7 +196,7 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 | Dragging a point turns its flight; it never stretches the stair | **done** | `dragging_a_point_turns_its_flight_and_stretches_nothing` |
 | The help says the points move the stair | **unsure** | In ours point 0 turns the first flight around the next point. What VisualARQ's first point does: to try in VisualARQ |
 | Type an angle while dragging | **unsure** | Ours is a normal Rhino point prompt, which takes angles. No test |
-| Points of a spiral stair | **waits on OPO** | Library issue 146. To try in VisualARQ |
+| Points of a spiral stair | **differs** | Its centre and the first step. What VisualARQ has was not tried |
 | They show as Rhino's control points do, with F10 | **differs** | Ours show for one selected object, and for several with `PointsOn`; F10 does nothing. Not in description |
 
 ## Edits and other commands
@@ -255,17 +255,17 @@ curve appears at the top of the stair, to cut a slab with by hand.
 | In plan, steps below the cut, a cut line and the part above | **done** | `AFloorPlanShowsTheLowerStepsAndTheUpperOnesDashed` |
 | Arrow and step numbers in plan | **done** | `APlanDrawingShowsBothPartsTheArrowAndTheNumbers` |
 | Step numbers take the font and height of Rhino's current annotation style | **unsure** | No test of the font. Not in description |
-| Treads and risers show in 3D, elevation and section, not in plan | **waits on OPO** | Library issue 138, point 2 |
+| Treads and risers show in 3D, elevation and section, not in plan | **differs** | With boards they are parts of the solid. Not tried in Rhino |
 | Sections and section drawings show steps and slab, filled | **done** | `ASectionShowsTheStepsAndTheSlabFilled` |
 | A stair above the cut can be clicked in plan | **done** | `AStairAboveTheCutCanBeClicked` |
 | A file opens without the plug-in, as blocks | **done** | `WithoutCurvaLiteAStairIsAnOrdinaryBlock` |
 
 ## Still open
 
-1. Spiral stairs (waits on OPO, library issue 146).
+1. A spiral stair has no handrail, no cut line of OPO's own and no smooth underside, and its boards have no risers (OPO's curved stair).
 2. Balanced stairs. Simple winders could be our work; steps of equal depth wait on OPO, library issue 146.
-3. Stairs without a slab, with tread and riser boards and a nosing (waits on OPO, library issue 138).
-4. Slab thickness at the top and the bottom, so that the stair meets the floors (waits on OPO, `opo-missing-2.md`).
+3. Boards on a slab, both together (waits on OPO, library issue 138).
+4. A spiral stair has no thickness at the floors (waits on OPO).
 5. A landing in a straight flight (waits on OPO, library issue 138).
 6. A landing changed into steps, and curved landings (wait on OPO, library issues 146 and 150).
 7. Material, layer, colour and fill for the slab, treads and risers apart (waits on OPO: one body, `opo-missing-2.md`).
@@ -273,4 +273,4 @@ curve appears at the top of the stair, to cut a slab with by hand.
 9. A column extended to a stair. Not built.
 10. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
 
-Lines: 84 done, 12 differ, 4 missing, 27 wait on OPO, 11 unsure.
+Lines: not counted again since spiral stairs and boards were added.

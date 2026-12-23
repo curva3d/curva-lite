@@ -266,6 +266,16 @@ pub(crate) fn draw(
     let steps = settings.count(1.0);
     let sizes = [settings.tread, settings.width];
     let riser = settings.height / f64::from(steps.max(1));
+    // A spiral stair has one point after its centre: where its first step goes.
+    if settings.radius.is_some() {
+        let to = turns.first().copied().or(towards);
+        let way = to.and_then(|p| unit(sub(p, start)));
+        return Ok(Drawn {
+            directions: vec![way.unwrap_or([1.0, 0.0])],
+            stops: Vec::new(),
+            is_full: !turns.is_empty(),
+        });
+    }
     let mut drawn = Drawn::default();
     let mut last = start;
     for to in turns {

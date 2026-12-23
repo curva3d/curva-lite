@@ -67,6 +67,14 @@ enum Request {
     Example { session: u64, edits: Vec<Edit> },
     /// Objects with their full shapes.
     Shapes { session: u64, ids: Vec<Id> },
+    /// Another number each time a join or cut that had run out of time has ended after all.
+    Late,
+    /// Give up every join and cut at once, or no longer. For tests.
+    Hurry { on: bool },
+    /// Make again what is shown without what was given up. Answers what this changes.
+    Renew { session: u64 },
+    /// The corners of a roof's outline in the model. Edge n runs from corner n-1 to corner n.
+    RoofOutline { session: u64, id: Id },
     /// How numbers in texts are written. Answers what this changes.
     Format { session: u64, format: Format },
     /// The Rhino layer of objects, by id, so that fields limited to layers show where they should in texts. An empty
@@ -103,6 +111,12 @@ enum Request {
         unit: f64,
     },
     /// The wall a door would snap into.
+    InCurtainWall {
+        session: u64,
+        point: [f64; 3],
+        #[serde(default)]
+        settings: DoorSettings,
+    },
     FindWall {
         session: u64,
         point: [f64; 3],
@@ -279,6 +293,9 @@ enum Request {
         /// Whether numbers have a decimal comma.
         #[serde(default)]
         comma: bool,
+        /// Whether a CSV file separates its values with a semicolon.
+        #[serde(default)]
+        semicolon: bool,
     },
     /// Write the walls, doors and windows of one level to an IFC file.
     IfcExport {
@@ -416,6 +433,13 @@ fn handle(request: Request) -> Result<String> {
         Request::Trial { session, edits } => text(&lock(&*find(session)?).trial(&edits)?),
         Request::Example { session, edits } => text(&lock(&*find(session)?).example(&edits)?),
         Request::Shapes { session, ids } => text(&lock(&*find(session)?).shapes(&ids)?),
+        Request::Late => text(&curvalite_core::late_results()),
+        Request::Hurry { on } => {
+            curvalite_core::hurry(on);
+            text(&on)
+        }
+        Request::Renew { session } => text(&lock(&*find(session)?).renew()?),
+        Request::RoofOutline { session, id } => text(&lock(&*find(session)?).roof_outline(id)?),
         Request::Format { session, format } => text(&lock(&*find(session)?).set_format(format)?),
         Request::ObjectLayers { session, layers } => {
             text(&lock(&*find(session)?).set_object_layers(layers)?)
@@ -460,6 +484,13 @@ fn handle(request: Request) -> Result<String> {
             snap,
             seen.as_deref(),
             &hidden,
+        )),
+        Request::InCurtainWall {
+            session,
+            point,
+            settings,
+        } => text(&json!(
+            lock(&*find(session)?).in_curtain_wall(point, &settings)
         )),
         Request::CutLines {
             session,
@@ -583,6 +614,7 @@ fn handle(request: Request) -> Result<String> {
             volumes,
             angles,
             comma,
+            semicolon,
         } => {
             let written = Written {
                 units,
@@ -590,6 +622,7 @@ fn handle(request: Request) -> Result<String> {
                 volumes,
                 angles,
                 comma,
+                semicolon,
             };
             lock(&*find(session)?).export_table(&id, &view, &path, written)?;
             text(&Json::Null)

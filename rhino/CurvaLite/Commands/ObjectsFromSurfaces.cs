@@ -9,7 +9,7 @@ using Rhino.Geometry;
 namespace CurvaLite.Commands;
 
 /// <summary>
-/// The FromSurfaces option of <c>CurtainWall</c>: one curtain wall for each upright rectangular surface that the user picks.
+/// The FromSurfaces option of <c>CurtainWall</c>: one curtain wall for each rectangular surface, upright or leaning, that the user picks.
 /// The surfaces stay as they are. The rules for which surfaces make one are in the Rust core, not here.
 /// </summary>
 internal sealed class ObjectsFromSurfaces(ObjectPrompt ask)
@@ -31,7 +31,7 @@ internal sealed class ObjectsFromSurfaces(ObjectPrompt ask)
     private bool Run()
     {
         GeometryBase[] surfaces = CurvePicking.Pick(
-            doc, "Select upright surfaces for curtain walls", ObjectType.Surface, ask.Before, ask.Form, ask.Preview, ShowSelected);
+            doc, "Select rectangular surfaces for curtain walls", ObjectType.Surface, ask.Before, ask.Form, ask.Preview, ShowSelected);
         if (surfaces.Length == 0)
         {
             return false;
@@ -73,7 +73,7 @@ internal sealed class ObjectsFromSurfaces(ObjectPrompt ask)
             {
                 if (!surface.IsSurface)
                 {
-                    throw new CoreException("Only an upright rectangular surface makes a curtain wall. A trimmed surface is skipped.");
+                    throw new CoreException("Only a rectangular surface makes a curtain wall. A trimmed surface is skipped.");
                 }
                 // One surface that cannot be used must not keep the others from becoming a wall.
                 JsonObject wall = Add(surface);
@@ -104,6 +104,10 @@ internal sealed class ObjectsFromSurfaces(ObjectPrompt ask)
         JsonObject settings = ask.Settings.DeepClone().AsObject();
         settings["height"] = JsonValue.Create(height);
         settings["elevation"] = JsonValue.Create(level);
+        if (answer.GetProperty("lean").GetDouble() is var lean and not 0)
+        {
+            settings["lean"] = JsonValue.Create(lean);
+        }
         return Edits.AddWall(Guid.NewGuid(), [start[0], start[1], 0], [end[0], end[1], 0], settings, ObjectKind.CurtainWall);
     }
 

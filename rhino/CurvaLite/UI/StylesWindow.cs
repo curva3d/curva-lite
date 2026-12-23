@@ -112,6 +112,19 @@ internal abstract class StylesWindow : Dialog<bool>
         }
     }
 
+    /// <summary>The Edit button where a style can also be from a Grasshopper file: its wizard, or else the steps.</summary>
+    internal void Edit()
+    {
+        if (HasSteps && Current is { } style && Gh.GhStyleDialogs.Of(style) is null)
+        {
+            EditSteps();
+        }
+        else
+        {
+            EditGrasshopper();
+        }
+    }
+
     /// <summary>Go through the steps again with the chosen style.</summary>
     internal void EditSteps()
     {
@@ -137,11 +150,11 @@ internal abstract class StylesWindow : Dialog<bool>
                 : ButtonRow.Button("New", New);
         }
         ContextMenu menu = new();
-        menu.Items.Add(new ButtonMenuItem((_, _) => New()) { Text = "Object style" });
+        menu.Items.Add(new ButtonMenuItem((_, _) => NewStyle()) { Text = "Object style" });
         menu.Items.Add(new ButtonMenuItem((_, _) => NewGrasshopper()) { Text = "Grasshopper style" });
         Button button = new() { Text = "New" };
         button.Click += (_, _) => menu.Show(button);
-        return ButtonRow.Of(button, ButtonRow.Button("Edit…", EditGrasshopper, "Change the Grasshopper style that is chosen"));
+        return ButtonRow.Of(button, ButtonRow.Button("Edit…", Edit, "Change the chosen style in steps, or with its Grasshopper file"));
     }
 
     /// <summary>
@@ -153,7 +166,7 @@ internal abstract class StylesWindow : Dialog<bool>
         ButtonMenuItem make = new() { Text = "New" };
         if (Gh.GhStyleDialogs.Supports(Draft.Kind))
         {
-            make.Items.Add(new ButtonMenuItem((_, _) => New()) { Text = "Object style" });
+            make.Items.Add(new ButtonMenuItem((_, _) => NewStyle()) { Text = "Object style" });
             make.Items.Add(new ButtonMenuItem((_, _) => NewGrasshopper()) { Text = "Grasshopper style" });
             ListNew = make;
         }

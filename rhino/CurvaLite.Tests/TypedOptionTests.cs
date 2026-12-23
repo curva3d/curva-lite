@@ -89,7 +89,7 @@ public sealed class TypedOptionTests : SlabsTest
     [TestCase("12", 12)]
     public void AStairReadsItsNumberOfSteps(string typed, int? steps)
     {
-        Guid stair = Make($"_-Stair _NumberOfSteps={typed} 0,0 9,0", ObjectKind.Stair);
+        Guid stair = Make($"_-Stair _NumberOfSteps={typed} 0,0 9,0 _Enter", ObjectKind.Stair);
         Assert.That(Setting(stair, "steps")?.GetValue<int>(), Is.EqualTo(steps));
     }
 

@@ -70,7 +70,7 @@ public sealed class GrasshopperStyleTests : MembersTest
     }
 
     /// <summary>A box as wide as the first slider and as high as the second, with its volume.</summary>
-    private static byte[] BoxFile(string name, string second = "Height", bool asList = false, bool symbol = false, bool profile = false)
+    internal static byte[] BoxFile(string name, string second = "Height", bool asList = false, bool symbol = false, bool profile = false)
     {
         return OnRhino.Get(() =>
         {

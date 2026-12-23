@@ -1438,6 +1438,14 @@ on one side of the core. `layers.rs` leaves the seam between them out of the lin
 
 ## Pin of OPO
 
+The engine (`opo-rs`) is at `d2b2aefee763312178d995e67ac7383f45408565`, the newest commit of its main branch on 22 December 2026 (opo spec
+`c1e03b82`). The stair, the roof and the three objects of a curtain wall are of the library at `0cde363c`; the slab, the column, the window
+and the guard railing stay older, and `opo/README.md` says why. The moves in our code are small: `Body::Loft` is a new kind of solid. The glass
+of a curtain wall panel is a loft in its recipe, which the engine turns into an extrusion, so no solid that we get is a loft;
+`preview.rs` draws one, and `SolidBuilder.cs` would refuse it. `Placement` has a `from`, which is the start of the path. One shape changed: the round top rail and bars of a railing are now mitred at a corner, where the two pieces overlapped before.
+
+### The pin before
+
 The engine (`opo-rs`) is at `f730a50c9e7f413354b6a2d200812200697993fd`, the newest commit of its main branch on 21 December
 2026 (opo spec `3e25dbf`). It follows `4025b649` (joins core to core #89, exact IFC 4.3 files #102, `Evaluated::frame` #106, refused
 choice values #108, sharp-angle fixes #100 and #107, three or more walls with uneven layers #117) and adds, all of 20 December: the choice of how walls

@@ -13,9 +13,9 @@ use crate::model::{
 use crate::plan::{Point, distance, offset, unit};
 use crate::styles::{self, Styled};
 use crate::{
-    Error, Result, curtain_wall, edit_tools, elevation_style, extend, follow, furniture, guide,
-    guide_follow, hole, hosting, member, railing, rules, section, slab, space, stair, table, tag,
-    tag_follow, transform, window,
+    Error, Result, curtain_host, curtain_wall, edit_tools, elevation_style, extend, follow,
+    furniture, guide, guide_follow, hole, hosting, member, railing, rules, section, slab, space,
+    stair, table, tag, tag_follow, transform, window,
 };
 
 /// Walls that lie closer than this are on the same line.
@@ -49,6 +49,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::DeleteStyle { .. }
         | Edit::AddWall { .. }
         | Edit::ChangeWalls { .. }
+        | Edit::SetWallValues { .. }
         | Edit::MoveWallEnd { .. }
         | Edit::StretchWall { .. }
         | Edit::MoveWallTop { .. }
@@ -59,6 +60,15 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             for id in ids {
                 crate::grasshopper::set_values(door_mut(model, *id)?, values)?;
             }
+        }
+        Edit::SetDoorCurtain { id, curtain } => {
+            let door = door_mut(model, *id)?;
+            if curtain.as_ref().is_some_and(|host| !host.at.is_finite()) {
+                return Err(crate::Error::new(
+                    "The door's place in its curtain wall is not a number.",
+                ));
+            }
+            door.curtain = curtain.clone();
         }
         Edit::SetHoleBox { id, size, outline } => {
             let door = door_mut(model, *id)?;
@@ -113,12 +123,15 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::ChangeCurtainWallStyle { .. }
         | Edit::DeleteCurtainWallStyle { .. }
         | Edit::ChangeCurtainWalls { .. }
-        | Edit::MoveCurtainWallEnd { .. }
-        | Edit::StretchCurtainWall { .. }
         | Edit::MoveCurtainWallTop { .. }
         | Edit::SetCurtainWallCells { .. }
+        | Edit::SetCurtainWallCellShapes { .. }
         | Edit::SetCurtainWallValues { .. }
         | Edit::MoveCurtainWallBottom { .. } => curtain_wall::apply(model, edit)?,
+        Edit::MoveCurtainWallEnd { id, .. } | Edit::StretchCurtainWall { id, .. } => {
+            curtain_wall::apply(model, edit)?;
+            curtain_host::follow_path(model, *id);
+        }
         Edit::AddSpace { .. }
         | Edit::AddSpaceStyle { .. }
         | Edit::ChangeSpaceStyle { .. }
@@ -163,7 +176,8 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::ChangeFurnitureStyle { .. }
         | Edit::DeleteFurnitureStyle { .. }
         | Edit::AddFurniture { .. }
-        | Edit::ChangeFurniture { .. } => furniture::apply(model, edit)?,
+        | Edit::ChangeFurniture { .. }
+        | Edit::SetFurnitureValues { .. } => furniture::apply(model, edit)?,
         Edit::AddOwnProfileStyle { .. }
         | Edit::ChangeOwnProfileStyle { .. }
         | Edit::DeleteOwnProfileStyle { .. } => {
@@ -244,6 +258,11 @@ fn apply_to_walls(model: &mut Model, edit: &Edit) -> Result<()> {
             model.draw(wall);
         }
         Edit::ChangeWalls { ids, settings } => change_walls(model, ids, settings)?,
+        Edit::SetWallValues { ids, values } => {
+            for id in ids {
+                crate::grasshopper::set_values(wall_mut(model, *id)?, values)?;
+            }
+        }
         Edit::MoveWallEnd { id, end, to } => transform::move_end(model, *id, index(*end), *to)?,
         Edit::StretchWall { id, end, to } => stretch(model, *id, *end, *to)?,
         Edit::MoveWallTop { id, z } => {
@@ -523,6 +542,10 @@ fn add_door(model: &mut Model, edit: &Edit) -> Result<()> {
         &none
     };
     hosting::place(walls, &mut door, at, snap, seen, hidden);
+    // With no ordinary wall in reach, a door that is placed on a curtain wall joins it.
+    if door.host.is_none() && door.goes_into_walls() {
+        curtain_host::join_or_free(&model.curtain_walls, &mut door);
+    }
     if let Some(c) = &curve {
         window::stand_by_curve(model, &mut door, &c.shape);
     }
@@ -552,6 +575,9 @@ pub(crate) fn delete(model: &mut Model, ids: &[Id]) {
     let mut gone: BTreeSet<Id> = ids.iter().copied().collect();
     let in_deleted = |d: &&Door| {
         d.host.as_ref().is_some_and(|h| gone.contains(&h.wall))
+            || d.curtain
+                .as_ref()
+                .is_some_and(|h| gone.contains(&h.curtain_wall))
             || d.slab.as_ref().is_some_and(|h| gone.contains(&h.slab))
             || d.roof.as_ref().is_some_and(|h| gone.contains(&h.roof))
             || d.roof.as_ref().is_some_and(|h| gone.contains(&h.roof))

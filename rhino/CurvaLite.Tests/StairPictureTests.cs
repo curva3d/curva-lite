@@ -16,9 +16,9 @@ public sealed class StairPictureTests : StairsTest
         _ = Folder;
         AddLevel(3);
         BoundingBox[] places = [new(-0.5, -1, 0, 4.5, 1, 3), new(-0.5, 3, 0, 4, 6.5, 3), new(-0.5, 9, 0, 4, 13, 3)];
-        Make($"_-Stair {Calculated} 0,0 9,0", ObjectKind.Stair);
-        Make($"_-Stair {Calculated} 0,4 2.5,4 2.5,15", ObjectKind.Stair);
-        Make($"_-Stair {Calculated} 0,10 2,10 2,11.5 -9,11.5", ObjectKind.Stair);
+        Make($"_-Stair {Calculated} 0,0 9,0 _Enter", ObjectKind.Stair);
+        Make($"_-Stair {Calculated} 0,4 2.5,4 2.5,15 _Enter", ObjectKind.Stair);
+        Make($"_-Stair {Calculated} 0,10 2,10 2,11.5 -9,11.5 _Enter", ObjectKind.Stair);
         string[] names = ["one", "two", "three"];
         for (int i = 0; i < 3; i++)
         {

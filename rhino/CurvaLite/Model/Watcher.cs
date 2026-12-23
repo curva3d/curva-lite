@@ -97,6 +97,10 @@ internal static class Watcher
     /// <summary>Note that an object of ours came, went or changed.</summary>
     internal static void Touch(RhinoObject? item)
     {
+        if (item?.Document is { } changed && !Models.IsClosed(changed))
+        {
+            Models.Find(changed)?.ObjectsChanged();
+        }
         // Rhino can still say that the objects of a file are deleted after it closed the file.
         if (item is not InstanceObject && item?.Document is { } plain && !Models.IsClosed(plain)
             && Models.Find(plain) is { IsWriting: false } owner && CutterIndex.IsCutter(owner, item.Id))
@@ -147,6 +151,14 @@ internal static class Watcher
         {
             Restoring.Add(model.Doc.RuntimeSerialNumber);
             UndoChain.Note(model.Doc, e);
+            if (e.IsBeginUndo)
+            {
+                model.Undoing(e.UndoSerialNumber);
+            }
+        }
+        if (e.IsEndUndo && Models.Find(RhinoDoc.ActiveDoc) is { } after)
+        {
+            after.Undone();
         }
     }
 
@@ -204,7 +216,7 @@ internal static class Watcher
                     continue;
                 }
             }
-            if (model.HasOutdated || model.FormatChanged || model.LayersChanged || model.FieldLayersToCheck)
+            if (model.HasOutdated || model.FormatChanged || model.LayersChanged || model.FieldLayersToCheck || model.HasLate)
             {
                 if (model.FieldLayersToCheck)
                 {
@@ -222,6 +234,10 @@ internal static class Watcher
                 if (model.HasOutdated)
                 {
                     model.Renew();
+                }
+                if (model.HasLate)
+                {
+                    model.TakeLate();
                 }
                 model.Doc.Views.Redraw();
                 if (!model.Changes.Any && !DrawingLayers.Any(model.Doc))
@@ -249,7 +265,7 @@ internal static class Watcher
     }
 
     private static bool HasWork(DocumentModel model) =>
-        model.Changes.Any || model.UnitChanged || model.HasOutdated || model.FormatChanged || model.LayersChanged || model.FieldLayersToCheck || DrawingLayers.Any(model.Doc);
+        model.Changes.Any || model.UnitChanged || model.HasOutdated || model.HasLate || model.FormatChanged || model.LayersChanged || model.FieldLayersToCheck || DrawingLayers.Any(model.Doc);
 
     private static void Update(DocumentModel model, string? command)
     {

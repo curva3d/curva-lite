@@ -1,0 +1,47 @@
+{
+  "header": {
+    "id": "opo-format.org/library/objects/window-top-bottom-hung/layers/ruleset-guards-us-irc.ifcx",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "0.2.0",
+    "author": "opo-format.org",
+    "timestamp": "2026-12-22"
+  },
+  "imports": [
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@openusd.org/usd@v1.ifcx"
+    },
+    {
+      "uri": "https://opo-format.org/schema/0.1/opo@v0.1.ifcx"
+    }
+  ],
+  "schemas": {},
+  "data": [
+    {
+      "path": "18591b27-7894-5627-aa2d-bb4ae97da009",
+      "attributes": {
+        "opo::ruleset": {
+          "id": "guards",
+          "label": "US International Residential Code, R312",
+          "uri": "https://opo-format.org/rulesets/guards/us-irc@0.1",
+          "source": "IRC R312: guard height and openings.",
+          "values": {
+            "height_min": "inch(36)"
+          }
+        },
+        "opo::provenance": {
+          "ruleset.values.height_min": {
+            "note": "IRC 2021 R312.1.2: minimum guard height, 36 in (914 mm); 34 in on the open sides of stairs, measured from the nosing line. Checked against the code text as quoted in municipal IRC handouts.",
+            "source": "us-irc",
+            "status": "norm"
+          }
+        }
+      }
+    }
+  ]
+}

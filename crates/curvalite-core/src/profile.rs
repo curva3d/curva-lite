@@ -299,6 +299,10 @@ impl Style for ProfileStyle {
     const PLAIN: u32 = 1;
     const PART: &'static str = "sizes";
 
+    fn needs_next(&self) -> bool {
+        self.grasshopper.as_ref().is_some_and(|g| g.is_newer())
+    }
+
     fn of(&self) -> &'static str {
         self.of.name()
     }

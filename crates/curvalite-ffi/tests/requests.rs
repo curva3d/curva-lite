@@ -464,10 +464,10 @@ fn guides_go_through_every_request() {
     }
     let shapes = ok(&json!({"do": "shapes", "session": s, "ids": [WALL, guide]}));
     assert_eq!(shapes["walls"][0]["record"]["start"], json!([0.0, 1.0]));
-    assert_eq!(shapes["guides"][0]["record"]["settings"]["name"], "1");
+    assert_eq!(shapes["guides"][0]["record"]["settings"]["name"], "G1");
     assert_eq!(shapes["guides"][0]["labels"].as_array().unwrap().len(), 2);
-    let next = ok(&json!({"do": "guide_label", "session": s, "after": "1"}));
-    assert_eq!(next, "2");
+    let next = ok(&json!({"do": "guide_label", "session": s, "after": "G1"}));
+    assert_eq!(next, "G2");
     let seen = ok(&json!({"do": "seen_guides", "session": s, "looks": [1, 0]}));
     assert_eq!(seen[0]["id"], guide);
     let plain = json!([{"id": DOOR, "points": [[3, 1, 0]]}]);

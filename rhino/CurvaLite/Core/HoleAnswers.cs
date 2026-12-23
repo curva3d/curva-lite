@@ -50,6 +50,10 @@ internal sealed record DoorStyle(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? LeafPlace { get; init; }
 
+    /// <summary><c>sliding</c> for a sliding door; none is swing, as older files have it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Opening { get; init; }
+
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? HandlePlate { get; init; }

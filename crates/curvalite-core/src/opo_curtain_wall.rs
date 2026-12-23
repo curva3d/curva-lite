@@ -4,9 +4,10 @@ use std::sync::{MutexGuard, PoisonError};
 
 use opo_engine::{Body, Evaluated, Part};
 use opo_model::Lod;
-use serde_json::json;
+use serde_json::{Value as Json, json};
 
 use crate::curtain_wall::{CurtainWallStyle, LEAST_PANEL, Through};
+use crate::curtain_wall_cells::{self, CellBox, CellShape, Named};
 use crate::curtain_wall_corner::Neighbours;
 use crate::opo::{Engine, check, check_between, map};
 use crate::plan::{Point, add, dot, flat, scale, sub};
@@ -38,6 +39,11 @@ pub(crate) struct CurtainWallPlan {
     pub(crate) neighbours: Neighbours,
     /// Its style, without what does not change the shape.
     pub(crate) style: CurtainWallStyle,
+    /// Its cells that are not one panel.
+    pub(crate) cells: Vec<CellShape>,
+    /// The openings of doors and windows in it: closed outlines of `[u, v]`, u along its line from its start and v up
+    /// from the bottom OPO makes, in its own units. OPO cuts the panels and members at them.
+    pub(crate) holes: Vec<Vec<[f64; 2]>>,
 }
 
 /// One strip of a curtain wall with a grid of its own: where its line runs and how far up it starts.
@@ -53,6 +59,8 @@ pub struct CurtainWallShape {
     /// The solids: each member of the frame, each cap, each pane and each panel behind one. Empty
     /// when there are too many to follow the cursor.
     pub parts: Vec<Part>,
+    /// Where each cell is.
+    pub cells: Vec<CellBox>,
     /// The volume of all of them together.
     pub volume: f64,
 }
@@ -121,6 +129,8 @@ impl CurtainWallPlan {
                     height: size,
                     neighbours: self.neighbours,
                     style,
+                    cells: Vec::new(),
+                    holes: Vec::new(),
                 }
             } else {
                 let [before, after] = self.neighbours;
@@ -130,6 +140,8 @@ impl CurtainWallPlan {
                     height: self.height,
                     neighbours,
                     style,
+                    cells: Vec::new(),
+                    holes: Vec::new(),
                 }
             };
             let along = if split.stacked { 0.0 } else { from };
@@ -242,17 +254,48 @@ impl Engine {
     /// The shape of a curtain wall.
     pub(crate) fn curtain_wall_shape(&self, plan: &CurtainWallPlan) -> Result<CurtainWallShape> {
         plan.check()?;
+        let regions = plan.regions()?;
+        if regions.len() > 1 && !plan.holes.is_empty() {
+            return Err(Error::new(
+                "Doors and windows in a curtain wall with several grids are not built yet.",
+            ));
+        }
+        let made = regions.iter().map(|r| {
+            let style = &r.plan.style;
+            self.made_curtain_wall(style, &r.line, r.plan.height, r.base, &[], &plan.holes)?
+                .model(Lod::High)
+                .map_err(Error::from)
+        });
+        let made = made.collect::<Result<Vec<_>>>()?;
+        let mut named: Vec<Named> = Vec::new();
+        for (i, (region, parts)) in regions.iter().zip(&made).enumerate() {
+            let cells = curtain_wall_cells::named(i, parts, &region.line);
+            named.extend(cells.into_iter().filter(|c| plan.has(c.place)));
+        }
+        let boxes = curtain_wall_cells::boxes(&named);
         let mut all = Vec::new();
-        for region in plan.regions()? {
-            all.extend(self.make_curtain_wall(
-                &region.plan.style,
-                &region.line,
-                region.plan.height,
-                region.base,
-            )?);
+        for (i, (region, parts)) in regions.iter().zip(made).enumerate() {
+            let own = curtain_wall_cells::overrides(&named, &boxes, i, &plan.cells);
+            if own.is_empty() {
+                all.extend(parts);
+            } else {
+                let style = &region.plan.style;
+                let made = self.made_curtain_wall(
+                    style,
+                    &region.line,
+                    region.plan.height,
+                    region.base,
+                    &own,
+                    &plan.holes,
+                )?;
+                all.extend(made.model(Lod::High)?);
+            }
         }
         let back_of_glass = plan.style.glass_thickness / 2.0;
-        let mut shape = CurtainWallShape::default();
+        let mut shape = CurtainWallShape {
+            cells: boxes,
+            ..CurtainWallShape::default()
+        };
         for mut part in all {
             let place = middle(&part.body);
             if !plan.has(place) {
@@ -265,6 +308,18 @@ impl Engine {
                 _ => "aluminium",
             };
             part.material.get_or_insert_with(|| material.into());
+            // Until OPO cuts a panel that a hole lies inside (library#589), the glass is cut here.
+            if part.material.as_deref() == Some("glass") && !plan.holes.is_empty() {
+                for body in crate::glass_cut::cut_panel(&part.body, &plan.holes) {
+                    let piece = Part {
+                        body,
+                        ..part.clone()
+                    };
+                    shape.volume += volume(&piece.body);
+                    shape.parts.push(piece);
+                }
+                continue;
+            }
             shape.volume += volume(&part.body);
             shape.parts.push(part);
         }
@@ -275,13 +330,16 @@ impl Engine {
     pub(crate) fn curtain_wall_sides(&self, style: &CurtainWallStyle) -> Result<[f64; 2]> {
         let mut style = style.without_names();
         style.split = None;
+        // Supports stand behind the wall, and it is aligned without them.
+        style.supports = None;
         let known = self.kept_sides().iter().find(|k| k.0 == style).map(|k| k.1);
         if let Some(sides) = known {
             return Ok(sides);
         }
         let line = [[0.0, 0.0], [style.cell_width, 0.0]];
         let height = style.storey_height + style.transom_width;
-        let parts = self.make_curtain_wall(&style, &line, height, 0.0)?;
+        let made = self.made_curtain_wall(&style, &line, height, 0.0, &[], &[])?;
+        let parts = made.model(Lod::High)?;
         let sides = parts.iter().filter_map(|p| bounds(&p.body));
         let sides = sides.map(|[low, high]| [low[1], high[1]]);
         let all = sides.reduce(|a, b| [a[0].min(b[0]), a[1].max(b[1])]);
@@ -312,19 +370,10 @@ impl Engine {
                 .map_or(style.height, |split| split.room_for_checking(style.height)),
             neighbours: [None, None],
             style: style.clone(),
+            cells: Vec::new(),
+            holes: Vec::new(),
         };
         self.curtain_wall_shape(&plan).map(|_| ())
-    }
-
-    fn make_curtain_wall(
-        &self,
-        s: &CurtainWallStyle,
-        line: &[Point],
-        height: f64,
-        base: f64,
-    ) -> Result<Vec<Part>> {
-        let made = self.made_curtain_wall(s, line, height, base)?;
-        Ok(made.model(Lod::High)?)
     }
 
     fn made_curtain_wall(
@@ -333,8 +382,15 @@ impl Engine {
         line: &[Point],
         height: f64,
         base: f64,
+        overrides: &[Json],
+        holes: &[Vec<[f64; 2]>],
     ) -> Result<Evaluated<'_>> {
-        let object = &self.curtain_wall;
+        // Only a curtain wall with an opening takes the object that has the openings input.
+        let object = if holes.is_empty() {
+            &self.curtain_wall
+        } else {
+            &self.curtain_wall_openings
+        };
         let joint = |has_cap: bool| json!(if has_cap { "captured" } else { "butt_joint" });
         let join = match &s.through {
             Through::Mullions => "u_continuous",
@@ -374,11 +430,44 @@ impl Engine {
             check_between(object, name, what, size, 1.0)?;
             values.insert(name.into(), json!(size));
         }
+        values.insert("has_supports".into(), json!(s.supports.is_some()));
+        if let Some(supports) = s.supports {
+            for (name, what, size) in [
+                (
+                    "support_spacing",
+                    "The spacing of the supports",
+                    supports.spacing,
+                ),
+                (
+                    "support_offset",
+                    "The distance of the supports",
+                    supports.offset,
+                ),
+                ("support_width", "The width of a support", supports.width),
+                ("support_depth", "The depth of a support", supports.depth),
+                ("support_turn", "The turn of a support", supports.turn),
+            ] {
+                check_between(object, name, what, size, 1.0)?;
+                values.insert(name.into(), json!(size));
+            }
+            values.insert("support_ends".into(), json!(supports.ends));
+        }
         // The frame reaches half a transom past the heights that OPO gets, so this puts the bottom
         // of the lowest one on the floor.
         let half = s.transom_width / 2.0;
         let surface = json!({ "baseline": line, "base": base + half, "top": base + height - half });
-        let slots = map([("surface", surface)]);
+        let mut slots = map([("surface", surface)]);
+        if !overrides.is_empty() {
+            slots.insert("overrides".into(), json!(overrides));
+        }
+        if !holes.is_empty() {
+            let holes: Vec<Json> = holes
+                .iter()
+                .enumerate()
+                .map(|(i, outline)| json!({ "id": format!("hole{i}"), "outline": outline }))
+                .collect();
+            slots.insert("holes".into(), json!(holes));
+        }
         let made = object.evaluate(&self.library, &values, &slots, None)?;
         check(object, &made)?;
         Ok(made)
@@ -387,7 +476,14 @@ impl Engine {
     /// A curtain wall of one grid, away from any corner, as OPO evaluates it.
     pub(crate) fn evaluate_curtain_wall(&self, plan: &CurtainWallPlan) -> Result<Evaluated<'_>> {
         plan.check()?;
-        self.made_curtain_wall(&plan.style, &plan.line(), plan.height, 0.0)
+        self.made_curtain_wall(
+            &plan.style,
+            &plan.line(),
+            plan.height,
+            0.0,
+            &[],
+            &plan.holes,
+        )
     }
 }
 

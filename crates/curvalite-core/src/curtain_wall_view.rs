@@ -10,8 +10,11 @@ use serde::Serialize;
 use crate::Result;
 use crate::attributes::{Looks, same_looks};
 use crate::curtain_wall::CurtainWall;
+use crate::curtain_wall_cells::CellBox;
 use crate::curtain_wall_corner::{Neighbours, corners, mitre};
+use crate::door::Vertical;
 use crate::grasshopper::Run;
+use crate::hosting;
 use crate::model::{Alignment, Id, Model};
 use crate::opo::Engine;
 use crate::opo_curtain_wall::{CurtainWallPlan, CurtainWallShape};
@@ -31,6 +34,8 @@ pub struct BuiltCurtainWall {
     /// Where its front and its back are, in the frame.
     sides: [f64; 2],
     pub(crate) plan: CurtainWallPlan,
+    /// Its lean in degrees, and how far to the side of the frame the line it leans about is.
+    lean: [f64; 2],
     /// Its shape, or why it could not be made.
     pub shape: Arc<Result<CurtainWallShape>>,
 }
@@ -38,7 +43,7 @@ pub struct BuiltCurtainWall {
 impl BuiltCurtainWall {
     /// Whether the two have the same solids.
     pub fn same_shape(&self, other: &BuiltCurtainWall) -> bool {
-        self.scale == other.scale && self.plan == other.plan
+        self.scale == other.scale && self.plan == other.plan && self.lean == other.lean
     }
 
     fn is_same(&self, other: &BuiltCurtainWall) -> bool {
@@ -68,6 +73,22 @@ fn aside(wall: &CurtainWall, [front, back]: [f64; 2]) -> f64 {
     aligned * wall.scale + wall.settings.alignment_offset
 }
 
+/// The solids of an upright wall turned about its line, so that its top goes towards its front.
+fn leaning(mut shape: CurtainWallShape, [lean, line]: [f64; 2]) -> CurtainWallShape {
+    if lean != 0.0 {
+        let (sin, cos) = lean.to_radians().sin_cos();
+        let turn = [
+            [1.0, 0.0, 0.0, 0.0],
+            [0.0, cos, -sin, line * (1.0 - cos)],
+            [0.0, sin, cos, -line * sin],
+        ];
+        for part in &mut shape.parts {
+            part.body = part.body.transformed(&turn);
+        }
+    }
+    shape
+}
+
 /// Make the shapes of the curtain walls of a model. `fast` leaves out the parts of those that take
 /// too long to follow the cursor.
 pub(crate) fn build(
@@ -88,16 +109,45 @@ pub(crate) fn build(
     let corners = corners(&model.curtain_walls, has_room);
     let build = |(id, wall): (&Id, &CurtainWall)| {
         let neighbours = corners.get(id).copied().unwrap_or_default();
-        let built = build_one(engine, wall, neighbours, old.get(id), fast);
+        let holes = openings_of(model, id, wall);
+        let built = build_one(engine, wall, neighbours, holes, old.get(id), fast);
         (*id, built)
     };
     model.curtain_walls.par_iter().map(build).collect()
+}
+
+/// The openings of the doors and windows that lie in a curtain wall, as outlines in its own units: u along its line
+/// from its start, v up from the bottom that OPO makes. A door that has no width or height of its own is left out for now.
+fn openings_of(model: &Model, id: &Id, wall: &CurtainWall) -> Vec<Vec<[f64; 2]>> {
+    let half = wall.style.transom_width / 2.0;
+    model
+        .doors
+        .values()
+        .filter_map(|door| {
+            let host = door.curtain.as_ref().filter(|h| h.curtain_wall == *id)?;
+            let (_, height) = (door.settings.width?, door.settings.height?);
+            // The door's edges come from its horizontal alignment, and its bottom from its vertical one.
+            let (left, right) = hosting::edges_of(door);
+            let (u0, u1) = (
+                (host.at + left) / wall.scale,
+                (host.at + right) / wall.scale,
+            );
+            let bottom = match door.settings.vertical_alignment {
+                Vertical::Bottom => door.settings.elevation,
+                Vertical::Top => door.settings.elevation - height,
+            };
+            let v = bottom / wall.scale - half;
+            let h = height / wall.scale;
+            Some(vec![[u0, v], [u1, v], [u1, v + h], [u0, v + h]])
+        })
+        .collect()
 }
 
 fn build_one(
     engine: &Engine,
     wall: &CurtainWall,
     neighbours: Neighbours,
+    holes: Vec<Vec<[f64; 2]>>,
     old: Option<&BuiltCurtainWall>,
     fast: bool,
 ) -> BuiltCurtainWall {
@@ -125,21 +175,25 @@ fn build_one(
         height: round(wall.height() / wall.scale),
         neighbours: neighbours.map(|n| n.map(seen)),
         style: wall.style.without_names(),
+        cells: wall.cell_shapes.clone(),
+        holes,
     };
-    let shape = match (old.filter(|o| o.plan == plan), sides) {
+    let lean = [wall.settings.lean, round(-left / wall.scale)];
+    let shape = match (old.filter(|o| o.plan == plan && o.lean == lean), sides) {
         _ if made_by_rhino => Arc::new(Ok(CurtainWallShape::default())),
         (Some(o), _) => o.shape.clone(),
         (None, Err(e)) => Arc::new(Err(e)),
         (None, Ok(_)) if fast && plan.is_slow() => {
             Arc::new(plan.check().map(|()| CurtainWallShape::default()))
         }
-        (None, Ok(_)) => Arc::new(engine.curtain_wall_shape(&plan)),
+        (None, Ok(_)) => Arc::new(engine.curtain_wall_shape(&plan).map(|s| leaning(s, lean))),
     };
     BuiltCurtainWall {
         frame: Frame::upright([start[0], start[1], wall.settings.elevation], along),
         scale: wall.scale,
         sides: known,
         plan,
+        lean,
         shape,
     }
 }
@@ -159,6 +213,9 @@ pub struct ChangedCurtainWall {
     pub parts: Vec<Part>,
     /// Which of the parts have a material that a cell chose for them.
     pub own_materials: Vec<usize>,
+    /// Where each cell is, to find the one that was clicked.
+    #[serde(skip)]
+    pub cells: Vec<CellBox>,
     /// The length of its line.
     pub length: f64,
     /// Its length times its height.
@@ -208,7 +265,7 @@ pub(crate) fn changed_curtain_walls(before: &State, after: &State, out: &mut Cha
         let looks_same = same_looks(was_style, &record.style);
         let shape = new.shape.as_ref().as_ref();
         let (parts, own_materials) = shape.map_or((Vec::new(), Vec::new()), |s| {
-            with_cells(&s.parts, &record.cell_materials)
+            with_cells(s, &record.cell_materials)
         });
         out.problems.extend(problem(*id, shape.err()));
         let run = record.run();
@@ -226,6 +283,7 @@ pub(crate) fn changed_curtain_walls(before: &State, after: &State, out: &mut Cha
             scale: record.scale,
             parts,
             own_materials,
+            cells: shape.map_or_else(|_| Vec::new(), |s| s.cells.clone()),
             length: record.length(),
             area: record.length() * record.height(),
             thickness: new.thickness(),
@@ -283,10 +341,10 @@ pub(crate) fn curtain_walls_preview(before: &State, after: &State) -> Vec<Previe
 
 /// The parts of a shape, with the materials that cells have of their own.
 fn with_cells(
-    parts: &[Part],
+    shape: &CurtainWallShape,
     cells: &[crate::curtain_wall_cells::CellMaterial],
 ) -> (Vec<Part>, Vec<usize>) {
-    let mut parts = parts.to_vec();
-    let own = crate::curtain_wall_cells::apply(&mut parts, cells);
+    let mut parts = shape.parts.to_vec();
+    let own = crate::curtain_wall_cells::apply(&mut parts, &shape.cells, cells);
     (parts, own)
 }

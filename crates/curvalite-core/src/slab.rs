@@ -25,6 +25,9 @@ const WITH_LOOKS: u32 = 3;
 /// The version of a slab that has an order of making, which cuts it against other slabs. Version 3 would drop it.
 const WITH_ORDER: u32 = 4;
 
+/// Corners of a picked boundary may be this far out of one plane, in metres.
+const FLAT: f64 = 0.01;
+
 pub(crate) const NO_SLAB: &str = "The slab is not in the model.";
 
 /// Which part of a slab lies on its boundary.
@@ -178,6 +181,12 @@ pub enum Outline {
         /// The area.
         area: Area,
     },
+    /// A flat boundary in space, which may slope: the boundary and then its holes. The slab gets its slope and its
+    /// elevation from it.
+    Sloped {
+        /// The corners of each ring.
+        rings: Vec<Vec<[f64; 3]>>,
+    },
 }
 
 impl Outline {
@@ -195,6 +204,15 @@ impl Outline {
                 rectangle(*start, opposite, unit(along).ok_or_else(no_direction)?)
             }
             Outline::Area { area } => return Ok(area.clone()),
+            Outline::Sloped { rings } => {
+                let seen = |ring: &Vec<[f64; 3]>| ring.iter().map(|p| [p[0], p[1]]).collect();
+                let mut rings = rings.iter().map(seen);
+                let boundary = rings.next().ok_or_else(no_direction)?;
+                return Ok(Area {
+                    boundary,
+                    holes: rings.collect(),
+                });
+            }
         };
         Ok(Area {
             boundary,
@@ -285,7 +303,7 @@ impl Slab {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        if crate::attached::too_new(self.version, crate::versions::SLAB) {
+        if crate::attached::too_new(self.version, crate::versions::reads::SLAB) {
             return Err(Error::new(crate::model::NEWER));
         }
         if self.style.name != self.settings.style {
@@ -307,9 +325,6 @@ impl Slab {
         }
         if let Some(slope) = &self.settings.slope {
             slope.check()?;
-            return Err(Error::new(
-                "Sloped slabs need the newer OPO, which this Curva Lite does not have yet.",
-            ));
         }
         Ok(())
     }
@@ -438,7 +453,18 @@ fn slab_mut(model: &mut Model, id: Id) -> Result<&mut Slab> {
     model.slabs.get_mut(&id).ok_or_else(|| Error::new(NO_SLAB))
 }
 
-fn add(model: &mut Model, id: Id, outline: &Outline, settings: &SlabSettings) -> Result<()> {
+pub(crate) fn add(
+    model: &mut Model,
+    id: Id,
+    outline: &Outline,
+    settings: &SlabSettings,
+) -> Result<()> {
+    let mut settings = settings.clone();
+    if let Outline::Sloped { rings } = outline {
+        let ring = rings.first().map_or(&[][..], Vec::as_slice);
+        let (slope, low) = crate::slab_slope::of_ring(ring, FLAT)?;
+        (settings.slope, settings.elevation) = (slope, low);
+    }
     let slab = Slab {
         fields: Default::default(),
         version: PLAIN,
@@ -446,11 +472,11 @@ fn add(model: &mut Model, id: Id, outline: &Outline, settings: &SlabSettings) ->
         area: outline.area()?.tidied(1.0),
         more: Vec::new(),
         scale: 1.0,
-        settings: settings.clone(),
         solids: Attachments::default(),
         order: 0,
         own_thickness: Vec::new(),
         style: styles::find(&model.slab_styles, &settings.style)?.clone(),
+        settings,
     };
     model.slabs.insert(id, slab);
     Ok(())

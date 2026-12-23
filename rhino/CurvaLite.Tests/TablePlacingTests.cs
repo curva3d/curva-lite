@@ -124,9 +124,9 @@ public sealed class TablePlacingTests : TablesTest
         Type($"_-TableExport _Lengths=_No _Decimal=_Comma _Enter \"{csv}\"");
         string[] lines = System.IO.File.ReadAllLines(csv);
         Assert.That(System.IO.File.ReadAllBytes(csv).Take(3), Is.EqualTo(new byte[] { 0xEF, 0xBB, 0xBF }), "UTF-8 for Excel");
-        Assert.That(lines[0].TrimStart('﻿'), Is.EqualTo("Mark;Quantity;Width;Height;Style"));
-        Assert.That(lines[1], Does.StartWith("D1;2;0,7;2;"));
-        Assert.That(lines[^1].Split(';')[1], Is.EqualTo("Total: 3"));
+        Assert.That(lines[0].TrimStart('﻿'), Is.EqualTo("Mark,Quantity,Width,Height,Style,"), "one more separator at the end of each line, as VisualARQ writes");
+        Assert.That(lines[1], Does.StartWith("D1,2,\"0,7\",2,"), "a decimal comma is quoted in a comma file");
+        Assert.That(lines[^1].Split(',')[1], Is.EqualTo("Total: 3"));
         Select(Placed().Single().Block.Id);
         Type($"_-TableExport _Lengths=_Yes _Decimal=_Point _Enter \"{excel}\"");
         Assert.That(System.IO.File.ReadAllBytes(excel).Take(2), Is.EqualTo("PK"u8.ToArray()), "a zip, as every .xlsx");

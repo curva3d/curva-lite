@@ -402,7 +402,7 @@ fn a_saved_model_and_an_undo_bring_it_back() {
         s.model().curtain_wall_styles
     );
     let mut newer = walls[0].clone();
-    newer["version"] = json!(5);
+    newer["version"] = json!(curvalite_core::versions::reads::CURTAIN_WALL + 1);
     let file = edit(json!({ "do": "restore", "curtain_walls": [newer] }));
     assert!(other.load_all(&file).unwrap_err().0.contains("newer"));
     // A choice of a later version keeps its name, and cannot be drawn.
@@ -484,9 +484,8 @@ fn an_ordinary_wall_and_a_curtain_wall_do_not_see_each_other() {
 }
 
 #[test]
-fn doors_openings_and_windows_do_not_go_into_one() {
+fn doors_openings_and_windows_go_into_a_curtain_wall() {
     let mut s = made(&[curtain(1, [0.0, 0.0], SIX, &json!({}))]);
-    let before = shape(&s, 1).parts;
     let found = s.find_wall(
         [3.0, 0.0, 0.0],
         &DoorSettings::default(),
@@ -504,10 +503,16 @@ fn doors_openings_and_windows_do_not_go_into_one() {
             "do": "add_door", "id": id(5), "kind": kind, "at": [3.0, 0.0, 0.0],
             "settings": settings,
         });
-        let changes = s.apply(&[edit(door)]).unwrap();
-        assert!(changes.curtain_walls.is_empty());
-        assert!(s.model().doors[&id(5)].host.is_none(), "{kind}");
-        assert_eq!(shape(&s, 1).parts, before);
+        s.apply(&[edit(door)]).unwrap();
+        let placed = &s.model().doors[&id(5)];
+        assert!(placed.host.is_none(), "{kind} is in no ordinary wall");
+        assert!(
+            placed
+                .curtain
+                .as_ref()
+                .is_some_and(|h| h.curtain_wall == id(1)),
+            "{kind} joins the curtain wall"
+        );
         s.apply(&[edit(json!({ "do": "delete", "ids": [id(5)] }))])
             .unwrap();
     }

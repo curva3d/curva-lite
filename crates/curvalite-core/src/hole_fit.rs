@@ -46,7 +46,9 @@ impl Lying {
     fn has_new_host(&self, model: &Model, door: &Door) -> bool {
         let slab = door.slab.as_ref().is_some_and(|h| {
             match (self.slabs.get(&h.slab), model.slabs.get(&h.slab)) {
-                (Some(old), Some(new)) => !old.pieces().eq(new.pieces()),
+                (Some(old), Some(new)) => {
+                    !old.pieces().eq(new.pieces()) || old.settings.slope != new.settings.slope
+                }
                 _ => false,
             }
         });
@@ -93,6 +95,12 @@ pub(crate) fn check(model: &Model, before: &Lying, moved: bool) -> Result<()> {
         is_lying(d) && (before.doors.get(&d.id) != Some(*d) || before.has_new_host(model, d))
     });
     for door in new {
+        let sloped = door.slab.as_ref().and_then(|h| model.slabs.get(&h.slab));
+        if door.kind != DoorKind::Opening && sloped.is_some_and(|s| s.settings.slope.is_some()) {
+            return Err(Error::new(
+                "A sloped slab cannot hold a door or a window yet, only an opening.",
+            ));
+        }
         let least = SMALLEST * door.scale * door.scale;
         let (whole, cut) = if door.roof.is_some() {
             crate::roof_hole::areas(model, door)

@@ -84,6 +84,7 @@ The wizard has four steps. Next and Back move between them. Cancel closes it and
 
 - None: the origin of the Grasshopper file is the base point of the column. As tried in VisualARQ 3.2: a box centred on the file's origin was drawn centred on the column's insert point, half of it below the level.
 - A point parameter from the file: the column is placed at that point. Its values are read from the file as they are.
+- Built: what the definition makes is moved so that the point is at the origin of the object. A point with no value in the file is refused with a message. Styles for objects that run along a path have no insert point, as the path places them **(to confirm)**.
 - The list of points has only the points of the file that are inputs **(to confirm)**. As tried in VisualARQ 3.2, the step is called Configuration, and its "Linked properties" part has the Insert Point list. With a file that has no point input, the list has only `<none>`.
 
 ### Step 3: geometry
@@ -136,7 +137,8 @@ Geometry in the file that is not in the model (an object referenced by an input)
 
 Group of several rows:
 
-- Select several rows, then change Editable by or Type. The change applies to all selected rows.
+- Select several rows, then change Editable by or Type. The change applies to all selected rows. Built: each input row has a tick; changing Editable by of a ticked row changes all ticked rows. Type follows the file and is not changed.
+- Built: when the file has groups with a name, "Filter by" offers `<All>`, `<Ungrouped>` and each group. A group named just "Group" counts as none.
 
 Our first version: inputs of number slider, boolean toggle, number and integer; outputs of number. Geometry rows are not needed, since the Insert point is None.
 
@@ -188,7 +190,6 @@ Parameters in tables and tags come later.
 - Value lists, digital scrollers, point, curve, plane, brep, mesh, surface and other geometry inputs.
 - Host reads (thickness, height) and text reads (height, alignment, font).
 - Text and hatch outputs.
-- Named groups in the file, other than `<All>` and `<Ungrouped>`.
 - The Profile setting Auto for doors and windows.
 - The other kinds of object.
 
@@ -203,7 +204,7 @@ Parameters in tables and tags come later.
 
 ## 11. Styles of kinds that run along a path (22 December 2026)
 
-For railings and curtain walls. Walls and stairs will follow the same rules. The help says only that a curve can be an input, and
+For railings, curtain walls and walls. Stairs will follow the same rules. The help says only that a curve can be an input, and
 that step 2 has a "Linked properties" part (tried for the insert point of a column). **All of this section is our choice, to try in
 VisualARQ.**
 
@@ -234,3 +235,30 @@ A style with a definition is kept at a version that 0.1.3 refuses, and so are it
 
 A curtain wall of such a style has no thickness that is known before the definition runs. Its line is the drawn one, moved by the
 alignment offset only; the alignment changes nothing. Its corners with other curtain walls are not mitred.
+
+## 12. Styles of furniture, elements and annotations (22 December 2026)
+
+VisualARQ makes these from Grasshopper too. How is not told, so **all of this section is our choice, to try in VisualARQ.**
+
+- The style has no blocks. Its shape is what the definition makes, with its base point at the origin of the definition.
+- The outline of the style, which gives the alignments their places, is the box around the parts ticked for Model, made with
+  the values of the style. It is measured again when a value of the style changes. An object with values of its own keeps the
+  outline of the style.
+- The scale of an object stretches the shape as it stretches a block. A mirrored object has a mirrored shape.
+- Numbers of the definition are in the unit of the document.
+- The style window shows the inputs that the style sets, and no blocks or sizes.
+- Plan drawings are cut and projected from the shape. There are no parts for plans only.
+- Not yet: inputs that read the text height, alignment and font of an annotation, and parts as fields of their own.
+
+A style with a definition is kept at a version that 0.1.3 refuses, and so are its objects.
+### Walls
+
+- Step 2 also has **Thickness**, a list like Height. It starts at the input named `Thickness`.
+- The thickness of such a wall is that of the layers of its style, which stay as they are. Doors are placed in it and the
+  definition is told it.
+- The path is the line in the middle of the wall: from x = 0 to the length, beside the drawn line as the alignment and alignment
+  offset put it.
+- **Doors, windows and openings cut what the definition made**, as they cut every wall. Where Rhino cannot cut it (an open
+  surface, say), the wall is shown whole and Curva Lite says so once.
+- Such a wall is not joined to other walls, and slabs and columns take nothing from it. Its listed area and volume are those of
+  an ordinary wall with the same sizes.

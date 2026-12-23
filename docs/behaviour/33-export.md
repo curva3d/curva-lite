@@ -19,7 +19,15 @@ lines.
 3. Choose a name and place. Save.
 
 - The model itself does not change.
-- `Export Selected` writes only what is selected **(to confirm)**.
+- Exporting a selection writes only what is selected, and nothing that hangs on it. Tried in VisualARQ 3.2 on 23 December 2026:
+  three walls of 300, and a door in each of two of them, standard styles, no levels. Of two selected walls that hold doors,
+  `Export` with the type IFC wrote the two walls and nothing else: no door, no opening, and no void or fill relation.
+  The walls are written as plain shapes, so the holes of the doors are not in the file either. The same model with
+  everything selected wrote the 3 walls, the 2 doors, 2 openings, and the relations that cut each hole and put each door
+  in it. Neither file has a storey or a building, as the model has no levels.
+- So to have the doors of a wall in the file, select them with the wall. Curva Lite 0.1.4 does the same with
+  `ExportSelectedToIFC` ("2 walls, 0 doors and 0 windows"), which matches; whether ours writes the holes of the walls
+  that were not selected with their doors **(to check)**.
 - A message at the end says how many objects were written, and how many were left out and why **(to confirm in VisualARQ)**.
 
 ### Export options
@@ -99,7 +107,7 @@ VisualARQ)**.
 OPO has a writer, `opo-ifc`. Curva Lite uses it for walls, doors and windows, and for the other objects that are made of an
 OPO object.
 
-| Part | OPO's writer, at the pinned version `f730a50` |
+| Part | OPO's writer, at the pinned version `d2b2aef` |
 |---|---|
 | Version | IFC 4.3 only |
 | Project, site, building | Written. Only the name of the project is given. |
@@ -125,7 +133,12 @@ OPO object.
 - What is done to a door or window after OPO made it: a frame, glass or handle taken away, another place of the leaves,
   open leaves, and a cut depth (the file cuts right through the wall).
 - Furniture.
+- The side a window opens to, when it is turned in the wall: OPO's window cannot be turned round, so its opening side stays
+  where OPO puts it. Its frame and hole stand where the model has them.
 - Plain geometry from Rhino, IFC 2x3 and IFC 4, curves as polylines, and geometry only.
+
+A door or window stands in the depth of its wall as in the model, also when it is turned or mirrored, and its hole goes
+through the wall.
 
 Objects that cut each other are written as their styles make them, uncut, and the message says how many. Types (one `IfcDoorType` for all doors of a style),
 plan symbols, materials, layers and quantities are as the writer makes them (opo-rs issue 101).

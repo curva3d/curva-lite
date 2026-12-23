@@ -101,7 +101,7 @@ public sealed class StairSharingTests : StairsTest
     public void AStairCanBeDrawnInMillimetres()
     {
         NewModel(UnitSystem.Millimeters);
-        Guid stair = Make("_-Stair _Width=1200 _Tread=\"30 cm\" 0,0 2500,0 2500,9000", ObjectKind.Stair);
+        Guid stair = Make("_-Stair _Width=1200 _Tread=\"30 cm\" 0,0 2500,0 2500,9000 _Enter", ObjectKind.Stair);
         Assert.That((Number(stair, "width"), Number(stair, "tread")), Is.EqualTo((1.2, 0.3)).Using<double>((a, b) => Math.Abs(a - b) < 1e-9 ? 0 : 1));
         Assert.That(Box(stair).Max.Z, Is.EqualTo(3000 - (3000.0 / Facts(stair).Steps)).Within(1e-3));
         Assert.That(PanelTests.Shown(ObjectKind.Stair, [stair], "riser"), Is.EqualTo("200.000 mm"));
@@ -111,7 +111,7 @@ public sealed class StairSharingTests : StairsTest
     public void AStairGoesAlongWithItsLevelAndStaysAsHighAsTheNext()
     {
         Guid upper = AddLevel(3);
-        Guid low = OneFlight(), free = Make($"_-Stair {Calculated} _LinkToLevel=No 0,5 9,5", ObjectKind.Stair), high = Make($"_-Stair {Calculated} _Elevation=3 0,9 9,9", ObjectKind.Stair);
+        Guid low = OneFlight(), free = Make($"_-Stair {Calculated} _LinkToLevel=No 0,5 9,5 _Enter", ObjectKind.Stair), high = Make($"_-Stair {Calculated} _Elevation=3 0,9 9,9 _Enter", ObjectKind.Stair);
         OnRhino.Do(() => LevelStore.Edit(Doc, LevelEdits.ChangeLevel(upper, "elevation", 3.4)));
         AssertRight();
         Assert.That(new[] { low, free, high }.Select(s => (Number(s, "elevation"), Number(s, "height"))), Is.EqualTo(new[] { (0, 3.4), (0, 3.0), (3.4, 3.0) }));

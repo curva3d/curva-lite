@@ -70,6 +70,9 @@ pub struct Extension {
     pub own_height: Option<f64>,
     /// The elevation and the height that were written last. When the settings differ from them, the user changed them.
     pub applied: [f64; 2],
+    /// Whether the top follows slabs that slope or cover only a part, as a wall does that was extended since it can.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub follows: bool,
 }
 
 impl Extension {
@@ -97,6 +100,8 @@ struct Ends<'a> {
     /// Points that have to lie under a slab or above one.
     footprint: Vec<Point>,
     extended: &'a mut Option<Extension>,
+    /// For a wall, where it runs and half its thickness, to find what is over it.
+    wall: Option<([Point; 2], f64)>,
 }
 
 /// The points of a straight line, no further apart than [`SPACING`].
@@ -113,6 +118,7 @@ fn ends<'a>(model: &'a mut Model, id: &Id) -> Option<Ends<'a>> {
         let style_height = wall.style().ok()?.height * wall.scale;
         return Some(Ends {
             footprint: along(wall.start, wall.end),
+            wall: Some(([wall.start, wall.end], wall.thickness().ok()? / 2.0)),
             elevation: &mut wall.settings.elevation,
             height: &mut wall.settings.height,
             style_height,
@@ -120,12 +126,17 @@ fn ends<'a>(model: &'a mut Model, id: &Id) -> Option<Ends<'a>> {
         });
     }
     if let Some(wall) = model.curtain_walls.get_mut(id) {
+        // The top of a leaning one is not level with what it would reach.
+        if wall.settings.lean != 0.0 {
+            return None;
+        }
         return Some(Ends {
             footprint: along(wall.start, wall.end),
             style_height: wall.style.height * wall.scale,
             elevation: &mut wall.settings.elevation,
             height: &mut wall.settings.height,
             extended: &mut wall.extended,
+            wall: None,
         });
     }
     let column = model.members.get_mut(id)?;
@@ -139,6 +150,7 @@ fn ends<'a>(model: &'a mut Model, id: &Id) -> Option<Ends<'a>> {
         height: &mut column.settings.height,
         style_height,
         extended: &mut column.extended,
+        wall: None,
     })
 }
 
@@ -185,10 +197,12 @@ fn reach(
         .iter()
         .filter_map(|id| slabs.get(id))
         .filter(|s| covers(s, footprint))
-        .map(slab_faces)
-        .map(|f| match side {
-            ExtendSide::Top => f.0,
-            ExtendSide::Bottom => f.1,
+        .filter_map(|s| {
+            let at = footprint.iter().map(|p| crate::slab_hole::faces_at(s, *p));
+            match side {
+                ExtendSide::Top => at.map(|f| f.0).reduce(f64::min),
+                ExtendSide::Bottom => at.map(|f| f.1).reduce(f64::max),
+            }
         });
     // A face covers when all of the footprint is inside its outline.
     let own = faces
@@ -243,7 +257,15 @@ fn settle(e: &mut Ends, slabs: &BTreeMap<Id, Slab>) {
         ExtendSide::Top,
         (bottom, own.1),
     );
-    let top = top.unwrap_or(own.1);
+    let mut top = top.unwrap_or(own.1);
+    // A wall that follows is made as high as its highest point, and its top is cut where it is lower.
+    if let Some((line, half)) = e.wall.filter(|_| x.follows) {
+        let all = x.top.iter().filter_map(|id| slabs.get(id));
+        let over = crate::wall_tops::over(all, line, half, bottom);
+        if over.is_stepped(own.1) {
+            top = over.top(own.1);
+        }
+    }
     let is_own = (bottom - own.0).abs() < SAME && (top - own.1).abs() < SAME;
     if is_own || top - bottom < SHORTEST_WALL {
         (*e.elevation, *e.height) = (x.own_elevation, x.own_height);
@@ -333,7 +355,9 @@ pub(crate) fn apply(model: &mut Model, edit: &ToolEdit) -> Result<()> {
                     own_elevation: *e.elevation,
                     own_height: *e.height,
                     applied: [*e.elevation, e.height.unwrap_or(e.style_height)],
+                    follows: false,
                 });
+                x.follows = true;
                 let list = match side {
                     ExtendSide::Top => &mut x.top,
                     ExtendSide::Bottom => &mut x.bottom,
@@ -458,12 +482,20 @@ pub(crate) fn notes(model: &Model, edit: &ToolEdit) -> Vec<String> {
                     ExtendSide::Top => "above",
                     ExtendSide::Bottom => "below",
                 };
-                if !covered && part {
+                // The top of a wall steps at the edge of a slab, so one over a part of it is enough.
+                let steps = *side == ExtendSide::Top
+                    && e.wall.is_some()
+                    && to.iter().filter_map(|s| slabs.get(s)).any(|s| {
+                        e.footprint
+                            .iter()
+                            .any(|p| s.pieces().any(|a| is_under(a, *p)))
+                    });
+                if !covered && !steps && part {
                     told.push(format!(
                         "A slab {at} covers only a part of an object, so it keeps its height: a step at the edge \
                          waits on OPO."
                     ));
-                } else if !covered {
+                } else if !covered && !steps {
                     told.push(format!(
                         "No slab {at} covers an object, so it keeps its height."
                     ));

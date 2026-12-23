@@ -68,15 +68,15 @@ public sealed class SpaceCommand : Command
     }
 
     /// <summary>
-    /// The name of the space that the user has just placed. The name of the last one is offered, and Enter keeps it, so
+    /// The name of the space that the user has just placed. Each one is offered as "New space", and Enter keeps it, so
     /// that each room gets its name right after its click, as in VisualARQ.
     /// </summary>
     internal static string? AskName(ObjectPrompt ask)
     {
-        string now = ask.Settings["name"]?.GetValue<string>() ?? "";
+        const string start = "New space";
         using GetString get = new();
         get.SetCommandPrompt("Name of this space");
-        get.SetDefaultString(now);
+        get.SetDefaultString(start);
         get.AcceptNothing(true);
         GetResult got = get.GetLiteralString();
         if (got == GetResult.Cancel)
@@ -88,6 +88,7 @@ public sealed class SpaceCommand : Command
             ask.Settings["name"] = typed;
             return typed;
         }
-        return now;
+        ask.Settings["name"] = start;
+        return start;
     }
 }

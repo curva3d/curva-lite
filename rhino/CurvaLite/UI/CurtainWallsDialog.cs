@@ -34,9 +34,23 @@ internal sealed class CurtainWallsDialog : ValuesWindow<CurtainWallStyle>
         AddLength("glass_gap", "Gap behind glass", s => s.GlassGap, (s, v) => s with { GlassGap = v });
         AddChoice("split", "Split into parts", Splits, s => s.Split is null ? "none" : s.Split.Stacked ? "stacked" : "beside", (s, key) => s with { Split = Resplit(s, key) });
         AddText("parts", "Parts, size and cell each", PartsText, WriteParts);
+        AddToggle("supports", "Supports behind the panels", s => s.Supports is not null,
+            (s, v) => s with { Supports = v ? s.Supports ?? CurtainWallSupports.Starting : null });
+        AddSupport("support_spacing", "Support spacing, at most", p => p.Spacing, (p, v) => p with { Spacing = v });
+        AddToggle("support_ends", "Supports at the ends", s => s.Supports?.Ends ?? false,
+            (s, v) => s with { Supports = (s.Supports ?? CurtainWallSupports.Starting) with { Ends = v } });
+        AddSupport("support_offset", "Support distance behind the line", p => p.Offset, (p, v) => p with { Offset = v });
+        AddSupport("support_width", "Support width", p => p.Width, (p, v) => p with { Width = v });
+        AddSupport("support_depth", "Support depth", p => p.Depth, (p, v) => p with { Depth = v });
+        AddNumber("support_turn", "Support turn, degrees", s => (s.Supports ?? CurtainWallSupports.Starting).Turn,
+            (s, v) => s with { Supports = (s.Supports ?? CurtainWallSupports.Starting) with { Turn = v } });
         AddControl("gh_inputs", "", styleInputs, _ => { });
         Fill(Table(), new TableRow { ScaleHeight = true });
     }
+
+    /// <summary>A size of the supports. Without them it shows what they would start with, and typing one makes them.</summary>
+    private void AddSupport(string key, string label, Func<CurtainWallSupports, double> read, Func<CurtainWallSupports, double, CurtainWallSupports> write) =>
+        AddLength(key, label, s => read(s.Supports ?? CurtainWallSupports.Starting), (s, v) => s with { Supports = write(s.Supports ?? CurtainWallSupports.Starting, v) });
 
     private static readonly ProfileChoice[] Splits =
     [

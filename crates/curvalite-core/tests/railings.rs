@@ -173,7 +173,8 @@ fn bars_run_along_the_path_at_fixed_heights() {
         for bar in pair {
             assert!(near(bar[0][2], z) && near(bar[1][2], z + 0.016), "{bar:?}");
         }
-        assert!(near(pair[0][1][0], 3.0) && near(pair[1][1][1], 2.0));
+        // Round bars are mitred at the corner, so each goes past it before it is cut.
+        assert!(near(pair[0][1][0], 3.008) && near(pair[1][1][1], 2.0));
     }
     assert_eq!(parts(&r, "Posts").len(), 6);
 }
@@ -500,7 +501,8 @@ fn a_saved_model_and_an_undo_bring_it_back() {
         .unwrap();
     assert_eq!(third.model().railing_styles, s.model().railing_styles);
     let mut newer = json!(railings[0]);
-    newer["version"] = json!(5);
+    // 5 is now the railing version of a style that is a list of parts (versions.rs RAILING_PARTS), so one newer is 6.
+    newer["version"] = json!(6);
     let file = edit(json!({ "do": "restore", "railings": [newer] }));
     assert!(other.load_all(&file).unwrap_err().0.contains("newer"));
     // An undo restores the record and removes what was new.
@@ -543,6 +545,20 @@ fn a_preview_is_the_railing_that_will_be_there() {
     assert_eq!(object.lines.iter().filter(upright).count(), 44 + 6 * 4);
     let first = &object.lines.iter().rev().find(upright).unwrap();
     assert!(near(first[0][0], 3.0) && near(first[0][2], 0.05) && near(first[1][2], 0.95));
+}
+
+#[test]
+fn a_preview_has_a_line_for_each_mitred_bar() {
+    let settings = json!({ "style": "Horizontal bars" });
+    let preview = session()
+        .preview(&[railing(1, &CORNER, &settings)])
+        .unwrap();
+    // Below the top rail.
+    let level = |l: &&Vec<Space>| l.len() == 2 && near(l[0][2], l[1][2]) && l[0][2] < 0.9;
+    let long = |l: &&Vec<Space>| (l[1][0] - l[0][0]).hypot(l[1][1] - l[0][1]) > 1.0;
+    // Seven bars along each of the two pieces.
+    let bars = preview.objects[0].lines.iter().filter(level).filter(long);
+    assert_eq!(bars.count(), 14);
 }
 
 #[test]
@@ -661,5 +677,33 @@ fn a_panel_needs_the_version_that_an_older_curva_lite_refuses_and_nothing_else_c
         .unwrap();
         assert_eq!(version(&s), before, "{infill} {thickness}");
         assert_eq!(StyleList::new(&s.model().railing_styles).version, 1);
+    }
+}
+
+/// Two round bars that meet in a mitre are each as long as their middle lines, however far the pieces that
+/// are cut off go on.
+#[test]
+fn a_mitred_round_bar_has_the_volume_up_to_its_corner() {
+    let mut s = session();
+    let made = s.apply(&[railing(1, &CORNER, &json!({}))]).unwrap();
+    let rails: Vec<f64> = made.railings[0]
+        .parts
+        .iter()
+        .filter(|p| json!(p)["part"] == "Top rail")
+        .map(|p| curvalite_core::preview::volume(&p.body))
+        .collect();
+    let reach = made.railings[0]
+        .parts
+        .iter()
+        .filter_map(|p| bounds(&p.body))
+        .fold(0.0, |x: f64, b| x.max(b[1][0]));
+    assert!(
+        (reach - 3.025).abs() < 1e-9,
+        "a preview ends at the corner, not at {reach}"
+    );
+    let area = std::f64::consts::PI * 0.025 * 0.025;
+    assert_eq!(rails.len(), 2);
+    for (volume, length) in rails.iter().zip([3.0, 2.0]) {
+        assert!((volume - area * length).abs() < 1e-3 * volume, "{rails:?}");
     }
 }

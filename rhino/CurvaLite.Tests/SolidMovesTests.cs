@@ -77,7 +77,7 @@ public sealed class SolidMovesTests : GuidesTest
     public void ALSlabIsMirroredAndTurnedTwiceAndIsWhereItWas() => Moves(ObjectKind.Slab, Slab(0, 0, 4, 3));
 
     [Test]
-    public void ALStairIsMirroredAndTurnedTwiceAndIsWhereItWas() => Moves(ObjectKind.Stair, Make("_-Stair 0,0 9,0", ObjectKind.Stair));
+    public void ALStairIsMirroredAndTurnedTwiceAndIsWhereItWas() => Moves(ObjectKind.Stair, Make("_-Stair 0,0 9,0 _Enter", ObjectKind.Stair));
 
     [Test]
     public void AWallWithAnLSolidIsScaledAndTheSolidKeepsItsSizeAndPlace()

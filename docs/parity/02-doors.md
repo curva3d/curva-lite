@@ -127,9 +127,9 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 ### The window
 
 - List of styles; new, duplicate, rename, delete — **done** in code (`hole_styles.rs`, `DoorStyles`); not tried by hand
-- New asks in steps for the parts and sizes — **missing**
+- New asks in steps for the parts and sizes — **done**: kind, parts and sizes, with a picture; Edit goes through them again (`StyleWindowTests`). Sliding doors wait on OPO, so doors have one kind
 - New from a Grasshopper definition — **differs**. New, then Grasshopper style (description 46). As tried: inputs named after the host fill themselves and are in no list, the hole is chosen from the outputs, numbers show in Properties, the style window has attributes and values. Which number is which opening side is still to try; aperture and swing are not given to the definition. The Rhino tests of such doors pass; no Rhino test places such a window. `tests/grasshopper_doors.rs`
-- Parts are added and deleted in a tree with a right-click menu or buttons — **missing**
+- Parts are added and deleted in a tree with a right-click menu or buttons — **differs**: a list, not a tree, with the values of the chosen part beside it; Add and Leave out by button and right-click menu for the frame, the stop and the handle. The parts have a fixed order (`StyleWindowTests`)
 - Preview in plan and 3D, where a part can be clicked — **differs**: drawn on an example in plan and in 3D (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`); a part cannot be clicked
 - Open it from an object: command, right-click menu, or a double click with Alt, Shift or Ctrl — **missing**: there is nothing to open (`PropertiesTests.AKindWithoutStylesSaysSo`)
 - Attributes: layer, visible or not, material, color, linetype, print color and width, section style; for the style and each part (frame, leaf, hardware, and the stop, which looks like the frame while it has none of its own); by object, parent or layer — **done** (`attributes.rs`, `AttributeTests`; `StyleLooks.Door`). Description 31

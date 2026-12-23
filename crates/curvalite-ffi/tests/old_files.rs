@@ -6,6 +6,10 @@
 //! were written in another way than in the folders of later versions. For a new package, see "Files of earlier
 //! versions" in `docs/architecture.md`.
 
+mod same_space;
+
+use same_space::{corners, is_mitred, is_same_prism, reach};
+
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -29,7 +33,8 @@ fn id(n: u32) -> String {
     format!("00000000-0000-0000-0000-{n:012}")
 }
 
-const KINDS: [&str; 11] = [
+const KINDS: [&str; 12] = [
+    "roofs",
     "walls",
     "doors",
     "sections",
@@ -189,24 +194,6 @@ fn resaved(saved: &Value) -> Result<Value, String> {
     ask(&json!({"do": "save", "session": s}))
 }
 
-/// All corners of the faces of a solid, in tenths of a millimetre.
-fn corners(faces: &Value) -> Vec<Vec<i64>> {
-    let mut all = Vec::new();
-    for face in faces.as_array().into_iter().flatten() {
-        for point in face["points"].as_array().into_iter().flatten() {
-            let xyz = point
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_f64);
-            all.push(xyz.map(|v| (v * 1e4).round() as i64).collect());
-        }
-    }
-    all.sort();
-    all.dedup();
-    all
-}
-
 /// Where two answers differ. Values that only the new one has are no difference.
 fn differences(at: &str, old: &Value, new: &Value, found: &mut Vec<String>) {
     match (old, new) {
@@ -244,6 +231,31 @@ fn differences(at: &str, old: &Value, new: &Value, found: &mut Vec<String>) {
                 if value.get("kind").is_some()
                     && b.get(key)
                         .is_some_and(|n| value["kind"] != n["kind"] && reach(value) == reach(n))
+                {
+                    continue;
+                }
+                // Since the engine of 22 December 2026 the round bars of a railing are mitred at a corner, and a straight
+                // pane can be pulled another way to the same solid.
+                if key == "body"
+                    && b.get(key)
+                        .is_some_and(|n| is_mitred(value, n) || is_same_prism(value, n))
+                {
+                    continue;
+                }
+                // The mitre takes away the little that two bars had in common at a corner.
+                // Only a railing has its round bars mitred.
+                let mitred = at.contains("railings")
+                    && b.get("parts")
+                        .and_then(Value::as_array)
+                        .is_some_and(|parts| {
+                            parts.iter().any(|p| p["body"]["kind"] == "difference")
+                        });
+                if key == "volume"
+                    && mitred
+                    && value
+                        .as_f64()
+                        .zip(b[key].as_f64())
+                        .is_some_and(|(o, n)| (o - n).abs() < 0.01 * o)
                 {
                     continue;
                 }
@@ -401,6 +413,10 @@ fn files_of_earlier_versions_look_the_same() {
                         // lines between layers are meant to change. Everything else in the case must stay.
                         found.retain(|d| !d.contains("shapes.walls[") && !d.contains("lines"));
                     }
+                    if name.contains("zz_cut_") {
+                        // Up to 0.1.4 the volume was that of the whole slab or wall. Now it is what the others leave of it.
+                        found.retain(|d| !is_smaller_volume(d));
+                    }
                     let more = found.len().saturating_sub(6);
                     wrong.extend(found.into_iter().take(6).map(|d| format!("{name}{way}{d}")));
                     if more > 0 {
@@ -412,6 +428,17 @@ fn files_of_earlier_versions_look_the_same() {
     }
     assert!(count > 0, "no files in {}", folder().display());
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Whether a difference is a volume of a slab or a wall that is less than it was.
+fn is_smaller_volume(found: &str) -> bool {
+    let of = |one: &str| found.contains(one) && found.contains("].volume: ");
+    let numbers = found
+        .rsplit_once(": ")
+        .and_then(|(_, n)| n.split_once(" is now "));
+    let parsed = numbers.and_then(|(a, b)| a.parse::<f64>().ok().zip(b.parse::<f64>().ok()));
+    (of("shapes.slabs[") || of("shapes.walls["))
+        && parsed.is_some_and(|(old, new)| 0.0 <= new && new < old)
 }
 
 /// The first space and table styles are not those of earlier files (0.1.4), so the lists of names are not compared.
@@ -754,38 +781,6 @@ fn cases() -> Vec<(&'static str, Vec<Value>)> {
                 "settings": {"reference": "K", "name": "Long", "elevation": 1.0, "depth": 4.0}}),
         ]),
     ]
-}
-
-/// The lowest and highest corner of a solid, in tenths of a millimetre.
-fn reach(solid: &Value) -> [Vec<i64>; 2] {
-    let all = corners_of(solid);
-    let along =
-        |i: usize, f: fn(i64, i64) -> i64, start: i64| all.iter().fold(start, |m, p| f(m, p[i]));
-    [
-        (0..3).map(|i| along(i, i64::min, i64::MAX)).collect(),
-        (0..3).map(|i| along(i, i64::max, i64::MIN)).collect(),
-    ]
-}
-
-/// Every point of every curve in a shape, in tenths of a millimetre.
-fn corners_of(shape: &Value) -> Vec<Vec<i64>> {
-    match shape {
-        Value::Object(o) if o.contains_key("points") => {
-            let p = o["points"].as_array().into_iter().flatten();
-            p.map(|p| {
-                p.as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_f64)
-                    .map(|v| (v * 1e4).round() as i64)
-                    .collect()
-            })
-            .collect()
-        }
-        Value::Object(o) => o.values().flat_map(corners_of).collect(),
-        Value::Array(a) => a.iter().flat_map(corners_of).collect(),
-        _ => Vec::new(),
-    }
 }
 
 /// Walls and slabs that share space, so that a later change of the cuts is seen.

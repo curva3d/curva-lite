@@ -764,7 +764,7 @@ fn slabs_bring_their_style_to_another_file() {
         (&a.model().slabs, &a.model().slab_styles)
     );
     let mut newer = record.clone();
-    newer["version"] = json!(6);
+    newer["version"] = json!(7);
     assert!(refused(&mut b, &restore(&newer, Json::Null)).contains("newer version"));
 }
 

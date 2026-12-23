@@ -134,6 +134,8 @@ public abstract class RhinoTest
 
     protected static Guid? Host(Guid id) => Record(id).Host();
 
+    protected static Guid? CurtainHost(Guid id) => Record(id).CurtainHost();
+
     protected static void AssertBox(Guid id, Point3d min, Point3d max, double within = 1e-5)
     {
         BoundingBox box = Box(id);
@@ -176,7 +178,7 @@ public abstract class RhinoTest
         IEnumerable<string> definitions = Doc.InstanceDefinitions.Where(d => !d.IsDeleted).Select(d => d.Name);
         IEnumerable<string> layers = Doc.Layers.Where(l => !l.IsDeleted)
             .Select(l => $"{l.Index} {l.FullPath} {l.Color.ToArgb()} {l.IsVisible} {l.IsLocked}");
-        IEnumerable<string> texts = new[] { "WallStyles", "SlabStyles", "ColumnStyles", "BeamStyles", "WindowStyles", "StairStyles", "RailingStyles", "CurtainWallStyles", "SpaceStyles", "TagStyles", "TableStyles", "Tables", "Levels" }.Select(e => Doc.Strings.GetValue("CurvaLite", e) ?? "");
+        IEnumerable<string> texts = new[] { "WallStyles", "SlabStyles", "ColumnStyles", "BeamStyles", "WindowStyles", "StairStyles", "RailingStyles", "CurtainWallStyles", "SpaceStyles", "TagStyles", "TableStyles", "RoofStyles", "DoorStyles", "OpeningStyles", "GuideStyles", "FurnitureStyles", "ElementStyles", "AnnotationStyles", "Tables", "Levels" }.Select(e => Doc.Strings.GetValue("CurvaLite", e) ?? "");
         return string.Join("\n", blocks.Concat(others).Order().Concat(definitions.Order()).Concat(layers.Order()).Concat(texts));
     });
 
@@ -217,7 +219,7 @@ public abstract class RhinoTest
                 {
                     Assert.That(part.Geometry, part.Attributes.Name == "Place" ? Is.InstanceOf<Rhino.Geometry.Point>() : Is.InstanceOf<Curve>().Or.InstanceOf<Hatch>());
                 }
-                else if (known.Kind is ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation)
+                else if (known.GhKey is null && known.Kind is ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation)
                 {
                     // The block of the file, its marker when it has none, or its outline when the file lost it.
                     Assert.That(part.Geometry, Is.InstanceOf<InstanceReferenceGeometry>().Or.InstanceOf<Rhino.Geometry.Point>().Or.InstanceOf<Curve>());
@@ -249,7 +251,7 @@ public abstract class RhinoTest
                 }
                 else
                 {
-                    Assert.That(part.Geometry, Is.InstanceOf<Brep>().With.Property("IsSolid").True.Or.InstanceOf<InstanceReferenceGeometry>());
+                    Assert.That(part.Geometry, Is.InstanceOf<Brep>().With.Property("IsSolid").True.Or.InstanceOf<InstanceReferenceGeometry>(), () => $"{known.Kind} {part.Attributes.Name}, after:\n{RhinoApp.CommandHistoryWindowText}");
                 }
                 int own = LayerInStyle(known, part.Attributes.Name);
                 Assert.That(part.Attributes.LayerIndex, Is.EqualTo(own < 0 ? block.Attributes.LayerIndex : own), "layer of the parts");
@@ -294,6 +296,10 @@ public abstract class RhinoTest
         Definitions definitions = new(Doc);
         foreach (CurvaLite.Core.ChangedWall wall in now.Walls)
         {
+            if (wall.Grasshopper is not null)
+            {
+                continue;
+            }
             Guid id = wall.Record.GetProperty("id").GetGuid();
             Assert.That(wall.Solid.GetRawText(), Is.EqualTo(solids[id]), "the core's solid");
             InstanceObject block = blocks.First(b => b.Id == id);

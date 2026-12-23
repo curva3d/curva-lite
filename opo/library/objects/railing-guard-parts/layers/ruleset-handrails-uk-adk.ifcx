@@ -1,0 +1,53 @@
+{
+  "header": {
+    "id": "opo-format.org/library/objects/railing-guard/layers/ruleset-handrails-uk-adk.ifcx",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "0.5.0",
+    "author": "opo-format.org",
+    "timestamp": "2026-12-22"
+  },
+  "imports": [
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@openusd.org/usd@v1.ifcx"
+    },
+    {
+      "uri": "https://opo-format.org/schema/0.1/opo@v0.1.ifcx"
+    }
+  ],
+  "schemas": {},
+  "data": [
+    {
+      "path": "b5fd4855-094b-5e66-af9c-78f40fed1de2",
+      "attributes": {
+        "opo::ruleset": {
+          "id": "handrails",
+          "label": "UK Approved Document K",
+          "uri": "https://opo-format.org/rulesets/handrails/uk-adk@0.1",
+          "source": "Approved Document K (England): handrail height and sides.",
+          "values": {
+            "height_min": "mm(900)",
+            "height_max": "mm(1000)"
+          }
+        },
+        "opo::provenance": {
+          "ruleset.values.height_min": {
+            "note": "Approved Document K (2013 edition incorporating 2013 amendments), section 1: handrail height at least 900 mm above the pitch line or floor. Checked against published summaries of the AD K guidance (Designing Buildings Wiki, RICS); a 2026 review proposes changes for general access and utility stairs that are not yet in force.",
+            "source": "uk-approved-document-k",
+            "status": "norm"
+          },
+          "ruleset.values.height_max": {
+            "note": "Approved Document K (2013 edition incorporating 2013 amendments), section 1: at most 1000 mm. Checked against published summaries of the AD K guidance (Designing Buildings Wiki, RICS); a 2026 review proposes changes for general access and utility stairs that are not yet in force.",
+            "source": "uk-approved-document-k",
+            "status": "norm"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -374,6 +374,13 @@ pub enum Edit {
         #[serde(default)]
         outline: Option<Vec<[f64; 2]>>,
     },
+    /// Say which curtain wall a door or window lies in, or none. Placing and moving a door use this.
+    SetDoorCurtain {
+        /// The door, window or opening.
+        id: Id,
+        /// The curtain wall and the distance of the door's point from its start, or `None` for none.
+        curtain: Option<crate::door::CurtainHost>,
+    },
     /// Give columns values of their own for the inputs of their Grasshopper style. A null takes one back to the style's.
     SetMemberValues {
         /// The columns.
@@ -388,9 +395,23 @@ pub enum Edit {
         /// The input names with their values.
         values: Map<String, Json>,
     },
+    /// The same for walls.
+    SetWallValues {
+        /// The walls.
+        ids: Vec<Id>,
+        /// The input names with their values.
+        values: Map<String, Json>,
+    },
     /// The same for curtain walls.
     SetCurtainWallValues {
         /// The curtain walls.
+        ids: Vec<Id>,
+        /// The input names with their values.
+        values: Map<String, Json>,
+    },
+    /// The same for furniture.
+    SetFurnitureValues {
+        /// The pieces.
         ids: Vec<Id>,
         /// The input names with their values.
         values: Map<String, Json>,
@@ -597,6 +618,20 @@ pub enum Edit {
         /// The material by its OPO key. None gives the cells the material of the style again.
         #[serde(default)]
         material: Option<String>,
+    },
+    /// Leave cells of one curtain wall open, give them a grid of their own, or one panel again.
+    SetCurtainWallCellShapes {
+        /// The curtain wall.
+        id: Id,
+        /// Column and row of each cell, from 0. Empty is all cells that have a shape of their own.
+        #[serde(default)]
+        cells: Vec<[u32; 2]>,
+        /// No panel.
+        #[serde(default)]
+        empty: bool,
+        /// Panes across and up. Without it and not empty, the cell is one panel again.
+        #[serde(default)]
+        grid: Option<[u32; 2]>,
     },
     /// Make a new space style.
     AddSpaceStyle {
@@ -995,7 +1030,16 @@ pub enum Edit {
 }
 
 /// The settings that a record does not show while they are empty.
-const OPTIONAL_SETTINGS: [&str; 2] = ["slope", "joints"];
+const OPTIONAL_SETTINGS: [&str; 8] = [
+    "slope",
+    "joints",
+    "lean",
+    "top_thickness",
+    "bottom_thickness",
+    "radius",
+    "clockwise",
+    "edge_slopes",
+];
 
 /// Settings with some values replaced.
 pub(crate) fn changed<T: Serialize + DeserializeOwned>(

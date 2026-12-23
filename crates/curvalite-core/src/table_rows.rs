@@ -57,6 +57,8 @@ pub struct PlainRow {
     pub volume: Option<f64>,
     /// The name of the definition of a block.
     pub block: String,
+    /// Its own fields, by name, as the caller reads them from the object.
+    pub own: crate::fields::ObjectValues,
 }
 
 impl PlainRow {
@@ -316,7 +318,7 @@ impl Model {
         kind: &str,
     ) -> Listed {
         let mut values = match view.plain.iter().find(|p| p.id == id) {
-            Some(plain) => Values::of_plain(plain),
+            Some(plain) => Values::of_plain(plain, &self.document_fields),
             None => Values::of(self, built, &id),
         };
         if let Some(layer) = view.layers.get(&id) {

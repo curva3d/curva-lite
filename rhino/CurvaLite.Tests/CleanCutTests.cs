@@ -110,7 +110,7 @@ public sealed class CleanCutTests : MembersTest
     public void AStairOnASlabLosesItsLineWhenTheyLookTheSame(string stairMaterial, string slabMaterial, bool isLost)
     {
         Guid slab = Slab(-1, -2, 12, 2);
-        Guid stair = Make("_-Stair 0,0 9,0", ObjectKind.Stair);
+        Guid stair = Make("_-Stair 0,0 9,0 _Enter", ObjectKind.Stair);
         Material(stair, stairMaterial);
         Material(slab, slabMaterial);
         Assert.That(Lost(stair, slab, new Point3d(0.1, 0, 0), Vector3d.XAxis) > 0.01, Is.EqualTo(isLost));

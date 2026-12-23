@@ -125,8 +125,8 @@ public sealed class StairViewTests : StairsTest
     public void AStairUnderTheCutAndOneOfTheNextLevel()
     {
         AddLevel(3);
-        Make($"_-Stair {Calculated} _Height=1 _NumberOfSteps=5 0,0 9,0", ObjectKind.Stair);
-        Make($"_-Stair {Calculated} _Elevation=3 0,5 9,5", ObjectKind.Stair);
+        Make($"_-Stair {Calculated} _Height=1 _NumberOfSteps=5 0,0 9,0 _Enter", ObjectKind.Stair);
+        Make($"_-Stair {Calculated} _Elevation=3 0,5 9,5 _Enter", ObjectKind.Stair);
         Guid plan = Plan(-1, -1, 5, 7, 10, 0);
         Assert.That(HasLine(plan, PartKind.Beyond, 1 + Tread, 1.3), "the low one is seen from above");
         Assert.That(Parts(plan, PartKind.StepsAbove), Is.Empty);

@@ -19,7 +19,7 @@ internal static class GhPicture
         try
         {
             Dictionary<string, JsonNode> values = style.Inputs.ToDictionary(i => i.Name, i => i.Editable == "definition" ? i.Default : i.OfStyle);
-            string key = Convert.ToHexString(SHA1.HashData(style.Bytes())) + JsonSerializer.Serialize(values);
+            string key = Convert.ToHexString(SHA1.HashData(style.Bytes())) + JsonSerializer.Serialize(values) + style.InsertPoint;
             if (!GhTrust.Allowed(style))
             {
                 throw new GhException("This definition has not been allowed to run.");
@@ -50,10 +50,15 @@ internal static class GhPicture
         {
             values[height] = JsonValue.Create(1.0)!;
         }
-        GhRun run = new(key, values) { Curves = new() { [path] = [[0, 0, 0], [3, 0, 0]] }, Lengths = style.Height is { } name ? [name] : [] };
+        if (style.Thickness is { } thickness)
+        {
+            values[thickness] = JsonValue.Create(0.3)!;
+        }
+        string[] lengths = [.. new[] { style.Height, style.Thickness }.OfType<string>()];
+        GhRun run = new(key, values) { Curves = new() { [path] = [[0, 0, 0], [3, 0, 0]] }, Lengths = lengths };
         double scale = Rhino.RhinoDoc.ActiveDoc is { } doc ? Units.Of(doc).Scale : 1;
         (Dictionary<string, JsonNode> scaled, Dictionary<string, Point3d[]> curves) = run.In(scale);
-        return GhRunner.Run(key + " sample " + path + " " + style.Height, style, scaled, curves, scale);
+        return GhRunner.Run($"{key} sample {path} {string.Join(' ', lengths)}", style, scaled, curves, scale);
     }
 
     public static (Line[] Lines, bool IsDetail)[] Lines(GhResult result, IEnumerable<string> pieces)

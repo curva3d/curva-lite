@@ -16,10 +16,10 @@ public sealed class GuideTests : GuidesTest
         Guid[] before = Ids(ObjectKind.Guide);
         OneAction(() => Type("_-Guide 0,0 0,10 5,0 5,10 _Enter"));
         Guid[] made = [.. Ids(ObjectKind.Guide).Except(before)];
-        Assert.That(made.Select(GuideLabelOf), Is.EquivalentTo(new[] { "1", "2" }));
+        Assert.That(made.Select(GuideLabelOf), Is.EquivalentTo(new[] { "G1", "G2" }));
         Guid typed = Guide(10, 0, 10, 10, "_Label=A");
         Assert.That(GuideLabelOf(typed), Is.EqualTo("A"));
-        Assert.That(GuideLabelOf(Guide(15, 0, 15, 10)), Is.EqualTo("3"), "the next free one after the last that counted on");
+        Assert.That(GuideLabelOf(Guide(15, 0, 15, 10)), Is.EqualTo("G3"), "the next free one after the last that counted on");
         Assert.That(OnRhino.Get(() => Doc.Layers[Doc.Objects.FindId(typed).Attributes.LayerIndex].Name), Is.EqualTo("Guides"));
         Assert.That(Box(typed).Max.Y, Is.GreaterThan(10.2), "with a label beyond the end");
     }
@@ -119,7 +119,7 @@ public sealed class GuideTests : GuidesTest
         Type("_Copy 0,0,0 3,0,0 _Enter");
         Select();
         Guid copy = Ids(ObjectKind.Guide).Single(id => id != guide);
-        Assert.That(GuideLabelOf(copy), Is.EqualTo("2"));
+        Assert.That(GuideLabelOf(copy), Is.EqualTo("G2"));
         Assert.That(Middle(wall).X, Is.EqualTo(0).Within(1e-6));
         Handle end = OnRhino.Get(() => Handle.Of(Known(guide), Models.For(Doc).Units)).Single(h => h.Kind == HandleKind.GuideEnd);
         OnRhino.Do(() => Models.For(Doc).EditAsAction("Drag", end.Edit([0, 9, 0], Doc)));

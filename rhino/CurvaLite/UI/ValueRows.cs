@@ -14,13 +14,20 @@ namespace CurvaLite.UI;
 internal sealed class ValueRows<T>(RhinoDoc doc, Func<T?> current, Action<T, T> change)
     where T : class
 {
-    private sealed record Row(string Key, Label Label, Control Control, Action<T?> Show, Func<string> Text, Action<string> Enter);
+    private sealed record Row(string Key, Label Label, Control Control, Action<T?> Show, Func<string> Text, Action<string> Enter)
+    {
+        /// <summary>Whether the value does something for what is shown.</summary>
+        public bool Applies { get; set; } = true;
+    }
+
+    /// <summary>Which of the values are to be seen now, when not all of them are.</summary>
+    private Func<string, bool>? within;
 
     private readonly List<Row> rows = [];
 
-    /// <summary>The values that are shown, with their names.</summary>
+    /// <summary>The values that do something for what is shown, with their names, whether or not they are in view.</summary>
     public IEnumerable<(string Label, string Value)> Values =>
-        rows.Where(r => r.Control.Visible).Select(r => (r.Label.Text, r.Text()));
+        rows.Where(r => r.Applies).Select(r => (r.Label.Text, r.Text()));
 
     /// <summary>Type a value, or choose one by its key.</summary>
     public void Type(string key, string text) => rows.First(r => r.Key == key).Enter(text);
@@ -40,18 +47,39 @@ internal sealed class ValueRows<T>(RhinoDoc doc, Func<T?> current, Action<T, T> 
     }
 
     /// <summary>Show every row again, so that what was hidden for one style shows for another.</summary>
-    public void ShowAll() => rows.ForEach(r => r.Label.Visible = r.Control.Visible = true);
+    public void ShowAll()
+    {
+        rows.ForEach(r => r.Applies = true);
+        View();
+    }
 
     /// <summary>Hide every row but these.</summary>
-    public void HideAllBut(params string[] keys) => rows.Where(r => !keys.Contains(r.Key)).ToList().ForEach(r => r.Label.Visible = r.Control.Visible = false);
+    public void HideAllBut(params string[] keys)
+    {
+        rows.Where(r => !keys.Contains(r.Key)).ToList().ForEach(r => r.Applies = false);
+        View();
+    }
 
     /// <summary>Change the name of a value, or hide it where it does nothing.</summary>
     public void Show(string key, string label, bool isVisible)
     {
         Row row = rows.First(r => r.Key == key);
         row.Label.Text = label;
-        row.Label.Visible = row.Control.Visible = isVisible;
+        row.Applies = isVisible;
+        View();
     }
+
+    /// <summary>Keep in view only the values that <paramref name="keys"/> answers yes for.</summary>
+    public void Within(Func<string, bool>? keys)
+    {
+        within = keys;
+        View();
+    }
+
+    private void View() => rows.ForEach(r => r.Label.Visible = r.Control.Visible = r.Applies && (within?.Invoke(r.Key) ?? true));
+
+    /// <summary>The text of a value.</summary>
+    public string Text(string key) => rows.First(r => r.Key == key).Text();
 
     /// <summary>Whether a row is there to see, for tests.</summary>
     public bool IsShown(string key) => rows.First(r => r.Key == key).Control.Visible;

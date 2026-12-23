@@ -6,7 +6,10 @@ using Rhino.Geometry;
 
 namespace CurvaLite.Commands;
 
-/// <summary>Draws a stair: its foot, and then each place where a flight ends and the stair turns.</summary>
+/// <summary>
+/// Draws a stair: its foot, then each place where the stair turns, until Enter. A spiral stair has its centre and the
+/// direction of its first step.
+/// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a27")]
 public sealed class StairCommand : Command
 {
@@ -17,9 +20,56 @@ public sealed class StairCommand : Command
     protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         using ObjectPrompt ask = new(doc, ObjectKind.Stair, mode);
-        PointAnswer first = ask.Ask("Start of stair, at its foot", null, false, null);
+        // Each stair starts straight, whatever the one before was.
+        foreach (string setting in (string[])["radius", "angle", "clockwise"])
+        {
+            ask.Settings.Remove(setting);
+        }
+        PointAnswer first = ask.Ask("Start of stair, at its foot", null, false, null, "Spiral");
+        if (first.Option is not null)
+        {
+            return DrawSpiral(ask, mode == RunMode.Interactive);
+        }
         return first.At is { } start ? Draw(ask, start, first.Level, mode == RunMode.Interactive) : Result.Cancel;
     });
+
+    private static Result DrawSpiral(ObjectPrompt ask, bool isInteractive)
+    {
+        (ask.Settings["radius"], ask.Settings["clockwise"]) = (1.0, false);
+        ask.Form?.Refresh();
+        PointAnswer middle = ask.Ask("Centre of the spiral stair", null, false, null);
+        if (middle.At is not { } centre)
+        {
+            return Result.Cancel;
+        }
+        Units units = ask.Model.Units;
+        LevelList levels = LevelStore.Of(ask.Model.Doc).List;
+        double[] foot = [centre.X / units.Scale, centre.Y / units.Scale, middle.Level / units.Scale];
+        Guid id = Guid.NewGuid();
+        JsonObject To(List<double[]> turns) => Edits.AddStair(id, foot, turns, null, levels, ask.Settings);
+        while (true)
+        {
+            PointAnswer next = ask.Ask("Direction of the first step", centre, true,
+                (preview, to, _) => preview.Show(To([units.Metres(to)])));
+            if (next.IsCancelled)
+            {
+                return Result.Cancel;
+            }
+            List<double[]> turns = next.At is { } at ? [units.Metres(at)] : [];
+            if (!WantsToGoOn(ask, foot, turns, levels, isInteractive))
+            {
+                return Result.Cancel;
+            }
+            if (ask.Make(To(turns)))
+            {
+                return Result.Success;
+            }
+            if (!isInteractive)
+            {
+                return Result.Failure;
+            }
+        }
+    }
 
     private static Result Draw(ObjectPrompt ask, Point3d start, double level, bool isInteractive)
     {
@@ -33,11 +83,17 @@ public sealed class StairCommand : Command
         while (true)
         {
             double[]? cursor = null;
-            PointAnswer next = ask.Ask("End of flight. Press Enter to finish the stair", last, false, (preview, to, _) =>
+            PointAnswer next = ask.Ask("Next point. Press Enter when done", last, false, (preview, to, _) =>
             {
                 cursor = units.Metres(to);
                 preview.Show(To(cursor));
-            });
+            }, turns.Count > 0 ? ["Undo"] : []);
+            if (next.Option is not null)
+            {
+                turns.RemoveAt(turns.Count - 1);
+                last = turns is [.., var back] ? new Point3d(back[0] * units.Scale, back[1] * units.Scale, start.Z) : start;
+                continue;
+            }
             if (next.IsCancelled)
             {
                 return Result.Cancel;
@@ -59,19 +115,16 @@ public sealed class StairCommand : Command
                 }
                 continue;
             }
+            if (at.DistanceTo(last) <= ask.Model.Doc.ModelAbsoluteTolerance)
+            {
+                RhinoApp.WriteLine("That is the same point. Click elsewhere, or press Enter to finish the stair.");
+                continue;
+            }
             turns.Add(units.Metres(at));
             if (!ask.IsPossible(To(null)))
             {
                 turns.RemoveAt(turns.Count - 1);
                 continue;
-            }
-            if (ask.Model.Core.StairFacts(ask.Settings, foot, turns, levels).IsFull)
-            {
-                if (!WantsToGoOn(ask, foot, turns, levels, isInteractive))
-                {
-                    return Result.Cancel;
-                }
-                return ask.Make(To(null)) ? Result.Success : Result.Failure;
             }
             last = at;
         }

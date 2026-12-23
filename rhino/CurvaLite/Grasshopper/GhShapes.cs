@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CurvaLite.Core;
@@ -80,6 +81,81 @@ internal static class GhShapes
             model.Report([new Problem(Guid.Empty, $"Grasshopper could not run the definition: {e.Message}")]);
         }
         return null;
+    }
+
+    /// <summary>The shape of furniture, an element or an annotation of a Grasshopper style, scaled like a block would be.</summary>
+    public static Shape? Make(DocumentModel model, ChangedFurniture placed, GhStyle style)
+    {
+        GhRun run = placed.Grasshopper!;
+        try
+        {
+            if (!GhTrust.Allowed(style))
+            {
+                return null;
+            }
+            GhResult result = Run(model, run, style);
+            Transform size = Transform.Scale(Plane.WorldXY, placed.Scale[0], placed.Scale[1], placed.Scale[2]);
+            List<(string, GeometryBase)> Sized(Func<GhPiece, bool> ticked)
+            {
+                List<(string, GeometryBase)> all = [.. result.Copies(style.Pieces.Where(ticked).Select(p => p.Name))];
+                all.ForEach(c => c.Item2.Transform(size));
+                return all;
+            }
+            return new Shape(Tracked.ObjectRecordKind(placed.Record), [], 0, 1)
+            {
+                Ready = Sized(p => p.Model),
+                ReadyPreview = Sized(p => p.Preview),
+                ReadyKey = string.Create(CultureInfo.InvariantCulture, $"{ReadyKey(model, run)} {placed.Scale[0]:R} {placed.Scale[1]:R} {placed.Scale[2]:R}"),
+                Looks = placed.Looks,
+            };
+        }
+        catch (GhException e)
+        {
+            model.Report([new Problem(Guid.Empty, e.Message)]);
+        }
+        catch (Exception e) when (e is IOException or FileNotFoundException or InvalidOperationException or FormatException)
+        {
+            model.Report([new Problem(Guid.Empty, $"Grasshopper could not run the definition: {e.Message}")]);
+        }
+        return null;
+    }
+
+    /// <summary>What was said already about a wall that could not be cut.</summary>
+    private static readonly HashSet<string> Uncut = [];
+
+    /// <summary>
+    /// The shape of a wall of a Grasshopper style along its path, cut by its doors, windows and openings; or null when it could not be made.
+    /// Where Rhino cannot cut it, it stays whole.
+    /// </summary>
+    public static Shape? Make(DocumentModel model, ChangedWall w, GhStyle style)
+    {
+        Shape? shape = Along(model, ObjectKind.Wall, w.Grasshopper!, style, w.Length / w.Scale, w.Scale, w.Looks);
+        if (shape is null || w.Holes is not { Length: > 0 } holes)
+        {
+            return shape;
+        }
+        double scale = w.Scale * model.Units.Scale;
+        string key = $"{shape.ReadyKey} {string.Concat(holes.Select(h => h.GetRawText()))}";
+        List<(string, GeometryBase)>? solids = null, seen = null;
+        try
+        {
+            List<Brep> cutters = [.. holes.SelectMany(h => SolidBuilder.Build(h, scale))];
+            solids = GhCut.Subtract(shape.Ready, cutters, scale);
+            seen = GhCut.Subtract(shape.ReadyPreview, cutters, scale);
+        }
+        catch (InvalidOperationException)
+        {
+            // A hole that Rhino cannot build cuts nothing.
+        }
+        if (solids is null || seen is null)
+        {
+            if (Uncut.Add(key))
+            {
+                model.Report([new Problem(Guid.Empty, "A wall of a Grasshopper style could not be cut by its doors and windows. It is shown whole.")]);
+            }
+            return shape;
+        }
+        return shape with { Ready = solids, ReadyPreview = seen, ReadyKey = key };
     }
 
     /// <summary>Run with the lengths and curves in the unit of the document.</summary>

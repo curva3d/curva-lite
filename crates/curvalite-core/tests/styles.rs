@@ -35,6 +35,7 @@ fn style(name: &str, layers: &[(f64, LayerKind)]) -> WallStyle {
             })
             .collect(),
         attributes: curvalite_core::attributes::StyleAttributes::default(),
+        grasshopper: None,
     }
 }
 
@@ -388,7 +389,10 @@ fn damaged_styles_are_left_out_and_the_first_one_is_always_there() {
     s.load_with(Vec::new(), Vec::new(), Vec::new(), Some(list.clone()))
         .unwrap();
     assert_eq!(names(&s), [WALL_STYLE, "A"]);
-    let newer = StyleList { version: 9, ..list };
+    let newer = StyleList {
+        version: 10,
+        ..list
+    };
     let error = s
         .load_with(Vec::new(), Vec::new(), Vec::new(), Some(newer))
         .unwrap_err();

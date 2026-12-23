@@ -1,9 +1,9 @@
-//! Curtain walls from surfaces: where an upright, rectangular surface stands, and how high it is.
+//! Curtain walls from surfaces: where a rectangular surface stands, how high it is and how far it leans.
 //! Other surfaces are refused with the reason, so that the user knows why one was skipped.
 
 use serde::Serialize;
 
-use crate::plan::{Point, distance};
+use crate::plan::{Point, distance, dot, left_of, scale, sub};
 use crate::{Error, Result};
 
 /// A corner of a surface: x, y and height, in metres.
@@ -19,11 +19,13 @@ pub struct SurfaceWall {
     pub start: Point,
     /// End of the bottom edge, in plan.
     pub end: Point,
-    /// Height of the surface.
+    /// Height of the surface, measured along it.
     pub height: f64,
+    /// How far it leans towards its front, in degrees.
+    pub lean: f64,
 }
 
-/// Make a curtain wall of an upright rectangle with four corners, in any order.
+/// Make a curtain wall of a rectangle with four corners and a level bottom edge, upright or leaning, in any order.
 pub fn from_surface(corners: &[Corner]) -> Result<SurfaceWall> {
     let Ok(corners) = <[Corner; 4]>::try_from(corners) else {
         return Err(not_a_rectangle());
@@ -38,32 +40,40 @@ pub fn from_surface(corners: &[Corner]) -> Result<SurfaceWall> {
         ));
     }
     if !same_height(low) || !same_height(high) {
-        return Err(not_upright());
+        return Err(not_rectangular());
     }
-    // Each top corner must stand straight above a bottom corner, and the two edges must be the same length.
+    // Each corner in plan.
     let plan = |c: &Corner| [c[0], c[1]];
     let bottom = [plan(&low[0]), plan(&low[1])];
     let top = [plan(&high[0]), plan(&high[1])];
-    let straight = |t: Point| bottom.iter().any(|b| distance(*b, t) <= SAME);
     let bottom_edge = distance(bottom[0], bottom[1]);
-    let top_edge = distance(top[0], top[1]);
-    if bottom_edge <= SAME
-        || !straight(top[0])
-        || !straight(top[1])
-        || (bottom_edge - top_edge).abs() > SAME
-    {
-        return Err(not_upright());
+    if bottom_edge <= SAME {
+        return Err(not_rectangular());
     }
-    let side_lengths_match = bottom
-        .iter()
-        .all(|b| top.iter().any(|t| distance(*b, *t) <= SAME));
-    if !side_lengths_match {
-        return Err(not_upright());
+    let along = scale(sub(bottom[1], bottom[0]), 1.0 / bottom_edge);
+    let right = scale(left_of(along), -1.0);
+    // How far each top corner is along the bottom edge and out to its front.
+    let seen = top.map(|t| [dot(sub(t, bottom[0]), along), dot(sub(t, bottom[0]), right)]);
+    let ends = if seen[0][0] <= seen[1][0] {
+        [seen[0], seen[1]]
+    } else {
+        [seen[1], seen[0]]
+    };
+    let out = ends[0][1];
+    let fits = |found: f64, wanted: f64| (found - wanted).abs() <= SAME;
+    if !fits(ends[0][0], 0.0) || !fits(ends[1][0], bottom_edge) || !fits(ends[1][1], out) {
+        return Err(not_rectangular());
     }
+    let lean = if out.abs() <= SAME {
+        0.0
+    } else {
+        out.atan2(height).to_degrees()
+    };
     Ok(SurfaceWall {
         start: bottom[0],
         end: bottom[1],
-        height,
+        height: height.hypot(if lean == 0.0 { 0.0 } else { out }),
+        lean,
     })
 }
 
@@ -75,8 +85,8 @@ fn not_a_rectangle() -> Error {
     Error::new("Only a surface with four corners makes a curtain wall. This one is skipped.")
 }
 
-fn not_upright() -> Error {
+fn not_rectangular() -> Error {
     Error::new(
-        "Only an upright rectangular surface makes a curtain wall. A leaning or other surface is skipped.",
+        "Only a rectangular surface with a level bottom edge makes a curtain wall. This one is skipped.",
     )
 }

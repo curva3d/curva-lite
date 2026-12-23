@@ -26,8 +26,50 @@ internal abstract class ValuesWindow<T> : StylesWindow
     /// <summary>Whether a row is there to see, for tests.</summary>
     internal bool IsShown(string key) => rows.IsShown(key);
 
+    /// <summary>The list of the parts, where the window has one.</summary>
+    internal StylePartList? PartList { get; private set; }
+
     /// <inheritdoc/>
     protected override void ShowParts() => rows.Show(Chosen);
+
+    /// <inheritdoc/>
+    protected override void AfterParts()
+    {
+        if (PartList is { } list)
+        {
+            list.Visible = true;
+            list.Fill();
+            rows.Within(list.Shows);
+        }
+    }
+
+    /// <summary>Show no list of parts, and all the values that there are.</summary>
+    protected void WithoutParts()
+    {
+        if (PartList is { } list)
+        {
+            list.Visible = false;
+            rows.Within(null);
+        }
+    }
+
+    /// <summary>The list of the parts, with the values of the chosen one beside it.</summary>
+    protected TableRow PartsAndValues(params StylePartEntry[] parts)
+    {
+        // A part that is left out or added again changes the rows at once, so what depends on them is shown again.
+        PartList = new StylePartList(parts, key => rows.Text(key) == "Yes", (key, isOn) =>
+        {
+            rows.Type(key, isOn ? "Yes" : "No");
+            ShowParts();
+            rows.Within(key => PartList?.Shows(key) ?? true);
+        }, ShowStyle);
+        Scrollable values = new() { Content = Table(), Border = BorderType.None, ExpandContentWidth = false };
+        return new TableRow(new TableLayout(new TableRow(new TableCell(PartList), new TableCell(values, true))) { Spacing = new Eto.Drawing.Size(8, 0) })
+        { ScaleHeight = true };
+    }
+
+    /// <summary>Whether a toggle row is on now, as the user last set it.</summary>
+    protected bool IsOn(string key) => rows.Text(key) == "Yes";
 
     /// <summary>The rows so far as a table.</summary>
     protected TableLayout Table() => rows.Table();

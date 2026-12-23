@@ -1,0 +1,68 @@
+{
+  "header": {
+    "id": "opo-format.org/library/objects/stair-walkline/layers/ruleset-stairs-us-ibc.ifcx",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "0.1.1",
+    "author": "opo-format.org",
+    "timestamp": "2026-12-22"
+  },
+  "imports": [
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@openusd.org/usd@v1.ifcx"
+    },
+    {
+      "uri": "https://opo-format.org/schema/0.1/opo@v0.1.ifcx"
+    }
+  ],
+  "schemas": {},
+  "data": [
+    {
+      "path": "d3868322-5a80-564e-9a16-09c3d3d01b0e",
+      "attributes": {
+        "opo::ruleset": {
+          "id": "stairs",
+          "label": "US International Building Code, 1011",
+          "uri": "https://opo-format.org/rulesets/stairs/us-ibc@0.1",
+          "source": "IBC 1011 (other buildings): riser, tread depth, width, headroom.",
+          "values": {
+            "riser_min": "inch(4)",
+            "riser_max": "inch(7)",
+            "going_min": "inch(11)",
+            "going_max": "null",
+            "rule_min": "null",
+            "rule_max": "null",
+            "width_min": "inch(44)"
+          }
+        },
+        "opo::provenance": {
+          "ruleset.values.riser_min": {
+            "note": "IBC 2021 1011.5.2: riser height at least 4 in (102 mm). Checked against the code text as adopted and quoted by state and city codes and ICC material.",
+            "source": "us-ibc",
+            "status": "norm"
+          },
+          "ruleset.values.riser_max": {
+            "note": "IBC 2021 1011.5.2: riser height at most 7 in (178 mm). Checked against the code text as adopted and quoted by state and city codes and ICC material.",
+            "source": "us-ibc",
+            "status": "norm"
+          },
+          "ruleset.values.going_min": {
+            "note": "IBC 2021 1011.5.2: tread depth at least 11 in (279 mm), measured between the nosings. Checked against the code text as adopted and quoted by state and city codes and ICC material.",
+            "source": "us-ibc",
+            "status": "norm"
+          },
+          "ruleset.values.width_min": {
+            "note": "IBC 2021 1011.2: at least 44 in (1118 mm); stairways serving fewer than 50 occupants may be 36 in (914 mm). Checked against the code text as adopted and quoted by state and city codes and ICC material.",
+            "source": "us-ibc",
+            "status": "norm"
+          }
+        }
+      }
+    }
+  ]
+}

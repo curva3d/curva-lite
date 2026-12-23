@@ -2,12 +2,15 @@
 //! share one implementation: an element is furniture with another name, and an annotation is a symbol for plans that
 //! has no height. Each is placed from a style whose blocks are in the file.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use crate::attributes::StyleAttributes;
 use crate::block_source::BlockSource;
 use crate::edit::{Edit, changed};
+use crate::grasshopper::{self, GrasshopperStyle, Value};
 use crate::model::{Id, Model, check_place, check_scale, check_size};
 use crate::styles::{self, Style, Styled, check_name};
 use crate::{Error, Result};
@@ -167,6 +170,10 @@ pub struct FurnitureStyle {
     /// The blocks: one for the model, one for plans. Furniture and elements need at least one of them, an
     /// annotation has only a plan block.
     pub blocks: BlockSource,
+    /// The definition that makes the shape, for a style made from a Grasshopper file. It has no blocks then, and
+    /// `size` and `origin` are those of the shape that the definition made with the values of the style.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grasshopper: Option<GrasshopperStyle>,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
@@ -183,6 +190,10 @@ impl Style for FurnitureStyle {
 
     fn starting_like(&self) -> &'static [FurnitureStyle] {
         self.of.starting_styles()
+    }
+
+    fn needs_next(&self) -> bool {
+        self.grasshopper.is_some()
     }
 
     fn attributes(&self) -> &StyleAttributes {
@@ -209,7 +220,12 @@ impl Style for FurnitureStyle {
             check_size("The height", Some(self.size[2]))?;
         }
         self.blocks.check()?;
-        if self.blocks.is_empty() {
+        if let Some(gh) = &self.grasshopper {
+            gh.check()?;
+            if !self.blocks.is_empty() {
+                return Err(Error::new("A style from a Grasshopper file has no blocks."));
+            }
+        } else if self.blocks.is_empty() {
             return Err(Error::new(
                 "A style needs a block for the model, or one for plans.",
             ));
@@ -243,6 +259,9 @@ pub struct Furniture {
     pub settings: FurnitureSettings,
     /// Its style, so that it comes along to another file.
     pub style: FurnitureStyle,
+    /// The values of its own for a style from Grasshopper.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub values: BTreeMap<String, Value>,
     /// Own fields and their values. Empty unless the user gave some.
     #[serde(default, skip_serializing_if = "crate::fields::ObjectValues::is_empty")]
     pub fields: crate::fields::ObjectValues,
@@ -330,6 +349,7 @@ impl Furniture {
             )));
         }
         self.style.check()?;
+        grasshopper::check_values(self)?;
         for scale in self.settings.scale {
             check_scale(scale)?;
         }
@@ -337,6 +357,20 @@ impl Furniture {
             return Err(Error::new("An annotation has no scale in height."));
         }
         check_place(&self.point)
+    }
+}
+
+impl grasshopper::Programmed for Furniture {
+    fn definition(&self) -> Option<&GrasshopperStyle> {
+        self.style.grasshopper.as_ref()
+    }
+
+    fn own_values(&self) -> &BTreeMap<String, Value> {
+        &self.values
+    }
+
+    fn own_values_mut(&mut self) -> &mut BTreeMap<String, Value> {
+        &mut self.values
     }
 }
 
@@ -354,6 +388,7 @@ impl Styled for Furniture {
     fn set_style(&mut self, style: &FurnitureStyle) {
         self.settings.style.clone_from(&style.name);
         self.style = style.clone();
+        grasshopper::keep_values(self);
     }
 }
 
@@ -420,6 +455,12 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
                 change(model, *id, settings)?;
             }
         }
+        Edit::SetFurnitureValues { ids, values } => {
+            for id in ids {
+                let object = model.furniture.get_mut(id);
+                grasshopper::set_values(object.ok_or_else(|| Error::new(NO_OBJECT))?, values)?;
+            }
+        }
         _ => {}
     }
     Ok(())
@@ -443,6 +484,7 @@ fn add(
         unit_scale: 1.0,
         settings,
         style,
+        values: BTreeMap::new(),
         fields: Default::default(),
     };
     object.check()?;

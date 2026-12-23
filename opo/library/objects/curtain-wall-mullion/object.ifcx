@@ -4,7 +4,7 @@
     "ifcxVersion": "ifcx_alpha",
     "dataVersion": "0.1.0",
     "author": "opo-format.org",
-    "timestamp": "2026-12-14"
+    "timestamp": "2026-12-22"
   },
   "imports": [
     {
@@ -116,6 +116,18 @@
             }
           },
           {
+            "name": "profile_turn",
+            "type": "angle",
+            "default": 0.0,
+            "label": "Turn of the profile",
+            "group": "Profile",
+            "limits": {
+              "min": -180.0,
+              "max": 180.0
+            },
+            "description": "Turns the profile around the axis of the member, about the centre of its box. A mullion of 50 x 100 mm turned by 90 degrees is 100 mm wide along the wall and 50 mm deep, with the same volume; a square turned by 45 degrees is 1.414 times as wide. The face width reported to the curtain wall is the width of the turned box along the wall, so glass and transoms stop at it. Corner posts are not turned."
+          },
+          {
             "name": "glass_thickness",
             "type": "length",
             "default": 0.032,
@@ -167,6 +179,39 @@
               "max": 0.5
             },
             "description": "Passed by the curtain wall from where its drawn line sits on the glass (outer face, centre or inner face) and its offset; the member moves with the glass."
+          },
+          {
+            "name": "panel_shift",
+            "type": "length",
+            "default": 0.0,
+            "label": "Panel centre in front of the grid line",
+            "group": "Placement",
+            "limits": {
+              "min": -0.5,
+              "max": 0.5
+            },
+            "description": "Passed by the curtain wall when the panels are placed apart from the frame: where the panels sit. At a corner the glass planes meet at the corner moved by this shift, so the corner member stops the panels and transoms by the larger of the frame's shift and this one."
+          },
+          {
+            "name": "cap_on_frame",
+            "type": "boolean",
+            "default": false,
+            "label": "Cap on the frame",
+            "group": "Placement",
+            "visible": "joint = \"captured\"",
+            "description": "Passed by the curtain wall when the panel is placed inside the depth of the frame: the cap sits on the front face of the frame instead of in front of the glass."
+          },
+          {
+            "name": "corner_turn",
+            "type": "angle",
+            "default": 90.0,
+            "label": "Sharpest corner of this kind in the wall",
+            "group": "Placement",
+            "limits": {
+              "min": 0.0,
+              "max": 160.0
+            },
+            "description": "Passed by the curtain wall: the largest turn of the baseline in the direction of this member (to the left for an outside corner, to the right for an inside corner). An outside corner post reaches along each face from the corner at least as far as its depth, and further when the corner turns by more than 90 degrees; every post of the wall uses the same reach, so the glass and the transoms stop where the posts end. Moving the glass off the drawn line moves the corner along both faces, by this turn."
           },
           {
             "name": "trim_start",
@@ -233,6 +278,42 @@
               "expr": "for k in 1..3 return path[2][k] - dir[k] * trim_end + normal[k] * glass_shift"
             },
             {
+              "name": "turn_cos",
+              "expr": "abs(cos(profile_turn))"
+            },
+            {
+              "name": "turn_sin",
+              "expr": "abs(sin(profile_turn))"
+            },
+            {
+              "name": "turned_width",
+              "expr": "profile_width * turn_cos + profile_depth * turn_sin",
+              "note": "Width of the box of the turned profile across the member (along the wall for a mullion)."
+            },
+            {
+              "name": "turned_depth",
+              "expr": "profile_width * turn_sin + profile_depth * turn_cos",
+              "note": "Depth of the box of the turned profile."
+            },
+            {
+              "name": "centre_u",
+              "expr": "-(glass_offset + glass_thickness / 2) - profile_depth / 2",
+              "note": "Centre of the profile box in front of the glass centre (negative: behind). The profile is turned about it."
+            },
+            {
+              "name": "frame_front",
+              "expr": "centre_u + turned_depth / 2",
+              "note": "The front face of the frame, in front of the glass centre."
+            },
+            {
+              "name": "bp_start",
+              "expr": "for k in 1..3 return p_start[k] + normal[k] * centre_u"
+            },
+            {
+              "name": "bp_end",
+              "expr": "for k in 1..3 return p_end[k] + normal[k] * centre_u"
+            },
+            {
               "name": "side",
               "expr": "[dir[2] * normal[3] - dir[3] * normal[2], dir[3] * normal[1] - dir[1] * normal[3], dir[1] * normal[2] - dir[2] * normal[1]]"
             },
@@ -265,6 +346,11 @@
               "name": "is_corner",
               "expr": "shape != \"straight\" and vertical and left_cell != null and right_cell != null",
               "note": "A corner post needs the cells on both sides."
+            },
+            {
+              "name": "cap_base",
+              "expr": "if cap_on_frame then (if is_corner then -(glass_offset + glass_thickness / 2) else frame_front) else glass_thickness / 2",
+              "note": "Where the cap starts, in front of the glass centre: the front of the glass, or the front of the frame (a corner post is not turned)."
             },
             {
               "name": "ca",
@@ -308,8 +394,8 @@
             },
             {
               "name": "cut_pts",
-              "expr": "for c in [[-1, -profile_depth - glass_offset - glass_thickness / 2], [1, -profile_depth - glass_offset - glass_thickness / 2], [1, glass_thickness / 2 + (if joint = \"captured\" then cap_depth else 0)], [-1, glass_thickness / 2 + (if joint = \"captured\" then cap_depth else 0)]] return [node[1] + side[1] * c[1] * profile_width / 2 + normal[1] * c[2], node[2] + side[2] * c[1] * profile_width / 2 + normal[2] * c[2]]",
-              "note": "Plan cut through a vertical member."
+              "expr": "for c in [[-1, -1], [1, -1], [1, 1], [-1, 1]] return [node[1] + side[1] * (c[1] * profile_width / 2 * cos(profile_turn) + c[2] * profile_depth / 2 * sin(profile_turn)) + normal[1] * (centre_u - c[1] * profile_width / 2 * sin(profile_turn) + c[2] * profile_depth / 2 * cos(profile_turn)), node[2] + side[2] * (c[1] * profile_width / 2 * cos(profile_turn) + c[2] * profile_depth / 2 * sin(profile_turn)) + normal[2] * (centre_u - c[1] * profile_width / 2 * sin(profile_turn) + c[2] * profile_depth / 2 * cos(profile_turn))]",
+              "note": "Plan cut through a vertical member: the profile box, turned about its centre."
             },
             {
               "name": "leg",
@@ -317,8 +403,13 @@
               "note": "How far an outside corner post reaches along each face from the corner."
             },
             {
+              "name": "reach",
+              "expr": "leg * max(1, tan(corner_turn / 2))",
+              "note": "How far an outside corner post reaches along each face from the corner: its depth, or more at a corner that turns by more than 90 degrees."
+            },
+            {
               "name": "cap_leg",
-              "expr": "if convex then leg else profile_width",
+              "expr": "if convex then reach else profile_width",
               "note": "Cap legs: to the end of the post outside, one face width inside."
             },
             {
@@ -339,18 +430,18 @@
             },
             {
               "name": "corner_body_pts",
-              "expr": "if convex then [q1, [q1[1] + lb * db[1], q1[2] + lb * db[2]], q3, [q1[1] - la * da[1], q1[2] - la * da[2]]] else [[path[1][1] - profile_width * da[1] - (glass_offset + glass_thickness / 2) * na[1], path[1][2] - profile_width * da[2] - (glass_offset + glass_thickness / 2) * na[2]], q1, [path[1][1] + profile_width * db[1] - (glass_offset + glass_thickness / 2) * nb[1], path[1][2] + profile_width * db[2] - (glass_offset + glass_thickness / 2) * nb[2]], [path[1][1] + profile_width * db[1] - leg * nb[1], path[1][2] + profile_width * db[2] - leg * nb[2]], q3, [path[1][1] - profile_width * da[1] - leg * na[1], path[1][2] - profile_width * da[2] - leg * na[2]]]",
-              "note": "Outside: a post behind the glass, its faces parallel and square to both glass planes. Inside: an L wrapped round the back of the corner, one face width under each pane."
+              "expr": "if convex then [q1, [node[1] + reach * db[1] - (glass_offset + glass_thickness / 2) * nb[1], node[2] + reach * db[2] - (glass_offset + glass_thickness / 2) * nb[2]], [node[1] + reach * db[1] - leg * nb[1], node[2] + reach * db[2] - leg * nb[2]], q3, [node[1] - reach * da[1] - leg * na[1], node[2] - reach * da[2] - leg * na[2]], [node[1] - reach * da[1] - (glass_offset + glass_thickness / 2) * na[1], node[2] - reach * da[2] - (glass_offset + glass_thickness / 2) * na[2]]] else [[node[1] - profile_width * da[1] - (glass_offset + glass_thickness / 2) * na[1], node[2] - profile_width * da[2] - (glass_offset + glass_thickness / 2) * na[2]], q1, [node[1] + profile_width * db[1] - (glass_offset + glass_thickness / 2) * nb[1], node[2] + profile_width * db[2] - (glass_offset + glass_thickness / 2) * nb[2]], [node[1] + profile_width * db[1] - leg * nb[1], node[2] + profile_width * db[2] - leg * nb[2]], q3, [node[1] - profile_width * da[1] - leg * na[1], node[2] - profile_width * da[2] - leg * na[2]]]",
+              "note": "Outside: a post behind the glass that reaches the same distance along both faces and ends square to them, as deep as the profile. Inside: an L wrapped round the back of the corner, one face width under each pane."
             },
             {
               "name": "corner_cap_pts",
-              "expr": "[[node[1] - cap_leg * da[1] + glass_thickness / 2 * na[1], node[2] - cap_leg * da[2] + glass_thickness / 2 * na[2]], [node[1] + (glass_thickness / 2) * (na[1] + nb[1]) / mden, node[2] + (glass_thickness / 2) * (na[2] + nb[2]) / mden], [node[1] + cap_leg * db[1] + glass_thickness / 2 * nb[1], node[2] + cap_leg * db[2] + glass_thickness / 2 * nb[2]], [node[1] + cap_leg * db[1] + (glass_thickness / 2 + cap_depth) * nb[1], node[2] + cap_leg * db[2] + (glass_thickness / 2 + cap_depth) * nb[2]], [node[1] + (glass_thickness / 2 + cap_depth) * (na[1] + nb[1]) / mden, node[2] + (glass_thickness / 2 + cap_depth) * (na[2] + nb[2]) / mden], [node[1] - cap_leg * da[1] + (glass_thickness / 2 + cap_depth) * na[1], node[2] - cap_leg * da[2] + (glass_thickness / 2 + cap_depth) * na[2]]]",
+              "expr": "[[node[1] - cap_leg * da[1] + cap_base * na[1], node[2] - cap_leg * da[2] + cap_base * na[2]], [node[1] + (cap_base) * (na[1] + nb[1]) / mden, node[2] + (cap_base) * (na[2] + nb[2]) / mden], [node[1] + cap_leg * db[1] + cap_base * nb[1], node[2] + cap_leg * db[2] + cap_base * nb[2]], [node[1] + cap_leg * db[1] + (cap_base + cap_depth) * nb[1], node[2] + cap_leg * db[2] + (cap_base + cap_depth) * nb[2]], [node[1] + (cap_base + cap_depth) * (na[1] + nb[1]) / mden, node[2] + (cap_base + cap_depth) * (na[2] + nb[2]) / mden], [node[1] - cap_leg * da[1] + (cap_base + cap_depth) * na[1], node[2] - cap_leg * da[2] + (cap_base + cap_depth) * na[2]]]",
               "note": "An L-shaped cap in front of the glass, mitred at the corner."
             },
             {
               "name": "face_width",
-              "expr": "if shape = \"corner_outside\" then 2 * (profile_depth + glass_offset + glass_thickness / 2) else if shape = \"corner_inside\" then 0 else profile_width",
-              "note": "Reported to the curtain wall (frame interface). An outside corner post reaches one leg along each face, so the glass stops that far from the corner; at an inside corner the glass runs to the corner."
+              "expr": "if shape = \"corner_outside\" then 2 * (reach + max(0, -glass_shift, -panel_shift) * tan(corner_turn / 2)) else if shape = \"corner_inside\" then 2 * (profile_width + max(0, glass_shift, panel_shift) * tan(corner_turn / 2)) else turned_width",
+              "note": "Reported to the curtain wall (frame interface). An outside corner post reaches one reach along each face and an inside corner post one face width, each measured from the grid line (the corner moves along the faces when the glass is moved off the drawn line), so the glass and the transoms stop that far from the corner and never run into the post."
             },
             {
               "name": "depth",
@@ -359,7 +450,7 @@
             },
             {
               "name": "offset",
-              "expr": "glass_shift + (if joint = \"captured\" then glass_thickness / 2 + cap_depth else glass_thickness / 2)",
+              "expr": "glass_shift + (if joint = \"captured\" then cap_base + cap_depth else glass_thickness / 2)",
               "note": "Reported: from the grid line to the front face."
             }
           ],
@@ -378,8 +469,8 @@
             "op": "rectangle",
             "plane": "profile",
             "args": {
-              "min": "[-profile_depth - glass_offset - glass_thickness / 2, -profile_width / 2]",
-              "max": "[-glass_offset - glass_thickness / 2, profile_width / 2]"
+              "min": "[-profile_depth / 2, -profile_width / 2]",
+              "max": "[profile_depth / 2, profile_width / 2]"
             }
           },
           {
@@ -388,8 +479,8 @@
             "plane": "profile",
             "when": "joint = \"captured\"",
             "args": {
-              "min": "[glass_thickness / 2, -profile_width / 2]",
-              "max": "[glass_thickness / 2 + cap_depth, profile_width / 2]"
+              "min": "[cap_base, -profile_width / 2]",
+              "max": "[cap_base + cap_depth, profile_width / 2]"
             }
           },
           {
@@ -398,8 +489,8 @@
             "when": "not(is_corner)",
             "args": {
               "profile": "body_profile",
-              "path": "[p_start, p_end]",
-              "roll": "roll"
+              "path": "[bp_start, bp_end]",
+              "roll": "roll + profile_turn"
             }
           },
           {

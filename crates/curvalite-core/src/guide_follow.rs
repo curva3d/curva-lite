@@ -228,7 +228,10 @@ fn slabs(model: &Model, moving: &Moving, skip: &dyn Fn(&Id) -> bool, out: &mut F
 /// A roof lies on a guide with a corner of its rectangle.
 fn roofs(model: &Model, moving: &Moving, skip: &dyn Fn(&Id) -> bool, out: &mut Followers) {
     // A roof over an L does not follow: its corners cannot be moved one after the other and keep its arms.
-    let roofs = model.roofs.values().filter(|r| r.area.boundary.len() == 4);
+    let roofs = model
+        .roofs
+        .values()
+        .filter(|r| !r.is_composite() && r.area.boundary.len() == 4);
     for roof in roofs.filter(|r| !skip(&r.id)) {
         let corners = &roof.area.boundary;
         let on = moving.on(|h| h.roofs, corners);

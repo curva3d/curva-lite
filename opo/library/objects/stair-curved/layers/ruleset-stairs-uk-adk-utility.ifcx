@@ -1,0 +1,78 @@
+{
+  "header": {
+    "id": "opo-format.org/library/objects/stair-curved/layers/ruleset-stairs-uk-adk-utility.ifcx",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "0.1.0",
+    "author": "opo-format.org",
+    "timestamp": "2026-12-22"
+  },
+  "imports": [
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@openusd.org/usd@v1.ifcx"
+    },
+    {
+      "uri": "https://opo-format.org/schema/0.1/opo@v0.1.ifcx"
+    }
+  ],
+  "schemas": {},
+  "data": [
+    {
+      "path": "d117e61d-90d3-54a7-b0c2-8dd40d758cc1",
+      "attributes": {
+        "opo::ruleset": {
+          "id": "stairs",
+          "label": "UK Approved Document K, utility stair",
+          "uri": "https://opo-format.org/rulesets/stairs/uk-adk-utility@0.1",
+          "source": "Approved Document K (England), utility stair: rise, going, 2R + G.",
+          "values": {
+            "riser_min": "mm(150)",
+            "riser_max": "mm(190)",
+            "going_min": "mm(250)",
+            "going_max": "mm(400)",
+            "rule_min": "mm(550)",
+            "rule_max": "mm(700)",
+            "width_min": "null"
+          }
+        },
+        "opo::provenance": {
+          "ruleset.values.riser_min": {
+            "note": "Approved Document K (2013 edition incorporating 2013 amendments), section 1, rise and going of a utility stair: minimum rise 150 mm. Checked against published summaries of the AD K guidance (Designing Buildings Wiki, RICS); a 2026 review proposes changes for general access and utility stairs that are not yet in force.",
+            "source": "uk-approved-document-k",
+            "status": "norm"
+          },
+          "ruleset.values.riser_max": {
+            "note": "Approved Document K (2013 edition incorporating 2013 amendments), section 1, rise and going of a utility stair: maximum rise 190 mm. Checked against published summaries of the AD K guidance (Designing Buildings Wiki, RICS); a 2026 review proposes changes for general access and utility stairs that are not yet in force.",
+            "source": "uk-approved-document-k",
+            "status": "norm"
+          },
+          "ruleset.values.going_min": {
+            "note": "Approved Document K (2013 edition incorporating 2013 amendments), section 1, rise and going of a utility stair: minimum going 250 mm. Checked against published summaries of the AD K guidance (Designing Buildings Wiki, RICS); a 2026 review proposes changes for general access and utility stairs that are not yet in force.",
+            "source": "uk-approved-document-k",
+            "status": "norm"
+          },
+          "ruleset.values.going_max": {
+            "note": "Approved Document K (2013 edition incorporating 2013 amendments), section 1, rise and going of a utility stair: maximum going 400 mm. Checked against published summaries of the AD K guidance (Designing Buildings Wiki, RICS); a 2026 review proposes changes for general access and utility stairs that are not yet in force.",
+            "source": "uk-approved-document-k",
+            "status": "norm"
+          },
+          "ruleset.values.rule_min": {
+            "note": "Approved Document K (2013 edition incorporating 2013 amendments), section 1: twice the rise plus the going between 550 and 700 mm. Checked against published summaries of the AD K guidance (Designing Buildings Wiki, RICS); a 2026 review proposes changes for general access and utility stairs that are not yet in force.",
+            "source": "uk-approved-document-k",
+            "status": "norm"
+          },
+          "ruleset.values.rule_max": {
+            "note": "Approved Document K (2013 edition incorporating 2013 amendments), section 1: twice the rise plus the going between 550 and 700 mm. Checked against published summaries of the AD K guidance (Designing Buildings Wiki, RICS); a 2026 review proposes changes for general access and utility stairs that are not yet in force.",
+            "source": "uk-approved-document-k",
+            "status": "norm"
+          }
+        }
+      }
+    }
+  ]
+}

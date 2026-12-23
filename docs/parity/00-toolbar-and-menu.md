@@ -112,7 +112,7 @@ The column "What it can run today" says what is behind it:
 | From surface | nothing: same reason | **waits on OPO** (`14-roofs.md`) |
 | Add boundary | `RoofAdd` | **differs**: only where the result is one rectangle (`roof_area.rs`) |
 | Subtract boundary | `RoofSubtract` | **differs**: only where the result is one rectangle (`roof_area.rs`) |
-| Explode into slabs | nothing: needs a sloped slab | **waits on OPO** (`14-roofs.md`) |
+| Explode into slabs | Rhino's `_Explode` | **differs**: plain solids, as VisualARQ gives, with no button of our own (`14-roofs.md`) |
 | Change slope angle | `RoofChangeSlopeAngle` | **done** (`ToolbarTests.EveryButtonAndMenuEntryRunsACommandOfCurvaLite`) |
 
 ## Tab 2: edit tools

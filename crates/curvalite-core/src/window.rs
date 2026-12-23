@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::attributes::{self, StyleAttributes};
 use crate::block_source::BlockSource;
 use crate::door_handle::HandleFrom;
+use crate::door_style::OpeningKind;
 use crate::edit::Edit;
 use crate::hole::{self, DEFAULT_SIZE, GoesInto, NamedSize, Shape, check_sizes};
 use crate::leaf_place::LeafPlace;
@@ -127,6 +128,9 @@ pub struct WindowStyle {
     /// Where the leaves stand in the frame. They start at the interior side, as OPO makes them.
     #[serde(default, skip_serializing_if = "LeafPlace::is_interior")]
     pub leaf_place: LeafPlace,
+    /// How the leaves move: swung or hung, or slid along tracks. Swing is what older files mean.
+    #[serde(default, skip_serializing_if = "OpeningKind::is_swing")]
+    pub opening: OpeningKind,
     /// Whether the leaves that have glass have it. A style can leave it out.
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub glass: bool,
@@ -165,6 +169,7 @@ fn starting(name: &str, leaves: &[Leaf]) -> WindowStyle {
         width: 1.2,
         height: 1.35,
         leaves: leaves.to_vec(),
+        opening: OpeningKind::Swing,
         frame_width: 0.05,
         frame_depth: 0.1,
         frame_material: "painted_timber".into(),
@@ -244,6 +249,10 @@ impl Style for WindowStyle {
             || self.shape.is_some()
             || self.look.is_new()
             || self.leaves.iter().any(new_leaf)
+    }
+
+    fn needs_015(&self) -> bool {
+        !self.opening.is_swing()
     }
 
     fn needs_latest(&self) -> bool {

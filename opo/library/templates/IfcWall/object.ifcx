@@ -522,7 +522,7 @@
         "opo::slots": [
           {
             "name": "path",
-            "type": "polyline",
+            "type": "path",
             "plane": "xy",
             "default": [[0.0, 0.0], [5.0, 0.0]],
             "rules": {
@@ -575,7 +575,7 @@
             },
             {
               "name": "path_length",
-              "expr": "sum(for i in 1..count(path) - 1 return sqrt((path[i + 1][1] - path[i][1]) ** 2 + (path[i + 1][2] - path[i][2]) ** 2))"
+              "expr": "length(path)"
             }
           ],
           "checks": [
@@ -1093,8 +1093,8 @@
                 "Height": "height"
               },
               "from_geometry": [
-                "GrossFootPrintArea",
-                "NetFootPrintArea",
+                "GrossFootprintArea",
+                "NetFootprintArea",
                 "GrossSideArea",
                 "NetSideArea",
                 "GrossVolume",
