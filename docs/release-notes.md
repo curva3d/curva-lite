@@ -6,7 +6,7 @@ New since 0.1.4:
 
 - Spiral stairs, stairs made of boards, and a Spiral option in the `Stair` command. A stair now goes on until you press Enter, so it can have more than one turn.
 - Roofs: hip and shed roofs over any straight outline, with a slope for each edge, and roofs made from flat surfaces.
-- Doors and windows: sliding, hung, folding, double swing and pocket, plus awning and hopper windows whose sash opens with the aperture.
+- Doors that slide, fold, swing both ways or go into a pocket, and windows that slide or are hung. Awning and hopper windows open with the aperture. Choose them under Opening kind in the style window, or in the steps for a new style.
 - Doors and windows inside curtain walls. Curtain walls can also lean, and have supports and different cells.
 - Style windows: new styles are made step by step, with a picture and a list of parts.
 - Guides from curves, with labels that count on, and your own number of rows and names.
@@ -17,11 +17,36 @@ New since 0.1.4:
 
 Fixed:
 
+- A choice made with the keyboard in a list of a style window, such as the kind of a wall layer or the total of a table column, was shown but not kept after OK.
+- The lists in the Levels, Sections, Tables and Clashes panels stayed empty until the panel changed its size.
+- Door stops keep their own colour.
 - Editing large models is faster.
 - The volume of a slab that is cut by walls or other slabs is now what is left of it. 0.1.4 gave the volume of the whole slab.
 - A slab is cut exactly at corners where three or more walls meet at odd angles.
 - The lines of a wall in a plan stop at a column, also when the wall has a door.
 - When a difficult corner is worked out later, it no longer gets in the way of Undo.
+
+Good to know:
+
+- If a very difficult meeting of walls takes too long to work out, the wall is shown with plain ends first, and Rhino keeps working. When the result comes later, the corner is put right by itself.
+- Drawing a very large curtain wall, such as 30 x 12 m, takes about a quarter longer than in 0.1.4.
+- A Front view can turn into a Perspective view by itself, as in 0.1.4. We see it only in long runs of our automatic tests and do not know the cause yet. If you see it, choose Set View > Front, and please tell us what you did before.
+- Two nested curves give two roofs, not a roof with a courtyard.
+- A stair ends when its steps are used up, also when you drew it further. Its landings lie beside the point where you turn, not centred on it.
+- Sliding and hung windows take only their width and height from the style. Its frame and sash sizes change nothing there yet.
+- `SelWalls` asks which walls first, as in 0.1.4. Choose All for every wall.
+- Windows that swing are still drawn closed, whatever their aperture.
+- The IFC file holds walls, doors, windows, openings, slabs, roofs, columns, beams, stairs, railings and curtain walls. Spaces, furniture, tags, sections, guides and tables are left out.
+- Sliding, hung, and top and bottom hung windows show a small open strip, about 1 cm wide, beside the inside sill board. This will be repaired in a later version.
+- A hinged door whose leaf is set to Exterior has its stop on the wrong side of the leaf, as in earlier versions. The swing in the plan is right.
+- An open awning or hopper sash runs into the wall above or below its hole.
+- Going through the steps for a table style again sets the total of the Quantity column back to none. Set it once more in the style window.
+- After you choose another style in the Tables panel, run `UpdateTables` if the table in the model does not change.
+- In the IFC file, sliding, folding, double swing and pocket doors are written as hinged doors, and the new window kinds as ordinary windows.
+- Do not open files from 0.1.5 in an older version. Objects that use something new are left alone there and cannot be edited.
+- `ExportSelectedToIFC` writes only what you select. To get the doors and windows of a wall, select them too.
+- Drawings do not follow the model by themselves at first. Run `UpdateDrawings`, or turn on "update by itself" for a drawing.
+- Mac: the package is built for Rhino 8 for Mac, but nobody has tried it there yet.
 
 ## 0.1.4
 
