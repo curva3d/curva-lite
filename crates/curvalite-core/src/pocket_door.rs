@@ -31,14 +31,14 @@ impl Engine {
     pub(crate) fn make_pocket_door(&self, door: &DoorValues) -> Result<DoorShape> {
         let vals = values(door.width, door.height, door.slides_left);
         check_limits(&self.pocket_door, &vals)?;
-        let made = self
-            .pocket_door
-            .evaluate(&self.library, &vals, &Map::new(), None)?;
+        let made =
+            self.pocket_door
+                .evaluate(&self.library, &vals, &Map::new(), door.host().as_ref())?;
         check(&self.pocket_door, &made)?;
         let swing = made.plan_symbols(Lod::Low)?;
         Ok(DoorShape {
             parts: made.model(Lod::High)?,
-            opening: made.void()?,
+            opening: self.door_hole(door, &made)?,
             swing: swing.into_iter().flat_map(|s| s.curves).collect(),
             ..DoorShape::default()
         })

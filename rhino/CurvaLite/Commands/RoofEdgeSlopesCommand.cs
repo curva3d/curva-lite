@@ -39,6 +39,11 @@ public sealed class RoofEdgeSlopesCommand : Command
         {
             return Result.Cancel;
         }
+        // The edges that were set before and not clicked now keep their slopes.
+        foreach ((int edge, double angle) in SlopesOf(model, roof))
+        {
+            slopes.TryAdd(edge, angle);
+        }
         JsonArray list = [];
         foreach ((int edge, double angle) in slopes)
         {
@@ -54,6 +59,15 @@ public sealed class RoofEdgeSlopesCommand : Command
         doc.Views.Redraw();
         return Result.Success;
     });
+
+    /// <summary>The slopes that the edges of a roof have of their own.</summary>
+    private static List<(int Edge, double Angle)> SlopesOf(DocumentModel model, Guid roof)
+    {
+        JsonNode? settings = model.Get(roof) is { } known ? JsonNode.Parse(known.Record.Text)?["settings"] : null;
+        return settings?["form"]?.GetValue<string>() == "by_edge" && settings["edge_slopes"] is JsonArray own
+            ? [.. own.Select(pair => (pair!["edge"]!.GetValue<int>(), pair["angle"]!.GetValue<double>()))]
+            : [];
+    }
 
     /// <summary>Asks for the edges, in turn, and their angles, until Enter. The edges are numbered from 1, as the core counts them.</summary>
     private static SortedDictionary<int, double> PickSlopes(RhinoDoc doc, Point3d[] corners)

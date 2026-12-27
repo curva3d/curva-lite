@@ -153,6 +153,85 @@ public sealed class StyleWindowTests : WindowsTest
         });
     }
 
+    /// <summary>A value that is on no page can never be changed, as the opening kind was in the package of 0.1.5 before it was tried by hand.</summary>
+    [Test]
+    public void EveryValueOfADoorOrWindowStyleIsOnAPage()
+    {
+        InDoors(true, (w, _) =>
+        {
+            Assert.That(w.Unreachable, Is.Empty);
+            w.PartList!.Choose("Leaf");
+            Assert.That(w.IsShown("opening"), Is.True);
+        });
+        InWindow((w, _) =>
+        {
+            Assert.That(w.Unreachable, Is.Empty);
+            Assert.That(w.IsShown("opening"), Is.True, "on the first page");
+        });
+    }
+
+    [TestCase("Double swing", "double_swing")]
+    [TestCase("Sliding", "sliding")]
+    [TestCase("Folding", "folding")]
+    [TestCase("Pocket", "pocket")]
+    public void TheStepsMakeEveryKindOfDoor(string name, string kind)
+    {
+        Wall(0, 0, 4, 0);
+        Answering(w => Finished(w, name), () => InDoors(true, (w, draft) =>
+        {
+            w.NewStyle();
+            Assert.That(draft.Error, Is.Null);
+        }));
+        Assert.That(Door("Tried").Opening, Is.EqualTo(kind));
+        Make("_-Door _Style=Tried 2,0 2,1 _Enter", ObjectKind.Door);
+        AssertRight();
+    }
+
+    [TestCase("Two sliding sashes", "sliding")]
+    [TestCase("Hung", "hung")]
+    [TestCase("Top and bottom hung", "top_bottom_hung")]
+    public void TheStepsMakeEveryKindOfWindow(string name, string kind)
+    {
+        Wall(0, 0, 4, 0);
+        Answering(w => Finished(w, name), () => InWindow((w, draft) =>
+        {
+            w.NewStyle();
+            Assert.That(draft.Error, Is.Null);
+        }));
+        Assert.That(Starting("Tried").Opening, Is.EqualTo(kind));
+        Guid window = Window(2, 0, "_Style=Tried");
+        // The tests' windows are 0.9 m above the floor. Theirs stood as much too high, and the wall had no hole there.
+        Assert.That(Box(window).Min.Z, Is.EqualTo(0.9).Within(0.05));
+        AssertRight();
+    }
+
+    [TestCase("Awning", 1)]
+    [TestCase("Hopper", -1)]
+    public void AWindowThatTheStepsMakeOpensWithItsAperture(string name, int way)
+    {
+        Wall(0, 0, 6, 0);
+        Answering(w => Finished(w, name), () => InWindow((w, draft) =>
+        {
+            w.NewStyle();
+            Assert.That(draft.Error, Is.Null);
+        }));
+        double Sash(Guid window) => PartsOf(window, "Sash").Min(b => b.Min.Z);
+        double shut = Sash(Window(2, 0, "_Style=Tried"));
+        double open = Sash(Window(4, 0, "_Style=Tried _Aperture=50"));
+        Assert.That((open - shut) * way, Is.GreaterThan(0.1));
+        AssertRight();
+    }
+
+    private static IStyle? Finished(StyleWizard w, string kind)
+    {
+        w.SetName("Tried");
+        w.ChooseKind(kind);
+        Assert.That(w.Picture.Message, Is.Empty);
+        w.Next();
+        w.Next();
+        return w.Made;
+    }
+
     [Test]
     public void AWindowStyleHasNamedSizesAndItsWindowsFollowThem()
     {

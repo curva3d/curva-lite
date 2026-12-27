@@ -334,6 +334,19 @@ pub struct DoorValues {
     pub slides_left: bool,
 }
 
+impl DoorValues {
+    /// What OPO is told of the wall. The kinds that OPO made later ask for its two faces, seen from its middle. Without it a door is made for a wall of OPO's own thickness.
+    pub(crate) fn host(&self) -> Option<Map<String, Json>> {
+        self.wall.map(|t| {
+            map([
+                ("thickness", json!(t)),
+                ("face_front", json!(t / 2.0)),
+                ("face_back", json!(t / 2.0)),
+            ])
+        })
+    }
+}
+
 /// A mirror image of a door. The fourth way to hang it, with both the other way round, is the
 /// same door turned half a turn.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -708,16 +721,12 @@ impl Engine {
             Mirrored::Along => values.insert("flip".into(), json!({ "x": "right" })),
             Mirrored::Across => values.insert("flip".into(), json!({ "y": "back" })),
         };
-        let host = door.wall.map(|t| map([("thickness", json!(t))]));
+        let host = door.host();
         let made = self
             .door
             .evaluate(&self.library, &values, &Map::new(), host.as_ref())?;
         check(&self.door, &made)?;
-        // A door that is cut only part of the way into its wall has the hole of an opening of that depth.
-        let hole = match door.recess {
-            Some(_) => self.make_opening(door)?.opening,
-            None => made.void()?,
-        };
+        let hole = self.door_hole(door, &made)?;
         let mut parts = made.model(Lod::High)?;
         let hinge_low = crate::door_handle::hinge_at_low(&parts);
         if !plan.handle {
@@ -748,6 +757,18 @@ impl Engine {
                 .collect(),
             ..DoorShape::default()
         })
+    }
+
+    /// The hole of a door. One that is cut only part of the way into its wall has the hole of an opening of that depth.
+    pub(crate) fn door_hole(
+        &self,
+        door: &DoorValues,
+        made: &Evaluated<'_>,
+    ) -> Result<Option<Body>> {
+        match door.recess {
+            Some(_) => Ok(self.make_opening(door)?.opening),
+            None => Ok(made.void()?),
+        }
     }
 
     fn make_opening(&self, opening: &DoorValues) -> Result<DoorShape> {

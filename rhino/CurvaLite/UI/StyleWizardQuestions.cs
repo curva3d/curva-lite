@@ -7,8 +7,10 @@ namespace CurvaLite.UI;
 internal static class StyleWizardQuestions
 {
     public static WizardQuestions Door => new(
-        // Sliding doors wait on OPO, so there is one kind.
-        [new("One leaf on hinges", s => s, _ => true)],
+        [
+            DoorKind("One leaf on hinges", null), DoorKind("Double swing", "double_swing"), DoorKind("Sliding", "sliding"),
+            DoorKind("Folding", "folding"), DoorKind("Pocket", "pocket"),
+        ],
         [
             Part<DoorStyle>("Frame", s => s.Frame != false, (s, v) => s with { Frame = v ? null : false }),
             Part<DoorStyle>("Stop", s => s.StopWidth > 0, (s, v) => s with { StopWidth = v ? 0.02 : 0 }),
@@ -28,9 +30,12 @@ internal static class StyleWizardQuestions
             Leaves("One leaf, hinged at the side", "side_start"),
             Leaves("Two leaves, hinged at the sides", "side_start", "side_end"),
             Leaves("Fixed pane", "fixed"),
-            Leaves("Hopper: hinged at the bottom", "tilt"),
-            Leaves("Awning: hinged at the top", "awning"),
+            Moving("Hopper", "hopper", "tilt"),
+            Moving("Awning", "awning", "awning"),
             Leaves("Sliding, beside a fixed pane", "sliding_start", "fixed"),
+            Sashes("Two sliding sashes", "sliding"),
+            Sashes("Hung", "hung"),
+            Sashes("Top and bottom hung", "top_bottom_hung"),
         ],
         [
             Part<WindowStyle>("Frame", s => s.Frame != false, (s, v) => s with { Frame = v ? null : false }),
@@ -50,7 +55,18 @@ internal static class StyleWizardQuestions
         ]);
 
     private static WizardKind Leaves(string name, params string[] leaves) =>
-        new(name, s => ((WindowStyle)s) with { Leaves = leaves }, s => ((WindowStyle)s).Leaves.SequenceEqual(leaves));
+        new(name, s => ((WindowStyle)s) with { Leaves = leaves, Opening = null }, s => s is WindowStyle { Opening: null } w && w.Leaves.SequenceEqual(leaves));
+
+    /// <summary>One sash that moves with the aperture, which its opening kind says.</summary>
+    private static WizardKind Moving(string name, string opening, string leaf) =>
+        new(name, s => ((WindowStyle)s) with { Opening = opening, Leaves = [leaf] }, s => ((WindowStyle)s).Opening == opening);
+
+    /// <summary>A window whose opening kind says what its sashes are.</summary>
+    private static WizardKind Sashes(string name, string opening) =>
+        new(name, s => ((WindowStyle)s) with { Opening = opening }, s => ((WindowStyle)s).Opening == opening);
+
+    private static WizardKind DoorKind(string name, string? opening) =>
+        new(name, s => ((DoorStyle)s) with { Opening = opening }, s => ((DoorStyle)s).Opening == opening);
 
     private static WizardPart Part<T>(string name, Func<T, bool> has, Func<T, bool, T> with)
         where T : IStyle => new(name, s => has((T)s), (s, v) => with((T)s, v));

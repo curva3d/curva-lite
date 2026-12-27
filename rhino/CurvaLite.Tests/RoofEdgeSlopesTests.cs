@@ -28,6 +28,20 @@ public sealed class RoofEdgeSlopesTests : SlabsTest
     }
 
     [Test]
+    public void AnotherRunKeepsTheEdgesThatWereSetBefore()
+    {
+        Guid together = Roof(0, 0, 6, 4), apart = Roof(20, 0, 26, 4);
+        EdgeSlopes(together, "3,0,0 10 3,4,0 20 _Enter");
+        EdgeSlopes(apart, "23,0,0 10 _Enter");
+        EdgeSlopes(apart, "23,4,0 20 _Enter");
+        Assert.That(Volume(apart), Is.EqualTo(Volume(together)).Within(1e-6), History);
+        // An edge that is clicked again takes its new slope.
+        double before = Volume(apart);
+        EdgeSlopes(apart, "23,4,0 10 _Enter");
+        Assert.That(Volume(apart), Is.LessThan(before), History);
+    }
+
+    [Test]
     public void EnterAtOnceChangesNothing()
     {
         Guid roof = Roof(0, 0, 6, 4);

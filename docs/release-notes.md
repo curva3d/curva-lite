@@ -5,7 +5,7 @@
 New since 0.1.4:
 
 - Spiral stairs, stairs made of boards, and a Spiral option in the `Stair` command. A stair now goes on until you press Enter, so it can have more than one turn.
-- Roofs: hip and shed roofs over any straight outline, with courtyards and a slope for each edge, and roofs made from flat surfaces.
+- Roofs: hip and shed roofs over any straight outline, with a slope for each edge, and roofs made from flat surfaces.
 - Doors and windows: sliding, hung, folding, double swing and pocket, plus awning and hopper windows whose sash opens with the aperture.
 - Doors and windows inside curtain walls. Curtain walls can also lean, and have supports and different cells.
 - Style windows: new styles are made step by step, with a picture and a list of parts.

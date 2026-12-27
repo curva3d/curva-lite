@@ -93,19 +93,40 @@ pub struct WindowChoices {
     pub materials: Vec<Choice>,
 }
 
+impl WindowPlan {
+    /// A window of this style that stands in no wall.
+    pub(crate) fn free(style: &WindowStyle) -> Self {
+        Self {
+            style: style.clone(),
+            faces: None,
+            outline: style.shape.clone(),
+            recess: None,
+            turned: false,
+            aperture: 0.0,
+        }
+    }
+}
+
 /// How far the faces of the wall are from the frame's own middle, towards -y and +y.
 fn faces(plan: &WindowPlan) -> [f64; 2] {
     let half = plan.style.frame_depth / 2.0;
     plan.faces.unwrap_or([half, half])
 }
 
-fn told_faces(plan: &WindowPlan) -> Map<String, Json> {
+pub(crate) fn told_faces(plan: &WindowPlan) -> Map<String, Json> {
     let [near, far] = faces(plan);
     map([
         ("thickness", json!(near + far)),
         ("y_min", json!(-near)),
         ("y_max", json!(far)),
     ])
+}
+
+/// The hole of a window around the middle of its wall, where the wall wants it.
+pub(crate) fn around_the_wall(plan: &WindowPlan, hole: &Body) -> Body {
+    let [near, far] = faces(plan);
+    let middle = (far - near) / 2.0;
+    hole.mapped(&|[x, y, z]: [f64; 3]| [x, y - middle, z])
 }
 
 impl Engine {
@@ -123,13 +144,14 @@ impl Engine {
             | OpeningKind::Pocket
             | OpeningKind::Awning
             | OpeningKind::Hopper => {}
-            OpeningKind::Sliding => return self.make_sliding_window(width, height),
-            OpeningKind::Hung => return self.make_hung_window(width, height),
-            OpeningKind::TopBottomHung => return self.make_top_bottom_hung_window(width, height),
+            OpeningKind::Sliding => return self.make_sliding_window(width, height, plan),
+            OpeningKind::Hung => return self.make_hung_window(width, height, plan),
+            OpeningKind::TopBottomHung => {
+                return self.make_top_bottom_hung_window(width, height, plan);
+            }
         }
         let host = told_faces(plan);
         let made = self.evaluate_window(width, height, plan)?;
-        let [near, far] = faces(plan);
         let mut parts = made.model(Lod::High)?;
         parts.retain(|p| plan.style.handle || p.part.as_deref() != Some(HIDDEN_PART));
         let parts = window_handle::made(parts, &plan.style.look);
@@ -168,12 +190,9 @@ impl Engine {
         } else {
             made.void()?
         };
-        // The wall wants the hole around its own middle.
-        let middle = (far - near) / 2.0;
-        let centred = |b: Body| b.mapped(&|[x, y, z]: [f64; 3]| [x, y - middle, z]);
         Ok(DoorShape {
             parts,
-            opening: hole.map(centred),
+            opening: hole.map(|h| around_the_wall(plan, &h)),
             depth: plan.style.frame_depth,
             swing: symbols.collect(),
             ..DoorShape::default()
@@ -260,15 +279,7 @@ impl Engine {
 
     /// Whether OPO can make a window of this style in its own size.
     pub fn check_window_style(&self, style: &WindowStyle) -> Result<()> {
-        let plan = WindowPlan {
-            style: style.clone(),
-            faces: None,
-            outline: style.shape.clone(),
-            recess: None,
-            turned: false,
-            aperture: 0.0,
-        };
-        self.make_window(style.width, style.height, &plan)
+        self.make_window(style.width, style.height, &WindowPlan::free(style))
             .map(|_| ())
     }
 

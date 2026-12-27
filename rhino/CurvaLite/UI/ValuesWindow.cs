@@ -29,6 +29,9 @@ internal abstract class ValuesWindow<T> : StylesWindow
     /// <summary>The list of the parts, where the window has one.</summary>
     internal StylePartList? PartList { get; private set; }
 
+    /// <summary>The values that no part in the list shows, which nobody could ever reach. For tests.</summary>
+    internal IEnumerable<string> Unreachable => PartList is { } list ? rows.RowKeys.Except(list.Keys) : [];
+
     /// <inheritdoc/>
     protected override void ShowParts() => rows.Show(Chosen);
 

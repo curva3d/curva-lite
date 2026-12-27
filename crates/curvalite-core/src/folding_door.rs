@@ -44,9 +44,9 @@ impl Engine {
     pub(crate) fn make_folding_door(&self, door: &DoorValues) -> Result<DoorShape> {
         let vals = values(door.width, door.height, door.slides_left, 0.0);
         check_limits(&self.folding_door, &vals)?;
-        let made = self
-            .folding_door
-            .evaluate(&self.library, &vals, &Map::new(), None)?;
+        let made =
+            self.folding_door
+                .evaluate(&self.library, &vals, &Map::new(), door.host().as_ref())?;
         check(&self.folding_door, &made)?;
         let opo: Vec<NurbsCurve> = made
             .plan_symbols(Lod::Low)?
@@ -60,7 +60,7 @@ impl Engine {
         };
         Ok(DoorShape {
             parts: made.model(Lod::High)?,
-            opening: made.void()?,
+            opening: self.door_hole(door, &made)?,
             swing,
             ..DoorShape::default()
         })

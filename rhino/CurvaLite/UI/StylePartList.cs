@@ -70,6 +70,9 @@ internal sealed class StylePartList : TableLayout
     /// <summary>The entries as the list shows them, for tests.</summary>
     internal IEnumerable<string> Listed => list.Items.Select(i => i.Text);
 
+    /// <summary>The keys of all values and switches in the list, for tests.</summary>
+    internal IEnumerable<string> Keys => parts.SelectMany(p => p.Toggle is { } toggle ? [toggle, .. p.Rows] : p.Rows);
+
     /// <summary>Choose a part by its title.</summary>
     internal void Choose(string title) => list.SelectedIndex = Array.FindIndex(parts, p => p.Title == title);
 

@@ -112,8 +112,6 @@ public sealed class GoingOnTests : GuidesTest
 
     [TestCase("_-FloorSlab _FromCurves _Enter", ObjectKind.Slab, false)]
     [TestCase("_-FloorSlab _FromSurface _Enter", ObjectKind.Slab, true)]
-    [TestCase("_-Space _FromCurves _Enter _Enter", ObjectKind.Space, false)]
-    [TestCase("_-Space _FromSurfaces _Enter _Enter", ObjectKind.Space, true)]
     public void SelectedAreasAreUsedAtOnce(string command, object kind, bool isSurface)
     {
         Guid[] areas = [Square(0, 0, 4, 4), Square(6, 0, 9, 4)];

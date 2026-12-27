@@ -7,6 +7,7 @@ use serde_json::{Map, Value as Json, json};
 
 use crate::Result;
 use crate::opo::{DoorShape, Engine, check, check_limits};
+use crate::opo_window::{WindowPlan, around_the_wall, told_faces};
 use opo_engine::Object;
 use opo_model::Lod;
 
@@ -19,6 +20,8 @@ pub(crate) fn values(width: f64, height: f64) -> Map<String, Json> {
     values.insert("nominal_reference".into(), json!("opening"));
     values.insert("width".into(), json!(width));
     values.insert("height".into(), json!(height));
+    // The window stands at its elevation, so OPO's own height above the floor must not come on top.
+    values.insert("sill_height".into(), json!(0.0));
     values.insert("sashes".into(), json!(2));
     values.insert("tracks".into(), json!(2));
     values.insert("sash_1_operation".into(), json!("slide_right"));
@@ -30,8 +33,13 @@ pub(crate) fn values(width: f64, height: f64) -> Map<String, Json> {
 
 impl Engine {
     /// Make a sliding window of this size from the sliding object: its parts, the hole it cuts and its plan symbol.
-    pub(crate) fn make_sliding_window(&self, width: f64, height: f64) -> Result<DoorShape> {
-        self.make_window_object(&self.sliding_window, &values(width, height))
+    pub(crate) fn make_sliding_window(
+        &self,
+        width: f64,
+        height: f64,
+        plan: &WindowPlan,
+    ) -> Result<DoorShape> {
+        self.make_window_object(&self.sliding_window, &values(width, height), plan)
     }
 
     /// Make a window from one of the window objects with these values: its parts, its hole and its plan symbol.
@@ -39,14 +47,15 @@ impl Engine {
         &self,
         object: &Object,
         vals: &Map<String, Json>,
+        plan: &WindowPlan,
     ) -> Result<DoorShape> {
         check_limits(object, vals)?;
-        let made = object.evaluate(&self.library, vals, &Map::new(), None)?;
+        let made = object.evaluate(&self.library, vals, &Map::new(), Some(&told_faces(plan)))?;
         check(object, &made)?;
         let swing = made.plan_symbols(Lod::Low)?;
         Ok(DoorShape {
             parts: made.model(Lod::High)?,
-            opening: made.void()?,
+            opening: made.void()?.map(|hole| around_the_wall(plan, &hole)),
             swing: swing.into_iter().flat_map(|s| s.curves).collect(),
             ..DoorShape::default()
         })
@@ -61,6 +70,8 @@ mod tests {
 
     use super::{SLIDING_WINDOW, values};
     use crate::opo::{Engine, check, check_limits};
+    use crate::opo_window::WindowPlan;
+    use crate::window::starting_window_styles;
     use serde_json::Map;
 
     fn folder() -> std::path::PathBuf {
@@ -85,7 +96,9 @@ mod tests {
     #[test]
     fn the_engine_makes_a_sliding_window_with_parts_a_plan_symbol_and_an_opening() {
         let engine = Engine::open(&folder()).unwrap();
-        let shape = engine.make_sliding_window(1.2, 1.2).unwrap();
+        let shape = engine
+            .make_sliding_window(1.2, 1.2, &WindowPlan::free(&starting_window_styles()[0]))
+            .unwrap();
         assert!(!shape.parts.is_empty(), "a sliding window has parts");
         assert!(shape.opening.is_some(), "a sliding window cuts an opening");
         assert!(
@@ -98,7 +111,9 @@ mod tests {
     #[test]
     fn a_section_through_a_sliding_window_cuts_its_sashes_and_frame() {
         let engine = Engine::open(&folder()).unwrap();
-        let shape = engine.make_sliding_window(1.2, 1.2).unwrap();
+        let shape = engine
+            .make_sliding_window(1.2, 1.2, &WindowPlan::free(&starting_window_styles()[0]))
+            .unwrap();
         let named = |name: &str| shape.parts.iter().any(|p| p.part.as_deref() == Some(name));
         assert!(named("Sash"), "the sash is a part of the section");
         assert!(named("Frame"), "the frame is a part of the section");

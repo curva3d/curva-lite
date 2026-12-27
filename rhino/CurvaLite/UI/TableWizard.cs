@@ -25,11 +25,13 @@ internal sealed class TableWizard : Dialog<TableStyle?>
     private readonly List<TableColumn> columns = [];
     private readonly GridView columnGrid = new() { Size = new Size(380, 150), AllowMultipleSelection = false };
     private readonly System.Collections.ObjectModel.ObservableCollection<TableColumnRow> rows = [];
+    private readonly DropDown showsList = new() { ToolTip = "What the selected column shows for each object" };
     private readonly CheckBox quantityBox = new() { Text = "A column with the quantity of the objects of each row" };
     private readonly CheckBoxList shareList = new() { Orientation = Orientation.Vertical };
 
     private string name = "";
     private int step;
+    private bool isShowing;
     private bool hasQuantity;
     private HashSet<string> kinds = [];
     private HashSet<string> shared = [];
@@ -52,6 +54,15 @@ internal sealed class TableWizard : Dialog<TableStyle?>
         kindList.SelectedKeysChanged += (_, _) => kinds = [.. kindList.SelectedKeys];
         columnGrid.DataStore = rows;
         MakeColumnGrid();
+        showsList.Items.AddRange(ValueCodes.OfColumns.Select(c => new ListItem { Key = c.Name, Text = c.Name }));
+        columnGrid.SelectionChanged += (_, _) => ShowChosen();
+        showsList.SelectedKeyChanged += (_, _) =>
+        {
+            if (!isShowing && showsList.SelectedKey is { } chosen)
+            {
+                SetShows(columnGrid.SelectedRow, chosen);
+            }
+        };
         quantityBox.CheckedChanged += (_, _) => SetQuantity(quantityBox.Checked == true);
         shareList.SelectedKeysChanged += (_, _) => shared = [.. shareList.SelectedKeys];
         Content = new TableLayout(
@@ -105,6 +116,33 @@ internal sealed class TableWizard : Dialog<TableStyle?>
     {
         columns.Add(new TableColumn(title, ValueCodes.CodeOf(shows), [], false, false, "none", ""));
         ShowColumns();
+    }
+
+    /// <summary>Choose what a column shows, by its plain name.</summary>
+    internal void SetShows(int index, string shows)
+    {
+        if (index >= 0 && index < columns.Count && columns[index].Value != ValueCodes.CodeOf(shows))
+        {
+            columns[index] = columns[index] with { Value = ValueCodes.CodeOf(shows) };
+            ShowColumns();
+            columnGrid.SelectedRow = index;
+        }
+    }
+
+    /// <summary>Select a column and choose what it shows from the list, as a user does, for tests.</summary>
+    internal void ChooseShows(int index, string shows)
+    {
+        columnGrid.SelectedRow = index;
+        showsList.SelectedKey = shows;
+    }
+
+    private void ShowChosen()
+    {
+        isShowing = true;
+        int index = columnGrid.SelectedRow;
+        showsList.Enabled = index >= 0 && index < columns.Count;
+        showsList.SelectedKey = showsList.Enabled ? ValueCodes.NameOf(columns[index].Value) : null;
+        isShowing = false;
     }
 
     internal void RemoveColumn(int index)
@@ -244,6 +282,7 @@ internal sealed class TableWizard : Dialog<TableStyle?>
         return new TableLayout(
             new TableRow(new Label { Text = "Columns. Give each a title and choose what it shows." }),
             new TableRow(columnGrid) { ScaleHeight = true },
+            new TableRow(new TableLayout(new TableRow(new Label { Text = "The selected column shows", VerticalAlignment = VerticalAlignment.Center }, new TableCell(showsList, true))) { Spacing = new Size(6, 0) }),
             new TableRow(ButtonRow.Of(
                 ButtonRow.Button("Add", () => AddColumn(UniqueTitle(), "Name")),
                 ButtonRow.Button("Remove", () => RemoveColumn(columnGrid.SelectedRow)),
@@ -315,12 +354,8 @@ internal sealed class TableWizard : Dialog<TableStyle?>
         });
         columnGrid.Columns.Add(new GridColumn
         {
-            HeaderText = "Shows", Editable = true, Width = 200, Sortable = false,
-            DataCell = new ComboBoxCell
-            {
-                DataStore = ValueCodes.OfColumns.Select(c => c.Name).ToArray(),
-                Binding = Binding.Property((TableColumnRow r) => r.ShowsCell),
-            },
+            HeaderText = "Shows", Editable = false, Width = 200, Sortable = false,
+            DataCell = new TextBoxCell { Binding = Binding.Property((TableColumnRow r) => r.Shows) },
         });
     }
 

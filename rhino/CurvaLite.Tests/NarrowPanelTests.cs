@@ -67,6 +67,61 @@ public sealed class NarrowPanelTests : GuidesTest
         }));
     }
 
+    /// <summary>The lists of the panels were empty until the panel got another size, from 0.1.0 to 0.1.4.</summary>
+    [Test]
+    public void EveryListOfAPanelShowsItsColumnsAtOnce()
+    {
+        Wall(0, 0, 4, 0);
+        (string Name, Func<Control> Make)[] panels =
+            [("Levels", () => new LevelsPanel()), ("Sections", () => new SectionsPanel()), ("Tables", () => new TablesPanel()), ("Clashes", () => new Clashes.ClashesPanel())];
+        Assert.Multiple((Action)(() =>
+        {
+            foreach ((string name, Func<Control> make) in panels)
+            {
+                Form window = null!;
+                OnRhino.Do(() =>
+                {
+                    window = new Form { Content = make(), ClientSize = new Size(500, 520), ShowActivated = false, ShowInTaskbar = false, Title = name };
+                    window.Show();
+                });
+                Thread.Sleep(800);
+                int[] dark = OnRhino.Get(() =>
+                {
+                    int[] found = [.. ((Container)window.Content).Children.OfType<GridView>().Where(list => list.Columns.Count > 0).Select(list => DarkInHeader(window, list))];
+                    window.Close();
+                    return found;
+                });
+                Assert.That(dark, Is.Not.Empty.And.All.GreaterThan(20), $"dark dots in the heads of the lists of {name}");
+            }
+        }));
+    }
+
+    /// <summary>How many dark dots, which are letters, the picture of a list has in its head.</summary>
+    private static int DarkInHeader(Form window, GridView list)
+    {
+        string file = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"curvalite-list-{Guid.NewGuid():N}.png");
+        SavePanel(window, file);
+        try
+        {
+            using System.Drawing.Bitmap picture = new(file);
+            float scale = window.LogicalPixelSize;
+            PointF at = list.PointToScreen(PointF.Empty) - window.Location;
+            int found = 0;
+            for (int x = (int)((at.X + 4) * scale); x < Math.Min(picture.Width, (at.X + list.Width - 4) * scale); x++)
+            {
+                for (int y = (int)((at.Y + 4) * scale); y < Math.Min(picture.Height, (at.Y + 20) * scale); y++)
+                {
+                    found += picture.GetPixel(x, y).GetBrightness() < 0.4 ? 1 : 0;
+                }
+            }
+            return found;
+        }
+        finally
+        {
+            System.IO.File.Delete(file);
+        }
+    }
+
     [Test]
     public void TheInsertPanelFits([Values(180, 250, 400)] int width) => Assert.Multiple((Action)(() =>
     {

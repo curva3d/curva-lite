@@ -85,7 +85,7 @@ public sealed class StairCommand : Command
             double[]? cursor = null;
             PointAnswer next = ask.Ask("Next point. Press Enter when done", last, false, (preview, to, _) =>
             {
-                cursor = units.Metres(to);
+                cursor = Usable(units.Metres(to));
                 preview.Show(To(cursor));
             }, turns.Count > 0 ? ["Undo"] : []);
             if (next.Option is not null)
@@ -129,6 +129,12 @@ public sealed class StairCommand : Command
             last = at;
         }
     }
+
+    /// <summary>
+    /// The place of the cursor, or null when it is no use. In a perspective view it can lie near the horizon, thousands of
+    /// kilometres away, and the stair then ends in the direction of the points that were given.
+    /// </summary>
+    internal static double[]? Usable(double[] place) => place.All(v => Math.Abs(v) < 1e6) ? place : null;
 
     /// <summary>
     /// When the style has the comfort rule on and this stair breaks it, says so and asks whether to go on. A script has no question:

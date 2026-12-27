@@ -50,6 +50,20 @@ public sealed class TableWizardTests : TablesTest
     }
 
     [Test]
+    public void WhatAColumnShowsIsChosenFromTheListAndStays()
+    {
+        string[] made = OnWizard(null, [], w =>
+        {
+            w.AddColumn("First", "Name");
+            w.AddColumn("Second", "Name");
+            w.ChooseShows(1, "Volume");
+            w.ChooseShows(0, "Description");
+            return w.Columns.Select(c => ValueCodes.NameOf(c.Value)).ToArray();
+        });
+        Assert.That(made, Is.EqualTo(new[] { "Description", "Volume" }));
+    }
+
+    [Test]
     public void TheQuantityStepSharesRowsOnlyWithAQuantityColumnAndThePreviewSaysSo()
     {
         TableStyle made = OnWizard(null, [], w =>

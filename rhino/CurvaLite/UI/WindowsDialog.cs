@@ -74,7 +74,7 @@ internal sealed class WindowsDialog : HoleStylesDialog<WindowStyle>
         AddChoice("model_block", "Block for the model", BlockLibrary.Choices(doc), s => s.Blocks?.Model ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, true, key) });
         AddChoice("plan_block", "Block for plans", BlockLibrary.Choices(doc), s => s.Blocks?.Plan ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, false, key) });
         Fill(PartsAndValues(
-            new("General", ["gh_inputs", "width", "height", .. SizeKeys, "shape", "leaves", .. Enumerable.Range(1, MostLeaves).Select(n => $"leaf_{n}"), .. HostKeys]),
+            new("General", ["gh_inputs", "width", "height", .. SizeKeys, "shape", "opening", "leaves", .. Enumerable.Range(1, MostLeaves).Select(n => $"leaf_{n}"), .. HostKeys]),
             new("Frame", ["frame_width", "frame_follows", "frame_depth", "frame_material"], "frame"),
             new("Sash", ["leaf_width", "leaf_depth", "leaf_place"]),
             new("Glass", ["glass_thickness"], "glass"),

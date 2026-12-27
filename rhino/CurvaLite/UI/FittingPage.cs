@@ -19,6 +19,9 @@ internal sealed class FittingPage : Scrollable
     /// <summary>How wide a scroll bar is.</summary>
     private const int Bar = 18;
 
+    /// <summary>How wide a list starts. It is less than the narrowest panel, and grows with it.</summary>
+    private const int ListStart = 150;
+
     private readonly int? least;
     private bool isFitting;
 
@@ -33,6 +36,7 @@ internal sealed class FittingPage : Scrollable
         // Without this, what is inside gets the width that it would like to have, and reaches out of the panel.
         ExpandContentWidth = false;
         ExpandContentHeight = false;
+        StartLists(inside);
         Content = inside;
         SizeChanged += (_, _) => Fit();
         Load += (_, _) => Fit();
@@ -41,8 +45,21 @@ internal sealed class FittingPage : Scrollable
     /// <summary>Show something else.</summary>
     public void Show(Control inside)
     {
+        StartLists(inside);
         Content = inside;
         Fit();
+    }
+
+    /// <summary>Give each list a width to start with. In a page that scrolls, a list without one shows no columns and no rows until its size changes.</summary>
+    private static void StartLists(Control inside)
+    {
+        foreach (GridView list in inside is Container container ? container.Children.OfType<GridView>() : [])
+        {
+            if (list.Width <= 0)
+            {
+                list.Width = ListStart;
+            }
+        }
     }
 
     /// <summary>Arrange what is inside for the width of now. A part that folds changes the height, and so whether there is a scroll bar.</summary>

@@ -7,6 +7,15 @@ namespace CurvaLite.Tests;
 /// <summary>The first step number, the limits of the comfort rule and the clearance contour, as docs/behaviour/12 and 34 say.</summary>
 public sealed class StairExtrasTests : StairsTest
 {
+    /// <summary>Near the horizon of a perspective view the cursor is so far away that the core would refuse the stair.</summary>
+    [Test]
+    public void ACursorNearTheHorizonDoesNotEndAStair()
+    {
+        Assert.That(Commands.StairCommand.Usable([12, -3]), Is.EqualTo(new double[] { 12, -3 }));
+        Assert.That(Commands.StairCommand.Usable([4e9, 0]), Is.Null);
+        Assert.That(Commands.StairCommand.Usable([0, double.NaN]), Is.Null);
+    }
+
     [Test]
     public void TheFirstStepNumberStartsAtOneAndIsTypedInThePanelAlsoAsZeroOrNegative()
     {

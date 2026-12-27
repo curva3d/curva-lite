@@ -61,7 +61,7 @@ Steps in VisualARQ:
 |---|---|---|
 | The button From Curve | **done** | `ToolbarTests.AButtonMakesItsObjectFromWhatIsPicked` |
 | The option to do it | **done** | Option `FromCurves` of `Space`, with its own button. `EachClosedFlatCurveGivesOneAndTheRestIsSkipped` |
-| One curve at a time, each with its own name | **done** | Now true: each curve picked one at a time gets its name before it is made (`ObjectsFromAreas.RunOneSpace`). Only curves selected before the command share one name. `EachClosedFlatCurveGivesOneAndTheRestIsSkipped` |
+| One curve at a time, each with its own name | **done** | Now true: each curve picked one at a time gets its name before it is made (`ObjectsFromAreas.RunOneSpace`). Curves selected before the command are ignored, as in VisualARQ. `EachClosedFlatCurveGivesOneAndTheRestIsSkipped` |
 | A space with a hole, from one curve in another | **differs** | VisualARQ takes one curve and gives one space without a hole (tried). Ours: one space for each curve |
 
 ### 3. From flat surfaces

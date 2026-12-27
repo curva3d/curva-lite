@@ -78,6 +78,9 @@ internal sealed class ValueRows<T>(RhinoDoc doc, Func<T?> current, Action<T, T> 
 
     private void View() => rows.ForEach(r => r.Label.Visible = r.Control.Visible = r.Applies && (within?.Invoke(r.Key) ?? true));
 
+    /// <summary>The keys of all rows, for tests.</summary>
+    internal IEnumerable<string> RowKeys => rows.Select(r => r.Key);
+
     /// <summary>The text of a value.</summary>
     public string Text(string key) => rows.First(r => r.Key == key).Text();
 

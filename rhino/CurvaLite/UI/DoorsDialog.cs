@@ -43,7 +43,7 @@ internal sealed class DoorsDialog : HoleStylesDialog<DoorStyle>
             new("General", ["gh_inputs", .. SizeKeys, .. HostKeys]),
             new("Frame", ["frame_width", "frame_follows", "frame_depth"], "frame"),
             new("Stop", ["stop_width", "stop_depth"], "stop"),
-            new("Leaf", ["leaf_thickness", "leaf_place", "invert_opening"]),
+            new("Leaf", ["opening", "leaf_thickness", "leaf_place", "invert_opening"]),
             new("Handle", ["handle_height", "handle_from", "handle_edge", "handle_side", "handle_kind", "handle_plate", "handle_plate_direction"], "handle"),
             new("Blocks", ["model_block", "plan_block"])));
     }
