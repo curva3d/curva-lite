@@ -34,13 +34,6 @@ internal sealed class TableColumnRow(TableColumn column, Action changed)
         set => Set(column with { Value = ValueCodes.CodeOf(value) });
     }
 
-    /// <summary>The same as an object, as a list cell wants it.</summary>
-    public object ShowsCell
-    {
-        get => Shows;
-        set => Shows = value as string ?? Shows;
-    }
-
     /// <summary>What it shows for single kinds, written <c>window: height; space: area</c>.</summary>
     public string Others
     {
@@ -60,11 +53,10 @@ internal sealed class TableColumnRow(TableColumn column, Action changed)
         set => Set(column with { Comma = value });
     }
 
-    /// <summary>An object, as a list cell wants it.</summary>
-    public object Total
+    public string Total
     {
         get => column.Total;
-        set => Set(column with { Total = value as string ?? column.Total });
+        set => Set(column with { Total = value });
     }
 
     public bool TotalBorder

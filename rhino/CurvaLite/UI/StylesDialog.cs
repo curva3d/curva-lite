@@ -174,11 +174,11 @@ internal sealed class StylesDialog : StylesWindow
         grid.Columns.Add(Column("Layer", new TextBoxCell { Binding = Binding.Property((LayerRow r) => r.Name) }, 150));
         grid.Columns.Add(Column("Thickness", new TextBoxCell { Binding = Binding.Property((LayerRow r) => r.Thickness) }, 100));
         grid.Columns.Add(Column(
-            "Kind", new ComboBoxCell { DataStore = LayerRow.Kinds, Binding = Binding.Property((LayerRow r) => r.Kind) }, 90));
+            "Kind", ListCell.Of<LayerRow>(() => LayerRow.Kinds, r => r.Kind, (r, name) => r.Kind = name), 90));
         grid.Columns.Add(Column(
-            "Wraps", new ComboBoxCell { DataStore = LayerRow.Wraps, Binding = Binding.Property((LayerRow r) => r.Wrap) }, 90));
+            "Wraps", ListCell.Of<LayerRow>(() => LayerRow.Wraps, r => r.Wrap, (r, name) => r.Wrap = name), 90));
         grid.Columns.Add(Column(
-            "Function", new ComboBoxCell { DataStore = LayerRow.Functions, Binding = Binding.Property((LayerRow r) => r.Function) }, 100));
+            "Function", ListCell.Of<LayerRow>(() => LayerRow.Functions, r => r.Function, (r, name) => r.Function = name), 100));
     }
 
     private void WithRow(Action<int> action)

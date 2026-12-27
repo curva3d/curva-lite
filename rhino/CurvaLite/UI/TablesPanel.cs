@@ -22,11 +22,10 @@ internal sealed class TableItem(Table table, Action<Table, string, JsonNode?> ch
         set => change(table, "name", value);
     }
 
-    /// <summary>An object, as a list cell wants it.</summary>
-    public object Style
+    public string Style
     {
         get => table.Settings.Style;
-        set => change(table, "style", value as string ?? table.Settings.Style);
+        set => change(table, "style", value);
     }
 
     public bool Dynamic
@@ -57,7 +56,7 @@ public sealed partial class TablesPanel : Panel
     private readonly ObservableCollection<TableLine> rows = [];
     private readonly Label message = new() { Wrap = WrapMode.Word, Height = 32 };
     private readonly Button filters;
-    private readonly ComboBoxCell styleCell = new() { Binding = Binding.Property((TableItem t) => t.Style) };
+    private string[] styleNames = [];
 
     private Source? source;
     private TableContent? content;
@@ -318,7 +317,7 @@ public sealed partial class TablesPanel : Panel
     private void Show(DocumentModel model, Guid? chosen)
     {
         isFollowing = true;
-        styleCell.DataStore = [.. model.StylesOf(ObjectKind.Table).Styles.Select(s => s.Name)];
+        styleNames = [.. model.StylesOf(ObjectKind.Table).Styles.Select(s => s.Name)];
         items.Clear();
         foreach (Table table in model.Tables.All)
         {
@@ -444,7 +443,7 @@ public sealed partial class TablesPanel : Panel
         tables.Columns.Add(new GridColumn
         {
             HeaderText = "Style", Editable = true, Width = 110,
-            DataCell = styleCell,
+            DataCell = ListCell.Of<TableItem>(() => styleNames, t => t.Style, (t, name) => t.Style = name),
         });
         tables.Columns.Add(new GridColumn
         {

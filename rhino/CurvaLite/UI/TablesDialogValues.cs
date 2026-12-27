@@ -50,32 +50,12 @@ internal sealed partial class TablesDialog
             }
         }
 
-        public object KindCell
-        {
-            get => Kind;
-            set => Kind = value as string ?? Kind;
-        }
-
-        public object StyleCell
-        {
-            get => Style;
-            set => Style = value as string ?? Style;
-        }
-
-        public object ValueCell
-        {
-            get => Value;
-            set => Value = value as string ?? Value;
-        }
-
         /// <summary>Set without telling anyone.</summary>
         public void Load(string kind, string style, string value) => (this.kind, this.style, this.value) = (kind, style, value);
     }
 
     private readonly GridView valueGrid = new() { Size = new Size(420, 90), AllowMultipleSelection = false };
     private readonly ObservableCollection<ValueLine> valueRows = [];
-    private readonly ComboBoxCell valueKinds = new();
-    private readonly ComboBoxCell valueStyles = new();
 
     /// <summary>The lines of the value tab of the selected column, for tests.</summary>
     internal IReadOnlyList<ValueLine> ValueLines => valueRows;
@@ -89,18 +69,13 @@ internal sealed partial class TablesDialog
     private Control MakeValueTab()
     {
         valueGrid.DataStore = valueRows;
-        valueKinds.Binding = Binding.Property((ValueLine l) => l.KindCell);
-        valueStyles.Binding = Binding.Property((ValueLine l) => l.StyleCell);
-        valueGrid.Columns.Add(new GridColumn { HeaderText = "Type of object", DataCell = valueKinds, Editable = true, Width = 120, Sortable = false });
-        valueGrid.Columns.Add(new GridColumn { HeaderText = "Style", DataCell = valueStyles, Editable = true, Width = 140, Sortable = false });
+        (string Name, string Code)[] values = ValueCodes.With(Draft.Doc, ValueCodes.OfObjects);
+        valueGrid.Columns.Add(new GridColumn { HeaderText = "Type of object", DataCell = ListCell.Of<ValueLine>(() => Chosen?.Kinds ?? [], l => l.Kind, (l, name) => l.Kind = name), Editable = true, Width = 120, Sortable = false });
+        valueGrid.Columns.Add(new GridColumn { HeaderText = "Style", DataCell = ListCell.Of<ValueLine>(() => (Chosen?.Kinds ?? []).SelectMany(StylesOf).Distinct(), l => l.Style, (l, name) => l.Style = name), Editable = true, Width = 140, Sortable = false });
         valueGrid.Columns.Add(new GridColumn
         {
             HeaderText = "Value",
-            DataCell = new ComboBoxCell
-            {
-                DataStore = ValueCodes.With(Draft.Doc, ValueCodes.OfObjects).Select(c => c.Name).ToArray(),
-                Binding = Binding.Property((ValueLine l) => l.ValueCell),
-            },
+            DataCell = ListCell.Of<ValueLine>(() => values.Select(c => c.Name), l => l.Value, (l, name) => l.Value = name),
             Editable = true,
             Width = 140,
             Sortable = false,
@@ -126,8 +101,6 @@ internal sealed partial class TablesDialog
         {
             return;
         }
-        valueKinds.DataStore = style.Kinds;
-        valueStyles.DataStore = style.Kinds.SelectMany(StylesOf).Distinct().ToArray();
         // A type that is not ticked leaves the lines, and they come back with a tick.
         foreach ((string key, string code) in column.ByKind.Where(p => style.Kinds.Contains(p.Key.Split('/', 2)[0])).OrderBy(p => p.Key, StringComparer.Ordinal))
         {

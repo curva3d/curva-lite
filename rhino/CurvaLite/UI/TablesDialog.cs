@@ -168,13 +168,13 @@ internal sealed partial class TablesDialog : ValuesWindow<TableStyle>
         grid.Columns.Add(Column("Title", Text(r => r.Title), 100));
         grid.Columns.Add(Column(
             "Shows",
-            new ComboBoxCell { DataStore = ValueCodes.OfColumns.Select(c => c.Name).ToArray(), Binding = Binding.Property((TableColumnRow r) => r.ShowsCell) },
+            ListCell.Of<TableColumnRow>(() => ValueCodes.OfColumns.Select(c => c.Name), r => r.Shows, (r, name) => r.Shows = name),
             140));
         grid.Columns.Add(Column("Other kinds", Text(r => r.Others), 140));
         grid.Columns.Add(Column("Unit", Check(r => r.Unit), 40));
         grid.Columns.Add(Column("Comma", Check(r => r.Comma), 50));
         grid.Columns.Add(Column(
-            "Total", new ComboBoxCell { DataStore = TableColumnRow.Totals, Binding = Binding.Property((TableColumnRow r) => r.Total) }, 70));
+            "Total", ListCell.Of<TableColumnRow>(() => TableColumnRow.Totals, r => r.Total, (r, name) => r.Total = name), 70));
         grid.Columns.Add(Column("Total text", Text(r => r.TotalText), 140));
         grid.Columns.Add(Column("Border", Check(r => r.TotalBorder), 50));
     }

@@ -36,24 +36,24 @@ internal sealed class LayerRow(StyleLayer layer, RhinoDoc doc, Action changed)
         }
     }
 
-    public object Kind
+    public string Kind
     {
         get => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(Layer.Kind);
-        set => Change(Layer with { Kind = value is string kind ? kind.ToLowerInvariant() : Layer.Kind });
+        set => Change(Layer with { Kind = value.ToLowerInvariant() });
     }
 
     /// <summary>Where the layer wraps. A core does not wrap.</summary>
-    public object Wrap
+    public string Wrap
     {
         get => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(Layer.Wrap ?? "none");
-        set => Change(Layer with { Wrap = value is string wrap && wrap.ToLowerInvariant() != "none" ? wrap.ToLowerInvariant() : null });
+        set => Change(Layer with { Wrap = value.ToLowerInvariant() is var wrap && wrap != "none" ? wrap : null });
     }
 
     /// <summary>What the layer does, for information only. It changes no shape.</summary>
-    public object Function
+    public string Function
     {
         get => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(Layer.Function ?? "none");
-        set => Change(Layer with { Function = value is string f && f.ToLowerInvariant() != "none" ? f.ToLowerInvariant() : null });
+        set => Change(Layer with { Function = value.ToLowerInvariant() is var f && f != "none" ? f : null });
     }
 
     private void Change(StyleLayer next)

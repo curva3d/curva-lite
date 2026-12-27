@@ -37,27 +37,12 @@ internal sealed partial class TablesDialog
             }
         }
 
-        /// <summary>The column as an object, as a list cell wants it.</summary>
-        public object ColumnCell
-        {
-            get => Column;
-            set => Column = value as string ?? Column;
-        }
-
-        /// <summary>The direction as an object, as a list cell wants it.</summary>
-        public object DirectionCell
-        {
-            get => Direction;
-            set => Direction = value as string ?? Direction;
-        }
-
         /// <summary>Set without telling anyone.</summary>
         public void Load(string title, bool isDown) => (column, direction) = (title, isDown ? Down : Up);
     }
 
     private readonly GridView sortGrid = new() { Size = new Size(300, 90), AllowMultipleSelection = false };
     private readonly ObservableCollection<SortRow> sortRows = [];
-    private readonly ComboBoxCell sortColumns = new();
     private readonly CheckBoxList sharing = new() { Orientation = Orientation.Horizontal };
 
     /// <summary>
@@ -79,17 +64,18 @@ internal sealed partial class TablesDialog
         sortGrid.DataStore = sortRows;
         sortGrid.Columns.Add(new GridColumn
         {
-            HeaderText = "Sort by column", DataCell = sortColumns, Editable = true, Width = 160, Sortable = false,
+            HeaderText = "Sort by column",
+            DataCell = ListCell.Of<SortRow>(() => (Chosen?.Columns ?? []).Select(c => c.Title), r => r.Column, (r, name) => r.Column = name),
+            Editable = true, Width = 160, Sortable = false,
         });
         sortGrid.Columns.Add(new GridColumn
         {
             HeaderText = "Direction",
-            DataCell = new ComboBoxCell { DataStore = new[] { SortRow.Up, SortRow.Down }, Binding = Binding.Property((SortRow r) => r.DirectionCell) },
+            DataCell = ListCell.Of<SortRow>(() => [SortRow.Up, SortRow.Down], r => r.Direction, (r, name) => r.Direction = name),
             Editable = true,
             Width = 80,
             Sortable = false,
         });
-        sortColumns.Binding = Binding.Property((SortRow r) => r.ColumnCell);
         sharing.SelectedKeysChanged += (_, _) =>
         {
             if (!IsLoading)
@@ -111,7 +97,6 @@ internal sealed partial class TablesDialog
     private void ShowLists()
     {
         string[] titles = [.. (Chosen?.Columns ?? []).Select(c => c.Title)];
-        sortColumns.DataStore = titles;
         sortRows.Clear();
         foreach (SortKey key in Chosen?.Sort ?? [])
         {
