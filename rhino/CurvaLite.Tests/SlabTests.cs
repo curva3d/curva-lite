@@ -201,6 +201,16 @@ public sealed class SlabTests : SlabsTest
     }
 
     [Test]
+    public void ASlabWithAHoleShowsCornersOfItsOuterRingAndEachHole()
+    {
+        Guid slab = WithHole();
+        Select(slab);
+        Handle[] points = OnRhino.Get(() => Handles.Shown(Doc));
+        Assert.That(points.Count(p => p.Kind == HandleKind.SlabCorner && p.Corner.Ring == 0), Is.EqualTo(4), History);
+        Assert.That(points.Count(p => p.Kind == HandleKind.SlabCorner && p.Corner.Ring == 1), Is.EqualTo(4), History);
+    }
+
+    [Test]
     public void EachCornerCanBeDragged()
     {
         Guid slab = WithHole();

@@ -40,8 +40,8 @@ public sealed class WindowStyleTests : WindowsTest
         WindowStyle expected = new(
             OneLeaf, 2, 1.2, ["side_start", "fixed", "side_end"], 0.06, 0.09, "aluminium", 0.05, 0.08, 0.03, 1, 1, 0.02, false, true, 0.1, Handle: true, HandlePlate: "rectangle") { BarsOnLeaf = true };
         Assert.That(Edits.Json(made).ToJsonString(), Is.EqualTo(Edits.Json(expected).ToJsonString()));
-        // The window with bars on its leaf also cuts the place of its outside sill: 30 mm high, 30 mm wider at each side.
-        AssertVolume(wall, (6 * 0.3 * 2.7) - ((2 + 0.8) * 1.2 * 0.3) - ((2 + 0.8 + (4 * 0.03)) * 0.03 * 0.105));
+        // The window with bars on its leaf also cuts the place of its outside sill: 30 mm high, 20 mm wider at each side.
+        AssertVolume(wall, (6 * 0.3 * 2.7) - ((2 + 0.8) * 1.2 * 0.3) - ((2 + 0.8 + (4 * 0.02)) * 0.03 * 0.105));
         AssertFrame(own, 0.6, 1.4, 0.9, 2.1);
         Assert.That(PartsOf(window, "Sash"), Has.Length.EqualTo(8));
         Assert.That(PartsOf(window, "Sill"), Has.Length.EqualTo(1));

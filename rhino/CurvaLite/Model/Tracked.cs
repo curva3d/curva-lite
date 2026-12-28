@@ -116,7 +116,8 @@ internal sealed record Tracked(
     {
         SlabCorners = r.Corners,
         RoofRidge = r.Top is { } top ? (top, r.Rise) : null,
-        SlabHoles = [0],
+        // The corners are the outer ring and then one ring for each hole, so the holes are the rings after the first.
+        SlabHoles = [Math.Max(0, r.Corners.Length - 1)],
         SlabLayers = r.Layers,
         Sizes = new ShownSizes(r.Volume, r.Thickness, r.Area) { Slope = r.Slope, RidgeLength = r.RidgeLength, SlopeAreas = r.SlopeAreas },
     };

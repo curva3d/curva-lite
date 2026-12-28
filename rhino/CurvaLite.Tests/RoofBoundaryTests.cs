@@ -1,4 +1,6 @@
+using CurvaLite.Display;
 using NUnit.Framework;
+using Rhino.Geometry;
 
 namespace CurvaLite.Tests;
 
@@ -46,5 +48,19 @@ public sealed class RoofBoundaryTests : SlabsTest
         Boundary("RoofSubtractBoundary", roof, Square(10, 10, 12, 12));
         Assert.That(Volume(roof), Is.EqualTo(before).Within(1e-9));
         Assert.That(History, Does.Contain("beside"));
+    }
+
+    [Test]
+    public void ARoofWithAHoleShowsCornersOfItsOuterRingAndEachHole()
+    {
+        Guid roof = Roof(0, 0, 6, 4);
+        Boundary("RoofSubtractBoundary", roof, Square(2, 1, 3, 2));
+        Select(roof);
+        // The roof's height arrow is shown too; only the corners are checked here.
+        Handle[] points = OnRhino.Get(() => Handles.Shown(Doc)).Where(p => p.Kind == HandleKind.RoofCorner).ToArray();
+        Assert.That(points.Select(p => p.Name), Is.EqualTo(new[]
+        {
+            "Corner1", "Corner2", "Corner3", "Corner4", "Hole1Corner1", "Hole1Corner2", "Hole1Corner3", "Hole1Corner4",
+        }), History);
     }
 }
