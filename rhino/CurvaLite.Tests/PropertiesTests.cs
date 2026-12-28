@@ -129,6 +129,26 @@ public sealed class PropertiesTests : SlabsTest
         Assert.That(OnRhino.Get(() => SettingsPage.OnTop), Is.Null);
         OnRhino.Do(() => RhinoApp.RunScript(Doc.RuntimeSerialNumber, "_ObjectProperties", false));
         Assert.That(OnRhino.Now(() => Rhino.Commands.Command.InCommand()), Is.False, "it asks for nothing more");
+        AssertOnTop(kind);
+    }
+
+    /// <summary>A panel that was closed gets the pages of the object a moment later.</summary>
+    [Test]
+    public void TheCommandShowsOurPageAlsoWhenThePanelWasClosed()
+    {
+        Select(Make("_-Wall 0,0 4,0 _Enter _Enter", ObjectKind.Wall));
+        OnRhino.Do(() => Panels.ClosePanel(PanelIds.ObjectProperties));
+        OnRhino.WaitUntilIdle();
+        OnRhino.Do(() => RhinoApp.RunScript(Doc.RuntimeSerialNumber, "_ObjectProperties", false));
+        AssertOnTop(ObjectKind.Wall);
+    }
+
+    private static void AssertOnTop(ObjectKind kind)
+    {
+        for (int i = 0; i < 12 && OnRhino.Get(() => SettingsPage.OnTop) != kind; i++)
+        {
+            Thread.Sleep(250);
+        }
         Assert.That(OnRhino.Get(() => SettingsPage.OnTop), Is.EqualTo(kind));
     }
 }

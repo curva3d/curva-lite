@@ -12,12 +12,12 @@ namespace CurvaLite.Commands;
 /// Gives a style of windows or of openings a shape from a closed upright curve with straight sides, or the rectangle again. What
 /// has the style takes the shape at its own size.
 /// </summary>
-public abstract class StyleShapeCommand : Command
+public abstract class StyleShapeCommand : ModelCommand
 {
     private protected abstract ObjectKind Kind { get; }
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         DocumentModel model = Models.For(doc);
         IStyle[] styles = [.. model.StylesOf(Kind).Styles];

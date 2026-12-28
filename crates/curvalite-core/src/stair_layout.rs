@@ -14,12 +14,9 @@ use crate::{Error, Result};
 /// it would be shorter than a foot.
 const SMALLEST_TURN: f64 = 15.0;
 
-/// The cosine of a sharp turn at one landing, 120 degrees. From here the stair takes the newer
-/// stair walkline, which makes such a corner a landing.
-const SHARP_TURN: f64 = -0.5;
-
-/// The cosine of the largest turn at one landing that OPO makes, a turn back of 180 degrees.
-const LARGEST_TURN: f64 = -1.0;
+/// The cosine of the largest turn at one landing, 120 degrees. The newer stair walkline of OPO turns further, but it
+/// makes the stair one step longer than it is drawn (OPO library#1176).
+const LARGEST_TURN: f64 = -0.5;
 
 /// How much of the slab must show under the last step of the first flight.
 const THINNEST: f64 = 1e-3;
@@ -215,18 +212,11 @@ impl Layout {
             }
             if cos < LARGEST_TURN + 1e-6 {
                 return Err(Error::new(
-                    "A stair turns back on itself at one landing. Turn back with two landings.",
+                    "A stair turns by less than 120° at a landing. Turn back with two landings.",
                 ));
             }
         }
         Ok(())
-    }
-
-    /// Whether a turn at one of its landings is 120° or more, which needs the newer stair walkline.
-    pub(crate) fn is_sharp(&self) -> bool {
-        self.directions
-            .windows(2)
-            .any(|pair| dot(pair[0], pair[1]) <= SHARP_TURN + 1e-9)
     }
 
     /// How far the flights around a landing stop short of the point where their middle lines meet.

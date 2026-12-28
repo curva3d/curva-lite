@@ -4,13 +4,13 @@
 
 New since 0.1.5:
 
-- Curved walls: from arcs, circles and polycurves with `Wall` > FromCurves, and with the new `CurveWall` command, which also turns them straight again. They take doors and windows, join straight walls at their ends, and show as true arcs in plans.
+- Curved walls: from arcs, circles and curves made of lines and arcs with `Wall` > FromCurves, and with the new `CurveWall` command, which also turns them straight again. They take doors and windows, join straight walls at their ends, and show as true arcs in plans.
 - Slabs: a sloped slab can have its edge plumb, square to the slope or level.
 - Roofs: add or subtract a boundary, a square cut and a flat cut-off at the eaves, and edges that keep their own slope.
-- Stairs: a material for each part, curved landing edges, flat flights and a tree of the parts in the style window.
+- Stairs: a material for each part, flights that are a flat landing, and a list of the parts in the style window.
 - Railings: a style can be a list of parts that you add, remove and put in order, also with glass or mesh.
 - Doors: an entrance door, chosen under Opening kind. It is at least 1.6 m wide and 2.2 m high.
-- Windows: glazing bars on the leaf, sizes with names in a style, and an angle that shows the sash of a swing window open in 3D. The sashes of hung and sliding windows move with the aperture.
+- Windows: glazing bars on the leaf, sizes with names in a style, and an angle that shows the sash of a swing window open in 3D. The sashes of hung and sliding windows move as far as you open them.
 - Curtain walls: cells by number or by size, a frame round the edge, and turned mullions and transoms.
 - Tables can hide their total row.
 - Tags of spaces, slabs, roofs, stairs, railings, doors, windows, beams and columns are placed as in VisualARQ.
@@ -18,7 +18,7 @@ New since 0.1.5:
 
 Removed:
 
-- Grasshopper styles are no longer part of Curva Lite. A file that uses one is not opened by 0.1.6 and stays as it is. It still opens in 0.1.5.
+- Grasshopper styles are no longer part of Curva Lite. When you open a file that has one, a message says so, and Curva Lite leaves the file as it is: you see the building, but the commands of Curva Lite do not work in it. The file still opens as before in 0.1.5. If you import or paste such an object into another file, it becomes an ordinary block there.
 
 Fixed:
 
@@ -30,6 +30,7 @@ Fixed:
 - `ObjectProperties` and a double-click open the page of the object, not Rhino's own Object page.
 - A click far away from a roof is no longer taken as its nearest edge.
 - The picture of a new style shows your changes before you save them.
+- A corner of a roof with a hole can be dragged without losing the hole.
 - When a style in a file is damaged and cannot be used, a message now names it. Before, it went from the list without a word.
 
 Good to know:
@@ -39,18 +40,19 @@ Good to know:
 - Railing parts cannot have their own place, height, profile or turn yet.
 - Where three walls meet in one butt corner at odd angles, another wall can fill the corner than in 0.1.5 after you edit it, and two of them can share a small piece there. The outline of the corner stays the same in nearly every case.
 - If a very difficult meeting of walls takes too long to work out, the wall is shown with plain ends first, and Rhino keeps working. When the result comes later, the corner is put right by itself.
+- Drawing or dragging a long railing, moving a whole building up and dragging a layered wall in a large model take a little longer than in 0.1.5: hundredths of a second in our measurements. This will be repaired in a later version.
 - A Front view can turn into a Perspective view by itself, as in earlier versions. We do not know the cause yet. If you see it, choose Set View > Front, and please tell us what you did before.
 - Two nested curves give two roofs, not a roof with a courtyard.
 - Sliding and hung windows take only their width and height from the style. Its frame and sash sizes change nothing there yet.
-- Sliding, hung, and top and bottom hung windows show a small open strip, about 1 cm wide, beside the inside sill board.
+- A stair cannot turn by 120° or more at one landing, as in 0.1.5; a message says so. Turn back with two landings.
 - An open awning or hopper sash runs into the wall above or below its hole.
-- The IFC file holds walls, doors, windows, openings, slabs, roofs, columns, beams, stairs, railings and curtain walls. Spaces, furniture, tags, sections, guides and tables are left out. Awning and hopper windows are written as closed casements, and the opening kind of a window is not written yet.
+- The IFC file holds walls, doors, windows, openings, slabs, roofs, columns, beams, stairs, railings and curtain walls. Spaces, furniture, tags, sections, guides and tables are left out. Awning and hopper windows are written as closed casements, and the opening kind of a window is not written yet. An entrance door is left out too, because it is wider than an IFC door can be there yet; the export says so.
 - `ExportSelectedToIFC` writes only what you select. To get the doors and windows of a wall, select them too.
 - Drawings do not follow the model by themselves at first. Run `UpdateDrawings`, or turn on "update by itself" for a drawing.
 - Do not open files from 0.1.6 in an older version. Objects that use something new are left alone there and cannot be edited.
 - Mac: the package is built for Rhino 8 for Mac, but nobody has tried it there yet.
 
-**Still missing, among others:** walls from free curves; curved beams, railings and curtain walls; a roof with a courtyard in one command. `docs/parity` lists what is missing for each object.
+**Still missing, among others:** walls from free curves; curved beams, railings and curtain walls; a roof with a courtyard in one command. A list for each object is on our GitHub page, in the folder `docs/parity`.
 
 ## 0.1.5
 

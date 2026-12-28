@@ -47,7 +47,7 @@ The length follows from the height, the tread and the number of steps, not from 
 | Any number of flights | **done** | Points after the steps are used up do nothing. `three_flights_turn_back` |
 | Flights are joined by landings | **done** | `two_flights_meet_at_a_landing` |
 | Two flights in one line with a landing between them | **done, to test** | Flat flights of a stair (0.1.6, stairs-flat-landing, merged into agents/opo-stairs): the core makes the landing, the panel names the flat flights by number. Plan and section checks and the Rhino panel run in the test Rhino queue |
-| A turn of 120 degrees or more at one landing | **done** | A turn of 120° to under 180° is one landing, on the newer walkline (`a_turn_of_120_degrees_or_more_is_one_landing`). A full turn back is still refused (`two landings`). Library issue 150 is done for this |
+| A turn of 120 degrees or more at one landing | **waits on OPO** | Refused with a message to turn back with two landings: the newer walkline that makes it ends the stair one step later (OPO library#1176) |
 | Enter finishes; the last flight takes the steps that are left | **done** | `EnterFinishesWithTheStepsThatAreLeft` |
 | The command waits for Enter, also when all steps are used | **done** | As tried. `StairCommand` |
 | Live preview of the whole stair while you click | **done** | `ThePreviewShowsTheWholeStair` |
@@ -152,7 +152,7 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 |---|---|---|
 | A flight can be steps or a flat landing | **done, to test** | A flat flight in a straight run (stairs-flat-landing, merged). Plan, section and the panel are in the test Rhino queue |
 | A landing can be flat or made of steps | **differs** | Winders at every turn are there, with the Balanced style (row 79). Exact winder soffits are still open: opo-rs #205 |
-| A landing with a straight or a curved inner edge | **differs, to test** | Curved landing edges are a style option (`curved_landings`, saved as stair 10), made by the newer OPO stair object with `landing_edges` = arc. The inner radius is OPO's default of 0. Window test queued |
+| A landing with a straight or a curved inner edge | **waits on OPO** | Taken out of the style window of 0.1.6: the newer OPO stair object that has `landing_edges` also ends the stair one step later, on every stair of the style (OPO library#1176). The core still reads `curved_landings` |
 | A landing with a straight or a curved outer edge | **differs, to test** | The same option: the outer edge is the arc of the same centre |
 
 ## Style settings

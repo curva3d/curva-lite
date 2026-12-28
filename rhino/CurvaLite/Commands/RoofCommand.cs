@@ -9,13 +9,13 @@ namespace CurvaLite.Commands;
 
 /// <summary>Draws shed, gable and hip roofs over rectangles, or makes roofs from closed curves, one after the other until Enter.</summary>
 [System.Runtime.InteropServices.Guid("c1d8f5a2-7a3b-4e0e-9a41-5b6f0d2e8c01")]
-public sealed class RoofCommand : Command
+public sealed class RoofCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "Roof";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         using ObjectPrompt ask = new(doc, ObjectKind.Roof, mode);
         Rectangles draw = new(ask);

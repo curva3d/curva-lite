@@ -11,13 +11,13 @@ namespace CurvaLite.Commands;
 /// point is on the arc; any point off the line between the ends makes the arc through it.
 /// </summary>
 [System.Runtime.InteropServices.Guid("8b1f7245-88cd-4738-9f3a-858137e38c2e")]
-public sealed class CurveWallCommand : Command
+public sealed class CurveWallCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "CurveWall";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         Guid[] picked = ToolPicking.Objects(doc, "Select walls to curve", k => k == ObjectKind.Wall);
         if (picked.Length == 0 || Models.Find(doc) is not { } model)

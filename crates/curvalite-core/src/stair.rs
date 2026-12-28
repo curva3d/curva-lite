@@ -698,7 +698,9 @@ fn add(model: &mut Model, edit: &Edit) -> Result<()> {
     check_place(start)?;
     check_place(turns.as_flattened())?;
     check_place(towards.as_ref().map_or(&[], |t| t))?;
-    let settings = starting(settings, start[2], levels.as_ref())?;
+    let mut settings = starting(settings, start[2], levels.as_ref())?;
+    // These are named by number on a stair that is there already.
+    settings.flat_flights.clear();
     check_size("The tread", Some(settings.tread))?;
     let style = styles::find(&model.stair_styles, &settings.style)?.clone();
     let foot = flat(*start);

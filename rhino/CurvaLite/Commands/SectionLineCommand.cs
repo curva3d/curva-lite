@@ -15,13 +15,13 @@ namespace CurvaLite.Commands;
 /// reference.
 /// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a07")]
-public sealed class SectionLineCommand : Command
+public sealed class SectionLineCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "SectionLine";
 
     /// <summary>Draw section lines. A script does not open windows: everything is asked on the command line.</summary>
-    internal static Result Run(RhinoDoc doc, RunMode mode)
+    protected override Result Run(RhinoDoc doc, RunMode mode)
     {
         try
         {
@@ -34,9 +34,6 @@ public sealed class SectionLineCommand : Command
             return Result.Failure;
         }
     }
-
-    /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => Run(doc, mode);
 
     private static Result Draw(ObjectPrompt ask, bool isInteractive)
     {

@@ -11,7 +11,7 @@ namespace CurvaLite.Commands;
 
 /// <summary>Gives the selected objects a tag beside them, or one object after the other a tag where the user clicks.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a40")]
-public sealed class TagCommand : Command
+public sealed class TagCommand : ModelCommand
 {
     /// <summary>The user selected everything that gets a tag.</summary>
     private const string Done = "Done";
@@ -20,7 +20,7 @@ public sealed class TagCommand : Command
     public override string EnglishName => "Tag";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         using ObjectPrompt ask = new(doc, ObjectKind.Tag, mode);
         Result result = Result.Success;

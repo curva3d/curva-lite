@@ -84,13 +84,13 @@ internal sealed record IfcChoices(string Project, Guid? Level, bool Always)
 /// at the end. With <c>Selected</c>, only the selected objects are written.
 /// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7aa1")]
-public sealed class ExportToIfcCommand : Command
+public sealed class ExportToIfcCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "ExportToIFC";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => Run(doc, mode, false);
+    protected override Result Run(RhinoDoc doc, RunMode mode) => Run(doc, mode, false);
 
     /// <summary>Write the file, of everything or only of what is selected.</summary>
     internal static Result Run(RhinoDoc doc, RunMode mode, bool selected) => DrawingPrompts.Guarded(() =>
@@ -140,24 +140,24 @@ public sealed class ExportToIfcCommand : Command
 
 /// <summary>Writes only the selected objects to an IFC file, as <c>ExportToIFC</c> does.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7aa3")]
-public sealed class ExportSelectedToIfcCommand : Command
+public sealed class ExportSelectedToIfcCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "ExportSelectedToIFC";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => ExportToIfcCommand.Run(doc, mode, true);
+    protected override Result Run(RhinoDoc doc, RunMode mode) => ExportToIfcCommand.Run(doc, mode, true);
 }
 
 /// <summary>The choices for an IFC file: the level, the name of the project, and whether to ask each time.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7aa2")]
-public sealed class IfcExportOptionsCommand : Command
+public sealed class IfcExportOptionsCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "IfcExportOptions";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         if (IfcChoices.Ask(doc, IfcChoices.Of(doc), mode) is not { } asked)
         {

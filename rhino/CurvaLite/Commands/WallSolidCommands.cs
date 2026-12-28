@@ -11,13 +11,13 @@ namespace CurvaLite.Commands;
 
 /// <summary>Makes a wall of a closed solid. A flat open curve says where its doors and windows go.</summary>
 [System.Runtime.InteropServices.Guid("a1d5c0de-50b1-4d15-9a5e-000000000006")]
-public sealed class WallFromSolidCommand : Command
+public sealed class WallFromSolidCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "WallFromSolid";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         if (SolidPicking.Solids(doc, "Select a closed solid") is not { Length: > 0 } solids)
         {
@@ -74,13 +74,13 @@ public sealed class WallFromSolidCommand : Command
 
 /// <summary>Gives a wall the shape of a closed solid. The wall keeps its own line for its doors and windows.</summary>
 [System.Runtime.InteropServices.Guid("a1d5c0de-50b1-4d15-9a5e-000000000007")]
-public sealed class WallSetCustomSolidCommand : Command
+public sealed class WallSetCustomSolidCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "WallSetCustomSolid";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         if (ObjectPicking.One(doc, ObjectKind.Wall) is not { } wall
             || SolidPicking.Solids(doc, "Select a closed solid for its shape") is not { Length: > 0 } solids)

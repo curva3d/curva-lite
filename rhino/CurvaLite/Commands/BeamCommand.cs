@@ -8,13 +8,13 @@ namespace CurvaLite.Commands;
 
 /// <summary>Draws beams, each between two points that can have different heights, or makes them from curves.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a22")]
-public sealed class BeamCommand : Command
+public sealed class BeamCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "Beam";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.FromStarts(doc, mode, ObjectKind.Beam, Draw);
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.FromStarts(doc, mode, ObjectKind.Beam, Draw);
 
     /// <summary>Draw one beam from this point. The answer is whether the user may want another one.</summary>
     private static bool Draw(ObjectPrompt ask, Point3d start, double _)

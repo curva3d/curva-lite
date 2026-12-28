@@ -27,7 +27,7 @@ internal sealed class DocumentModel : IDisposable
     private NumberFormat? writtenFormat;
     private readonly FieldLayers fieldLayers;
 
-    public DocumentModel(RhinoDoc doc)
+    public DocumentModel(RhinoDoc doc, bool isOpening = false)
     {
         Doc = doc;
         Last = new LastSettings(doc);
@@ -36,7 +36,7 @@ internal sealed class DocumentModel : IDisposable
         AllStyles = [.. StyleStore.Kinds.Select(kind => new StyleStore(doc, kind))];
         Tables = new TableStore(doc);
         Fields = new FieldStore(doc);
-        Load();
+        Load(isOpening);
     }
 
     public RhinoDoc Doc { get; }
@@ -163,7 +163,9 @@ internal sealed class DocumentModel : IDisposable
         Doc.Objects.FindId(id) is InstanceObject { IsDeleted: false } block ? block : null;
 
     /// <summary>Make the core's model from the blocks in the document.</summary>
-    public void Load()
+    /// <param name="isOpening">Whether the file was just opened. Then all of it must be readable. Later, a block that is not came with a paste or an import.</param>
+    /// <exception cref="CoreException">This version cannot read the file.</exception>
+    public void Load(bool isOpening = false)
     {
         objects.Clear();
         fieldLayers.Forget();
@@ -180,14 +182,14 @@ internal sealed class DocumentModel : IDisposable
             {
                 continue;
             }
-            if (record.Id == item.Id)
+            if (record.Id == item.Id && (isOpening || !RemovedStyles.IsIn(record)))
             {
                 records.Add(record);
                 factors.Add((item.Id, Units.FromUnit(((InstanceObject)item).InstanceXform, ObjectRecord.ReadUnit(item)).Factor));
             }
             else
             {
-                // Copied where Curva Lite was not installed.
+                // Copied where Curva Lite was not installed, or with a style that this version does not know.
                 Changes.Touch(item.Id);
             }
         }

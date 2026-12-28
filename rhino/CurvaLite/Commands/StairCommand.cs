@@ -11,13 +11,13 @@ namespace CurvaLite.Commands;
 /// direction of its first step.
 /// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a27")]
-public sealed class StairCommand : Command
+public sealed class StairCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "Stair";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         using ObjectPrompt ask = new(doc, ObjectKind.Stair, mode);
         // Each stair starts straight, whatever the one before was.

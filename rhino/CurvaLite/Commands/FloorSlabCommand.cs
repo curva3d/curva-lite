@@ -9,13 +9,13 @@ namespace CurvaLite.Commands;
 
 /// <summary>Draws slabs as rectangles, or makes them from closed curves or level surfaces, one after the other until Enter.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a0d")]
-public sealed class FloorSlabCommand : Command
+public sealed class FloorSlabCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "FloorSlab";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         using ObjectPrompt ask = new(doc, ObjectKind.Slab, mode);
         Rectangles draw = new(ask);

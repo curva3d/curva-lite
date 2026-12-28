@@ -10,13 +10,26 @@ internal readonly record struct DocumentText(RhinoDoc Doc, string Entry)
     /// <summary>The text, or null when the document has none.</summary>
     public string? Value => Doc.Strings.GetValue(Section, Entry) is { Length: > 0 } text ? text : null;
 
-    public void Write(string text) => Doc.Strings.SetString(Section, Entry, text);
+    /// <exception cref="Core.CoreException">This version cannot read the document, so it changes nothing in it.</exception>
+    public void Write(string text)
+    {
+        Models.MustBeReadable(Doc);
+        Doc.Strings.SetString(Section, Entry, text);
+    }
 
     /// <summary>
     /// Write what follows from something that Rhino does not record for undo itself: an import that takes over the texts
     /// of a file, and another unit. Null takes the text away.
     /// </summary>
+    /// <exception cref="Core.CoreException">This version cannot read the document, so it changes nothing in it.</exception>
     public void WriteUnrecorded(string? text)
+    {
+        Models.MustBeReadable(Doc);
+        PutBack(text);
+    }
+
+    /// <summary>The same for a text that the document had before an import, also in one that this version cannot read.</summary>
+    public void PutBack(string? text)
     {
         if (Value == text)
         {
@@ -32,7 +45,7 @@ internal readonly record struct DocumentText(RhinoDoc Doc, string Entry)
             }
             else
             {
-                Write(text);
+                Doc.Strings.SetString(Section, Entry, text);
             }
         }
         finally

@@ -40,3 +40,35 @@ fn a_curved_wall_is_in_the_file_with_its_arcs() {
         "the curved wall has no arc in the file"
     );
 }
+
+#[test]
+fn a_window_that_does_not_fit_on_its_wall_does_not_stop_the_file() {
+    let mut s = session();
+    s.apply(&[styled(1, "Outside wall 350 mm", [-10.0, 0.0], [10.0, 0.0])])
+        .unwrap();
+    let curve: Edit =
+        serde_json::from_value(json!({ "do": "curve_wall", "id": id(1), "through": [0.0, 10.0] }))
+            .unwrap();
+    let window = |n: u128, at: [f64; 2], name: &str| -> Edit {
+        serde_json::from_value(json!({ "do": "add_door", "id": id(n), "kind": "window",
+            "at": [at[0], at[1], 0.9], "settings": { "name": name } }))
+        .unwrap()
+    };
+    // One in the middle of the arc, and one at the very end of it.
+    s.apply(&[
+        curve,
+        window(2, [0.0, 10.0], "Middle"),
+        window(3, [10.0, 0.0], "End"),
+    ])
+    .unwrap();
+    let (done, text) = write(&s, "window-at-the-end");
+    assert_eq!((done.walls, done.windows), (1, 1), "{:?}", done.left_out);
+    assert_eq!(text.matches("=IFCWINDOW(").count(), 1);
+    assert!(
+        done.left_out
+            .iter()
+            .any(|t| t.contains("a window “End”: it does not fit on its wall")),
+        "{:?}",
+        done.left_out
+    );
+}

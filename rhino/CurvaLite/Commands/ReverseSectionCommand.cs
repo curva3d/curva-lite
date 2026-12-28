@@ -9,13 +9,13 @@ namespace CurvaLite.Commands;
 
 /// <summary>Turns the viewing direction of section lines around.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a08")]
-public sealed class ReverseSectionCommand : Command
+public sealed class ReverseSectionCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "ReverseSection";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    protected override Result Run(RhinoDoc doc, RunMode mode)
     {
         using GetObject get = new() { GeometryFilter = ObjectType.InstanceReference, SubObjectSelect = false, GroupSelect = true };
         get.SetCommandPrompt("Section lines to turn around");

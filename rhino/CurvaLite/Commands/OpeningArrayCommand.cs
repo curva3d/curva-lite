@@ -13,13 +13,13 @@ namespace CurvaLite.Commands;
 /// already. Enter at the first number ends it. All copies are one undo step.
 /// </summary>
 [System.Runtime.InteropServices.Guid("4d2a9e61-3b7c-4f85-8c14-9a6e0b1d5c03")]
-public sealed class OpeningArrayCommand : Command
+public sealed class OpeningArrayCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "OpeningArray";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         using GetObject pick = new() { GeometryFilter = ObjectType.InstanceReference, SubObjectSelect = false };
         pick.SetCommandPrompt("Select doors, windows or openings in one wall");

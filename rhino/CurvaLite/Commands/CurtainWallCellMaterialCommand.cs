@@ -15,7 +15,7 @@ namespace CurvaLite.Commands;
 /// counts for that curtain wall only. <c>AsStyle</c> gives the cells the material of the style again.
 /// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a5e")]
-public sealed class CurtainWallCellMaterialCommand : Command
+public sealed class CurtainWallCellMaterialCommand : ModelCommand
 {
     private const string AsStyle = "AsStyle", AllAsStyle = "AllAsStyle", Empty = "Empty", Grid = "Grid", OnePanel = "OnePanel";
 
@@ -23,7 +23,7 @@ public sealed class CurtainWallCellMaterialCommand : Command
     public override string EnglishName => "CurtainWallCellMaterial";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         if (ObjectPicking.One(doc, ObjectKind.CurtainWall) is not { } wall || Models.Find(doc) is not { } model)
         {

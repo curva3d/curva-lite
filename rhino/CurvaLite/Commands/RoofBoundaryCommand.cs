@@ -12,12 +12,12 @@ namespace CurvaLite.Commands;
 /// its outline, and added back it fills the courtyard it covers. The core keeps the roof one piece and says why when it cannot. The
 /// curves stay as they are.
 /// </summary>
-public abstract class RoofBoundaryCommand : Command
+public abstract class RoofBoundaryCommand : ModelCommand
 {
     private protected abstract bool IsAdded { get; }
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         SelectedBefore before = new(doc);
         Guid[] roofs = ObjectPicking.Several(doc, ObjectKind.Roof);

@@ -10,13 +10,13 @@ namespace CurvaLite.Commands;
 
 /// <summary>Makes a roof from flat surfaces that the user picks: one roof, with a sloped slab for each face (VisualARQ's Composite roof).</summary>
 [System.Runtime.InteropServices.Guid("91980dc9-2fe3-458b-a94f-a28009d99ca9")]
-public sealed class RoofFromSurfacesCommand : Command
+public sealed class RoofFromSurfacesCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "RoofFromSurfaces";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         using ObjectPrompt ask = new(doc, ObjectKind.Roof, mode);
         new Surfaces(ask).RunUntilDone();

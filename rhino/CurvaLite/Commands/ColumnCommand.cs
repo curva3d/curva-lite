@@ -8,13 +8,13 @@ namespace CurvaLite.Commands;
 
 /// <summary>Places columns: a click for the point, and one to turn it.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a21")]
-public sealed class ColumnCommand : Command
+public sealed class ColumnCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "Column";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    protected override Result Run(RhinoDoc doc, RunMode mode)
     {
         try
         {

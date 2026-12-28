@@ -137,6 +137,9 @@ internal sealed partial record SettingField(string Key, string Label, FieldKind 
     /// <summary>The kind of object whose style gives an automatic length its value. Null when no style does.</summary>
     public ObjectKind? From { get; init; }
 
+    /// <summary>Whether it is about parts that only a finished object has, so that a command that draws one does not offer it.</summary>
+    public bool IsOnlyInPanel => Key == "flat_flights";
+
     /// <summary>Whether the user cannot type it.</summary>
     public bool IsOnlyShown => Kind is FieldKind.ShownChoice or FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume or FieldKind.Note or FieldKind.EdgeSlopes;
 
@@ -411,7 +414,7 @@ internal sealed partial record SettingField(string Key, string Label, FieldKind 
         bool IsSpiral(JsonObject s) => s["radius"] is not null;
         return Key switch
         {
-            "alignment" => !settings.Any(IsSpiral),
+            "alignment" or "flat_flights" => !settings.Any(IsSpiral),
             "top_thickness" or "bottom_thickness" => !settings.Any(s => IsSpiral(s)
                 || StyleStore.AllOf(doc, ObjectKind.Stair).OfType<StairStyle>().FirstOrDefault(style => style.Name == s["style"]?.GetValue<string>())?.Boards is not null),
             _ => settings.Count > 0 && settings.All(IsSpiral),

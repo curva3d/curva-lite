@@ -14,13 +14,13 @@ namespace CurvaLite.Commands;
 /// stays when they are deleted.
 /// </summary>
 [System.Runtime.InteropServices.Guid("a1d5c0de-50b1-4d15-9a5e-000000000004")]
-public sealed class AddInterferencesCommand : Command
+public sealed class AddInterferencesCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "AddInterferences";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         if (SolidPicking.Hosts(doc, "Select objects of Curva Lite to cut") is not { Length: > 0 } hosts
             || SolidPicking.Solids(doc, "Select the solids or objects that cut them", true, hosts) is not { Length: > 0 } cutters)
@@ -63,13 +63,13 @@ public sealed class AddInterferencesCommand : Command
 
 /// <summary>Stops objects from being cut by the solids or objects that cut them.</summary>
 [System.Runtime.InteropServices.Guid("a1d5c0de-50b1-4d15-9a5e-000000000005")]
-public sealed class RemoveInterferencesCommand : Command
+public sealed class RemoveInterferencesCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "RemoveInterferences";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         DocumentModel model = Models.For(doc);
         if (SolidPicking.Hosts(doc, "Select objects that are cut", item => Cutters(model, item.Id).Length > 0) is not { Length: > 0 } hosts)

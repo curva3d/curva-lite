@@ -23,7 +23,6 @@ internal sealed class StairsDialog : ValuesWindow<StairStyle>
             AddText($"material_{part.Replace(' ', '_').ToLowerInvariant()}", $"{part} material",
                 s => s.PartMaterials?.GetValueOrDefault(part) ?? "", (s, v) => WithMaterial(s, part, v.Trim()));
         }
-        AddToggle("curved_landings", "Curved landing edges", s => s.CurvedLandings, (s, v) => s with { CurvedLandings = v });
         AddToggle("comfort_rule", "Comfort rule", s => s.ComfortRule, (s, v) => s with { ComfortRule = v });
         AddLength("comfort_lowest", "Lowest sum", s => s.ComfortLowest, (s, v) => s with { ComfortLowest = v });
         AddLength("comfort_highest", "Highest sum", s => s.ComfortHighest, (s, v) => s with { ComfortHighest = v });
@@ -32,7 +31,7 @@ internal sealed class StairsDialog : ValuesWindow<StairStyle>
         Fill(PartsAndValues(
             new("Boards", ["boards", "tread_thickness", "nosing", "riser_thickness", "material_treads", "material_risers"], "boards"),
             new("Waist", ["slab_thickness", "material_flights", "material_corner_steps"], Without: "boards"),
-            new("Landings", ["material_landings", "curved_landings"]),
+            new("Landings", ["material_landings"]),
             new("Plan", ["shows_arrow", "shows_numbers"]),
             new("Comfort", ["comfort_rule", "comfort_lowest", "comfort_highest"])));
     }

@@ -15,7 +15,7 @@ namespace CurvaLite.Commands;
 /// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a03")]
 [CommandStyle(Style.Hidden)]
-public sealed class DragControlPointCommand : Command
+public sealed class DragControlPointCommand : ModelCommand
 {
     private static Handle? pressed;
 
@@ -31,7 +31,7 @@ public sealed class DragControlPointCommand : Command
     }
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    protected override Result Run(RhinoDoc doc, RunMode mode)
     {
         (Handle? handle, bool isMouseDown) = (pressed, pressed is not null);
         pressed = null;

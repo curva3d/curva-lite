@@ -9,13 +9,13 @@ namespace CurvaLite.Commands;
 
 /// <summary>Makes a flat drawing of what a section line sees.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a0a")]
-public sealed class SectionDrawingCommand : Command
+public sealed class SectionDrawingCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "SectionDrawing";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         DrawingOptions options = new(doc, StylesOf.SectionView);
         if (!options.AskWindow(mode == RunMode.Interactive))

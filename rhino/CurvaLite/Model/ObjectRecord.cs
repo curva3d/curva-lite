@@ -109,6 +109,16 @@ internal sealed record ObjectRecord(ObjectKind Kind, Guid Id, string Text)
         attributes.SetUserString(UnitKey, units.Scale.ToString("R", CultureInfo.InvariantCulture));
     }
 
+    /// <summary>Make a block an ordinary one.</summary>
+    public static void Remove(ObjectAttributes attributes)
+    {
+        foreach (ObjectKind kind in Kinds)
+        {
+            attributes.DeleteUserString(Key(kind));
+        }
+        attributes.DeleteUserString(UnitKey);
+    }
+
     /// <summary>How many times larger it is than its shape.</summary>
     public double Scale() => Node()["scale"]?.GetValue<double>() ?? 1;
 

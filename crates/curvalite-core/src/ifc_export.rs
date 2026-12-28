@@ -196,7 +196,12 @@ impl Session {
         let mut left_out: Vec<String> = written
             .refused
             .iter()
-            .map(|(n, why)| format!("a {}: {why}", kind_name(doors[*n].0)))
+            .map(|(n, why)| {
+                let (kind, door) = &doors[*n];
+                let named = door.info.name.as_ref();
+                let named = named.map_or(String::new(), |name| format!(" “{name}”"));
+                format!("a {}{named}: {why}", kind_name(*kind))
+            })
             .collect();
         left_out.extend(hosted.explained(&refused));
         left_out.extend(never_written(self, &wanted));

@@ -16,6 +16,9 @@ internal static class Watcher
 {
     private static readonly HashSet<uint> Restoring = [];
 
+    /// <summary>The styles of the documents that a file is being imported into.</summary>
+    private static readonly Dictionary<uint, string?[]> Importing = [];
+
     public static void Start()
     {
         RhinoDoc.AddRhinoObject += (_, e) => Touch(e.TheObject);
@@ -73,6 +76,7 @@ internal static class Watcher
         if (e.Merge)
         {
             LevelStore.BeforeImport(doc);
+            Importing[doc.RuntimeSerialNumber] = StyleStore.Texts(doc);
         }
         else
         {
@@ -86,29 +90,39 @@ internal static class Watcher
         if (e.Merge)
         {
             LevelStore.AfterImport(e.Document);
+            if (Importing.Remove(e.Document.RuntimeSerialNumber, out string?[]? styles) && !Models.IsLeftAlone(e.Document))
+            {
+                StyleStore.KeepRemovedOut(e.Document, styles);
+            }
         }
         else
         {
-            Models.Read(e.Document);
-            LevelStore.Opened(e.Document);
+            try
+            {
+                Models.Read(e.Document);
+            }
+            finally
+            {
+                LevelStore.Opened(e.Document);
+            }
         }
     }
 
     /// <summary>Note that an object of ours came, went or changed.</summary>
     internal static void Touch(RhinoObject? item)
     {
-        if (item?.Document is { } changed && !Models.IsClosed(changed))
+        if (item?.Document is { } changed && !Models.IsLeftAlone(changed))
         {
             Models.Find(changed)?.ObjectsChanged();
         }
         // Rhino can still say that the objects of a file are deleted after it closed the file.
-        if (item is not InstanceObject && item?.Document is { } plain && !Models.IsClosed(plain)
+        if (item is not InstanceObject && item?.Document is { } plain && !Models.IsLeftAlone(plain)
             && Models.Find(plain) is { IsWriting: false } owner && CutterIndex.IsCutter(owner, item.Id))
         {
             // A solid that cuts an object: the cut follows it.
             owner.Changes.TouchCutter(item.Id);
         }
-        if (item is not InstanceObject || item.Document is not { } doc || Models.IsClosed(doc))
+        if (item is not InstanceObject || item.Document is not { } doc || Models.IsLeftAlone(doc))
         {
             return;
         }

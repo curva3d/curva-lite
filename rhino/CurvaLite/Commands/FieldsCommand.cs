@@ -13,13 +13,13 @@ namespace CurvaLite.Commands;
 /// instead: List, Add, Edit, Remove, a starting Value, and the Value that selected objects have.
 /// </summary>
 [System.Runtime.InteropServices.Guid("3d1c5e5a-2f0b-4b1c-9d7e-5a3f0c1b7e01")]
-public sealed class FieldsCommand : Command
+public sealed class FieldsCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "Fields";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    protected override Result Run(RhinoDoc doc, RunMode mode)
     {
         DocumentModel model = Models.For(doc);
         if (mode != RunMode.Scripted)

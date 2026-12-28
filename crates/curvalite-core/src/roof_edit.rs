@@ -63,10 +63,13 @@ pub enum RoofEdit {
         /// The settings to change.
         settings: Map<String, Json>,
     },
-    /// Drag a corner of a roof: the opposite corner stays.
+    /// Drag a corner of a roof: the opposite corner stays. A corner of a hole moves alone.
     MoveRoofCorner {
         /// The roof.
         id: Id,
+        /// 0 for its outline, then its holes.
+        #[serde(default)]
+        ring: usize,
         /// Which corner, from 0.
         corner: usize,
         /// Where to.
@@ -140,7 +143,12 @@ pub(crate) fn apply(model: &mut Model, edit: &RoofEdit) -> Result<()> {
                 roof::change(model, *id, settings)?;
             }
         }
-        RoofEdit::MoveRoofCorner { id, corner, to } => roof::move_corner(model, *id, *corner, *to)?,
+        RoofEdit::MoveRoofCorner {
+            id,
+            ring,
+            corner,
+            to,
+        } => roof::move_corner(model, *id, *ring, *corner, *to)?,
         RoofEdit::AddToRoofs { ids, areas } => {
             for id in ids {
                 crate::roof_area::change(model, *id, areas, true)?;

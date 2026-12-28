@@ -15,7 +15,7 @@ namespace CurvaLite.Commands;
 /// of a polygon, or a closed flat curve.
 /// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a0c")]
-public sealed class PlanDrawingCommand : Command
+public sealed class PlanDrawingCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "PlanDrawing";
@@ -24,7 +24,7 @@ public sealed class PlanDrawingCommand : Command
     internal static bool StartAsCeiling { get; set; }
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         (string Value, string Label)[] levels = SettingField.Levels(doc);
         // The level that the view works on is the likely one.

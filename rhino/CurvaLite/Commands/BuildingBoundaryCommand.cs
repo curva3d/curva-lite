@@ -14,13 +14,13 @@ namespace CurvaLite.Commands;
 /// Extract draws it in the model as a curve.
 /// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7d11")]
-public sealed class BuildingBoundaryCommand : Command
+public sealed class BuildingBoundaryCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "BuildingBoundary";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    protected override Result Run(RhinoDoc doc, RunMode mode)
     {
         Guid? building = LevelActions.PendingBuilding;
         LevelActions.PendingBuilding = null;

@@ -10,12 +10,12 @@ namespace CurvaLite.Commands;
 /// Takes closed solids into objects of Curva Lite: their volume is added to the object or taken from it. The solid is no
 /// object of its own after that; it moves with the object.
 /// </summary>
-public abstract class TakeSolidsCommand : Command
+public abstract class TakeSolidsCommand : ModelCommand
 {
     private protected abstract string Way { get; }
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         bool isAdded = Way == CarriedSolids.Add;
         if (SolidPicking.Hosts(doc, "Select objects of Curva Lite") is not { Length: > 0 } hosts

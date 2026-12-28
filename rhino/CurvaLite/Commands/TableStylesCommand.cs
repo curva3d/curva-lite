@@ -13,7 +13,7 @@ public sealed class TableStylesCommand : StylesCommand
     internal static string? Next { get; set; }
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    protected override Result Run(RhinoDoc doc, RunMode mode)
     {
         string? first = Next;
         Next = null;

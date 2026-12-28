@@ -596,12 +596,26 @@ pub(crate) fn set_layer(
 }
 
 /// Drag a corner of the boundary: the corners not next to it stay, and the sides stay along the same directions.
-pub(crate) fn move_corner(model: &mut Model, id: Id, corner: usize, to: Point) -> Result<()> {
+/// Ring 0 is the outline. The others are the holes, where only the corner itself moves.
+pub(crate) fn move_corner(
+    model: &mut Model,
+    id: Id,
+    ring: usize,
+    corner: usize,
+    to: Point,
+) -> Result<()> {
     let roof = roof_mut(model, id)?;
     if roof.is_composite() {
         return Err(Error::new(
             "A roof made from surfaces keeps its surfaces, so its corners cannot be moved.",
         ));
+    }
+    if ring > 0 {
+        let hole = roof.area.holes.get_mut(ring - 1);
+        let point = hole.and_then(|h| h.get_mut(corner));
+        *point.ok_or_else(|| Error::new("The roof has no such corner."))? = to;
+        roof.area = roof.area.tidied(roof.scale);
+        return Ok(());
     }
     if corner >= roof.area.boundary.len() {
         return Err(Error::new("The roof has no such corner."));
@@ -623,11 +637,8 @@ pub(crate) fn move_corner(model: &mut Model, id: Id, corner: usize, to: Point) -
         ];
     }
     ring[corner] = to;
-    roof.area = Area {
-        boundary: ring,
-        holes: Vec::new(),
-    }
-    .tidied(roof.scale);
+    roof.area.boundary = ring;
+    roof.area = roof.area.tidied(roof.scale);
     Ok(())
 }
 

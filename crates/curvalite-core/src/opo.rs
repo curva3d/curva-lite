@@ -44,7 +44,7 @@ const COLUMN: &str = "library/templates/IfcColumn";
 const BEAM: &str = "library/templates/IfcBeam";
 const WINDOW: &str = "library/objects/window-casement";
 const STAIR: &str = "library/objects/stair-walkline";
-/// The newer stair walkline, which makes a corner of 120° or more a landing.
+/// The newer stair walkline, which makes balanced steps and curved landings.
 const STAIR_SHARP: &str = "library/objects/stair-walkline-next";
 const SPIRAL: &str = "library/objects/stair-curved";
 const RAILING: &str = "library/objects/railing-guard";
@@ -102,7 +102,7 @@ pub struct Engine {
     /// The casement with glazing bars on the leaf, for a window whose style has them so.
     pub(crate) casement_bars: Object,
     pub(crate) stair: Object,
-    /// The newer stair walkline, for a stair with a turn of 120° or more at a landing.
+    /// The newer stair walkline, for balanced stairs and curved landings.
     pub(crate) stair_sharp: Object,
     /// The curved stair, for spiral stairs.
     pub(crate) spiral: Object,

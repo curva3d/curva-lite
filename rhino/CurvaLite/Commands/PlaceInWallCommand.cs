@@ -9,7 +9,7 @@ using Rhino.Geometry;
 namespace CurvaLite.Commands;
 
 /// <summary>Places what goes in a wall: in a wall when one is near, or standing free.</summary>
-public abstract class PlaceInWallCommand : Command
+public abstract class PlaceInWallCommand : ModelCommand
 {
     private protected abstract ObjectKind Kind { get; }
 
@@ -20,7 +20,7 @@ public abstract class PlaceInWallCommand : Command
     public override string EnglishName => Kind.ToString();
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    protected override Result Run(RhinoDoc doc, RunMode mode)
     {
         try
         {

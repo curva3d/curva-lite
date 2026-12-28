@@ -11,7 +11,7 @@ namespace CurvaLite.Commands;
 /// <summary>
 /// What <c>SectionAddJog</c> and <c>SectionRemoveJog</c> ask in the same way: one section line, then one click near its line. The command ends after it, as tried in VisualARQ 3.2.
 /// </summary>
-public abstract class SectionJogCommand : Command
+public abstract class SectionJogCommand : ModelCommand
 {
     private protected abstract bool IsAdding { get; }
 
@@ -19,7 +19,7 @@ public abstract class SectionJogCommand : Command
     private protected abstract System.Text.Json.Nodes.JsonObject Make(Guid id, double[] near);
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         // The line may be selected already.
         Guid? line = doc.Objects.GetSelectedObjects(false, false).Where(o => ObjectRecord.Read(o)?.Kind == ObjectKind.Section)

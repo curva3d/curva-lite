@@ -51,7 +51,7 @@ public sealed partial class LevelsPanel : Panel
         {
             if (Doc is { } doc)
             {
-                ElevationBase.Set(doc, fromZero.Checked == true);
+                Try(() => ElevationBase.Set(doc, fromZero.Checked == true));
                 Follow(this, EventArgs.Empty);
             }
         };

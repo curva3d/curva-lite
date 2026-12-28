@@ -319,10 +319,10 @@ impl Engine {
                 }
             }
         }
-        // Balanced stairs, and a turn of 120° or more at a landing, are made by the newer walkline.
+        // Balanced stairs are made by the newer walkline.
         // Other stairs keep the one they had, so that they look the same.
         // Curved landing edges are an option of the newer walkline only, so a stair without them keeps the present one.
-        let object = if plan.balanced || layout.is_sharp() || plan.curved_landings {
+        let object = if plan.balanced || plan.curved_landings {
             &self.stair_sharp
         } else {
             &self.stair

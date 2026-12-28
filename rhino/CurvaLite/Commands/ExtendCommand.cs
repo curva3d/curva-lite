@@ -11,7 +11,7 @@ namespace CurvaLite.Commands;
 /// Makes walls, columns or curtain walls reach the slabs above or below them, and follow them. The <c>Unextend</c> option lets
 /// go again.
 /// </summary>
-public abstract class ExtendCommand : Command
+public abstract class ExtendCommand : ModelCommand
 {
     private const string Top = "Top", Bottom = "Bottom", Unextend = "Unextend", All = "All";
 
@@ -21,7 +21,7 @@ public abstract class ExtendCommand : Command
     private protected virtual bool StartsUnextending => false;
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         Guid[] objects = ToolPicking.Objects(doc, $"Select {HomeLayers.Name(Kind).ToLowerInvariant()}", k => k == Kind);
         if (objects.Length == 0 || Models.Find(doc) is not { } model)
@@ -108,8 +108,8 @@ public abstract class ExtendCommand : Command
         {
             bool isOurs = items.Any(o => ObjectRecord.Read(o) is not null);
             RhinoApp.WriteLine(isOurs
-                ? "Only slabs, stairs, surfaces and solids can be reached for now. Walls and roofs wait on OPO."
-                : "Nothing level to reach: a face that slopes or is curved waits on OPO.");
+                ? "Only slabs, stairs, surfaces and solids can be reached. Walls and roofs cannot be reached yet."
+                : "There is no level face to reach. Faces that slope or are curved cannot be reached yet.");
             return null;
         }
         if (!orAll && faces.Length == 0 && items.Any(ReachFaces.IsPlain))

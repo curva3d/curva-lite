@@ -13,7 +13,7 @@ namespace CurvaLite.Commands;
 /// materials that they name. One undo step. <c>-StylesImport</c> asks on the command line instead of in windows.
 /// </summary>
 [System.Runtime.InteropServices.Guid("5b8e2a94-1c3d-4e7f-8b60-9d2a4c6e0f13")]
-public sealed class StylesImportCommand : Command
+public sealed class StylesImportCommand : ModelCommand
 {
     /// <summary>The kind that a styles window wants to take, as the core names it, or null for all.</summary>
     internal static string? Kind { get; set; }
@@ -22,7 +22,7 @@ public sealed class StylesImportCommand : Command
     public override string EnglishName => "StylesImport";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         DocumentModel model = Models.For(doc);
         string? only = Kind;

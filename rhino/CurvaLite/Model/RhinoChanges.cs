@@ -93,7 +93,7 @@ internal sealed class RhinoChanges(DocumentModel model)
     public void Apply(string? command)
     {
         bool deformed = command is not null && Deforming.Contains(command);
-        Guid[] ids = [.. touched];
+        Guid[] ids = [.. touched.Except(RemovedStyles.MakePlain(model, touched))];
         Transform[] known = [.. moves];
         HashSet<Guid> fromElsewhere = [.. foreign];
         Guid[] cutting = [.. cutters.Concat(touched)];

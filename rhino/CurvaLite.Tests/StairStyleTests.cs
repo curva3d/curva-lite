@@ -1,3 +1,4 @@
+using CurvaLite.UI;
 using CurvaLite.Core;
 using NUnit.Framework;
 using Rhino.DocObjects;
@@ -86,19 +87,22 @@ public sealed class StairStyleTests : StairsTest
         Assert.That(drawn, Is.True, "the flights are drawn in the material typed for them");
     }
 
+    /// <summary>The panel names the flights that are flat, for a stair that is there; a command that draws one does not ask for it.</summary>
     [Test]
-    public void CurvedLandingEdgesAreSetInTheWindowAndMakeTheStair()
+    public void AFlightIsMadeFlatInThePanelOfAStraightStair()
     {
         Guid stair = TwoFlights();
-        OneAction(() => InWindow((w, draft) =>
-        {
-            w.Type("curved_landings", "Yes");
-            Assert.That(draft.Error, Is.Null);
-        }));
-        Assert.That(StyleNamed(StairStyleName).CurvedLandings, Is.True);
-        // Open the window again: the choice is still there, and the stair is still drawn.
-        InWindow((w, _) => Assert.That(StyleNamed(StairStyleName).CurvedLandings, Is.True));
-        Assert.That(Volume(stair), Is.GreaterThan(0));
+        SettingField field = SettingField.Of(ObjectKind.Stair).Single(f => f.Key == "flat_flights");
+        Assert.That(OnRhino.Get(() => field.IsUsed(Doc, [Record(stair).Settings()])), Is.True, "a straight stair");
+        Assert.That(field.IsOnlyInPanel);
+        BoundingBox steps = Box(stair);
+        OneAction(() => OnRhino.Do(() => Models.For(Doc).EditAsAction("Flat flight", Edits.Change(ObjectKind.Stair, [stair], "flat_flights", "2"))));
+        Assert.That(Box(stair).Max.X, Is.GreaterThan(steps.Max.X + 1), "the first flight takes the steps of the flat one");
+        Assert.That(Box(stair).Max.Z, Is.EqualTo(steps.Max.Z).Within(0.25), "the stair rises as high");
+        Assert.That(Setting(stair, "flat_flights")!.GetValue<string>(), Is.EqualTo("2"));
+        Guid[] before = Ids(ObjectKind.Stair);
+        Assert.That(Setting(TwoFlights(), "flat_flights")?.GetValue<string>() ?? "", Is.Empty, "the next stair has steps");
+        Assert.That(before, Has.Length.EqualTo(1));
     }
 
     [Test]

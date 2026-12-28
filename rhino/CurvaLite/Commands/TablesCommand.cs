@@ -6,13 +6,13 @@ namespace CurvaLite.Commands;
 
 /// <summary>Opens the panel with the tables.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a53")]
-public sealed class TablesCommand : Command
+public sealed class TablesCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "Tables";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    protected override Result Run(RhinoDoc doc, RunMode mode)
     {
         if (mode == RunMode.Interactive)
         {

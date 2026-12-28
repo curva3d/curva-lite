@@ -220,3 +220,20 @@ fn the_edge_can_be_chosen_on_the_slab_or_taken_from_its_style() {
         "by style with a plumb style is not plumb"
     );
 }
+
+#[test]
+fn a_new_sloped_slab_takes_the_edge_that_was_chosen_before() {
+    for choice in ["square", "level"] {
+        let new = made(&json!({ "slope_edge": choice }));
+        let mut later = made(&json!({}));
+        later
+            .apply(&[edit(json!({ "do": "change_slabs", "ids": [id(SLAB)],
+                "settings": { "slope_edge": choice } }))])
+            .unwrap();
+        assert!(
+            (volume_of(&new) - volume_of(&later)).abs() < 1e-9,
+            "{choice}"
+        );
+        assert_eq!(new.model().slabs[&id(SLAB)], later.model().slabs[&id(SLAB)]);
+    }
+}

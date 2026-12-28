@@ -9,13 +9,13 @@ namespace CurvaLite.Commands;
 
 /// <summary>Draws a railing along the points that the user clicks, or makes one from each open curve.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a2a")]
-public sealed class RailingCommand : Command
+public sealed class RailingCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "Railing";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         using ObjectPrompt ask = new(doc, ObjectKind.Railing, mode);
         Result result = Result.Success;

@@ -14,7 +14,7 @@ namespace CurvaLite.Commands;
 /// levels. In a script it is given by the name of its building and its level. Enter without a choice means Level.
 /// </summary>
 [System.Runtime.InteropServices.Guid("2a66f12a-e6ac-492e-bbbe-53c5a259a5ae")]
-public sealed class SetLevelViewCommand : Command
+public sealed class SetLevelViewCommand : ModelCommand
 {
     private const string LevelWord = "Level", ModelWord = "Model", ListWord = "List";
 
@@ -22,7 +22,7 @@ public sealed class SetLevelViewCommand : Command
     public override string EnglishName => "SetLevelView";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         if (doc.Views.ActiveView is not { } view)
         {

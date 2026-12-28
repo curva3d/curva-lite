@@ -63,4 +63,44 @@ public sealed class RoofBoundaryTests : SlabsTest
             "Corner1", "Corner2", "Corner3", "Corner4", "Hole1Corner1", "Hole1Corner2", "Hole1Corner3", "Hole1Corner4",
         }), History);
     }
+
+    [TestCase("Hole1Corner1", "1.5,0.5", 24 - 5, 6)]
+    [TestCase("Hole1Corner3", "4.5,3.5", 24 - 5, 6)]
+    [TestCase("Corner3", "7,-1", 35 - 4, 7)]
+    public void ACornerOfARoofWithACourtyardMovesAsItShould(string point, string to, double area, double length)
+    {
+        Guid roof = Roof(0, 0, 6, 4);
+        Boundary("RoofSubtractBoundary", roof, Square(2, 1, 4, 3));
+        double before = Volume(roof);
+        Select(roof);
+        OneAction(() => Type($"_MoveObjectPoint _{point} {to}"));
+        Assert.That(Known(roof).SlabHoles, Is.EqualTo(new[] { 1 }), History);
+        Assert.That(Box(roof).Max.X, Is.EqualTo(length).Within(1e-5), History);
+        Assert.That(PlanArea(roof), Is.EqualTo(area).Within(1e-6), History);
+        Type("_Undo");
+        Assert.That(Volume(roof), Is.EqualTo(before).Within(1e-9), "undo");
+    }
+
+    [Test]
+    public void AnOutlineCannotBeDraggedOverItsCourtyard()
+    {
+        Guid roof = Roof(0, 0, 6, 4);
+        Boundary("RoofSubtractBoundary", roof, Square(2, 1, 4, 3));
+        double before = Volume(roof);
+        Select(roof);
+        Type("_MoveObjectPoint _Corner3 3,2");
+        Assert.That(Volume(roof), Is.EqualTo(before).Within(1e-9), History);
+    }
+
+    /// <summary>The area of the outline without its courtyards, from the record.</summary>
+    private static double PlanArea(Guid id)
+    {
+        System.Text.Json.Nodes.JsonNode area = System.Text.Json.Nodes.JsonNode.Parse(Record(id).Text)!["area"]!;
+        static double Of(System.Text.Json.Nodes.JsonNode ring)
+        {
+            double[][] p = [.. ring.AsArray().Select(c => c!.AsArray().Select(v => v!.GetValue<double>()).ToArray())];
+            return Math.Abs(p.Select((c, i) => (c[0] * p[(i + 1) % p.Length][1]) - (p[(i + 1) % p.Length][0] * c[1])).Sum()) / 2;
+        }
+        return Of(area["boundary"]!) - (area["holes"]?.AsArray().Sum(h => Of(h!)) ?? 0);
+    }
 }

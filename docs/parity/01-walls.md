@@ -309,3 +309,8 @@ In VisualARQ a style that changes between core and normal does not redo all cuts
 
 - A curved wall through a point on its arc, with the layers of its style, doors and windows on the arc, and joins with straight walls at its ends: built in core, tested (`curved_walls`, `doors_on_arc`, `joints`).
 - The arc is read by the engine (library 8cd5c66, template `IfcWallCurved`). Its plan and section lines come out as polylines of about 1,470 pieces per wall: request opo-rs#466 (true arcs in plan and section). Until it is answered, Curva Lite draws the arcs from its own geometry.
+
+## Speed, for 0.1.7
+
+Slower in 0.1.6 than in 0.1.5 (median ms on one PC, two rounds in turns, 0.1.5 then 0.1.6): the elevation of a building with 100 walls 37 and 51,
+the height of a level with 100 walls 53 and 65, dragging an end of a layered wall among 100 walls 96 and 121.

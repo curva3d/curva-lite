@@ -77,6 +77,7 @@ internal static class LevelStates
     /// <summary>Turn the switch on or off. Turning it on gives all other model views what the active one has.</summary>
     public static void SetForAllViews(RhinoDoc doc, bool isOn, RhinoViewport active)
     {
+        Models.MustBeReadable(doc);
         doc.Strings.SetString(AllViewsKey, isOn ? "yes" : "");
         if (isOn)
         {
@@ -90,6 +91,7 @@ internal static class LevelStates
         {
             throw new CoreException(CannotRead);
         }
+        Models.MustBeReadable(doc);
         doc.Strings.SetString(StatesKey, states.Length == 0 ? "" : JsonSerializer.Serialize(states));
     }
 

@@ -19,9 +19,6 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
     private static readonly Dictionary<ObjectKind, IStyleList> Starting = Kinds.ToDictionary(
         k => k, k => Read(CoreSession.Defaults.GetProperty($"{k.Key()}_styles").GetRawText(), k) ?? throw new InvalidOperationException());
 
-    /// <summary>The name of what 0.1.5 saved in a style made with Grasshopper.</summary>
-    private const string Removed = "grasshopper";
-
     private readonly DocumentText text = In(doc, kind);
     private string? saved = In(doc, kind).Value;
 
@@ -43,6 +40,40 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
     public static IReadOnlyList<IStyle> AllOf(RhinoDoc doc, ObjectKind kind) =>
         Models.Find(doc)?.StylesOf(kind).Styles ?? (Read(In(doc, kind).Value, kind) ?? Starting[kind]).All;
 
+    /// <summary>Whether a document has a style that was made with Grasshopper.</summary>
+    public static bool HasRemoved(RhinoDoc doc) => Kinds.Any(kind => HasRemoved(In(doc, kind).Value));
+
+    /// <summary>The texts of the styles in a document, to give back after an import.</summary>
+    public static string?[] Texts(RhinoDoc doc) => [.. Kinds.Select(kind => In(doc, kind).Value)];
+
+    /// <summary>
+    /// Rhino takes over the texts of an imported file where the document has none. Styles made with Grasshopper must not come
+    /// along that way, because the document could not be read afterwards.
+    /// </summary>
+    public static void KeepRemovedOut(RhinoDoc doc, string?[] before)
+    {
+        foreach ((ObjectKind kind, string? text) in Kinds.Zip(before))
+        {
+            if (HasRemoved(In(doc, kind).Value) && !HasRemoved(text))
+            {
+                In(doc, kind).WriteUnrecorded(text);
+            }
+        }
+    }
+
+    private static bool HasRemoved(string? text)
+    {
+        try
+        {
+            return text?.Contains(RemovedStyles.Key, StringComparison.Ordinal) == true
+                && JsonNode.Parse(text)?["styles"] is JsonArray styles && styles.Any(RemovedStyles.IsStyle);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Read the text in the document.</summary>
     public IStyleList Read()
     {
@@ -57,14 +88,14 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
     public JsonNode? ReadForCore()
     {
         JsonNode? known = Edits.Json(Read());
-        if (saved?.Contains(Removed, StringComparison.Ordinal) == true && known?["styles"] is JsonArray styles
+        if (saved?.Contains(RemovedStyles.Key, StringComparison.Ordinal) == true && known?["styles"] is JsonArray styles
             && JsonNode.Parse(saved)?["styles"] is JsonArray written && written.Count == styles.Count)
         {
             foreach ((JsonNode? style, JsonNode? was) in styles.Zip(written))
             {
-                if (style is JsonObject marked && was?[Removed] is not null)
+                if (style is JsonObject marked && RemovedStyles.IsStyle(was))
                 {
-                    marked[Removed] = true;
+                    marked[RemovedStyles.Key] = true;
                 }
             }
         }

@@ -13,13 +13,13 @@ namespace CurvaLite.Commands;
 /// that it was drawn at. A name that is taken asks whether to replace it.
 /// </summary>
 [System.Runtime.InteropServices.Guid("c7a35b41-0d6f-4e2b-9b88-3a1f6e0d5c21")]
-public sealed class ProfileFromCurveCommand : Command
+public sealed class ProfileFromCurveCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "ProfileFromCurve";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() => Run(doc));
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() => Run(doc));
 
     private static Result Run(RhinoDoc doc)
     {

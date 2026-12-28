@@ -284,6 +284,7 @@ fn moved_point(id: Id, grip: Grip, at: [f64; 3], by: &Transform) -> Result<Edit>
         Grip::RailingPoint(point) => Edit::MoveRailingPoint { id, point, to },
         Grip::RoofCorner(corner) => Edit::Roof(crate::roof_edit::RoofEdit::MoveRoofCorner {
             id,
+            ring: 0,
             corner,
             to: flat(to),
         }),

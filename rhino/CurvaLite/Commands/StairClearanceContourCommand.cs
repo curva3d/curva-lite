@@ -13,13 +13,13 @@ namespace CurvaLite.Commands;
 /// hole of <c>SlabSubtractStair</c>. The curve does not follow the stair afterwards.
 /// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a5f")]
-public sealed class StairClearanceContourCommand : Command
+public sealed class StairClearanceContourCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "StairClearanceContour";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         if (ObjectPicking.One(doc, ObjectKind.Stair) is not { } stair || Models.Find(doc) is not { } model
             || Ask(doc, "Free height above the steps") is not { } free || Ask(doc, "Thickness of the slab above") is not { } thickness)

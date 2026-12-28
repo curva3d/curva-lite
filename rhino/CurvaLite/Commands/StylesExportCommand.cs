@@ -13,7 +13,7 @@ namespace CurvaLite.Commands;
 /// go along. <c>-StylesExport</c> asks on the command line instead of in windows.
 /// </summary>
 [System.Runtime.InteropServices.Guid("0d2f7c1e-6a4b-4f0e-9a51-3c7e5b1d8a21")]
-public sealed class StylesExportCommand : Command
+public sealed class StylesExportCommand : ModelCommand
 {
     /// <summary>The kind that a styles window wants to write, as the core names it, or null for all.</summary>
     internal static string? Kind { get; set; }
@@ -22,7 +22,7 @@ public sealed class StylesExportCommand : Command
     public override string EnglishName => "StylesExport";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         DocumentModel model = Models.For(doc);
         string? only = Kind;

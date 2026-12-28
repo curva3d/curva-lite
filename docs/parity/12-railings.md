@@ -268,3 +268,8 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 8. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
 
 Counts: not recounted here. The verdicts of each waiting line against the newest OPO are in docs/parity/opo-verdicts/ (22 Dec 2026).
+
+## Speed, for 0.1.7
+
+Slower in 0.1.6 than in 0.1.5 (median ms on one PC, two rounds in turns, 0.1.5 then 0.1.6): drawing 30 m 94 and 129, dragging its end 82 and 122,
+the preview at one place of the cursor 19 and 46.

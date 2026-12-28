@@ -9,12 +9,12 @@ using Rhino.Geometry;
 namespace CurvaLite.Commands;
 
 /// <summary>Makes slabs larger or smaller by the areas of closed curves. The curves stay as they are.</summary>
-public abstract class SlabAreaCommand : Command
+public abstract class SlabAreaCommand : ModelCommand
 {
     private protected abstract bool IsAdded { get; }
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         SelectedBefore before = new(doc);
         Guid[] slabs = ObjectPicking.Several(doc, ObjectKind.Slab);

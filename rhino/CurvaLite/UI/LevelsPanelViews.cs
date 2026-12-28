@@ -66,7 +66,7 @@ public sealed partial class LevelsPanel
     {
         if (Doc is { } doc)
         {
-            BuildingOutlines.ShowAll(doc, isOn);
+            Try(() => BuildingOutlines.ShowAll(doc, isOn));
             doc.Views.Redraw();
         }
     }

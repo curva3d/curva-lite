@@ -46,7 +46,7 @@ internal static class OnRhino
             });
             if (!done.Wait(TimeSpan.FromMinutes(2)))
             {
-                throw new TimeoutException("Rhino did not finish. It may be waiting for an answer.");
+                throw new TimeoutException($"Rhino did not finish. It may be waiting for an answer. The command line says: {RhinoApp.CommandPrompt}");
             }
         }
         if (error is not null)

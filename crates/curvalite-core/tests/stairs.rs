@@ -263,11 +263,17 @@ fn two_flights_meet_at_a_landing() {
 }
 
 #[test]
-fn a_turn_of_120_degrees_or_more_is_one_landing() {
-    // The second flight turns 130° to the left at its landing, so the stair takes the newer walkline.
-    let turn = 130f64.to_radians();
-    let towards = [2.5 + turn.cos(), turn.sin()];
-    let s = made(&[stair(1, &[[2.5, 0.0]], towards, &json!({}))]);
+fn a_turn_of_120_degrees_or_more_is_refused_and_a_smaller_one_is_made() {
+    let turned = |degrees: f64| {
+        let turn = degrees.to_radians();
+        let towards = [2.5 + turn.cos(), turn.sin()];
+        stair(1, &[[2.5, 0.0]], towards, &json!({}))
+    };
+    for degrees in [120.0, 130.0, 179.0] {
+        let message = refused(&mut session(), &turned(degrees));
+        assert!(message.contains("two landings"), "{degrees}: {message}");
+    }
+    let s = made(&[turned(115.0)]);
     assert_eq!(record(&s, 1).stops.len(), 1, "one landing at the turn");
     let c = shape(&s, 1);
     assert!(c.points.len() >= 2, "the stair has its points");

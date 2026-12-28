@@ -12,7 +12,7 @@ namespace CurvaLite.Commands;
 /// Opens the window with the styles of section lines, plan drawings or section drawings. OK makes all changes one undo step.
 /// The form with a hyphen asks on the command line for the same things.
 /// </summary>
-public abstract class DrawingStylesCommand : Command
+public abstract class DrawingStylesCommand : ModelCommand
 {
     private protected abstract StylesOf Of { get; }
 
@@ -20,7 +20,7 @@ public abstract class DrawingStylesCommand : Command
     public override string EnglishName => Of switch { StylesOf.Section => "SectionStyles", StylesOf.Plan => "PlanViewStyles", _ => "SectionViewStyles" };
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
         mode == RunMode.Interactive ? Show(doc, Of) : Type(doc, Of));
 
     private static Result Show(RhinoDoc doc, StylesOf of)

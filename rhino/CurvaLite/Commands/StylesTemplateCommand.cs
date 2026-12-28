@@ -13,7 +13,7 @@ namespace CurvaLite.Commands;
 /// before it is written.
 /// </summary>
 [System.Runtime.InteropServices.Guid("a7c41e68-2d9b-4b35-86f2-1e0d5a3b9c47")]
-public sealed class StylesTemplateCommand : Command
+public sealed class StylesTemplateCommand : ModelCommand
 {
     /// <summary>The name that the template has when the user does not choose another.</summary>
     internal const string FileName = "Curva Lite.3dm";
@@ -25,7 +25,7 @@ public sealed class StylesTemplateCommand : Command
     internal static string Folder => Rhino.ApplicationSettings.FileSettings.TemplateFolder;
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         string suggested = Path.Combine(Folder, FileName);
         string? path;

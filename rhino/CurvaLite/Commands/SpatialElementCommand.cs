@@ -9,12 +9,12 @@ using Rhino.Input.Custom;
 namespace CurvaLite.Commands;
 
 /// <summary>Lets objects close off rooms like walls do, or no longer. The spaces next to them follow at once.</summary>
-public abstract class SpatialElementCommand : Command
+public abstract class SpatialElementCommand : ModelCommand
 {
     private protected abstract bool IsSet { get; }
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         using GetObject get = new() { GeometryFilter = Shapes, SubObjectSelect = false };
         get.SetCommandPrompt(IsSet ? "Select objects that close off rooms" : "Select objects that no longer close off rooms");

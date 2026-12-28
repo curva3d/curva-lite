@@ -9,13 +9,13 @@ namespace CurvaLite.Commands;
 
 /// <summary>Makes the solids that were added to or subtracted from an object ordinary Rhino solids again, where they are.</summary>
 [System.Runtime.InteropServices.Guid("a1d5c0de-50b1-4d15-9a5e-000000000003")]
-public sealed class ExtractSolidsCommand : Command
+public sealed class ExtractSolidsCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "ExtractSolids";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         DocumentModel model = Models.For(doc);
         bool Has(Rhino.DocObjects.RhinoObject item) => Taken(model, item.Id).Length > 0;

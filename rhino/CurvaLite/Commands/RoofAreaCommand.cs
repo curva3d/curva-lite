@@ -12,12 +12,12 @@ namespace CurvaLite.Commands;
 /// Makes roofs larger or smaller by the areas of closed curves, as far as what is left is still a rectangle. When it is not, or the
 /// curve changes nothing, the core says so and the roof stays. The curves stay as they are.
 /// </summary>
-public abstract class RoofAreaCommand : Command
+public abstract class RoofAreaCommand : ModelCommand
 {
     private protected abstract bool IsAdded { get; }
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         SelectedBefore before = new(doc);
         Guid[] roofs = ObjectPicking.Several(doc, ObjectKind.Roof);

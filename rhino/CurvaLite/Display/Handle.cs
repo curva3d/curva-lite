@@ -308,7 +308,7 @@ internal sealed record Handle(Guid Id, HandleKind Kind, Point3d Place, Vector3d 
         HandleKind.TopSide => Edits.MoveDoorSide(Id, "top", to),
         HandleKind.BottomSide => Edits.MoveDoorSide(Id, "bottom", to),
         HandleKind.SlabCorner => Edits.MoveSlabCorner(Id, Corner.Ring, Corner.Number, to),
-        HandleKind.RoofCorner => Edits.MoveRoofCorner(Id, Corner.Number, to),
+        HandleKind.RoofCorner => Edits.MoveRoofCorner(Id, Corner.Ring, Corner.Number, to),
         HandleKind.RoofHeight => Edits.Change(ObjectKind.Roof, [Id], "height", Ridge.Rise + (to[2] - Ridge.At)),
         HandleKind.ColumnPoint or HandleKind.BeamStart => Edits.MoveMemberEnd(Id, "start", to),
         HandleKind.BeamEnd => Edits.MoveMemberEnd(Id, "end", to),

@@ -1,3 +1,4 @@
+using CurvaLite.Commands;
 using CurvaLite.UI;
 using Rhino;
 using Rhino.Commands;
@@ -11,13 +12,13 @@ namespace CurvaLite.Clashes;
 /// clashes they found, adds a test with every setting asked in turn, and starts, pauses or deletes one by its name.
 /// </summary>
 [System.Runtime.InteropServices.Guid("3c1e9a52-7d4b-4f0e-9b86-2a6d5e1f4c02")]
-public sealed class ClashTestsCommand : Command
+public sealed class ClashTestsCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "ClashTests";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    protected override Result Run(RhinoDoc doc, RunMode mode)
     {
         if (mode == RunMode.Interactive)
         {

@@ -14,13 +14,13 @@ namespace CurvaLite.Commands;
 /// them on the command line, with no window. The model does not change.
 /// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a66")]
-public sealed class ExportToDwgCommand : Command
+public sealed class ExportToDwgCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "ExportToDWG";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         RhinoPageView[] layouts = DwgSheets.Layouts(doc);
         if (layouts.Length == 0)

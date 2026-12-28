@@ -9,13 +9,13 @@ namespace CurvaLite.Commands;
 
 /// <summary>Cuts the hole that a stair needs in the slab above it. The hole does not follow the stair afterwards.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a29")]
-public sealed class SlabSubtractStairCommand : Command
+public sealed class SlabSubtractStairCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "SlabSubtractStair";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         if (ObjectPicking.One(doc, ObjectKind.Slab) is not { } slab || ObjectPicking.One(doc, ObjectKind.Stair) is not { } stair
             || AskHeight(doc) is not { } free || Models.Find(doc) is not { } model)

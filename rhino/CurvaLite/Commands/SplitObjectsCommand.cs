@@ -12,7 +12,7 @@ namespace CurvaLite.Commands;
 
 /// <summary>Divides walls, curtain walls, beams, railings and slabs at points, or where curves cross them in the view.</summary>
 [System.Runtime.InteropServices.Guid("9744151e-d971-4130-99e1-4d4347724a20")]
-public sealed class SplitObjectsCommand : Command
+public sealed class SplitObjectsCommand : ModelCommand
 {
     private const string PointOption = "Point";
 
@@ -20,7 +20,7 @@ public sealed class SplitObjectsCommand : Command
     public override string EnglishName => "SplitObjects";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         Guid[] objects = ToolPicking.Objects(doc, "Select objects to split", k => ToolPicking.HasPath(k) || k == ObjectKind.Slab);
         if (objects.Length == 0 || Models.Find(doc) is not { } model)
@@ -124,7 +124,7 @@ public sealed class SplitObjectsCommand : Command
         // be cut elsewhere than it was drawn.
         if (!cutter.TryGetPolyline(out Polyline line) || line.Count < 2)
         {
-            RhinoApp.WriteLine("A curve cannot cut a slab yet: slabs have straight edges, and a curved cut waits on OPO (issue 70). Use a polyline.");
+            RhinoApp.WriteLine("A curve cannot cut a slab yet: slabs have straight edges, and curved cuts are not possible yet. Use a polyline.");
             return [];
         }
         return [ToolEdits.SplitSlab(id, line.Select(units.Metres), Guid.NewGuid())];

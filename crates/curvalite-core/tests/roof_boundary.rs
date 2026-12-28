@@ -223,3 +223,58 @@ fn a_clockwise_roof_and_a_clockwise_or_counter_clockwise_courtyard_give_the_same
         assert_eq!(untouched_keep_their_slopes(&before, &edges(&s)), 4);
     }
 }
+
+/// A corner that is dragged, as a handle does.
+fn drag(s: &mut Session, ring: usize, corner: usize, to: [f64; 2]) -> Result<(), String> {
+    s.apply(&[edit(json!({ "do": "move_roof_corner", "id": id(ROOF),
+        "ring": ring, "corner": corner, "to": to }))])
+        .map(|_| ())
+        .map_err(|e| e.0)
+}
+
+#[test]
+fn a_corner_of_a_courtyard_moves_alone_and_the_outline_stays() {
+    let mut s = roof();
+    let court = [[4.0, 4.0], [6.0, 4.0], [6.0, 6.0], [4.0, 6.0]];
+    boundary(&mut s, "subtract_boundary", &court).unwrap();
+    let before = s.model().roofs[&id(ROOF)].area.clone();
+    let from = before.holes[0]
+        .iter()
+        .position(|p| *p == [4.0, 4.0])
+        .unwrap();
+    drag(&mut s, 1, from, [3.0, 2.0]).unwrap();
+    let after = s.model().roofs[&id(ROOF)].area.clone();
+    assert_eq!(after.boundary, before.boundary);
+    let mut expected = before.holes.clone();
+    expected[0][from] = [3.0, 2.0];
+    assert_eq!(after.holes, expected);
+}
+
+#[test]
+fn a_corner_of_the_outline_moves_and_the_courtyard_stays() {
+    let mut s = roof();
+    let court = [[4.0, 4.0], [6.0, 4.0], [6.0, 6.0], [4.0, 6.0]];
+    boundary(&mut s, "subtract_boundary", &court).unwrap();
+    let before = s.model().roofs[&id(ROOF)].area.clone();
+    let from = before.boundary.iter().position(|p| *p == [10.0, 10.0]);
+    drag(&mut s, 0, from.unwrap(), [12.0, 11.0]).unwrap();
+    let after = s.model().roofs[&id(ROOF)].area.clone();
+    assert_eq!(after.holes, before.holes);
+    assert!(after.boundary.contains(&[12.0, 11.0]), "{after:?}");
+    assert!(after.boundary.contains(&[0.0, 11.0]), "{after:?}");
+}
+
+#[test]
+fn a_corner_that_would_cross_the_courtyard_and_one_that_is_not_there_are_refused() {
+    let mut s = roof();
+    let court = [[4.0, 4.0], [6.0, 4.0], [6.0, 6.0], [4.0, 6.0]];
+    boundary(&mut s, "subtract_boundary", &court).unwrap();
+    let before = s.model().clone();
+    let far = before.roofs[&id(ROOF)].area.boundary.iter();
+    let far = far.clone().position(|p| *p == [10.0, 10.0]).unwrap();
+    drag(&mut s, 0, far, [5.0, 5.0]).unwrap_err();
+    drag(&mut s, 1, 0, [20.0, 20.0]).unwrap_err();
+    drag(&mut s, 1, 9, [5.0, 5.0]).unwrap_err();
+    drag(&mut s, 2, 0, [5.0, 5.0]).unwrap_err();
+    assert_eq!(*s.model(), before);
+}

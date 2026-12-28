@@ -71,6 +71,10 @@ pub struct SlabSettings {
     /// Whether a sloped slab takes how its edges are cut from its style, not from its slope. Not saved when not.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub edge_by_style: bool,
+    /// How the edges of a new sloped slab are cut, as the user chose it before drawing. Only read when a slab is made: a slab
+    /// keeps the choice in its slope, or takes that of its style.
+    #[serde(default, skip_serializing)]
+    pub slope_edge: Option<String>,
 }
 
 impl Default for SlabSettings {
@@ -87,6 +91,7 @@ impl Default for SlabSettings {
             plan_visibility: PlanVisibility::Overhead,
             slope: None,
             edge_by_style: false,
+            slope_edge: None,
         }
     }
 }
@@ -483,7 +488,8 @@ pub(crate) fn add(
         let (slope, low) = crate::slab_slope::of_ring(ring, FLAT)?;
         (settings.slope, settings.elevation) = (slope, low);
     }
-    let slab = Slab {
+    let edge = settings.slope_edge.take();
+    let mut slab = Slab {
         fields: Default::default(),
         version: PLAIN,
         id,
@@ -496,6 +502,9 @@ pub(crate) fn add(
         style: styles::find(&model.slab_styles, &settings.style)?.clone(),
         settings,
     };
+    if let Some(edge) = edge.filter(|_| slab.settings.slope.is_some()) {
+        set_edge(&mut slab, &Json::String(edge))?;
+    }
     model.slabs.insert(id, slab);
     Ok(())
 }

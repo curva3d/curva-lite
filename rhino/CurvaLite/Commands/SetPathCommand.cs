@@ -9,12 +9,12 @@ using Rhino.Input.Custom;
 namespace CurvaLite.Commands;
 
 /// <summary>Gives a wall, curtain wall, beam or railing the shape and place of another curve. The curve stays.</summary>
-public abstract class SetPathCommand : Command
+public abstract class SetPathCommand : ModelCommand
 {
     private protected abstract ObjectKind Kind { get; }
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         Guid[] picked = ToolPicking.Objects(doc, $"Select a {Kind.Words().ToLowerInvariant()}", k => k == Kind);
         if (picked.Length != 1 || Models.Find(doc) is not { } model)

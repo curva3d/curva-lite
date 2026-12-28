@@ -7,13 +7,13 @@ namespace CurvaLite.Commands;
 
 /// <summary>Opens the panel with the buildings and levels.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a06")]
-public sealed class LevelsCommand : Command
+public sealed class LevelsCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "Levels";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    protected override Result Run(RhinoDoc doc, RunMode mode)
     {
         if (mode == RunMode.Interactive)
         {

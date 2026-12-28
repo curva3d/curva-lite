@@ -16,7 +16,7 @@ namespace CurvaLite.Commands;
 /// first labels can be set at either corner, as in VisualARQ.
 /// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a59")]
-public sealed class GuideGridCommand : Command
+public sealed class GuideGridCommand : ModelCommand
 {
     /// <summary>The most rows or columns, as in the core.</summary>
     private const int Most = 500;
@@ -38,7 +38,7 @@ public sealed class GuideGridCommand : Command
     internal void ResetOptions() => (rows, columns, firstRow, firstColumn) = (4, 6, "1", "A");
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         using ObjectPrompt ask = new(doc, ObjectKind.Guide, mode, [.. SettingField.Of(ObjectKind.Guide).Where(f => f.Key != "name")]);
         (DocumentModel model, PreviewConduit preview) = (ask.Model, ask.Preview);

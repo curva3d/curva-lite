@@ -13,13 +13,13 @@ namespace CurvaLite.Commands;
 /// of the profile goes on the point that the user picks, and the curve lies in the construction plane.
 /// </summary>
 [System.Runtime.InteropServices.Guid("5b8e2d14-7c3a-4f60-a9d1-2e6c0f84b7a3")]
-public sealed class ProfileExtractCommand : Command
+public sealed class ProfileExtractCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "ProfileExtract";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() => Run(doc));
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() => Run(doc));
 
     private static Result Run(RhinoDoc doc)
     {

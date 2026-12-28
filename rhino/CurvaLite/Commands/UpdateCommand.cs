@@ -11,13 +11,13 @@ namespace CurvaLite.Commands;
 /// everything when none is selected. Made of the same steps as the commands of each kind, as one undo step.
 /// </summary>
 [System.Runtime.InteropServices.Guid("390a7886-b3c4-4ed0-b380-98c836f80719")]
-public sealed class UpdateCommand : Command
+public sealed class UpdateCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "Update";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         if (!doc.Objects.GetSelectedObjects(false, false).Any() && mode == RunMode.Interactive)
         {

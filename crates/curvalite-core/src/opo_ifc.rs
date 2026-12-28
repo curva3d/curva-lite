@@ -150,14 +150,14 @@ impl Engine {
                 Err(e) => refused.push((n, e.0)),
             }
         }
-        let placed: Vec<Hosted> = objects
+        let placed: Vec<(usize, Hosted)> = objects
             .iter()
-            .map(|(_, d, e, offset)| {
+            .map(|(n, d, e, offset)| {
                 // Placement is non-exhaustive, so it is made by its constructor and then given its height and offset.
                 let mut placed = Placement::new(e, d.wall, d.at);
                 placed.height = d.height;
                 placed.offset = *offset;
-                Hosted::new(placed).with_info(d.info.clone())
+                (*n, Hosted::new(placed).with_info(d.info.clone()))
             })
             .collect();
         let (mut alone, mut refused_things) = (Vec::new(), Vec::new());
@@ -188,8 +188,24 @@ impl Engine {
             })
             .collect();
         let options = options(project, storeys);
-        let text = opo_ifc::write_all(&solid_walls, &placed, &free, &options)
-            .map_err(|e| Error(format!("The IFC file could not be made: {e}")))?;
+        let write = |placed: &[(usize, Hosted)], free: &[Free]| {
+            let hosted: Vec<Hosted> = placed.iter().map(|(_, h)| h.clone()).collect();
+            opo_ifc::write_all(&solid_walls, &hosted, free, &options)
+        };
+        let mut text = write(&placed, &free);
+        if text.is_err() {
+            // One that does not fit on its wall must not keep the rest out of the file.
+            let (fit, not): (Vec<_>, Vec<_>) = placed
+                .into_iter()
+                .partition(|one| write(std::slice::from_ref(one), &[]).is_ok());
+            if !not.is_empty() {
+                let why = "it does not fit on its wall";
+                refused.extend(not.iter().map(|(n, _)| (*n, why.to_string())));
+                refused.sort_by_key(|(n, _)| *n);
+                text = write(&fit, &free);
+            }
+        }
+        let text = text.map_err(|e| Error(format!("The IFC file could not be made: {e}")))?;
         Ok(Written {
             text,
             refused,

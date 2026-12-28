@@ -5,13 +5,13 @@ namespace CurvaLite.Commands;
 
 /// <summary>Opens the styles window on the style of the selected object.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a5d")]
-public sealed class StylePropertiesCommand : Command
+public sealed class StylePropertiesCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "StyleProperties";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         DocumentModel model = Models.For(doc);
         Ours? chosen = doc.Objects.GetSelectedObjects(false, false).Select(o => Ours.Of(model, o)).OfType<Ours>().FirstOrDefault();

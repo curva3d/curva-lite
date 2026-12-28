@@ -30,6 +30,8 @@ public abstract class RhinoTest
     public void StartWithNewModel()
     {
         TestWindow.Prepare();
+        // Nobody is there to close a window about a file.
+        Models.Tell = _ => { };
         NewModel(UnitSystem.Meters);
     }
 
@@ -281,7 +283,8 @@ public abstract class RhinoTest
         Assert.That(read.Changes.Any, Is.False, "the blocks are not where their records say");
         static string[] Styles(DocumentModel m) => [.. m.AllStyles.Select(s => CurvaLite.Core.Edits.Json(s.Styles.Cast<object>().ToArray()).ToJsonString())];
         // Diagnostic: both lists go to files in the test folder, one style per line.
-        string dump = System.Environment.GetEnvironmentVariable("CURVALITE_PROBE_FOLDER") ?? System.IO.Path.GetTempPath();
+        string dump = System.Environment.GetEnvironmentVariable("CURVALITE_PROBE_FOLDER")
+            ?? System.Environment.GetEnvironmentVariable("CURVALITE_TEST_FOLDER") ?? System.IO.Path.GetTempPath();
         System.IO.File.WriteAllLines(System.IO.Path.Combine(dump, "styles-model.txt"), Styles(model));
         System.IO.File.WriteAllLines(System.IO.Path.Combine(dump, "styles-read.txt"), Styles(read));
         Assert.That(Styles(read), Is.EqualTo(Styles(model)), "the styles");
@@ -366,7 +369,7 @@ public abstract class RhinoTest
         LockedObjects = true,
     });
 
-    private static IEnumerable<InstanceObject> Blocks() => All().OfType<InstanceObject>();
+    protected static IEnumerable<InstanceObject> Blocks() => All().OfType<InstanceObject>();
 
     protected static string Text(double v) => v.ToString("R", CultureInfo.InvariantCulture);
 

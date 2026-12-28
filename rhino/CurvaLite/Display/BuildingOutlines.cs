@@ -22,7 +22,11 @@ internal sealed class BuildingOutlines : DisplayConduit
     /// <summary>Whether the outlines of all buildings show all the time. It starts on.</summary>
     public static bool ShowsAll(RhinoDoc doc) => doc.Strings.GetValue(AllKey) != "no";
 
-    public static void ShowAll(RhinoDoc doc, bool isOn) => doc.Strings.SetString(AllKey, isOn ? "" : "no");
+    public static void ShowAll(RhinoDoc doc, bool isOn)
+    {
+        Models.MustBeReadable(doc);
+        doc.Strings.SetString(AllKey, isOn ? "" : "no");
+    }
 
     /// <summary>What was worked out for a document, and what it was worked out from.</summary>
     private sealed record Made(FileLevels Levels, double Unit, bool All, Guid? Chosen, Point3d[][] Lines);

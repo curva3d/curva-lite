@@ -135,8 +135,8 @@ internal static class Edits
     /// <param name="id">The roof.</param>
     /// <param name="corner">Which corner of its rectangle, from 0.</param>
     /// <param name="to">Where to.</param>
-    public static JsonObject MoveRoofCorner(Guid id, int corner, double[] to) =>
-        Make("move_roof_corner", id, ("corner", corner), ("to", Flat(to)));
+    public static JsonObject MoveRoofCorner(Guid id, int ring, int corner, double[] to) =>
+        Make("move_roof_corner", id, ("ring", ring), ("corner", corner), ("to", Flat(to)));
 
     /// <summary>Give a layer of roofs its own thickness, or with nothing that of the style again.</summary>
     public static JsonObject SetRoofLayer(IEnumerable<Guid> roofs, int layer, double? thickness) =>

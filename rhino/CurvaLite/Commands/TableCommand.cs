@@ -18,7 +18,7 @@ namespace CurvaLite.Commands;
 /// new table, or places the one that the Tables panel chose.
 /// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a52")]
-public sealed class TableCommand : Command
+public sealed class TableCommand : ModelCommand
 {
     private const string Dynamic = "Dynamic";
     private const string Picked = "Picked";
@@ -31,7 +31,7 @@ public sealed class TableCommand : Command
     internal static Guid? Next { get; set; }
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         DocumentModel model = Models.For(doc);
         Guid? existing = Next;

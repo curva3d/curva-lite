@@ -11,7 +11,7 @@ namespace CurvaLite.Commands;
 
 /// <summary>Gives a space another room, or the outline of a closed curve or a level surface. Everything else stays.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a33")]
-public sealed class SpaceSetOutlineCommand : Command
+public sealed class SpaceSetOutlineCommand : ModelCommand
 {
     private const string FromCurve = "FromCurve", FromSurface = "FromSurface";
 
@@ -19,7 +19,7 @@ public sealed class SpaceSetOutlineCommand : Command
     public override string EnglishName => "SpaceSetOutline";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         SelectedBefore before = new(doc);
         if (ObjectPicking.One(doc, ObjectKind.Space) is not { } space || Models.Find(doc) is not { } model)

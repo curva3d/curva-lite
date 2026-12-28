@@ -147,6 +147,10 @@ internal static class LevelStore
     public static void Opened(RhinoDoc doc)
     {
         Forget(doc);
+        if (Models.Refusal(doc) is not null)
+        {
+            return;
+        }
         Units units = Units.Of(doc);
         string? text = In(doc).Value;
         if (text is null)
@@ -180,7 +184,7 @@ internal static class LevelStore
     {
         if (Importing.Remove(doc.RuntimeSerialNumber, out string? text))
         {
-            In(doc).WriteUnrecorded(text);
+            In(doc).PutBack(text);
         }
     }
 
@@ -224,6 +228,10 @@ internal static class LevelStore
     {
         string? text = In(doc).Value;
         double unit = Units.Of(doc).Scale;
+        if (Models.Refusal(doc) is { } why)
+        {
+            return new Known(text, unit, unit, null, why);
+        }
         Written.TryAdd(doc.RuntimeSerialNumber, unit);
         double written = Written[doc.RuntimeSerialNumber];
         if (!Read.TryGetValue(doc.RuntimeSerialNumber, out Known? known)

@@ -8,13 +8,13 @@ namespace CurvaLite.Commands;
 
 /// <summary>Draws guides, each between two points, or makes one for each straight piece of flat curves.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a58")]
-public sealed class GuideCommand : Command
+public sealed class GuideCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "Guide";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    protected override Result Run(RhinoDoc doc, RunMode mode)
     {
         Labels labels = new();
         return DrawingPrompts.FromStarts(doc, mode, ObjectKind.Guide, labels.Draw);

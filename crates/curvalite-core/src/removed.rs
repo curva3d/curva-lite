@@ -7,7 +7,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use crate::{Error, Result};
 
 /// What the user reads about a file that holds a style made with Grasshopper. The file still opens in 0.1.5.
-pub(crate) const REMOVED: &str = "Styles made with Grasshopper were taken out of Curva Lite, so this file cannot be opened in this version. The file still opens in Curva Lite 0.1.5, and it has not been changed.";
+pub(crate) const REMOVED: &str = "This file has styles made with Grasshopper, which were taken out of Curva Lite. This version leaves the file as it is, and its commands do not work in it. The file still opens in Curva Lite 0.1.5.";
 
 /// That a saved style has a Grasshopper definition. What the definition says is not read.
 #[derive(Debug, Clone, PartialEq, Serialize)]

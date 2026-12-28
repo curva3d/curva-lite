@@ -13,7 +13,7 @@ namespace CurvaLite.Commands;
 /// What furniture, elements and annotations do the same: a click for the place of a block and one to turn it. They differ
 /// in the kind and the layer only.
 /// </summary>
-public abstract class PlaceBlocksCommand : Command
+public abstract class PlaceBlocksCommand : ModelCommand
 {
     private protected abstract ObjectKind Kind { get; }
 
@@ -21,7 +21,7 @@ public abstract class PlaceBlocksCommand : Command
     public override string EnglishName => Kind.ToString();
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+    protected override Result Run(RhinoDoc doc, RunMode mode)
     {
         try
         {

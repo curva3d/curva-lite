@@ -8,13 +8,13 @@ namespace CurvaLite.Commands;
 
 /// <summary>Sets how the walls that meet at a corner are joined: automatic, none, mitre or butt, and the sort order (docs/behaviour/26).</summary>
 [System.Runtime.InteropServices.Guid("53ed8f26-695b-4b96-83b6-00d206e0640a")]
-public sealed class WallJointCommand : Command
+public sealed class WallJointCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "WallJoint";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         Guid[] picked = ToolPicking.Objects(doc, "Select all the walls that meet", k => k == ObjectKind.Wall);
         if (picked.Length < 2 || Models.Find(doc) is not { } model)

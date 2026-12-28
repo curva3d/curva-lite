@@ -12,13 +12,13 @@ namespace CurvaLite.Commands;
 /// A script cannot answer the question that Curva Lite asks then, so it runs this command.
 /// </summary>
 [System.Runtime.InteropServices.Guid("c3e95a17-48d2-4f6b-9b0e-7d1a2f5c8e64")]
-public sealed class StylesScaleCommand : Command
+public sealed class StylesScaleCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "StylesScale";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         using GetNumber get = new();
         get.SetCommandPrompt("How many times larger the styles become");

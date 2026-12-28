@@ -8,7 +8,7 @@ namespace CurvaLite.Commands;
 
 /// <summary>Draws straight walls, each from the end of the last one, or makes them from curves.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a01")]
-public sealed class WallCommand : Command
+public sealed class WallCommand : ModelCommand
 {
     private const string Undo = "Undo", Close = "Close";
 
@@ -16,7 +16,7 @@ public sealed class WallCommand : Command
     public override string EnglishName => "Wall";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.FromStarts(doc, mode, ObjectKind.Wall, Draw);
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.FromStarts(doc, mode, ObjectKind.Wall, Draw);
 
     /// <summary>Draw walls from this point on. The answer is whether the user may want to start somewhere else.</summary>
     private static bool Draw(ObjectPrompt ask, Point3d start, double level)

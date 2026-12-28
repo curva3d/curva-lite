@@ -11,7 +11,7 @@ namespace CurvaLite.Commands;
 
 /// <summary>Fills rooms that the user clicks in with spaces, or makes spaces from closed curves or level surfaces.</summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a30")]
-public sealed class SpaceCommand : Command
+public sealed class SpaceCommand : ModelCommand
 {
     /// <summary>What to say about a space that has no outline.</summary>
     internal const string NotClosed = "Nothing closes off this room on all sides, so the space has no hatch and its area is 0.";
@@ -20,7 +20,7 @@ public sealed class SpaceCommand : Command
     public override string EnglishName => "Space";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         using ObjectPrompt ask = new(doc, ObjectKind.Space, mode);
         ask.InWays(way =>

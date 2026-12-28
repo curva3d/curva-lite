@@ -8,13 +8,13 @@ namespace CurvaLite.Commands;
 
 /// <summary>Gives the slopes of roofs one angle. A height that decided the slope is let go, as the angle decides it now.</summary>
 [System.Runtime.InteropServices.Guid("c1d8f5a2-7a3b-4e0e-9a41-5b6f0d2e8c03")]
-public sealed class RoofChangeSlopeAngleCommand : Command
+public sealed class RoofChangeSlopeAngleCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "RoofChangeSlopeAngle";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         Guid[] roofs = ObjectPicking.Several(doc, ObjectKind.Roof);
         if (roofs.Length == 0 || Models.Find(doc) is not { } model)

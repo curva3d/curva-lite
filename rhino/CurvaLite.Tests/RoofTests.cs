@@ -130,7 +130,7 @@ public sealed class RoofTests : SlabsTest
     public void ACornerDraggedKeepsARectangle()
     {
         Guid roof = Roof(0, 0, 10, 6);
-        OneAction(() => OnRhino.Do(() => Models.For(Doc).EditAsAction("Roof corner", Edits.MoveRoofCorner(roof, 2, [12, 8]))));
+        OneAction(() => OnRhino.Do(() => Models.For(Doc).EditAsAction("Roof corner", Edits.MoveRoofCorner(roof, 0, 2, [12, 8]))));
         Assert.That((Box(roof).Max.X, Box(roof).Max.Y), Is.EqualTo((12.0, 8.0)).Within(1e-5));
     }
 

@@ -15,13 +15,13 @@ namespace CurvaLite.Commands;
 /// left half done. The edges are the ones the core numbers, from the corner that the outline starts with.
 /// </summary>
 [System.Runtime.InteropServices.Guid("8e1c5843-8811-4798-86b2-acfc18161388")]
-public sealed class RoofEdgeSlopesCommand : Command
+public sealed class RoofEdgeSlopesCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "RoofEdgeSlopes";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         if (ObjectPicking.One(doc, ObjectKind.Roof) is not { } roof || Models.Find(doc) is not { } model)
         {

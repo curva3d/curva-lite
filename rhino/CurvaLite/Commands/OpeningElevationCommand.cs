@@ -17,13 +17,13 @@ namespace CurvaLite.Commands;
 /// Rhino offers its name while typing, and it has a button on the Documentation toolbar.
 /// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a5a")]
-public sealed class OpeningElevationCommand : Command
+public sealed class OpeningElevationCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "OpeningElevation";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         if (Choose(doc) is not { } chosen)
         {

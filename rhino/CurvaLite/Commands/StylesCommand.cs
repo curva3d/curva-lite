@@ -11,7 +11,7 @@ namespace CurvaLite.Commands;
 /// Opens the window with the styles of one kind of object. The views show the objects as they would
 /// become. OK makes all changes as one undo step.
 /// </summary>
-public abstract class StylesCommand : Command
+public abstract class StylesCommand : ModelCommand
 {
     private protected abstract ObjectKind Kind { get; }
 
@@ -19,7 +19,7 @@ public abstract class StylesCommand : Command
     public override string EnglishName => $"{Kind}Styles";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) =>
         DrawingPrompts.Guarded(() => Show(Models.For(doc), Kind, mode));
 
     /// <summary>Open the window with the styles of a kind of object.</summary>

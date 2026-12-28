@@ -76,7 +76,7 @@ internal static class ToolPicking
         }
         else
         {
-            why = "Only straight pieces can be a path for now. Curved paths wait on OPO.";
+            why = "Only straight pieces can be a path for now. Curved paths are not possible yet.";
             return null;
         }
         return [.. points.Select(units.Metres)];

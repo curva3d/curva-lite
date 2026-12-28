@@ -14,7 +14,7 @@ namespace CurvaLite.Commands;
 /// one that the user picks. The file does not change afterwards.
 /// </summary>
 [System.Runtime.InteropServices.Guid("6b7a3f0d-5c1f-4f43-a0a5-0c3f6f2f7a55")]
-public sealed class TableExportCommand : Command
+public sealed class TableExportCommand : ModelCommand
 {
     /// <inheritdoc/>
     public override string EnglishName => "TableExport";
@@ -23,7 +23,7 @@ public sealed class TableExportCommand : Command
     internal static Guid? Next { get; set; }
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         DocumentModel model = Models.For(doc);
         Guid? chosen = Next;

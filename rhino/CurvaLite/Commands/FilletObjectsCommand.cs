@@ -10,7 +10,7 @@ namespace CurvaLite.Commands;
 
 /// <summary>Joins two walls, curtain walls, beams or railings at a corner. With a radius of 0 they meet in a sharp corner.</summary>
 [System.Runtime.InteropServices.Guid("4cd721b0-aef6-4d12-ab25-db1fd5f4ffd7")]
-public sealed class FilletObjectsCommand : Command
+public sealed class FilletObjectsCommand : ModelCommand
 {
     // The options keep their values for the next time, as Rhino's own do.
     private static OptionDouble radius = new(1, 0, double.MaxValue);
@@ -22,7 +22,7 @@ public sealed class FilletObjectsCommand : Command
     public override string EnglishName => "FilletObjects";
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         if (Models.Find(doc) is not { } model)
         {

@@ -10,7 +10,7 @@ namespace CurvaLite.Commands;
 /// Gives a column, beam, railing or curtain wall a new point picked in the model: the insertion point of a column, or the
 /// start or the end of the others. It is the Point button of the Location group in the properties.
 /// </summary>
-public abstract class SetPointCommand : Command
+public abstract class SetPointCommand : ModelCommand
 {
     private protected abstract ObjectKind Kind { get; }
 
@@ -18,7 +18,7 @@ public abstract class SetPointCommand : Command
     private protected virtual bool HasEnds => true;
 
     /// <inheritdoc/>
-    protected override Result RunCommand(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
+    protected override Result Run(RhinoDoc doc, RunMode mode) => DrawingPrompts.Guarded(() =>
     {
         if (ObjectPicking.One(doc, Kind) is not { } id || Models.Find(doc) is not { } model)
         {
