@@ -128,7 +128,7 @@ There is no window for door styles at all. Description 01 puts them off; no desc
 
 - List of styles; new, duplicate, rename, delete — **done** in code (`hole_styles.rs`, `DoorStyles`); not tried by hand
 - New asks in steps for the parts and sizes — **done**: kind, parts and sizes, with a picture; Edit goes through them again (`StyleWindowTests`). Sliding doors wait on OPO, so doors have one kind
-- New from a Grasshopper definition — **differs**. New, then Grasshopper style (description 46). As tried: inputs named after the host fill themselves and are in no list, the hole is chosen from the outputs, numbers show in Properties, the style window has attributes and values. Which number is which opening side is still to try; aperture and swing are not given to the definition. The Rhino tests of such doors pass; no Rhino test places such a window. `tests/grasshopper_doors.rs`
+- New from a Grasshopper definition — **left out** by the owner's rule (`docs/plan.md`, decision 10)
 - Parts are added and deleted in a tree with a right-click menu or buttons — **differs**: a list, not a tree, with the values of the chosen part beside it; Add and Leave out by button and right-click menu for the frame, the stop and the handle. The parts have a fixed order (`StyleWindowTests`)
 - Preview in plan and 3D, where a part can be clicked — **differs**: drawn on an example in plan and in 3D (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`); a part cannot be clicked
 - Open it from an object: command, right-click menu, or a double click with Alt, Shift or Ctrl — **missing**: there is nothing to open (`PropertiesTests.AKindWithoutStylesSaysSo`)

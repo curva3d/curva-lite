@@ -10,6 +10,7 @@ use crate::cut::{CutLines, PlanText};
 use crate::drawing::ObjectLines;
 use crate::model::Id;
 use crate::opo::Engine;
+use crate::opo_stair::StairPart;
 use crate::plan::{Point, cross, distance, dot, flat, sub, unit};
 use crate::plan_visibility::PlanVisibility;
 use crate::preview::{Line, solid_lines};
@@ -21,8 +22,9 @@ use crate::styles::Style;
 /// Heights and places closer than this are the same.
 const SAME: f64 = 1e-6;
 
-/// The height of the number of a step, as a part of its depth, and the most it can be.
-const NUMBER: [f64; 2] = [0.35, 0.1];
+/// The height of the number of a step, in metres. It is the same for every tread, as VisualARQ draws it: the digits
+/// are about 120 mm high whatever the tread, the stair width or the dimension style.
+const NUMBER_HEIGHT: f64 = 0.12;
 
 /// A stair that changed: what to save and what to draw.
 #[derive(Debug, Clone, Serialize)]
@@ -37,6 +39,11 @@ pub struct ChangedStair {
     pub scale: f64,
     /// The solid, in the frame. `None` when it could not be made.
     pub solid: Option<Body>,
+    /// The parts that the solid is joined from, named as OPO names them. Empty when the solid could not be made.
+    pub parts: Vec<StairPart>,
+    /// Whether its style gives some part a material, so that Rhino draws the parts apart. A stair without one is drawn as
+    /// one solid, as before.
+    pub split: bool,
     /// The number of its steps.
     pub steps: u32,
     /// The height of one step.
@@ -81,6 +88,8 @@ pub(crate) fn changed_stairs(before: &State, after: &State, out: &mut Changes) {
                 ),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
+            parts: shape.map(|s| s.parts.clone()).unwrap_or_default(),
+            split: !record.style.part_materials.is_empty(),
             steps: record.steps(),
             riser: record.riser(),
             volume: record
@@ -134,7 +143,7 @@ pub(crate) fn cut_stairs(session: &Session, z: f64) -> Vec<CutLines> {
         for value in lines.iter_mut().flatten() {
             *value = [value[0] * built.scale, value[1] * built.scale, up];
         }
-        let height = (stair.settings.tread * NUMBER[0]).min(NUMBER[1] * stair.scale);
+        let height = NUMBER_HEIGHT * stair.scale;
         let text = |(number, at): (u32, Point)| PlanText {
             text: (i64::from(number) + i64::from(stair.settings.first_step) - 1).to_string(),
             at: built
@@ -147,6 +156,7 @@ pub(crate) fn cut_stairs(session: &Session, z: f64) -> Vec<CutLines> {
             id: *id,
             frame: built.frame,
             lines,
+            arcs: Vec::new(),
             texts: numbers.filter(|_| stair.style.shows_numbers).collect(),
         })
     };

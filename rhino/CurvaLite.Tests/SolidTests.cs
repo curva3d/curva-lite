@@ -142,4 +142,31 @@ public sealed class SolidTests : RhinoTest
         }
         Assert.That(failed, Is.Empty, $"{failed.Count} of {count} solids\n{failed.FirstOrDefault()}");
     }
+
+    /// <summary>
+    /// Every kind of solid that the core can send, about a cube of one metre. The core's test
+    /// <c>every_solid_is_of_a_kind_that_rhino_builds</c> holds the same list: a new kind goes into both.
+    /// </summary>
+    [TestCase("extrusion", 1.0)]
+    [TestCase("loft", 1.0)]
+    [TestCase("union", 2.0)]
+    [TestCase("difference", 0.75)]
+    public void EveryKindOfSolidIsBuilt(string kind, double expected)
+    {
+        static string Side(double x1, double y1, double x2, double y2, double z) =>
+            FormattableString.Invariant($$"""{"degree":1,"points":[[{{x1}},{{y1}},{{z}}],[{{x2}},{{y2}},{{z}}]],"weights":[1,1],"knots":[0,0,1,1]}""");
+        static string Box(double x, double y, double z, double high) => FormattableString.Invariant(
+            $$"""{"kind":"extrusion","outer":[{{Side(x, y, x + 1, y, z)}},{{Side(x + 1, y, x + 1, y + 1, z)}},{{Side(x + 1, y + 1, x, y + 1, z)}},{{Side(x, y + 1, x, y, z)}}],"holes":[],"direction":[0,0,{{high}}]}""");
+        string body = kind switch
+        {
+            "extrusion" => Box(0, 0, 0, 1),
+            "loft" => """{"kind":"loft","sections":[[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],[[0,0,1],[1,0,1],[1,1,1],[0,1,1]]]}""",
+            "union" => $$"""{"kind":"union","of":[{{Box(0, 0, 0, 1)}},{{Box(3, 0, 0, 1)}}]}""",
+            _ => $$"""{"kind":"difference","from":{{Box(0, 0, 0, 1)}},"minus":[{{Box(0.5, 0.5, -1, 3)}}]}""",
+        };
+        using System.Text.Json.JsonDocument read = System.Text.Json.JsonDocument.Parse(body);
+        List<Brep> solids = OnRhino.Get(() => SolidBuilder.Build(read.RootElement, 1));
+        Assert.That(solids.All(s => s.IsSolid && s.IsValid), Is.True);
+        Assert.That(solids.Sum(s => s.GetVolume()), Is.EqualTo(expected).Within(1e-6));
+    }
 }

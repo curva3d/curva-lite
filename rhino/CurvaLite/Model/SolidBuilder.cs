@@ -20,9 +20,75 @@ internal static class SolidBuilder
         "extrusion" => [Extrude(body, scale)],
         "union" => Join([.. body.GetProperty("of").EnumerateArray().SelectMany(b => Build(b, scale))], scale),
         "difference" => Less(body, scale),
+        "loft" => Loft(body, scale),
         string kind => throw new InvalidOperationException($"Curva Lite does not know the solid “{kind}”."),
         null => throw new InvalidOperationException("A solid has no kind."),
     };
+
+    /// <summary>
+    /// The solids of a body; when Rhino cannot build it and there are <paramref name="fallback"/> triangles, those instead.
+    /// Temporary, until OPO has a closed polyhedron body (opo-format/opo-rs#369).
+    /// </summary>
+    public static List<Brep> Build(JsonElement body, JsonElement? fallback, double scale)
+    {
+        try
+        {
+            return Build(body, scale);
+        }
+        catch (InvalidOperationException) when (fallback is { ValueKind: JsonValueKind.Array } triangles)
+        {
+            return FromTriangles(triangles, scale);
+        }
+    }
+
+    /// <summary>
+    /// Closed solids from the flat triangles of each convex piece: one solid for each piece, joined from its triangles.
+    /// Temporary, until OPO has a closed polyhedron body (opo-format/opo-rs#369).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Rhino could not join a piece into a closed solid.</exception>
+    public static List<Brep> FromTriangles(JsonElement pieces, double scale)
+    {
+        double exact = Exactness * scale;
+        List<Brep> solids = [];
+        foreach (JsonElement piece in pieces.EnumerateArray())
+        {
+            List<Brep> faces = [];
+            foreach (JsonElement triangle in piece.EnumerateArray())
+            {
+                Point3d[] corners = [.. triangle.EnumerateArray().Select(v =>
+                {
+                    double[] c = v.Deserialize<double[]>()!;
+                    return new Point3d(c[0] * scale, c[1] * scale, c[2] * scale);
+                })];
+                Brep face = Brep.CreateFromCornerPoints(corners[0], corners[1], corners[2], exact)
+                    ?? throw new InvalidOperationException("Rhino could not make a face of a solid's triangles.");
+                faces.Add(face);
+            }
+            Brep[] joined = [.. Brep.JoinBreps(faces, exact).Select(b => b.CapPlanarHoles(exact) ?? b)];
+            solids.AddRange(Checked(joined) ?? throw new InvalidOperationException("Rhino could not join a solid's triangles into a closed solid."));
+        }
+        return solids;
+    }
+
+    /// <summary>A solid straight-lofted between closed sections, one after another, each a polygon of points.</summary>
+    /// <exception cref="InvalidOperationException">Rhino could not make the loft into a closed solid.</exception>
+    private static List<Brep> Loft(JsonElement body, double scale)
+    {
+        double exact = Exactness * scale;
+        List<Curve> sections = [];
+        foreach (JsonElement section in body.GetProperty("sections").EnumerateArray())
+        {
+            Point3d[] points = [.. section.EnumerateArray().Select(v =>
+            {
+                double[] c = v.Deserialize<double[]>()!;
+                return new Point3d(c[0] * scale, c[1] * scale, c[2] * scale);
+            })];
+            sections.Add(new PolylineCurve([.. points, points[0]]));
+        }
+        Brep[] lofted = Brep.CreateFromLoft(sections, Point3d.Unset, Point3d.Unset, LoftType.Straight, false) ?? [];
+        Brep[] capped = [.. lofted.Select(b => b.CapPlanarHoles(exact) ?? b)];
+        return Checked(capped) ?? throw new InvalidOperationException("Rhino could not make the loft into a closed solid.");
+    }
 
     private static List<Brep> Less(JsonElement body, double scale)
     {

@@ -18,6 +18,7 @@ Approved by the owner on 13 December 2026.
 | 7 | GPL-3.0-or-later, with a permission to run inside Rhino. | Matches Curva. The GPL's authors advise the permission for plug-ins to programs that are not free software. |
 | 8 | Our own icons, templates and styles, starting from the OPO library. | VisualARQ's are its property. |
 | 9 | Installed from Rhino's Package Manager. | No separate installer. |
+| 10 | No Grasshopper: no styles made with Grasshopper and no Grasshopper components. | The owner's rule, 21 December 2026: Grasshopper is slow and buggy, and Curva Lite should not depend on it. |
 
 ## Steps
 
@@ -27,7 +28,7 @@ Approved by the owner on 13 December 2026.
 3. **Levels and drawings.** Level manager, cut planes, live sections, plans and section drawings.
 4. **The rest of the building.** Slabs, roofs, stairs, railings, columns, beams, curtain walls.
 5. **Documentation.** Spaces, tags, schedules, guides, door and window elevations, furniture.
-6. **Exchange and automation.** IFC, DWG layouts, clash checks, Grasshopper.
+6. **Exchange and automation.** IFC, DWG layouts, clash checks. (Grasshopper is left out by the owner's rule: decision 10.)
 
 Each step starts with a description of how VisualARQ behaves, and ends with a short list of things for
 the owner to try in Rhino. The owner is asked only about what VisualARQ's public help does not settle.

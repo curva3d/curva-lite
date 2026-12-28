@@ -47,6 +47,7 @@ internal sealed class WindowsDialog : HoleStylesDialog<WindowStyle>
         AddChoice("frame_material", "Frame material", draft.Windows.Materials, s => s.FrameMaterial, (s, key) => s with { FrameMaterial = key });
         AddLength("leaf_width", "Sash width", s => s.LeafWidth, (s, v) => s with { LeafWidth = v });
         AddLength("leaf_depth", "Sash depth", s => s.LeafDepth, (s, v) => s with { LeafDepth = v });
+        AddLength("sash_angle", "Sash opening angle (0: closed)", s => s.SashAngle ?? 0, (s, v) => s with { SashAngle = v == 0 ? null : v });
         AddLength("glass_thickness", "Glass thickness", s => s.GlassThickness, (s, v) => s with { GlassThickness = v });
         AddToggle("bars", "Glazing bars", s => s.BarRows > 0 || s.BarColumns > 0, (s, v) => s with { BarRows = v ? 1 : 0, BarColumns = v ? 1 : 0 });
         AddCount("bar_rows", "Glazing bar rows", s => s.BarRows, (s, v) => s with { BarRows = v });
@@ -74,9 +75,9 @@ internal sealed class WindowsDialog : HoleStylesDialog<WindowStyle>
         AddChoice("model_block", "Block for the model", BlockLibrary.Choices(doc), s => s.Blocks?.Model ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, true, key) });
         AddChoice("plan_block", "Block for plans", BlockLibrary.Choices(doc), s => s.Blocks?.Plan ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, false, key) });
         Fill(PartsAndValues(
-            new("General", ["gh_inputs", "width", "height", .. SizeKeys, "shape", "opening", "leaves", .. Enumerable.Range(1, MostLeaves).Select(n => $"leaf_{n}"), .. HostKeys]),
+            new("General", ["width", "height", .. SizeKeys, "shape", "opening", "leaves", .. Enumerable.Range(1, MostLeaves).Select(n => $"leaf_{n}"), .. HostKeys]),
             new("Frame", ["frame_width", "frame_follows", "frame_depth", "frame_material"], "frame"),
-            new("Sash", ["leaf_width", "leaf_depth", "leaf_place"]),
+            new("Sash", ["leaf_width", "leaf_depth", "leaf_place", "sash_angle"]),
             new("Glass", ["glass_thickness"], "glass"),
             new("Glass frame", [], "glass_frame"),
             new("Glazing bars", ["bar_rows", "bar_columns", "bar_width"], "bars"),
@@ -100,6 +101,7 @@ internal sealed class WindowsDialog : HoleStylesDialog<WindowStyle>
         bool hasSash = s is not null && s.Leaves.Any(l => l != "fixed");
         Show("leaf_width", "Sash width", hasSash);
         Show("leaf_depth", "Sash depth", hasSash);
+        Show("sash_angle", "Sash opening angle (0: closed)", hasSash && s is { Opening: null or "swing" });
         Show("bar_width", "Glazing bar width", IsOn("bars"));
         Show("handle_height", "Handle height (0: middle)", s is { Handle: true });
         Show("handle_from", "Handle height from", s is { Handle: true });

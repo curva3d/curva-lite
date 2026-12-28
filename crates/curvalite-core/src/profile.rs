@@ -6,7 +6,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::attributes::{self, StyleAttributes};
 use crate::block_source::BlockSource;
-use crate::grasshopper::GrasshopperStyle;
 use crate::model::check_size;
 use crate::own_profile::OwnProfile;
 use crate::styles::{Style, check_name};
@@ -143,9 +142,9 @@ pub struct ProfileStyle {
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
-    /// The definition that makes the shape, for a style made from a Grasshopper file.
+    /// A Grasshopper definition in a file of 0.1.5 or older. A style that has one is refused.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub grasshopper: Option<GrasshopperStyle>,
+    pub grasshopper: Option<crate::removed::Definition>,
     /// An outline of the user that is the profile, instead of the kinds of OPO. Its width and depth are in `profile`, so that
     /// everything that shows the size of the profile keeps working.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -299,10 +298,6 @@ impl Style for ProfileStyle {
     const PLAIN: u32 = 1;
     const PART: &'static str = "sizes";
 
-    fn needs_next(&self) -> bool {
-        self.grasshopper.as_ref().is_some_and(|g| g.is_newer())
-    }
-
     fn of(&self) -> &'static str {
         self.of.name()
     }
@@ -319,12 +314,9 @@ impl Style for ProfileStyle {
         self.name = name;
     }
 
-    /// An older Curva Lite would drop the definition, and all sizes but the first.
+    /// An older Curva Lite would drop all sizes but the first.
     fn needs_newest(&self) -> bool {
-        self.grasshopper.is_some()
-            || self.own.is_some()
-            || !self.sizes.is_empty()
-            || self.coating.is_some()
+        self.own.is_some() || !self.sizes.is_empty() || self.coating.is_some()
     }
 
     fn has_blocks(&self) -> bool {
@@ -341,20 +333,9 @@ impl Style for ProfileStyle {
 
     /// OPO says whether the sizes fit together. That needs its objects, so it is asked later.
     fn check(&self) -> Result<()> {
+        crate::removed::refuse_removed(self.grasshopper.as_ref())?;
         check_name(&self.name)?;
         attributes::check(self)?;
-        if let Some(gh) = &self.grasshopper {
-            gh.check()?;
-            if self.of == MemberKind::Beam
-                && gh
-                    .input(crate::grasshopper::BEAM_LENGTH)
-                    .is_some_and(|i| i.editable != crate::grasshopper::EditableBy::Definition)
-            {
-                return Err(Error::new(
-                    "The input Length of a beam style gets the length of each beam, so nobody else can change it.",
-                ));
-            }
-        }
         self.check_sizes()?;
         for p in self.profiles().iter().chain([&self.profile]) {
             check_size("The profile's width", Some(p.width))?;

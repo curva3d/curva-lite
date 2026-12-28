@@ -36,11 +36,11 @@ internal sealed record LayerStyle(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StyleAttributes? Attributes { get; init; }
 
-    public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
-
-    /// <summary>The Grasshopper definition that makes the shape in place of the layers.</summary>
+    /// <summary>The edge cut of a slab style, "square" or "level". Null is plumb, which is not saved.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Gh.GhStyle? Grasshopper { get; init; }
+    public string? Edge { get; init; }
+
+    public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }
 
 /// <summary>The wall styles or the slab styles of a file, as they are saved in it.</summary>
@@ -72,20 +72,20 @@ internal sealed record ChangedWall(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, double[][][] LayerLines,
     string Material, double Length, WallHandles Handles)
 {
+    /// <summary>For a cut wall: its convex pieces as triangles, for when Rhino's own cut fails. Temporary (opo-format/opo-rs#369).</summary>
+    public JsonElement? Fallback { get; init; }
+
     /// <summary>Its length times its height without the openings.</summary>
     public double Area { get; init; }
+
+    /// <summary>The lines between its layers that are arcs of a curved wall, each as its start, a point on it and its end.</summary>
+    public double[][][] LayerArcs { get; init; } = [];
 
     /// <summary>All its layers together.</summary>
     public double Thickness { get; init; }
 
     /// <summary>Its volume without the openings.</summary>
     public double Volume { get; init; }
-
-    /// <summary>How to run the definition of its style, for a wall of a Grasshopper style. Rhino then makes the shape.</summary>
-    public Gh.GhRun? Grasshopper { get; init; }
-
-    /// <summary>What cuts that shape, in the frame, in the sizes of the solid.</summary>
-    public JsonElement[]? Holes { get; init; }
 
     /// <summary>How much a wall with a solid of its own is stretched, along its line and upwards.</summary>
     public double[]? Stretch { get; init; }
@@ -111,15 +111,6 @@ internal sealed record ChangedDoor(
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
 
-    /// <summary>How to run the definition of its style, for a door or window of a Grasshopper style. Rhino then makes the shape.</summary>
-    public Gh.GhRun? Grasshopper { get; init; }
-
-    /// <summary>The width and height that the core has for the box of that shape, which is the size of the hole.</summary>
-    public double[]? HoleBox { get; init; }
-
-    /// <summary>The same for the corners of the curve that cuts the hole, where a curve does.</summary>
-    public double[][]? HoleShape { get; init; }
-
     /// <summary>The area of its hole seen from the front, and the volume it takes out of its wall. Shown only.</summary>
     public double Area { get; init; }
 
@@ -136,6 +127,9 @@ internal sealed record ChangedSlab(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, double[][][] LayerLines,
     string Material, double Thickness, double Area, double Volume, double[][][] Corners, int[] Holes, SlabLayer[] Layers)
 {
+    /// <summary>For each part of a cut slab: its convex pieces as triangles, for when Rhino's own cut fails. Temporary (opo-format/opo-rs#369).</summary>
+    public JsonElement[]? Fallback { get; init; }
+
     /// <summary>A solid for each layer, when they look different.</summary>
     public SolidPart[] Parts { get; init; } = [];
 
@@ -336,7 +330,11 @@ internal sealed record FileLevels(LevelList List, LevelPlace[] Places, string? N
 }
 
 /// <summary>What a floor plan shows of an object besides its solid: lines in its frame, and texts in the model.</summary>
-internal sealed record CutLines(Guid Id, Frame Frame, double[][][] Lines, PlanText[] Texts);
+internal sealed record CutLines(Guid Id, Frame Frame, double[][][] Lines, PlanText[] Texts)
+{
+    /// <summary>The arcs between the layers of a curved wall at the cut, each as its start, a point on it and its end.</summary>
+    public double[][][] Arcs { get; init; } = [];
+}
 
 /// <summary>A door, window or opening that a floor plan cuts at a height of its own: how far it has to be moved up to be cut with everything
 /// else, its lower edge, the corners of its hole and its swing, in the model.</summary>

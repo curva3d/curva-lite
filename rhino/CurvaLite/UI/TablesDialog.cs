@@ -22,6 +22,7 @@ internal sealed partial class TablesDialog : ValuesWindow<TableStyle>
     {
         AddText("kinds", "Kinds", s => string.Join(", ", s.Kinds), (s, v) => s with { Kinds = [.. Words(v).Distinct()] },
             ValueCodes.Kinds, (text, code) => text.Trim().Length > 0 ? $"{text}, {code}" : code);
+        AddToggle("show_total", "Show total row", s => s.ShowTotal, (s, v) => s with { ShowTotal = v });
         AddText("sort", "Sort by", s => string.Join(", ", s.Sort.Select(k => Header(s, k.Column) + (k.Descending ? " down" : ""))), Sort);
         AddText("group", "Share rows by", s => string.Join(", ", s.Group.Select(c => Header(s, c))),
             (s, v) => s with { Group = [.. Words(v).Select(t => Column(s, t))] });

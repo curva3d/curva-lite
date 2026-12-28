@@ -20,7 +20,6 @@ Intel processor ([McNeel](https://www.rhino3d.com/8/system-requirements/)). Its 
 |---|---|---|
 | The Rust core | `curvalite.dll` | `libcurvalite.dylib`, one file for both processors. `NativeCore` picks the file. |
 | Take away with a click, and a double-click for the style | Ctrl | Command |
-| Esc stops a Grasshopper definition | We ask Windows | We ask Grasshopper |
 | Icons of the panels | Drawn by Windows | Drawn by Rhino's own copy of System.Drawing. If that fails, the panel has no icon. |
 | Panels | Tabs in one window. A new one opens beside Properties. | Each open file has its own copy, and Rhino chooses the place. |
 | The menu | In Rhino's window | At the top of the screen |
@@ -65,7 +64,6 @@ Do these on a Mac with an Apple processor, and at least 1 to 3 on one with an In
 9. Open the panels Levels, Sections, Tables and Clashes, close them, and open them again. They are not empty.
 10. Open two files. Each panel shows the file whose window is in front.
 11. Open the windows with wall, window and table styles. Lists, right-click menus and pictures work, and nothing is cut off.
-12. A column style from a Grasshopper file: it draws, and Esc stops one that takes long.
-13. Export IFC, a table to Excel, clashes to CSV and layouts to DWG. Also leave the ending out of the name.
-14. Make a plan and a section drawing with texts, tags and levels. The letters have the right font and size.
-15. Save, open on Windows, change something, and open on the Mac again.
+12. Export IFC, a table to Excel, clashes to CSV and layouts to DWG. Also leave the ending out of the name.
+13. Make a plan and a section drawing with texts, tags and levels. The letters have the right font and size.
+14. Save, open on Windows, change something, and open on the Mac again.

@@ -14,6 +14,9 @@ use crate::model::{Id, Model, SHORTEST_WALL};
 use crate::plan::{Point, add, distance, nearest_on_segment, scale, sub};
 use crate::profile::MemberKind;
 use crate::slab::{Slab, SlabAlignment};
+use crate::stair::Stair;
+use crate::stair_layout::stair_undersides;
+use crate::top_cut::TopCut;
 use crate::{Error, Result};
 
 /// A change of less than this is none.
@@ -63,6 +66,10 @@ pub struct Extension {
     /// The faces of other objects that it reaches.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub faces: Vec<Face>,
+    /// The planes that cut its top, where it reaches a sloped thing. Its top is the highest of them over its
+    /// footprint, and its solid is cut down to them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cuts: Vec<TopCut>,
     /// Its own elevation.
     pub own_elevation: f64,
     /// Its own height, or `None` for that of its style.
@@ -81,6 +88,7 @@ impl Extension {
         self.own_elevation *= factor;
         self.own_height.iter_mut().for_each(|h| *h *= factor);
         self.applied.iter_mut().for_each(|v| *v *= factor);
+        self.cuts = self.cuts.iter().map(|c| c.enlarged(factor)).collect();
         for face in &mut self.faces {
             face.z *= factor;
             let rings = std::iter::once(&mut face.boundary).chain(face.holes.iter_mut());
@@ -99,6 +107,8 @@ struct Ends<'a> {
     style_height: f64,
     /// Points that have to lie under a slab or above one.
     footprint: Vec<Point>,
+    /// The area of the object in plan: a column is its bounding rectangle, the same as its footprint for a wall.
+    section: Vec<Point>,
     extended: &'a mut Option<Extension>,
     /// For a wall, where it runs and half its thickness, to find what is over it.
     wall: Option<([Point; 2], f64)>,
@@ -116,8 +126,10 @@ fn along(start: Point, end: Point) -> Vec<Point> {
 fn ends<'a>(model: &'a mut Model, id: &Id) -> Option<Ends<'a>> {
     if let Some(wall) = model.walls.get_mut(id) {
         let style_height = wall.style().ok()?.height * wall.scale;
+        let footprint = along(wall.start, wall.end);
         return Some(Ends {
-            footprint: along(wall.start, wall.end),
+            section: footprint.clone(),
+            footprint,
             wall: Some(([wall.start, wall.end], wall.thickness().ok()? / 2.0)),
             elevation: &mut wall.settings.elevation,
             height: &mut wall.settings.height,
@@ -126,12 +138,14 @@ fn ends<'a>(model: &'a mut Model, id: &Id) -> Option<Ends<'a>> {
         });
     }
     if let Some(wall) = model.curtain_walls.get_mut(id) {
+        let footprint = along(wall.start, wall.end);
         // The top of a leaning one is not level with what it would reach.
         if wall.settings.lean != 0.0 {
             return None;
         }
         return Some(Ends {
-            footprint: along(wall.start, wall.end),
+            section: footprint.clone(),
+            footprint,
             style_height: wall.style.height * wall.scale,
             elevation: &mut wall.settings.elevation,
             height: &mut wall.settings.height,
@@ -146,6 +160,7 @@ fn ends<'a>(model: &'a mut Model, id: &Id) -> Option<Ends<'a>> {
     let style_height = column.style.height? * column.scale;
     Some(Ends {
         footprint: vec![column.start],
+        section: column.section(),
         elevation: &mut column.settings.elevation,
         height: &mut column.settings.height,
         style_height,
@@ -184,15 +199,43 @@ pub(crate) fn slab_faces(slab: &Slab) -> (f64, f64) {
     }
 }
 
+/// The undersides of stairs that cover the whole footprint: the highest height of each over it, with its plane. A
+/// stair is only reached from above, as its top is sloped and not taken yet.
+fn stair_heights(
+    stairs: &BTreeMap<Id, Stair>,
+    ids: &[Id],
+    side: ExtendSide,
+    footprint: &[Point],
+) -> Vec<(f64, TopCut)> {
+    if side != ExtendSide::Top {
+        return Vec::new();
+    }
+    ids.iter()
+        .filter_map(|id| stairs.get(id))
+        .filter_map(|s| stair_undersides(s).ok())
+        .flatten()
+        .filter(|p| footprint.iter().all(|q| is_under(&p.outline, *q)))
+        .map(|p| {
+            let z = footprint
+                .iter()
+                .map(|q| p.height(*q))
+                .fold(f64::NEG_INFINITY, f64::max);
+            (z, TopCut::of(&p))
+        })
+        .collect()
+}
+
 /// The height that an end goes to: of the slabs that cover the whole object, the underside of the nearest one above
 /// the bottom, or the top of the nearest one below the top.
 fn reach(
     slabs: &BTreeMap<Id, Slab>,
+    stairs: &BTreeMap<Id, Stair>,
     (ids, faces): (&[Id], &[Face]),
     footprint: &[Point],
+    section: &[Point],
     side: ExtendSide,
     (bottom, top): (f64, f64),
-) -> Option<f64> {
+) -> Option<(f64, Option<TopCut>)> {
     let covering = ids
         .iter()
         .filter_map(|id| slabs.get(id))
@@ -216,15 +259,22 @@ fn reach(
             footprint.iter().all(|p| is_under(&area, *p))
         })
         .map(|f| f.z);
-    let all = covering.chain(own);
+    let under = stair_heights(stairs, ids, side, section)
+        .into_iter()
+        .map(|(z, cut)| (z, Some(cut)));
+    let all = covering.chain(own).map(|z| (z, None)).chain(under);
     match side {
-        ExtendSide::Top => all.filter(|z| *z > bottom + SHORTEST_WALL).reduce(f64::min),
-        ExtendSide::Bottom => all.filter(|z| *z < top - SHORTEST_WALL).reduce(f64::max),
+        ExtendSide::Top => all
+            .filter(|(z, _)| *z > bottom + SHORTEST_WALL)
+            .reduce(|a, b| if b.0 < a.0 { b } else { a }),
+        ExtendSide::Bottom => all
+            .filter(|(z, _)| *z < top - SHORTEST_WALL)
+            .reduce(|a, b| if b.0 > a.0 { b } else { a }),
     }
 }
 
 /// Give one object the height that the slabs it reaches say.
-fn settle(e: &mut Ends, slabs: &BTreeMap<Id, Slab>) {
+fn settle(e: &mut Ends, slabs: &BTreeMap<Id, Slab>, stairs: &BTreeMap<Id, Stair>) {
     let Some(x) = e.extended.as_mut() else {
         return;
     };
@@ -238,26 +288,34 @@ fn settle(e: &mut Ends, slabs: &BTreeMap<Id, Slab>) {
     if (height_now - height).abs() > SAME {
         x.own_height = *e.height;
     }
-    x.top.retain(|id| slabs.contains_key(id));
-    x.bottom.retain(|id| slabs.contains_key(id));
+    x.top
+        .retain(|id| slabs.contains_key(id) || stairs.contains_key(id));
+    x.bottom
+        .retain(|id| slabs.contains_key(id) || stairs.contains_key(id));
     let own_top = x.own_elevation + x.own_height.unwrap_or(e.style_height);
     let own = (x.own_elevation, own_top);
     let bottom = reach(
         slabs,
+        stairs,
         (&x.bottom, &x.faces),
         &e.footprint,
+        &e.section,
         ExtendSide::Bottom,
         own,
     );
-    let bottom = bottom.unwrap_or(own.0);
-    let top = reach(
+    let bottom = bottom.map_or(own.0, |(z, _)| z);
+    let (mut top, cut) = match reach(
         slabs,
+        stairs,
         (&x.top, &x.faces),
         &e.footprint,
+        &e.section,
         ExtendSide::Top,
         (bottom, own.1),
-    );
-    let mut top = top.unwrap_or(own.1);
+    ) {
+        Some((z, cut)) => (z, cut),
+        None => (own.1, None),
+    };
     // A wall that follows is made as high as its highest point, and its top is cut where it is lower.
     if let Some((line, half)) = e.wall.filter(|_| x.follows) {
         let all = x.top.iter().filter_map(|id| slabs.get(id));
@@ -270,9 +328,11 @@ fn settle(e: &mut Ends, slabs: &BTreeMap<Id, Slab>) {
     if is_own || top - bottom < SHORTEST_WALL {
         (*e.elevation, *e.height) = (x.own_elevation, x.own_height);
         x.applied = [x.own_elevation, x.own_height.unwrap_or(e.style_height)];
+        x.cuts = Vec::new();
     } else {
         (*e.elevation, *e.height) = (bottom, Some(top - bottom));
         x.applied = [bottom, top - bottom];
+        x.cuts = cut.into_iter().collect();
     }
     if x.top.is_empty() && x.bottom.is_empty() && x.faces.is_empty() {
         *e.extended = None;
@@ -305,12 +365,14 @@ pub(crate) fn follow(model: &mut Model) {
         return;
     }
     let slabs = std::mem::take(&mut model.slabs);
+    let stairs = std::mem::take(&mut model.stairs);
     for id in ids {
         if let Some(mut e) = ends(model, &id) {
-            settle(&mut e, &slabs);
+            settle(&mut e, &slabs, &stairs);
         }
     }
     model.slabs = slabs;
+    model.stairs = stairs;
 }
 
 /// The objects of an edit that can be extended, or why not.
@@ -340,9 +402,12 @@ pub(crate) fn apply(model: &mut Model, edit: &ToolEdit) -> Result<()> {
             faces,
         } => {
             check(model, ids)?;
-            if to.iter().any(|id| !model.slabs.contains_key(id)) {
+            if to
+                .iter()
+                .any(|id| !model.slabs.contains_key(id) && !model.stairs.contains_key(id))
+            {
                 return Err(Error::new(
-                    "Only slabs and level surfaces can be reached for now. Stairs, roofs and walls wait on OPO.",
+                    "Only slabs, level surfaces and stairs can be reached for now. Roofs and walls wait on OPO.",
                 ));
             }
             check_faces(faces)?;
@@ -352,6 +417,7 @@ pub(crate) fn apply(model: &mut Model, edit: &ToolEdit) -> Result<()> {
                     top: Vec::new(),
                     bottom: Vec::new(),
                     faces: Vec::new(),
+                    cuts: Vec::new(),
                     own_elevation: *e.elevation,
                     own_height: *e.height,
                     applied: [*e.elevation, e.height.unwrap_or(e.style_height)],
@@ -453,6 +519,7 @@ pub(crate) fn notes(model: &Model, edit: &ToolEdit) -> Vec<String> {
             faces: reached,
         } => {
             let slabs = model.slabs.clone();
+            let stairs = model.stairs.clone();
             let mut told = Vec::new();
             for id in ids {
                 let Some(e) = ends(&mut model, id) else {
@@ -469,7 +536,8 @@ pub(crate) fn notes(model: &Model, edit: &ToolEdit) -> Vec<String> {
                     || reached.iter().any(|f| {
                         let a = areas(f);
                         e.footprint.iter().all(|p| is_under(&a, *p))
-                    });
+                    })
+                    || !stair_heights(&stairs, to, *side, &e.section).is_empty();
                 let part = to.iter().filter_map(|s| slabs.get(s)).any(|s| {
                     e.footprint
                         .iter()

@@ -25,11 +25,14 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$scheme = 'CurvaLiteTest'
 $registry = 'HKCU:\Software\McNeel\Rhinoceros\8.0'
 $realId = '6e0f6c0e-6d0b-4f43-9d0f-2b6e4f6a8c11'
-$testId = '7d2b9a54-3c1e-4e8a-b7f6-91c05e2d4a33'
-$testsId = 'c0a1d5d4-6a0e-4c53-8a35-5d1f3a2f9e22'
+$testsBuiltId = 'c0a1d5d4-6a0e-4c53-8a35-5d1f3a2f9e22'
+# Two test Rhinos can run side by side, each with settings and plug-in IDs of its own. The ends of the IDs differ.
+$places = @(
+    @{ Turn = 'Local\CurvaLiteTestRhino'; Scheme = 'CurvaLiteTest'; Plugin = '7d2b9a54-3c1e-4e8a-b7f6-91c05e2d4a33'; Tests = $testsBuiltId },
+    @{ Turn = 'Local\CurvaLiteTestRhino2'; Scheme = 'CurvaLiteTest2'; Plugin = '7d2b9a54-3c1e-4e8a-b7f6-91c05e2d4a34'; Tests = 'c0a1d5d4-6a0e-4c53-8a35-5d1f3a2f9e23' }
+)
 $workName = 'curvalite-test-'
 if (-not $PackageFolder) { $PackageFolder = "$root\dist" }
 $source = "$root\rhino\CurvaLite\bin\Release\net8.0"
@@ -60,17 +63,22 @@ public static string Dialog(int process) {
 }
 "@
 
-# Copies the plug-in and gives the copy the ID for tests. Nothing else in it changes.
+# Gives a plug-in another ID. Nothing else in it changes.
+function Set-PlugInId([string]$file, [string]$from, [string]$to) {
+    $latin = [Text.Encoding]::GetEncoding(28591)
+    $text = $latin.GetString([IO.File]::ReadAllBytes($file))
+    if ([regex]::Matches($text, $from).Count -ne 1) { throw "The plug-in ID is not in $file exactly once." }
+    [IO.File]::WriteAllBytes($file, $latin.GetBytes($text.Replace($from, $to)))
+}
+
+# Copies the plug-in and gives the copy the ID for tests.
 function Copy-PlugIn([string]$to) {
     if ($Packaged) {
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         [IO.Compression.ZipFile]::ExtractToDirectory($package, $to)
     }
     else { Copy-Item $source $to -Recurse }
-    $latin = [Text.Encoding]::GetEncoding(28591)
-    $text = $latin.GetString([IO.File]::ReadAllBytes("$to\CurvaLite.rhp"))
-    if ([regex]::Matches($text, $realId).Count -ne 1) { throw 'The plug-in ID is not in CurvaLite.rhp exactly once.' }
-    [IO.File]::WriteAllBytes("$to\CurvaLite.rhp", $latin.GetBytes($text.Replace($realId, $testId)))
+    Set-PlugInId "$to\CurvaLite.rhp" $realId $testId
 }
 
 # Removes the registrations of the tests, and fails when one points to somewhere else.
@@ -90,9 +98,26 @@ function Remove-Registration {
 }
 
 & "$PSScriptRoot\build.ps1" -Configuration Release -Tests | Out-Host
-# One test Rhino at a time, also from another copy of the repository: they share the registry and the licence.
-$turn = New-Object Threading.Mutex $false, 'Local\CurvaLiteTestRhino'
-try { $null = $turn.WaitOne() } catch [Threading.AbandonedMutexException] { }
+# Two test Rhinos at a time, also from other copies of the repository. A run of every test, or of one that measures time,
+# takes both places, always the first one first, so that nothing else runs beside it and no two runs wait for each other.
+$turns = @($places | ForEach-Object { New-Object Threading.Mutex $false, $_.Turn })
+$isAlone = -not $Where -or $Where -match 'Speed|Redraw'
+$place = 0
+if ($isAlone) {
+    foreach ($t in $turns) { try { $null = $t.WaitOne() } catch [Threading.AbandonedMutexException] { } }
+}
+else {
+    try { $place = [Threading.WaitHandle]::WaitAny([Threading.WaitHandle[]]$turns) }
+    catch [Threading.AbandonedMutexException] {
+        $e = $_.Exception
+        while ($e -isnot [Threading.AbandonedMutexException]) { $e = $e.InnerException }
+        $place = $e.MutexIndex
+    }
+}
+$held = if ($isAlone) { $turns } else { , $turns[$place] }
+$scheme = $places[$place].Scheme
+$testId = $places[$place].Plugin
+$testsId = $places[$place].Tests
 Remove-Registration
 
 # A run that was killed leaves its link to the licence folder in Temp. Remove only the link: whoever cleans
@@ -129,6 +154,7 @@ $short = (New-Object -ComObject Scripting.FileSystemObject).GetFolder($work).Sho
 $long = (Get-Item $work).FullName.Replace('\', '/')
 $tests = "$root\rhino\CurvaLite.Tests\bin\Release\net8.0"
 Copy-Item $tests "$work\tests" -Recurse
+if ($testsId -ne $testsBuiltId) { Set-PlugInId "$work\tests\CurvaLite.Tests.rhp" $testsBuiltId $testsId }
 # Rhino has to find a package by itself.
 $list = if ($Packaged) { '' } else { "(u'$testId', u'$long/plugin/CurvaLite.rhp'), " }
 $list += "(u'$testsId', u'$long/tests/CurvaLite.Tests.rhp'),"
@@ -208,7 +234,7 @@ finally {
     }
     Remove-Item "$registry\Scheme: $scheme" -Recurse -Force -ErrorAction Ignore
     Remove-Registration
-    $turn.ReleaseMutex()
+    $held | ForEach-Object { $_.ReleaseMutex() }
 }
 if ($problem) { "FAILED: $problem" }
 if ($problem -or -not $output -or $output[-1] -ne 'Finished: 0') { exit 1 }

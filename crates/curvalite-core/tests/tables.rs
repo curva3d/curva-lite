@@ -545,14 +545,14 @@ fn a_table_style_can_name_a_rhino_annotation_style_and_one_without_keeps_the_old
 
 #[test]
 fn the_sum_and_the_average_of_a_column_of_text_show_nothing() {
-    // The description says that sum and average are off for text: nothing is added up, and the
-    // count of different values is the one total that text has.
+    // Nothing is added up for text, and the count of the objects that have a value is the one total
+    // that text has (VisualARQ counts objects, not different values: three doors, two marks, count 3).
     use curvalite_core::table::Total;
     let mut s = three_doors();
     for (name, total, wanted) in [
         ("Text sum", Total::Sum, ""),
         ("Text average", Total::Average, ""),
-        ("Text count", Total::Count, "2"),
+        ("Text count", Total::Count, "3"),
     ] {
         let mut style: TableStyle = legacy_table_styles()[0].clone();
         style.name = name.into();
@@ -800,4 +800,20 @@ fn an_xml_file_is_an_excel_2003_sheet_named_table_with_text_values() {
     assert!(text.contains("<Data ss:Type=\"String\">Mark</Data>"));
     assert!(!text.contains("ss:Type=\"Number\""), "every value is text");
     assert!(text.contains(" m</Data>"), "a length shows its unit");
+}
+
+#[test]
+fn a_table_has_one_switch_for_its_total_row_and_it_is_on_at_the_start() {
+    // VisualARQ's style has one "Show total row" tick for the whole table, and it is on when a style is made.
+    let mut s = three_doors();
+    assert!(legacy_table_styles()[0].show_total);
+    let mut style: TableStyle = legacy_table_styles()[0].clone();
+    style.name = "No total".into();
+    style.show_total = false;
+    s.apply(&[
+        edit(json!({ "do": "add_table_style", "style": style })),
+        add_table(TABLE, &json!({ "style": "No total" })),
+    ])
+    .unwrap();
+    assert!(shown(&s).total.is_none(), "the switch hides the total row");
 }

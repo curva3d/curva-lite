@@ -187,6 +187,13 @@ pub enum Edit {
         /// The height of the cursor.
         z: f64,
     },
+    /// Make a wall curved through this point on its arc, or straight again (`None`). It keeps its id, style, doors and windows.
+    CurveWall {
+        /// The wall.
+        id: Id,
+        /// A point on the arc, or `None` for straight.
+        through: Option<Point>,
+    },
     /// Drag a door: it slides along its wall, goes to another wall, or comes loose.
     MoveDoor {
         /// The door.
@@ -357,64 +364,12 @@ pub enum Edit {
         /// The settings to change.
         settings: Map<String, Json>,
     },
-    /// Give doors and windows values of their own for the inputs of their Grasshopper style. A null takes one back to the style's.
-    SetDoorValues {
-        /// The doors and windows.
-        ids: Vec<Id>,
-        /// The input names with their values.
-        values: Map<String, Json>,
-    },
-    /// The size of the box of the shape that Rhino made for a door, window or opening of a Grasshopper style: the size of its hole.
-    SetHoleBox {
-        /// The door, window or opening.
-        id: Id,
-        /// Width and height in metres.
-        size: [f64; 2],
-        /// The corners of the curve chosen as the hole, across and up in metres, when that is what cuts.
-        #[serde(default)]
-        outline: Option<Vec<[f64; 2]>>,
-    },
     /// Say which curtain wall a door or window lies in, or none. Placing and moving a door use this.
     SetDoorCurtain {
         /// The door, window or opening.
         id: Id,
         /// The curtain wall and the distance of the door's point from its start, or `None` for none.
         curtain: Option<crate::door::CurtainHost>,
-    },
-    /// Give columns values of their own for the inputs of their Grasshopper style. A null takes one back to the style's.
-    SetMemberValues {
-        /// The columns.
-        ids: Vec<Id>,
-        /// The input names with their values.
-        values: Map<String, Json>,
-    },
-    /// The same for railings.
-    SetRailingValues {
-        /// The railings.
-        ids: Vec<Id>,
-        /// The input names with their values.
-        values: Map<String, Json>,
-    },
-    /// The same for walls.
-    SetWallValues {
-        /// The walls.
-        ids: Vec<Id>,
-        /// The input names with their values.
-        values: Map<String, Json>,
-    },
-    /// The same for curtain walls.
-    SetCurtainWallValues {
-        /// The curtain walls.
-        ids: Vec<Id>,
-        /// The input names with their values.
-        values: Map<String, Json>,
-    },
-    /// The same for furniture.
-    SetFurnitureValues {
-        /// The pieces.
-        ids: Vec<Id>,
-        /// The input names with their values.
-        values: Map<String, Json>,
     },
     /// Drag an end of a beam, or a column by its point.
     MoveMemberEnd {

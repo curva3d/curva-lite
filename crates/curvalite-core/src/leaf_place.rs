@@ -2,6 +2,8 @@
 //! side (description 29). OPO makes them at the interior side, so the other two are the same parts moved across the frame.
 
 use opo_engine::Part;
+
+use crate::part_body::PartBody;
 use serde::{Deserialize, Serialize};
 
 use crate::preview::bounds;
@@ -60,10 +62,8 @@ pub(crate) fn moved(parts: Vec<Part>, names: &[&str], by: f64) -> Vec<Part> {
         .into_iter()
         .map(|p| {
             if p.part.as_deref().is_some_and(|n| names.contains(&n)) {
-                Part {
-                    body: p.body.mapped(&|[x, y, z]: [f64; 3]| [x, y + by, z]),
-                    ..p
-                }
+                let body = p.body.mapped(&|[x, y, z]: [f64; 3]| [x, y + by, z]);
+                p.with_body(body)
             } else {
                 p
             }

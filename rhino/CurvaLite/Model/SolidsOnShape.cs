@@ -15,7 +15,7 @@ internal static class SolidsOnShape
     /// <param name="carried">What the wall carries.</param>
     /// <param name="body">The core's shape of the wall, from which only the openings are used.</param>
     /// <param name="scale">How much larger the document is than the core's metres, for the object: its solids are written in the same unit as its parts.</param>
-    public static List<Brep> OwnWall(CarriedSolid own, CarriedSolids carried, JsonElement body, double scale)
+    public static List<Brep> OwnWall(CarriedSolid own, CarriedSolids carried, JsonElement body, double scale, JsonElement? fallback = null)
     {
         List<Brep> solids = SolidBlob.Decode(own.Solid, new Units(scale));
         if (carried.Stretch is [double along, double up])
@@ -25,7 +25,15 @@ internal static class SolidsOnShape
             solids.ForEach(s => s.Transform(stretch));
         }
         List<Brep> openings = body.GetProperty("kind").GetString() == "difference" ? SolidBuilder.Cutters(body, scale) : [];
-        return SolidBuilder.Cut(solids, openings, scale);
+        try
+        {
+            return SolidBuilder.Cut(solids, openings, scale);
+        }
+        // The core's fallback is in its own frame, so it is only the same wall when the shape is not stretched.
+        catch (InvalidOperationException) when (fallback is { ValueKind: JsonValueKind.Array } triangles && carried.Stretch is null)
+        {
+            return SolidBuilder.FromTriangles(triangles, scale);
+        }
     }
 
     /// <summary>The solids of an object after its added, subtracted and cutting solids are on them.</summary>

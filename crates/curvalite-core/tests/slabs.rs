@@ -671,6 +671,8 @@ fn style(name: &str, thickness: f64) -> SlabStyle {
             function: Default::default(),
         }],
         attributes: curvalite_core::attributes::StyleAttributes::default(),
+        edge: Default::default(),
+        grasshopper: None,
     }
 }
 
@@ -764,7 +766,7 @@ fn slabs_bring_their_style_to_another_file() {
         (&a.model().slabs, &a.model().slab_styles)
     );
     let mut newer = record.clone();
-    newer["version"] = json!(7);
+    newer["version"] = json!(curvalite_core::versions::reads::SLAB + 1);
     assert!(refused(&mut b, &restore(&newer, Json::Null)).contains("newer version"));
 }
 
@@ -965,4 +967,18 @@ fn a_curve_that_cannot_be_used_is_skipped_and_the_rest_goes_on() {
         "areas": [area(&square(-1.0, -1.0, 20.0), &[])]});
     let c = s.apply(&[serde_json::from_value(twice).unwrap()]).unwrap();
     assert_eq!(c.removed, [id(1)]);
+}
+
+#[test]
+fn touching_level_slabs_of_one_style_share_a_joint_and_others_do_not() {
+    let mut s = session();
+    s.apply(&[
+        edit(json!({ "do": "add_slab", "id": id(1), "outline": { "kind": "rectangle", "from": [0, 0], "to": [4, 3], "along": [1, 0] } })),
+        edit(json!({ "do": "add_slab", "id": id(2), "outline": { "kind": "rectangle", "from": [4, 0], "to": [8, 3], "along": [1, 0] } })),
+        edit(json!({ "do": "add_slab", "id": id(3), "outline": { "kind": "rectangle", "from": [0, 5], "to": [4, 8], "along": [1, 0] } })),
+    ])
+    .unwrap();
+    let joints = s.joints();
+    assert_eq!(joints.len(), 1, "{joints:?}");
+    assert_eq!(joints[0].walls, [id(1), id(2)]);
 }

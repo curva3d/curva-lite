@@ -118,7 +118,7 @@ impl Values {
                 .get(id)
                 .and_then(|s| s.shape.as_ref().as_ref().ok());
             let own = shape.map_or(area * slab.thickness(), |s| {
-                crate::slab_view::volume_of(s, slab.scale)
+                crate::slab_view::volume_of(s, slab.scale, crate::slab_view::cuts_edges(slab))
             });
             return Values {
                 area: Some(area),
@@ -321,7 +321,7 @@ fn of_wall(wall: &Wall) -> Values {
     let layers = wall.style().into_iter().flat_map(|s| &s.layers);
     Values {
         height: wall.height().ok(),
-        length: Some(wall.length()),
+        length: Some(wall.path_length()),
         layers: layers.map(|l| l.thickness * wall.scale).collect(),
         ..common!(wall.settings)
     }

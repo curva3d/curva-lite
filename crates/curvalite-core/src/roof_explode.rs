@@ -26,7 +26,9 @@ pub(crate) fn explode(model: &mut Model, id: Id) -> Result<()> {
         let style = SlabStyle {
             name: name.clone(),
             layers: roof.style.layers.clone(),
+            edge: crate::slab_slope::EdgeCut::Plumb,
             attributes: roof.style.attributes.clone(),
+            grasshopper: None,
         };
         styles::add(&mut model.slab_styles, &style)?;
     }

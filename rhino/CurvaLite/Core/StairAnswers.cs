@@ -16,6 +16,18 @@ internal sealed record StairStyle(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StyleAttributes? Attributes { get; init; }
 
+    /// <summary>The material of each part of the stair by its name (Treads, Risers, Flights, Corner steps, Landings), or null for none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, string>? PartMaterials { get; init; }
+
+    /// <summary>Curved landing edges: at a corner of under 120° the landing's edges are arcs. Off, the landings are square.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CurvedLandings { get; init; }
+
+    /// <summary>Balanced turns: the steps before and after a corner share its turn. The core reads it; no window sets it yet.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Balanced { get; init; }
+
     public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }
 
@@ -45,6 +57,9 @@ internal sealed record StairFacts(double Height, int Steps, double Riser, string
 {
     /// <summary>The turning angle of a spiral stair, in degrees.</summary>
     public double? Angle { get; init; }
+
+    /// <summary>Where the stair ends in plan (metres), when its steps run out before the last click; otherwise null.</summary>
+    public double[]? EndsAt { get; init; }
 }
 
 /// <summary>
@@ -58,9 +73,17 @@ internal sealed record ChangedStair(
     /// <summary>The turning angle of a spiral stair, in degrees.</summary>
     public double? Angle { get; init; }
 
+    /// <summary>Whether its style gives a part a material, so that its parts are drawn apart. Otherwise it is one solid.</summary>
+    public bool Split { get; init; }
+
+    /// <summary>The parts that the solid is joined from, by name, with the material that the style gives them.</summary>
+    public StairPartSolid[] Parts { get; init; } = [];
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
 }
+
+/// <summary>One part of a stair: its name as OPO gives it, its solid, and the material its style gives it, or null.</summary>
+internal sealed record StairPartSolid(string Name, JsonElement Solid, string? Material);
 
 /// <summary>A text in a plan, level and centred on its place in the model.</summary>
 internal sealed record PlanText(string Text, double[] At, double Height);

@@ -134,6 +134,18 @@ public sealed class TablePlacingTests : TablesTest
     }
 
     [Test]
+    public void TheCsvSeparatorIsAnOptionOfTheCommand()
+    {
+        ThreeDoors();
+        Type("_-Table _Style=Doors 20,0,0");
+        Select(Placed().Single().Block.Id);
+        string csv = File("doors semicolon.csv");
+        Type($"_-TableExport _Separator=_Semicolon _Enter \"{csv}\"");
+        string[] lines = System.IO.File.ReadAllLines(csv);
+        Assert.That(lines[0].TrimStart('﻿'), Is.EqualTo("Mark;Quantity;Width;Height;Style;"), "the semicolon is the separator that the option chose");
+    }
+
+    [Test]
     public void ExportStartsWithNoUnitsAndAPoint()
     {
         ThreeDoors();

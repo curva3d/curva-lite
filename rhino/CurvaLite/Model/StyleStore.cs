@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using CurvaLite.Core;
 using Rhino;
 
@@ -17,6 +18,9 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
 
     private static readonly Dictionary<ObjectKind, IStyleList> Starting = Kinds.ToDictionary(
         k => k, k => Read(CoreSession.Defaults.GetProperty($"{k.Key()}_styles").GetRawText(), k) ?? throw new InvalidOperationException());
+
+    /// <summary>The name of what 0.1.5 saved in a style made with Grasshopper.</summary>
+    private const string Removed = "grasshopper";
 
     private readonly DocumentText text = In(doc, kind);
     private string? saved = In(doc, kind).Value;
@@ -44,6 +48,27 @@ internal sealed class StyleStore(RhinoDoc doc, ObjectKind kind)
     {
         saved = text.Value;
         return Read(saved, kind) ?? Starting[kind];
+    }
+
+    /// <summary>
+    /// The same for the core. A style of 0.1.5 that was made with Grasshopper keeps a mark that says so, as nothing else here
+    /// knows such a style: the core refuses the file then.
+    /// </summary>
+    public JsonNode? ReadForCore()
+    {
+        JsonNode? known = Edits.Json(Read());
+        if (saved?.Contains(Removed, StringComparison.Ordinal) == true && known?["styles"] is JsonArray styles
+            && JsonNode.Parse(saved)?["styles"] is JsonArray written && written.Count == styles.Count)
+        {
+            foreach ((JsonNode? style, JsonNode? was) in styles.Zip(written))
+            {
+                if (style is JsonObject marked && was?[Removed] is not null)
+                {
+                    marked[Removed] = true;
+                }
+            }
+        }
+        return known;
     }
 
     /// <summary>Whether the document has the same styles, saved by the same version, as the core.</summary>

@@ -300,9 +300,27 @@ pub fn flat_at(b: &opo_engine::Body, z: f64) -> geo::MultiPolygon<f64> {
     walk(b, z, &mut out);
     geo::MultiPolygon(out)
 }
-/// Whether a point is in a solid made of upright extrusions, unions and differences.
+/// Whether a point is in a solid made of upright extrusions, unions and differences, and in a loft of two sections
+/// where the second is the first raised: the space between a plane and that plane raised.
 pub fn contains(b: &Body, p: [f64; 3]) -> bool {
     match b {
+        Body::Loft { sections } if sections.len() == 2 => {
+            let (floor, roof) = (&sections[0], &sections[1]);
+            let (a, b, c) = (floor[0], floor[1], floor[2]);
+            // The plane through the first three points of the floor, as z = k0 + k1 x + k2 y.
+            let k1 = ((b[2] - a[2]) * (c[1] - a[1]) - (c[2] - a[2]) * (b[1] - a[1]))
+                / ((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]));
+            let k2 = ((c[2] - a[2]) - k1 * (c[0] - a[0])) / (c[1] - a[1]);
+            let k0 = a[2] - k1 * a[0] - k2 * a[1];
+            let plane = k0 + k1 * p[0] + k2 * p[1];
+            let ring: geo::LineString<f64> = floor.iter().map(|q| (q[0], q[1])).collect();
+            let inside = geo::Contains::contains(
+                &geo::Polygon::new(ring, vec![]),
+                &geo::Point::new(p[0], p[1]),
+            );
+            let rise = roof[0][2] - floor[0][2];
+            inside && p[2] >= plane && p[2] <= plane + rise
+        }
         Body::Extrusion {
             outer,
             holes,

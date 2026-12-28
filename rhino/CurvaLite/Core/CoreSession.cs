@@ -121,8 +121,9 @@ internal sealed partial class CoreSession : IDisposable
     public TableContent Table(Guid id, JsonObject view) => Read<TableContent>("table", ("id", id.ToString()), ("view", view.DeepClone()));
 
     /// <summary>What a new table with these settings would show.</summary>
-    public TableContent NewTable(JsonObject settings, JsonObject view) =>
-        Read<TableContent>("table", ("settings", settings.DeepClone()), ("view", view.DeepClone()));
+    /// <param name="edits">Changes to the styles that are only shown yet.</param>
+    public TableContent NewTable(JsonObject settings, JsonObject view, IEnumerable<JsonObject>? edits = null) =>
+        Read<TableContent>("table", ("settings", settings.DeepClone()), ("view", view.DeepClone()), ("edits", List(edits ?? [])));
 
     /// <summary>Write what a table shows now to a file: Excel for <c>.xlsx</c>, else CSV.</summary>
     /// <exception cref="CoreException">The file could not be written.</exception>

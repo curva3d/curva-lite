@@ -69,9 +69,15 @@ pub struct ChangedWall {
     pub scale: f64,
     /// The solid, in the frame. `None` when it could not be made.
     pub solid: Option<Body>,
+    /// For a cut solid: its convex pieces as triangles, for Rhino to join when its own Boolean fails. Not saved.
+    /// Temporary (opo-format/opo-rs#369).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fallback: Option<crate::fallback::Triangles>,
     /// The lines between its layers, on top of the solid, in the frame. A wall of one layer has
     /// none.
     pub layer_lines: Vec<Line>,
+    /// The layer lines that are arcs of a curved wall: each as its start, a point on it and its end.
+    pub layer_arcs: Vec<[[f64; 3]; 3]>,
     /// For a wall that has a solid of its own: how many times longer and higher it is than when it took it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stretch: Option<[f64; 2]>,
@@ -94,12 +100,6 @@ pub struct ChangedWall {
     /// How its parts look, where that is not as the object itself says.
     #[serde(skip_serializing_if = "Looks::is_empty")]
     pub looks: Looks,
-    /// How to run its Grasshopper definition. Rhino then makes the shape, and `solid` and `parts` are not drawn.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub grasshopper: Option<crate::grasshopper::Run>,
-    /// What cuts that shape, in the frame, in the sizes of `solid`.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub holes: Vec<Body>,
 }
 
 /// A door that changed: what to save and what to draw.
@@ -132,15 +132,6 @@ pub struct ChangedDoor {
     /// How its parts look, where that is not as the object itself says.
     #[serde(skip_serializing_if = "Looks::is_empty")]
     pub looks: Looks,
-    /// How to run the definition of its style, for a door or window of a Grasshopper style. Rhino then makes the shape.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub grasshopper: Option<crate::grasshopper::Run>,
-    /// The size of the hole that Rhino gave from the shape, so that it sends it again only when it differs.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub hole_box: Option<[f64; 2]>,
-    /// The same for the shape of the hole.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub hole_shape: Option<crate::hole::Shape>,
 }
 
 /// The blocks that a door, an opening or a window is drawn from.
@@ -183,28 +174,30 @@ pub(crate) fn changed_walls(before: &State, after: &State, out: &mut Changes) ->
         {
             out.problems.push(Problem { id: *id, message });
         }
-        let run = record.run();
-        let run_changed = before.model.walls.get(id).map(Wall::run) != Some(run.clone());
         out.walls.push(ChangedWall {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: run_changed
-                || !(looks_same && old.is_some_and(|o| o.same_shape(new)))
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
                 || crate::attached::changed(
                     before.model.walls.get(id).map(|r| &r.solids),
                     &record.solids,
                 ),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
+            fallback: shape.ok().and_then(|s| crate::fallback::of_solid(&s.solid)),
             // The lines between layers of the style do not belong to a solid that was given.
             layer_lines: shape
                 .ok()
                 .filter(|_| record.solids.base().is_none())
                 .map_or(Vec::new(), |s| s.layer_lines.clone()),
+            layer_arcs: shape
+                .ok()
+                .filter(|_| record.solids.base().is_none())
+                .map_or(Vec::new(), |s| s.layer_arcs.clone()),
             stretch: base_stretch(record),
             material: opo::wall_material(record.style()?.main_kind()),
             length: record.length(),
-            area: record.length() * record.height()?,
+            area: record.path_length() * record.height()?,
             thickness: record.thickness()?,
             volume: record.solids.volume(
                 shape.ok().map_or(0.0, |s| {
@@ -220,11 +213,6 @@ pub(crate) fn changed_walls(before: &State, after: &State, out: &mut Changes) ->
                 .filter(|_| record.solids.base().is_none())
                 .map_or(Vec::new(), |s| s.parts.clone()),
             looks: record.style()?.looks(),
-            holes: shape
-                .ok()
-                .filter(|_| run.is_some())
-                .map_or(Vec::new(), |s| s.holes.clone()),
-            grasshopper: run,
         });
     }
     Ok(())
@@ -235,17 +223,8 @@ pub(crate) fn changed_doors(before: &State, after: &State, out: &mut Changes) {
         let Some(new) = after.built.doors.get(id) else {
             continue;
         };
-        let run = record.run(&after.model);
         let old = before.built.doors.get(id);
-        let same_run = before
-            .model
-            .doors
-            .get(id)
-            .is_none_or(|d| d.run(&before.model) == run);
-        if same_run
-            && old.is_some_and(|o| same_door(o, new))
-            && before.model.doors.get(id) == Some(record)
-        {
+        if old.is_some_and(|o| same_door(o, new)) && before.model.doors.get(id) == Some(record) {
             continue;
         }
         let looks = record.looks();
@@ -258,7 +237,7 @@ pub(crate) fn changed_doors(before: &State, after: &State, out: &mut Changes) {
         out.doors.push(ChangedDoor {
             record: record.clone(),
             frame: new.frame,
-            shape_changed: !(looks_same && same_run && old.is_some_and(|o| o.same_shape(new)))
+            shape_changed: !(looks_same && old.is_some_and(|o| o.same_shape(new)))
                 || crate::attached::changed(
                     before.model.doors.get(id).map(|r| &r.solids),
                     &record.solids,
@@ -273,9 +252,6 @@ pub(crate) fn changed_doors(before: &State, after: &State, out: &mut Changes) {
             volume: record.hole_volume(host_thickness(&after.model, record)),
             blocks: blocks_of(record),
             looks,
-            grasshopper: run,
-            hole_box: record.hole_box,
-            hole_shape: record.hole_shape.clone(),
         });
     }
 }

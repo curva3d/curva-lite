@@ -362,10 +362,6 @@ fn sizes_that_opo_gets_wrong_are_refused() {
             json!({ "bar_columns": 8, "width": 0.5 }),
             "too close together",
         ),
-        (
-            json!({ "bar_rows": 1, "frame_depth": 0.2 }),
-            "both sides of the glass",
-        ),
         (json!({ "frame_width": 0.5 }), "Frame width"),
         (json!({ "leaf_width": 0.01 }), "Sash width"),
         (
@@ -377,6 +373,14 @@ fn sizes_that_opo_gets_wrong_are_refused() {
         let error = refused(&mut s, change_style(ONE, &values));
         assert!(error.contains(word), "{error}");
     }
+    // Bars on the leaf: a style with them uses the casement that has them on the leaf, so a frame that is deep for the glass is
+    // no longer refused, and the bars are drawn.
+    s.apply(&[change_style(
+        ONE,
+        &json!({ "bar_rows": 1, "frame_depth": 0.2 }),
+    )])
+    .unwrap();
+    assert!(!parts(&s, 2, "Glazing bars").is_empty());
 }
 
 #[test]
@@ -793,4 +797,20 @@ fn lever_count(s: &mut Session) -> usize {
     s.apply(&[change_style(ONE, &json!({ "handle": true }))])
         .unwrap();
     parts(s, 2, "Hardware").len()
+}
+
+#[test]
+fn a_window_placed_after_its_style_gets_bars_on_the_leaf() {
+    let mut s = with_window(json!({}));
+    s.apply(&[change_style(
+        ONE,
+        &json!({ "bar_rows": 1, "bar_columns": 1, "bar_width": 0.02, "glass_thickness": 0.024 }),
+    )])
+    .unwrap();
+    s.apply(&[add_window(3, [3.0, 0.0, 0.0], json!({ "elevation": 0.9 }))])
+        .unwrap();
+    assert!(
+        !parts(&s, 3, "Glazing bars").is_empty(),
+        "a window placed after the style has its bars"
+    );
 }

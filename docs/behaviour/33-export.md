@@ -128,8 +128,6 @@ OPO object.
 - Rooms (library issue 141): the writer takes OPO objects only, and there is none for a room.
 - Openings, and doors and windows that stand free. The writer puts doors and windows only in walls: of what lies in a
   slab or a roof, only the hole is written. A wall is written without the holes of its openings.
-- Doors, windows, columns and beams made from a Grasshopper file, which the writer cannot take; a wall is then written
-  without the hole.
 - What is done to a door or window after OPO made it: a frame, glass or handle taken away, another place of the leaves,
   open leaves, and a cut depth (the file cuts right through the wall).
 - Furniture.

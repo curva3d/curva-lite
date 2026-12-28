@@ -132,12 +132,11 @@ impl Engine {
                     continue;
                 }
                 let kind = plan.layers.get(i).map_or(LayerKind::Core, |l| l.1);
-                parts.push(Part {
-                    body: tidy(body),
-                    material: Some(wall_material(kind).into()),
-                    part: Some(layer_part(count - 1 - i)),
-                    category: None,
-                });
+                parts.push(
+                    Part::new(tidy(body))
+                        .with_material(wall_material(kind))
+                        .with_part(layer_part(count - 1 - i)),
+                );
             }
             parts.reverse();
             let mut body = made.body;
@@ -225,12 +224,11 @@ impl Engine {
                         continue;
                     }
                     let kind = kinds.get(i).map_or(LayerKind::Core, |l| l.1);
-                    parts.push(Part {
-                        body: tidy(body),
-                        material: Some(slab_material(kind).into()),
-                        part: Some(layer_part(i)),
-                        category: None,
-                    });
+                    parts.push(
+                        Part::new(tidy(body))
+                            .with_material(slab_material(kind))
+                            .with_part(layer_part(i)),
+                    );
                 }
                 solids.push(tidy(Body::Union { of }));
             }
@@ -638,6 +636,10 @@ pub struct Near {
     pub slabs: Vec<SlabCut>,
     /// Which of them it is.
     pub own: usize,
+    /// The sloped slabs that touch it, and for a sloped one also the level slabs, each as it sees it.
+    pub(crate) slopes: Vec<crate::slope_cuts::SlopeNear>,
+    /// When it was made: of two slabs that share a kind of layer, the one made first keeps the space.
+    pub(crate) order: u64,
 }
 
 impl Near {

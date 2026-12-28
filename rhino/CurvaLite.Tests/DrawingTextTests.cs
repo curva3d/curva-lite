@@ -9,7 +9,7 @@ namespace CurvaLite.Tests;
 /// <summary>Texts in drawings have the size that belongs to the drawing, wherever they are shown.</summary>
 public sealed class DrawingTextTests : StairsTest
 {
-    private const double TitleHeight = 0.25, NumberHeight = 0.35 * Tread;
+    private const double TitleHeight = 0.25, NumberHeight = 0.12;
 
     /// <summary>The number of the second step, seen from the start of the stair.</summary>
     private static readonly BoundingBox SecondNumber = new(Tread + 0.03, 0.05, 0, (2 * Tread) - 0.03, 0.45, 0);

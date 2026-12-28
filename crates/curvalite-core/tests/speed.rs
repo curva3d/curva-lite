@@ -5,6 +5,7 @@
 
 mod common;
 
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use common::*;
@@ -15,6 +16,12 @@ use serde_json::json;
 
 const LIMIT: Duration = Duration::from_millis(50);
 const TIMES: u32 = 100;
+
+/// The core uses every processor, so tests that measure it side by side slow each other down. Each waits for its turn.
+fn turn() -> MutexGuard<'static, ()> {
+    static TURN: Mutex<()> = Mutex::new(());
+    TURN.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 /// A plan of square rooms: 100 walls of 4 m between the points of a grid, so up to four walls
 /// meet at each point, with a door in every second wall.
@@ -64,11 +71,13 @@ fn worst(name: &str, mut run: impl FnMut(u32)) -> Duration {
 
 #[test]
 fn changing_one_wall_is_fast() {
+    let _turn = turn();
     changing_one(WALL_STYLE);
 }
 
 #[test]
 fn changing_one_layered_wall_is_fast() {
+    let _turn = turn();
     changing_one("Outside wall 350 mm");
 }
 
@@ -111,6 +120,7 @@ fn changing_one(style: &str) {
 
 #[test]
 fn filling_a_room_is_fast() {
+    let _turn = turn();
     // 300 walls of 4 m between the points of a grid.
     let (mut edits, columns, rows) = (Vec::new(), 12, 13);
     for y in 0..=rows {
@@ -154,6 +164,7 @@ fn filling_a_room_is_fast() {
 
 #[test]
 fn moving_a_hundred_tagged_doors_is_fast() {
+    let _turn = turn();
     let walls = (0..100_u32).map(|i| {
         let y = f64::from(i) * 3.0;
         add_wall(u128::from(i) + 1, [0.0, y], [40.0, y])
@@ -229,6 +240,7 @@ fn walls_and_slabs(slabs: u32) -> Session {
 
 #[test]
 fn changing_one_wall_among_200_walls_with_and_without_slabs() {
+    let _turn = turn();
     for slabs in [0, 10] {
         let mut s = walls_and_slabs(slabs);
         let n = 50;
@@ -295,6 +307,7 @@ fn edit_time(count: usize, style: &str) -> Duration {
 /// not cost three times as long. Each time is the best of three, as the PC can be busy.
 #[test]
 fn an_edit_grows_much_slower_than_the_model() {
+    let _turn = turn();
     for style in [WALL_STYLE, "Outside wall 350 mm"] {
         let mut times = Vec::new();
         for count in [200, 800] {

@@ -336,8 +336,12 @@ impl Session {
     /// The same for everything that a file can have: what one edit restores.
     pub fn load_all(&mut self, file: &Edit) -> Result<Changes> {
         let empty = self.empty();
-        let next = self.after(&empty, std::slice::from_ref(file), false)?;
+        let mut next = self.after(&empty, std::slice::from_ref(file), false)?;
         let mut changes = changes(&empty, &next)?;
+        let notes = std::mem::take(&mut next.model.field_notes);
+        let id = Id::nil();
+        let told = notes.into_iter().map(|message| Problem { id, message });
+        changes.problems.extend(told);
         changes.removed = removed(&self.state, &next);
         changes.styles = Some(StyleList::new(&next.model.styles));
         changes.slab_styles = Some(StyleList::new(&next.model.slab_styles));
@@ -537,7 +541,7 @@ impl Session {
 
     /// The state after edits. An object that the user changed must be usable; one that is put
     /// back from a file or by undo may have no shape. `fast` is for a preview: see [`rebuild`].
-    fn after(&self, before: &State, edits: &[Edit], fast: bool) -> Result<State> {
+    pub(crate) fn after(&self, before: &State, edits: &[Edit], fast: bool) -> Result<State> {
         let mut model = before.model.clone();
         for e in edits {
             apply(&mut model, e)?;
@@ -688,12 +692,7 @@ fn refuse_unmade(before: &State, after: &State) -> Result<()> {
         refuse(roof.shape.as_ref(), old.roofs.get(id) != new.roofs.get(id))?;
     }
     for (id, member) in &after.built.members {
-        // Rhino makes the shape of a Grasshopper style, and keeps the last one when that fails.
-        let made_by_rhino = new
-            .members
-            .get(id)
-            .is_some_and(|m| m.style.grasshopper.is_some());
-        let is_changed = old.members.get(id) != new.members.get(id) && !made_by_rhino;
+        let is_changed = old.members.get(id) != new.members.get(id);
         refuse(member.shape.as_ref(), is_changed)?;
     }
     for (id, stair) in &after.built.stairs {
@@ -701,11 +700,7 @@ fn refuse_unmade(before: &State, after: &State) -> Result<()> {
         refuse(stair.shape.as_ref(), is_changed)?;
     }
     for (id, railing) in &after.built.railings {
-        let made_by_rhino = new
-            .railings
-            .get(id)
-            .is_some_and(|r| r.style.grasshopper.is_some());
-        let is_changed = old.railings.get(id) != new.railings.get(id) && !made_by_rhino;
+        let is_changed = old.railings.get(id) != new.railings.get(id);
         refuse(railing.shape.as_ref(), is_changed)?;
     }
     for (id, wall) in &after.built.curtain_walls {

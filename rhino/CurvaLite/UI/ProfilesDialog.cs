@@ -21,9 +21,6 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
     private int chosenSize;
     private readonly Dictionary<string, SteelSection> steel;
 
-    /// <summary>The inputs of a Grasshopper style that the style sets for all its objects.</summary>
-    private readonly TableLayout styleInputs = new() { Spacing = new Eto.Drawing.Size(6, 4) };
-
     public ProfilesDialog(RhinoDoc doc, StyleDraft draft)
         : base(doc, draft)
     {
@@ -60,7 +57,7 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
             AddLength("coating_thickness", "Coating thickness", s => s.Coating ?? 0.02, (s, v) => s with { Coating = v });
         }
         AddChoice("material", "Material", choices.Materials, s => s.Material, (s, key) => s with { Material = key });
-        Fill(Table(), new TableRow(styleInputs), new TableRow { ScaleHeight = true });
+        Fill(Table(), new TableRow { ScaleHeight = true });
     }
 
     /// <summary>The style with an own profile, or without one. The shown size takes the width and depth of the outline.</summary>
@@ -92,32 +89,6 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
 
     /// <summary>The names of the sizes of the style, for tests.</summary>
     internal IEnumerable<string> SizeNames => Chosen?.AllSizes.Select(s => s.Name) ?? [];
-
-    /// <summary>The inputs that the style sets, with what their controls show, for tests.</summary>
-    internal Dictionary<string, Control> StyleInputs { get; } = [];
-
-    /// <summary>Show the inputs that the chosen Grasshopper style sets for all its objects, and change the style when one is changed.</summary>
-    private void ShowStyleInputs()
-    {
-        styleInputs.Rows.Clear();
-        StyleInputs.Clear();
-        if (Chosen is not { Grasshopper: { } gh } style)
-        {
-            return;
-        }
-        foreach (Gh.GhInput input in gh.Listed.Where(i => i.Editable == "style"))
-        {
-            Control editor = Gh.GhEditors.Make(input, input.OfStyle, value =>
-            {
-                if (!IsLoading && Chosen is { Grasshopper: { } now } current)
-                {
-                    TryChange(current, current with { Grasshopper = now with { Inputs = [.. now.Inputs.Select(i => i.Name == input.Name ? i with { Value = value } : i)] } });
-                }
-            });
-            styleInputs.Rows.Add(new TableRow(new Label { Text = input.Name }, new TableCell(editor, true)));
-            StyleInputs[input.Name] = editor;
-        }
-    }
 
     /// <summary>Choose another kind of profile.</summary>
     internal void ChooseKind(string key) => Type("profile", key);
@@ -194,23 +165,6 @@ internal sealed class ProfilesDialog : ValuesWindow<ProfileStyle>
             Show(key, isRound && key == "width" ? "Diameter" : label, used.Contains(key));
         }
         Show("height", "Height", Chosen?.Height is not null);
-        bool hasSizes = Chosen?.Grasshopper is null;
-        Show("size", "Size", hasSizes);
-        Show("size_name", "Size name", hasSizes);
-        Show("size_buttons", "", hasSizes);
-        Show("section", "Steel section", hasSizes);
-        if (Chosen?.Grasshopper is { } gh)
-        {
-            // The shape comes from the definition: its parameters are in the wizard.
-            foreach ((string key, string label, _, _) in Sizes)
-            {
-                Show(key, label, false);
-            }
-            Show("height", "Height", false);
-            Show("profile", "Profile", false);
-            Say($"Made from the Grasshopper file {gh.FileName}. Press Edit to change its other parameters.");
-        }
-        ShowStyleInputs();
         if (Draft.Kind == ObjectKind.Column)
         {
             Show("model_block", "Block for the model", true);

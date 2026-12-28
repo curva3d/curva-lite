@@ -103,7 +103,7 @@ internal sealed class CutConduit : DisplayConduit
         {
             return;
         }
-        PlanLine[] own = planCut is not null && lines.Cut.TryGetValue(item.Id, out Point3d[][]? found)
+        PlanLine[] own = planCut is not null && lines.Drawn(item.Id) is { Length: > 0 } found
             ? [new(columns.Outside(found), ColorOf(item, e.Viewport), null, lines.Texts.GetValueOrDefault(item.Id, []))] : [];
         if (hasPlanes)
         {
@@ -416,7 +416,7 @@ internal sealed class CutConduit : DisplayConduit
             foreach (Limit[] limits in cutting)
             {
                 List<int> own = Clip(e.Display, limits);
-                PlanOnlyParts.Draw(e.Display, item, e.Viewport);
+                e.Display.DrawObject(item);
                 if (item.IsSelected(false) > 0)
                 {
                     DrawEdges(e.Display, item, Transform.Identity);
@@ -482,7 +482,7 @@ internal sealed class CutConduit : DisplayConduit
     {
         if (item is InstanceObject block)
         {
-            foreach (RhinoObject part in PlanOnlyParts.Visible(block, display.Viewport))
+            foreach (RhinoObject part in PartLooks.Shown(block))
             {
                 DrawEdges(display, part, place * block.InstanceXform);
             }

@@ -27,12 +27,7 @@ impl Arranged {
         self.overrides = self
             .overrides
             .iter()
-            .filter_map(|o| {
-                Some(JoinOverride {
-                    wall: now(o.wall)?,
-                    ..*o
-                })
-            })
+            .filter_map(|o| Some(JoinOverride::new(now(o.wall)?, o.end, o.kind)))
             .collect();
         self.which = now(self.which).unwrap_or(0);
         self.walls = places.iter().map(|&i| self.walls[i].clone()).collect();
@@ -81,7 +76,7 @@ pub(crate) fn arrange(walls: &[WallPlan], which: usize) -> Arranged {
             for &b in members.iter().filter(|&&b| b != a) {
                 for end in meeting_ends(&sorted[a], &sorted[b]) {
                     overrides.retain(|o| !(o.wall == a && o.end == end));
-                    overrides.push(JoinOverride { wall: a, end, kind });
+                    overrides.push(JoinOverride::new(a, end, kind));
                 }
             }
         }
@@ -143,11 +138,7 @@ fn butts(walls: &[WallPlan]) -> Vec<JoinOverride> {
             }
             for end in meeting_ends(a, b) {
                 if !found.iter().any(|o| o.wall == i && o.end == end) {
-                    found.push(JoinOverride {
-                        wall: i,
-                        end,
-                        kind: JoinKind::Butt,
-                    });
+                    found.push(JoinOverride::new(i, end, JoinKind::Butt));
                 }
             }
         }

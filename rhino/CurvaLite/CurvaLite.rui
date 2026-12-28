@@ -9,9 +9,10 @@
         <menu_item guid="7d1decfc-6f1e-9763-3706-c75bb59d177f"><macro_id>39c13f27-fbaf-c0f8-d854-d58388096dc1</macro_id></menu_item>
         <menu_item guid="341e50df-edc5-d6c4-88aa-40ef9dc409d7" item_type="separator" />
         <menu_item guid="aa02e1c3-ad40-a56d-3ca5-d32574193311"><macro_id>6da67d5b-2a5c-5f16-fb52-9d558efe1dcf</macro_id></menu_item>
+        <menu_item guid="7559087b-8316-9e8a-6229-c1babb0dfd37"><macro_id>3c569b6d-5b72-c943-7b25-37c54416e32b</macro_id></menu_item>
         <menu_item guid="4b784a2c-c5f3-b916-1575-bb629db5c0bc"><macro_id>069109b3-fe34-71a6-2881-b77d0f6e0b2f</macro_id></menu_item>
         <menu_item guid="c0bb915d-194c-000b-f6c9-07b7df809bb6"><macro_id>d37550fe-23f7-eb68-7412-1a8ceefbca9e</macro_id></menu_item>
-        <menu_item guid="94fce821-b49e-3dd7-4419-e241ee759bb5" item_type="separator" />
+        <menu_item guid="86cb19cd-8a6b-b830-aa20-89b002b07a06" item_type="separator" />
         <menu_item guid="c64a041e-1c8f-24d6-dd5a-2dd458ae0de3"><macro_id>dd5804d8-f8f6-c39e-5487-5669273c4c76</macro_id></menu_item>
       </menu>
       <menu guid="43c2bead-1361-2aac-cbff-23005c6a93c1">
@@ -37,7 +38,6 @@
         <menu_item guid="e6e2f67a-a404-067d-8270-20060c323fe8"><macro_id>817fed3e-a9a4-fe3f-42a7-ff838f788885</macro_id></menu_item>
         <menu_item guid="d75778db-370d-8cac-989f-774ed966600e" item_type="separator" />
         <menu_item guid="0deb4acd-fe69-914e-0854-a4e7bcbbcbe3"><macro_id>ee183c92-9ded-334b-140d-bfcd2d851df9</macro_id></menu_item>
-        <menu_item guid="19ee8954-c707-1dfc-515b-41634366c8db"><macro_id>4aee7c66-a362-7538-ae9a-fb48e8ab095e</macro_id></menu_item>
       </menu>
       <menu guid="cac786b1-658d-caf2-be5b-3e552a1ebae2">
         <text><locale_1033>Column</locale_1033></text>
@@ -48,7 +48,6 @@
         <menu_item guid="a7b4d00b-102b-d159-a21d-d0d5d7db92cd"><macro_id>319d18f5-e6c0-e47f-195b-bb65c840d7f4</macro_id></menu_item>
         <menu_item guid="439704f7-45ab-c288-5b74-1272b27e8f65" item_type="separator" />
         <menu_item guid="1ffed540-db59-8551-87af-1d9d8dbf51d0"><macro_id>f4c52244-1def-3715-38cd-52353346c306</macro_id></menu_item>
-        <menu_item guid="5cb25677-a720-11de-a3bb-076a9677c66d"><macro_id>1f4ab0a9-1966-2dbe-95c1-ba7c86f9cf81</macro_id></menu_item>
       </menu>
       <menu guid="762dd528-85d8-e42e-a940-85e207ddf07a">
         <text><locale_1033>Door</locale_1033></text>
@@ -352,12 +351,6 @@
         <right_macro_id>f4c52244-1def-3715-38cd-52353346c306</right_macro_id>
         <link style="normal">b11f7bac-cbae-4666-b909-1af075bb91bf</link>
       </tool_bar_item>
-      <tool_bar_item guid="d9b908f9-7952-eb34-06ce-ecf0cb74369b">
-        <left_macro_id>1f4ab0a9-1966-2dbe-95c1-ba7c86f9cf81</left_macro_id>
-      </tool_bar_item>
-      <tool_bar_item guid="25b90889-208f-6ee7-4382-d9778d926624">
-        <left_macro_id>4aee7c66-a362-7538-ae9a-fb48e8ab095e</left_macro_id>
-      </tool_bar_item>
       <tool_bar_item guid="489b2cc8-b948-6132-e54c-f8928ec85461" button_style="spacer" />
       <tool_bar_item guid="afe23a9d-4962-5c51-a3cd-0f554363c5f0">
         <left_macro_id>9ab6c512-4671-a7cb-5f2e-55a852f39866</left_macro_id>
@@ -645,6 +638,9 @@
       </tool_bar_item>
       <tool_bar_item guid="e97715e5-a284-37c9-53e1-fba47c6c8bb8">
         <left_macro_id>6da67d5b-2a5c-5f16-fb52-9d558efe1dcf</left_macro_id>
+      </tool_bar_item>
+      <tool_bar_item guid="a889e104-f051-c633-1607-0f69dedf4aa1">
+        <left_macro_id>3c569b6d-5b72-c943-7b25-37c54416e32b</left_macro_id>
       </tool_bar_item>
       <tool_bar_item guid="8b5914da-9e8b-81a7-14e1-dedbddd50e4c">
         <left_macro_id>069109b3-fe34-71a6-2881-b77d0f6e0b2f</left_macro_id>
@@ -1002,7 +998,7 @@
   <macros>
     <macro_item guid="6d649ace-73d6-e98b-d17e-8729ce5f3d87" bitmap_id="773ef843-8db9-a21a-f518-acff83266fc5">
       <text><locale_1033>Wall</locale_1033></text>
-      <tooltip><locale_1033>Left click: Draw walls from point to point. Hold: Wall from curves, Wall set path, Wall extend and more. Right click: Wall styles</locale_1033></tooltip>
+      <tooltip><locale_1033>Left click: Draw walls from point to point. Hold: Wall from curves, Wall set path, Curve wall and more. Right click: Wall styles</locale_1033></tooltip>
       <help_text><locale_1033>Draw walls from point to point</locale_1033></help_text>
       <button_text><locale_1033>Wall</locale_1033></button_text>
       <menu_text><locale_1033>Wall</locale_1033></menu_text>
@@ -1103,22 +1099,6 @@
       <button_text><locale_1033>Column styles</locale_1033></button_text>
       <menu_text><locale_1033>Column styles</locale_1033></menu_text>
       <script>! _ColumnStyles</script>
-    </macro_item>
-    <macro_item guid="1f4ab0a9-1966-2dbe-95c1-ba7c86f9cf81" bitmap_id="c6551be8-c218-2851-6c0c-1a5d24fdeb36">
-      <text><locale_1033>Column Grasshopper style</locale_1033></text>
-      <tooltip><locale_1033>Make a column style from a Grasshopper file</locale_1033></tooltip>
-      <help_text><locale_1033>Make a column style from a Grasshopper file</locale_1033></help_text>
-      <button_text><locale_1033>Column Grasshopper style</locale_1033></button_text>
-      <menu_text><locale_1033>Column Grasshopper style</locale_1033></menu_text>
-      <script>! _GrasshopperStyle _Column</script>
-    </macro_item>
-    <macro_item guid="4aee7c66-a362-7538-ae9a-fb48e8ab095e" bitmap_id="70e5b046-6b1f-f4aa-cafb-9268e277ce22">
-      <text><locale_1033>Beam Grasshopper style</locale_1033></text>
-      <tooltip><locale_1033>Make a beam style from a Grasshopper file</locale_1033></tooltip>
-      <help_text><locale_1033>Make a beam style from a Grasshopper file</locale_1033></help_text>
-      <button_text><locale_1033>Beam Grasshopper style</locale_1033></button_text>
-      <menu_text><locale_1033>Beam Grasshopper style</locale_1033></menu_text>
-      <script>! _GrasshopperStyle _Beam</script>
     </macro_item>
     <macro_item guid="9ab6c512-4671-a7cb-5f2e-55a852f39866" bitmap_id="9fdc28fd-645d-b6d4-d11e-888ddc65f52d">
       <text><locale_1033>Door</locale_1033></text>
@@ -1370,19 +1350,19 @@
     </macro_item>
     <macro_item guid="3958337b-4772-9259-ea9d-cac77f3cd747" bitmap_id="51535fef-d52a-4bd9-f5f6-15e5c0de2203">
       <text><locale_1033>Add boundary to roof</locale_1033></text>
-      <tooltip><locale_1033>Make a roof larger with a closed curve, where it stays a rectangle</locale_1033></tooltip>
-      <help_text><locale_1033>Make a roof larger with a closed curve, where it stays a rectangle</locale_1033></help_text>
+      <tooltip><locale_1033>Add a closed curve to a roof: a courtyard that it covers is filled</locale_1033></tooltip>
+      <help_text><locale_1033>Add a closed curve to a roof: a courtyard that it covers is filled</locale_1033></help_text>
       <button_text><locale_1033>Add boundary to roof</locale_1033></button_text>
       <menu_text><locale_1033>Add boundary to roof</locale_1033></menu_text>
-      <script>! _RoofAdd</script>
+      <script>! _RoofAddBoundary</script>
     </macro_item>
     <macro_item guid="5ba4247b-d016-8190-25af-e7e83ef09c68" bitmap_id="fc8b2e7d-9210-1403-2397-899a8c05b004">
       <text><locale_1033>Subtract boundary from roof</locale_1033></text>
-      <tooltip><locale_1033>Make a roof smaller with a closed curve, where it stays a rectangle</locale_1033></tooltip>
-      <help_text><locale_1033>Make a roof smaller with a closed curve, where it stays a rectangle</locale_1033></help_text>
+      <tooltip><locale_1033>Subtract a closed curve from a roof: it makes a courtyard, or cuts the outline</locale_1033></tooltip>
+      <help_text><locale_1033>Subtract a closed curve from a roof: it makes a courtyard, or cuts the outline</locale_1033></help_text>
       <button_text><locale_1033>Subtract boundary from roof</locale_1033></button_text>
       <menu_text><locale_1033>Subtract boundary from roof</locale_1033></menu_text>
-      <script>! _RoofSubtract</script>
+      <script>! _RoofSubtractBoundary</script>
     </macro_item>
     <macro_item guid="34c40df3-d4ae-2e8b-c775-a6f2048e5cc9" bitmap_id="7f0d3a56-1dd7-3d80-d799-60b9fe895352">
       <text><locale_1033>Change roof slope angle</locale_1033></text>
@@ -1895,6 +1875,14 @@
       <button_text><locale_1033>Wall set path</locale_1033></button_text>
       <menu_text><locale_1033>Wall set path</locale_1033></menu_text>
       <script>! _WallSetPath</script>
+    </macro_item>
+    <macro_item guid="3c569b6d-5b72-c943-7b25-37c54416e32b" bitmap_id="5db69c00-00a9-9d7f-f304-11a26a2c91ae">
+      <text><locale_1033>Curve wall</locale_1033></text>
+      <tooltip><locale_1033>Curve walls through a point of their arc, or turn them straight again</locale_1033></tooltip>
+      <help_text><locale_1033>Curve walls through a point of their arc, or turn them straight again</locale_1033></help_text>
+      <button_text><locale_1033>Curve wall</locale_1033></button_text>
+      <menu_text><locale_1033>Curve wall</locale_1033></menu_text>
+      <script>! _CurveWall</script>
     </macro_item>
     <macro_item guid="a13435ee-64f9-3f9b-6340-38c16554b528" bitmap_id="021b0220-8403-8283-3364-f4d7c6f9eedc">
       <text><locale_1033>Curtain wall set path</locale_1033></text>
@@ -2414,14 +2402,6 @@
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M12 10.5L22 15.5L12 20.5L2 15.5z" fill="#dfe4ec" /><path d="M2 15.5L12 20.5L12 22.5L2 17.5z" fill="#bcc5d3" /><path d="M22 15.5L12 20.5L12 22.5L22 17.5z" fill="#98a3b5" /><path d="M12 0.3L16.4 2.5L12 4.7L7.6 2.5z" fill="#a9ceff" /><path d="M7.6 2.5L12 4.7L12 17.7L7.6 15.5z" fill="#5b9dff" /><path d="M16.4 2.5L12 4.7L12 17.7L16.4 15.5z" fill="#2464e0" /></g><circle cx="18" cy="18" r="6" fill="#ff6a1a" /><path d="M22 14l-4.200 4.200" fill="none" stroke="#fffffe" stroke-width="2.4" stroke-miterlimit="8" /><path d="M16.600 17.200l2.200 2.200-1.300 2.600H13.500z" fill="#fffffe" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M12 10.5L22 15.5L12 20.5L2 15.5z" fill="#8f9bb0" /><path d="M2 15.5L12 20.5L12 22.5L2 17.5z" fill="#75819a" /><path d="M22 15.5L12 20.5L12 22.5L22 17.5z" fill="#5b667c" /><path d="M12 0.3L16.4 2.5L12 4.7L7.6 2.5z" fill="#b9d7ff" /><path d="M7.6 2.5L12 4.7L12 17.7L7.6 15.5z" fill="#6aa6ff" /><path d="M16.4 2.5L12 4.7L12 17.7L16.4 15.5z" fill="#3b7bf0" /></g><circle cx="18" cy="18" r="6" fill="#ff7a2e" /><path d="M22 14l-4.200 4.200" fill="none" stroke="#fffffe" stroke-width="2.4" stroke-miterlimit="8" /><path d="M16.600 17.200l2.200 2.200-1.300 2.600H13.500z" fill="#fffffe" /></svg></dark>
     </icon>
-    <icon guid="c6551be8-c218-2851-6c0c-1a5d24fdeb36" name="column-grasshopper.svg">
-      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M12 10.5L22 15.5L12 20.5L2 15.5z" fill="#dfe4ec" /><path d="M2 15.5L12 20.5L12 22.5L2 17.5z" fill="#bcc5d3" /><path d="M22 15.5L12 20.5L12 22.5L22 17.5z" fill="#98a3b5" /><path d="M12 0.3L16.4 2.5L12 4.7L7.6 2.5z" fill="#a9ceff" /><path d="M7.6 2.5L12 4.7L12 17.7L7.6 15.5z" fill="#5b9dff" /><path d="M16.4 2.5L12 4.7L12 17.7L16.4 15.5z" fill="#2464e0" /></g><circle cx="18" cy="18" r="6" fill="#ff6a1a" /><path d="M16 16l4 4" fill="none" stroke="#fffffe" stroke-width="1.6" stroke-miterlimit="8" /><path d="M14 14h3v3h-3zM19 19h3v3h-3z" fill="#fffffe" /></svg></light>
-      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M12 10.5L22 15.5L12 20.5L2 15.5z" fill="#8f9bb0" /><path d="M2 15.5L12 20.5L12 22.5L2 17.5z" fill="#75819a" /><path d="M22 15.5L12 20.5L12 22.5L22 17.5z" fill="#5b667c" /><path d="M12 0.3L16.4 2.5L12 4.7L7.6 2.5z" fill="#b9d7ff" /><path d="M7.6 2.5L12 4.7L12 17.7L7.6 15.5z" fill="#6aa6ff" /><path d="M16.4 2.5L12 4.7L12 17.7L16.4 15.5z" fill="#3b7bf0" /></g><circle cx="18" cy="18" r="6" fill="#ff7a2e" /><path d="M16 16l4 4" fill="none" stroke="#fffffe" stroke-width="1.6" stroke-miterlimit="8" /><path d="M14 14h3v3h-3zM19 19h3v3h-3z" fill="#fffffe" /></svg></dark>
-    </icon>
-    <icon guid="70e5b046-6b1f-f4aa-cafb-9268e277ce22" name="beam-grasshopper.svg">
-      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M6 9L9 10.5L6 12L3 10.5z" fill="#dfe4ec" /><path d="M3 10.5L6 12L6 21L3 19.5z" fill="#bcc5d3" /><path d="M9 10.5L6 12L6 21L9 19.5z" fill="#98a3b5" /><path d="M18 12L21 13.5L18 15L15 13.5z" fill="#dfe4ec" /><path d="M15 13.5L18 15L18 24L15 22.5z" fill="#bcc5d3" /><path d="M21 13.5L18 15L18 24L21 22.5z" fill="#98a3b5" /><path d="M5 3.5L22 12L18 14L1 5.5z" fill="#a9ceff" /><path d="M1 5.5L18 14L18 18L1 9.5z" fill="#5b9dff" /><path d="M22 12L18 14L18 18L22 16z" fill="#2464e0" /></g><circle cx="18" cy="18" r="6" fill="#ff6a1a" /><path d="M16 16l4 4" fill="none" stroke="#fffffe" stroke-width="1.6" stroke-miterlimit="8" /><path d="M14 14h3v3h-3zM19 19h3v3h-3z" fill="#fffffe" /></svg></light>
-      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M6 9L9 10.5L6 12L3 10.5z" fill="#8f9bb0" /><path d="M3 10.5L6 12L6 21L3 19.5z" fill="#75819a" /><path d="M9 10.5L6 12L6 21L9 19.5z" fill="#5b667c" /><path d="M18 12L21 13.5L18 15L15 13.5z" fill="#8f9bb0" /><path d="M15 13.5L18 15L18 24L15 22.5z" fill="#75819a" /><path d="M21 13.5L18 15L18 24L21 22.5z" fill="#5b667c" /><path d="M5 3.5L22 12L18 14L1 5.5z" fill="#b9d7ff" /><path d="M1 5.5L18 14L18 18L1 9.5z" fill="#6aa6ff" /><path d="M22 12L18 14L18 18L22 16z" fill="#3b7bf0" /></g><circle cx="18" cy="18" r="6" fill="#ff7a2e" /><path d="M16 16l4 4" fill="none" stroke="#fffffe" stroke-width="1.6" stroke-miterlimit="8" /><path d="M14 14h3v3h-3zM19 19h3v3h-3z" fill="#fffffe" /></svg></dark>
-    </icon>
     <icon guid="9fdc28fd-645d-b6d4-d11e-888ddc65f52d" name="door.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 1.5h18v21h-3V4.5H6v18H3z" fill="#bcc5d3" /><path d="M6 4.5h12v18H6z" fill="#dfe4ec" /><path d="M6 4.5l9 2.6v16.4L6 22.5z" fill="#2464e0" /><path d="M6 4.5l9 2.6v16.4L6 22.5z" fill="#5b9dff" /><circle cx="12.6" cy="15" r="1.2" fill="#fffffe" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 1.5h18v21h-3V4.5H6v18H3z" fill="#75819a" /><path d="M6 4.5h12v18H6z" fill="#8f9bb0" /><path d="M6 4.5l9 2.6v16.4L6 22.5z" fill="#3b7bf0" /><path d="M6 4.5l9 2.6v16.4L6 22.5z" fill="#6aa6ff" /><circle cx="12.6" cy="15" r="1.2" fill="#fffffe" /></svg></dark>
@@ -2809,6 +2789,10 @@
     <icon guid="53ae18d5-4136-58c1-30f7-2bef47f9542d" name="wall-path.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M12 3.5L23 9L20 10.5L9 5z" fill="#a9ceff" /><path d="M9 5L20 10.5L20 19.5L9 14z" fill="#5b9dff" /><path d="M23 9L20 10.5L20 19.5L23 18z" fill="#2464e0" /><path d="M9 5L12 6.5L4 10.5L1 9z" fill="#a9ceff" /><path d="M1 9L4 10.5L4 19.5L1 18z" fill="#5b9dff" /><path d="M12 6.5L4 10.5L4 19.5L12 15.5z" fill="#2464e0" /></g><circle cx="18" cy="18" r="6" fill="#ff6a1a" /><path d="M14 22v-5h5v-3l4 4-4 4v-3h-3v3z" fill="#fffffe" /></svg></light>
       <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M12 3.5L23 9L20 10.5L9 5z" fill="#b9d7ff" /><path d="M9 5L20 10.5L20 19.5L9 14z" fill="#6aa6ff" /><path d="M23 9L20 10.5L20 19.5L23 18z" fill="#3b7bf0" /><path d="M9 5L12 6.5L4 10.5L1 9z" fill="#b9d7ff" /><path d="M1 9L4 10.5L4 19.5L1 18z" fill="#6aa6ff" /><path d="M12 6.5L4 10.5L4 19.5L12 15.5z" fill="#3b7bf0" /></g><circle cx="18" cy="18" r="6" fill="#ff7a2e" /><path d="M14 22v-5h5v-3l4 4-4 4v-3h-3v3z" fill="#fffffe" /></svg></dark>
+    </icon>
+    <icon guid="5db69c00-00a9-9d7f-f304-11a26a2c91ae" name="curve-wall.svg">
+      <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M1 18A11 11 0 0 1 23 18L20 18A8 8 0 0 0 4 18Z" fill="#5b9dff" /><path d="M1 18A11 11 0 0 1 4 9.5L6.4 11.3A8 8 0 0 0 4 18Z" fill="#a9ceff" /><path d="M20 18A8 8 0 0 0 17.6 11.3L20 9.5A11 11 0 0 1 23 18Z" fill="#2464e0" /></svg></light>
+      <dark><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M1 18A11 11 0 0 1 23 18L20 18A8 8 0 0 0 4 18Z" fill="#6aa6ff" /><path d="M1 18A11 11 0 0 1 4 9.5L6.4 11.3A8 8 0 0 0 4 18Z" fill="#b9d7ff" /><path d="M20 18A8 8 0 0 0 17.6 11.3L20 9.5A11 11 0 0 1 23 18Z" fill="#3b7bf0" /></svg></dark>
     </icon>
     <icon guid="021b0220-8403-8283-3364-f4d7c6f9eedc" name="curtain-wall-path.svg">
       <light><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="scale(0.86)"><path d="M2 7.5l20-6v15l-20 6z" fill="#2464e0" /><path d="M3.6 8.7l4.8-1.45v5l-4.8 1.45zM9.9 6.8l4.6-1.4v5l-4.6 1.4zM16 4.95l4.4-1.3v5l-4.4 1.3zM3.6 15.2l4.8-1.45v5.2l-4.8 1.45zM9.9 13.3l4.6-1.4v5.2l-4.6 1.4zM16 11.45l4.4-1.3v5.2l-4.4 1.3z" fill="#c9f2fb" /></g><circle cx="18" cy="18" r="6" fill="#ff6a1a" /><path d="M14 22v-5h5v-3l4 4-4 4v-3h-3v3z" fill="#fffffe" /></svg></light>

@@ -76,7 +76,7 @@ public sealed class StyleWindowTests : WindowsTest
         Answering(_ => null, () => InDoors(true, (w, draft) =>
         {
             w.NewStyle();
-            w.Edit();
+            w.EditSteps();
             Assert.That(draft.Edits, Is.Empty);
         }));
         Answering(
@@ -93,7 +93,7 @@ public sealed class StyleWindowTests : WindowsTest
             () => InDoors(true, (w, draft) =>
             {
                 w.Select("Hinged");
-                w.Edit();
+                w.EditSteps();
                 Assert.That(draft.Error, Is.Null);
             }));
         DoorStyle style = Door("Hinged");
@@ -145,11 +145,12 @@ public sealed class StyleWindowTests : WindowsTest
                 w.PartList.Choose(title.Replace(" (left out)", ""));
                 Assert.That(draft.Error, Is.Null, title);
             }
-            // The starting glass is too thin for bars on both sides of it beside a deeper frame, so the core refuses them, as a click does too.
+            // Bars on the leaf: a style with them uses the casement that has its bars on the leaf, so the starting glass is
+            // no longer refused for them, and their width is shown.
             w.PartList.Choose("Glazing bars");
             w.PartList.Press(true);
-            Assert.That(draft.Error, Does.Contain("would not be on both sides of the glass"));
-            Assert.That(w.IsShown("bar_width"), Is.False);
+            Assert.That(draft.Error, Is.Null);
+            Assert.That(w.IsShown("bar_width"), Is.True);
         });
     }
 

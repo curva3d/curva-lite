@@ -49,4 +49,16 @@ public sealed class RoofEdgeSlopesTests : SlabsTest
         EdgeSlopes(roof, "_Enter");
         Assert.That(Volume(roof), Is.EqualTo(before).Within(1e-9), History);
     }
+
+    [Test]
+    public void APointFarFromTheRoofIsNoEdge()
+    {
+        Guid roof = Roof(0, 0, 6, 4);
+        double before = Volume(roof);
+        EdgeSlopes(roof, "40,40,0 _Enter");
+        Assert.That(History, Does.Contain("not near an edge of the roof"));
+        Assert.That(Volume(roof), Is.EqualTo(before).Within(1e-9));
+        EdgeSlopes(roof, "40,40,0 3,0,0 10 _Enter");
+        Assert.That(Volume(roof), Is.LessThan(before), "the next point still counts");
+    }
 }

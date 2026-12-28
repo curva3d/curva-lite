@@ -1,0 +1,53 @@
+{
+  "header": {
+    "id": "opo-format.org/library/objects/stair-walkline/layers/ruleset-handrails-iso-21542.ifcx",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "0.1.1",
+    "author": "opo-format.org",
+    "timestamp": "2026-12-22"
+  },
+  "imports": [
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@openusd.org/usd@v1.ifcx"
+    },
+    {
+      "uri": "https://opo-format.org/schema/0.1/opo@v0.1.ifcx"
+    }
+  ],
+  "schemas": {},
+  "data": [
+    {
+      "path": "155100b3-c9e7-5f68-9073-4aba7da9ccb5",
+      "attributes": {
+        "opo::ruleset": {
+          "id": "handrails",
+          "label": "ISO 21542:2021",
+          "uri": "https://opo-format.org/rulesets/handrails/iso-21542-2021@0.1",
+          "source": "ISO 21542:2021 handrail heights.",
+          "values": {
+            "height_min": "mm(850)",
+            "height_max": "mm(1000)"
+          }
+        },
+        "opo::provenance": {
+          "ruleset.values.height_min": {
+            "note": "Top handrail, lowest height.",
+            "source": "iso-21542-2021",
+            "status": "to_verify"
+          },
+          "ruleset.values.height_max": {
+            "note": "Top handrail, highest height.",
+            "source": "iso-21542-2021",
+            "status": "to_verify"
+          }
+        }
+      }
+    }
+  ]
+}

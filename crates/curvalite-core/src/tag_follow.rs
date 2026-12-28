@@ -6,7 +6,7 @@ use crate::edit::Edit;
 use crate::guide_edit::GuideEdit;
 use crate::label::{self, LINE};
 use crate::levels::LevelList;
-use crate::model::{Alignment, DoorKind, Id, Model, Side};
+use crate::model::{Alignment, DoorKind, Id, Model, Side, Wall};
 use crate::placeholder::{Format, fill};
 use crate::plan::{Point, add, cross, dot, flat, left_of, offset, scale, sub, unit};
 use crate::rebuild::Built;
@@ -17,6 +17,9 @@ use crate::{Result, hosting, rules};
 
 /// The least width that a new tag keeps free for its text, in heights of its letters. Its values can change later.
 const WIDTH: f64 = 4.0;
+
+/// How far a tag stands out from its wall face, beam axis or column face, in metres at scale 1 (500 mm, the trial).
+const TAG_OUT: f64 = 0.5;
 
 /// Where an object is, as far as its tags need to know.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -137,6 +140,12 @@ impl Model {
         if let Some([x, y]) = at {
             return Some([x, y, z]);
         }
+        if let Some(place) = self.trial_place(&tag.element, z) {
+            // Where another tag is already there, the place is worked out below, so that the tags do not lie on each other.
+            if self.clear_of_other_tags(tag, place) {
+                return Some(place);
+            }
+        }
         let (from, towards, reach) = self.side_of(&tag.element, &place)?;
         let half = self.reach_of(tag, &place, towards);
         // Some space between the two, also with a frame around the text.
@@ -175,6 +184,85 @@ impl Model {
     }
 
     /// Where the tags of an object go: from a point, in a direction, and how far the object reaches there.
+    /// The place VisualARQ gives a tag by itself, where the trial of 23 December 2026 found one: a wall, a beam or a
+    /// curtain wall at the middle of its length, and a column 500 out from its face on its own right side.
+    fn trial_place(&self, id: &Id, z: f64) -> Option<[f64; 3]> {
+        if let Some(wall) = self.walls.get(id) {
+            return on_wall(wall, z);
+        }
+        if let Some(door) = self.doors.get(id) {
+            // In the middle of its width, 500 out from the face of its wall, on the side away from where it opens.
+            let place = self.place_of(id)?;
+            let (from, towards, reach) = self.side_of(id, &place)?;
+            let [x, y] = add(from, scale(towards, reach + TAG_OUT * door.scale));
+            return Some([x, y, z]);
+        }
+        if let Some(space) = self.spaces.get(id) {
+            // In the middle of its outline's box, and clear of its label, which is set just under its anchor.
+            let corners: &[Point] = &space.area.as_ref()?.boundary;
+            let low = corners
+                .iter()
+                .fold([f64::MAX; 2], |m, p| [m[0].min(p[0]), m[1].min(p[1])]);
+            let high = corners
+                .iter()
+                .fold([f64::MIN; 2], |m, p| [m[0].max(p[0]), m[1].max(p[1])]);
+            let mid = [(low[0] + high[0]) / 2.0, (low[1] + high[1]) / 2.0];
+            let lines = space
+                .label_lines(&Format::default(), &crate::fields::FieldList::default(), "")
+                .len() as f64;
+            let half = lines * LINE * space.style.text_height * space.scale / 2.0;
+            let gap = TAG_OUT * space.scale;
+            let y = if (mid[1] - space.label[1]).abs() < half + gap {
+                space.label[1] - half - gap
+            } else {
+                mid[1]
+            };
+            return Some([mid[0], y, z]);
+        }
+        if let Some(slab) = self.slabs.get(id) {
+            // The middle of the box in x, and 500 beyond its low edge in y.
+            let [x, y] = lowest_side(&slab.area.boundary)?;
+            return Some([x, y - TAG_OUT * slab.scale, z]);
+        }
+        if let Some(roof) = self.roofs.get(id) {
+            let [x, y] = lowest_side(&roof.area.boundary)?;
+            return Some([x, y - TAG_OUT * roof.scale, z]);
+        }
+        if let Some(stair) = self.stairs.get(id) {
+            // On its axis, 500 before its start.
+            let [dx, dy] = stair.directions.first().copied()?;
+            let out = TAG_OUT * stair.scale;
+            return Some([stair.start[0] - dx * out, stair.start[1] - dy * out, z]);
+        }
+        if let Some(railing) = self.railings.get(id) {
+            // Exactly at its first point.
+            let [x, y] = flat(*railing.path.first()?);
+            return Some([x, y, z]);
+        }
+        let member = self.members.get(id)?;
+        let [dx, dy] = member.level_direction().unwrap_or([1.0, 0.0]);
+        match member.end {
+            Some(end) => {
+                let [mx, my] = middle(member.start, end);
+                Some([mx - dy * TAG_OUT, my + dx * TAG_OUT, z])
+            }
+            None => {
+                let [_, depth] = member.profile_size();
+                let out = depth / 2.0 + TAG_OUT;
+                Some([member.start[0] + dy * out, member.start[1] - dx * out, z])
+            }
+        }
+    }
+
+    /// Whether a tag at this place lies clear of the other tags.
+    fn clear_of_other_tags(&self, tag: &Tag, [x, y, _]: [f64; 3]) -> bool {
+        let apart = tag.style.text_height;
+        self.tags.values().filter(|t| t.id != tag.id).all(|t| {
+            let [tx, ty] = flat(t.point);
+            (tx - x).hypot(ty - y) > 3.0 * apart
+        })
+    }
+
     fn side_of(&self, id: &Id, place: &Place) -> Option<(Point, Point, f64)> {
         const DOWN: Point = [0.0, -1.0];
         let at = flat(place.at);
@@ -222,7 +310,14 @@ impl Model {
             return Some((at, side, thickness / 2.0));
         }
         let (middle, half) = self.width_of(id);
-        Some((at, below, half + middle * dot(below, left)))
+        // A wall's tag stands on its left side, seen from its start to its end, as VisualARQ puts it.
+        let beam = self.members.get(id).is_some_and(|m| m.end.is_some());
+        let side = if self.walls.contains_key(id) || beam {
+            left
+        } else {
+            below
+        };
+        Some((at, side, half + middle * dot(side, left)))
     }
 
     /// How far the middle of something long is to the left of its line, and half its width.
@@ -340,4 +435,15 @@ fn beside_again(
     };
     let [x, y] = add(flat(new.at), away);
     Ok(Some([x, y, tag.point[2] + (new.at[2] - old.at[2])]))
+}
+
+/// Where a tag stands on a wall: the middle of its length, 500 out from its left face, seen from its start to its end.
+fn on_wall(wall: &Wall, z: f64) -> Option<[f64; 3]> {
+    let [dx, dy] = wall.direction();
+    let out = wall.thickness().ok()? / 2.0 + TAG_OUT * wall.scale;
+    let mid = [
+        (wall.start[0] + wall.end[0]) / 2.0,
+        (wall.start[1] + wall.end[1]) / 2.0,
+    ];
+    Some([mid[0] - dy * out, mid[1] + dx * out, z])
 }

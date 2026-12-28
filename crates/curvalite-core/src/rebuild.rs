@@ -42,7 +42,8 @@ use crate::stair::Stair;
 use crate::stair_layout::Layout;
 use crate::stair_spiral::{Course, Spiral};
 use crate::styles::Layered;
-use crate::{Error, Result, rules};
+use crate::top_cut::{self, TopCut};
+use crate::{Result, rules};
 
 /// Where an object stands.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -132,12 +133,10 @@ struct WallInput {
     columns: Vec<Body>,
     /// The sloped slabs that touch it, which take their space from its finishes.
     slopes: Vec<crate::slope_cuts::SlopeNear>,
-    /// What is taken from its top, where that steps or slopes.
+    /// What lies above the planes that cut its top, as solids in its frame.
     tops: Vec<Body>,
     /// Whether its layers look different, so that each is a solid of its own.
     is_split: bool,
-    /// Whether its style is a Grasshopper definition, which makes its shape: a column does not cut it.
-    by_definition: bool,
 }
 
 /// A wall with its shape.
@@ -186,6 +185,8 @@ pub struct BuiltMember {
     /// How many times larger it is than its shape.
     pub scale: f64,
     pub(crate) plan: MemberPlan,
+    /// The planes that cut its top, when it reaches a sloped thing.
+    pub(crate) cuts: Vec<TopCut>,
     /// Its shape, or why it could not be made.
     pub shape: Arc<Result<MemberShape>>,
 }
@@ -269,7 +270,7 @@ impl BuiltDoor {
 impl BuiltMember {
     /// Whether the two have the same solid.
     pub fn same_shape(&self, other: &BuiltMember) -> bool {
-        self.scale == other.scale && self.plan == other.plan
+        self.scale == other.scale && self.plan == other.plan && self.cuts == other.cuts
     }
 }
 
@@ -311,7 +312,9 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
         .collect();
     let (mut inputs, mut joints, slab_near) = wall_inputs(model, &members)?;
     for (id, frame, input) in &mut inputs {
-        input.tops = engine.wall_top_cutters(model, &model.walls[id], frame);
+        input
+            .tops
+            .extend(engine.wall_top_cutters(model, &model.walls[id], frame));
     }
     // Comparing what each wall depends on takes long for many walls.
     let kept = each(
@@ -359,6 +362,7 @@ pub fn rebuild(engine: &Engine, model: &Model, old: &Built, fast: bool) -> Resul
         (*id, build_slab(engine, model, s, old.slabs.get(id), near))
     });
     joints.extend(beam_joints(model, &members));
+    joints.extend(crate::joints::slab_joints(model));
     let stairs = model.stairs.par_iter();
     let stairs = stairs.map(|(id, s)| (*id, build_stair(engine, s, old.stairs.get(id))));
     let railings = model.railings.par_iter();
@@ -393,20 +397,37 @@ fn build_member(engine: &Engine, member: &Member, old: Option<&BuiltMember>) -> 
             .map(size),
         own: member.style.own.clone(),
     };
-    let shape = match old.filter(|o| o.plan == plan) {
-        _ if member.style.grasshopper.is_some() => {
-            // Rhino runs the definition and makes this shape.
-            Arc::new(Err(Error::new(
-                "Rhino makes the shape of a Grasshopper style.",
-            )))
-        }
+    let frame = member.frame();
+    let cuts = member
+        .extended
+        .as_ref()
+        .map(|x| x.cuts.clone())
+        .unwrap_or_default();
+    let shape = match old.filter(|o| o.plan == plan && o.cuts == cuts) {
         Some(o) => o.shape.clone(),
-        None => Arc::new(engine.member_shape(&plan)),
+        None => Arc::new(engine.member_shape(&plan).map(|mut shape| {
+            // A sloped top cuts the column down to its planes, in its frame.
+            if !cuts.is_empty() {
+                let minus = cuts
+                    .iter()
+                    .map(|c| {
+                        top_cut::cutter(c, [member.start, member.start])
+                            .mapped(&|q: [f64; 3]| frame.local_of(q))
+                    })
+                    .collect();
+                shape.solid = Body::Difference {
+                    from: Box::new(shape.solid),
+                    minus,
+                };
+            }
+            shape
+        })),
     };
     BuiltMember {
-        frame: member.frame(),
+        frame,
         scale: member.scale,
         plan,
+        cuts,
         shape,
     }
 }
@@ -423,6 +444,9 @@ fn build_stair(engine: &Engine, stair: &Stair, old: Option<&BuiltStair>) -> Buil
         height: size(s.height),
         slab: stair.style.slab_thickness,
         boards: stair.style.boards,
+        balanced: stair.style.balanced,
+        part_materials: stair.style.part_materials.clone(),
+        curved_landings: stair.style.curved_landings,
         top: size(s.top_thickness),
         bottom: size(s.bottom_thickness),
         course: match course {
@@ -430,6 +454,7 @@ fn build_stair(engine: &Engine, stair: &Stair, old: Option<&BuiltStair>) -> Buil
                 start: [0.0, 0.0],
                 directions: layout.directions.iter().map(|d| local(*d)).collect(),
                 treads: layout.treads,
+                flat: layout.flat.iter().map(|l| size(*l)).collect(),
                 tread: size(layout.tread),
                 width: size(layout.width),
                 side: size(layout.side),
@@ -481,9 +506,6 @@ fn build_railing(engine: &Engine, railing: &Railing, old: Option<&BuiltRailing>)
         overrides: Vec::new(),
     });
     let shape = match old.filter(|o| o.plan == plan) {
-        _ if railing.style.grasshopper.is_some() => Arc::new(Err(Error::new(
-            "Rhino makes the shape of a Grasshopper style.",
-        ))),
         Some(o) => o.shape.clone(),
         None => Arc::new(
             plan.as_ref()
@@ -517,7 +539,7 @@ fn build_slab(
         layers: slab.layers().collect(),
         alignment: slab.settings.alignment,
         is_split: slab.style.is_split(),
-        slope: slab.settings.slope.map(|s| slope_in(s, &frame, slab.scale)),
+        slope: slab.cut_slope().map(|s| slope_in(s, &frame, slab.scale)),
         near,
         roofs: crate::roof_cuts::roofs_near(model, slab, &frame),
     };
@@ -623,6 +645,18 @@ fn goes_up_to(wall: &Wall, slab: Id) -> bool {
 
 /// A sloped slab as a wall sees it, in its frame.
 fn slope_near(slab: &Slab, pieces: &[Area], frame: &Frame) -> Option<crate::slope_cuts::SlopeNear> {
+    slab.settings
+        .slope
+        .is_some()
+        .then(|| slab_near(slab, pieces, frame))
+}
+
+/// A slab as a sloped slab near it sees it, in its frame: sloped, or level when it is not.
+pub(crate) fn slab_near(
+    slab: &Slab,
+    pieces: &[Area],
+    frame: &Frame,
+) -> crate::slope_cuts::SlopeNear {
     let plan = SlabPlan {
         pieces: pieces
             .iter()
@@ -631,14 +665,15 @@ fn slope_near(slab: &Slab, pieces: &[Area], frame: &Frame) -> Option<crate::slop
         layers: slab.layers().collect(),
         alignment: slab.settings.alignment,
         is_split: true,
-        slope: Some(slope_in(slab.settings.slope?, frame, 1.0)),
+        slope: slab.cut_slope().map(|s| slope_in(s, frame, 1.0)),
         near: Default::default(),
         roofs: Vec::new(),
     };
-    Some(crate::slope_cuts::SlopeNear {
+    crate::slope_cuts::SlopeNear {
         plan,
         elevation: slab.settings.elevation - frame.origin[2],
-    })
+        order: slab.order,
+    }
 }
 
 /// The slope of a slab with its direction as a frame sees it.
@@ -743,9 +778,19 @@ fn wall_inputs(
                     &wall_boxes[i],
                     is_plain(wall.scale),
                 ),
-                tops: Vec::new(),
+                tops: if is_plain(wall.scale) {
+                    wall.extended
+                        .iter()
+                        .flat_map(|x| x.cuts.iter())
+                        .map(|c| {
+                            top_cut::cutter(c, [wall.start, wall.end])
+                                .mapped(&|q: [f64; 3]| frame.local_of(q))
+                        })
+                        .collect()
+                } else {
+                    Vec::new()
+                },
                 is_split: wall.style()?.is_split(),
-                by_definition: wall.style()?.grasshopper.is_some(),
             };
             Ok((wall.id, frame, input))
         },
@@ -764,11 +809,18 @@ fn wall_inputs(
         let mut touching = wall_index.touching(&slab_boxes[k]);
         touching.retain(|&i| is_plain(walls[i].scale) && !goes_up_to(walls[i], slab.id));
         // A box touches itself, so the slab is among them.
-        let mut others = slab_index.touching(&slab_boxes[k]);
-        // A sloped slab is cut by walls only, and cuts no other slab yet.
+        let touching_slabs = slab_index.touching(&slab_boxes[k]);
+        // Level slabs are cut in plan by OPO, and a sloped slab is not in its plan. So a sloped slab is cut by
+        // every slab near it, and a level one only by the sloped slabs near it, from their solids.
         let sloped = slab.settings.slope.is_some();
+        let slopes: Vec<usize> = touching_slabs
+            .iter()
+            .copied()
+            .filter(|&m| m != k && (sloped || slabs[m].settings.slope.is_some()))
+            .collect();
+        let mut others = touching_slabs;
         others.retain(|&m| !sloped && slabs[m].settings.slope.is_none());
-        if touching.is_empty() && others.len() < 2 {
+        if touching.is_empty() && others.len() < 2 && slopes.is_empty() {
             continue;
         }
         let near_walls = touching
@@ -784,6 +836,11 @@ fn wall_inputs(
                     .map(|&m| slab_cut(slabs[m], &slab_pieces[m], &frame))
                     .collect(),
                 own: others.iter().position(|&m| m == k).unwrap_or(0),
+                slopes: slopes
+                    .iter()
+                    .map(|&m| slab_near(slabs[m], &slab_pieces[m], &frame))
+                    .collect(),
+                order: slab.order,
             },
         );
     }
@@ -818,6 +875,7 @@ pub(crate) fn wall_plan(
     Ok(WallPlan {
         bottom,
         line: line.ends.map(|p| frame.see(p, size)),
+        through: wall.through.map(|p| frame.see(p, size)),
         // The first layer of a style is on the right of the wall, and OPO's on the left.
         layers: wall
             .style()?
@@ -894,8 +952,6 @@ fn host<'a>(model: &'a Model, door: &Door) -> Option<(&'a Wall, f64)> {
 
 /// What OPO makes the door from.
 pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
-    // A door or window made from a Grasshopper file is built here as the hole it cuts, an opening of its size. Rhino makes the shape.
-    let by_rhino = door.uses_grasshopper();
     // A door of the old look stays closed in the model, as older files drew it.
     let open = if door.kind == DoorKind::Door && door.door_style.is_some() {
         rules::open_degrees(&door.settings)
@@ -903,7 +959,6 @@ pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
         0.0
     };
     let (angle, recess) = match door.kind {
-        _ if by_rhino => (0.0, None),
         DoorKind::Door => (
             rules::swing_angle(&door.settings),
             wall.and_then(|t| rules::recess(&door.settings, t)),
@@ -913,28 +968,19 @@ pub(crate) fn door_values(door: &Door, wall: Option<f64>) -> DoorValues {
     };
     let (width, height) = door.size();
     DoorValues {
-        kind: if by_rhino {
-            DoorKind::Opening
-        } else {
-            door.kind
-        },
+        kind: door.kind,
         width: round(width / door.scale),
         height: round(height / door.scale),
         wall: wall.map(|t| round(t / door.scale)),
         angle,
         open,
         recess: recess.map(|(depth, side)| (round(depth / door.scale), side)),
-        // The shape from a definition is not turned over with the hinge: the definition is not either.
-        mirrored: if by_rhino {
-            crate::opo::Mirrored::No
-        } else {
-            rules::mirrored(door)
-        },
-        window: (!by_rhino).then(|| window_plan(door, wall)).flatten(),
-        plan: (door.kind == DoorKind::Door && !by_rhino)
+        mirrored: rules::mirrored(door),
+        window: window_plan(door, wall),
+        plan: (door.kind == DoorKind::Door)
             .then(|| door.door_style().ok().map(DoorStyle::plan))
             .flatten(),
-        outline: (door.kind == DoorKind::Opening || by_rhino)
+        outline: (door.kind == DoorKind::Opening)
             .then(|| door.outline())
             .flatten()
             .map(|o| {
@@ -1058,9 +1104,8 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
             shape.uncut = Some(format!("{what} {e}"));
         }
     }
-    // Columns take their space from every layer. A wall of a Grasshopper style is made by its definition and is not cut by a
-    // column, so that its solid stays whole where a column stands in it.
-    if !input.columns.is_empty() && !input.by_definition {
+    // Columns take their space from every layer.
+    if !input.columns.is_empty() {
         let mut cut_by_a_column = false;
         let mut take = |from: Body| {
             let here: Vec<Body> = input
@@ -1095,6 +1140,11 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
         shape.solid = take(&shape.solid);
         shape.is_cut = true;
     }
+    // The openings of a curved wall are placed along its arc.
+    let wall = &input.walls[input.which];
+    let arc = wall
+        .through
+        .and_then(|t| crate::curve_path::Arc::through(wall.line[0], t, wall.line[1]));
     let minus: Vec<Body> = input
         .openings
         .iter()
@@ -1103,13 +1153,18 @@ fn wall_shape(engine: &Engine, input: &WallInput) -> Result<WallShape> {
             let shape = engine.door_shape(&o.values).ok()?;
             let body = shape.opening.as_ref()?;
             let ([x, y, z], k) = (o.at, o.size);
-            Some(body.mapped(&|p: [f64; 3]| [p[0] * k + x, p[1] * k + y, p[2] * k + z]))
+            let placed = body.mapped(&|p: [f64; 3]| [p[0] * k + x, p[1] * k + y, p[2] * k + z]);
+            Some(match &arc {
+                Some(arc) => crate::curve_path::bend_opening(arc, &placed),
+                None => placed,
+            })
         })
         .collect();
     shape.holes.extend(minus.iter().cloned());
     if !minus.is_empty() {
         crate::wrap_openings::wrap_openings(&mut shape.parts, &input.walls[input.which], &minus);
         shape.layer_lines = without_openings(shape.layer_lines, &minus);
+        shape.layer_arcs = crate::layers::arcs_without_openings(shape.layer_arcs, &minus);
         let cut = |from: Body| Body::Difference {
             from: Box::new(from),
             minus: minus.clone(),
@@ -1218,27 +1273,35 @@ fn in_surface(engine: &Engine, model: &Model, door: &Door) -> Option<Result<Buil
 fn slab_shape(engine: &Engine, plan: &SlabPlan) -> Result<SlabShape> {
     let mut shape = engine.slab_shape(plan)?;
     if plan.slope.is_some() {
-        if !plan.near.walls.is_empty()
+        if (!plan.near.walls.is_empty() || !plan.near.slopes.is_empty() || !plan.roofs.is_empty())
             && let Err(e) = engine.cut_sloped_slab(&mut shape, plan)
         {
-            let what = "This slab is shown uncut where walls meet it.";
-            shape.uncut = Some(format!("{what} {e}"));
+            let what = "This slab is shown uncut where walls and other slabs meet it.";
+            shape.uncut = Some(format!("{what} {e} {TRY_AGAIN}"));
         }
-    } else if !plan.near.is_empty() {
-        let near = &plan.near;
-        match engine.slab_cut(&near.walls, &near.slabs, near.own, &shape.solid) {
-            Ok(Some(cut)) => {
-                (shape.solid, shape.parts) = (cut.solid, cut.parts);
-                shape.is_cut = true;
+    } else {
+        if !plan.near.is_empty() {
+            let near = &plan.near;
+            match engine.slab_cut(&near.walls, &near.slabs, near.own, &shape.solid) {
+                Ok(Some(cut)) => {
+                    (shape.solid, shape.parts) = (cut.solid, cut.parts);
+                    shape.is_cut = true;
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    let what = "This slab is shown uncut where walls and other slabs meet it.";
+                    shape.uncut = Some(format!("{what} {e} {TRY_AGAIN}"));
+                }
             }
-            Ok(None) => {}
-            Err(e) => {
-                let what = "This slab is shown uncut where walls and other slabs meet it.";
-                shape.uncut = Some(format!("{what} {e} {TRY_AGAIN}"));
-            }
+        }
+        if !plan.near.slopes.is_empty()
+            && let Err(e) = engine.cut_by_slopes(&mut shape, plan)
+        {
+            let what = "This slab is shown uncut where sloped slabs meet it.";
+            shape.uncut = Some(format!("{what} {e} {TRY_AGAIN}"));
         }
     }
-    if !plan.roofs.is_empty() {
+    if plan.slope.is_none() && !plan.roofs.is_empty() {
         let own = crate::cuts::SlabCut {
             pieces: plan.pieces.clone(),
             layers: plan.layers.clone(),
@@ -1281,7 +1344,25 @@ pub(crate) fn slab_box(slab: &Slab) -> Box3 {
     }
     let thick = slab.thickness();
     let z = slab.settings.elevation;
-    ([low[0], low[1], z - thick], [high[0], high[1], z + thick])
+    // A sloped slab rises from its lowest point by as much as its outline spans along the slope, and its
+    // thickness is measured square to the slope, so it is taller by its stretch.
+    let (up, rise) = match slab.settings.slope {
+        Some(s) => {
+            let rises: Vec<f64> = slab
+                .rings()
+                .flat_map(|r| r.iter())
+                .map(|p| s.rise([p[0], p[1]]))
+                .collect();
+            let low = rises.iter().copied().fold(f64::INFINITY, f64::min);
+            let high = rises.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            (
+                thick * s.stretch(),
+                if high >= low { high - low } else { 0.0 },
+            )
+        }
+        None => (thick, 0.0),
+    };
+    ([low[0], low[1], z - up], [high[0], high[1], z + up + rise])
 }
 
 /// A slab, in these pieces, as something in a frame sees it. Only for objects of the size of their style.

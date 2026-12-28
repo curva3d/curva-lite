@@ -23,7 +23,7 @@ public sealed class RailingStyleTests : RailingsTest
             Assert.That(w.Title, Is.EqualTo("Railing styles"));
             foreach ((string key, string typed) in new[]
             {
-                ("height", "1100 mm"), ("post_spacing", "0.8"), ("post_size", "60 mm"), ("top_rail", "0.04"), ("clear_gap", "80 mm"),
+                ("height", "1100 mm"), ("post_spacing", "0.8"), ("post_size", "60 mm"), ("top_rail", "0.04"), ("spacing", "80 mm"),
                 ("infill_diameter", "20 mm"), ("bottom_gap", "0.1"),
             })
             {
@@ -31,8 +31,9 @@ public sealed class RailingStyleTests : RailingsTest
                 Assert.That(draft.Error, Is.Null, key);
             }
         }));
-        Assert.That(StyleNamed(BalusterStyle), Is.EqualTo(new RailingStyle(BalusterStyle, 1.1, 0.04, 0.8, 0.06, "balusters", 0.08, 0.02, 0.1)));
-        Assert.That((Posts(railing).Length, Infill(railing).Length), Is.EqualTo((5, 30)));
+        // The spacing is typed axis to axis: 80 mm between centres with a 20 mm baluster leaves a clear gap of 60 mm.
+        Assert.That(StyleNamed(BalusterStyle), Is.EqualTo(new RailingStyle(BalusterStyle, 1.1, 0.04, 0.8, 0.06, "balusters", 0.06, 0.02, 0.1)));
+        Assert.That((Posts(railing).Length, Infill(railing).Length), Is.EqualTo((5, 38)), "an axis spacing of 80 mm gives more balusters than the clear gap did");
         Assert.That((Infill(railing)[0].Min.Z, Infill(railing)[0].Max.Z, Box(railing).Max.Z),
             Is.EqualTo((0.1, 1.06, 1.1)).Using<double>((a, b) => Math.Abs(a - b) < 1e-5 ? 0 : 1));
     }
@@ -48,7 +49,7 @@ public sealed class RailingStyleTests : RailingsTest
             Assert.That(draft.Error, Is.Null);
             string[] labels = [.. w.Values.Select(v => v.Label)];
             Assert.That(labels, Does.Contain("Panel thickness"));
-            Assert.That(labels, Does.Not.Contain("Gap of balusters").And.Not.Contain("Baluster diameter"));
+            Assert.That(labels, Does.Not.Contain("Distance between balusters").And.Not.Contain("Baluster diameter"));
             w.Type("panel_thickness", "20 mm");
             Assert.That(draft.Error, Is.Null);
         }));
@@ -66,10 +67,10 @@ public sealed class RailingStyleTests : RailingsTest
         OneAction(() => InWindow((w, draft) =>
         {
             string[] Labels() => [.. w.Values.Select(v => v.Label)];
-            Assert.That(Labels(), Is.EqualTo(new[] { "Height", "Distance of posts", "Size of posts", "Infill", "Top rail diameter", "Gap of balusters", "Baluster diameter", "Gap at the bottom" }));
+            Assert.That(Labels(), Is.EqualTo(new[] { "Height", "Distance of posts", "Size of posts", "Infill", "Top rail diameter", "Distance between balusters", "Baluster diameter", "Gap at the bottom" }));
             w.Type("infill", RailingStyle.Bars);
             w.Type("has_top_rail", "No");
-            Assert.That(Labels(), Is.EqualTo(new[] { "Height", "Distance of posts", "Size of posts", "Infill", "Top rail", "Gap between bars", "Bar diameter", "Gap at the bottom" }));
+            Assert.That(Labels(), Is.EqualTo(new[] { "Height", "Distance of posts", "Size of posts", "Infill", "Top rail", "Distance between bars", "Bar diameter", "Gap at the bottom" }));
             Assert.That(draft.Error, Is.Null);
         }));
         Assert.That((Rail(railing).Length, Infill(railing).Length), Is.EqualTo((0, 8)));
@@ -112,7 +113,7 @@ public sealed class RailingStyleTests : RailingsTest
     [TestCase("post_spacing", "4")]
     [TestCase("post_size", "0.2")]
     [TestCase("top_rail", "0.2")]
-    [TestCase("clear_gap", "20 mm")]
+    [TestCase("spacing", "20 mm")]
     [TestCase("infill_diameter", "0.1")]
     [TestCase("bottom_gap", "0.3")]
     [TestCase("post_size", "thick")]

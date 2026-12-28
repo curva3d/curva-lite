@@ -501,8 +501,8 @@ fn a_saved_model_and_an_undo_bring_it_back() {
         .unwrap();
     assert_eq!(third.model().railing_styles, s.model().railing_styles);
     let mut newer = json!(railings[0]);
-    // 5 is now the railing version of a style that is a list of parts (versions.rs RAILING_PARTS), so one newer is 6.
-    newer["version"] = json!(6);
+    // 6 is now the railing version of a style that is a list of parts (versions.rs RAILING_PART_GAP), so one newer is 7.
+    newer["version"] = json!(7);
     let file = edit(json!({ "do": "restore", "railings": [newer] }));
     assert!(other.load_all(&file).unwrap_err().0.contains("newer"));
     // An undo restores the record and removes what was new.

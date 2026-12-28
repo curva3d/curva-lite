@@ -64,10 +64,6 @@ internal sealed record ProfileStyle(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StyleAttributes? Attributes { get; init; }
 
-    /// <summary>The definition that makes the shape, for a style made from a Grasshopper file.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Gh.GhStyle? Grasshopper { get; init; }
-
     public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }
 
@@ -94,12 +90,12 @@ internal sealed record ChangedMember(
     JsonElement Record, Frame Frame, bool ShapeChanged, double Scale, JsonElement Solid, string Material, double Length,
     double Volume, double[][] Ends, BlockSource? Blocks = null)
 {
+    /// <summary>For a cut member: its convex pieces as triangles, for when Rhino's own cut fails. Temporary (opo-format/opo-rs#369).</summary>
+    public JsonElement? Fallback { get; init; }
+
     /// <summary>The coating around a column, a solid of its own that is the part Coating. Null without one.</summary>
     public JsonElement? Coating { get; init; }
 
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
-
-    /// <summary>How to run its Grasshopper definition, when Rhino makes its shape. The solid is empty then.</summary>
-    public Gh.GhRun? Grasshopper { get; init; }
 }

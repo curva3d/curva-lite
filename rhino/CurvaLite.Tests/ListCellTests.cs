@@ -1,3 +1,4 @@
+using CurvaLite.Core;
 using CurvaLite.Display;
 using CurvaLite.UI;
 using Eto.Drawing;
@@ -158,5 +159,29 @@ public sealed class ListCellTests : LevelsTest
             now = parent.Invoke(null, [now]);
         }
         return now;
+    }
+
+    [Test]
+    public void AnotherStyleForATableStaysInThePanel()
+    {
+        OnRhino.Do(() =>
+        {
+            Models.For(Doc).EditAsAction("New table", TableEdits.Add(Guid.NewGuid(), []));
+            TablesPanel panel = new();
+            using Form window = new() { Content = panel, ClientSize = new Size(500, 700) };
+            window.Show();
+            panel.Follow(null, EventArgs.Empty);
+            Pump();
+            dynamic box = InGrid(window.ControlObject)[0];
+            Assert.That((string)box.SelectedItem.Text, Is.EqualTo("Openings"));
+            Click(box);
+            box.IsDropDownOpen = true;
+            Pump();
+            int spaces = Enumerable.Range(0, (int)box.Items.Count).Single(i => box.Items[i].Text == "Spaces");
+            Click(box.ItemContainerGenerator.ContainerFromIndex(spaces));
+            Assert.That(panel.Tables.Single().Style, Is.EqualTo("Spaces"), "the table");
+            Assert.That((string)((dynamic)InGrid(window.ControlObject)[0]).SelectedItem.Text, Is.EqualTo("Spaces"), "the cell");
+            window.Close();
+        });
     }
 }

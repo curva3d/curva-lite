@@ -9,15 +9,13 @@ use serde_json::{Map, Value as Json};
 
 use crate::attributes::{self, StyleAttributes};
 use crate::edit::{Edit, changed};
-use crate::grasshopper::{self, Curves, GrasshopperStyle, Programmed, Value};
 use crate::model::{Alignment, Id, Model, check_place, check_place_at, check_scale, check_size};
 use crate::plan::flat;
 use crate::plan_visibility::PlanVisibility;
 use crate::railing_path::{self, SAME, Space, moved_aside};
-use crate::rebuild::{Frame, round};
+use crate::rebuild::Frame;
 use crate::styles::{self, Style, Styled, check_name};
 use crate::{Error, Result};
-use std::collections::BTreeMap;
 
 /// The newest version of a saved railing that can be read.
 pub(crate) const VERSION: u32 = 2;
@@ -75,9 +73,9 @@ pub struct RailingStyle {
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
-    /// The Grasshopper definition that makes the railing along its path, in place of posts and infill.
+    /// A Grasshopper definition in a file of 0.1.5 or older. A style that has one is refused.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub grasshopper: Option<GrasshopperStyle>,
+    pub grasshopper: Option<crate::removed::Definition>,
     /// The parts of the style, when it is a list of its own: any number of rails, posts and balusters. Empty
     /// for a style that has one of each in the fixed fields above; [`RailingStyle::part_list`] reads both.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -96,6 +94,25 @@ pub enum PartKind {
     Baluster,
     /// A round bar along the path, between the posts.
     Bar,
+    /// A glass panel between the posts. Its size is its thickness.
+    Glass,
+    /// A mesh panel between the posts. Its size is its thickness.
+    Mesh,
+}
+
+impl PartKind {
+    /// Whether it is the infill of a railing: balusters, bars, or a panel. A list has one kind of infill.
+    pub fn is_infill(self) -> bool {
+        matches!(
+            self,
+            PartKind::Baluster | PartKind::Bar | PartKind::Glass | PartKind::Mesh
+        )
+    }
+
+    /// Whether it is a panel of glass or mesh, whose size is its thickness.
+    pub fn is_panel(self) -> bool {
+        matches!(self, PartKind::Glass | PartKind::Mesh)
+    }
 }
 
 /// One part of a railing style that is a list. Its size is the diameter of a rail, a baluster or a bar, or the
@@ -127,6 +144,24 @@ pub struct RailPart {
     /// that it cannot give, so the builder keeps it within that range.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub height: Option<f64>,
+    /// The gap under the infill, in metres, from the floor to the bottom of the balusters or bars: OPO's gap under the
+    /// infill. Posts and rails do not read it. A part of a style without a list starts with the gap of the style.
+    #[serde(
+        default = "start_bottom_gap",
+        skip_serializing_if = "is_start_bottom_gap"
+    )]
+    pub bottom_gap: f64,
+}
+
+/// The gap under the infill that a part starts with.
+const BOTTOM_GAP: f64 = 0.05;
+
+fn start_bottom_gap() -> f64 {
+    BOTTOM_GAP
+}
+
+fn is_start_bottom_gap(v: &f64) -> bool {
+    (v - BOTTOM_GAP).abs() < 1e-12
 }
 
 fn is_zero(v: &f64) -> bool {
@@ -192,20 +227,94 @@ impl RailingStyle {
             attributes: StyleAttributes::default(),
             height: None,
             turn: 0.0,
+            bottom_gap: BOTTOM_GAP,
         };
         if let Some(diameter) = self.top_rail {
             list.push(plain(PartKind::Rail, diameter, 0.0));
         }
         list.push(plain(PartKind::Post, self.post_size, self.post_spacing));
         let infill = match self.infill {
-            Infill::Balusters => Some(PartKind::Baluster),
-            Infill::Bars => Some(PartKind::Bar),
+            Infill::Balusters => Some(plain(
+                PartKind::Baluster,
+                self.infill_diameter,
+                self.clear_gap,
+            )),
+            Infill::Bars => Some(plain(PartKind::Bar, self.infill_diameter, self.clear_gap)),
+            Infill::Glass => Some(plain(PartKind::Glass, self.panel_thickness, 0.0)),
+            Infill::Mesh => Some(plain(PartKind::Mesh, self.panel_thickness, 0.0)),
             _ => None,
         };
-        if let Some(kind) = infill {
-            list.push(plain(kind, self.infill_diameter, self.clear_gap));
+        if let Some(mut part) = infill {
+            part.bottom_gap = self.bottom_gap;
+            list.push(part);
         }
         list
+    }
+
+    /// Makes the list of parts from the fixed values, when the style has none yet, so that an edit keeps what the style had.
+    fn make_list(&mut self) {
+        if self.parts.is_empty() {
+            self.parts = self.part_list();
+        }
+    }
+
+    /// Adds a part of the kind at the end of the list, with the size and spacing that its fixed values give. Returns its number.
+    pub fn add_part(&mut self, kind: PartKind) -> usize {
+        self.make_list();
+        let (size, spacing) = match kind {
+            PartKind::Rail => (self.top_rail.unwrap_or(0.05), 0.0),
+            PartKind::Post => (self.post_size, self.post_spacing),
+            PartKind::Baluster | PartKind::Bar => (self.infill_diameter, self.clear_gap),
+            PartKind::Glass | PartKind::Mesh => (self.panel_thickness, 0.0),
+        };
+        self.parts.push(RailPart {
+            kind,
+            size,
+            spacing,
+            name: String::new(),
+            location: 0.0,
+            profile: None,
+            attributes: StyleAttributes::default(),
+            height: None,
+            turn: 0.0,
+            bottom_gap: if matches!(kind, PartKind::Baluster | PartKind::Bar) {
+                self.bottom_gap
+            } else {
+                BOTTOM_GAP
+            },
+        });
+        self.parts.len() - 1
+    }
+
+    /// Takes the part with this number out of the list. A style keeps at least one part, since an empty list would read
+    /// as the fixed values again.
+    pub fn remove_part(&mut self, index: usize) -> Result<RailPart> {
+        self.make_list();
+        if index >= self.parts.len() {
+            return Err(Error::new("There is no part with that number."));
+        }
+        if self.parts.len() == 1 {
+            return Err(Error::new("A railing style keeps at least one part."));
+        }
+        Ok(self.parts.remove(index))
+    }
+
+    /// Moves the part with this number one place up (towards the start of the list) or down. Returns its new number.
+    pub fn move_part(&mut self, index: usize, up: bool) -> Result<usize> {
+        self.make_list();
+        if index >= self.parts.len() {
+            return Err(Error::new("There is no part with that number."));
+        }
+        let to = if up {
+            index.checked_sub(1)
+        } else {
+            Some(index + 1).filter(|&t| t < self.parts.len())
+        };
+        let Some(to) = to else {
+            return Err(Error::new("The part is already at that end of the list."));
+        };
+        self.parts.swap(index, to);
+        Ok(to)
     }
 
     /// Whether the style is a list of its own. 0.1.4 would not read such a list, so its railings need the next version.
@@ -215,6 +324,9 @@ impl RailingStyle {
 
     /// The width of its widest part.
     fn width(&self) -> f64 {
+        if self.has_part_list() {
+            return self.parts.iter().map(|p| p.size).fold(0.0, f64::max);
+        }
         let rail = self.top_rail.unwrap_or(0.0);
         self.post_size.max(rail).max(self.infill_diameter)
     }
@@ -224,6 +336,8 @@ impl Style for RailingStyle {
     const VERSION: u32 = VERSION;
     const PLAIN: u32 = PLAIN;
     const LATEST: u32 = LATEST;
+    const V015: u32 = crate::versions::RAILING_PARTS;
+    const V016: u32 = crate::versions::RAILING_PART_GAP;
 
     fn needs_latest(&self) -> bool {
         matches!(self.infill, Infill::Glass | Infill::Mesh) || !is_panel(&self.panel_thickness)
@@ -235,8 +349,15 @@ impl Style for RailingStyle {
         self.has_part_list()
     }
 
-    fn needs_next(&self) -> bool {
-        self.grasshopper.is_some()
+    /// A list needs the newer number when a part is glass or mesh, which 0.1.5 does not know as a list part, or when a part
+    /// has a gap under the infill that differs from the start one, which 0.1.5 does not read. Otherwise it is saved as 0.1.5 saves it.
+    fn needs_016(&self) -> bool {
+        let gap = self
+            .parts
+            .iter()
+            .any(|p| (p.bottom_gap - BOTTOM_GAP).abs() > 1e-12);
+        let panel = self.parts.iter().any(|p| p.kind.is_panel());
+        self.has_part_list() && (gap || panel)
     }
 
     fn of(&self) -> &'static str {
@@ -265,16 +386,9 @@ impl Style for RailingStyle {
 
     /// OPO says how large each part can be. That needs its objects, so it is asked later.
     fn check(&self) -> Result<()> {
+        crate::removed::refuse_removed(self.grasshopper.as_ref())?;
         check_name(&self.name)?;
         attributes::check(self)?;
-        if let Some(definition) = &self.grasshopper {
-            definition.check()?;
-            if definition.path.is_none() {
-                return Err(Error::new(
-                    "A railing needs a curve input of the definition that gets its path.",
-                ));
-            }
-        }
         if let Infill::Other(name) = &self.infill {
             return Err(Error(format!(
                 "This version of Curva Lite cannot make the infill “{name}”. Update Curva Lite, or \
@@ -282,10 +396,60 @@ impl Style for RailingStyle {
             )));
         }
         check_size("The railing's height", Some(self.height))?;
+        if self.has_part_list() {
+            // A list of parts makes the railing: the fixed values that it replaces are not read, so they are not checked.
+            // Balusters and horizontal bars may be together; a panel of glass or mesh is the only infill.
+            let panel = self.parts.iter().any(|p| p.kind.is_panel());
+            let infills = self.parts.iter().filter(|p| p.kind.is_infill()).count();
+            if panel && infills > 1 {
+                return Err(Error::new(
+                    "A panel of glass or mesh is the only infill of a railing.",
+                ));
+            }
+            for part in &self.parts {
+                match part.kind {
+                    PartKind::Rail => check_size("The diameter of the top rail", Some(part.size))?,
+                    PartKind::Post => {
+                        check_size("The size of a post", Some(part.size))?;
+                        check_size("The distance between posts", Some(part.spacing))?;
+                    }
+                    PartKind::Glass | PartKind::Mesh => {
+                        check_size("The thickness of the panel", Some(part.size))?;
+                        if !(0.0..=0.2).contains(&part.bottom_gap) {
+                            return Err(Error(format!(
+                                "The gap under the infill must be between 0 and 200 mm. It is {:.0} mm.",
+                                part.bottom_gap * 1e3
+                            )));
+                        }
+                    }
+                    PartKind::Baluster | PartKind::Bar => {
+                        check_size("The diameter of the infill", Some(part.size))?;
+                        check_spacing(
+                            part.spacing,
+                            "The distance between the centres of the balusters must be more than their diameter.",
+                        )?;
+                        if !(0.0..=0.2).contains(&part.bottom_gap) {
+                            return Err(Error(format!(
+                                "The gap under the infill must be between 0 and 200 mm. It is {:.0} mm.",
+                                part.bottom_gap * 1e3
+                            )));
+                        }
+                    }
+                }
+            }
+            return Ok(());
+        }
         check_size("The diameter of the top rail", self.top_rail)?;
         check_size("The distance between posts", Some(self.post_spacing))?;
         check_size("The size of a post", Some(self.post_size))?;
-        check_size("The gap", Some(self.clear_gap))?;
+        if matches!(self.infill, Infill::Balusters | Infill::Bars) {
+            check_spacing(
+                self.clear_gap,
+                "The distance between the centres of the balusters must be more than their diameter.",
+            )?;
+        } else {
+            check_size("The gap", Some(self.clear_gap))?;
+        }
         check_size("The diameter of the infill", Some(self.infill_diameter))?;
         check_size("The thickness of the panel", Some(self.panel_thickness))?;
         if !(self.bottom_gap.is_finite() && self.bottom_gap >= 0.0) {
@@ -373,9 +537,6 @@ pub struct Railing {
     pub settings: RailingSettings,
     /// Its style, so that it comes along to another file.
     pub style: RailingStyle,
-    /// The values of its own for a style from Grasshopper.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub values: BTreeMap<String, Value>,
     /// Solids that belong to it besides its own shape.
     #[serde(default, skip_serializing_if = "Attachments::is_empty")]
     pub solids: Attachments,
@@ -429,11 +590,6 @@ impl Railing {
         Frame::upright(origin, first.unwrap_or([1.0, 0.0]))
     }
 
-    /// How to run the definition of its style, or `None` for a railing that Curva Lite makes itself.
-    pub fn run(&self) -> Option<grasshopper::Run> {
-        grasshopper::run(self)
-    }
-
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
         if crate::attached::too_new(self.version, crate::versions::reads::RAILING) {
@@ -447,7 +603,6 @@ impl Railing {
             )));
         }
         self.style.check()?;
-        grasshopper::check_values(self)?;
         check_scale(self.scale)?;
         check_place_at(self.scale, self.path.as_flattened())?;
         check_place_at(self.scale, &[s.elevation, s.alignment_offset])?;
@@ -480,44 +635,6 @@ impl Styled for Railing {
     fn set_style(&mut self, style: &RailingStyle) {
         self.settings.style.clone_from(&style.name);
         self.style = style.clone();
-        grasshopper::keep_values(self);
-    }
-}
-
-impl Programmed for Railing {
-    fn definition(&self) -> Option<&GrasshopperStyle> {
-        self.style.grasshopper.as_ref()
-    }
-
-    fn own_values(&self) -> &BTreeMap<String, Value> {
-        &self.values
-    }
-
-    fn own_values_mut(&mut self) -> &mut BTreeMap<String, Value> {
-        &mut self.values
-    }
-
-    fn told(&self, style: &GrasshopperStyle, values: &mut BTreeMap<String, Value>) {
-        if let Some(name) = &style.height {
-            values.insert(name.clone(), Value::Number(round(self.height())));
-        }
-    }
-
-    fn lengths(&self, style: &GrasshopperStyle) -> Vec<String> {
-        style.height.iter().cloned().collect()
-    }
-
-    /// The line that the railing stands on, as its alignment moves it, from the origin of the railing.
-    fn curves(&self, style: &GrasshopperStyle, curves: &mut Curves) {
-        let (Some(name), Ok(middle)) = (&style.path, self.middle()) else {
-            return;
-        };
-        let frame = self.frame(&middle);
-        let seen = |p: &Space| {
-            let [x, y] = frame.see(flat(*p), 1.0);
-            [x, y, round(p[2])]
-        };
-        curves.insert(name.clone(), middle.iter().map(seen).collect());
     }
 }
 
@@ -539,11 +656,6 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
             points,
             settings,
         } => add(model, *id, points, settings)?,
-        Edit::SetRailingValues { ids, values } => {
-            for id in ids {
-                grasshopper::set_values(railing_mut(model, *id)?, values)?;
-            }
-        }
         Edit::ChangeRailings { ids, settings } => {
             for id in ids {
                 change(model, *id, settings)?;
@@ -593,7 +705,6 @@ fn add(model: &mut Model, id: Id, points: &[Space], settings: &Map<String, Json>
         settings,
         solids: Attachments::default(),
         style,
-        values: BTreeMap::new(),
     };
     railing.set_points(&points);
     railing.settings.elevation += above;
@@ -610,4 +721,14 @@ fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()>
         railing_mut(model, id)?.set_style(&style);
     }
     Ok(())
+}
+
+/// The clear gap between balusters or bars must be more than zero: their spacing is measured between centres, so a
+/// gap that is not more than zero would put the centres closer than the diameter.
+fn check_spacing(gap: f64, message: &str) -> Result<()> {
+    if gap.is_finite() && gap > 0.0 {
+        Ok(())
+    } else {
+        Err(Error::new(message))
+    }
 }

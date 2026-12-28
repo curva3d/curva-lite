@@ -164,7 +164,7 @@ internal sealed class Linework
             {
                 place = Transform.Translation(0, 0, moved.Shift) * seen;
             }
-            foreach (Leaf leaf in DrawingSources.Leaves(item, IsPlan).Where(l => (!isPlanOfSlab || l.Geometry is not Curve) && !Display.PlanOnlyParts.LeftOut(l.Part, IsPlan)))
+            foreach (Leaf leaf in DrawingSources.Leaves(item, IsPlan).Where(l => !isPlanOfSlab || l.Geometry is not Curve))
             {
                 GeometryBase copy = leaf.Geometry.Duplicate();
                 if (copy.Transform(place * leaf.Place))

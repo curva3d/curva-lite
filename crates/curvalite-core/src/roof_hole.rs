@@ -74,6 +74,10 @@ struct Face {
 
 impl Planes {
     fn new(roof: &Roof) -> Option<Planes> {
+        // A flat cut-off has a top that is not one of these planes, so nothing is placed on it yet.
+        if roof.settings.cut_height > 0.0 || roof.settings.ridge_offset != 0.0 {
+            return None;
+        }
         if roof.settings.form == RoofForm::ByEdge {
             return Planes::by_edge(roof);
         }
@@ -290,6 +294,81 @@ impl Planes {
 /// The plane of a roof that a point of the plan is on.
 pub(crate) fn slope_at(roof: &Roof, p: Point) -> Option<Slope> {
     Planes::new(roof)?.at(p, 1e-9 * roof.scale)
+}
+
+/// The top surface of a roof, to put outlines of its openings on it.
+pub(crate) struct Top {
+    planes: Planes,
+    margin: f64,
+}
+
+/// The top surface of a roof, or `None` for a roof that has no planes to read.
+pub(crate) fn top_of(roof: &Roof) -> Option<Top> {
+    Some(Top {
+        planes: Planes::new(roof)?,
+        margin: 1e-9 * roof.scale,
+    })
+}
+
+impl Top {
+    fn slope(&self, p: Point) -> Option<Slope> {
+        self.planes.at(p, self.margin)
+    }
+}
+
+/// The same outline, lifted onto the top of the roof at each point of the plan, and cut into pieces where the outline crosses a
+/// ridge or a hip, so that it bends there. `None` when a point of it is not on the roof.
+pub(crate) fn lift_onto(top: &Top, line: &[[f64; 3]]) -> Option<Vec<[f64; 3]>> {
+    lift_with(line, &|p| top.slope(p))
+}
+
+/// The lift of `lift_onto`, for any surface that gives the slope under a point of the plan.
+pub(crate) fn lift_with(
+    line: &[[f64; 3]],
+    surface: &dyn Fn(Point) -> Option<Slope>,
+) -> Option<Vec<[f64; 3]>> {
+    const STEPS: usize = 16;
+    const SAME: f64 = 1e-9;
+    let same = |a: &Slope, b: &Slope| {
+        (a.tan - b.tan).abs() <= SAME
+            && (a.up[0] - b.up[0]).abs() <= SAME
+            && (a.up[1] - b.up[1]).abs() <= SAME
+    };
+    let at =
+        |a: [f64; 3], b: [f64; 3], t: f64| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    let mut out = Vec::new();
+    let n = line.len();
+    for i in 0..n {
+        let (a, b) = (line[i], line[(i + 1) % n]);
+        let first = surface(at(a, b, 0.0))?;
+        out.push([a[0], a[1], first.z]);
+        // Along the piece, a fold is where the plane under the outline changes: find it by bisection between samples.
+        let mut lo = 0.0;
+        let mut plane = first;
+        for k in 1..=STEPS {
+            let t = k as f64 / STEPS as f64;
+            let here = surface(at(a, b, t))?;
+            if !same(&plane, &here) {
+                let (mut low, mut high) = (lo, t);
+                for _ in 0..60 {
+                    let mid = (low + high) / 2.0;
+                    if same(&plane, &surface(at(a, b, mid))?) {
+                        low = mid;
+                    } else {
+                        high = mid;
+                    }
+                }
+                let fold = surface(at(a, b, high))?;
+                out.push([at(a, b, high)[0], at(a, b, high)[1], fold.z]);
+                plane = fold;
+                lo = high;
+            }
+            if k == STEPS {
+                break;
+            }
+        }
+    }
+    Some(out)
 }
 
 /// The surface that carries an object: the plane of its roof at its base, or its slab, which is a slope that does not rise, with
@@ -626,4 +705,50 @@ pub(crate) fn built(door: &Door) -> Arc<DoorShape> {
 pub(crate) fn plan_factors(model: &Model) -> std::collections::BTreeMap<Id, f64> {
     let hosted = model.doors.values().filter(|d| d.roof.is_some());
     hosted.map(|d| (d.id, plan_factor(model, d))).collect()
+}
+
+#[cfg(test)]
+mod fold_tests {
+    use super::*;
+
+    /// A roof of two planes that meet along x = 5: it rises by `t` for each metre from the eave at x = 0, and falls to the eave at x = 10.
+    fn ridge_roof(t: f64) -> impl Fn(Point) -> Option<Slope> {
+        move |p: Point| {
+            let x = p[0];
+            if !(0.0..=10.0).contains(&x) {
+                return None;
+            }
+            let rising = x <= 5.0;
+            let d = if rising { x } else { 10.0 - x };
+            Some(Slope {
+                z: d * t,
+                up: if rising { [1.0, 0.0] } else { [-1.0, 0.0] },
+                tan: t,
+                region: Vec::new(),
+            })
+        }
+    }
+
+    /// An outline of a square across the ridge bends where it crosses it, and every point of it lies on the roof.
+    #[test]
+    fn an_outline_across_a_ridge_bends_on_the_roof() {
+        let t = 0.5;
+        let square = [
+            [4.0, 0.0, -9.0],
+            [6.0, 0.0, -9.0],
+            [6.0, 1.0, -9.0],
+            [4.0, 1.0, -9.0],
+        ];
+        let lifted = lift_with(&square, &ridge_roof(t)).expect("every point is on the roof");
+        for p in &lifted {
+            let d = if p[0] <= 5.0 { p[0] } else { 10.0 - p[0] };
+            assert!((p[2] - d * t).abs() < 1e-9, "{p:?} is not on the roof");
+        }
+        assert!(
+            lifted
+                .iter()
+                .any(|p| (p[0] - 5.0).abs() < 1e-6 && (p[2] - 2.5).abs() < 1e-6),
+            "the bend at the ridge is missing: {lifted:?}"
+        );
+    }
 }

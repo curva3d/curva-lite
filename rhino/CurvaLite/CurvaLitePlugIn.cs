@@ -53,7 +53,6 @@ public sealed class CurvaLitePlugIn : PlugIn
         new ReferencePlans().Enabled = true;
         new HiddenTags().Enabled = true;
         new PlanBlocks().Enabled = true;
-        new PlanOnlyParts().Enabled = true;
         new InsertMarks().Enabled = true;
         new UprightGuides().Enabled = true;
         pick.Enabled = true;

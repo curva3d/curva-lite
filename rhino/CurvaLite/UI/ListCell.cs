@@ -24,8 +24,11 @@ internal static class ListCell
                 if (list.Tag is TRow row && list.SelectedKey is { } chosen && chosen != get(row))
                 {
                     set(row, chosen);
-                    // A row may refuse the name.
-                    Show(list, row, names, get);
+                    // A row may refuse the name. When the choice made the list new, the cell shows another row by now.
+                    if (ReferenceEquals(list.Tag, row))
+                    {
+                        Show(list, row, names, get);
+                    }
                 }
             };
             list.GotFocus += (_, _) =>

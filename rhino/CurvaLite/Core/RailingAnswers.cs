@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace CurvaLite.Core;
@@ -8,12 +9,15 @@ internal sealed record RailingStyle(
     string Name, double Height, double? TopRail, double PostSpacing, double PostSize, string Infill, double ClearGap,
     double InfillDiameter, double BottomGap, double PanelThickness = 0.012) : IStyle
 {
-    /// <summary>The Grasshopper definition that makes the railing along its path.</summary>
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public Gh.GhStyle? Grasshopper { get; init; }
-
     /// <summary>How the core names the kinds of infill.</summary>
     public const string Balusters = "balusters", Bars = "bars", Glass = "glass", Mesh = "mesh";
+
+    /// <summary>
+    /// The parts of the style, when it is a list of its own. They are kept as they were read, with every field of each part,
+    /// so that a part's attributes, profile and location come back as saved; the list is only changed where the user changes it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JsonArray? Parts { get; init; }
 
     public IStyle Named(string name) => this with { Name = name };
 
@@ -38,7 +42,4 @@ internal sealed record ChangedRailing(
 {
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
-
-    /// <summary>How to run its Grasshopper definition. Rhino makes the shape then, and there are no parts.</summary>
-    public Gh.GhRun? Grasshopper { get; init; }
 }

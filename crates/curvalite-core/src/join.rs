@@ -5,7 +5,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::time::Duration;
 
-use opo_engine::{Context, Scene, build_scene_with_joins};
+use opo_engine::{Context, Scene, SceneInput, build_scene_with};
 use opo_model::Lod;
 use opo_recipe::joins::JoinOverride;
 
@@ -87,7 +87,7 @@ impl Engine {
                 .iter()
                 .filter_map(|o| {
                     let wall = group.iter().position(|&i| i == o.wall)?;
-                    Some(JoinOverride { wall, ..*o })
+                    Some(JoinOverride::new(wall, o.end, o.kind))
                 })
                 .collect();
             let mut made = self.join_together(&here, &chosen, context)?;
@@ -115,7 +115,13 @@ impl Engine {
             .collect::<Result<Vec<_>>>()?;
         let key = known_as(walls, overrides, context);
         let exact = key_of(&format!("{values:?}{overrides:?}{context:?}"));
-        let (object, library) = (Arc::clone(&self.wall), Arc::clone(&self.library));
+        // A joint of curved walls is refused before this, so one object serves the whole call.
+        let object = if walls.iter().any(|w| w.through.is_some()) {
+            Arc::clone(&self.wall_curved)
+        } else {
+            Arc::clone(&self.wall)
+        };
+        let library = Arc::clone(&self.library);
         let (overrides, context) = (overrides.to_vec(), *context);
         let join = move || -> Result<Arc<Scene>> {
             let made = values
@@ -123,12 +129,10 @@ impl Engine {
                 .map(|(values, line)| object.evaluate_in(&library, values, line, None, &context))
                 .collect::<std::result::Result<Vec<_>, _>>()?;
             let walls = made.iter().collect::<Vec<_>>();
-            Ok(Arc::new(build_scene_with_joins(
-                &walls,
-                &[],
-                Lod::High,
-                &overrides,
-            )?))
+            let input = SceneInput::new(Lod::High)
+                .with_walls(&walls)
+                .with_joins(&overrides);
+            Ok(Arc::new(build_scene_with(&input)?))
         };
         if walls.len() < 2 {
             let made = catch_unwind(AssertUnwindSafe(join)).map_err(|_| Error::new(FAILED))??;
@@ -185,6 +189,7 @@ mod tests {
     fn only_the_sets_with_a_wall_between_the_heights_are_taken() {
         let wall = |bottom: f64, height: f64| WallPlan {
             line: [[0.0, 0.0], [1.0, 0.0]],
+            through: None,
             layers: vec![(0.3, Core)],
             wraps: Vec::new(),
             bottom,
@@ -207,6 +212,7 @@ mod tests {
     fn walls_are_joined_with_those_that_they_share_height_with() {
         let wall = |bottom: f64, height: f64| WallPlan {
             line: [[0.0, 0.0], [1.0, 0.0]],
+            through: None,
             layers: vec![(0.3, Core)],
             wraps: Vec::new(),
             bottom,
@@ -241,6 +247,7 @@ mod tests {
             };
             WallPlan {
                 line: [[a, b], [c, d]],
+                through: None,
                 layers,
                 wraps: Vec::new(),
                 bottom: -3.0,
@@ -417,6 +424,7 @@ mod tests {
                 };
                 WallPlan {
                     line: [[a, b], [c, d]],
+                    through: None,
                     layers,
                     wraps: if wraps {
                         vec![Wrap::Both, Wrap::None, Wrap::None, Wrap::Ends]

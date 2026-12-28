@@ -390,7 +390,7 @@ fn damaged_styles_are_left_out_and_the_first_one_is_always_there() {
         .unwrap();
     assert_eq!(names(&s), [WALL_STYLE, "A"]);
     let newer = StyleList {
-        version: 10,
+        version: <WallStyle as curvalite_core::styles::Style>::V016 + 1,
         ..list
     };
     let error = s
@@ -465,4 +465,25 @@ fn joints_and_crossings_have_lines_inside_their_own_wall_only() {
             }
         }
     }
+}
+
+/// A style that cannot be used does not go from the list of a file without a word.
+#[test]
+fn a_damaged_style_of_a_file_is_left_out_with_a_message_that_names_it() {
+    let mut s = session();
+    let mut damaged = s.model().styles[0].clone();
+    damaged.name = "Broken".into();
+    damaged.height = -1.0;
+    let list = StyleList::new(&[s.model().styles[0].clone(), damaged]);
+    let loaded = s.load_with(vec![], vec![], vec![], Some(list)).unwrap();
+    assert!(s.model().styles.iter().all(|style| style.name != "Broken"));
+    let told: Vec<&String> = loaded.problems.iter().map(|p| &p.message).collect();
+    assert!(
+        told.len() == 1 && told[0].contains("wall style “Broken”"),
+        "{told:?}"
+    );
+    // The message comes once.
+    let plain = StyleList::new(&s.model().styles);
+    let again = s.load_with(vec![], vec![], vec![], Some(plain)).unwrap();
+    assert!(again.problems.is_empty(), "{:?}", again.problems);
 }

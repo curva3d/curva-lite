@@ -126,6 +126,11 @@ public sealed class StairCommand : Command
                 turns.RemoveAt(turns.Count - 1);
                 continue;
             }
+            // When the steps run out before this point, the stair ends there, as in VisualARQ. Say where.
+            if (ask.Model.Core.StairFacts(ask.Settings, foot, turns, levels).EndsAt is { } end)
+            {
+                RhinoApp.WriteLine($"The steps ran out: the stair ends at {end[0] * units.Scale:0} {end[1] * units.Scale:0}.");
+            }
             last = at;
         }
     }

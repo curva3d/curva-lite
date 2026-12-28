@@ -49,18 +49,13 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::DeleteStyle { .. }
         | Edit::AddWall { .. }
         | Edit::ChangeWalls { .. }
-        | Edit::SetWallValues { .. }
         | Edit::MoveWallEnd { .. }
         | Edit::StretchWall { .. }
         | Edit::MoveWallTop { .. }
-        | Edit::MoveWallBottom { .. } => apply_to_walls(model, edit)?,
+        | Edit::MoveWallBottom { .. }
+        | Edit::CurveWall { .. } => apply_to_walls(model, edit)?,
         Edit::AddDoor { .. } | Edit::AddDoorFromCurve { .. } => add_door(model, edit)?,
         Edit::ChangeDoors { ids, settings } => change_doors(model, ids, settings)?,
-        Edit::SetDoorValues { ids, values } => {
-            for id in ids {
-                crate::grasshopper::set_values(door_mut(model, *id)?, values)?;
-            }
-        }
         Edit::SetDoorCurtain { id, curtain } => {
             let door = door_mut(model, *id)?;
             if curtain.as_ref().is_some_and(|host| !host.at.is_finite()) {
@@ -69,16 +64,6 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
                 ));
             }
             door.curtain = curtain.clone();
-        }
-        Edit::SetHoleBox { id, size, outline } => {
-            let door = door_mut(model, *id)?;
-            if size.iter().all(|s| s.is_finite() && *s > 0.0) && door.uses_grasshopper() {
-                door.hole_box = Some(*size);
-                // A curve whose sides cross, or without area, leaves the box.
-                door.hole_shape = outline
-                    .as_ref()
-                    .and_then(|o| crate::hole::normalised(o).ok());
-            }
         }
         Edit::MoveDoor { .. }
         | Edit::MoveDoorSide { .. }
@@ -101,7 +86,6 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::ChangeProfileStyle { .. }
         | Edit::DeleteProfileStyle { .. }
         | Edit::ChangeMembers { .. }
-        | Edit::SetMemberValues { .. }
         | Edit::MoveMemberEnd { .. }
         | Edit::StretchMember { .. } => member::apply(model, edit)?,
         Edit::AddStair { .. }
@@ -116,7 +100,6 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::ChangeRailingStyle { .. }
         | Edit::DeleteRailingStyle { .. }
         | Edit::ChangeRailings { .. }
-        | Edit::SetRailingValues { .. }
         | Edit::MoveRailingPoint { .. } => railing::apply(model, edit)?,
         Edit::AddCurtainWall { .. }
         | Edit::AddCurtainWallStyle { .. }
@@ -126,7 +109,6 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::MoveCurtainWallTop { .. }
         | Edit::SetCurtainWallCells { .. }
         | Edit::SetCurtainWallCellShapes { .. }
-        | Edit::SetCurtainWallValues { .. }
         | Edit::MoveCurtainWallBottom { .. } => curtain_wall::apply(model, edit)?,
         Edit::MoveCurtainWallEnd { id, .. } | Edit::StretchCurtainWall { id, .. } => {
             curtain_wall::apply(model, edit)?;
@@ -176,8 +158,7 @@ pub fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
         | Edit::ChangeFurnitureStyle { .. }
         | Edit::DeleteFurnitureStyle { .. }
         | Edit::AddFurniture { .. }
-        | Edit::ChangeFurniture { .. }
-        | Edit::SetFurnitureValues { .. } => furniture::apply(model, edit)?,
+        | Edit::ChangeFurniture { .. } => furniture::apply(model, edit)?,
         Edit::AddOwnProfileStyle { .. }
         | Edit::ChangeOwnProfileStyle { .. }
         | Edit::DeleteOwnProfileStyle { .. } => {
@@ -258,11 +239,6 @@ fn apply_to_walls(model: &mut Model, edit: &Edit) -> Result<()> {
             model.draw(wall);
         }
         Edit::ChangeWalls { ids, settings } => change_walls(model, ids, settings)?,
-        Edit::SetWallValues { ids, values } => {
-            for id in ids {
-                crate::grasshopper::set_values(wall_mut(model, *id)?, values)?;
-            }
-        }
         Edit::MoveWallEnd { id, end, to } => transform::move_end(model, *id, index(*end), *to)?,
         Edit::StretchWall { id, end, to } => stretch(model, *id, *end, *to)?,
         Edit::MoveWallTop { id, z } => {
@@ -270,6 +246,7 @@ fn apply_to_walls(model: &mut Model, edit: &Edit) -> Result<()> {
             wall.settings.height = Some(z - wall.settings.elevation);
         }
         Edit::MoveWallBottom { id, z } => wall_mut(model, *id)?.settings.elevation = *z,
+        Edit::CurveWall { id, through } => wall_mut(model, *id)?.through = *through,
         _ => {}
     }
     Ok(())

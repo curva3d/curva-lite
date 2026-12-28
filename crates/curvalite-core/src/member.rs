@@ -1,14 +1,11 @@
 //! Columns and beams: straight pieces with a profile. A column stands at a point, and a beam runs
 //! between two.
 
-use std::collections::BTreeMap;
-
 use crate::attached::Attachments;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value as Json};
 
 use crate::edit::{Edit, changed};
-use crate::grasshopper::{self, Value};
 use crate::member_size::name_old;
 use crate::model::{
     End, Horizontal, Id, Model, SHORTEST_WALL, check_place, check_place_at, check_scale, check_size,
@@ -256,9 +253,6 @@ pub struct Member {
     pub settings: MemberSettings,
     /// Its style, so that it comes along to another file.
     pub style: ProfileStyle,
-    /// The values of its own for a style from Grasshopper.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub values: BTreeMap<String, Value>,
     /// What a column was extended to, when it was: see [`crate::extend`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extended: Option<crate::extend::Extension>,
@@ -329,6 +323,18 @@ impl Member {
         unit(run).filter(|_| run[0].hypot(run[1]) > 1e-9 * self.length())
     }
 
+    /// The corners of the bounding rectangle of a column's profile, turned with the column, in plan. Its top is cut
+    /// by planes over all of them, so that it has no gap on the high side.
+    pub fn section(&self) -> Vec<[f64; 2]> {
+        let [w, d] = self.profile_size().map(|v| v * self.scale / 2.0);
+        let (sin, cos) = turn(self.settings.rotation);
+        let (x, y) = ([cos, sin], [-sin, cos]);
+        let at = self.start;
+        [[-w, -d], [w, -d], [w, d], [-w, d]]
+            .map(|[a, b]| [at[0] + x[0] * a + y[0] * b, at[1] + x[1] * a + y[1] * b])
+            .to_vec()
+    }
+
     /// Where it stands. The x axis is that of a column in plan, and runs along a beam. The y axis
     /// of a beam goes through its profile to the left, and the z axis through its profile up.
     pub(crate) fn frame(&self) -> Frame {
@@ -368,7 +374,6 @@ impl Member {
             )));
         }
         self.style.check()?;
-        self.check_values()?;
         check_scale(self.scale)?;
         let end = self.end.unwrap_or_default();
         let offsets = [s.horizontal_offset, s.vertical_offset];
@@ -430,7 +435,6 @@ impl Styled for Member {
 
     fn set_style(&mut self, style: &ProfileStyle) {
         self.follow_style(style);
-        self.keep_values();
     }
 }
 
@@ -483,11 +487,6 @@ pub(crate) fn apply(model: &mut Model, edit: &Edit) -> Result<()> {
                 change(model, *id, settings)?;
             }
         }
-        Edit::SetMemberValues { ids, values } => {
-            for id in ids {
-                grasshopper::set_values(member_mut(model, *id)?, values)?;
-            }
-        }
         Edit::MoveMemberEnd { id, end, to } => move_end(member_mut(model, *id)?, *end, *to)?,
         Edit::StretchMember { id, end, to } => stretch(member_mut(model, *id)?, *end, *to)?,
         _ => {}
@@ -521,7 +520,6 @@ fn add(
         scale: 1.0,
         settings,
         style,
-        values: BTreeMap::new(),
         extended: None,
         solids: Attachments::default(),
     };

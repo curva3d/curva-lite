@@ -13,8 +13,6 @@
     "beam-styles": { "name": "Beam styles", "tip": "Beam styles", "script": "_BeamStyles", "icon": "beam+styles" },
     "column": { "name": "Column", "tip": "Place columns", "script": "_Column", "icon": "column" },
     "column-styles": { "name": "Column styles", "tip": "Column styles", "script": "_ColumnStyles", "icon": "column+styles" },
-    "column-grasshopper": { "name": "Column Grasshopper style", "tip": "Make a column style from a Grasshopper file", "script": "_GrasshopperStyle _Column", "icon": "column+grasshopper" },
-    "beam-grasshopper": { "name": "Beam Grasshopper style", "tip": "Make a beam style from a Grasshopper file", "script": "_GrasshopperStyle _Beam", "icon": "beam+grasshopper" },
     "door": { "name": "Door", "tip": "Place doors", "script": "_Door", "icon": "door" },
     "window": { "name": "Window", "tip": "Place windows", "script": "_Window", "icon": "window" },
     "window-styles": { "name": "Window styles", "tip": "Window styles", "script": "_WindowStyles", "icon": "window+styles" },
@@ -46,8 +44,8 @@
     "roof-three-points": { "name": "Roof from three points", "tip": "Draw a roof from one edge and its width", "script": "_Roof _3Point", "icon": "roof+three-points" },
     "roof-curves": { "name": "Roof from curves", "tip": "Make roofs from closed curves", "script": "_Roof _FromCurves", "icon": "roof+curves" },
     "roof-surfaces": { "name": "Roof from surfaces", "tip": "Make a roof from flat surfaces, with a sloped slab for each face", "script": "_RoofFromSurfaces", "icon": "roof+surfaces" },
-    "roof-add": { "name": "Add boundary to roof", "tip": "Make a roof larger with a closed curve, where it stays a rectangle", "script": "_RoofAdd", "icon": "roof+add" },
-    "roof-subtract": { "name": "Subtract boundary from roof", "tip": "Make a roof smaller with a closed curve, where it stays a rectangle", "script": "_RoofSubtract", "icon": "roof+subtract" },
+    "roof-add": { "name": "Add boundary to roof", "tip": "Add a closed curve to a roof: a courtyard that it covers is filled", "script": "_RoofAddBoundary", "icon": "roof+add" },
+    "roof-subtract": { "name": "Subtract boundary from roof", "tip": "Subtract a closed curve from a roof: it makes a courtyard, or cuts the outline", "script": "_RoofSubtractBoundary", "icon": "roof+subtract" },
     "roof-slope": { "name": "Change roof slope angle", "tip": "Give roofs one slope angle", "script": "_RoofChangeSlopeAngle", "icon": "roof+slope" },
     "roof-edge-slopes": { "name": "Roof edge slopes", "tip": "Give each edge of a roof its own slope", "script": "_RoofEdgeSlopes", "icon": "roof+edges" },
     "roof-explode": { "name": "Explode to roof slabs", "tip": "Make a roof slab for each face of a roof made from surfaces", "script": "_RoofExplode", "icon": "roof+explode" },
@@ -112,6 +110,7 @@
     "wall-joint": { "name": "Wall joint", "tip": "Choose how the walls at a corner meet: automatic, none, mitre or butt, and the sort order", "script": "_WallJoint", "icon": "joint" },
     "fillet": { "name": "Fillet objects", "tip": "Join two walls, curtain walls, beams or railings at a corner", "script": "_FilletObjects", "icon": "fillet" },
     "wall-set-path": { "name": "Wall set path", "tip": "Give a wall the path of a curve", "script": "_WallSetPath", "icon": "wall+path" },
+    "curve-wall": { "name": "Curve wall", "tip": "Curve walls through a point of their arc, or turn them straight again", "script": "_CurveWall", "icon": "curve-wall" },
     "curtain-wall-set-path": { "name": "Curtain wall set path", "tip": "Give a curtain wall the path of a curve", "script": "_CurtainWallSetPath", "icon": "curtain-wall+path" },
     "beam-set-path": { "name": "Beam set path", "tip": "Give a beam the path of a curve", "script": "_BeamSetPath", "icon": "beam+path" },
     "railing-set-path": { "name": "Railing set path", "tip": "Give a railing the path of a curve", "script": "_RailingSetPath", "icon": "railing+path" },
@@ -172,7 +171,7 @@
     "update": { "name": "Update", "tip": "Update the selected objects, or all of them when none is selected", "script": "_Update", "icon": "update" }
   },
   "rows": {
-    "wall-row": { "name": "Wall", "buttons": ["wall/wall-styles", "wall-curves", "wall-set-path", "wall-extend", "wall-unextend"] },
+    "wall-row": { "name": "Wall", "buttons": ["wall/wall-styles", "wall-curves", "wall-set-path", "curve-wall", "wall-extend", "wall-unextend"] },
     "curtain-wall-row": { "name": "Curtain wall", "buttons": ["curtain-wall/curtain-wall-styles", "curtain-wall-curves", "curtain-wall-surfaces", "curtain-wall-cells", "curtain-wall-set-path", "curtain-wall-set-point", "curtain-wall-extend", "curtain-wall-unextend"] },
     "column-row": { "name": "Column", "buttons": ["column/column-styles", "column-set-point", "column-extend", "column-unextend"] },
     "stair-row": { "name": "Stair", "buttons": ["stair/stair-styles", "stair-spiral", "stair-clearance"] },
@@ -197,7 +196,7 @@
   },
   "tabs": {
     "objects": { "name": "Objects", "buttons": [
-      "wall/wall-styles>wall-row", "curtain-wall/curtain-wall-styles>curtain-wall-row", "beam/beam-styles>beam-row", "column/column-styles>column-row", "column-grasshopper", "beam-grasshopper", "|",
+      "wall/wall-styles>wall-row", "curtain-wall/curtain-wall-styles>curtain-wall-row", "beam/beam-styles>beam-row", "column/column-styles>column-row", "|",
       "door/door-styles>door-row", "window/window-styles>window-row", "opening/opening-styles>opening-row", "|",
       "stair/stair-styles>stair-row", "railing/railing-styles>railing-row", "slab/slab-styles>slab-row", "roof/roof-styles>roof-row", "|",
       "furniture/furniture-styles>furniture-row", "element/element-styles>element-row"] },
@@ -215,10 +214,10 @@
     "tools": { "name": "Tools", "buttons": ["flip", "split", "fillet", "wall-joint", "|", "solids-add>solid-row", "|", "update", "|", "update-drawings>update-row", "|", "properties/style-properties", "fields", "|", "styles-import", "styles-export", "styles-template", "styles-scale", "|", "profile-from-curve", "profile-extract", "profiles", "|", "curva-lite-about", "curva-lite-help", "curva-lite-toolbar", "|", "clashes", "clash-tests", "|", "ifc-export>ifc-row", "export-dwg"] }
   },
   "menu": [
-    { "name": "Wall", "entries": ["wall", "wall-curves", "|", "wall-set-path", "wall-extend", "wall-unextend", "|", "wall-styles"] },
+    { "name": "Wall", "entries": ["wall", "wall-curves", "|", "wall-set-path", "curve-wall", "wall-extend", "wall-unextend", "|", "wall-styles"] },
     { "name": "Curtain wall", "entries": ["curtain-wall", "curtain-wall-curves", "curtain-wall-surfaces", "curtain-wall-cells", "|", "curtain-wall-set-path", "curtain-wall-set-point", "curtain-wall-extend", "curtain-wall-unextend", "|", "curtain-wall-styles"] },
-    { "name": "Beam", "entries": ["beam", "beam-curves", "|", "beam-set-path", "beam-set-point", "|", "beam-styles", "beam-grasshopper"] },
-    { "name": "Column", "entries": ["column", "|", "column-set-point", "column-extend", "column-unextend", "|", "column-styles", "column-grasshopper"] },
+    { "name": "Beam", "entries": ["beam", "beam-curves", "|", "beam-set-path", "beam-set-point", "|", "beam-styles"] },
+    { "name": "Column", "entries": ["column", "|", "column-set-point", "column-extend", "column-unextend", "|", "column-styles"] },
     { "name": "Door", "entries": ["door", "door-curves", "|", "door-set-point", "|", "door-styles"] },
     { "name": "Window", "entries": ["window", "window-curves", "|", "window-set-point", "|", "window-styles", "window-shape"] },
     { "name": "Opening", "entries": ["opening", "opening-curves", "|", "opening-set-point", "|", "opening-styles", "opening-shape", "opening-array"] },

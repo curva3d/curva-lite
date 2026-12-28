@@ -156,7 +156,7 @@ internal sealed class DocumentModel : IDisposable
 
     /// <summary>Read the styles and the tables in the document, for the core.</summary>
     public (string Name, JsonNode? Styles)[] ReadStyles() =>
-        [.. AllStyles.Select(s => (s.Name, (JsonNode?)Edits.Json(s.Read()))), (TableStore.Name, Tables.Read()), (FieldStore.Name, Fields.Read())];
+        [.. AllStyles.Select(s => (s.Name, s.ReadForCore())), (TableStore.Name, Tables.Read()), (FieldStore.Name, Fields.Read())];
 
     /// <summary>The block of an object, or null when it is not in the document.</summary>
     public InstanceObject? Block(Guid id) =>
@@ -444,11 +444,6 @@ internal sealed class DocumentModel : IDisposable
         {
             // What the solids leave of the volume is only known once Rhino has made the shape.
             Write(Core.Apply([SolidEdits.Measure(writer.Measured)]));
-        }
-        if (writer.HoleBoxes.Count > 0)
-        {
-            // The size of a hole from a definition is only known once Rhino has made the shape.
-            Write(Core.Apply([.. writer.HoleBoxes.Select(h => Edits.SetHoleBox(h.Id, h.Size, h.Outline))]));
         }
         Report(changes.Problems);
         if (hidesCutDepth)

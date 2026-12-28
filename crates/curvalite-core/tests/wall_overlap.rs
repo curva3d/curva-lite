@@ -83,6 +83,7 @@ fn the_engine_alone_keeps_the_three_walls_apart() {
     use curvalite_core::styles::LayerKind;
     let wall = |a: [f64; 2], b: [f64; 2], height: f64| WallPlan {
         line: [a, b],
+        through: None,
         layers: vec![(0.3, LayerKind::Core)],
         bottom: 0.0,
         height,

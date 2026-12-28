@@ -1,0 +1,2670 @@
+{
+  "header": {
+    "id": "opo-format.org/library/objects/door-entrance-assembly/object.ifcx",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "0.4.3",
+    "author": "opo-format.org",
+    "timestamp": "2026-12-23"
+  },
+  "imports": [
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@openusd.org/usd@v1.ifcx"
+    },
+    {
+      "uri": "https://opo-format.org/schema/0.1/opo@v0.1.ifcx"
+    }
+  ],
+  "schemas": {},
+  "data": [
+    {
+      "path": "9c386490-bf48-5d8a-9688-4e1a3378216d",
+      "children": {
+        "Model_frame_1": "085cb739-039a-571c-b309-369ef641c9fe",
+        "Model_frame_2": "76ab0d4e-7b6c-5afd-b16b-f61cad78feb6",
+        "Model_frame_3": "2fbe474f-47d9-5a1a-8af0-9a8106982013",
+        "Model_frame_4": "539f7714-fb5c-5f1f-9a99-a5ccc4a4dd6d",
+        "Model_frame_5": "d361b77a-5d5d-59b8-9d01-8e638ec91551",
+        "Model_frame_6": "411f704d-f44a-5309-8b0e-84a5f4eac4dc",
+        "Model_panels_1": "0ee50b62-ac75-5154-aae3-d3d8ff52c99a",
+        "Model_panels_2": "637b3627-7d4c-5528-9add-238ba2ce068a",
+        "Model_panels_3": "d96f163f-1bd9-5d77-b2ee-456acd7e9ccd",
+        "Model_leaf_1": "d00989be-e613-597f-98a0-e828c88b3ff1",
+        "Model_handle_simple_1": "60386df4-3c4e-5baf-bce3-14b1a7592fa1",
+        "Model_handle_simple_2": "3680ddef-2d83-5810-b554-52bb56a82611",
+        "Plan_leaf_open_plan_1": "9051ec70-aaa8-534d-becc-0331a273d44b",
+        "Plan_swing_arc_plan_1": "a3bdb230-6f72-5a00-aebb-26c54d1d4f2d",
+        "Plan_plan_glass_1": "d9f110ce-a733-512f-a429-3df7150f1d4c",
+        "Plan_plan_glass_2": "297584f0-1d0a-55fd-95e2-6ea159244efa",
+        "Plan_cut_1": "a68bdafb-87b1-5c19-84c1-dd635552f846",
+        "Plan_cut_2": "4b6df7c5-ec3e-542e-bc21-e47466329312",
+        "Plan_cut_4": "aa034984-9517-503d-af01-65dc7ca4de66",
+        "Plan_cut_5": "5b524c40-6832-5d54-a277-851e14b9f8b9",
+        "Plan_cut_7": "25bd0113-2d6c-5b6b-8f95-d6a7e3e592dc",
+        "Plan_cut_8": "385ef4a0-bef0-5f44-ae40-6c7aeb6d4988",
+        "Plan_projected": "38ded9e8-ff5e-5220-bdbc-3f62a6f523d0"
+      },
+      "attributes": {
+        "bsi::ifc::class": {
+          "code": "IfcDoor",
+          "uri": "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcDoor"
+        },
+        "bsi::ifc::prop::Name": "Entrance door assembly (side lights, fanlight)",
+        "bsi::ifc::prop::TypeName": "Entrance door assembly 1500 × 2500 opening",
+        "opo::object": {
+          "id": "opo-format.org/library/objects/door-entrance-assembly",
+          "name": "Entrance door assembly (side lights, fanlight)",
+          "version": "0.4.3",
+          "opo": "0.1",
+          "license": "CC0-1.0",
+          "author": "OPO format contributors",
+          "description": "A door with an optional side light on each side and an optional fanlight in one outer frame. Fixed panels of glass or solid; one or two swing leaves in the middle, any of them fixed.",
+          "tags": [
+            "door",
+            "entrance",
+            "side light",
+            "fanlight"
+          ],
+          "references": [
+            {
+              "role": "parametric basis",
+              "name": "bim-all-doors (dormakaba)",
+              "used": "Dimension chain with selectable nominal reference (opening, frame outside, leaf, clear passage); frame types; rebate and leaf lap logic; frame system defaults (lining, stop, lap, gaps); default 115 mm wall.",
+              "license": "CC0-1.0",
+              "uri": "https://github.com/dormakaba/bim-all-doors",
+              "version": "commit 9a174ae (11 Jun 2026), v1.90"
+            },
+            {
+              "role": "IFC parameters",
+              "name": "IFC 4.3 Pset_DoorLiningProperties, Pset_DoorPanelProperties",
+              "used": "Names and meaning of LiningDepth, LiningThickness, CasingThickness, CasingDepth, ThresholdThickness, ThresholdDepth, PanelDepth.",
+              "license": "buildingSMART",
+              "uri": "https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/Pset_DoorLiningProperties.htm"
+            },
+            {
+              "role": "rules",
+              "name": "ISO 21542:2021 (EU: EN 17210 functional requirements), ADA 2010 Standards §404",
+              "used": "Accessibility rule set layers."
+            },
+            {
+              "role": "rules",
+              "name": "2010 ADA Standards for Accessible Design",
+              "used": "404.2.3 clear width and 404.2.7 hardware heights in the US ADA rule set layer."
+            }
+          ]
+        },
+        "opo::parameters": [
+          {
+            "name": "nominal_reference",
+            "type": "choice",
+            "default": "opening",
+            "label": "Nominal size refers to",
+            "group": "Size",
+            "options": [
+              "opening",
+              "frame_outside"
+            ],
+            "option_labels": {
+              "opening": "Wall opening",
+              "frame_outside": "Frame outside"
+            },
+            "description": "Which measure the nominal width/height describe: the wall opening or the outside of the frame."
+          },
+          {
+            "name": "nominal_width",
+            "type": "length",
+            "default": 1.5,
+            "label": "Nominal width",
+            "group": "Size",
+            "limits": {
+              "min": 0.8,
+              "max": 4.0,
+              "step": {
+                "metric": 0.005,
+                "imperial": 0.0127
+              }
+            }
+          },
+          {
+            "name": "nominal_height",
+            "type": "length",
+            "default": 2.5,
+            "label": "Nominal height",
+            "group": "Size",
+            "limits": {
+              "min": 1.8,
+              "max": 4.0,
+              "step": {
+                "metric": 0.005,
+                "imperial": 0.0127
+              }
+            }
+          },
+          {
+            "name": "frame_depth",
+            "type": "length",
+            "default": 0.1,
+            "label": "Frame depth",
+            "group": "Frame",
+            "limits": {
+              "min": 0.04,
+              "max": 0.4
+            },
+            "description": "Depth of the frame, mullions and transom through the wall. Working default, not a norm."
+          },
+          {
+            "name": "frame_profile_kind",
+            "type": "choice",
+            "default": "box",
+            "label": "Profile of the frame",
+            "group": "Frame",
+            "options": [
+              "box",
+              "drawn"
+            ],
+            "option_labels": {
+              "box": "Box (frame member width and depth)",
+              "drawn": "Drawn outline"
+            },
+            "description": "The two jambs and the head take a drawn section (lines and arcs, with holes), with mitred corners, also under an arched head. The frame member width and depth are then the size of the box around the outline. Mullions and the transom stay boxes."
+          },
+          {
+            "name": "frame_member",
+            "type": "length",
+            "default": 0.05,
+            "label": "Frame member width",
+            "group": "Frame",
+            "limits": {
+              "min": 0.02,
+              "max": 0.2
+            },
+            "description": "Width of the jambs and the head. Working default, not a norm."
+          },
+          {
+            "name": "mullion_width",
+            "type": "length",
+            "default": 0.05,
+            "label": "Mullion width",
+            "group": "Frame",
+            "limits": {
+              "min": 0.02,
+              "max": 0.2
+            },
+            "description": "Width of the posts between a side light and the door."
+          },
+          {
+            "name": "transom_width",
+            "type": "length",
+            "default": 0.05,
+            "label": "Transom width",
+            "group": "Frame",
+            "limits": {
+              "min": 0.02,
+              "max": 0.2
+            },
+            "description": "Height of the bar between the door and the fanlight."
+          },
+          {
+            "name": "sidelight_left",
+            "type": "boolean",
+            "default": true,
+            "label": "Side light on the left",
+            "group": "Side lights"
+          },
+          {
+            "name": "sidelight_left_width",
+            "type": "length",
+            "default": 0.3,
+            "label": "Left side light, clear width",
+            "group": "Side lights",
+            "visible": "sidelight_left",
+            "limits": {
+              "min": 0.1,
+              "max": 1.5
+            }
+          },
+          {
+            "name": "sidelight_right",
+            "type": "boolean",
+            "default": true,
+            "label": "Side light on the right",
+            "group": "Side lights"
+          },
+          {
+            "name": "sidelight_right_width",
+            "type": "length",
+            "default": 0.3,
+            "label": "Right side light, clear width",
+            "group": "Side lights",
+            "visible": "sidelight_right",
+            "limits": {
+              "min": 0.1,
+              "max": 1.5
+            }
+          },
+          {
+            "name": "top_shape",
+            "type": "choice",
+            "default": "flat",
+            "label": "Top of the opening",
+            "group": "Fanlight",
+            "visible": "fanlight",
+            "options": [
+              "flat",
+              "arch"
+            ],
+            "option_labels": {
+              "flat": "Flat",
+              "arch": "Arched fanlight (round or segmental arch over the whole width)"
+            },
+            "description": "Arch: the head of the opening and of the frame is a circular arc over the whole width, the same width all round; the fanlight fills the arch down to its bar. The door and the side lights below stay rectangular, so the arch must spring above the top of the fanlight's bar (checked)."
+          },
+          {
+            "name": "arch_rise",
+            "type": "length",
+            "default": 0.25,
+            "label": "Rise of the arch",
+            "group": "Fanlight",
+            "visible": "fanlight and top_shape = \"arch\"",
+            "limits": {
+              "min": 0.05,
+              "max": 1.5
+            },
+            "description": "Height of the arch above its springing line, on the wall opening. Half the opening width is a half circle."
+          },
+          {
+            "name": "fanlight",
+            "type": "boolean",
+            "default": true,
+            "label": "Fanlight",
+            "group": "Fanlight"
+          },
+          {
+            "name": "fanlight_height",
+            "type": "length",
+            "default": 0.35,
+            "label": "Fanlight, clear height",
+            "group": "Fanlight",
+            "visible": "fanlight",
+            "limits": {
+              "min": 0.1,
+              "max": 1.5
+            }
+          },
+          {
+            "name": "panel_fill",
+            "type": "choice",
+            "default": "glass",
+            "label": "Fixed panels",
+            "group": "Fixed panels",
+            "options": [
+              "glass",
+              "solid"
+            ],
+            "option_labels": {
+              "glass": "Glass",
+              "solid": "Solid panel"
+            }
+          },
+          {
+            "name": "panel_thickness",
+            "type": "length",
+            "default": 0.024,
+            "label": "Panel thickness",
+            "group": "Fixed panels",
+            "limits": {
+              "min": 0.004,
+              "max": 0.1
+            },
+            "description": "Thickness of the glass unit or the solid panel. Working default, not a norm."
+          },
+          {
+            "name": "fit_gap",
+            "type": "length",
+            "default": 0.0,
+            "label": "Fitting gap, sides",
+            "group": "Frame system",
+            "limits": {
+              "min": 0.0,
+              "max": 0.03
+            },
+            "description": "Wall opening to frame outside, per side."
+          },
+          {
+            "name": "fit_gap_top",
+            "type": "length",
+            "default": 0.0,
+            "label": "Fitting gap, top",
+            "group": "Frame system",
+            "limits": {
+              "min": 0.0,
+              "max": 0.05
+            }
+          },
+          {
+            "name": "leaf_thickness",
+            "type": "length",
+            "default": 0.04,
+            "label": "Leaf thickness",
+            "group": "Leaf",
+            "limits": {
+              "min": 0.025,
+              "max": 0.08,
+              "step": {
+                "metric": 0.001,
+                "imperial": 0.0015875
+              }
+            },
+            "description": "IFC PanelDepth."
+          },
+          {
+            "name": "leaf_gap",
+            "type": "length",
+            "default": 0.003,
+            "label": "Leaf gap to frame",
+            "group": "Leaf",
+            "limits": {
+              "min": 0.0,
+              "max": 0.01
+            }
+          },
+          {
+            "name": "leaf_count",
+            "type": "choice",
+            "default": "single",
+            "label": "Leaves in the door",
+            "group": "Leaf",
+            "options": [
+              "single",
+              "double"
+            ],
+            "option_labels": {
+              "single": "Single leaf",
+              "double": "Double leaf"
+            },
+            "description": "A double door has two equal leaves between the side lights, with the leaf gap between them."
+          },
+          {
+            "name": "fixed_leaf",
+            "type": "choice",
+            "default": "none",
+            "label": "Fixed leaf",
+            "group": "Leaf",
+            "options": [
+              "none",
+              "first",
+              "second",
+              "both"
+            ],
+            "option_labels": {
+              "none": "All leaves open",
+              "first": "First (hinge-side) leaf fixed",
+              "second": "Second leaf fixed",
+              "both": "Both leaves fixed"
+            },
+            "description": "A fixed leaf has no handle, no swing in plan and stays closed whatever the opening angle. In a single door any value but none fixes the leaf. The first leaf is the one on the hinge side before flipping."
+          },
+          {
+            "name": "floor_gap",
+            "type": "length",
+            "default": 0.007,
+            "label": "Gap under leaf",
+            "group": "Leaf",
+            "limits": {
+              "min": 0.0,
+              "max": 0.03
+            }
+          },
+          {
+            "name": "threshold",
+            "type": "boolean",
+            "default": false,
+            "label": "Threshold",
+            "group": "Threshold"
+          },
+          {
+            "name": "threshold_thickness",
+            "type": "length",
+            "default": 0.015,
+            "label": "Threshold thickness",
+            "group": "Threshold",
+            "visible": "threshold",
+            "limits": {
+              "min": 0.003,
+              "max": 0.05
+            },
+            "description": "IFC ThresholdThickness."
+          },
+          {
+            "name": "handle_height",
+            "type": "length",
+            "default": 1.0,
+            "label": "Handle height",
+            "group": "Hardware",
+            "limits": {
+              "min": 0.8,
+              "max": 1.25,
+              "step": {
+                "metric": 0.005,
+                "imperial": 0.0127
+              }
+            },
+            "description": "Finished floor to centre of the lever."
+          },
+          {
+            "name": "backset",
+            "type": "length",
+            "default": 0.055,
+            "label": "Backset",
+            "group": "Hardware",
+            "limits": {
+              "min": 0.04,
+              "max": 0.1
+            },
+            "description": "Leaf edge (lock side) to centre of the handle."
+          },
+          {
+            "name": "key_rose",
+            "type": "boolean",
+            "default": true,
+            "label": "Key rose below handle",
+            "group": "Hardware"
+          },
+          {
+            "name": "key_distance",
+            "type": "length",
+            "default": 0.072,
+            "label": "Handle to key distance",
+            "group": "Hardware",
+            "visible": "key_rose",
+            "limits": {
+              "min": 0.05,
+              "max": 0.1
+            }
+          },
+          {
+            "name": "opening_angle",
+            "type": "angle",
+            "default": 90.0,
+            "label": "Plan opening angle",
+            "group": "Drawing",
+            "limits": {
+              "min": 0.0,
+              "max": 180.0,
+              "step": {
+                "metric": 15.0,
+                "imperial": 15.0
+              }
+            }
+          },
+          {
+            "name": "leaf_angle",
+            "type": "angle",
+            "default": 0.0,
+            "label": "Leaf opening angle in 3D",
+            "group": "Drawing",
+            "limits": {
+              "min": 0.0,
+              "max": 180.0,
+              "step": {
+                "metric": 15.0,
+                "imperial": 15.0
+              }
+            }
+          },
+          {
+            "name": "second_opening_angle",
+            "type": "angle",
+            "default": 90.0,
+            "label": "Second leaf: plan opening angle",
+            "group": "Drawing",
+            "visible": "leaf_count = \"double\"",
+            "limits": {
+              "min": 0.0,
+              "max": 180.0,
+              "step": {
+                "metric": 15.0,
+                "imperial": 15.0
+              }
+            }
+          },
+          {
+            "name": "second_leaf_angle",
+            "type": "angle",
+            "default": 0.0,
+            "label": "Second leaf: opening angle in 3D",
+            "group": "Drawing",
+            "visible": "leaf_count = \"double\"",
+            "limits": {
+              "min": 0.0,
+              "max": 180.0,
+              "step": {
+                "metric": 15.0,
+                "imperial": 15.0
+              }
+            }
+          },
+          {
+            "name": "reveal_offset",
+            "type": "length",
+            "default": 0.0,
+            "label": "Frame offset from the wall centre",
+            "group": "Opening",
+            "limits": {
+              "min": -0.3,
+              "max": 0.3
+            },
+            "description": "Moves the frame across the wall, positive towards the swing side (+y)."
+          },
+          {
+            "name": "cut_depth",
+            "type": "length",
+            "default": 0.0,
+            "label": "Opening cut depth",
+            "group": "Opening",
+            "limits": {
+              "min": 0.0,
+              "max": 1.0
+            }
+          },
+          {
+            "name": "frame_material",
+            "type": "material",
+            "default": "painted_timber",
+            "label": "Frame material",
+            "group": "Materials",
+            "options": "materials"
+          },
+          {
+            "name": "leaf_material",
+            "type": "material",
+            "default": "painted_timber",
+            "label": "Leaf material",
+            "group": "Materials",
+            "options": "materials"
+          },
+          {
+            "name": "hardware_material",
+            "type": "material",
+            "default": "stainless_steel",
+            "label": "Hardware material",
+            "group": "Materials",
+            "options": "materials"
+          },
+          {
+            "name": "panel_material",
+            "type": "material",
+            "default": "painted_timber",
+            "label": "Fixed panel material",
+            "group": "Materials",
+            "options": "materials",
+            "description": "Used for the fixed panels when they are solid; glass panels are always glass."
+          }
+        ],
+        "opo::slots": [
+          {
+            "name": "frame_outline_section",
+            "type": "curve_loop",
+            "plane": "profile",
+            "default": [[-0.05, -0.025], [0.05, -0.025], [0.05, 0.025], [-0.05, 0.025]],
+            "rules": {
+              "closed": true,
+              "non_self_intersecting": true
+            },
+            "description": "Section of the jambs and the head (frame profile drawn), in metres: lines and arcs, or a circle. u is the depth of the frame (through the wall) and v its width across the member, towards the opening; the size is the box around the true outline, centred on the centre line of the member."
+          },
+          {
+            "name": "frame_holes",
+            "type": "curve_loop_list",
+            "plane": "profile",
+            "default": [],
+            "rules": {
+              "inside": "frame_outline_section"
+            },
+            "description": "Holes of the drawn frame section: closed outlines inside it, lines and arcs."
+          }
+        ],
+        "opo::rules": {
+          "derived": [
+            {
+              "name": "frame_drawn",
+              "expr": "frame_profile_kind = \"drawn\""
+            },
+            {
+              "name": "frame_box",
+              "expr": "bounds(frame_outline_section)",
+              "note": "The box around the true section (proposal 0016): arcs count by their curve."
+            },
+            {
+              "name": "fw",
+              "expr": "if frame_drawn then frame_box.size[2] else frame_member",
+              "note": "Width of the jambs and the head across: the drawn section's v extent, or the frame member width."
+            },
+            {
+              "name": "fdp",
+              "expr": "if frame_drawn then frame_box.size[1] else frame_depth",
+              "note": "Depth of the frame: the drawn section's u extent, or the frame depth."
+            },
+            {
+              "name": "frame_shift",
+              "expr": "[-frame_box.centre[1], -frame_box.centre[2]]",
+              "note": "Moves the drawn section so that the centre of its box is on the centre line of the member."
+            },
+            {
+              "name": "arched",
+              "expr": "fanlight and top_shape = \"arch\""
+            },
+            {
+              "name": "gap_top",
+              "expr": "if arched then fit_gap else fit_gap_top",
+              "note": "Fitting gap at the top: in an arch the same as at the sides."
+            },
+            {
+              "name": "opening_width",
+              "expr": "if nominal_reference = \"opening\" then nominal_width else nominal_width + 2 * fit_gap"
+            },
+            {
+              "name": "opening_height",
+              "expr": "if nominal_reference = \"opening\" then nominal_height else nominal_height + gap_top"
+            },
+            {
+              "name": "arch_radius",
+              "expr": "if arched then (opening_width ** 2 / 4 + arch_rise ** 2) / (2 * arch_rise) else null",
+              "note": "Radius of the arch of the opening."
+            },
+            {
+              "name": "arch_zc",
+              "expr": "if arched then opening_height - arch_radius else null",
+              "note": "Height of the centre of the arch. The frame and its inner edge are arcs about this point."
+            },
+            {
+              "name": "fr_a",
+              "expr": "opening_width / 2 - (fit_gap + fw / 2)",
+              "note": "Half the width between the centre lines of the two jambs."
+            },
+            {
+              "name": "fr_rho",
+              "expr": "if arched then arch_radius - (fit_gap + fw / 2) else null",
+              "note": "Radius of the centre line of the arched head."
+            },
+            {
+              "name": "fr_sp",
+              "expr": "if arched then arch_zc + sqrt(max(0, fr_rho ** 2 - fr_a ** 2)) else null",
+              "note": "Height where the centre line leaves the straight jamb."
+            },
+            {
+              "name": "fr_tl",
+              "expr": "if arched then [(fr_sp - arch_zc) / fr_rho, 0, fr_a / fr_rho] else null",
+              "note": "Direction of the centre line along the arch at the left springing point."
+            },
+            {
+              "name": "fr_nl",
+              "expr": "if arched then [fr_tl[1], 0, fr_tl[3] + 1] else null",
+              "note": "Mitre plane at the left springing point: the sum of the directions of the jamb and of the arch bisects them. Only its direction counts."
+            },
+            {
+              "name": "fr_nr",
+              "expr": "if arched then [fr_tl[1], 0, -fr_tl[3] - 1] else null",
+              "note": "Mitre plane at the right springing point (the mirror of the left one)."
+            },
+            {
+              "name": "frame_width",
+              "expr": "opening_width - 2 * fit_gap"
+            },
+            {
+              "name": "frame_height",
+              "expr": "opening_height - gap_top"
+            },
+            {
+              "name": "z_floor",
+              "expr": "if threshold then threshold_thickness else 0",
+              "note": "Top of the threshold: the clear height starts here."
+            },
+            {
+              "name": "bottom_gap",
+              "expr": "floor_gap + z_floor"
+            },
+            {
+              "name": "inner_x0",
+              "expr": "-frame_width / 2 + fw"
+            },
+            {
+              "name": "inner_x1",
+              "expr": "frame_width / 2 - fw"
+            },
+            {
+              "name": "inner_z1",
+              "expr": "frame_height - fw"
+            },
+            {
+              "name": "frame_spring",
+              "expr": "if arched then arch_zc + sqrt(max(0, (arch_radius - fit_gap) ** 2 - (frame_width / 2) ** 2)) else frame_height",
+              "note": "Height where the straight jambs end and the arched head of the frame begins."
+            },
+            {
+              "name": "inner_spring",
+              "expr": "if arched then arch_zc + sqrt(max(0, (arch_radius - fit_gap - fw) ** 2 - inner_x1 ** 2)) else inner_z1",
+              "note": "Height where the inner edge of the arch meets the straight inner sides."
+            },
+            {
+              "name": "door_x0",
+              "expr": "inner_x0 + (if sidelight_left then sidelight_left_width + mullion_width else 0)"
+            },
+            {
+              "name": "door_x1",
+              "expr": "inner_x1 - (if sidelight_right then sidelight_right_width + mullion_width else 0)"
+            },
+            {
+              "name": "fan_z0",
+              "expr": "inner_z1 - (if fanlight then fanlight_height else 0)"
+            },
+            {
+              "name": "door_z1",
+              "expr": "if fanlight then fan_z0 - transom_width else inner_z1"
+            },
+            {
+              "name": "clear_width",
+              "expr": "door_x1 - door_x0",
+              "note": "Clear width for the door, between the frame or mullions."
+            },
+            {
+              "name": "clear_height",
+              "expr": "door_z1 - z_floor",
+              "note": "Clear height for the door: from the top of the threshold to the underside of the transom or head."
+            },
+            {
+              "name": "is_double",
+              "expr": "leaf_count = \"double\""
+            },
+            {
+              "name": "mid_x",
+              "expr": "(door_x0 + door_x1) / 2"
+            },
+            {
+              "name": "leaf1_x0",
+              "expr": "door_x0 + leaf_gap"
+            },
+            {
+              "name": "leaf1_x1",
+              "expr": "if is_double then mid_x - leaf_gap / 2 else door_x1 - leaf_gap"
+            },
+            {
+              "name": "leaf2_x0",
+              "expr": "mid_x + leaf_gap / 2"
+            },
+            {
+              "name": "leaf2_x1",
+              "expr": "door_x1 - leaf_gap"
+            },
+            {
+              "name": "leaf_width",
+              "expr": "leaf1_x1 - leaf1_x0",
+              "note": "Width of each leaf (the two leaves of a double door are equal)."
+            },
+            {
+              "name": "fixed1",
+              "expr": "if is_double then (fixed_leaf = \"first\" or fixed_leaf = \"both\") else fixed_leaf != \"none\""
+            },
+            {
+              "name": "fixed2",
+              "expr": "is_double and (fixed_leaf = \"second\" or fixed_leaf = \"both\")"
+            },
+            {
+              "name": "has_handle1",
+              "expr": "not(fixed1)"
+            },
+            {
+              "name": "has_handle2",
+              "expr": "is_double and not(fixed2)"
+            },
+            {
+              "name": "angle1",
+              "expr": "if fixed1 then 0 else leaf_angle"
+            },
+            {
+              "name": "angle2",
+              "expr": "if fixed2 then 0 else second_leaf_angle"
+            },
+            {
+              "name": "plan_angle1",
+              "expr": "if fixed1 then 0 else opening_angle"
+            },
+            {
+              "name": "plan_angle2",
+              "expr": "if fixed2 then 0 else second_opening_angle"
+            },
+            {
+              "name": "leaf_height",
+              "expr": "door_z1 - leaf_gap - bottom_gap"
+            },
+            {
+              "name": "usable_clear_width",
+              "expr": "if is_double then clear_width - 2 * leaf_thickness else clear_width - leaf_thickness",
+              "note": "Clear width with the leaf open at 90°: the open leaf takes its thickness off the hinge side."
+            },
+            {
+              "name": "wall_centre",
+              "expr": "(host.face_front - host.face_back) / 2",
+              "note": "Centre of the wall thickness, from the wall's location line (proposal 0004)."
+            },
+            {
+              "name": "seat_y",
+              "expr": "wall_centre + reveal_offset",
+              "note": "Where the assembly's centre plane sits in the wall."
+            },
+            {
+              "name": "frame_front",
+              "expr": "fdp / 2"
+            },
+            {
+              "name": "leaf_front",
+              "expr": "frame_front"
+            },
+            {
+              "name": "leaf_back",
+              "expr": "leaf_front - leaf_thickness"
+            },
+            {
+              "name": "void_from",
+              "expr": "if cut_depth > 0 and cut_depth < host.thickness then host.face_front - seat_y - cut_depth else -host.face_back - seat_y - mm(10)",
+              "note": "Back end of the opening (y). A cut depth of 0, or one at least the host's thickness, cuts through; a smaller one cuts that deep from the swing-side face."
+            },
+            {
+              "name": "hinge",
+              "expr": "[leaf1_x0, leaf_front]"
+            },
+            {
+              "name": "hinge2",
+              "expr": "[leaf2_x1, leaf_front]"
+            },
+            {
+              "name": "leaf_tip",
+              "expr": "[hinge[1] + leaf_width * cos(plan_angle1), hinge[2] + leaf_width * sin(plan_angle1)]"
+            },
+            {
+              "name": "leaf_tip2",
+              "expr": "[hinge2[1] - leaf_width * cos(plan_angle2), hinge2[2] + leaf_width * sin(plan_angle2)]"
+            },
+            {
+              "name": "handle_x",
+              "expr": "hinge[1] + leaf_width - backset"
+            },
+            {
+              "name": "handle_x2",
+              "expr": "hinge2[1] - leaf_width + backset"
+            },
+            {
+              "name": "sl_x1",
+              "expr": "door_x0 - mullion_width"
+            },
+            {
+              "name": "sr_x0",
+              "expr": "door_x1 + mullion_width"
+            },
+            {
+              "name": "hinge_count",
+              "expr": "if leaf_height > mm(2300) then 3 else 2"
+            },
+            {
+              "name": "hinge_z",
+              "expr": "[bottom_gap + mm(250), bottom_gap + leaf_height - mm(250), bottom_gap + leaf_height / 2]",
+              "note": "Typical hinge positions (250 mm from leaf ends, third hinge centred). Not a norm value."
+            }
+          ],
+          "checks": [
+            {
+              "id": "frame_in_wall",
+              "expr": "(cut_depth > 0 and cut_depth < host.thickness) or (seat_y + fdp / 2 <= host.face_front + 0.001 and seat_y - fdp / 2 >= -host.face_back - 0.001)",
+              "severity": "warning",
+              "message": "The frame is deeper than the wall (with its offset): it sticks out of the wall on one or both sides."
+            },
+            {
+              "id": "frame_outline_area",
+              "expr": "not(frame_drawn) or (area(frame_outline_section) != null and area(frame_outline_section) - sum(concatenate([0], for h in frame_holes return area(h))) > 0)",
+              "severity": "error",
+              "message": "A drawn frame section must enclose an area, and its holes must leave some."
+            },
+            {
+              "id": "arch_rise_fits_width",
+              "expr": "not(arched) or arch_rise <= opening_width / 2 + 0.000001",
+              "severity": "error",
+              "message": "The rise of the arch is more than half the width of the opening: it would be more than a half circle."
+            },
+            {
+              "id": "arch_over_fanlight",
+              "expr": "not(arched) or fan_z0 <= inner_spring",
+              "severity": "error",
+              "message": "The fanlight bar is above the springing line of the arch: make the fanlight higher or the arch lower."
+            },
+            {
+              "id": "leaf_min",
+              "expr": "leaf_width >= (if is_double then mm(250) else mm(400))",
+              "severity": "error",
+              "message": "Door leaf is too narrow (under 400 mm for a single door, 250 mm for each leaf of a double door): the side lights leave too little width for the door. Working limits, not norm values."
+            },
+            {
+              "id": "double_leaf_narrow",
+              "expr": "not(is_double) or leaf_width >= mm(400)",
+              "severity": "warning",
+              "message": "Each leaf of the double door is narrower than 400 mm: make the side lights narrower or the assembly wider."
+            },
+            {
+              "id": "leaf_height_min",
+              "expr": "leaf_height > 0",
+              "severity": "error",
+              "message": "The fanlight and transom leave no height for the door."
+            },
+            {
+              "id": "single_leaf_max",
+              "expr": "leaf_width <= mm(1250)",
+              "severity": "warning",
+              "message": "Leaf wider than 1250 mm: consider a double door or more leaves."
+            },
+            {
+              "id": "leaf_fits_frame",
+              "expr": "leaf_thickness + mm(5) <= fdp",
+              "severity": "error",
+              "message": "The leaf does not fit in the frame depth."
+            },
+            {
+              "id": "panel_fits_frame",
+              "expr": "panel_thickness <= fdp",
+              "severity": "error",
+              "message": "The fixed panels are thicker than the frame depth."
+            },
+            {
+              "id": "handle_on_leaf",
+              "expr": "handle_height + mm(30) < bottom_gap + leaf_height and (fixed1 and not(has_handle2) or backset < leaf_width / 2)",
+              "severity": "error",
+              "message": "Handle lies outside the leaf."
+            },
+            {
+              "id": "fixed_leaf_double",
+              "expr": "is_double or fixed_leaf != \"second\"",
+              "severity": "warning",
+              "message": "A single door has only a first leaf: fixed leaf 'second' fixes it like 'first'."
+            },
+            {
+              "id": "clear_width",
+              "expr": "rules.accessibility = null or (if rules.accessibility.measure = \"clear_passage\" then clear_width else usable_clear_width) >= rules.accessibility.min_clear_width",
+              "severity": "warning",
+              "message": "Clear width is below the accessibility minimum of the active rule set."
+            },
+            {
+              "id": "handle_range",
+              "expr": "rules.accessibility = null or rules.accessibility.handle_min = null or (handle_height >= rules.accessibility.handle_min and handle_height <= rules.accessibility.handle_max)",
+              "severity": "warning",
+              "message": "Handle height is outside the range of the active accessibility rule set."
+            }
+          ],
+          "rulesets": [
+            {
+              "id": "accessibility",
+              "default": null,
+              "note": "No accessibility requirement by default. Measured on the door leaf only.",
+              "fields": {
+                "min_clear_width": "length",
+                "measure": "choice: clear_passage | usable_clear_width",
+                "handle_min": "length",
+                "handle_max": "length"
+              }
+            }
+          ]
+        },
+        "opo::recipe": [
+          {
+            "id": "opening",
+            "op": "region",
+            "plane": "xz",
+            "args": {
+              "curve": "if arched then {start: [-(opening_width / 2 - (0)), 0], segments: [{line: {to: [(opening_width / 2 - (0)), 0]}}, {line: {to: [(opening_width / 2 - (0)), (arch_zc + sqrt(max(0, (arch_radius - (0)) ** 2 - (opening_width / 2 - (0)) ** 2)))]}}, {arc: {through: [0, arch_zc + (arch_radius - (0))], to: [-(opening_width / 2 - (0)), (arch_zc + sqrt(max(0, (arch_radius - (0)) ** 2 - (opening_width / 2 - (0)) ** 2)))]}}], closed: true} else [[-opening_width / 2, 0], [opening_width / 2, 0], [opening_width / 2, opening_height], [-opening_width / 2, opening_height]]"
+            }
+          },
+          {
+            "id": "frame_outline",
+            "op": "region",
+            "plane": "xz",
+            "args": {
+              "curve": "if arched then {start: [-(opening_width / 2 - (fit_gap)), 0], segments: [{line: {to: [(opening_width / 2 - (fit_gap)), 0]}}, {line: {to: [(opening_width / 2 - (fit_gap)), (arch_zc + sqrt(max(0, (arch_radius - (fit_gap)) ** 2 - (opening_width / 2 - (fit_gap)) ** 2)))]}}, {arc: {through: [0, arch_zc + (arch_radius - (fit_gap))], to: [-(opening_width / 2 - (fit_gap)), (arch_zc + sqrt(max(0, (arch_radius - (fit_gap)) ** 2 - (opening_width / 2 - (fit_gap)) ** 2)))]}}], closed: true} else [[-frame_width / 2, 0], [frame_width / 2, 0], [frame_width / 2, frame_height], [-frame_width / 2, frame_height]]"
+            }
+          },
+          {
+            "id": "frame_section",
+            "op": "union",
+            "plane": "profile",
+            "when": "frame_drawn",
+            "args": {
+              "items": "[move(difference(region(frame_outline_section), for h in frame_holes return region(h)), frame_shift)]"
+            },
+            "note": "The section of the jambs and the head in its own plane: u the depth, v the width across, centred on the centre line."
+          },
+          {
+            "id": "frame_swept_lines",
+            "op": "sweep",
+            "when": "frame_drawn and not(arched)",
+            "args": {
+              "profile": "frame_section",
+              "path": "[[-fr_a, 0, 0], [-fr_a, 0, frame_height - fw / 2], [fr_a, 0, frame_height - fw / 2], [fr_a, 0, 0]]",
+              "roll": "0"
+            },
+            "note": "A flat head: the jambs and the head as one sweep along the centre line; the corners are mitred."
+          },
+          {
+            "id": "frame_jamb_left",
+            "op": "sweep",
+            "when": "frame_drawn and arched",
+            "args": {
+              "profile": "frame_section",
+              "path": "[[-fr_a, 0, 0], [-fr_a, 0, fr_sp]]",
+              "end_cut": "\"plane\"",
+              "end_cut_normal": "fr_nl",
+              "roll": "0"
+            }
+          },
+          {
+            "id": "frame_head_swept",
+            "op": "sweep",
+            "when": "frame_drawn and arched",
+            "args": {
+              "profile": "frame_section",
+              "path": "{start: [-fr_a, 0, fr_sp], segments: [{arc: {through: [0, 0, arch_zc + fr_rho], to: [fr_a, 0, fr_sp]}}]}",
+              "start_cut": "\"plane\"",
+              "start_cut_normal": "[-fr_nl[1], 0, -fr_nl[3]]",
+              "end_cut": "\"plane\"",
+              "end_cut_normal": "fr_nr",
+              "roll": "180"
+            }
+          },
+          {
+            "id": "frame_jamb_right",
+            "op": "sweep",
+            "when": "frame_drawn and arched",
+            "args": {
+              "profile": "frame_section",
+              "path": "[[fr_a, 0, fr_sp], [fr_a, 0, 0]]",
+              "start_cut": "\"plane\"",
+              "start_cut_normal": "[-fr_nr[1], 0, -fr_nr[3]]",
+              "roll": "0"
+            },
+            "note": "In an arched head the pieces are cut at the springing points by the plane that bisects their directions, so they meet face to face; one sweep cannot turn from the straight jamb into the arc exactly."
+          },
+          {
+            "id": "jamb_left",
+            "op": "box",
+            "when": "not(frame_drawn)",
+            "args": {
+              "min": "[-frame_width / 2, -fdp / 2, 0]",
+              "max": "[inner_x0, fdp / 2, frame_spring]"
+            }
+          },
+          {
+            "id": "jamb_right",
+            "op": "box",
+            "when": "not(frame_drawn)",
+            "args": {
+              "min": "[inner_x1, -fdp / 2, 0]",
+              "max": "[frame_width / 2, fdp / 2, frame_spring]"
+            }
+          },
+          {
+            "id": "head_arch_profile",
+            "op": "region",
+            "plane": "xz",
+            "when": "arched and not(frame_drawn)",
+            "args": {
+              "curve": "{start: [-(frame_width / 2), frame_spring], segments: [{line: {to: [inner_x0, frame_spring]}}, {line: {to: [inner_x0, inner_spring]}}, {arc: {through: [0, arch_zc + (arch_radius - fit_gap - fw)], to: [inner_x1, inner_spring]}}, {line: {to: [inner_x1, frame_spring]}}, {line: {to: [(frame_width / 2), frame_spring]}}, {arc: {through: [0, arch_zc + (arch_radius - fit_gap)], to: [-(frame_width / 2), frame_spring]}}], closed: true}"
+            },
+            "note": "The arched head: from the springing line of the frame up, between the outer and inner arc, the same width all round."
+          },
+          {
+            "id": "head_arch",
+            "op": "extrude",
+            "plane": "xz",
+            "when": "arched and not(frame_drawn)",
+            "args": {
+              "profile": "head_arch_profile",
+              "from": "-fdp / 2",
+              "to": "fdp / 2"
+            }
+          },
+          {
+            "id": "head",
+            "op": "box",
+            "when": "not(arched) and not(frame_drawn)",
+            "args": {
+              "min": "[inner_x0, -fdp / 2, inner_z1]",
+              "max": "[inner_x1, fdp / 2, frame_height]"
+            }
+          },
+          {
+            "id": "mullion_left",
+            "op": "box",
+            "when": "sidelight_left",
+            "args": {
+              "min": "[sl_x1, -fdp / 2, z_floor]",
+              "max": "[door_x0, fdp / 2, door_z1]"
+            }
+          },
+          {
+            "id": "mullion_right",
+            "op": "box",
+            "when": "sidelight_right",
+            "args": {
+              "min": "[door_x1, -fdp / 2, z_floor]",
+              "max": "[sr_x0, fdp / 2, door_z1]"
+            }
+          },
+          {
+            "id": "transom",
+            "op": "box",
+            "when": "fanlight",
+            "args": {
+              "min": "[inner_x0, -fdp / 2, door_z1]",
+              "max": "[inner_x1, fdp / 2, fan_z0]"
+            }
+          },
+          {
+            "id": "frame",
+            "op": "union",
+            "args": {
+              "items": "[jamb_left, jamb_right, head, head_arch, frame_swept_lines, frame_jamb_left, frame_head_swept, frame_jamb_right, mullion_left, mullion_right, transom]"
+            },
+            "note": "Union skips steps whose 'when' is false."
+          },
+          {
+            "id": "threshold_body",
+            "op": "box",
+            "when": "threshold",
+            "args": {
+              "min": "[inner_x0, -fdp / 2, 0]",
+              "max": "[inner_x1, fdp / 2, threshold_thickness]"
+            }
+          },
+          {
+            "id": "sidelight_left_panel",
+            "op": "box",
+            "when": "sidelight_left",
+            "args": {
+              "min": "[inner_x0, -panel_thickness / 2, z_floor]",
+              "max": "[sl_x1, panel_thickness / 2, door_z1]"
+            }
+          },
+          {
+            "id": "sidelight_right_panel",
+            "op": "box",
+            "when": "sidelight_right",
+            "args": {
+              "min": "[sr_x0, -panel_thickness / 2, z_floor]",
+              "max": "[inner_x1, panel_thickness / 2, door_z1]"
+            }
+          },
+          {
+            "id": "fanlight_arch_profile",
+            "op": "region",
+            "plane": "xz",
+            "when": "arched",
+            "args": {
+              "curve": "{start: [inner_x0, fan_z0], segments: [{line: {to: [inner_x1, fan_z0]}}, {line: {to: [inner_x1, inner_spring]}}, {arc: {through: [0, arch_zc + (arch_radius - fit_gap - fw)], to: [inner_x0, inner_spring]}}], closed: true}"
+            }
+          },
+          {
+            "id": "fanlight_panel_arch",
+            "op": "extrude",
+            "plane": "xz",
+            "when": "arched",
+            "args": {
+              "profile": "fanlight_arch_profile",
+              "from": "-panel_thickness / 2",
+              "to": "panel_thickness / 2"
+            }
+          },
+          {
+            "id": "fanlight_panel",
+            "op": "box",
+            "when": "fanlight and not(arched)",
+            "args": {
+              "min": "[inner_x0, -panel_thickness / 2, fan_z0]",
+              "max": "[inner_x1, panel_thickness / 2, inner_z1]"
+            }
+          },
+          {
+            "id": "panels",
+            "op": "union",
+            "args": {
+              "items": "[sidelight_left_panel, sidelight_right_panel, fanlight_panel, fanlight_panel_arch]"
+            }
+          },
+          {
+            "id": "leaf_outline",
+            "op": "rectangle",
+            "plane": "xz",
+            "args": {
+              "min": "[leaf1_x0, bottom_gap]",
+              "max": "[leaf1_x1, bottom_gap + leaf_height]"
+            }
+          },
+          {
+            "id": "leaf_closed",
+            "op": "extrude",
+            "args": {
+              "profile": "leaf_outline",
+              "from": "leaf_back",
+              "to": "leaf_front"
+            }
+          },
+          {
+            "id": "leaf",
+            "op": "rotate",
+            "args": {
+              "geometry": "leaf_closed",
+              "center": "[hinge[1], hinge[2], 0]",
+              "angle": "angle1"
+            },
+            "note": "The leaf turned about its hinge line by the 3D opening angle (0: closed; a fixed leaf stays closed). Only the leaf moves."
+          },
+          {
+            "id": "rose_front",
+            "op": "extrude",
+            "plane": "xz",
+            "args": {
+              "profile": "circle([handle_x, handle_height], mm(26))",
+              "from": "leaf_front",
+              "to": "leaf_front + mm(8)"
+            }
+          },
+          {
+            "id": "neck_front",
+            "op": "extrude",
+            "plane": "xz",
+            "args": {
+              "profile": "circle([handle_x, handle_height], mm(9.5))",
+              "from": "leaf_front + mm(8)",
+              "to": "leaf_front + mm(55)"
+            }
+          },
+          {
+            "id": "lever_front",
+            "op": "extrude",
+            "plane": "yz",
+            "args": {
+              "profile": "circle([leaf_front + mm(45.5), handle_height], mm(9.5))",
+              "from": "handle_x - mm(130)",
+              "to": "handle_x + mm(9.5)"
+            }
+          },
+          {
+            "id": "rose_back",
+            "op": "extrude",
+            "plane": "xz",
+            "args": {
+              "profile": "circle([handle_x, handle_height], mm(26))",
+              "from": "leaf_back - mm(8)",
+              "to": "leaf_back"
+            }
+          },
+          {
+            "id": "neck_back",
+            "op": "extrude",
+            "plane": "xz",
+            "args": {
+              "profile": "circle([handle_x, handle_height], mm(9.5))",
+              "from": "leaf_back - mm(55)",
+              "to": "leaf_back - mm(8)"
+            }
+          },
+          {
+            "id": "lever_back",
+            "op": "extrude",
+            "plane": "yz",
+            "args": {
+              "profile": "circle([leaf_back - mm(45.5), handle_height], mm(9.5))",
+              "from": "handle_x - mm(130)",
+              "to": "handle_x + mm(9.5)"
+            }
+          },
+          {
+            "id": "key_rose_front",
+            "op": "extrude",
+            "plane": "xz",
+            "when": "key_rose",
+            "args": {
+              "profile": "circle([handle_x, handle_height - key_distance], mm(20))",
+              "from": "leaf_front",
+              "to": "leaf_front + mm(8)"
+            }
+          },
+          {
+            "id": "key_rose_back",
+            "op": "extrude",
+            "plane": "xz",
+            "when": "key_rose",
+            "args": {
+              "profile": "circle([handle_x, handle_height - key_distance], mm(20))",
+              "from": "leaf_back - mm(8)",
+              "to": "leaf_back"
+            }
+          },
+          {
+            "id": "handle_closed",
+            "op": "union",
+            "args": {
+              "items": "[rose_front, neck_front, lever_front, rose_back, neck_back, lever_back, key_rose_front, key_rose_back]"
+            }
+          },
+          {
+            "id": "handle",
+            "op": "rotate",
+            "when": "has_handle1",
+            "args": {
+              "geometry": "handle_closed",
+              "center": "[hinge[1], hinge[2], 0]",
+              "angle": "angle1"
+            }
+          },
+          {
+            "id": "lever_simple_profile",
+            "op": "rectangle",
+            "plane": "xz",
+            "when": "has_handle1",
+            "args": {
+              "min": "[handle_x - mm(130), handle_height - mm(10)]",
+              "max": "[handle_x + mm(10), handle_height + mm(10)]"
+            }
+          },
+          {
+            "id": "handle_simple_closed",
+            "op": "union",
+            "args": {
+              "items": "[extrude(lever_simple_profile, leaf_front, leaf_front + mm(55)), extrude(lever_simple_profile, leaf_back - mm(55), leaf_back)]"
+            }
+          },
+          {
+            "id": "handle_simple",
+            "op": "rotate",
+            "when": "has_handle1",
+            "args": {
+              "geometry": "handle_simple_closed",
+              "center": "[hinge[1], hinge[2], 0]",
+              "angle": "angle1"
+            }
+          },
+          {
+            "id": "leaf_outline_2",
+            "op": "rectangle",
+            "plane": "xz",
+            "when": "is_double",
+            "args": {
+              "min": "[leaf2_x0, bottom_gap]",
+              "max": "[leaf2_x1, bottom_gap + leaf_height]"
+            }
+          },
+          {
+            "id": "leaf_closed_2",
+            "op": "extrude",
+            "when": "is_double",
+            "args": {
+              "profile": "leaf_outline_2",
+              "from": "leaf_back",
+              "to": "leaf_front"
+            }
+          },
+          {
+            "id": "leaf_2",
+            "op": "rotate",
+            "when": "is_double",
+            "args": {
+              "geometry": "leaf_closed_2",
+              "center": "[hinge2[1], hinge2[2], 0]",
+              "angle": "-angle2"
+            },
+            "note": "The second leaf turned about its own hinge line (0: closed; a fixed leaf stays closed)."
+          },
+          {
+            "id": "rose_front_2",
+            "op": "extrude",
+            "plane": "xz",
+            "when": "has_handle2",
+            "args": {
+              "profile": "circle([handle_x2, handle_height], mm(26))",
+              "from": "leaf_front",
+              "to": "leaf_front + mm(8)"
+            }
+          },
+          {
+            "id": "neck_front_2",
+            "op": "extrude",
+            "plane": "xz",
+            "when": "has_handle2",
+            "args": {
+              "profile": "circle([handle_x2, handle_height], mm(9.5))",
+              "from": "leaf_front + mm(8)",
+              "to": "leaf_front + mm(55)"
+            }
+          },
+          {
+            "id": "lever_front_2",
+            "op": "extrude",
+            "plane": "yz",
+            "when": "has_handle2",
+            "args": {
+              "profile": "circle([leaf_front + mm(45.5), handle_height], mm(9.5))",
+              "from": "handle_x2 - mm(9.5)",
+              "to": "handle_x2 + mm(130)"
+            }
+          },
+          {
+            "id": "rose_back_2",
+            "op": "extrude",
+            "plane": "xz",
+            "when": "has_handle2",
+            "args": {
+              "profile": "circle([handle_x2, handle_height], mm(26))",
+              "from": "leaf_back - mm(8)",
+              "to": "leaf_back"
+            }
+          },
+          {
+            "id": "neck_back_2",
+            "op": "extrude",
+            "plane": "xz",
+            "when": "has_handle2",
+            "args": {
+              "profile": "circle([handle_x2, handle_height], mm(9.5))",
+              "from": "leaf_back - mm(55)",
+              "to": "leaf_back - mm(8)"
+            }
+          },
+          {
+            "id": "lever_back_2",
+            "op": "extrude",
+            "plane": "yz",
+            "when": "has_handle2",
+            "args": {
+              "profile": "circle([leaf_back - mm(45.5), handle_height], mm(9.5))",
+              "from": "handle_x2 - mm(9.5)",
+              "to": "handle_x2 + mm(130)"
+            }
+          },
+          {
+            "id": "handle_closed_2",
+            "op": "union",
+            "when": "has_handle2",
+            "args": {
+              "items": "[rose_front_2, neck_front_2, lever_front_2, rose_back_2, neck_back_2, lever_back_2]"
+            }
+          },
+          {
+            "id": "handle_2",
+            "op": "rotate",
+            "when": "has_handle2",
+            "args": {
+              "geometry": "handle_closed_2",
+              "center": "[hinge2[1], hinge2[2], 0]",
+              "angle": "-angle2"
+            }
+          },
+          {
+            "id": "lever_simple_profile_2",
+            "op": "rectangle",
+            "plane": "xz",
+            "when": "has_handle2",
+            "args": {
+              "min": "[handle_x2 - mm(10), handle_height - mm(10)]",
+              "max": "[handle_x2 + mm(130), handle_height + mm(10)]"
+            }
+          },
+          {
+            "id": "handle_simple_closed_2",
+            "op": "union",
+            "when": "has_handle2",
+            "args": {
+              "items": "[extrude(lever_simple_profile_2, leaf_front, leaf_front + mm(55)), extrude(lever_simple_profile_2, leaf_back - mm(55), leaf_back)]"
+            }
+          },
+          {
+            "id": "handle_simple_2",
+            "op": "rotate",
+            "when": "has_handle2",
+            "args": {
+              "geometry": "handle_simple_closed_2",
+              "center": "[hinge2[1], hinge2[2], 0]",
+              "angle": "-angle2"
+            }
+          },
+          {
+            "id": "hinge_knuckle_2",
+            "op": "circle",
+            "plane": "xy",
+            "when": "is_double",
+            "args": {
+              "center": "hinge2",
+              "radius": "mm(7)"
+            }
+          },
+          {
+            "id": "hinges_2",
+            "op": "union",
+            "when": "is_double",
+            "args": {
+              "items": "[extrude(hinge_knuckle_2, hinge_z[1] - mm(50), hinge_z[1] + mm(50)), extrude(hinge_knuckle_2, hinge_z[2] - mm(50), hinge_z[2] + mm(50)), if hinge_count = 3 then extrude(hinge_knuckle_2, hinge_z[3] - mm(50), hinge_z[3] + mm(50)) else null]"
+            }
+          },
+          {
+            "id": "leaf_closed_plan_2",
+            "op": "rectangle",
+            "plane": "xy",
+            "when": "is_double",
+            "args": {
+              "min": "[leaf2_x0, leaf_back]",
+              "max": "[leaf2_x1, leaf_front]"
+            }
+          },
+          {
+            "id": "leaf_open_plan_2",
+            "op": "rotate",
+            "when": "is_double",
+            "args": {
+              "geometry": "leaf_closed_plan_2",
+              "center": "hinge2",
+              "angle": "-plan_angle2"
+            }
+          },
+          {
+            "id": "leaf_line_plan_2",
+            "op": "line",
+            "plane": "xy",
+            "when": "is_double",
+            "args": {
+              "start": "hinge2",
+              "end": "leaf_tip2"
+            }
+          },
+          {
+            "id": "swing_arc_plan_2",
+            "op": "arc",
+            "plane": "xy",
+            "when": "is_double and not(fixed2)",
+            "args": {
+              "center": "hinge2",
+              "radius": "leaf_width",
+              "start_angle": "180 - second_opening_angle",
+              "end_angle": "180",
+              "segments": "128"
+            }
+          },
+          {
+            "id": "swing_indicator_2",
+            "op": "polyline",
+            "plane": "xz",
+            "when": "is_double and not(fixed2)",
+            "args": {
+              "points": "[[leaf2_x1, bottom_gap], [leaf2_x0, bottom_gap + leaf_height / 2], [leaf2_x1, bottom_gap + leaf_height]]"
+            }
+          },
+          {
+            "id": "hinge_knuckle",
+            "op": "circle",
+            "plane": "xy",
+            "args": {
+              "center": "hinge",
+              "radius": "mm(7)"
+            }
+          },
+          {
+            "id": "hinges",
+            "op": "union",
+            "args": {
+              "items": "[extrude(hinge_knuckle, hinge_z[1] - mm(50), hinge_z[1] + mm(50)), extrude(hinge_knuckle, hinge_z[2] - mm(50), hinge_z[2] + mm(50)), if hinge_count = 3 then extrude(hinge_knuckle, hinge_z[3] - mm(50), hinge_z[3] + mm(50)) else null]"
+            }
+          },
+          {
+            "id": "void",
+            "op": "extrude",
+            "args": {
+              "profile": "opening",
+              "from": "void_from",
+              "to": "host.face_front - seat_y + mm(10)"
+            }
+          },
+          {
+            "id": "leaf_closed_plan",
+            "op": "rectangle",
+            "plane": "xy",
+            "args": {
+              "min": "[leaf1_x0, leaf_back]",
+              "max": "[leaf1_x1, leaf_front]"
+            }
+          },
+          {
+            "id": "leaf_open_plan",
+            "op": "rotate",
+            "args": {
+              "geometry": "leaf_closed_plan",
+              "center": "hinge",
+              "angle": "plan_angle1"
+            }
+          },
+          {
+            "id": "leaf_line_plan",
+            "op": "line",
+            "plane": "xy",
+            "args": {
+              "start": "hinge",
+              "end": "leaf_tip"
+            },
+            "note": "Low detail: the open leaf as a line from the hinge."
+          },
+          {
+            "id": "swing_arc_plan",
+            "op": "arc",
+            "plane": "xy",
+            "when": "not(fixed1)",
+            "args": {
+              "center": "hinge",
+              "radius": "leaf_width",
+              "start_angle": "0",
+              "end_angle": "opening_angle",
+              "segments": "128"
+            }
+          },
+          {
+            "id": "plan_glass",
+            "op": "union",
+            "plane": "xy",
+            "args": {
+              "items": "[if sidelight_left then line([inner_x0, 0], [sl_x1, 0]) else null, if sidelight_right then line([sr_x0, 0], [inner_x1, 0]) else null]"
+            },
+            "note": "Glass line of the side lights, as for windows."
+          },
+          {
+            "id": "sidelight_outlines",
+            "op": "union",
+            "plane": "xz",
+            "args": {
+              "items": "[if sidelight_left then rectangle([inner_x0, z_floor], [sl_x1, door_z1]) else null, if sidelight_right then rectangle([sr_x0, z_floor], [inner_x1, door_z1]) else null, if arched then region({start: [inner_x0, fan_z0], segments: [{line: {to: [inner_x1, fan_z0]}}, {line: {to: [inner_x1, inner_spring]}}, {arc: {through: [0, arch_zc + (arch_radius - fit_gap - fw)], to: [inner_x0, inner_spring]}}], closed: true}) else if fanlight then rectangle([inner_x0, fan_z0], [inner_x1, inner_z1]) else null]"
+            },
+            "note": "Fixed panels in elevation."
+          },
+          {
+            "id": "swing_indicator",
+            "op": "polyline",
+            "plane": "xz",
+            "when": "not(fixed1)",
+            "args": {
+              "points": "[[leaf1_x0, bottom_gap], [leaf1_x1, bottom_gap + leaf_height / 2], [leaf1_x0, bottom_gap + leaf_height]]"
+            },
+            "note": "Two corners on the hinge side, the point on the opening (handle) side."
+          }
+        ],
+        "opo::representations": [
+          {
+            "id": "model.low",
+            "context": "model",
+            "lod": "low",
+            "scale": {
+              "min_scale": 200
+            },
+            "source": "authored",
+            "ifc": {
+              "context": "Body",
+              "targetView": "MODEL_VIEW"
+            },
+            "items": [
+              {
+                "geometry": "frame",
+                "material": "frame_material",
+                "part": "Frame",
+                "category": "frame"
+              },
+              {
+                "geometry": "panels",
+                "material": "if panel_fill = \"glass\" then \"glass\" else panel_material",
+                "part": "Fixed panels",
+                "category": "panel"
+              },
+              {
+                "geometry": "leaf",
+                "material": "leaf_material",
+                "part": "Leaf",
+                "category": "leaf"
+              },
+              {
+                "geometry": "leaf_2",
+                "material": "leaf_material",
+                "part": "Leaf",
+                "category": "leaf"
+              }
+            ]
+          },
+          {
+            "id": "model.medium",
+            "context": "model",
+            "lod": "medium",
+            "scale": {
+              "min_scale": 50,
+              "max_scale": 200
+            },
+            "source": "authored",
+            "ifc": {
+              "context": "Body",
+              "targetView": "MODEL_VIEW"
+            },
+            "items": [
+              {
+                "geometry": "frame",
+                "material": "frame_material",
+                "part": "Frame",
+                "category": "frame"
+              },
+              {
+                "geometry": "panels",
+                "material": "if panel_fill = \"glass\" then \"glass\" else panel_material",
+                "part": "Fixed panels",
+                "category": "panel"
+              },
+              {
+                "geometry": "leaf",
+                "material": "leaf_material",
+                "part": "Leaf",
+                "category": "leaf"
+              },
+              {
+                "geometry": "leaf_2",
+                "material": "leaf_material",
+                "part": "Leaf",
+                "category": "leaf"
+              },
+              {
+                "geometry": "threshold_body",
+                "material": "frame_material",
+                "part": "Threshold",
+                "category": "sill"
+              },
+              {
+                "geometry": "handle_simple",
+                "material": "hardware_material",
+                "part": "Hardware",
+                "category": "hardware"
+              },
+              {
+                "geometry": "handle_simple_2",
+                "material": "hardware_material",
+                "part": "Hardware",
+                "category": "hardware"
+              }
+            ]
+          },
+          {
+            "id": "model.high",
+            "context": "model",
+            "lod": "high",
+            "scale": {
+              "max_scale": 50
+            },
+            "source": "authored",
+            "ifc": {
+              "context": "Body",
+              "targetView": "MODEL_VIEW"
+            },
+            "items": [
+              {
+                "geometry": "frame",
+                "material": "frame_material",
+                "part": "Frame",
+                "category": "frame"
+              },
+              {
+                "geometry": "panels",
+                "material": "if panel_fill = \"glass\" then \"glass\" else panel_material",
+                "part": "Fixed panels",
+                "category": "panel"
+              },
+              {
+                "geometry": "leaf",
+                "material": "leaf_material",
+                "part": "Leaf",
+                "category": "leaf"
+              },
+              {
+                "geometry": "leaf_2",
+                "material": "leaf_material",
+                "part": "Leaf",
+                "category": "leaf"
+              },
+              {
+                "geometry": "threshold_body",
+                "material": "frame_material",
+                "part": "Threshold",
+                "category": "sill"
+              },
+              {
+                "geometry": "handle",
+                "material": "hardware_material",
+                "part": "Hardware",
+                "category": "hardware"
+              },
+              {
+                "geometry": "handle_2",
+                "material": "hardware_material",
+                "part": "Hardware",
+                "category": "hardware"
+              },
+              {
+                "geometry": "hinges",
+                "material": "hardware_material",
+                "part": "Hardware",
+                "category": "hardware"
+              },
+              {
+                "geometry": "hinges_2",
+                "material": "hardware_material",
+                "part": "Hardware",
+                "category": "hardware"
+              }
+            ]
+          },
+          {
+            "id": "plan.low",
+            "context": "plan",
+            "lod": "low",
+            "scale": {
+              "min_scale": 200
+            },
+            "ifc": {
+              "context": "Plan",
+              "targetView": "PLAN_VIEW"
+            },
+            "source": "derived",
+            "derive": {
+              "from": "model.low",
+              "method": "cut"
+            },
+            "overlay": [
+              {
+                "geometry": "leaf_line_plan",
+                "class": "cut",
+                "category": "leaf"
+              },
+              {
+                "geometry": "leaf_line_plan_2",
+                "class": "cut",
+                "category": "leaf"
+              },
+              {
+                "geometry": "swing_arc_plan",
+                "class": "annotation",
+                "role": "opening",
+                "category": "leaf"
+              },
+              {
+                "geometry": "swing_arc_plan_2",
+                "class": "annotation",
+                "role": "opening",
+                "category": "leaf"
+              },
+              {
+                "geometry": "plan_glass",
+                "class": "projected",
+                "role": "glass_line"
+              }
+            ]
+          },
+          {
+            "id": "plan.medium",
+            "context": "plan",
+            "lod": "medium",
+            "scale": {
+              "min_scale": 50,
+              "max_scale": 200
+            },
+            "ifc": {
+              "context": "Plan",
+              "targetView": "PLAN_VIEW"
+            },
+            "source": "derived",
+            "derive": {
+              "from": "model.medium",
+              "method": "cut_or_project"
+            },
+            "overlay": [
+              {
+                "geometry": "leaf_open_plan",
+                "class": "cut",
+                "hatch": "leaf_material",
+                "category": "leaf"
+              },
+              {
+                "geometry": "leaf_open_plan_2",
+                "class": "cut",
+                "hatch": "leaf_material",
+                "category": "leaf"
+              },
+              {
+                "geometry": "swing_arc_plan",
+                "class": "annotation",
+                "role": "swing",
+                "category": "leaf"
+              },
+              {
+                "geometry": "swing_arc_plan_2",
+                "class": "annotation",
+                "role": "swing",
+                "category": "leaf"
+              },
+              {
+                "geometry": "plan_glass",
+                "class": "projected",
+                "role": "glass_line"
+              }
+            ]
+          },
+          {
+            "id": "plan.high",
+            "context": "plan",
+            "lod": "high",
+            "scale": {
+              "max_scale": 50
+            },
+            "ifc": {
+              "context": "Plan",
+              "targetView": "PLAN_VIEW"
+            },
+            "source": "derived",
+            "derive": {
+              "from": "model.high",
+              "method": "cut_or_project"
+            },
+            "overlay": [
+              {
+                "geometry": "leaf_open_plan",
+                "class": "cut",
+                "hatch": "leaf_material",
+                "category": "leaf"
+              },
+              {
+                "geometry": "leaf_open_plan_2",
+                "class": "cut",
+                "hatch": "leaf_material",
+                "category": "leaf"
+              },
+              {
+                "geometry": "swing_arc_plan",
+                "class": "annotation",
+                "role": "swing",
+                "category": "leaf"
+              },
+              {
+                "geometry": "swing_arc_plan_2",
+                "class": "annotation",
+                "role": "swing",
+                "category": "leaf"
+              },
+              {
+                "geometry": "plan_glass",
+                "class": "projected",
+                "role": "glass_line"
+              }
+            ]
+          },
+          {
+            "id": "elevation.low",
+            "context": "elevation",
+            "lod": "low",
+            "scale": {
+              "min_scale": 200
+            },
+            "source": "authored",
+            "ifc": {
+              "context": "Profile",
+              "targetView": "ELEVATION_VIEW"
+            },
+            "items": [
+              {
+                "geometry": "frame_outline",
+                "class": "projected"
+              }
+            ]
+          },
+          {
+            "id": "elevation.medium",
+            "context": "elevation",
+            "lod": "medium",
+            "scale": {
+              "min_scale": 50,
+              "max_scale": 200
+            },
+            "source": "authored",
+            "ifc": {
+              "context": "Profile",
+              "targetView": "ELEVATION_VIEW"
+            },
+            "items": [
+              {
+                "geometry": "frame_outline",
+                "class": "projected"
+              },
+              {
+                "geometry": "sidelight_outlines",
+                "class": "projected"
+              },
+              {
+                "geometry": "leaf_outline",
+                "class": "projected"
+              },
+              {
+                "geometry": "leaf_outline_2",
+                "class": "projected"
+              },
+              {
+                "geometry": "lever_simple_profile",
+                "class": "projected"
+              },
+              {
+                "geometry": "lever_simple_profile_2",
+                "class": "projected"
+              },
+              {
+                "geometry": "swing_indicator",
+                "class": "annotation",
+                "role": "swing"
+              },
+              {
+                "geometry": "swing_indicator_2",
+                "class": "annotation",
+                "role": "swing"
+              }
+            ]
+          },
+          {
+            "id": "elevation.high",
+            "context": "elevation",
+            "lod": "high",
+            "scale": {
+              "max_scale": 50
+            },
+            "source": "derived",
+            "ifc": {
+              "context": "Profile",
+              "targetView": "ELEVATION_VIEW"
+            },
+            "derive": {
+              "from": "model.high",
+              "method": "project"
+            },
+            "overlay": [
+              {
+                "geometry": "swing_indicator",
+                "class": "annotation",
+                "role": "swing"
+              },
+              {
+                "geometry": "swing_indicator_2",
+                "class": "annotation",
+                "role": "swing"
+              }
+            ]
+          },
+          {
+            "id": "section",
+            "context": "section",
+            "lod": "all",
+            "source": "derived",
+            "ifc": {
+              "context": "Profile",
+              "targetView": "SECTION_VIEW"
+            },
+            "derive": {
+              "from": "model.{lod}",
+              "method": "cut"
+            }
+          }
+        ],
+        "opo::host": {
+          "hosts": [
+            "IfcWall",
+            "IfcCurtainWall"
+          ],
+          "inputs": {
+            "thickness": {
+              "type": "length",
+              "from": "thickness",
+              "default": 0.115
+            },
+            "face_front": {
+              "type": "length",
+              "from": "face_front",
+              "default": 0.0575
+            },
+            "face_back": {
+              "type": "length",
+              "from": "face_back",
+              "default": 0.0575
+            },
+            "core_front": {
+              "type": "length",
+              "from": "core_front",
+              "default": 0.0575
+            },
+            "core_back": {
+              "type": "length",
+              "from": "core_back",
+              "default": 0.0575
+            }
+          },
+          "seat": {
+            "to": "axis",
+            "offset": "seat_y"
+          },
+          "head": "[[-opening_width / 2, 0, opening_height], [opening_width / 2, 0, opening_height]]",
+          "void": {
+            "geometry": "void",
+            "ifc": "IfcOpeningElement"
+          },
+          "insertion": {
+            "point": "[0, 0, 0]",
+            "description": "Centre of the opening width, at finished floor level, on the host's axis. x along the wall, y through it (front = swing side), z up."
+          },
+          "flip": {
+            "x": {
+              "label": "Hinge side",
+              "values": [
+                "left",
+                "right"
+              ]
+            },
+            "y": {
+              "label": "Swing side",
+              "values": [
+                "front",
+                "back"
+              ]
+            }
+          },
+          "snap_points": [
+            {
+              "name": "opening_left",
+              "point": "[-opening_width / 2, 0, 0]"
+            },
+            {
+              "name": "opening_right",
+              "point": "[opening_width / 2, 0, 0]"
+            },
+            {
+              "name": "opening_head",
+              "point": "[0, 0, opening_height]"
+            }
+          ]
+        },
+        "opo::handles": [
+          {
+            "parameter": "nominal_width",
+            "view": [
+              "elevation",
+              "model"
+            ],
+            "at": "[opening_width / 2, 0, opening_height / 2]",
+            "axis": "x",
+            "symmetric": true
+          },
+          {
+            "parameter": "nominal_height",
+            "view": [
+              "elevation",
+              "model"
+            ],
+            "at": "[0, 0, opening_height]",
+            "axis": "z"
+          },
+          {
+            "parameter": "handle_height",
+            "view": [
+              "elevation"
+            ],
+            "at": "[handle_x, 0, handle_height]",
+            "axis": "z"
+          },
+          {
+            "parameter": "opening_angle",
+            "view": [
+              "plan"
+            ],
+            "at": "leaf_tip",
+            "kind": "angle",
+            "center": "hinge"
+          }
+        ],
+        "opo::materials": {
+          "painted_timber": {
+            "label": "Timber, painted",
+            "category": "timber",
+            "colour": "#f1efe9",
+            "cut": {
+              "hatch": "timber"
+            },
+            "ifc_name": "Timber, painted"
+          },
+          "stainless_steel": {
+            "label": "Stainless steel",
+            "category": "steel",
+            "colour": "#b8bcc2",
+            "cut": {
+              "hatch": "solid_dark"
+            },
+            "ifc_name": "Stainless steel"
+          },
+          "glass": {
+            "label": "Glass",
+            "category": "glass",
+            "colour": "#cfe3ea",
+            "cut": {
+              "hatch": "solid_light"
+            },
+            "density": 2500,
+            "ifc_name": "Glass"
+          }
+        },
+        "opo::hatches": {
+          "timber": {
+            "label": "Timber (sawn, in section)",
+            "kind": "lines",
+            "scale_mode": "paper",
+            "lines": [
+              {
+                "angle": 135,
+                "origin": [0.0, 0.0],
+                "offset": [0, 0.0022],
+                "dashes": [0.006, -0.0012]
+              }
+            ]
+          },
+          "solid_dark": {
+            "label": "Solid, dark",
+            "kind": "solid",
+            "colour": "#3a3a3a"
+          },
+          "solid_light": {
+            "label": "Solid, light grey",
+            "kind": "solid",
+            "colour": "#d4d4d4"
+          }
+        },
+        "opo::ifc": {
+          "class": "IfcDoor",
+          "predefinedType": "DOOR",
+          "properties": {
+            "bsi::ifc::prop::OverallWidth": "frame_width",
+            "bsi::ifc::prop::OverallHeight": "frame_height",
+            "bsi::ifc::prop::OperationType": "if is_double then \"DOUBLE_DOOR_SINGLE_SWING\" else if flip.x = \"right\" then \"SINGLE_SWING_RIGHT\" else \"SINGLE_SWING_LEFT\"",
+            "bsi::ifc::prop::LiningDepth": "fdp",
+            "bsi::ifc::prop::LiningThickness": "fw",
+            "bsi::ifc::prop::TransomThickness": "if fanlight then transom_width else null",
+            "bsi::ifc::prop::TransomOffset": "if fanlight then door_z1 - z_floor else null",
+            "bsi::ifc::prop::ThresholdThickness": "if threshold then threshold_thickness else 0",
+            "bsi::ifc::prop::ThresholdDepth": "if threshold then fdp else null",
+            "bsi::ifc::prop::PanelDepth": "leaf_thickness",
+            "bsi::ifc::prop::PanelWidth": "if is_double then 0.5 else 1",
+            "bsi::ifc::prop::PanelOperation": "\"SWINGING\"",
+            "bsi::ifc::prop::PanelPosition": "\"MIDDLE\""
+          },
+          "property_sets": {
+            "Pset_DoorLiningProperties": [
+              "LiningDepth",
+              "LiningThickness",
+              "TransomThickness",
+              "ThresholdThickness",
+              "ThresholdDepth"
+            ],
+            "Pset_DoorPanelProperties": [
+              "PanelDepth",
+              "PanelWidth",
+              "PanelOperation",
+              "PanelPosition"
+            ]
+          },
+          "quantities": {
+            "Qto_DoorBaseQuantities": {
+              "values": {
+                "Width": "frame_width",
+                "Height": "frame_height",
+                "Area": "(frame_width) * (frame_height)",
+                "Perimeter": "2 * ((frame_width) + (frame_height))"
+              }
+            }
+          },
+          "parameter_pset": "OPO_Parameters",
+          "note": "The fixed panels are not written as IFC panels; all parameters are also written to OPO_Parameters."
+        },
+        "bsi::ifc::prop::OverallWidth": 1.5,
+        "bsi::ifc::prop::OverallHeight": 2.5,
+        "bsi::ifc::prop::OperationType": "SINGLE_SWING_LEFT",
+        "bsi::ifc::prop::LiningDepth": 0.1,
+        "bsi::ifc::prop::LiningThickness": 0.05,
+        "bsi::ifc::prop::TransomThickness": 0.05,
+        "bsi::ifc::prop::TransomOffset": 2.05,
+        "bsi::ifc::prop::ThresholdThickness": 0.0,
+        "bsi::ifc::prop::PanelDepth": 0.04,
+        "bsi::ifc::prop::PanelWidth": 1.0,
+        "bsi::ifc::prop::PanelOperation": "SWINGING",
+        "bsi::ifc::prop::PanelPosition": "MIDDLE"
+      }
+    },
+    {
+      "path": "085cb739-039a-571c-b309-369ef641c9fe",
+      "attributes": {
+        "opo::representation": "model.medium",
+        "usd::usdgeom::mesh": {
+          "points": [[-0.75, -0.05, 0.0], [-0.7, -0.05, 0.0], [-0.7, 0.05, 0.0], [-0.75, 0.05, 0.0], [-0.75, -0.05, 2.5], [-0.7, -0.05, 2.5], [-0.7, 0.05, 2.5], [-0.75, 0.05, 2.5]],
+          "faceVertexIndices": [2, 0, 3, 0, 2, 1, 6, 7, 4, 4, 5, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
+        },
+        "bsi::ifc::material": {
+          "code": "painted_timber",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "76ab0d4e-7b6c-5afd-b16b-f61cad78feb6",
+      "attributes": {
+        "opo::representation": "model.medium",
+        "usd::usdgeom::mesh": {
+          "points": [[0.7, -0.05, 0.0], [0.75, -0.05, 0.0], [0.75, 0.05, 0.0], [0.7, 0.05, 0.0], [0.7, -0.05, 2.5], [0.75, -0.05, 2.5], [0.75, 0.05, 2.5], [0.7, 0.05, 2.5]],
+          "faceVertexIndices": [2, 0, 3, 0, 2, 1, 6, 7, 4, 4, 5, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
+        },
+        "bsi::ifc::material": {
+          "code": "painted_timber",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "2fbe474f-47d9-5a1a-8af0-9a8106982013",
+      "attributes": {
+        "opo::representation": "model.medium",
+        "usd::usdgeom::mesh": {
+          "points": [[-0.7, -0.05, 2.45], [0.7, -0.05, 2.45], [0.7, 0.05, 2.45], [-0.7, 0.05, 2.45], [-0.7, -0.05, 2.5], [0.7, -0.05, 2.5], [0.7, 0.05, 2.5], [-0.7, 0.05, 2.5]],
+          "faceVertexIndices": [2, 0, 3, 0, 2, 1, 6, 7, 4, 4, 5, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
+        },
+        "bsi::ifc::material": {
+          "code": "painted_timber",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "539f7714-fb5c-5f1f-9a99-a5ccc4a4dd6d",
+      "attributes": {
+        "opo::representation": "model.medium",
+        "usd::usdgeom::mesh": {
+          "points": [[-0.4, -0.05, 0.0], [-0.35, -0.05, 0.0], [-0.35, 0.05, 0.0], [-0.4, 0.05, 0.0], [-0.4, -0.05, 2.05], [-0.35, -0.05, 2.05], [-0.35, 0.05, 2.05], [-0.4, 0.05, 2.05]],
+          "faceVertexIndices": [2, 0, 3, 0, 2, 1, 6, 7, 4, 4, 5, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
+        },
+        "bsi::ifc::material": {
+          "code": "painted_timber",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "d361b77a-5d5d-59b8-9d01-8e638ec91551",
+      "attributes": {
+        "opo::representation": "model.medium",
+        "usd::usdgeom::mesh": {
+          "points": [[0.35, -0.05, 0.0], [0.4, -0.05, 0.0], [0.4, 0.05, 0.0], [0.35, 0.05, 0.0], [0.35, -0.05, 2.05], [0.4, -0.05, 2.05], [0.4, 0.05, 2.05], [0.35, 0.05, 2.05]],
+          "faceVertexIndices": [2, 0, 3, 0, 2, 1, 6, 7, 4, 4, 5, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
+        },
+        "bsi::ifc::material": {
+          "code": "painted_timber",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "411f704d-f44a-5309-8b0e-84a5f4eac4dc",
+      "attributes": {
+        "opo::representation": "model.medium",
+        "usd::usdgeom::mesh": {
+          "points": [[-0.7, -0.05, 2.05], [0.7, -0.05, 2.05], [0.7, 0.05, 2.05], [-0.7, 0.05, 2.05], [-0.7, -0.05, 2.1], [0.7, -0.05, 2.1], [0.7, 0.05, 2.1], [-0.7, 0.05, 2.1]],
+          "faceVertexIndices": [2, 0, 3, 0, 2, 1, 6, 7, 4, 4, 5, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
+        },
+        "bsi::ifc::material": {
+          "code": "painted_timber",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "0ee50b62-ac75-5154-aae3-d3d8ff52c99a",
+      "attributes": {
+        "opo::representation": "model.medium",
+        "usd::usdgeom::mesh": {
+          "points": [[-0.7, -0.012, 0.0], [-0.4, -0.012, 0.0], [-0.4, 0.012, 0.0], [-0.7, 0.012, 0.0], [-0.7, -0.012, 2.05], [-0.4, -0.012, 2.05], [-0.4, 0.012, 2.05], [-0.7, 0.012, 2.05]],
+          "faceVertexIndices": [2, 0, 3, 0, 2, 1, 6, 7, 4, 4, 5, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
+        },
+        "bsi::ifc::material": {
+          "code": "glass",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "637b3627-7d4c-5528-9add-238ba2ce068a",
+      "attributes": {
+        "opo::representation": "model.medium",
+        "usd::usdgeom::mesh": {
+          "points": [[0.4, -0.012, 0.0], [0.7, -0.012, 0.0], [0.7, 0.012, 0.0], [0.4, 0.012, 0.0], [0.4, -0.012, 2.05], [0.7, -0.012, 2.05], [0.7, 0.012, 2.05], [0.4, 0.012, 2.05]],
+          "faceVertexIndices": [2, 0, 3, 0, 2, 1, 6, 7, 4, 4, 5, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
+        },
+        "bsi::ifc::material": {
+          "code": "glass",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "d96f163f-1bd9-5d77-b2ee-456acd7e9ccd",
+      "attributes": {
+        "opo::representation": "model.medium",
+        "usd::usdgeom::mesh": {
+          "points": [[-0.7, -0.012, 2.1], [0.7, -0.012, 2.1], [0.7, 0.012, 2.1], [-0.7, 0.012, 2.1], [-0.7, -0.012, 2.45], [0.7, -0.012, 2.45], [0.7, 0.012, 2.45], [-0.7, 0.012, 2.45]],
+          "faceVertexIndices": [2, 0, 3, 0, 2, 1, 6, 7, 4, 4, 5, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]
+        },
+        "bsi::ifc::material": {
+          "code": "glass",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "d00989be-e613-597f-98a0-e828c88b3ff1",
+      "attributes": {
+        "opo::representation": "model.medium",
+        "usd::usdgeom::mesh": {
+          "points": [[-0.347, 0.01, 0.007], [0.347, 0.01, 0.007], [0.347, 0.01, 2.047], [-0.347, 0.01, 2.047], [-0.347, 0.05, 0.007], [0.347, 0.05, 0.007], [0.347, 0.05, 2.047], [-0.347, 0.05, 2.047]],
+          "faceVertexIndices": [2, 3, 0, 0, 1, 2, 6, 4, 7, 4, 6, 5, 0, 5, 1, 0, 4, 5, 1, 6, 2, 1, 5, 6, 2, 7, 3, 2, 6, 7, 3, 4, 0, 3, 7, 4]
+        },
+        "bsi::ifc::material": {
+          "code": "painted_timber",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "60386df4-3c4e-5baf-bce3-14b1a7592fa1",
+      "attributes": {
+        "opo::representation": "model.medium",
+        "usd::usdgeom::mesh": {
+          "points": [[0.162, 0.05, 0.99], [0.302, 0.05, 0.99], [0.302, 0.05, 1.01], [0.162, 0.05, 1.01], [0.162, 0.105, 0.99], [0.302, 0.105, 0.99], [0.302, 0.105, 1.01], [0.162, 0.105, 1.01]],
+          "faceVertexIndices": [2, 3, 0, 0, 1, 2, 6, 4, 7, 4, 6, 5, 0, 5, 1, 0, 4, 5, 1, 6, 2, 1, 5, 6, 2, 7, 3, 2, 6, 7, 3, 4, 0, 3, 7, 4]
+        },
+        "bsi::ifc::material": {
+          "code": "stainless_steel",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "3680ddef-2d83-5810-b554-52bb56a82611",
+      "attributes": {
+        "opo::representation": "model.medium",
+        "usd::usdgeom::mesh": {
+          "points": [[0.162, -0.045, 0.99], [0.302, -0.045, 0.99], [0.302, -0.045, 1.01], [0.162, -0.045, 1.01], [0.162, 0.01, 0.99], [0.302, 0.01, 0.99], [0.302, 0.01, 1.01], [0.162, 0.01, 1.01]],
+          "faceVertexIndices": [2, 3, 0, 0, 1, 2, 6, 4, 7, 4, 6, 5, 0, 5, 1, 0, 4, 5, 1, 6, 2, 1, 5, 6, 2, 7, 3, 2, 6, 7, 3, 4, 0, 3, 7, 4]
+        },
+        "bsi::ifc::material": {
+          "code": "stainless_steel",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "9051ec70-aaa8-534d-becc-0331a273d44b",
+      "attributes": {
+        "opo::representation": "plan.medium",
+        "usd::usdgeom::basiscurves": {
+          "points": [[-0.307, 0.05, 0.0], [-0.307, 0.744, 0.0], [-0.347, 0.744, 0.0], [-0.347, 0.05, 0.0], [-0.307, 0.05, 0.0]],
+          "curveVertexCounts": [5]
+        },
+        "opo::line_class": "cut"
+      }
+    },
+    {
+      "path": "a3bdb230-6f72-5a00-aebb-26c54d1d4f2d",
+      "attributes": {
+        "opo::representation": "plan.medium",
+        "usd::usdgeom::basiscurves": {
+          "points": [[0.347, 0.05, 0.0], [0.346213933, 0.08302185, 0.0], [0.343857514, 0.115968894, 0.0], [0.339936081, 0.148766498, 0.0], [0.334458516, 0.181340364, 0.0], [0.327437228, 0.213616701, 0.0], [0.318888124, 0.245522394, 0.0], [0.308830568, 0.276985167, 0.0], [0.297287346, 0.307933744, 0.0], [0.284284605, 0.338298019, 0.0], [0.269851801, 0.368009206, 0.0], [0.25402163, 0.397, 0.0], [0.236829952, 0.425204727, 0.0], [0.218315711, 0.452559495, 0.0], [0.198520848, 0.479002336, 0.0], [0.177490205, 0.504473349, 0.0], [0.155271422, 0.528914834, 0.0], [0.131914834, 0.552271422, 0.0], [0.107473349, 0.574490205, 0.0], [0.082002336, 0.595520848, 0.0], [0.055559495, 0.615315711, 0.0], [0.028204727, 0.633829952, 0.0], [0.0, 0.65102163, 0.0], [-0.028990794, 0.666851801, 0.0], [-0.058701981, 0.681284605, 0.0], [-0.089066256, 0.694287346, 0.0], [-0.120014833, 0.705830568, 0.0], [-0.151477606, 0.715888124, 0.0], [-0.183383299, 0.724437228, 0.0], [-0.215659636, 0.731458516, 0.0], [-0.248233502, 0.736936081, 0.0], [-0.281031106, 0.740857514, 0.0], [-0.31397815, 0.743213933, 0.0], [-0.347, 0.744, 0.0]],
+          "curveVertexCounts": [34]
+        },
+        "opo::line_class": "annotation"
+      }
+    },
+    {
+      "path": "d9f110ce-a733-512f-a429-3df7150f1d4c",
+      "attributes": {
+        "opo::representation": "plan.medium",
+        "usd::usdgeom::basiscurves": {
+          "points": [[-0.7, 0.0, 0.0], [-0.4, 0.0, 0.0]],
+          "curveVertexCounts": [2]
+        },
+        "opo::line_class": "projected"
+      }
+    },
+    {
+      "path": "297584f0-1d0a-55fd-95e2-6ea159244efa",
+      "attributes": {
+        "opo::representation": "plan.medium",
+        "usd::usdgeom::basiscurves": {
+          "points": [[0.4, 0.0, 0.0], [0.7, 0.0, 0.0]],
+          "curveVertexCounts": [2]
+        },
+        "opo::line_class": "projected"
+      }
+    },
+    {
+      "path": "a68bdafb-87b1-5c19-84c1-dd635552f846",
+      "attributes": {
+        "opo::representation": "plan.medium",
+        "usd::usdgeom::basiscurves": {
+          "points": [[-0.75, 0.05, 0.0], [-0.75, -0.05, 0.0], [-0.7, -0.05, 0.0], [-0.7, 0.05, 0.0], [-0.75, 0.05, 0.0]],
+          "curveVertexCounts": [5]
+        },
+        "opo::line_class": "cut",
+        "bsi::ifc::material": {
+          "code": "painted_timber",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "4b6df7c5-ec3e-542e-bc21-e47466329312",
+      "attributes": {
+        "opo::representation": "plan.medium",
+        "usd::usdgeom::basiscurves": {
+          "points": [[0.7, 0.05, 0.0], [0.7, -0.05, 0.0], [0.75, -0.05, 0.0], [0.75, 0.05, 0.0], [0.7, 0.05, 0.0]],
+          "curveVertexCounts": [5]
+        },
+        "opo::line_class": "cut",
+        "bsi::ifc::material": {
+          "code": "painted_timber",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "aa034984-9517-503d-af01-65dc7ca4de66",
+      "attributes": {
+        "opo::representation": "plan.medium",
+        "usd::usdgeom::basiscurves": {
+          "points": [[-0.4, 0.05, 0.0], [-0.4, -0.05, 0.0], [-0.35, -0.05, 0.0], [-0.35, 0.05, 0.0], [-0.4, 0.05, 0.0]],
+          "curveVertexCounts": [5]
+        },
+        "opo::line_class": "cut",
+        "bsi::ifc::material": {
+          "code": "painted_timber",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "5b524c40-6832-5d54-a277-851e14b9f8b9",
+      "attributes": {
+        "opo::representation": "plan.medium",
+        "usd::usdgeom::basiscurves": {
+          "points": [[0.35, 0.05, 0.0], [0.35, -0.05, 0.0], [0.4, -0.05, 0.0], [0.4, 0.05, 0.0], [0.35, 0.05, 0.0]],
+          "curveVertexCounts": [5]
+        },
+        "opo::line_class": "cut",
+        "bsi::ifc::material": {
+          "code": "painted_timber",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "25bd0113-2d6c-5b6b-8f95-d6a7e3e592dc",
+      "attributes": {
+        "opo::representation": "plan.medium",
+        "usd::usdgeom::basiscurves": {
+          "points": [[-0.7, 0.012, 0.0], [-0.7, -0.012, 0.0], [-0.4, -0.012, 0.0], [-0.4, 0.012, 0.0], [-0.7, 0.012, 0.0]],
+          "curveVertexCounts": [5]
+        },
+        "opo::line_class": "cut",
+        "bsi::ifc::material": {
+          "code": "glass",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "385ef4a0-bef0-5f44-ae40-6c7aeb6d4988",
+      "attributes": {
+        "opo::representation": "plan.medium",
+        "usd::usdgeom::basiscurves": {
+          "points": [[0.4, 0.012, 0.0], [0.4, -0.012, 0.0], [0.7, -0.012, 0.0], [0.7, 0.012, 0.0], [0.4, 0.012, 0.0]],
+          "curveVertexCounts": [5]
+        },
+        "opo::line_class": "cut",
+        "bsi::ifc::material": {
+          "code": "glass",
+          "uri": ""
+        }
+      }
+    },
+    {
+      "path": "38ded9e8-ff5e-5220-bdbc-3f62a6f523d0",
+      "attributes": {
+        "opo::representation": "plan.medium",
+        "usd::usdgeom::basiscurves": {
+          "points": [[-0.75, -0.05, 0.0], [-0.75, 0.05, 0.0], [-0.75, 0.05, 0.0], [-0.7, 0.05, 0.0], [-0.7, -0.05, 0.0], [-0.75, -0.05, 0.0], [-0.7, 0.05, 0.0], [-0.7, 0.0125, 0.0], [-0.7, -0.0125, 0.0], [-0.7, -0.05, 0.0], [0.7, -0.05, 0.0], [0.7, -0.0125, 0.0], [0.7, 0.0125, 0.0], [0.7, 0.05, 0.0], [0.7, 0.05, 0.0], [0.75, 0.05, 0.0], [0.75, -0.05, 0.0], [0.7, -0.05, 0.0], [0.75, 0.05, 0.0], [0.75, -0.05, 0.0], [-0.4, -0.05, 0.0], [-0.4, -0.0125, 0.0], [-0.4, 0.0125, 0.0], [-0.4, 0.05, 0.0], [-0.4, 0.05, 0.0], [-0.35, 0.05, 0.0], [-0.35, -0.05, 0.0], [-0.4, -0.05, 0.0], [-0.35, 0.05, 0.0], [-0.35, -0.05, 0.0], [0.35, -0.05, 0.0], [0.35, 0.05, 0.0], [0.35, 0.05, 0.0], [0.4, 0.05, 0.0], [0.4, -0.05, 0.0], [0.35, -0.05, 0.0], [0.4, 0.05, 0.0], [0.4, 0.0125, 0.0], [0.4, -0.0125, 0.0], [0.4, -0.05, 0.0], [-0.6995, 0.012, 0.0], [-0.4005, 0.012, 0.0], [-0.4005, -0.012, 0.0], [-0.6995, -0.012, 0.0], [0.4005, 0.012, 0.0], [0.6995, 0.012, 0.0], [0.6995, -0.012, 0.0], [0.4005, -0.012, 0.0]],
+          "curveVertexCounts": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+        },
+        "opo::line_class": "projected"
+      }
+    }
+  ]
+}

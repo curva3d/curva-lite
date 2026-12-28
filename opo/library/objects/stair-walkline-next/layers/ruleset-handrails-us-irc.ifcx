@@ -1,0 +1,53 @@
+{
+  "header": {
+    "id": "opo-format.org/library/objects/stair-walkline/layers/ruleset-handrails-us-irc.ifcx",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "0.1.1",
+    "author": "opo-format.org",
+    "timestamp": "2026-12-22"
+  },
+  "imports": [
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@openusd.org/usd@v1.ifcx"
+    },
+    {
+      "uri": "https://opo-format.org/schema/0.1/opo@v0.1.ifcx"
+    }
+  ],
+  "schemas": {},
+  "data": [
+    {
+      "path": "c8d5f232-fd8b-5cd5-bf35-235807c1f44f",
+      "attributes": {
+        "opo::ruleset": {
+          "id": "handrails",
+          "label": "US International Residential Code, R311.7.8",
+          "uri": "https://opo-format.org/rulesets/handrails/us-irc@0.1",
+          "source": "IRC R311.7: handrail height and grip size.",
+          "values": {
+            "height_min": "inch(34)",
+            "height_max": "inch(38)"
+          }
+        },
+        "opo::provenance": {
+          "ruleset.values.height_min": {
+            "note": "IRC 2021 R311.7.8.1: handrail height above the nosing line, at least 34 in (864 mm). Checked against the code text as quoted in municipal IRC handouts.",
+            "source": "us-irc",
+            "status": "norm"
+          },
+          "ruleset.values.height_max": {
+            "note": "IRC 2021 R311.7.8.1: at most 38 in (965 mm). Checked against the code text as quoted in municipal IRC handouts.",
+            "source": "us-irc",
+            "status": "norm"
+          }
+        }
+      }
+    }
+  ]
+}

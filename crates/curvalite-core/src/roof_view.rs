@@ -27,8 +27,10 @@ pub struct BuiltRoof {
     /// How many times larger it is than its shape.
     pub scale: f64,
     pub(crate) plan: RoofPlan,
-    /// The slabs that reach it, which may cut it.
+    /// The level slabs that reach it, which may cut it.
     pub(crate) slabs: Vec<crate::cuts::SlabCut>,
+    /// The sloped slabs that reach it, which cut it too.
+    pub(crate) slopes: Vec<crate::slope_cuts::SlopeNear>,
     /// Its shape, or why it could not be made.
     pub shape: Arc<Result<RoofShape>>,
 }
@@ -36,7 +38,10 @@ pub struct BuiltRoof {
 impl BuiltRoof {
     /// Whether the two have the same solid.
     pub fn same_shape(&self, other: &BuiltRoof) -> bool {
-        self.scale == other.scale && self.plan == other.plan && self.slabs == other.slabs
+        self.scale == other.scale
+            && self.plan == other.plan
+            && self.slabs == other.slabs
+            && self.slopes == other.slopes
     }
 }
 
@@ -61,6 +66,9 @@ pub(crate) fn plan_of(model: &crate::model::Model, roof: &Roof) -> (Frame, RoofP
         rise_direction: s.rise_direction,
         is_split: roof.style.is_split(),
         edge_slopes: s.edge_slopes.iter().map(|e| (e.edge, e.angle)).collect(),
+        edge_cut: s.edge_cut,
+        cut_height: s.cut_height / roof.scale,
+        ridge_offset: s.ridge_offset / roof.scale,
         // The courtyards of the outline, then the holes that the openings cut.
         holes: roof
             .local_holes()
@@ -124,21 +132,27 @@ pub(crate) fn build_roof(
 ) -> BuiltRoof {
     let (frame, plan) = plan_of(model, roof);
     let slabs = crate::roof_cuts::slabs_near(model, roof, &frame);
-    let shape = match old.filter(|o| o.plan == plan && o.slabs == slabs) {
+    let slopes = crate::roof_cuts::slopes_near(model, roof, &frame);
+    let shape = match old.filter(|o| o.plan == plan && o.slabs == slabs && o.slopes == slopes) {
         Some(o) => o.shape.clone(),
-        None => Arc::new(engine.roof_shape(&plan).map(|mut shape| {
-            if !slabs.is_empty() {
-                // Where this fails, the roof stays whole.
-                engine.cut_by_slabs(&mut shape, &plan, &slabs).ok();
-            }
-            shape
-        })),
+        None => Arc::new(
+            engine
+                .roof_shape(&plan, crate::roof_hole::top_of(roof).as_ref())
+                .map(|mut shape| {
+                    if !slabs.is_empty() || !slopes.is_empty() {
+                        // Where this fails, the roof stays whole.
+                        engine.cut_by_slabs(&mut shape, &plan, &slabs, &slopes).ok();
+                    }
+                    shape
+                }),
+        ),
     };
     BuiltRoof {
         frame,
         scale: roof.scale,
         plan,
         slabs,
+        slopes,
         shape,
     }
 }

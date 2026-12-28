@@ -4,8 +4,8 @@ Source: docs/parity/production-list.md (lines marked missing or waiting on OPO).
 
 Lines: 24
 
-- [ ] `01-walls.md:173` (missing) New from a Grasshopper definition — missing: not in the first version, which has columns and beams only (docs/behaviour/42). *Grasshopper styles (agents/style-parts), not confirmed by a running thread*
-- [ ] `07-slabs.md:147` (missing) New from a Grasshopper definition — missing: not in the first version, which has columns and beams only (docs/behaviour/42). *Grasshopper styles (agents/style-parts), not confirmed by a running thread*
+- [ ] `01-walls.md:173` (missing) New from a Grasshopper definition — missing: not in the first version, which has columns and beams only (docs/behaviour/42). *Left out by the owner's rule (plan decision 10)*
+- [ ] `07-slabs.md:147` (missing) New from a Grasshopper definition — missing: not in the first version, which has columns and beams only (docs/behaviour/42). *Left out by the owner's rule (plan decision 10)*
 - [ ] `07-slabs.md:224` (missing) Layers that are cut the same way have no line between them — missing: described for walls, slabs and beams, but there are no joi *no OPO part named*
 - [ ] `01-walls.md:55` (waits on OPO) Arcs — waits on OPO (opo 70): skipped with a message (CurveTests.OnlyTheArcsOfAPolycurveAreSkipped). Tried: a polyline with arcs *OPO: opo 70*
 - [ ] `01-walls.md:56` (waits on OPO) Circles and free curves, as one curved wall — waits on OPO (opo 70): skipped with a message. Tried: a circle gives one closed wa *OPO: opo 70*

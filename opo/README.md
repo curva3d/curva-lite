@@ -5,6 +5,7 @@ Curva Lite reads these files at run time. The plug-in ships this whole folder ne
 | Folder | Object | Used for |
 |---|---|---|
 | `library/templates/IfcWall` | Wall (class template) | Every wall |
+| `library/templates/IfcWallCurved` | Wall (curved class template, arc path) | Every curved wall; beside `IfcWall`, see its SOURCE.md |
 | `examples/door/single-swing-door` | Single swing door | Every door |
 | `library/objects/window-casement` | Casement window | Every window |
 | `library/objects/stair-walkline` | Stair on a walkline | Every stair |
@@ -17,6 +18,7 @@ Curva Lite reads these files at run time. The plug-in ships this whole folder ne
 | `library/templates/IfcSlab` | Slab (class template) | Every level slab |
 | `library/templates/IfcSlabSloped` | Slab (class template), newer | Every sloped slab |
 | `library/objects/roof-pitched` | Pitched roof | Every roof (built from opo-format/library b0312fa with `opo build`) |
+| `library/objects/roof-pitched-013` | Pitched roof, 0.13.1 | Only a roof with a square cut at the eaves or a flat cut-off (built from opo-format/library 8cd5c66 with opo-rs 3b07de4) |
 | `library/templates/IfcBeam` | Beam (class template) | Every beam |
 | `library/templates/IfcColumn` | Column (class template) | Every column |
 
@@ -71,8 +73,10 @@ that checkout) and checked by `opo check` (33 cases OK). Its licence is CC0-1.0 
 switches that a railing with a list of parts needs: the place of rails, posts and balusters, and posts left out.
 
 Both objects exist because the newer one changes the look of the railings of earlier files, which the test `old_files` forbids.
-`library/objects/railing-guard` stays for every railing, and `railing-guard-parts` is used only by a style that has a list of parts
-(`RailingStyle::parts`, railing version 5). Do not edit either here: change them in OPO and build them again.
+`library/objects/railing-guard` draws every railing, including a style with a list of parts (`RailingStyle::parts`, railing versions
+5 and 6): the list is drawn part by part through it, keeping each part by name. `railing-guard-parts` is not used by the plug-in at
+the moment. It is kept because the newer object for per-part place, profile, turn and height will grow from it. Do not edit either
+here: change them in OPO and build them again.
 
 ## Sliding door (draft, not yet used by the plug-in)
 
@@ -86,3 +90,12 @@ draft there. `opo check` passes its 3 cases. Its settings that VisualARQ's publi
 `library/objects/window-sliding` is built by `opo build` (opo-rs `d2b2aefee763312178d995e67ac7383f45408565`) from
 `objects/window-sliding` in [opo-format/library](https://github.com/opo-format/library) at `b0312fa`. Draft there. `opo check`
 against this folder (which has the beam template it needs) gives 21 cases OK.
+
+## Beam with cut ends (`library/templates/IfcBeamCut`)
+
+The newer beam class, with start and end cuts (square, plumb, level or a plane), beside the shipped `IfcBeam`, which is unchanged.
+It is `opo generate --library` on `templates/classes.yaml` in [opo-format/library](https://github.com/opo-format/library) at
+`3e9b1b1408c88891a3c5fb1ec6581791ff513e71`, with the tool of opo-rs at `3b07de4e9f7bf2ef1f886c8f7c85b69c1c6343ad`, and the IFC
+element table from `opo ifc` on the `schemas` folder of [IFC4.x-development](https://github.com/buildingSMART/IFC4.x-development) at
+`0f1c7acb287740d7d40e2d0021c216a9cdf638ab`. `opo check` gives 36 cases OK. A style uses it only when it has a cut or a maximum
+extension (new save number, see HANDOVER.md).

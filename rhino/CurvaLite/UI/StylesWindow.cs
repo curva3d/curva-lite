@@ -112,19 +112,6 @@ internal abstract class StylesWindow : Dialog<bool>
         }
     }
 
-    /// <summary>The Edit button where a style can also be from a Grasshopper file: its wizard, or else the steps.</summary>
-    internal void Edit()
-    {
-        if (HasSteps && Current is { } style && Gh.GhStyleDialogs.Of(style) is null)
-        {
-            EditSteps();
-        }
-        else
-        {
-            EditGrasshopper();
-        }
-    }
-
     /// <summary>Go through the steps again with the chosen style.</summary>
     internal void EditSteps()
     {
@@ -138,42 +125,18 @@ internal abstract class StylesWindow : Dialog<bool>
     /// <summary>The first style of a kind that starts without any, or null when there is nothing to make it from.</summary>
     protected virtual IStyle? Blank() => null;
 
-    /// <summary>
-    /// The New button. Where a style can be made from a Grasshopper file, it has a menu with the two ways, and a button next to it edits one.
-    /// </summary>
-    private Control NewButton()
-    {
-        if (!Gh.GhStyleDialogs.Supports(Draft.Kind))
-        {
-            return HasSteps
-                ? ButtonRow.Of(ButtonRow.Button("New", NewStyle), ButtonRow.Button("Steps…", EditSteps, "Go through the steps again with the chosen style"))
-                : ButtonRow.Button("New", New);
-        }
-        ContextMenu menu = new();
-        menu.Items.Add(new ButtonMenuItem((_, _) => NewStyle()) { Text = "Object style" });
-        menu.Items.Add(new ButtonMenuItem((_, _) => NewGrasshopper()) { Text = "Grasshopper style" });
-        Button button = new() { Text = "New" };
-        button.Click += (_, _) => menu.Show(button);
-        return ButtonRow.Of(button, ButtonRow.Button("Edit…", Edit, "Change the chosen style in steps, or with its Grasshopper file"));
-    }
+    /// <summary>The New button, with a button next to it that goes through the steps again where the kind has them.</summary>
+    private Control NewButton() => HasSteps
+        ? ButtonRow.Of(ButtonRow.Button("New", NewStyle), ButtonRow.Button("Edit…", EditSteps, "Go through the steps again with the chosen style"))
+        : ButtonRow.Button("New", New);
 
     /// <summary>
-    /// The menu of a right click on the list: New (with the two ways to make a style where a Grasshopper file can be one),
-    /// Duplicate, Rename and Delete, as the buttons do. The list has no folders, so it is the menu of the whole list.
+    /// The menu of a right click on the list: New, Duplicate, Rename and Delete, as the buttons do.
+    /// The list has no folders, so it is the menu of the whole list.
     /// </summary>
     private void ListMenu()
     {
-        ButtonMenuItem make = new() { Text = "New" };
-        if (Gh.GhStyleDialogs.Supports(Draft.Kind))
-        {
-            make.Items.Add(new ButtonMenuItem((_, _) => NewStyle()) { Text = "Object style" });
-            make.Items.Add(new ButtonMenuItem((_, _) => NewGrasshopper()) { Text = "Grasshopper style" });
-            ListNew = make;
-        }
-        else
-        {
-            make.Click += (_, _) => New();
-        }
+        ButtonMenuItem make = new((_, _) => NewStyle()) { Text = "New" };
         ButtonMenuItem rename = new((_, _) => name.Focus()) { Text = "Rename" };
         ListMenuItems = [make, new ButtonMenuItem((_, _) => Duplicate()) { Text = "Duplicate" }, rename, new ButtonMenuItem((_, _) => Delete()) { Text = "Delete" }];
         list.ContextMenu = new ContextMenu(ListMenuItems);
@@ -181,33 +144,6 @@ internal abstract class StylesWindow : Dialog<bool>
 
     /// <summary>The entries of the right click menu of the list, for tests.</summary>
     internal ButtonMenuItem[] ListMenuItems { get; private set; } = [];
-
-    /// <summary>The New entry of the right click menu of the list when it has two ways, for tests: its sub-entries are Object style and Grasshopper style.</summary>
-    internal ButtonMenuItem? ListNew { get; private set; }
-
-    /// <summary>Make a style from a Grasshopper file with the wizard.</summary>
-    internal void NewGrasshopper()
-    {
-        if (Gh.GhStyleDialogs.Run(Draft.Doc, Draft.Kind, Draft.Styles.Select(s => s.Name), null, this, Draft.Styles.FirstOrDefault()) is { } style)
-        {
-            Add(style);
-        }
-    }
-
-    /// <summary>Open the wizard on the chosen style, when it is from a Grasshopper file.</summary>
-    internal void EditGrasshopper()
-    {
-        if (Current is not { } old || Gh.GhStyleDialogs.Of(old) is null)
-        {
-            Say("This style is not made from a Grasshopper file.");
-            return;
-        }
-        if (Gh.GhStyleDialogs.Run(Draft.Doc, Draft.Kind, Draft.Styles.Select(s => s.Name), old, this) is { } style)
-        {
-            TryChange(old, style);
-            ShowList(SortedIndex(style.Name));
-        }
-    }
 
     internal void Duplicate()
     {
@@ -347,15 +283,9 @@ internal abstract class StylesWindow : Dialog<bool>
         }
         try
         {
-            if (Gh.GhStyleDialogs.Of(style) is { } gh)
-            {
-                // The shape comes from the definition, which Rhino runs: the core makes nothing to draw.
-                picture.Show(Gh.GhPicture.Of(gh, out string problem), problem);
-                return;
-            }
             JsonObject settings = SettingField.Starting(Draft.Kind);
             settings["style"] = style.Name;
-            Looks looks = Example.Of(Draft.Doc, Draft.Kind, settings);
+            Looks looks = Example.Of(Draft.Doc, Draft.Kind, settings, Draft.Edits);
             picture.Show(looks.Lines, looks.Refusal ?? "");
         }
         catch (Exception e) when (e is KeyNotFoundException or InvalidOperationException or NullReferenceException)

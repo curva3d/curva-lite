@@ -76,7 +76,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A style made by Grasshopper, along the line of the beam. Only these beams have parts | **done** | `_GrasshopperStyle`, option Beam. `GrasshopperStyleTests` |
+| A style made by Grasshopper, along the line of the beam. Only these beams have parts | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
 
 ## Command-line options and starting values
 
@@ -150,7 +150,7 @@ draw the beam as in way 1 or 2. The profile keeps the size it was drawn at.
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **done** | Right-click menu: `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. The buttons are at the top, above the list, in the one window that every kind uses: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle` |
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **differs** | The window draws the style on an example, in plan and in 3D, from the shape that the core makes, as the insert window does: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`. It does not turn, zoom or let parts be clicked |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
-| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **done** | The wizard in steps, and `Steps…` to edit it again. `GrasshopperStyleTests` |
+| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
 | Parameters tab: your own fields, with values by style | **done** | `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne` |
 | Attributes by style and by part: layer and visibility | **done** | `AttributeTests.EveryKindOfObjectFollowsItsStyle` |
 | Attributes: render material | **differs** | A style has a material by name, kept as data. It does not change how the beam renders |

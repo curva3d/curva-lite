@@ -3,6 +3,8 @@
 use std::sync::{MutexGuard, PoisonError};
 
 use opo_engine::{Body, Evaluated, Part};
+
+use crate::part_body::PartBody;
 use opo_model::Lod;
 use serde_json::{Value as Json, json};
 
@@ -311,10 +313,7 @@ impl Engine {
             // Until OPO cuts a panel that a hole lies inside (library#589), the glass is cut here.
             if part.material.as_deref() == Some("glass") && !plan.holes.is_empty() {
                 for body in crate::glass_cut::cut_panel(&part.body, &plan.holes) {
-                    let piece = Part {
-                        body,
-                        ..part.clone()
-                    };
+                    let piece = part.clone().with_body(body);
                     shape.volume += volume(&piece.body);
                     shape.parts.push(piece);
                 }
@@ -429,6 +428,15 @@ impl Engine {
         ] {
             check_between(object, name, what, size, 1.0)?;
             values.insert(name.into(), json!(size));
+        }
+        if let Some(grid) = &s.grid {
+            grid.opo_values(&mut values);
+        }
+        if let Some(frame) = &s.frame {
+            frame.opo_values(&mut values);
+        }
+        if let Some(turns) = &s.turns {
+            turns.opo_values(&mut values);
         }
         values.insert("has_supports".into(), json!(s.supports.is_some()));
         if let Some(supports) = s.supports {

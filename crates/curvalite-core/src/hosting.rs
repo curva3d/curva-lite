@@ -54,7 +54,7 @@ pub(crate) fn edges_for(model: &Model, settings: &DoorSettings) -> (f64, f64) {
 
 /// Whether part of a door at `at` is within the length of a wall.
 fn is_along(wall: &Wall, (left, right): (f64, f64), at: f64) -> bool {
-    at + right > 1e-6 && at + left < wall.length() - 1e-6
+    at + right > 1e-6 && at + left < wall.path_length() - 1e-6
 }
 
 /// Where a point is along a wall's line, if a door there belongs in the wall: the point is
@@ -66,9 +66,7 @@ fn snap_to(
     snap: Option<f64>,
 ) -> Result<Option<Snap>> {
     let most = snap.unwrap_or(rules::snap_distance(wall.thickness()?));
-    let from = sub(flat(point), wall.start);
-    let at = dot(from, wall.direction());
-    let distance = cross(wall.direction(), from).abs();
+    let (at, distance) = wall.nearest_on(flat(point));
     let fits = distance <= most && is_along(wall, door, at);
     Ok(fits.then_some(Snap {
         wall: wall.id,
@@ -153,7 +151,7 @@ pub fn place(
         return;
     };
     let wall = &walls[&found.wall];
-    if dot(door.direction, wall.direction()) < -1e-9 {
+    if dot(door.direction, wall.tangent_at(found.at)) < -1e-9 {
         turn_half(&mut door.settings);
     }
     door.host = Some(Host {
@@ -188,9 +186,9 @@ pub fn follow_wall(wall: &Wall, door: &mut Door) {
         return;
     };
     let middle = rules::middle_of_wall(&wall.settings, thickness);
-    let p = offset(wall.start, wall.direction(), host.at, middle);
+    let p = wall.point_on(host.at, middle);
     door.point = [p[0], p[1], wall.settings.elevation];
-    door.direction = wall.direction();
+    door.direction = wall.tangent_at(host.at);
 }
 
 /// Make every door in a wall follow it. A door whose wall is missing stays where it was.

@@ -104,7 +104,7 @@ Written as `%<element.name>%` in a tag and as `%<name>%` in a style. Ours takes 
 | layerThicknesses, layerTopOffsets, layerBottomOffsets of walls, by layer number from 0 | **done** | `a_tag_shows_what_its_object_has` |
 | Own parameters of the object: `element.parameters["..."]` | **done** (`FieldTests.TagsShowTheValueOfTheObjectOrOfItsStyleAndFollowChanges`) | In the description under Later |
 | Own parameters of the style: `element.style.parameters["..."]` | **done** (`field_styles.rs` tags, same Rhino test) | The same |
-| Parameters of Grasshopper styles | **missing** | Not in description. Rechecked at ec3c69e: no Grasshopper reference in `tag*.rs`, `Tag*.cs` or the tag tests |
+| Parameters of Grasshopper styles | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
 | A value that the object does not have shows nothing | **done** | `a_value_that_an_object_does_not_have_shows_nothing`. Ours also says so on the command line |
 
 ## Style settings

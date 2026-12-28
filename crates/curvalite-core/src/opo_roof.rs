@@ -9,8 +9,9 @@ use crate::attributes::layer_part;
 use crate::layer_solids::together;
 use crate::opo::{Engine, SlabPlan, check, check_limits, layer_values, map, slab_material};
 use crate::plan::Point;
-use crate::preview::{Line, base_lines};
-use crate::roof::{RidgeAlong, RoofForm};
+use crate::preview::{Line, roof_layer_lines};
+use crate::roof::{EdgeCut, RidgeAlong, RoofForm};
+use crate::roof_hole::Top;
 use crate::slab::SlabAlignment;
 use crate::slab_slope::SlabSlope;
 use crate::styles::LayerKind;
@@ -53,6 +54,13 @@ pub struct RoofPlan {
     pub holes: Vec<Ring>,
     /// The slope of each edge that has its own, as (edge from 1, angle in degrees), for the form "by_edge".
     pub edge_slopes: Vec<(usize, f64)>,
+    /// How the layers end at the eaves. Square makes the newer roof object.
+    pub edge_cut: EdgeCut,
+    /// The height of the flat cut-off above the eaves, in the units of the shape; 0 is none. Makes the newer roof object.
+    pub cut_height: f64,
+    /// How far a gable ridge is moved from the middle across the span, in the units of the shape; 0 is the middle. Makes the newer
+    /// roof object.
+    pub ridge_offset: f64,
     /// The flat faces of a roof made from surfaces. Empty for a roof over a rectangle, which uses OPO's roof instead.
     pub faces: Vec<FacePlan>,
 }
@@ -138,7 +146,7 @@ impl Engine {
     }
 
     /// The shape of a roof.
-    pub fn roof_shape(&self, roof: &RoofPlan) -> Result<RoofShape> {
+    pub(crate) fn roof_shape(&self, roof: &RoofPlan, top: Option<&Top>) -> Result<RoofShape> {
         if !roof.faces.is_empty() {
             return self.faces_shape(roof);
         }
@@ -153,12 +161,14 @@ impl Engine {
         // The layers come from the top, each with a solid for every slope.
         // The outer edge of a layer is its top, so the first one is the top of the roof itself.
         let between = layers.iter().skip(count);
-        let layer_lines = between.flat_map(|l| base_lines(&l.body)).collect();
+        let layer_lines = between
+            .flat_map(|l| roof_layer_lines(&l.body, top))
+            .collect();
         let parts = if roof.is_split {
-            let named = layers.into_iter().enumerate().map(|(i, layer)| Part {
-                part: Some(layer_part(i / count)),
-                ..layer
-            });
+            let named = layers
+                .into_iter()
+                .enumerate()
+                .map(|(i, layer)| layer.with_part(layer_part(i / count)));
             named.collect()
         } else {
             Vec::new()
@@ -214,7 +224,22 @@ impl Engine {
             values.insert("slope_mode".into(), json!("height"));
             values.insert("ridge_height".into(), json!(height));
         }
-        check_limits(&self.roof, &values)?;
+        // Only a roof with a square cut or a flat cut-off goes to the newer object; every other roof is worked out as before.
+        let newer =
+            roof.edge_cut == EdgeCut::Square || roof.cut_height > 0.0 || roof.ridge_offset != 0.0;
+        let object = if newer { &self.roof_newer } else { &self.roof };
+        if newer {
+            values.insert(
+                "edge_cut".into(),
+                json!(match roof.edge_cut {
+                    EdgeCut::Plumb => "plumb",
+                    EdgeCut::Square => "square",
+                }),
+            );
+            values.insert("cut_height".into(), json!(roof.cut_height));
+            values.insert("ridge_offset".into(), json!(roof.ridge_offset));
+        }
+        check_limits(object, &values)?;
         let edges: Vec<[serde_json::Value; 2]> = roof
             .edge_slopes
             .iter()
@@ -225,8 +250,8 @@ impl Engine {
             ("holes", json!(roof.holes)),
             ("edge_slopes", json!(edges)),
         ]);
-        let made = self.roof.evaluate(&self.library, &values, &slots, None)?;
-        check(&self.roof, &made)?;
+        let made = object.evaluate(&self.library, &values, &slots, None)?;
+        check(object, &made)?;
         Ok(made)
     }
 }

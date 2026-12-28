@@ -29,7 +29,14 @@ pub fn style(name: &str, values: &Json) -> Json {
     let mut style = json!(session().model().curtain_wall_styles[0]);
     style["name"] = json!(name);
     for (key, value) in values.as_object().unwrap() {
-        assert!(style.get(key).is_some() || key == "split", "{key}");
+        assert!(
+            style.get(key).is_some()
+                || key == "split"
+                || key == "grid"
+                || key == "frame"
+                || key == "turns",
+            "{key}"
+        );
         style[key] = value.clone();
     }
     style

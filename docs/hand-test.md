@@ -453,7 +453,7 @@ First draw two walls of the same style, and a door in one of them. Tab Tools, bu
 | F21 | Open a second file. Copy a wall with a value of a field "Supplier" from the first and paste it in the second (no field there) | The field "Supplier" is made in the second file, a message says so, the wall shows the value. One Undo takes both away | yes | |
 | F22 | In the second file make "Supplier" a yes or no field first, then paste the same wall | A message says the value was left out because the kinds differ | yes | |
 
-Not built yet: fields in IFC, fields of Grasshopper styles, fields of plain Rhino objects in tags and tables, fields of styles carried in a paste.
+Not built yet: fields in IFC, fields of plain Rhino objects in tags and tables, fields of styles carried in a paste.
 
 ## 17. Clashes
 
@@ -627,29 +627,6 @@ With one small house from the objects above, ten minutes.
 | Z2 | Select everything, copy it 20 m to the side | The copy is whole: holes, corners, tags. Changing it leaves the first alone | no | |
 | Z3 | Undo until the model is empty, then redo to the end | The house comes back as it was, without an error | no | |
 | Z4 | Run every entry of the menu `Curva Lite` once, and Esc | Each starts the command of its name | yes | |
-
-## Grasshopper styles (columns)
-
-Needs Grasshopper and a small `.gh` file: a number slider `Width`, a number slider `Height`, a Center Box from them, a Brep output `Box` and a number output `Volume` (Volume of the box).
-
-| # | Do this | You should see | Mouse | Result |
-|---|---|---|---|---|
-| G1 | `ColumnStyles`, press New, choose Grasshopper style, Browse to the file | A picture of the box appears as soon as the file is read. Next works | yes | |
-| G2 | Step 2: no name, press Next; then a name that exists | A message each time. A name that is free goes on | yes | |
-| G3 | Step 3: untick Preview, press Next | "Tick at least one piece for Preview." | yes | |
-| G4 | Step 4: set Height to Object and Volume to Object, Finish, OK | The style is at the end of the list. The list says it is made from the file | yes | |
-| G5 | Place columns of the style | Boxes of the file's size, with no question (you made the style) | yes | |
-| G6 | Select one: page Column, part Grasshopper | Height is an editable value, Volume is read only. Change Height: only that column changes, one undo step | yes | |
-| G7 | Edit the style (Edit button), change Width to Style and its value | All columns change. Cancel changes nothing | yes | |
-| G8 | Save, open the file on a PC without Grasshopper, or without Curva Lite | The columns are there with their shapes | no | |
-| G9 | Open the file from somebody else (new Rhino), change a value of a column | One question that says scripts run on this PC. No keeps the shape. Nothing was asked or run when the file opened | yes | |
-| G10 | Break the file (rename its slider so a component fails) or press Esc during a long run | A message; the column keeps its last shape | yes | |
-| G11 | `-GrasshopperStyle` | Asks for file, name, then options for each parameter. Enter makes the style | no | |
-
-**G12 Beams.** Make a beam style from a .gh file that has an input called Length (button Beam Grasshopper style). Draw two beams of the same length and one longer one. They take the length from the line; the first two share one run.
-**G13 Value list.** Use a file with a value list. The properties of a column show a drop-down; choosing an item redraws only that column.
-**G14 Style window.** Make an input Editable by Style, then open the column styles: the input shows below the style. Changing it redraws all columns of the style. Right click the list: New has Object style and Grasshopper style.
-**G15 Trust.** Change one component of the file and open a model with it: the question comes again. Press Esc while a slow definition runs, with another program in front: it keeps running.
 
 ## What was found
 

@@ -102,8 +102,8 @@ fn a_record_of_the_new_version_is_read_and_one_above_it_is_refused() {
     let wall = json!(s.model().walls[&id(1)]);
     let slab = json!(s.model().slabs[&id(2)]);
     for (kind, record, newest) in [
-        ("walls", &wall, versions::WALL_STEPPED),
-        ("slabs", &slab, versions::SLAB_SLOPED),
+        ("walls", &wall, versions::WALL_CURVED),
+        ("slabs", &slab, versions::reads::SLAB),
     ] {
         assert_eq!(restored(kind, record, newest), Ok(()));
         assert!(
@@ -151,70 +151,6 @@ fn a_list_of_section_styles_is_read_at_the_new_version_and_not_above_it() {
 /// A record or a list as it is written into a file.
 fn written<T: serde::Serialize>(value: &T) -> String {
     serde_json::to_string(value).unwrap()
-}
-
-/// A Grasshopper style for doors, with one input that each door sets for itself.
-fn made_from_grasshopper(s: &Session) -> Json {
-    let mut style = json!(s.model().door_styles[0]);
-    style["name"] = json!("Made");
-    style["grasshopper"] = json!({
-        "file_name": "door.gh", "file": "AAAA", "pieces": [{"name": "Leaf"}], "outputs": [],
-        "inputs": [{"name": "Width", "kind": "number", "editable": "object", "default": 1.0}],
-    });
-    style
-}
-
-#[test]
-fn a_grasshopper_door_its_values_and_its_hole_are_refused_by_0_1_3() {
-    let mut s = session();
-    s.apply(&[add_wall(1, [0.0, 0.0], [6.0, 0.0]), add_door(2, [2.0, 0.0])])
-        .unwrap();
-    let style = made_from_grasshopper(&s);
-    s.apply(&[edit(json!({ "do": "add_door_style", "style": style }))])
-        .unwrap();
-    let door = |s: &Session| written(&s.model().doors[&id(2)]);
-    let wall = |s: &Session| written(&s.model().walls[&id(1)]);
-    let (door_before, wall_before) = (door(&s), wall(&s));
-    let chosen = s.model().doors[&id(2)].settings.style.clone();
-    let of_style = |name: &str| {
-        edit(json!({ "do": "change_doors", "ids": [id(2)], "settings": { "style": name } }))
-    };
-    s.apply(&[of_style("Made")]).unwrap();
-    // 0.1.3 reads walls and doors up to 8 and lists of door styles up to 3.
-    assert!(s.model().doors[&id(2)].version > 8);
-    assert!(s.model().walls[&id(1)].version > 8);
-    assert!(StyleList::new(&s.model().door_styles).version > 3);
-    let made = door(&s);
-    s.apply(&[edit(
-        json!({ "do": "set_door_values", "ids": [id(2)], "values": { "Width": 1.4 } }),
-    )])
-    .unwrap();
-    assert!(door(&s).contains("\"values\"") && s.model().doors[&id(2)].version > 8);
-    s.apply(&[edit(
-        json!({ "do": "set_door_values", "ids": [id(2)], "values": { "Width": null } }),
-    )])
-    .unwrap();
-    assert_eq!(door(&s), made);
-    s.apply(&[edit(
-        json!({ "do": "set_hole_box", "id": id(2), "size": [1.2, 2.2] }),
-    )])
-    .unwrap();
-    assert!(door(&s).contains("\"hole_box\"") && s.model().doors[&id(2)].version > 8);
-    s.apply(&[of_style(&chosen)]).unwrap();
-    assert_eq!(door(&s), door_before);
-    assert_eq!(wall(&s), wall_before);
-}
-
-#[test]
-fn a_grasshopper_window_style_is_refused_by_0_1_3() {
-    let s = session();
-    let mut style = s.model().window_styles[0].clone();
-    let before = written(&StyleList::new(std::slice::from_ref(&style)));
-    let definition = made_from_grasshopper(&s)["grasshopper"].clone();
-    style.grasshopper = Some(serde_json::from_value(definition).unwrap());
-    assert!(StyleList::new(std::slice::from_ref(&style)).version > 3);
-    style.grasshopper = None;
-    assert_eq!(written(&StyleList::new(&[style])), before);
 }
 
 #[test]
@@ -313,4 +249,43 @@ fn a_new_file_with_a_door_a_space_and_a_table_of_each_starting_style_is_read_by_
     ] {
         assert!(version <= newest, "{version} above {newest}");
     }
+}
+
+#[test]
+fn this_build_reads_every_number_that_it_writes() {
+    use versions::reads;
+    let newest = |all: &[u32]| all.iter().copied().max().unwrap();
+    assert_eq!(
+        reads::WALL,
+        newest(&[
+            versions::WALL,
+            versions::WALL_STEPPED,
+            versions::WALL_TOP,
+            versions::WALL_CURVED
+        ])
+    );
+    assert_eq!(
+        reads::STAIR,
+        newest(&[
+            versions::STAIR,
+            versions::STAIR_FLAT,
+            versions::STAIR_GRASSHOPPER,
+            versions::STAIR_SHAPED,
+            versions::STAIR_PART_LOOKS,
+            versions::STAIR_CURVED_LANDINGS
+        ])
+    );
+}
+
+#[test]
+fn a_curved_wall_that_is_straight_again_goes_back_to_its_old_number() {
+    let mut s = session();
+    s.apply(&[add_wall(1, [0.0, 0.0], [4.0, 0.0])]).unwrap();
+    let plain = s.model().walls[&id(1)].version;
+    let curve =
+        |through: Json| edit(json!({ "do": "curve_wall", "id": id(1), "through": through }));
+    s.apply(&[curve(json!([2.0, 1.0]))]).unwrap();
+    assert_eq!(s.model().walls[&id(1)].version, versions::WALL_CURVED);
+    s.apply(&[curve(Json::Null)]).unwrap();
+    assert_eq!(s.model().walls[&id(1)].version, plain);
 }

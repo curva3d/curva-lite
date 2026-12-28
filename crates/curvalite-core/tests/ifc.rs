@@ -79,6 +79,28 @@ fn a_spiral_stair_is_one_ifcstair_with_its_name_and_tag() {
 }
 
 #[test]
+fn a_stair_with_a_flat_flight_is_left_out_with_the_reason() {
+    // Its flat parts are not in the file yet, so the stair is left out rather than written with a piece missing.
+    let mut s = house();
+    s.apply(&[edit(json!({
+        "do": "add_stair", "id": id(13), "start": [0.0, 0.0, 0.0], "turns": [[2.5, 0.0]],
+        "towards": [2.5, 3.0], "settings": { "steps": 14, "height": 3.0, "tread": 0.28, "width": 1.0 }
+    }))])
+    .unwrap();
+    s.apply(&[edit(
+        json!({ "do": "change_stairs", "ids": [id(13)], "settings": { "flat_flights": "2" } }),
+    )])
+    .unwrap();
+    let (done, text) = write(&s, "flat_stair");
+    assert_eq!(count(&text, "IFCSTAIR"), 0, "{text}");
+    assert!(
+        done.left_out.iter().any(|l| l.contains("flat flight")),
+        "{:?}",
+        done.left_out
+    );
+}
+
+#[test]
 fn a_guide_that_is_not_written_is_named_in_the_message() {
     let mut s = house();
     s.apply(&[edit(

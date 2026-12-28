@@ -33,6 +33,25 @@ pub enum RoofForm {
     ByEdge,
 }
 
+/// How the layers end at the eaves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EdgeCut {
+    /// Upright, on the boundary.
+    #[default]
+    Plumb,
+    /// Square to the slope, through the point where the reference face meets the boundary. Needs the newer roof object.
+    Square,
+}
+
+fn is_plumb(cut: &EdgeCut) -> bool {
+    *cut == EdgeCut::Plumb
+}
+
+fn is_zero(height: &f64) -> bool {
+    *height == 0.0
+}
+
 /// The slope of one edge of an outline. Edges are counted from 1, as OPO counts them: edge 1 runs from the first corner
 /// to the second, and the last edge runs back to the first corner.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -89,6 +108,17 @@ pub struct RoofSettings {
     /// The slope of each edge that has its own, for a roof with the form "by_edge".
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub edge_slopes: Vec<EdgeSlope>,
+    /// How the layers end at the eaves. Square needs the newer roof object (saved at version 6).
+    #[serde(default, skip_serializing_if = "is_plumb")]
+    pub edge_cut: EdgeCut,
+    /// Height above the eaves at which a hip, slope-for-each-edge or gable roof is cut off flat; 0 is no cut-off. Needs the newer
+    /// roof object (saved at version 6).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub cut_height: f64,
+    /// How far the ridge of a gable roof is moved from the middle, across the span; 0 is the middle. Needs the newer roof object
+    /// (saved at version 6) and the reference Top.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub ridge_offset: f64,
 }
 
 impl Default for RoofSettings {
@@ -108,6 +138,9 @@ impl Default for RoofSettings {
             link_to_level: true,
             plan_visibility: PlanVisibility::Overhead,
             edge_slopes: Vec::new(),
+            edge_cut: EdgeCut::Plumb,
+            cut_height: 0.0,
+            ridge_offset: 0.0,
         }
     }
 }
@@ -199,6 +232,13 @@ impl Roof {
         self.layers().map(|l| l.0).sum::<f64>() * self.scale
     }
 
+    /// Whether it has a square cut at the eaves or a flat cut-off, which only the newer roof object makes.
+    pub(crate) fn uses_newer_object(&self) -> bool {
+        self.settings.edge_cut != EdgeCut::Plumb
+            || self.settings.cut_height > 0.0
+            || self.settings.ridge_offset != 0.0
+    }
+
     /// Say which version of Curva Lite can read it.
     pub(crate) fn set_version(&mut self) {
         if self.version <= VERSION {
@@ -269,6 +309,22 @@ impl Roof {
             let (a, b) = (ring[i], ring[(i + 1) % n]);
             same(a[0], b[0]) != same(a[1], b[1])
         });
+        if self.settings.cut_height.is_nan() || self.settings.cut_height < 0.0 {
+            return Err(Error::new("The flat cut-off of a roof cannot be below 0."));
+        }
+        if self.settings.ridge_offset != 0.0
+            && (self.settings.form != RoofForm::Gable
+                || self.settings.alignment != SlabAlignment::Top)
+        {
+            return Err(Error::new(
+                "The ridge is moved only on a gable roof whose reference is the top.",
+            ));
+        }
+        if self.settings.cut_height > 0.0 && self.settings.form == RoofForm::Shed {
+            return Err(Error::new(
+                "A shed roof is not cut off flat. Use a hip or a slope for each edge.",
+            ));
+        }
         if self.settings.form == RoofForm::Gable && !(n == 4 && square) {
             return Err(Error::new(
                 "A gable roof is over a rectangle for now. Use a hip or a shed roof over other outlines.",

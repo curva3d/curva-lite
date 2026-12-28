@@ -105,7 +105,8 @@ impl Session {
                 cut.lines = lines.iter().flat_map(|l| outside(l, &corners)).collect();
             }
         }
-        all.retain(|c| !c.lines.is_empty() || !c.texts.is_empty());
+        // A curved wall has its layers as arcs, not lines: it stays in the plan with those.
+        all.retain(|c| !c.lines.is_empty() || !c.arcs.is_empty() || !c.texts.is_empty());
         all
     }
 }

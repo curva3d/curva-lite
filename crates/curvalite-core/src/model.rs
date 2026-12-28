@@ -201,6 +201,10 @@ pub struct Wall {
     pub start: Point,
     /// End of the line as drawn.
     pub end: Point,
+    /// A point on the arc from `start` through it to `end`, for a curved wall. `None` for a straight one.
+    /// Saved from version 15 (`versions::WALL_CURVED`), so older builds refuse it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub through: Option<Point>,
     /// Its place in the drawing order: a wall with a higher number was drawn later. It is 0 in
     /// files from before this was saved. Those walls count as drawn before all others, and
     /// among themselves in the order of their ids.
@@ -227,9 +231,6 @@ pub struct Wall {
     /// Solids that belong to it besides its own shape.
     #[serde(default, skip_serializing_if = "Attachments::is_empty")]
     pub solids: Attachments,
-    /// The values of its own for a style from Grasshopper.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub values: BTreeMap<String, crate::grasshopper::Value>,
 }
 
 /// Every object and section line, by id, and the styles.
@@ -601,6 +602,7 @@ impl Wall {
             id,
             start,
             end,
+            through: None,
             order: 0,
             scale: 1.0,
             settings: WallSettings::default(),
@@ -608,13 +610,7 @@ impl Wall {
             extended: None,
             own_thickness: Vec::new(),
             solids: Attachments::default(),
-            values: BTreeMap::new(),
         }
-    }
-
-    /// How to run the definition of its style, or `None` for a wall that Curva Lite makes itself.
-    pub fn run(&self) -> Option<crate::grasshopper::Run> {
-        crate::grasshopper::run(self)
     }
 
     /// This wall as it was saved, in the newest version. It looks the same.
@@ -668,7 +664,6 @@ impl Wall {
 
     /// Whether its saved values can be used.
     pub fn check(&self) -> Result<()> {
-        crate::grasshopper::check_values(self)?;
         check_version(self.version)?;
         self.style()?.check()?;
         let s = &self.settings;
@@ -708,7 +703,6 @@ impl Styled for Wall {
             // Its own thicknesses do not fit this style.
             self.own_thickness.clear();
         }
-        crate::grasshopper::keep_values(self);
     }
 }
 
@@ -841,10 +835,10 @@ mod tests {
 
     #[test]
     fn a_door_reads_up_to_the_newest_door_and_a_wall_does_not() {
-        // A door with a kind of opening 0.1.4 does not know is saved at DOOR_NEWEST, which is read; walls do not reach it.
+        // A door with a kind of opening 0.1.4 does not know is saved at DOOR_NEWEST, which is read; walls read up to WALL, so a wall one above that is refused.
         assert!(check_door_version(crate::versions::DOOR_NEWEST).is_ok());
         assert!(check_door_version(crate::versions::reads::DOOR + 1).is_err());
-        assert!(check_version(crate::versions::DOOR_NEWEST).is_err());
+        assert!(check_version(crate::versions::reads::WALL + 1).is_err());
     }
 
     #[test]
@@ -860,5 +854,25 @@ mod tests {
         assert!(w.check().is_err());
         w.end = [0.0, 0.0];
         assert!(w.check().unwrap_err().0.contains("too short"));
+    }
+
+    #[test]
+    fn a_curved_wall_is_saved_at_15_and_a_straight_one_gets_its_old_number_back() {
+        let mut model = Model::default();
+        let id = Id::from_u128(7);
+        model
+            .walls
+            .insert(id, Wall::new(id, [0.0, 0.0], [4.0, 0.0]));
+        model.set_versions();
+        let straight = model.walls[&id].version;
+        model.walls.get_mut(&id).unwrap().through = Some([2.0, 1.0]);
+        model.set_versions();
+        assert_eq!(model.walls[&id].version, crate::versions::WALL_CURVED);
+        let json = serde_json::to_string(&model.walls[&id]).unwrap();
+        let back: Wall = serde_json::from_str(&json).unwrap();
+        assert_eq!(back.through, Some([2.0, 1.0]));
+        model.walls.get_mut(&id).unwrap().through = None;
+        model.set_versions();
+        assert_eq!(model.walls[&id].version, straight);
     }
 }

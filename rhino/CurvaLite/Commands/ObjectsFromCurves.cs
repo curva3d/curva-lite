@@ -101,6 +101,30 @@ internal sealed class ObjectsFromCurves(
                 AddGuide(curve, placed);
                 continue;
             }
+            // A wall takes each arc of the curve as a curved wall, from its ends through its middle.
+            Curve[] segments = curve is PolyCurve poly ? poly.DuplicateSegments() : [curve];
+            if (kind == ObjectKind.Wall && segments.Any(IsArcLike))
+            {
+                foreach (Curve segment in segments)
+                {
+                    if (segment.IsLinear(doc.ModelAbsoluteTolerance))
+                    {
+                        Add(new Line(segment.PointAtStart, segment.PointAtEnd), placed);
+                    }
+                    else if (IsArcLike(segment))
+                    {
+                        AddArc(segment, placed);
+                    }
+                    else
+                    {
+                        foreach (Line? piece in CurvePicking.Pieces(segment, doc.ModelAbsoluteTolerance))
+                        {
+                            Add(piece, placed);
+                        }
+                    }
+                }
+                continue;
+            }
             foreach (Line? piece in CurvePicking.Pieces(curve, doc.ModelAbsoluteTolerance))
             {
                 Add(piece, placed);
@@ -188,6 +212,51 @@ internal sealed class ObjectsFromCurves(
         Line[] lines = [.. pieces.OfType<Line>()];
         AddIfPossible("curve", Edits.AddRailing(
             Guid.NewGuid(), lines.Select(l => l.To).Prepend(lines[0].From).Select(model.Units.Metres), settings));
+    }
+
+    /// <summary>A curve that is neither straight nor a polyline: an arc, a circle or a free curve. Those go to the curved walls.</summary>
+    private bool IsArcLike(Curve segment) =>
+        !segment.IsLinear(doc.ModelAbsoluteTolerance) && !segment.TryGetPolyline(out _);
+
+    /// <summary>
+    /// An arc as a curved wall: from its start to its end, and through its middle. A closed curve or one that is not an arc
+    /// cannot be one yet, and is skipped with the reason.
+    /// </summary>
+    private void AddArc(Curve segment, JsonObject placed)
+    {
+        // A circle is two half-circle walls, joined at their ends, as VisualARQ makes it.
+        if (segment.IsClosed && segment.TryGetCircle(out Circle circle, doc.ModelAbsoluteTolerance))
+        {
+            Point3d[] at = [circle.PointAt(0), circle.PointAt(Math.PI / 2), circle.PointAt(Math.PI), circle.PointAt(3 * Math.PI / 2), circle.PointAt(2 * Math.PI)];
+            AddArc(new ArcCurve(new Arc(at[0], at[1], at[2])), placed);
+            AddArc(new ArcCurve(new Arc(at[2], at[3], at[4])), placed);
+            return;
+        }
+        if (segment.IsClosed || !segment.TryGetArc(out Arc _, doc.ModelAbsoluteTolerance))
+        {
+            skipped.Add("free curve (curved walls take arcs and circles for now)", "free curves (curved walls take arcs and circles for now)");
+            return;
+        }
+        if (segment.GetLength() / model.Units.Scale < Shortest)
+        {
+            string length = SettingField.ShowLength(Shortest, doc);
+            skipped.Add($"piece shorter than {length}", $"pieces shorter than {length}");
+            return;
+        }
+        Guid id = Guid.NewGuid();
+        JsonObject wall = Edits.AddWall(id, model.Units.Metres(segment.PointAtStart), model.Units.Metres(segment.PointAtEnd), placed);
+        JsonObject curve = Edits.CurveWall(id, model.Units.Metres(segment.PointAtNormalizedLength(0.5)));
+        try
+        {
+            model.Core.Preview([wall, curve]);
+            made.Add(wall);
+            made.Add(curve);
+        }
+        catch (CoreException e)
+        {
+            string why = e.Message.TrimEnd('.');
+            skipped.Add($"arc ({why})", $"arcs ({why})");
+        }
     }
 
     /// <summary>One curve or piece that cannot become an object must not keep the others from getting theirs.</summary>

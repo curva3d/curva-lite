@@ -1,6 +1,8 @@
 using CurvaLite.Core;
 using NUnit.Framework;
+using Rhino.DocObjects;
 using Rhino.Geometry;
+using Rhino.Render;
 
 namespace CurvaLite.Tests;
 
@@ -63,6 +65,99 @@ public sealed class StairStyleTests : StairsTest
             w.Delete();
         }));
         Assert.That(StyleNames(ObjectKind.Stair), Is.EqualTo(new[] { StairStyleName }));
+    }
+
+    [Test]
+    public void AMaterialTypedForAPartIsTheMaterialOfThatPartOnTheDrawnStair()
+    {
+        Guid stair = TwoFlights();
+        OneAction(() => InWindow((w, draft) =>
+        {
+            w.Type("material_flights", "Oak");
+            Assert.That(draft.Error, Is.Null);
+        }));
+        Assert.That(StyleNamed(StairStyleName).PartMaterials?.GetValueOrDefault("Flights"), Is.EqualTo("Oak"));
+        // Open the window again: the value is still there, and the drawn flights carry the material.
+        InWindow((w, _) => Assert.That(StyleNamed(StairStyleName).PartMaterials?.GetValueOrDefault("Flights"), Is.EqualTo("Oak")));
+        // A part given a material of its own gets the document's material of that name, as the walls' cells do.
+        bool drawn = OnRhino.Get(() => ((InstanceObject)Doc.Objects.FindId(stair)).InstanceDefinition.GetObjects()
+            .Any(o => o.Attributes.MaterialSource == ObjectMaterialSource.MaterialFromObject && o.Attributes.MaterialIndex >= 0
+                && Doc.Materials[o.Attributes.MaterialIndex].Name == "Curva Lite: Oak"));
+        Assert.That(drawn, Is.True, "the flights are drawn in the material typed for them");
+    }
+
+    [Test]
+    public void CurvedLandingEdgesAreSetInTheWindowAndMakeTheStair()
+    {
+        Guid stair = TwoFlights();
+        OneAction(() => InWindow((w, draft) =>
+        {
+            w.Type("curved_landings", "Yes");
+            Assert.That(draft.Error, Is.Null);
+        }));
+        Assert.That(StyleNamed(StairStyleName).CurvedLandings, Is.True);
+        // Open the window again: the choice is still there, and the stair is still drawn.
+        InWindow((w, _) => Assert.That(StyleNamed(StairStyleName).CurvedLandings, Is.True));
+        Assert.That(Volume(stair), Is.GreaterThan(0));
+    }
+
+    [Test]
+    public void AWaistIsListedOnlyWhenTheStyleHasNoBoards()
+    {
+        TwoFlights();
+        InWindow((w, _) =>
+        {
+            Assert.That(w.PartList!.Listed, Does.Contain("Waist"), "a slab style has a waist");
+            w.Type("boards", "Yes");
+            Assert.That(w.PartList.Listed, Does.Not.Contain("Waist"), "boards have no waist");
+            Assert.That(w.PartList.Listed, Does.Contain("Boards"));
+        });
+    }
+
+    [Test]
+    public void TheStylesPartsAreATreeAndEachPartShowsItsOwnValues()
+    {
+        TwoFlights();
+        try
+        {
+            InTree();
+        }
+        catch (Exception e)
+        {
+            TestContext.Out.WriteLine($"TREE EXCEPTION {e.GetType().Name}: {e.Message} at {e.StackTrace}");
+            throw;
+        }
+    }
+
+    private void InTree() => InWindow((w, _) =>
+        {
+            // A style of slab has the waist, and its boards are left out.
+            Assert.That(w.PartList!.Listed, Does.Contain("Waist").And.Contain("Landings").And.Contain("Plan").And.Contain("Comfort"));
+            Assert.That(w.PartList.Listed, Does.Contain("Boards (left out)"));
+            w.PartList.Choose("Landings");
+            Assert.That(w.IsShown("material_landings"), Is.True);
+            Assert.That(w.IsShown("material_treads"), Is.False, "a part shows only its own values");
+            w.PartList.Choose("Waist");
+            Assert.That(w.IsShown("material_flights"), Is.True);
+            Assert.That(w.IsShown("material_landings"), Is.False);
+            // With boards the waist goes and the boards come.
+            w.Type("boards", "Yes");
+            Assert.That(w.PartList.Listed, Does.Not.Contain("Waist"));
+            Assert.That(w.PartList.Listed, Does.Contain("Boards"));
+            w.PartList.Choose("Boards");
+            Assert.That(w.IsShown("material_treads"), Is.True);
+            Assert.That(w.IsShown("tread_thickness"), Is.True);
+        });
+
+    [Test]
+    public void AStepNumberMeasuredAgainstTheCurrentAnnotationStyle()
+    {
+        // Measured in the test Rhino: the text height and font of the document's current annotation style, next to the
+        // height that a stair's step number has now for a tread of 280 mm.
+        TwoFlights();
+        (double height, string face) = OnRhino.Get(() => (Doc.DimStyles.Current.TextHeight, Doc.DimStyles.Current.Font?.FaceName ?? "none"));
+        TestContext.Out.WriteLine($"ANNOTATION text height {height} in {Doc.ModelUnitSystem}, font {face}");
+        TestContext.Out.WriteLine($"STEP NUMBER height now {Math.Min(0.28 * 0.35, 0.1)} m for a 280 mm tread");
     }
 
     [TestCase("slab_thickness", "0.6")]

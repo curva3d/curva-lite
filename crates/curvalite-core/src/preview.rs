@@ -2,6 +2,8 @@
 
 use opo_engine::{Body, Loop, NurbsCurve};
 
+use crate::roof_hole::{Top, lift_onto};
+
 /// Points in space joined by straight lines.
 pub type Line = Vec<[f64; 3]>;
 
@@ -60,6 +62,30 @@ pub fn bounds(body: &Body) -> Option<[[f64; 3]; 2]> {
 /// A ring of points, closed.
 fn closed_ring(points: &[[f64; 3]]) -> Line {
     points.iter().chain(points.first()).copied().collect()
+}
+
+/// The outlines of the layers of a roof. The cutters of its openings are not outlines of the roof: their bottom loops lie below
+/// the roof. With the top of the roof, each loop of a cutter is lifted onto the roof, where the outline of the opening is.
+pub(crate) fn roof_layer_lines(body: &Body, top: Option<&Top>) -> Vec<Line> {
+    let Some(top) = top else {
+        return base_lines(body);
+    };
+    match body {
+        Body::Difference { from, minus } => roof_layer_lines(from, Some(top))
+            .into_iter()
+            .chain(
+                minus
+                    .iter()
+                    .flat_map(base_lines)
+                    .filter_map(|l| lift_onto(top, &l)),
+            )
+            .collect(),
+        Body::Union { of } => of
+            .iter()
+            .flat_map(|b| roof_layer_lines(b, Some(top)))
+            .collect(),
+        _ => base_lines(body),
+    }
 }
 
 /// The closed edges of the bottom of a solid.

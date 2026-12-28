@@ -20,6 +20,27 @@ internal sealed record CurtainWallSplit(bool Stacked, CurtainWallPart[] Parts);
 /// <summary>One part of a split: its size and the width its cells are nearest to. The last part is what is left.</summary>
 internal sealed record CurtainWallPart(CurtainWallPartSize Size, double CellWidth);
 
+/// <summary>How the cells are counted, across the curtain wall and up it. A direction left out keeps its default.</summary>
+internal sealed record CurtainWallGrid(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CurtainWallDivide? Across = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CurtainWallDivide? Up = null);
+
+/// <summary>One way to divide: a fixed number of cells, or cells of a fixed size with the place they start from.</summary>
+internal sealed record CurtainWallDivide(
+    string By,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Number = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Size = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? From = null);
+
+/// <summary>The width and depth of one profile of the frame.</summary>
+internal sealed record CurtainWallProfile(double Width, double Depth);
+
+/// <summary>The frame round the edge: whether it is there, and its top and bottom and side profiles.</summary>
+internal sealed record CurtainWallFrame(bool On, CurtainWallProfile TopAndBottom, CurtainWallProfile Sides);
+
+/// <summary>The turn of the mullions and of the transoms, in degrees.</summary>
+internal sealed record CurtainWallTurns(double Mullion, double Transom);
+
 /// <summary>A percentage of the whole, or a length, whichever is not null.</summary>
 internal sealed record CurtainWallPartSize(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Percent,
@@ -44,9 +65,17 @@ internal sealed record CurtainWallStyle(
 
     public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 
-    /// <summary>The Grasshopper definition that makes the curtain wall along its line.</summary>
+    /// <summary>How its cells are counted by a number or a size. Null for the module across and the storeys up.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Gh.GhStyle? Grasshopper { get; init; }
+    public CurtainWallGrid? Grid { get; init; }
+
+    /// <summary>The frame round the edge, or null for the members of the mullions and transoms as before.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CurtainWallFrame? Frame { get; init; }
+
+    /// <summary>The turn of the mullions and the transoms in degrees, or null for none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CurtainWallTurns? Turns { get; init; }
 }
 
 /// <summary>The curtain wall styles of a file, as they are saved in it.</summary>
@@ -62,7 +91,4 @@ internal sealed record ChangedCurtainWall(
 {
     /// <summary>How its parts look, by name, and without a name the rest. Null when all looks as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
-
-    /// <summary>How to run its Grasshopper definition. Rhino makes the shape then, and there are no parts.</summary>
-    public Gh.GhRun? Grasshopper { get; init; }
 }

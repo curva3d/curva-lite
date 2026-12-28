@@ -61,10 +61,6 @@ internal sealed record DoorStyle(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? HandlePlateDirection { get; init; }
 
-    /// <summary>The definition that makes its shape, for a door made from a Grasshopper file.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Gh.GhStyle? Grasshopper { get; init; }
-
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StyleAttributes? Attributes { get; init; }
 

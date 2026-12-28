@@ -68,6 +68,9 @@ pub struct SlabSettings {
     /// Its slope. Not saved for a level slab, so that the record stays as before.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub slope: Option<crate::slab_slope::SlabSlope>,
+    /// Whether a sloped slab takes how its edges are cut from its style, not from its slope. Not saved when not.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub edge_by_style: bool,
 }
 
 impl Default for SlabSettings {
@@ -83,6 +86,7 @@ impl Default for SlabSettings {
             link_to_level: true,
             plan_visibility: PlanVisibility::Overhead,
             slope: None,
+            edge_by_style: false,
         }
     }
 }
@@ -222,6 +226,20 @@ impl Outline {
 }
 
 impl Slab {
+    /// The slope that the shape is cut with: its own, with the edge of its style where it takes that from the style.
+    pub(crate) fn cut_slope(&self) -> Option<crate::slab_slope::SlabSlope> {
+        self.settings.slope.map(|s| {
+            if self.settings.edge_by_style {
+                crate::slab_slope::SlabSlope {
+                    edge: self.style.edge,
+                    ..s
+                }
+            } else {
+                s
+            }
+        })
+    }
+
     /// Its pieces.
     pub fn pieces(&self) -> impl Iterator<Item = &Area> {
         std::iter::once(&self.area).chain(&self.more)
@@ -484,11 +502,35 @@ pub(crate) fn add(
 
 fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()> {
     let slab = slab_mut(model, id)?;
-    slab.settings = changed(&slab.settings, settings)?;
+    let mut rest = settings.clone();
+    if let Some(choice) = rest.remove("slope_edge") {
+        set_edge(slab, &choice)?;
+    }
+    slab.settings = changed(&slab.settings, &rest)?;
     let name = slab.settings.style.clone();
     if settings.contains_key("style") {
         let style = styles::find(&model.slab_styles, &name)?.clone();
         slab_mut(model, id)?.set_style(&style);
+    }
+    Ok(())
+}
+
+/// Choose how the edges of a sloped slab are cut: plumb, square or level, or those of its style.
+fn set_edge(slab: &mut Slab, choice: &Json) -> Result<()> {
+    if slab.settings.slope.is_none() {
+        return Err(Error::new(
+            "The slab is not sloped, so its edges have no slope to cut to.",
+        ));
+    }
+    if choice.as_str() == Some("style") {
+        slab.settings.edge_by_style = true;
+        return Ok(());
+    }
+    let edge: crate::slab_slope::EdgeCut = serde_json::from_value(choice.clone())
+        .map_err(|_| Error::new("There is no such edge cut."))?;
+    slab.settings.edge_by_style = false;
+    if let Some(slope) = slab.settings.slope.as_mut() {
+        slope.edge = edge;
     }
     Ok(())
 }

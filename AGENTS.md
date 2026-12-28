@@ -22,6 +22,10 @@ The owner is an architect and expert Rhino user, not a programmer.
 - **Everything works on Mac too** (owner's rule, 21 December 2026). Rhino 8 for Mac gets the same functions as Windows. Use only
   what both have: RhinoCommon, Eto and .NET itself. Code that calls Windows needs a Mac way beside it in the same change. Say what
   was not tried on a Mac.
+- **No Grasshopper** (owner's rule, 21 December 2026: "I don't want curva lite dependent on grasshopper as it's slow and buggy").
+  Curva Lite does not depend on Grasshopper. Build no styles made with Grasshopper and no Grasshopper components, even where
+  VisualARQ has them: this rule comes before "Do what VisualARQ does". What was built has been taken out (owner's decision,
+  27 December 2026).
 
 ## Clean room
 

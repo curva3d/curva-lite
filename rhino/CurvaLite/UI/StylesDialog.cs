@@ -13,8 +13,12 @@ internal sealed class StylesDialog : StylesWindow
     private readonly GridView grid = new() { Size = new Size(360, 200), AllowMultipleSelection = false };
     private readonly Label total = new();
     private readonly TextBox height = new();
-    private readonly TableLayout styleInputs = new() { Spacing = new Size(8, 4) };
+    private readonly DropDown edge = new() { DataStore = new[] { "Plumb", "Square to the slope", "Level" } };
     private readonly ObservableCollection<LayerRow> rows = [];
+
+    /// <summary>The edge cut that each entry of the list of edges means; plumb is none, which is not saved.</summary>
+    private static readonly string?[] EdgeIds = [null, "square", "level"];
+    private bool syncingEdge;
 
     public StylesDialog(RhinoDoc doc, StyleDraft draft)
         : base(doc, draft)
@@ -35,8 +39,16 @@ internal sealed class StylesDialog : StylesWindow
                 ButtonRow.Button("Add", () => AddLayer(grid.SelectedRow)), ButtonRow.Button("Remove", () => WithRow(RemoveLayer)),
                 ButtonRow.Button("Up", () => WithRow(i => MoveLayer(i, -1))), ButtonRow.Button("Down", () => WithRow(i => MoveLayer(i, 1)))),
             new TableRow(new TableLayout(new TableRow(new Label { Text = "Height", Visible = HasHeight(draft.Kind) }, height)) { Spacing = new Size(6, 0) }),
-            total,
-            styleInputs);
+            new TableRow(new TableLayout(new TableRow(new Label { Text = "Edge cut on a slope", Visible = draft.Kind == ObjectKind.Slab }, edge)) { Spacing = new Size(6, 0) }),
+            total);
+        edge.Visible = draft.Kind == ObjectKind.Slab;
+        edge.SelectedIndexChanged += (_, _) =>
+        {
+            if (!syncingEdge && Draft.Kind == ObjectKind.Slab && Chosen is { } style && edge.SelectedIndex >= 0)
+            {
+                TryChange(style, style with { Edge = EdgeIds[edge.SelectedIndex] });
+            }
+        };
         height.Visible = HasHeight(draft.Kind);
         height.LostFocus += (_, _) => TypeHeight(height.Text);
         height.KeyDown += (_, e) =>
@@ -94,36 +106,19 @@ internal sealed class StylesDialog : StylesWindow
     /// <inheritdoc/>
     protected override void ShowParts()
     {
+        if (Draft.Kind == ObjectKind.Slab)
+        {
+            // Showing a style is not a change of it, so the list is set without writing the style back.
+            syncingEdge = true;
+            edge.SelectedIndex = Math.Max(0, Array.IndexOf(EdgeIds, Chosen?.Edge));
+            syncingEdge = false;
+        }
         rows.Clear();
         foreach (StyleLayer layer in Chosen?.Layers ?? [])
         {
             rows.Add(new LayerRow(layer, doc, LayersChanged));
         }
         ShowTotal();
-    }
-
-    /// <summary>The inputs that a Grasshopper style sets for all its objects, with what their controls show, for tests.</summary>
-    internal Dictionary<string, Control> StyleInputs { get; } = [];
-
-    /// <inheritdoc/>
-    protected override void AfterParts()
-    {
-        styleInputs.Rows.Clear();
-        StyleInputs.Clear();
-        styleInputs.Visible = Chosen?.Grasshopper is not null;
-        if (Chosen?.Grasshopper is not { } gh)
-        {
-            return;
-        }
-        // The layers stay: their thickness is that of the wall, which the definition is told and doors are placed in.
-        Gh.GhStyleDialogs.ShowInputs(styleInputs, StyleInputs, gh, (input, value) =>
-        {
-            if (!IsLoading && Chosen is { Grasshopper: { } now } current)
-            {
-                TryChange(current, current with { Grasshopper = now with { Inputs = [.. now.Inputs.Select(i => i.Name == input.Name ? i with { Value = value } : i)] } });
-            }
-        });
-        Say($"Made from the Grasshopper file {gh.FileName}. Press Edit to change its other parameters.");
     }
 
     private void Arrange(Action<List<StyleLayer>> change, int selected)

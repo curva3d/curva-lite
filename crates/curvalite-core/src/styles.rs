@@ -12,6 +12,7 @@ use crate::member::Member;
 use crate::model::{Door, FIRST_LAYER_RIGHT, Model, VERSION_OF_LOOKS, Wall};
 use crate::railing::Railing;
 use crate::slab::Slab;
+use crate::slab_slope::EdgeCut;
 use crate::space::Space;
 use crate::stair::Stair;
 use crate::tag::Tag;
@@ -131,9 +132,9 @@ pub struct WallStyle {
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
-    /// The Grasshopper definition that makes the wall along its line, in place of its layers.
+    /// A Grasshopper definition in a file of 0.1.5 or older. A style that has one is refused.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub grasshopper: Option<crate::grasshopper::GrasshopperStyle>,
+    pub grasshopper: Option<crate::removed::Definition>,
 }
 
 fn height() -> f64 {
@@ -150,6 +151,17 @@ pub struct SlabStyle {
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
+    /// How the outer edges of a sloped slab that takes its edge from this style are cut. Plumb is not saved.
+    #[serde(default, skip_serializing_if = "is_plumb_edge")]
+    pub edge: EdgeCut,
+    /// A Grasshopper definition in a file of 0.1.5 or older. A style that has one is refused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grasshopper: Option<crate::removed::Definition>,
+}
+
+/// Whether an edge is the plumb one, which a style does not save.
+fn is_plumb_edge(edge: &EdgeCut) -> bool {
+    *edge == EdgeCut::Plumb
 }
 
 /// What the styles of every kind of object have in common.
@@ -162,6 +174,8 @@ pub trait Style: Clone + PartialEq + 'static {
     const NEXT: u32 = Self::LATEST + 1;
     /// The version of a list or record with what the published 0.1.4 does not know.
     const V015: u32 = Self::NEXT + 1;
+    /// The version of a list with what the published 0.1.5 does not know.
+    const V016: u32 = Self::V015 + 1;
     /// The version of a list in which no style has attributes of its own. An older Curva Lite can
     /// read it. It would drop the attributes without a word.
     const PLAIN: u32;
@@ -180,6 +194,10 @@ pub trait Style: Clone + PartialEq + 'static {
     }
     /// Whether it has something that the published 0.1.4 does not know. See `versions`.
     fn needs_015(&self) -> bool {
+        false
+    }
+    /// Whether it has something that the published 0.1.5 does not know. See `versions`.
+    fn needs_016(&self) -> bool {
         false
     }
     /// A part that looks like another one while it has no attributes of its own, as the pair of their names.
@@ -309,7 +327,9 @@ pub(crate) trait Styled {
 
 /// The version of a record that copies a style: the latest when the style has what 0.1.2 does not know.
 pub(crate) fn record_version<S: Style>(style: &S) -> u32 {
-    if style.needs_015() {
+    if style.needs_016() {
+        S::V016
+    } else if style.needs_015() {
         S::V015
     } else if style.needs_next() {
         S::NEXT
@@ -332,21 +352,24 @@ pub struct StyleList<S = WallStyle> {
 impl<S: Style> StyleList<S> {
     /// These styles, to save.
     pub fn new(styles: &[S]) -> StyleList<S> {
+        let version = if styles.iter().any(Style::needs_016) {
+            S::V016
+        } else if styles.iter().any(Style::needs_015) {
+            S::V015
+        } else if styles.iter().any(Style::needs_next) {
+            S::NEXT
+        } else if styles.iter().any(Style::needs_latest) {
+            S::LATEST
+        } else if styles
+            .iter()
+            .all(|s| attributes::is_plain(s) && !s.needs_newest())
+        {
+            S::PLAIN
+        } else {
+            S::VERSION
+        };
         StyleList {
-            version: if styles.iter().any(Style::needs_015) {
-                S::V015
-            } else if styles.iter().any(Style::needs_next) {
-                S::NEXT
-            } else if styles.iter().any(Style::needs_latest) {
-                S::LATEST
-            } else if styles
-                .iter()
-                .all(|s| attributes::is_plain(s) && !s.needs_newest())
-            {
-                S::PLAIN
-            } else {
-                S::VERSION
-            },
+            version,
             styles: styles.to_vec(),
         }
     }
@@ -401,6 +424,8 @@ static STARTING_SLABS: LazyLock<[SlabStyle; 2]> = LazyLock::new(|| {
         name: name.into(),
         layers: layers(all),
         attributes: StyleAttributes::default(),
+        edge: EdgeCut::Plumb,
+        grasshopper: None,
     };
     [
         style(
@@ -448,7 +473,7 @@ impl Style for WallStyle {
     const PART: &'static str = "layers";
 
     fn needs_next(&self) -> bool {
-        self.layers.iter().any(|l| !l.function.is_none()) || self.grasshopper.is_some()
+        self.layers.iter().any(|l| !l.function.is_none())
     }
 
     fn of(&self) -> &'static str {
@@ -494,17 +519,10 @@ impl Style for WallStyle {
     }
 
     fn check(&self) -> Result<()> {
+        crate::removed::refuse_removed(self.grasshopper.as_ref())?;
         self.check_layers()?;
         if !(self.height.is_finite() && self.height > 0.0) {
             return Err(Error::new("The style's height must be more than zero."));
-        }
-        if let Some(definition) = &self.grasshopper {
-            definition.check()?;
-            if definition.path.is_none() {
-                return Err(Error::new(
-                    "A wall needs a curve input of the definition that gets its path.",
-                ));
-            }
         }
         Ok(())
     }
@@ -535,11 +553,22 @@ pub fn starting_slab_styles() -> &'static [SlabStyle] {
 
 impl Style for SlabStyle {
     const VERSION: u32 = 2;
+    // A list with a layer function is 3; a list with an edge cut, which 0.1.5 does not know, is 5 (V016).
     const PLAIN: u32 = 1;
     const PART: &'static str = "layers";
 
     fn needs_next(&self) -> bool {
         self.layers.iter().any(|l| !l.function.is_none())
+    }
+
+    fn check(&self) -> Result<()> {
+        crate::removed::refuse_removed(self.grasshopper.as_ref())?;
+        self.check_layers()
+    }
+
+    /// 0.1.5 would drop an edge cut without a word.
+    fn needs_016(&self) -> bool {
+        self.edge != EdgeCut::Plumb
     }
 
     fn of(&self) -> &'static str {
@@ -582,10 +611,6 @@ impl Style for SlabStyle {
 
     fn looks(&self) -> Looks {
         attributes::looks_of_layers(&self.attributes.own, &layer_attributes(&self.layers))
-    }
-
-    fn check(&self) -> Result<()> {
-        self.check_layers()
     }
 }
 
@@ -680,11 +705,25 @@ pub(crate) fn delete<'a, O: Styled + 'a>(
     Ok(())
 }
 
-/// Replace the styles by those of a file. Damaged ones are left out: objects have their style in
-/// their own record too.
-pub(crate) fn restore<S: Style>(styles: &mut Vec<S>, list: &StyleList<S>) -> Result<()> {
-    if list.version > S::V015 {
+/// Replace the styles by those of a file. Damaged ones are left out, as objects have their style in their own record too.
+/// Answers a message for each of those, so that none goes without a word.
+pub(crate) fn restore<S: Style>(styles: &mut Vec<S>, list: &StyleList<S>) -> Result<Vec<String>> {
+    if list.version > S::V016 {
         return Err(Error::new(crate::model::NEWER));
+    }
+    let mut left_out = Vec::new();
+    for style in &list.styles {
+        if let Err(error) = style.check() {
+            // A style made with Grasshopper refuses the whole file, also when no object uses it.
+            if error.to_string().contains(crate::removed::REMOVED) {
+                return Err(error);
+            }
+            left_out.push(format!(
+                "The {} style “{}” of this file is damaged and was left out of the list. {error}",
+                style.of(),
+                style.name()
+            ));
+        }
     }
     let first = styles.first().and_then(|s| s.starting_like().first());
     styles.clear();
@@ -698,7 +737,7 @@ pub(crate) fn restore<S: Style>(styles: &mut Vec<S>, list: &StyleList<S>) -> Res
     {
         styles.insert(0, first.clone());
     }
-    Ok(())
+    Ok(left_out)
 }
 
 impl Model {

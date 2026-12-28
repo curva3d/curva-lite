@@ -4,7 +4,7 @@
 use serde::Serialize;
 
 use crate::Session;
-use crate::layers::without_openings;
+use crate::layers::{arcs_without_openings, without_openings};
 use crate::model::{Id, Model};
 use crate::opo::WallShape;
 use crate::preview::{Line, curve_line};
@@ -20,6 +20,9 @@ pub struct CutLines {
     pub frame: Frame,
     /// The lines, in the frame, at the height of the cut.
     pub lines: Vec<Line>,
+    /// The arcs of a curved wall's layers, in the frame, at the height of the cut.
+    #[serde(default)]
+    pub arcs: Vec<[[f64; 3]; 3]>,
     /// The numbers of the steps of a stair.
     pub texts: Vec<PlanText>,
 }
@@ -41,7 +44,7 @@ impl Session {
         let mut all = walls(self.model(), self.built(), z);
         all.extend(doors(self.model(), self.built(), z));
         all.extend(cut_stairs(self, z));
-        all.retain(|c| !c.lines.is_empty());
+        all.retain(|c| !c.lines.is_empty() || !c.arcs.is_empty());
         all
     }
 }
@@ -55,6 +58,7 @@ fn walls(model: &Model, built: &Built, z: f64) -> Vec<CutLines> {
             id: *id,
             frame: wall.frame,
             lines: enlarged(layer_lines(shape, up / wall.scale), wall.scale),
+            arcs: layer_arcs(shape, up / wall.scale),
             texts: Vec::new(),
         })
     };
@@ -64,6 +68,11 @@ fn walls(model: &Model, built: &Built, z: f64) -> Vec<CutLines> {
 fn layer_lines(wall: &WallShape, height: f64) -> Vec<Line> {
     let lines = wall.layer_lines_at(height);
     without_openings(lines, &wall.holes)
+}
+
+fn layer_arcs(wall: &WallShape, height: f64) -> Vec<[[f64; 3]; 3]> {
+    let arcs = wall.layer_arcs_at(height);
+    arcs_without_openings(arcs, &wall.holes)
 }
 
 fn doors(model: &Model, built: &Built, z: f64) -> Vec<CutLines> {
@@ -78,6 +87,7 @@ fn doors(model: &Model, built: &Built, z: f64) -> Vec<CutLines> {
             id: *id,
             frame: door.frame,
             lines: enlarged(at_height(swing(), up / door.scale), door.scale),
+            arcs: Vec::new(),
             texts: Vec::new(),
         })
     };

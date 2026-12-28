@@ -314,29 +314,6 @@ fn a_hip_roof_over_an_l_is_written_over_both_arms() {
     assert!(b[2] > 0.5, "the ridge rises: {b:?}");
 }
 
-#[test]
-fn a_door_of_a_grasshopper_file_is_named_and_its_wall_is_written_whole() {
-    let mut s = session();
-    let mut style = json!(s.model().door_styles[0]);
-    style["name"] = json!("Made");
-    style["grasshopper"] = json!({ "file_name": "door.gh", "file": "AAAA",
-        "pieces": [{ "name": "Frame" }], "outputs": [], "hole": "auto",
-        "inputs": [{ "name": "Width", "kind": "slider", "editable": "object", "default": 1.0, "min": 0.5, "max": 2.0 }] });
-    s.apply(&[
-        add_wall(1, [0.0, 0.0], [6.0, 0.0]),
-        edit(json!({ "do": "add_door_style", "style": style })),
-        add_door(2, [2.0, 0.0]),
-        edit(json!({ "do": "change_doors", "ids": [id(2)], "settings": { "style": "Made" } })),
-    ])
-    .unwrap();
-    let (left, text) = export(&s, "made");
-    says(&left, "1 door: made from a Grasshopper file");
-    let file = right(&text);
-    assert!(file.of("IFCDOOR").next().is_none());
-    assert!(file.of("IFCOPENINGELEMENT").next().is_none());
-    assert_eq!(file.of("IFCWALL").count(), 1);
-}
-
 /// A wall with a door and a window, after these changes of their styles.
 fn styled(door: &Json, window: &Json, settings: &Json) -> (Vec<String>, String) {
     let mut s = session();

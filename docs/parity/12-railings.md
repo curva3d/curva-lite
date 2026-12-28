@@ -78,7 +78,7 @@ the baluster; draw the railing as in way 1 or 2.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A style made by Grasshopper, along the path | built | The path and the height go to inputs that the style links (`docs/behaviour/42`, section 11; our choice, to try). |
+| A style made by Grasshopper, along the path | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
 
 ## Command-line options and starting values
 
@@ -146,7 +146,7 @@ Curva Lite a style has one top rail, posts and one kind of infill.
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **done** | Right-click menu: `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. The buttons are at the top, above the list, in the one window that every kind uses: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle` |
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **differs** | The window draws the style on an example, in plan and in 3D, from the shape that the core makes, as the insert window does: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`. It does not turn, zoom or let parts be clicked |
 | Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
-| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | built | As for columns, with **Path curve** and **Height** in step 2. |
+| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
 | Parameters tab: your own fields, with values by style | **done** | `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne` (style value, then the value of one object goes first) |
 | Attributes by style and by part: layer and visibility | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (layer and visibility, by style and by part) |
 | Attributes: render material | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (render material) |

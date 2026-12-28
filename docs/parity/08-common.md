@@ -86,7 +86,7 @@ Ours: one window for each kind (`StylesWindow`). Tests: `StyleTests.TheWindowMak
 - List of styles — **done**
 - New style — **done**, but see the next line
 - New style in steps, for walls, columns, doors, windows, stairs and tables — **differs**: the window of the kind makes a style by New and a copy of the first (`StyleTests.TheWindowMakesRenamesChangesAndDeletesStyles`). **Not built**: not in description
-- New style from a Grasshopper definition: choose the file, general values, geometry, parameters — **done** for columns and beams (the wizard of four steps, `GrasshopperStyleTests`); for the other kinds **missing**, see `20-grasshopper-styles.md`. Tried: offered for walls, doors and windows, not for openings; the other kinds were not looked at
+- New style from a Grasshopper definition — **left out** by the owner's rule (`docs/plan.md`, decision 10)
 - Duplicate — **done**
 - Rename — **done**
 - Delete, refused when in use — **done** (`StyleTests.TheWindowRefusesWhatCannotBe`)
@@ -128,7 +128,7 @@ Tried in the styles of walls and slabs. A style starts with everything by object
 
 # Parameters
 
-Values of one's own, on any object, also plain Rhino objects. Description: `docs/behaviour/32-own-fields.md`. Tests: `FieldTests`, `GrasshopperStyleTests`.
+Values of one's own, on any object, also plain Rhino objects. Description: `docs/behaviour/32-own-fields.md`. Tests: `FieldTests`.
 
 - For the document: add, edit, remove, in Rhino's document properties — **done** (`DocumentFieldsPage`; `FieldTests.TheFieldsOfTheFileAreMadeFilteredAndRemovedInTheirWindow`)
 - For a style, with a value that an object can change — **done** (`FieldTests.AStyleHasAValueAndOneObjectCanHaveAnotherOfItsOwn`)
@@ -317,7 +317,7 @@ Checked in the code and tests of Curva Lite on 20 December 2026. VisualARQ was n
 1. Fillet with a radius: opo#65 (beams, railings, curtain walls); for walls no issue, `target/opo-missing-2.md`.
 2. Own profiles for doors, windows, railing parts and curtain wall parts: library#207.
 3. The IFC tag and the layers of the IFC export for plain Rhino objects: opo-rs#118.
-4. Grasshopper styles for kinds other than columns and beams: ours, see `20-grasshopper-styles.md`.
+4. Grasshopper styles are left out by the owner's rule (`docs/plan.md`, decision 10).
 5. Imperial template, other languages, a window of our own for the properties, control points for several objects: not built, not described (or decided against).
 
 Solids on objects of every kind, also with layers, mirroring and copying:

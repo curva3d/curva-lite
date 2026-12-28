@@ -25,6 +25,11 @@ pub struct ChangedSlab {
     pub scale: f64,
     /// The solid, in the frame. `None` when it could not be made.
     pub solid: Option<Body>,
+    /// For a cut solid: for each part, the flat triangles of each of its convex pieces, for Rhino to join into solids
+    /// when its own Boolean on `solid` fails. Not saved: the file keeps the cut as it is.
+    /// Temporary, until OPO has a closed polyhedron body (opo-format/opo-rs#369).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fallback: Option<Vec<crate::fallback::Triangles>>,
     /// The lines between its layers, around its sides, in the frame.
     pub layer_lines: Vec<Line>,
     /// The material of the solid: that of its core.
@@ -110,13 +115,15 @@ pub(crate) fn changed_slabs(before: &State, after: &State, out: &mut Changes) {
                 ),
             scale: record.scale,
             solid: shape.ok().map(|s| s.solid.clone()),
+            fallback: shape.ok().and_then(|s| crate::fallback::of_parts(&s.parts)),
             layer_lines: shape.map_or(Vec::new(), |s| s.layer_lines.clone()),
             material: opo::slab_material(record.style.main_kind()),
             thickness,
             area,
-            volume: record
-                .solids
-                .volume(shape.map_or(0.0, |s| volume_of(s, new.scale)), None),
+            volume: record.solids.volume(
+                shape.map_or(0.0, |s| volume_of(s, new.scale, cuts_edges(record))),
+                None,
+            ),
             corners: corners(record, z),
             holes: record.pieces().map(|p| p.holes.len()).collect(),
             layers: layers(record),
@@ -127,14 +134,21 @@ pub(crate) fn changed_slabs(before: &State, after: &State, out: &mut Changes) {
 }
 
 /// What a slab comes to, in the size of the object: what its solid has left when others have cut it.
-pub(crate) fn volume_of(shape: &SlabShape, scale: f64) -> f64 {
-    let own = if shape.is_cut {
+/// A slab with a level or square edge is measured from its solid too, as the edge takes off wedges.
+pub(crate) fn volume_of(shape: &SlabShape, scale: f64, exact: bool) -> f64 {
+    let own = if shape.is_cut || exact {
         crate::preview::volume(&shape.solid)
     } else {
         shape.area * shape.thickness
     };
     // Nothing left is 0, and not -0.
     own * scale * scale * scale + 0.0
+}
+
+/// Whether the outer edges of a sloped slab are cut other than plumb, so that its solid has less than its area.
+pub(crate) fn cuts_edges(slab: &Slab) -> bool {
+    slab.cut_slope()
+        .is_some_and(|s| s.edge != crate::slab_slope::EdgeCut::Plumb)
 }
 
 /// Its corners in space. Those of a sloped slab lie on its reference face, the lowest one at its elevation.

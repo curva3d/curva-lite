@@ -46,16 +46,6 @@ internal abstract class ValuesWindow<T> : StylesWindow
         }
     }
 
-    /// <summary>Show no list of parts, and all the values that there are.</summary>
-    protected void WithoutParts()
-    {
-        if (PartList is { } list)
-        {
-            list.Visible = false;
-            rows.Within(null);
-        }
-    }
-
     /// <summary>The list of the parts, with the values of the chosen one beside it.</summary>
     protected TableRow PartsAndValues(params StylePartEntry[] parts)
     {
@@ -79,10 +69,6 @@ internal abstract class ValuesWindow<T> : StylesWindow
 
     /// <summary>Change the name of a value, or hide it where it does nothing.</summary>
     protected void Show(string key, string label, bool isVisible) => rows.Show(key, label, isVisible);
-
-    protected void ShowAll() => rows.ShowAll();
-
-    protected void HideAllBut(params string[] keys) => rows.HideAllBut(keys);
 
     protected void AddLength(string key, string label, Func<T, double> read, Func<T, double, T> write) => rows.AddLength(key, label, read, write);
 

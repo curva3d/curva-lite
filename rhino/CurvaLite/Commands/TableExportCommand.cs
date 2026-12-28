@@ -38,6 +38,7 @@ public sealed class TableExportCommand : Command
         OptionToggle units = new(false, "No", "Yes");
         OptionToggle areas = new(false, "No", "Yes"), volumes = new(false, "No", "Yes"), angles = new(false, "No", "Yes");
         OptionToggle comma = new(false, "Point", "Comma");
+        OptionToggle separator = new(false, "Comma", "Semicolon");
         using (GetOption ask = new())
         {
             ask.SetCommandPrompt("How numbers are written. Press Enter to choose the file");
@@ -46,6 +47,7 @@ public sealed class TableExportCommand : Command
             ask.AddOptionToggle("Volumes", ref volumes);
             ask.AddOptionToggle("Angles", ref angles);
             ask.AddOptionToggle("Decimal", ref comma);
+            ask.AddOptionToggle("Separator", ref separator);
             ask.AcceptNothing(true);
             for (GetResult result = ask.Get(); result != GetResult.Nothing; result = ask.Get())
             {
@@ -55,11 +57,11 @@ public sealed class TableExportCommand : Command
                 }
             }
         }
-        if (Place(found.Settings.Name, mode, out bool semicolon) is not { } path)
+        if (Place(found.Settings.Name, mode) is not { } path)
         {
             return Result.Cancel;
         }
-        model.Core.ExportTable(table, TableEdits.View(doc, found.Settings, null), path, units.CurrentValue, comma.CurrentValue, areas.CurrentValue, volumes.CurrentValue, angles.CurrentValue, semicolon);
+        model.Core.ExportTable(table, TableEdits.View(doc, found.Settings, null), path, units.CurrentValue, comma.CurrentValue, areas.CurrentValue, volumes.CurrentValue, angles.CurrentValue, separator.CurrentValue);
         RhinoApp.WriteLine($"{found.Settings.Name} was written to {path}.");
         return Result.Success;
     });
@@ -87,13 +89,11 @@ public sealed class TableExportCommand : Command
     }
 
     /// <summary>
-    /// Where to write the file, and whether its CSV values are separated by a semicolon. The extension says which kind:
-    /// <c>.xml</c> for Excel XML 2003, <c>.xlsx</c> for Excel, else CSV, whose separator is asked for after the file.
-    /// Typed at the command line, a CSV file has a comma unless its path says otherwise.
+    /// Where to write the file. The extension says which kind: <c>.xml</c> for Excel XML 2003, <c>.xlsx</c> for Excel,
+    /// else CSV, whose separator is the Separator option of the prompt above.
     /// </summary>
-    private static string? Place(string name, RunMode mode, out bool semicolon)
+    private static string? Place(string name, RunMode mode)
     {
-        semicolon = false;
         if (mode != RunMode.Interactive)
         {
             using GetString typed = new();
@@ -104,30 +104,12 @@ public sealed class TableExportCommand : Command
         Rhino.UI.SaveFileDialog dialog = new()
         {
             Title = "Export table",
-            Filter = "Excel XML Spreadsheet 2003 (*.xml)|*.xml|CSV comma delimited (*.csv)|*.csv|CSV semicolon delimited (*.csv)|*.csv|Excel (*.xlsx)|*.xlsx",
+            Filter = "Excel XML Spreadsheet 2003 (*.xml)|*.xml|CSV (*.csv)|*.csv|Excel (*.xlsx)|*.xlsx",
             FileName = $"{name}.xml",
         };
         if (!dialog.ShowSaveDialog())
         {
             return null;
-        }
-        // Rhino's dialog does not say which filter was chosen, so a CSV file asks for its separator.
-        if (dialog.FileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
-        {
-            OptionToggle separator = new(false, "Comma", "Semicolon");
-            using GetOption ask = new();
-            ask.SetCommandPrompt("Separator between the values of the CSV file");
-            ask.AddOptionToggle("Separator", ref separator);
-            ask.AcceptNothing(true);
-            GetResult result = ask.Get();
-            for (; result == GetResult.Option; result = ask.Get())
-            {
-            }
-            if (result == GetResult.Cancel)
-            {
-                return null;
-            }
-            semicolon = separator.CurrentValue;
         }
         return dialog.FileName;
     }

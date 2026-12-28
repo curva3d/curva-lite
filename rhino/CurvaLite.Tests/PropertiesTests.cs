@@ -116,4 +116,19 @@ public sealed class PropertiesTests : SlabsTest
     }
 
     private static void Twice(RhinoView view, Point3d at, int keys) => MouseMessages.DoubleClick(view, MouseMessages.Pixel(view, at), keys);
+
+    /// <summary>Rhino's panel opens on its own Object page, so the command has to go to ours.</summary>
+    [TestCase("_-Wall 0,0 4,0 _Enter _Enter", "Wall")]
+    [TestCase("_-CurtainWall 0,0 4,0 _Enter", "CurtainWall")]
+    [TestCase("_-Roof 0,0 6,4 _Enter", "Roof")]
+    public void TheCommandShowsOurPage(string macro, string named)
+    {
+        ObjectKind kind = Enum.Parse<ObjectKind>(named);
+        Select(Make(macro, kind));
+        OnRhino.Do(() => RhinoApp.RunScript(Doc.RuntimeSerialNumber, "_PropertiesPage _Object", false));
+        Assert.That(OnRhino.Get(() => SettingsPage.OnTop), Is.Null);
+        OnRhino.Do(() => RhinoApp.RunScript(Doc.RuntimeSerialNumber, "_ObjectProperties", false));
+        Assert.That(OnRhino.Now(() => Rhino.Commands.Command.InCommand()), Is.False, "it asks for nothing more");
+        Assert.That(OnRhino.Get(() => SettingsPage.OnTop), Is.EqualTo(kind));
+    }
 }

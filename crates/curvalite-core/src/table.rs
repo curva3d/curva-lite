@@ -135,6 +135,9 @@ pub struct TableStyle {
     /// What to sort by. The first counts most.
     #[serde(default)]
     pub sort: Vec<SortKey>,
+    /// Whether the last row with totals is shown. One switch for the whole table, as VisualARQ has.
+    #[serde(default = "shown_total")]
+    pub show_total: bool,
     /// The columns that must be the same for objects to share a row.
     #[serde(default)]
     pub group: Vec<usize>,
@@ -164,6 +167,11 @@ impl TableColumn {
     }
 }
 
+/// A total row is shown unless a style says otherwise.
+fn shown_total() -> bool {
+    true
+}
+
 fn column(title: &str, value: &str, unit: bool) -> TableColumn {
     TableColumn {
         title: title.into(),
@@ -186,6 +194,7 @@ fn openings(name: &str, kind: &str) -> TableStyle {
     };
     TableStyle {
         name: name.into(),
+        show_total: true,
         kinds: vec![kind.into()],
         columns: vec![
             column("Mark", "tag", false),
@@ -216,6 +225,7 @@ static LEGACY: LazyLock<[TableStyle; 3]> = LazyLock::new(|| {
     };
     let rooms = TableStyle {
         name: "Rooms".into(),
+        show_total: true,
         kinds: vec!["space".into()],
         columns: vec![
             column("Number", "tag", false),
@@ -250,6 +260,7 @@ fn all_openings() -> TableStyle {
     };
     TableStyle {
         name: DOOR_TABLE.into(),
+        show_total: true,
         kinds: vec!["door".into(), "window".into(), "opening".into()],
         columns: vec![
             column("Type", "style.name", false),
@@ -317,6 +328,10 @@ impl Style for TableStyle {
                             || crate::tag_values::NEW_VALUE_NAMES.contains(&value)
                     })
             })
+    }
+
+    fn needs_016(&self) -> bool {
+        !self.show_total
     }
 
     fn needs_newest(&self) -> bool {

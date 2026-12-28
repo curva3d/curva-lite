@@ -178,31 +178,94 @@ impl Saved {
         sections.extend(self.sections.iter().map(|s| (s.id, s.clone())));
         guides.extend(self.guides.iter().map(|g| (g.id, g.clone())));
         furniture.extend(self.furniture.iter().map(|f| (f.id, f.clone())));
-        put_back(&mut model.styles, self.styles.as_ref())?;
-        put_back(&mut model.slab_styles, self.slab_styles.as_ref())?;
-        put_back(&mut model.roof_styles, self.roof_styles.as_ref())?;
-        put_back(&mut model.column_styles, self.column_styles.as_ref())?;
-        put_back(&mut model.beam_styles, self.beam_styles.as_ref())?;
-        put_back(&mut model.window_styles, self.window_styles.as_ref())?;
-        put_back(&mut model.door_styles, self.door_styles.as_ref())?;
-        put_back(&mut model.opening_styles, self.opening_styles.as_ref())?;
-        put_back(&mut model.stair_styles, self.stair_styles.as_ref())?;
-        put_back(&mut model.railing_styles, self.railing_styles.as_ref())?;
-        let curtain_wall_styles = self.curtain_wall_styles.as_ref();
-        put_back(&mut model.curtain_wall_styles, curtain_wall_styles)?;
-        put_back(&mut model.space_styles, self.space_styles.as_ref())?;
-        put_back(&mut model.tag_styles, self.tag_styles.as_ref())?;
-        put_back(&mut model.table_styles, self.table_styles.as_ref())?;
-        put_back(&mut model.guide_styles, self.guide_styles.as_ref())?;
-        put_back(&mut model.furniture_styles, self.furniture_styles.as_ref())?;
-        put_back(&mut model.element_styles, self.element_styles.as_ref())?;
+        let mut notes = Vec::new();
+        put_back(&mut notes, &mut model.styles, self.styles.as_ref())?;
         put_back(
+            &mut notes,
+            &mut model.slab_styles,
+            self.slab_styles.as_ref(),
+        )?;
+        put_back(
+            &mut notes,
+            &mut model.roof_styles,
+            self.roof_styles.as_ref(),
+        )?;
+        put_back(
+            &mut notes,
+            &mut model.column_styles,
+            self.column_styles.as_ref(),
+        )?;
+        put_back(
+            &mut notes,
+            &mut model.beam_styles,
+            self.beam_styles.as_ref(),
+        )?;
+        put_back(
+            &mut notes,
+            &mut model.window_styles,
+            self.window_styles.as_ref(),
+        )?;
+        put_back(
+            &mut notes,
+            &mut model.door_styles,
+            self.door_styles.as_ref(),
+        )?;
+        put_back(
+            &mut notes,
+            &mut model.opening_styles,
+            self.opening_styles.as_ref(),
+        )?;
+        put_back(
+            &mut notes,
+            &mut model.stair_styles,
+            self.stair_styles.as_ref(),
+        )?;
+        put_back(
+            &mut notes,
+            &mut model.railing_styles,
+            self.railing_styles.as_ref(),
+        )?;
+        let curtain_wall_styles = self.curtain_wall_styles.as_ref();
+        put_back(
+            &mut notes,
+            &mut model.curtain_wall_styles,
+            curtain_wall_styles,
+        )?;
+        put_back(
+            &mut notes,
+            &mut model.space_styles,
+            self.space_styles.as_ref(),
+        )?;
+        put_back(&mut notes, &mut model.tag_styles, self.tag_styles.as_ref())?;
+        put_back(
+            &mut notes,
+            &mut model.table_styles,
+            self.table_styles.as_ref(),
+        )?;
+        put_back(
+            &mut notes,
+            &mut model.guide_styles,
+            self.guide_styles.as_ref(),
+        )?;
+        put_back(
+            &mut notes,
+            &mut model.furniture_styles,
+            self.furniture_styles.as_ref(),
+        )?;
+        put_back(
+            &mut notes,
+            &mut model.element_styles,
+            self.element_styles.as_ref(),
+        )?;
+        put_back(
+            &mut notes,
             &mut model.annotation_styles,
             self.annotation_styles.as_ref(),
         )?;
         let elevations = self.opening_elevation_styles.as_ref();
-        put_back(&mut model.opening_elevation_styles, elevations)?;
+        put_back(&mut notes, &mut model.opening_elevation_styles, elevations)?;
         put_back(
+            &mut notes,
             &mut model.own_profile_styles,
             self.own_profile_styles.as_ref(),
         )?;
@@ -212,11 +275,20 @@ impl Saved {
         if let Some(fields) = &self.document_fields {
             model.document_fields = fields.clone();
         }
+        model.field_notes.extend(notes);
         model.adopt_styles();
         Ok(())
     }
 }
 
-fn put_back<S: Style>(known: &mut Vec<S>, list: Option<&StyleList<S>>) -> Result<()> {
-    list.map_or(Ok(()), |list| styles::restore(known, list))
+/// Put the styles of a file back, and note for the user which of them were left out.
+fn put_back<S: Style>(
+    notes: &mut Vec<String>,
+    known: &mut Vec<S>,
+    list: Option<&StyleList<S>>,
+) -> Result<()> {
+    if let Some(list) = list {
+        notes.extend(styles::restore(known, list)?);
+    }
+    Ok(())
 }

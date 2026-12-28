@@ -122,6 +122,9 @@ internal enum FieldKind
 
     /// <summary>Something that the user should know, which is there only when there is something to say.</summary>
     Note,
+
+    /// <summary>The edges of a roof that have their own slope, shown and not typed.</summary>
+    EdgeSlopes,
 }
 
 /// <summary>One setting of the core, for the panels and the command line.</summary>
@@ -135,7 +138,7 @@ internal sealed partial record SettingField(string Key, string Label, FieldKind 
     public ObjectKind? From { get; init; }
 
     /// <summary>Whether the user cannot type it.</summary>
-    public bool IsOnlyShown => Kind is FieldKind.ShownChoice or FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume or FieldKind.Note;
+    public bool IsOnlyShown => Kind is FieldKind.ShownChoice or FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume or FieldKind.Note or FieldKind.EdgeSlopes;
 
     /// <summary>Whether it is a choice from a list.</summary>
     public bool IsChoice => IsStyle || Kind is FieldKind.Choice or FieldKind.Level or FieldKind.Section or FieldKind.SectionLineStyle or FieldKind.PlanViewStyle or FieldKind.SectionViewStyle or FieldKind.Profile;
@@ -397,8 +400,7 @@ internal sealed partial record SettingField(string Key, string Label, FieldKind 
     /// <summary>Whether this says something about these objects.</summary>
     public bool IsUsed(RhinoDoc doc, IReadOnlyList<JsonObject> settings) =>
         From is ObjectKind.Column or ObjectKind.Beam ? MemberSizes.IsUsed(doc, From.Value, Key, settings)
-        : From is ObjectKind.Stair ? IsUsedByStairs(doc, settings)
-        : Key is not ("profile" or "width" or "height") || !SizeIsFromDefinition(doc, From ?? ObjectKind.Door, settings);
+        : From is not ObjectKind.Stair || IsUsedByStairs(doc, settings);
 
     /// <summary>
     /// A spiral stair has a radius, a turning angle and a direction, and no side for its line. Only straight flights on a slab
@@ -415,13 +417,4 @@ internal sealed partial record SettingField(string Key, string Label, FieldKind 
             _ => settings.Count > 0 && settings.All(IsSpiral),
         };
     }
-
-    /// <summary>
-    /// Whether these are all doors, or all windows, of Grasshopper styles. Their size is that of the shape that the definition
-    /// makes, so a width, a height or a named size would do nothing.
-    /// </summary>
-    private static bool SizeIsFromDefinition(RhinoDoc doc, ObjectKind kind, IReadOnlyList<JsonObject> settings) =>
-        // Only doors and windows have a hinge. The size fields of a window say that they are those of a window.
-        settings.Count > 0 && settings.All(s => s.ContainsKey("hinge") && s["style"]?.GetValue<string>() is { } name
-            && Gh.GhStyleDialogs.Of(StyleStore.AllOf(doc, kind).FirstOrDefault(style => style.Name == name)) is not null);
 }

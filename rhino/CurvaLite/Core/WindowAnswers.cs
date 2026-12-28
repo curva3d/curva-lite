@@ -14,10 +14,6 @@ internal sealed record WindowStyle(
 {
     public IStyle Named(string name) => this with { Name = name };
 
-    /// <summary>The definition that makes its shape, for a door made from a Grasshopper file.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Gh.GhStyle? Grasshopper { get; init; }
-
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StyleAttributes? Attributes { get; init; }
 
@@ -41,6 +37,10 @@ internal sealed record WindowStyle(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Opening { get; init; }
 
+    /// <summary>True when the glazing bars are on the leaf; none is a style from before 0.1.5. The core sets it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? BarsOnLeaf { get; init; }
+
     /// <summary>False when the style leaves out the glass; none is true.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? Glass { get; init; }
@@ -48,6 +48,10 @@ internal sealed record WindowStyle(
     /// <summary>False when the style leaves out the frame of the glass; none is true.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? GlassFrame { get; init; }
+
+    /// <summary>The angle the sash of a swing window opens by, in degrees; none is closed, the shipped casement.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? SashAngle { get; init; }
 
     public IStyle Looking(StyleAttributes attributes) => this with { Attributes = attributes };
 }

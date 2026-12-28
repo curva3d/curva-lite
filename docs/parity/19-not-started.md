@@ -111,7 +111,7 @@ Steps in VisualARQ, the only way of making it:
 | Import a file from disk as a block | **done** | `FurnitureTests.AFileCanBeBroughtInAsABlock` |
 | Only a model block: the plan shows the real cut through it | **unsure** | Described in `docs/behaviour/21`; no test shows the plan of a style with a model block only |
 | Only a plan block: nothing shows in 3D | **unsure** | Described in `docs/behaviour/21`; `AFloorPlanShowsTheBlockForPlans…` has both blocks, no test has a plan block only for furniture |
-| Style made from a Grasshopper definition, which can have parts | **done** | `GrasshopperFurnitureTests`; also elements and annotations (description 42, section 12) |
+| Style made from a Grasshopper definition, which can have parts | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
 | Attributes by style and by part | **done** | `AttributesPage` in the styles window of the kind; the attributes of a block's own parts are those of the block |
 | Styles ready in a new file | **waits on OPO** | The description takes them from OPO's library, which has no furniture, tree or person (`opo/library/objects` has six objects). No issue: asked for in `target/opo-missing-2.md`. VisualARQ's list: to try in VisualARQ |
 | Furniture in tags and tables | **done** | `furniture.rs a_tag_and_a_table_know_furniture` |
@@ -128,7 +128,7 @@ and blocks.
 | Button on the Objects toolbar, left click for the command, right click for the styles | **done** | `toolbar.json`; `ToolbarTests.EveryCommandHasAButtonAndAMenuEntryOrAReasonWhyNot`. Not tried by hand |
 | Menu Element: Element, Element Styles | **done** | `toolbar.json` |
 | All settings of furniture | **done** | The list above holds for both |
-| Styles window, `vaElementStyles`, from blocks or from Grasshopper | **done** |  |
+| Styles window, `vaElementStyles`, from blocks | **done** |  |
 | Select all elements, `vaSelElement` | **done** | `SelElements`; `FurnitureTests.TheSelectCommandsOfFurnitureElementsAndAnnotationsTakeOnlyTheirOwnKind` |
 
 ## Annotations
@@ -154,7 +154,7 @@ Steps in VisualARQ, the only way of making it:
 | One control point, at its place | **done** | The same as for furniture, `FurnitureTests.ItHasOneControlPointAtItsPlaceThatMovesIt` |
 | Styles window, `vaAnnotationStyles`: new, duplicate, delete when nothing uses it | **done** |  |
 | Style from a 2D block, also imported from a file | **done** |  |
-| Style made from a Grasshopper definition, with text that follows the model | **missing** | Ours: a Grasshopper style of an annotation gets no text of the model yet. Not in description |
+| Style made from a Grasshopper definition, with text that follows the model | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
 | Attributes by style and by part | **done** | `AttributesPage` in the styles window of the kind; the attributes of a block's own parts are those of the block |
 | It looks the same in the model and in plan | **done** | `FurnitureTests.AnAnnotationShowsItsBlockForPlansInEveryView` |
 | A guide holds its insertion point | **unsure** | Not in description; not tried whether the page Constraints offers the link to guides for an annotation |
@@ -175,16 +175,16 @@ Steps in VisualARQ, in the styles window of the kind:
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| New style from a Grasshopper file, with the wizard of 4 steps | **done** for columns, beams, doors, windows, railings, curtain walls, furniture, elements and annotations | `GrasshopperStyleTests.TheWizardGoesThroughItsFourStepsAndRefusesWhatIsMissing`. Walls, stairs, slabs and roofs: **missing** (ours) |
-| Open the wizard again with Edit, from a right click on the style | **differs** | A button Edit, `GrasshopperStyleTests.TheStyleListShowsTheTwoWaysToMakeAStyleAndEditsOne` |
-| Inputs: number slider, yes or no, value list, digital scroller, number, text, point, curve, plane, surfaces and solids | **partly** | Numbers, yes or no, texts and value lists (`GrasshopperStyleTests.AValueListIsADropDownOfItsItemsAndTheObjectChoosesOne`); geometry inputs are later. See `20-grasshopper-styles.md` |
-| Outputs: solids, curves, meshes, text, hatch; and numbers or texts that are only shown | **partly** | Solids and the numbers that are only shown (`GrasshopperStyleTests.ThePropertiesShowTheValuesOfTheObjectAndTheNumbersOfTheDefinition`). See `20-grasshopper-styles.md` |
-| Inputs that read the host, such as the thickness and the height of the wall | **partly** | A beam gets its length (`GrasshopperStyleTests.ABeamStyleGetsTheLengthOfEachBeamAndEqualBeamsShareARun`); the others are later |
-| Inputs that read the text height, alignment and font of the style | **missing** | Annotations can have a Grasshopper style; it reads nothing from its host yet |
-| Profile on Auto: the box around a door or window cuts the wall | **missing** | Doors and windows have no Grasshopper style yet |
-| Named groups in the file sort the parameters in the wizard | **missing** | `20-grasshopper-styles.md`: no groups in this version |
-| Its parameters in the Properties panel, as any other setting | **done** | `GrasshopperStyleTests.ThePropertiesShowTheValuesOfTheObjectAndTheNumbersOfTheDefinition` |
-| Its parameters in tables and tags | **unsure** | Not tried: the values of a Grasshopper style are not fields, and no test reads them in a tag |
+| New style from a Grasshopper file, with the wizard of 4 steps | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
+| Open the wizard again with Edit, from a right click on the style | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
+| Inputs: number slider, yes or no, value list, digital scroller, number, text, point, curve, plane, surfaces and solids | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
+| Outputs: solids, curves, meshes, text, hatch; and numbers or texts that are only shown | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
+| Inputs that read the host, such as the thickness and the height of the wall | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
+| Inputs that read the text height, alignment and font of the style | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
+| Profile on Auto: the box around a door or window cuts the wall | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
+| Named groups in the file sort the parameters in the wizard | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
+| Its parameters in the Properties panel, as any other setting | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
+| Its parameters in tables and tags | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
 
 ## IFC
 
@@ -200,7 +200,7 @@ is used by `ExportToIFC` for every level or one; see below.
 | Surfaces written as meshes | **waits on OPO** (opo-rs 118) | Starting value: to try in VisualARQ |
 | Objects with their data, or geometry only | **waits on OPO** (opo-rs 118) | Starting value: to try in VisualARQ |
 | An IFC type for each layer, and layers left out by a tick | **waits on OPO** | The writer takes no plain Rhino geometry with a type (opo-rs#118) |
-| Each kind of object gets its IFC type by itself: wall, curtain wall, beam, column, door, window, stair, railing, slab, roof, space | **differs** | All but spaces (library issue 141) and openings; what lies in a slab or roof is written as the hole only, and doors and windows from a Grasshopper file are not written. Furniture and changes to a door or window after OPO are named too. Left out, and said in the message: shapes that lean, mirrored or file profiles, and curtain walls with parts, corners or own cells (`ifc.rs`; opo-rs#118) |
+| Each kind of object gets its IFC type by itself: wall, curtain wall, beam, column, door, window, stair, railing, slab, roof, space | **differs** | All but spaces (library issue 141) and openings; what lies in a slab or roof is written as the hole only. Furniture and changes to a door or window after OPO are named too. Left out, and said in the message: shapes that lean, mirrored or file profiles, and curtain walls with parts, corners or own cells (`ifc.rs`; opo-rs#118) |
 | The page IFC Tag for plain Rhino objects: type by layer, not exported, proxy, or one of about 40 types | **waits on OPO** | The same: opo-rs#118 |
 | Its fields name, description and tag | **waits on OPO** (opo-rs 118) | |
 | Reading IFC files | **not built** | The help pages we have do not describe it; `docs/behaviour/33-export.md` says later. To try in VisualARQ |
@@ -265,7 +265,7 @@ hidden, locked or in a block.
 
 1. IFC of what the writer cannot take yet (own fields, leaning and mirrored shapes, split curtain walls, rooms) and the IFC tag of plain Rhino objects: opo-rs#118 and opo-rs#155.
 2. Furniture, tree and person styles ready in a new file: OPO has none, no issue (`target/opo-missing-2.md`).
-3. Styles made with Grasshopper for walls, stairs, slabs and roofs: ours, see `20-grasshopper-styles.md`.
+3. Styles made with Grasshopper are left out by the owner's rule (`docs/plan.md`, decision 10).
 4. Roofs: library#136.
 5. Reading IFC files, other languages: not built, not described or decided.
 6. To try in VisualARQ: the end point of an opening elevation, a model block alone, a plan block alone, an annotation in a guide.

@@ -59,9 +59,6 @@ internal sealed record Tracked(
     /// <summary>The bottom and top of a column, or the ends of the line of a beam, in metres.</summary>
     public double[][]? MemberEnds { get; init; }
 
-    /// <summary>The key of the run of its Grasshopper definition, or null.</summary>
-    public string? GhKey { get; init; }
-
     /// <summary>Where a stair starts, turns and ends, or the points of the path of a railing, in metres.</summary>
     public double[][]? PathPoints { get; init; }
 
@@ -105,7 +102,6 @@ internal sealed record Tracked(
         {
             SlabLayers = w.Layers ?? [],
             Sizes = new ShownSizes(w.Volume, w.Thickness, w.Area, w.Length),
-            GhKey = w.Grasshopper?.Key,
         };
 
     public static Tracked From(ChangedSlab s) => new(ObjectRecord.From(ObjectKind.Slab, s.Record), s.Frame, 0, null, null)
@@ -128,7 +124,6 @@ internal sealed record Tracked(
     public static Tracked From(ChangedMember m) => new(ObjectRecord.FromMember(m.Record), m.Frame, m.Length, null, null)
     {
         MemberEnds = m.Ends,
-        GhKey = m.Grasshopper?.Key,
         Sizes = new ShownSizes(m.Volume, Length: m.Length),
         Blocks = m.Blocks,
         BlockScale = [1, 1, 1],
@@ -148,14 +143,12 @@ internal sealed record Tracked(
     {
         PathPoints = r.Points,
         Sizes = new ShownSizes(r.Volume, Length: r.Length),
-        GhKey = r.Grasshopper?.Key,
     };
 
     public static Tracked From(ChangedCurtainWall w) =>
         new(ObjectRecord.From(ObjectKind.CurtainWall, w.Record), w.Frame, w.Length, w.Handles, null)
         {
             Sizes = new ShownSizes(w.Volume, w.Thickness, w.Area, w.Length),
-            GhKey = w.Grasshopper?.Key,
         };
 
     public static Tracked From(ChangedSpace s) => new(ObjectRecord.From(ObjectKind.Space, s.Record), s.Frame, 0, null, null)
@@ -186,7 +179,6 @@ internal sealed record Tracked(
         Base = f.Point[2],
         Blocks = f.Blocks,
         BlockScale = f.Scale,
-        GhKey = f.Grasshopper?.Key,
     };
 
     /// <summary>What kind of object a record of furniture, an element or an annotation is.</summary>
@@ -221,7 +213,6 @@ internal sealed record Tracked(
         {
             HidesCutDepth = record.Kind == ObjectKind.Opening && d.NotShown.Contains("cut_depth"),
             Sizes = new ShownSizes(d.Volume, Area: d.Area),
-            GhKey = d.Grasshopper?.Key,
             Blocks = d.Blocks,
             BlockScale = [1, 1, 1],
         };

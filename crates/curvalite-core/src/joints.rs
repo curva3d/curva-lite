@@ -108,3 +108,57 @@ impl Beam<'_> {
         from <= to
     }
 }
+
+/// Pairs of level slabs of one style and height that share an edge in plan. Where their layers look the same, no line
+/// is drawn between them (docs/behaviour/09 and 27).
+pub(crate) fn slab_joints(model: &Model) -> Vec<Joint> {
+    let slabs: Vec<&crate::slab::Slab> = model
+        .slabs
+        .values()
+        .filter(|s| s.settings.slope.is_none())
+        .collect();
+    let mut joints = Vec::new();
+    for (i, a) in slabs.iter().enumerate() {
+        for b in &slabs[i + 1..] {
+            let near = SAME_EDGE * a.scale.max(b.scale);
+            let same_height = (a.settings.elevation - b.settings.elevation).abs() <= near;
+            if a.settings.style == b.settings.style && same_height && shares_edge(a, b, near) {
+                let mut walls = [a.id, b.id];
+                walls.sort();
+                joints.push(Joint { walls, near });
+            }
+        }
+    }
+    joints.sort_by_key(|j| j.walls);
+    joints
+}
+
+/// Whether an edge of one slab lies along an edge of the other, overlapping by more than `near`.
+fn shares_edge(a: &crate::slab::Slab, b: &crate::slab::Slab, near: f64) -> bool {
+    a.pieces().any(|pa| {
+        crate::area::edges(&pa.boundary).any(|[p, q]| {
+            b.pieces().any(|pb| {
+                crate::area::edges(&pb.boundary).any(|[r, s]| on_one_line(p, q, r, s, near))
+            })
+        })
+    })
+}
+
+/// Whether two edges lie along one line, within `near`, and overlap by more than `near`.
+fn on_one_line(p: [f64; 2], q: [f64; 2], r: [f64; 2], s: [f64; 2], near: f64) -> bool {
+    let (dx, dy) = (q[0] - p[0], q[1] - p[1]);
+    let len = dx.hypot(dy);
+    if len <= near {
+        return false;
+    }
+    let off = |x: [f64; 2]| ((x[0] - p[0]) * dy - (x[1] - p[1]) * dx).abs() / len;
+    let along = |x: [f64; 2]| ((x[0] - p[0]) * dx + (x[1] - p[1]) * dy) / len;
+    if off(r) > near || off(s) > near {
+        return false;
+    }
+    let (lo, hi) = (
+        along(r).min(along(s)).max(0.0),
+        along(r).max(along(s)).min(len),
+    );
+    hi - lo > near
+}

@@ -7,6 +7,7 @@ use opo_model::Lod;
 use serde_json::{Map, Value as Json, json};
 
 use crate::area::Area;
+use crate::door_style::OpeningKind;
 use crate::model::DoorKind;
 use crate::opo::{DoorValues, Engine, Mirrored, SlabPlan, WallPlan, check_limits, map};
 use crate::opo_curtain_wall::CurtainWallPlan;
@@ -29,11 +30,9 @@ pub struct Storey {
 
 impl Storey {
     fn context(&self) -> Context {
-        Context {
-            level_elevation: self.elevation,
-            level_height: self.height,
-            ..Context::default()
-        }
+        Context::default()
+            .with_level_elevation(self.elevation)
+            .with_level_height(self.height)
     }
 }
 
@@ -153,43 +152,39 @@ impl Engine {
         }
         let placed: Vec<Hosted> = objects
             .iter()
-            .map(|(_, d, e, offset)| Hosted {
-                info: d.info.clone(),
-                placement: {
-                    // Placement is non-exhaustive, so it is made by its constructor and then given its height and offset.
-                    let mut placed = Placement::new(e, d.wall, d.at);
-                    placed.height = d.height;
-                    placed.offset = *offset;
-                    placed
-                },
+            .map(|(_, d, e, offset)| {
+                // Placement is non-exhaustive, so it is made by its constructor and then given its height and offset.
+                let mut placed = Placement::new(e, d.wall, d.at);
+                placed.height = d.height;
+                placed.offset = *offset;
+                Hosted::new(placed).with_info(d.info.clone())
             })
             .collect();
         let (mut alone, mut refused_things) = (Vec::new(), Vec::new());
         for (n, thing) in things.iter().enumerate() {
             let context = storeys[thing.storey].context();
-            match self.evaluate_thing(&thing.made, &context) {
-                Ok(evaluated) => alone.push((thing, evaluated)),
+            match self.evaluate_pieces(&thing.made, &context) {
+                Ok(pieces) => alone.extend(pieces.into_iter().map(|(e, lift)| (thing, e, lift))),
                 Err(e) => refused_things.push((n, e.0)),
             }
         }
         let free: Vec<Free> = alone
             .iter()
-            .map(|(t, e)| Free {
-                object: e,
-                at: t.at,
-                rotation: t.rotation,
-                height: t.height,
-                storey: t.storey,
-                info: t.info.clone(),
+            .map(|(t, e, lift)| {
+                Free::new(e, t.at)
+                    .with_rotation(t.rotation)
+                    .with_height(t.height + lift)
+                    .with_storey(t.storey)
+                    .with_info(t.info.clone())
             })
             .collect();
         let solid_walls: Vec<Wall> = made
             .iter()
             .zip(walls)
-            .map(|(object, wall)| Wall {
-                object,
-                storey: wall.storey,
-                info: wall.info.clone(),
+            .map(|(object, wall)| {
+                Wall::new(object)
+                    .with_storey(wall.storey)
+                    .with_info(wall.info.clone())
             })
             .collect();
         let options = options(project, storeys);
@@ -202,15 +197,35 @@ impl Engine {
         })
     }
 
-    fn evaluate_thing(&self, made: &Made<'_>, context: &Context) -> Result<Evaluated<'_>> {
-        match made {
-            Made::Slab(plan, piece) => self.evaluate_plan_piece(plan, piece),
-            Made::Roof(plan) => self.evaluate_roof(plan),
-            Made::Member(plan) => self.evaluate_member(plan),
-            Made::Stair(plan) => self.evaluate_stair(plan, context),
-            Made::Railing(plan) => self.evaluate_railing(plan),
-            Made::CurtainWall(plan) => self.evaluate_curtain_wall(plan),
-        }
+    /// What a thing is in the file, each piece with the height its foot lies at. A stair is one piece for each
+    /// stretch between its flat flights, each raised to its level.
+    fn evaluate_pieces(
+        &self,
+        made: &Made<'_>,
+        context: &Context,
+    ) -> Result<Vec<(Evaluated<'_>, f64)>> {
+        Ok(match made {
+            Made::Slab(plan, piece) => vec![(self.evaluate_plan_piece(plan, piece)?, 0.0)],
+            Made::Roof(plan) => vec![(self.evaluate_roof(plan)?, 0.0)],
+            Made::Member(plan) => vec![(self.evaluate_member(plan)?, 0.0)],
+            Made::Stair(plan) => {
+                // The flat parts are not in the file yet, so a stair with one is left out rather than
+                // written with a piece missing.
+                if let crate::stair_spiral::Course::Flights(layout) = &plan.course
+                    && layout.flat.iter().any(|l| *l > 0.0)
+                {
+                    return Err(Error(
+                        "A stair with a flat flight cannot be exported to IFC yet.".into(),
+                    ));
+                }
+                self.evaluate_stair(plan, context)?
+                    .into_iter()
+                    .map(|stretch| (stretch.made, stretch.lift))
+                    .collect()
+            }
+            Made::Railing(plan) => vec![(self.evaluate_railing(plan)?, 0.0)],
+            Made::CurtainWall(plan) => vec![(self.evaluate_curtain_wall(plan)?, 0.0)],
+        })
     }
 
     /// A door or window, and how far to move it from where OPO seats its kind to where the model has it.
@@ -248,30 +263,13 @@ impl Engine {
         context: &Context,
     ) -> Result<Evaluated<'_>> {
         let door = &placed.values;
-        let none = Map::new();
         let made = match (door.kind, &door.window) {
-            (DoorKind::Door, _) => {
-                let mut values = map([
-                    ("nominal_reference", json!("opening")),
-                    ("nominal_width", json!(door.width)),
-                    ("nominal_height", json!(door.height)),
-                ]);
-                // The sizes of the frame, the stop, the leaf and the handle are those of its style.
-                let plan = door.plan.clone();
-                let plan =
-                    plan.unwrap_or_else(|| crate::door_style::starting_door_styles()[0].plan());
-                values.extend(crate::opo::door_plan_values(&plan));
-                check_limits(&self.door, &values)?;
-                values.insert("opening_angle".into(), json!(door.angle));
-                // Half a turn is both flips, so it undoes the one of a mirror image and adds the other.
-                let along = (door.mirrored == Mirrored::Along) != placed.turned;
-                let across = (door.mirrored == Mirrored::Across) != placed.turned;
-                flip(&mut values, along, across);
-                self.door
-                    .evaluate_in(&self.library, &values, &none, Some(host), context)?
-            }
+            (DoorKind::Door, _) => return self.evaluate_door_kind(placed, host, context),
             // OPO's window cannot be turned round. One that is turned keeps its place when it is told of the faces the
             // other way round, and then opens to the other side, which the message says.
+            (DoorKind::Window, Some(plan)) if has_own_object(plan) => {
+                return self.evaluate_window_kind(door.width, door.height, plan, context);
+            }
             (DoorKind::Window, Some(plan)) if placed.turned => {
                 let mut plan = plan.clone();
                 if let Some([near, far]) = plan.faces {
@@ -286,14 +284,92 @@ impl Engine {
             (DoorKind::Window, None) => return Err(Error::new("The window has no style.")),
             (DoorKind::Opening, _) => return Err(Error::new("An opening is not written yet.")),
         };
-        crate::opo::check(
-            if door.kind == DoorKind::Door {
-                &self.door
-            } else {
-                &self.window
-            },
-            &made,
-        )?;
+        crate::opo::check(&self.window, &made)?;
+        Ok(made)
+    }
+
+    /// A door made by the object of its opening kind, with the values the model gives that object: the swing door, or the
+    /// sliding, folding, pocket or double swing object. So the IFC file names the operation that the model draws.
+    /// A sliding, hung or top and bottom hung window, made from its own OPO object as the model makes it.
+    fn evaluate_window_kind(
+        &self,
+        width: f64,
+        height: f64,
+        plan: &crate::opo_window::WindowPlan,
+        context: &Context,
+    ) -> Result<Evaluated<'_>> {
+        let host = crate::opo_window::told_faces(plan);
+        let none = Map::new();
+        let (object, vals) = match plan.style.opening {
+            OpeningKind::Sliding => (
+                &self.sliding_window,
+                crate::sliding_window::values(width, height),
+            ),
+            OpeningKind::Hung => (&self.hung_window, crate::hung_window::values(width, height)),
+            _ => (
+                &self.top_bottom_hung_window,
+                crate::hung_window::values(width, height),
+            ),
+        };
+        check_limits(object, &vals)?;
+        let made = object.evaluate_in(&self.library, &vals, &none, Some(&host), context)?;
+        crate::opo::check(object, &made)?;
+        Ok(made)
+    }
+
+    fn evaluate_door_kind(
+        &self,
+        placed: &IfcDoor,
+        host: &Map<String, Json>,
+        context: &Context,
+    ) -> Result<Evaluated<'_>> {
+        let door = &placed.values;
+        let none = Map::new();
+        let (width, height) = (door.width, door.height);
+        // Half a turn is both flips, so it undoes the one of a mirror image and adds the other.
+        let along = (door.mirrored == Mirrored::Along) != placed.turned;
+        let across = (door.mirrored == Mirrored::Across) != placed.turned;
+        let opening = door.plan.as_ref().map(|p| p.opening);
+        let (object, mut values) = match opening {
+            Some(OpeningKind::Sliding) => (
+                &self.sliding_door,
+                crate::sliding_door::values(width, height, false, door.slides_left),
+            ),
+            Some(OpeningKind::Folding) => (
+                &self.folding_door,
+                crate::folding_door::values(width, height, door.slides_left, 0.0),
+            ),
+            Some(OpeningKind::Pocket) => (
+                &self.pocket_door,
+                crate::pocket_door::values(width, height, door.slides_left),
+            ),
+            Some(OpeningKind::DoubleSwing) => (
+                &self.double_swing_door,
+                crate::double_swing_door::values(width, height),
+            ),
+            _ => {
+                let mut values = map([
+                    ("nominal_reference", json!("opening")),
+                    ("nominal_width", json!(width)),
+                    ("nominal_height", json!(height)),
+                ]);
+                // The sizes of the frame, the stop, the leaf and the handle are those of its style.
+                let plan = door
+                    .plan
+                    .clone()
+                    .unwrap_or_else(|| crate::door_style::starting_door_styles()[0].plan());
+                values.extend(crate::opo::door_plan_values(&plan));
+                values.insert("opening_angle".into(), json!(door.angle));
+                flip(&mut values, along, across);
+                (&self.door, values)
+            }
+        };
+        if opening != Some(OpeningKind::Swing) && opening.is_some() {
+            flip(&mut values, along, across);
+        }
+        check_limits(object, &values)?;
+        let made = object.evaluate_in(&self.library, &values, &none, Some(host), context)?;
+        crate::opo::check(object, &made)?;
         Ok(made)
     }
 }
@@ -313,18 +389,22 @@ fn flip(values: &mut Map<String, Json>, along: bool, across: bool) {
 }
 
 fn options(project: &str, storeys: &[Storey]) -> opo_ifc::Options {
-    opo_ifc::Options {
-        project: project.into(),
-        storeys: storeys
-            .iter()
-            .map(|s| opo_ifc::Storey {
-                name: s.name.clone(),
-                elevation: s.elevation,
-            })
-            .collect(),
-        lod: Lod::High,
-        seed: project.into(),
-        timestamp: String::new(),
-        ..opo_ifc::Options::default()
-    }
+    let storeys = storeys
+        .iter()
+        .map(|s| opo_ifc::Storey::new(s.name.clone(), s.elevation))
+        .collect();
+    opo_ifc::Options::new()
+        .with_project(project)
+        .with_storeys(storeys)
+        .with_lod(Lod::High)
+        .with_seed(project)
+        .with_timestamp("")
+}
+
+/// Whether a window is one that has its own OPO object, rather than the casement window.
+fn has_own_object(plan: &crate::opo_window::WindowPlan) -> bool {
+    matches!(
+        plan.style.opening,
+        OpeningKind::Sliding | OpeningKind::Hung | OpeningKind::TopBottomHung
+    )
 }

@@ -187,13 +187,6 @@ fn members<'a>(
             MemberKind::Column => "column",
             MemberKind::Beam => "beam",
         };
-        if member.style.grasshopper.is_some() {
-            all.leave(
-                kind,
-                "made from a Grasshopper file, which OPO's writer cannot take",
-            );
-            continue;
-        }
         let built = session.built().members.get(id);
         let Some(built) = built.filter(|b| b.shape.is_ok()) else {
             all.leave(kind, NOT_MADE);

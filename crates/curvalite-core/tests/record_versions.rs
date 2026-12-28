@@ -107,6 +107,21 @@ fn a_drawing_with_a_scale_no_projection_or_an_update_of_its_own_needs_the_newer_
     }
 }
 
+#[test]
+fn a_balanced_stair_style_needs_the_next_version_and_a_plain_one_keeps_its_own() {
+    use curvalite_core::styles::StyleList;
+    let s = session();
+    let plain = s.model().stair_styles[0].clone();
+    let mut balanced = plain.clone();
+    balanced.balanced = true;
+    let before = StyleList::new(std::slice::from_ref(&plain)).version;
+    let after = StyleList::new(&[balanced]).version;
+    assert!(
+        after > before,
+        "a balanced style raises the version of its list"
+    );
+}
+
 /// What the published 0.1.2 does not know makes the next version of the module, and nothing else changes it.
 mod after_0_1_2 {
     use super::*;

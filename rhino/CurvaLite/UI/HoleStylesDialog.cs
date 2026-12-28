@@ -18,10 +18,6 @@ internal abstract class HoleStylesDialog<T> : ValuesWindow<T>
 
     private readonly DropDown sizes = new();
     private int chosenSize;
-    private readonly TableLayout styleInputs = new() { Spacing = new Eto.Drawing.Size(8, 4) };
-
-    /// <summary>The inputs that a Grasshopper style sets for all its objects, with what their controls show, for tests.</summary>
-    internal Dictionary<string, Control> StyleInputs { get; } = [];
 
     /// <summary>Shows the steps and answers the style they made; a test answers instead of the user.</summary>
     internal static Func<StyleWizard, IStyle?>? ShowSteps;
@@ -51,7 +47,7 @@ internal abstract class HoleStylesDialog<T> : ValuesWindow<T>
         IStyle shown = style.Named(Draft.FreeName("Preview"));
         JsonObject settings = SettingField.Starting(Draft.Kind);
         settings["style"] = shown.Name;
-        return Example.Of(Draft.Doc, Draft.Kind, settings, Edits.AddStyle(shown, Draft.Kind));
+        return Example.Of(Draft.Doc, Draft.Kind, settings, [Edits.AddStyle(shown, Draft.Kind)]);
     }
 
     /// <summary>Asks whether to go on, with a text. A test answers it.</summary>
@@ -79,7 +75,6 @@ internal abstract class HoleStylesDialog<T> : ValuesWindow<T>
                 ShowStyle();
             }
         };
-        AddControl("gh_inputs", "", styleInputs, _ => { });
         AddControl("size", "Size", sizes, s => ShowSizes(s is null ? [] : SizesOf(s)));
         AddText("size_name", "Size name", s => SizeOf(s).Name, (s, name) => WithSize(s, SizeOf(s) with { Name = name }));
         AddLength("size_width", "Width", s => SizeOf(s).Width, (s, v) => WithSize(s, SizeOf(s) with { Width = v }));
@@ -106,7 +101,6 @@ internal abstract class HoleStylesDialog<T> : ValuesWindow<T>
     /// <inheritdoc/>
     protected override void ShowParts()
     {
-        ShowAll();
         base.ShowParts();
         foreach ((string key, string label) in new[] { ("walls", "Goes into walls"), ("curtain_walls", "Goes into curtain walls"), ("slabs", "Goes into slabs"), ("roofs", "Goes into roofs") })
         {
@@ -122,29 +116,6 @@ internal abstract class HoleStylesDialog<T> : ValuesWindow<T>
         {
             Show("size_name", "Size name", false);
         }
-        styleInputs.Rows.Clear();
-        StyleInputs.Clear();
-        if (Gh.GhStyleDialogs.Of(Current) is not { } gh)
-        {
-            Show("gh_inputs", "", false);
-            return;
-        }
-        // As in VisualARQ, such a style has its attributes and its values only: no sizes, no geometry and no host.
-        HideAllBut("gh_inputs");
-        WithoutParts();
-        foreach (Gh.GhInput input in gh.Listed.Where(i => i.Editable == "style"))
-        {
-            Control editor = Gh.GhEditors.Make(input, input.OfStyle, value =>
-            {
-                if (!IsLoading && Current is { } current && Gh.GhStyleDialogs.Of(current) is { } now)
-                {
-                    TryChange(current, Gh.GhStyleDialogs.With(current, now with { Inputs = [.. now.Inputs.Select(i => i.Name == input.Name ? i with { Value = value } : i)] }));
-                }
-            });
-            styleInputs.Rows.Add(new TableRow(new Label { Text = input.Name }, new TableCell(editor, true)));
-            StyleInputs[input.Name] = editor;
-        }
-        Say($"Made from the Grasshopper file {gh.FileName}. Press Edit to change its other parameters.");
     }
 
     /// <summary>The size that is shown, by its place in the list.</summary>

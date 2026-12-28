@@ -9,6 +9,8 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use opo_engine::{Body, Context, Evaluated, Library, NurbsCurve, Object, Part};
+
+use crate::curve_path::split_arcs;
 use opo_model::{Limits, Lod, ParameterType, Severity};
 use serde::Serialize;
 use serde_json::{Map, Value as Json, json};
@@ -32,6 +34,8 @@ use crate::{Error, Result};
 
 /// The OPO objects, below the folder that ships with the plug-in.
 const WALL: &str = "library/templates/IfcWall";
+/// The curved wall: the same class, with an arc in its path (opo-format/library b0312fa, see its SOURCE.md).
+const WALL_CURVED: &str = "library/templates/IfcWallCurved";
 const DOOR: &str = "examples/door/single-swing-door";
 const OPENING: &str = "library/templates/IfcOpeningElement";
 const SLAB: &str = "library/templates/IfcSlab";
@@ -40,16 +44,18 @@ const COLUMN: &str = "library/templates/IfcColumn";
 const BEAM: &str = "library/templates/IfcBeam";
 const WINDOW: &str = "library/objects/window-casement";
 const STAIR: &str = "library/objects/stair-walkline";
+/// The newer stair walkline, which makes a corner of 120° or more a landing.
+const STAIR_SHARP: &str = "library/objects/stair-walkline-next";
 const SPIRAL: &str = "library/objects/stair-curved";
 const RAILING: &str = "library/objects/railing-guard";
-/// The newer guard railing of library b0312fa. It has the switches that a railing with a list of parts needs, and
-/// changes the look of older railings, so only styles with a list use it. See opo/README.md.
-const RAILING_PARTS: &str = "library/objects/railing-guard-parts";
 const CURTAIN_WALL: &str = "library/objects/curtain-wall-stick";
 // The same object, built from library b0312fa, which takes the openings of doors and windows (holes). Used only for a curtain
 // wall that has one, so every other curtain wall comes out as it did.
 const CURTAIN_WALL_OPENINGS: &str = "library/objects/curtain-wall-stick-openings";
 const ROOF: &str = "library/objects/roof-pitched";
+// The newer pitched roof of library 8cd5c66 (0.13.1). It takes a square cut at the eaves and a flat cut-off, which the older one
+// does not. Used only for a roof that has one of them, so every other roof comes out as it did.
+const ROOF_NEWER: &str = "library/objects/roof-pitched-013";
 
 /// Parts of doors and windows that are not drawn yet: handles come in a later step.
 pub(crate) const HIDDEN_PART: &str = "Hardware";
@@ -67,6 +73,7 @@ const KEPT_SHAPES: usize = 256;
 pub struct Engine {
     pub(crate) library: Arc<Library>,
     pub(crate) wall: Arc<Object>,
+    pub(crate) wall_curved: Arc<Object>,
     pub(crate) door: Object,
     /// The draft sliding door, for doors whose style is sliding.
     pub(crate) sliding_door: Object,
@@ -78,6 +85,10 @@ pub struct Engine {
     pub(crate) pocket_door: Object,
     /// The draft sliding window, for windows whose style is sliding.
     pub(crate) sliding_window: Object,
+    /// The newer casement, for windows whose style has a sash angle.
+    pub(crate) casement_sash: Object,
+    /// The entrance door, for doors whose style is an entrance.
+    pub(crate) entrance_door: Object,
     /// The hung window object, for windows whose style is hung.
     pub(crate) hung_window: Object,
     /// The top and bottom hung window object, for windows whose style is top and bottom hung.
@@ -88,16 +99,20 @@ pub struct Engine {
     pub(crate) column: Object,
     pub(crate) beam: Object,
     pub(crate) window: Object,
+    /// The casement with glazing bars on the leaf, for a window whose style has them so.
+    pub(crate) casement_bars: Object,
     pub(crate) stair: Object,
+    /// The newer stair walkline, for a stair with a turn of 120° or more at a landing.
+    pub(crate) stair_sharp: Object,
     /// The curved stair, for spiral stairs.
     pub(crate) spiral: Object,
     pub(crate) railing: Object,
-    /// The guard railing for styles that are a list of parts.
-    pub(crate) railing_parts: Object,
     pub(crate) curtain_wall: Object,
     /// The curtain wall object that takes openings: see [`CURTAIN_WALL_OPENINGS`].
     pub(crate) curtain_wall_openings: Object,
     pub(crate) roof: Object,
+    /// The newer roof, for roofs with a square cut at the eaves or a flat cut-off: see [`ROOF_NEWER`].
+    pub(crate) roof_newer: Object,
     pub(crate) curtain_wall_sides: Mutex<Vec<(CurtainWallStyle, [f64; 2])>>,
     doors: Mutex<HashMap<DoorKey, Arc<DoorShape>>>,
 }
@@ -110,6 +125,8 @@ type Values = Map<String, Json>;
 pub struct WallPlan {
     /// The middle line.
     pub line: [Point; 2],
+    /// A point on the arc from `line[0]` through it to `line[1]`, for a curved wall. `None` for a straight one.
+    pub through: Option<Point>,
     /// The layers of its style, from left to right. Their names do not change its shape.
     pub layers: Vec<(f64, LayerKind)>,
     /// How each of its layers wraps, in the same order. Empty: none of them.
@@ -144,12 +161,14 @@ pub struct WallShape {
     pub solid: Body,
     /// The lines between its layers, on top of it. Openings that go through the top interrupt them.
     pub layer_lines: Vec<Line>,
+    /// The arcs among them, for a curved wall: each as its start, a point on it and its end.
+    pub layer_arcs: Vec<[[f64; 3]; 3]>,
     /// The same lines at every height, without any opening.
     pub layers: Vec<LayersBetween>,
     /// A solid for each layer, when they look different. Otherwise it is empty.
     pub parts: Vec<Part>,
     /// The openings and columns that interrupt its lines in a plan. What slabs took is not among them: the box
-    /// round such a piece can be far larger than the piece. A shape of Grasshopper is cut by these too.
+    /// round such a piece can be far larger than the piece.
     pub holes: Vec<Body>,
     /// Why it is shown without what slabs take from it, for the user.
     pub uncut: Option<String>,
@@ -166,6 +185,8 @@ pub struct LayersBetween {
     pub top: f64,
     /// The lines, at that height.
     pub lines: Vec<Line>,
+    /// The lines that are arcs of a curved wall, each as its start, a point on it and its end. Empty for a straight wall.
+    pub arcs: Vec<[[f64; 3]; 3]>,
 }
 
 impl WallShape {
@@ -177,6 +198,16 @@ impl WallShape {
             .map_or(Vec::new(), |r| r.lines.clone());
         lines.iter_mut().flatten().for_each(|p| p[2] = height);
         lines
+    }
+
+    /// The arcs between its layers at a height, without any opening.
+    pub fn layer_arcs_at(&self, height: f64) -> Vec<[[f64; 3]; 3]> {
+        let range = self.layers.iter().find(|r| height <= r.top);
+        let mut arcs = range
+            .or(self.layers.last())
+            .map_or(Vec::new(), |r| r.arcs.clone());
+        arcs.iter_mut().flatten().for_each(|p| p[2] = height);
+        arcs
     }
 }
 
@@ -423,31 +454,39 @@ impl Engine {
             })
         };
         let (wall, door) = (load(WALL)?, load(DOOR)?);
+        let wall_curved = load(WALL_CURVED)?;
         let sliding_door = load(crate::sliding_door::SLIDING_DOOR)?;
         let folding_door = load(crate::folding_door::FOLDING_DOOR)?;
         let double_swing_door = load(crate::double_swing_door::DOUBLE_SWING_DOOR)?;
         let pocket_door = load(crate::pocket_door::POCKET_DOOR)?;
         let sliding_window = load(crate::sliding_window::SLIDING_WINDOW)?;
+        let casement_sash = load(crate::casement_sash::CASEMENT_SASH)?;
+        let entrance_door = load(crate::entrance_door::ENTRANCE_DOOR)?;
         let hung_window = load(crate::hung_window::HUNG_WINDOW)?;
         let top_bottom_hung_window = load(crate::hung_window::TOP_BOTTOM_HUNG_WINDOW)?;
         let (opening, slab) = (load(OPENING)?, load(SLAB)?);
         let slab_sloped = load(SLAB_SLOPED)?;
         let (column, beam) = (load(COLUMN)?, load(BEAM)?);
         let (window, stair) = (load(WINDOW)?, load(STAIR)?);
+        let stair_sharp = load(STAIR_SHARP)?;
+        let casement_bars = load(crate::casement_bars::CASEMENT_BARS)?;
         let spiral = load(SPIRAL)?;
         let (railing, curtain_wall) = (load(RAILING)?, load(CURTAIN_WALL)?);
         let curtain_wall_openings = load(CURTAIN_WALL_OPENINGS)?;
-        let railing_parts = load(RAILING_PARTS)?;
         let roof = load(ROOF)?;
+        let roof_newer = load(ROOF_NEWER)?;
         Ok(Engine {
             library: Arc::new(library),
             wall: Arc::new(wall),
+            wall_curved: Arc::new(wall_curved),
             door,
             sliding_door,
             folding_door,
             double_swing_door,
             pocket_door,
             sliding_window,
+            casement_sash,
+            entrance_door,
             hung_window,
             top_bottom_hung_window,
             opening,
@@ -456,13 +495,15 @@ impl Engine {
             column,
             beam,
             window,
+            casement_bars,
             stair,
+            stair_sharp,
             spiral,
             railing,
-            railing_parts,
             curtain_wall,
             curtain_wall_openings,
             roof,
+            roof_newer,
             curtain_wall_sides: Mutex::new(Vec::new()),
             doors: Mutex::new(HashMap::new()),
         })
@@ -485,7 +526,7 @@ impl Engine {
         let meet = arrange(walls, which);
         let (walls, which) = (meet.walls.as_slice(), meet.which);
         if let Some(w) = walls.get(which) {
-            check(&self.wall, &self.evaluate_wall(w)?)?;
+            check(self.object_for(w), &self.evaluate_wall(w)?)?;
         }
         let scene = self.join(walls, &meet.overrides, &Context::default())?;
         let (Some(made), Some(plan)) = (scene.walls.into_iter().nth(which), walls.get(which))
@@ -494,17 +535,29 @@ impl Engine {
         };
         let solid = tidy(made.body);
         let heights = heights(walls, plan);
-        let layers = if heights.len() > 2 && plan.layers.len() > 1 {
+        let mut layers = if heights.len() > 2 && plan.layers.len() > 1 {
             self.layers_by_height(walls, which, &heights)?
         } else {
             vec![LayersBetween {
                 bottom: 0.0,
                 top: plan.height,
                 lines: layer_lines(&made.layers, &solid, plan.height),
+                arcs: Vec::new(),
             }]
         };
+        // A curved wall: its layer lines that lie on its arc are arcs, not lines.
+        if let Some(arc) = plan
+            .through
+            .and_then(|t| crate::curve_path::Arc::through(plan.line[0], t, plan.line[1]))
+        {
+            for range in &mut layers {
+                let (lines, arcs) = split_arcs(&arc, std::mem::take(&mut range.lines));
+                (range.lines, range.arcs) = (lines, arcs);
+            }
+        }
         Ok(WallShape {
             layer_lines: layers.last().map_or(Vec::new(), |l| l.lines.clone()),
+            layer_arcs: layers.last().map_or(Vec::new(), |l| l.arcs.clone()),
             layers,
             solid,
             parts: Vec::new(),
@@ -536,6 +589,7 @@ impl Engine {
                     bottom: *bottom,
                     top: *top,
                     lines,
+                    arcs: Vec::new(),
                 }),
             }
         }
@@ -554,8 +608,17 @@ impl Engine {
     ) -> Result<Evaluated<'_>> {
         let (values, line) = self.wall_values(wall)?;
         Ok(self
-            .wall
+            .object_for(wall)
             .evaluate_in(&self.library, &values, &line, None, context)?)
+    }
+
+    /// The OPO object of a wall: the curved one for an arc.
+    fn object_for(&self, wall: &WallPlan) -> &Object {
+        if wall.through.is_some() {
+            &self.wall_curved
+        } else {
+            &self.wall
+        }
     }
 
     /// What OPO's wall gets from a wall: its values and its line.
@@ -569,10 +632,16 @@ impl Engine {
             ("top_mode", json!("unconnected")),
             ("unconnected_height", json!(wall.height)),
         ]);
-        check_limits(&self.wall, &values)?;
+        check_limits(self.object_for(wall), &values)?;
         // Where another wall starts is no setting of it, so a limit does not apply.
         values.insert("base_offset".into(), json!(wall.bottom));
-        Ok((values, map([("path", json!(wall.line))])))
+        let path = match wall.through {
+            Some(through) => {
+                json!({"start": wall.line[0], "segments": [{"arc": {"through": through, "to": wall.line[1]}}], "closed": false})
+            }
+            None => json!(wall.line),
+        };
+        Ok((values, map([("path", path)])))
     }
 
     /// The shape of a slab.
@@ -602,10 +671,10 @@ impl Engine {
             let between = layers.iter().take(layers.len().saturating_sub(1));
             layer_lines.extend(between.flat_map(|l| base_lines(&l.body)));
             if slab.is_split {
-                let named = layers.into_iter().enumerate().map(|(i, layer)| Part {
-                    part: Some(layer_part(i)),
-                    ..layer
-                });
+                let named = layers
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, layer)| layer.with_part(layer_part(i)));
                 parts.extend(named);
             }
             // Along the slope, where it has one.
@@ -682,7 +751,15 @@ impl Engine {
 
     /// Whether OPO can make a door of this real size.
     pub fn check_door_size(&self, door: &Door) -> Result<()> {
+        let entrance = door
+            .door_style
+            .as_ref()
+            .is_some_and(|s| s.opening == OpeningKind::Entrance);
         let (object, names) = match door.kind {
+            // An entrance is made from its own object, with that object's limits.
+            DoorKind::Door if entrance => {
+                (&self.entrance_door, ["nominal_width", "nominal_height"])
+            }
             DoorKind::Door => (&self.door, ["nominal_width", "nominal_height"]),
             DoorKind::Opening => (&self.opening, ["width", "height"]),
             // It stays as many times larger than its style as the new unit made it.
@@ -700,6 +777,7 @@ impl Engine {
             Some(OpeningKind::Folding) => return self.make_folding_door(door),
             Some(OpeningKind::DoubleSwing) => return self.make_double_swing_door(door),
             Some(OpeningKind::Pocket) => return self.make_pocket_door(door),
+            Some(OpeningKind::Entrance) => return self.make_entrance_door(door),
             _ => {}
         }
         let mut values = map([

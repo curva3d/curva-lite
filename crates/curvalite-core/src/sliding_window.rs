@@ -33,13 +33,18 @@ pub(crate) fn values(width: f64, height: f64) -> Map<String, Json> {
 
 impl Engine {
     /// Make a sliding window of this size from the sliding object: its parts, the hole it cuts and its plan symbol.
+    /// The two sashes slide apart by the plan's aperture, along their tracks.
     pub(crate) fn make_sliding_window(
         &self,
         width: f64,
         height: f64,
         plan: &WindowPlan,
     ) -> Result<DoorShape> {
-        self.make_window_object(&self.sliding_window, &values(width, height), plan)
+        let mut shape =
+            self.make_window_object(&self.sliding_window, &values(width, height), plan)?;
+        shape.parts =
+            crate::window_open::slide_apart(shape.parts, crate::window_open::share(plan.aperture));
+        Ok(shape)
     }
 
     /// Make a window from one of the window objects with these values: its parts, its hole and its plan symbol.

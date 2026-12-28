@@ -13,9 +13,10 @@ use crate::layer_solids::together;
 use crate::model::Model;
 use crate::opo::{Engine, SlabShape};
 use crate::opo_roof::{RoofPlan, RoofShape};
-use crate::rebuild::{Frame, slab_box, slab_cut};
+use crate::rebuild::{Frame, slab_box, slab_cut, slab_near};
 use crate::roof::Roof;
 use crate::slab::Slab;
+use crate::slope_cuts::SlopeNear;
 use crate::styles::LayerKind;
 
 /// A roof as a slab near it sees it: what it is, and how its frame lies in that of the slab.
@@ -32,7 +33,7 @@ const TOLERANCE: f64 = 1e-9;
 
 /// The roofs that reach where a slab is, in the frame of the slab.
 pub(crate) fn roofs_near(model: &Model, slab: &Slab, frame: &Frame) -> Vec<RoofNear> {
-    if !is_plain(slab.scale) || slab.settings.slope.is_some() {
+    if !is_plain(slab.scale) {
         return Vec::new();
     }
     let around = slab_box(slab);
@@ -46,6 +47,25 @@ pub(crate) fn roofs_near(model: &Model, slab: &Slab, frame: &Frame) -> Vec<RoofN
                 place: between(&own, frame),
             }
         })
+        .collect()
+}
+
+/// The sloped slabs that reach where a roof is, in the frame of the roof. They cut it as level slabs do, from their solids.
+pub(crate) fn slopes_near(model: &Model, roof: &Roof, frame: &Frame) -> Vec<SlopeNear> {
+    if !is_plain(roof.scale) {
+        return Vec::new();
+    }
+    let around = roof_box(roof);
+    let mut slabs: Vec<&Slab> = model
+        .slabs
+        .values()
+        .filter(|s| is_plain(s.scale) && s.settings.slope.is_some())
+        .collect();
+    slabs.retain(|s| overlap(&slab_box(s), &around));
+    slabs.sort_by_key(|s| (s.order, s.id));
+    slabs
+        .into_iter()
+        .map(|s| slab_near(s, &crate::slab_hole::pieces_of(model, s), frame))
         .collect()
 }
 
@@ -123,7 +143,7 @@ impl Piece {
 }
 
 impl Engine {
-    fn roof_pieces(&self, plan: &RoofPlan) -> Result<Vec<Piece>> {
+    pub(crate) fn roof_pieces(&self, plan: &RoofPlan) -> Result<Vec<Piece>> {
         let made = self.evaluate_roof(plan)?;
         // The layers come from the top, each with a solid for every slope.
         let slopes = made.model(Lod::Low)?.len().max(1);
@@ -137,7 +157,7 @@ impl Engine {
             .collect())
     }
 
-    fn slab_pieces(&self, slab: &SlabCut) -> Result<Vec<Piece>> {
+    pub(crate) fn slab_pieces(&self, slab: &SlabCut) -> Result<Vec<Piece>> {
         let mut all = Vec::new();
         for area in &slab.pieces {
             let made =
@@ -183,11 +203,13 @@ impl Engine {
     }
 
     /// Take from a roof what the slabs near it keep: only a core takes anything, and only from a finish.
+    /// The level slabs are in `slabs`, the sloped ones in `slopes`.
     pub(crate) fn cut_by_slabs(
         &self,
         shape: &mut RoofShape,
         plan: &RoofPlan,
         slabs: &[SlabCut],
+        slopes: &[SlopeNear],
     ) -> Result<()> {
         let is_finish = |l: &(f64, LayerKind)| l.1 == LayerKind::Finish;
         if !plan.layers.iter().any(is_finish) {
@@ -198,6 +220,10 @@ impl Engine {
             let pieces = self.slab_pieces(slab)?;
             cutters.extend(pieces.into_iter().map(|p| (p.kind, p.part.body)));
         }
+        for slope in slopes {
+            let pieces = self.sloped_pieces(&slope.plan, slope.elevation)?;
+            cutters.extend(pieces.into_iter().map(|p| (p.kind, p.part.body)));
+        }
         let beats =
             |slab: LayerKind, roof: LayerKind| slab == LayerKind::Core && roof == LayerKind::Finish;
         if let Some(parts) = cut(self.roof_pieces(plan)?, &cutters, beats) {
@@ -206,6 +232,40 @@ impl Engine {
         }
         Ok(())
     }
+}
+
+/// Which layers a set of cutters may take: `beats(cutter, mine)`.
+pub(crate) type Beats = fn(LayerKind, LayerKind) -> bool;
+
+/// Cuts in turn, each set of cutters with its own rule, so that a layer that one set has taken is not
+/// taken again. The result is the parts with their names, or nothing when no set took anything.
+pub(crate) fn cut_in_turn(
+    mine: Vec<Piece>,
+    layers: &[(f64, LayerKind)],
+    turns: &[(&[(LayerKind, Body)], Beats)],
+) -> Option<Vec<Part>> {
+    let mut current: Vec<Piece> = mine
+        .into_iter()
+        .map(|mut p| {
+            p.part.part = Some(layer_part(p.layer));
+            p
+        })
+        .collect();
+    let mut taken = false;
+    for (cutters, beats) in turns {
+        if cutters.is_empty() {
+            continue;
+        }
+        let before: Vec<Part> = current.iter().map(|p| p.part.clone()).collect();
+        match cut(current, cutters, *beats) {
+            Some(parts) => {
+                taken = true;
+                current = of_parts(&parts, layers);
+            }
+            None => current = of_parts(&before, layers),
+        }
+    }
+    taken.then(|| current.into_iter().map(|p| p.part).collect())
 }
 
 fn kind_of(layers: &[(f64, LayerKind)], i: usize) -> LayerKind {

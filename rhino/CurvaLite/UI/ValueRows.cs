@@ -18,6 +18,9 @@ internal sealed class ValueRows<T>(RhinoDoc doc, Func<T?> current, Action<T, T> 
     {
         /// <summary>Whether the value does something for what is shown.</summary>
         public bool Applies { get; set; } = true;
+
+        /// <summary>Whether it is a value of its own, and not a control such as a list.</summary>
+        public bool IsValue { get; init; } = true;
     }
 
     /// <summary>Which of the values are to be seen now, when not all of them are.</summary>
@@ -27,7 +30,7 @@ internal sealed class ValueRows<T>(RhinoDoc doc, Func<T?> current, Action<T, T> 
 
     /// <summary>The values that do something for what is shown, with their names, whether or not they are in view.</summary>
     public IEnumerable<(string Label, string Value)> Values =>
-        rows.Where(r => r.Applies).Select(r => (r.Label.Text, r.Text()));
+        rows.Where(r => r.Applies && r.IsValue).Select(r => (r.Label.Text, r.Text()));
 
     /// <summary>Type a value, or choose one by its key.</summary>
     public void Type(string key, string text) => rows.First(r => r.Key == key).Enter(text);
@@ -44,20 +47,6 @@ internal sealed class ValueRows<T>(RhinoDoc doc, Func<T?> current, Action<T, T> 
             table.Rows.Add(new TableRow(new TableCell(row.Label), new TableCell(row.Control, true)));
         }
         return table;
-    }
-
-    /// <summary>Show every row again, so that what was hidden for one style shows for another.</summary>
-    public void ShowAll()
-    {
-        rows.ForEach(r => r.Applies = true);
-        View();
-    }
-
-    /// <summary>Hide every row but these.</summary>
-    public void HideAllBut(params string[] keys)
-    {
-        rows.Where(r => !keys.Contains(r.Key)).ToList().ForEach(r => r.Applies = false);
-        View();
     }
 
     /// <summary>Change the name of a value, or hide it where it does nothing.</summary>
@@ -109,7 +98,7 @@ internal sealed class ValueRows<T>(RhinoDoc doc, Func<T?> current, Action<T, T> 
 
     /// <summary>A row with a control of its own. <paramref name="show"/> puts a style in it.</summary>
     public void AddControl(string key, string label, Control control, Action<T?> show) =>
-        Add(new Row(key, new Label { Text = label }, control, show, () => "", _ => { }));
+        Add(new Row(key, new Label { Text = label }, control, show, () => "", _ => { }) { IsValue = false });
 
     public void AddCount(string key, string label, Func<T, int> read, Func<T, int, T> write) =>
         AddText(key, label, s => $"{read(s)}", (s, text) => int.TryParse(text.Trim(), out int count) && count >= 0 ? write(s, count) : s);

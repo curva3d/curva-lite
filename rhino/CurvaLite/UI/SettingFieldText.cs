@@ -57,6 +57,7 @@ internal sealed partial record SettingField
         FieldKind.Scale => string.Join(", ", value.AsArray().Select(v => v!.GetValue<double>().ToString("0.######", CultureInfo.CurrentCulture))),
         FieldKind.Percent => value.GetValue<double>().ToString("0.###", CultureInfo.CurrentCulture) + "%",
         FieldKind.Angle => value.GetValue<double>().ToString("0.######", CultureInfo.CurrentCulture) + "°",
+        FieldKind.EdgeSlopes => EdgeSlopeText.Of(value),
         FieldKind.Level or FieldKind.Section or FieldKind.SectionLineStyle or FieldKind.PlanViewStyle or FieldKind.SectionViewStyle =>
             ChoicesIn(doc).FirstOrDefault(c => c.Value == value.GetValue<string>()).Label ?? "",
         FieldKind.Choice or FieldKind.ShownChoice => Choices.FirstOrDefault(c => c.Value == value.GetValue<string>()).Label ?? value.GetValue<string>(),

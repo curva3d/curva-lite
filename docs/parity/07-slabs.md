@@ -145,7 +145,7 @@ Window `SlabStyles`. Tests: `SlabTests.StylesAreMadeChangedAndDeletedInTheSameWi
 - Changes go to every slab with the style — **done**
 - Open it from a slab — **differs**: the button `Style…` in the properties, the command, and a double click with Alt, Shift or Ctrl do it (`PropertiesTests.Styled`). The right-click menu does not
 - Preview of the style in plan and 3D — **differs**: the window draws the style on an example (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`; pictures in `RoofViewTests.PicturesOfARoofItsPanelAndItsStyles`), and the change shows on the slabs in the model
-- New from a Grasshopper definition — **missing**: not in the first version, which has columns and beams only (`docs/behaviour/42`)
+- New from a Grasshopper definition — **left out** by the owner's rule (`docs/plan.md`, decision 10)
 
 ### The style
 
@@ -255,4 +255,4 @@ The rules are in `docs/behaviour/27-how-objects-cut-each-other.md`.
 
 1. Sloped slabs: cuts with other slabs, roofs, columns and beams; a way to choose the edge cut; doors and windows in them (docs/behaviour/47, "Plan").
 2. Curved boundaries: arcs, circles and free curves, also for round holes (opo 65).
-3. A style from a Grasshopper definition.
+3. (A style from a Grasshopper definition is left out by the owner's rule.)

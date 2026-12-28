@@ -221,17 +221,32 @@ internal sealed class TableWizard : Dialog<TableStyle?>
         TableColumn[] all = [.. columns];
         if (hasQuantity && !all.Any(c => c.Value == Quantity))
         {
-            all = [.. all, new TableColumn("Quantity", Quantity, [], false, false, "none", "")];
+            // The column that the style had stays as it was, and where it was: last, or at its place.
+            int had = Array.FindIndex(old?.Columns ?? [], c => c.Value == Quantity);
+            int at = had < 0 || had == old!.Columns.Length - 1 ? all.Length : Math.Min(had, all.Length);
+            all = [.. all[..at], had < 0 ? new TableColumn("Quantity", Quantity, [], false, false, "none", "") : old!.Columns[had], .. all[at..]];
         }
         int[] group = hasQuantity
             ? [.. shared.Select(t => Array.FindIndex(all, c => c.Title == t)).Where(i => i >= 0).Order()]
             : [];
         // A sort by a column that the style no longer has is left out.
-        SortKey[] sort = [.. (old?.Sort ?? []).Where(k => k.Column < all.Length)];
-        return new TableStyle(Name, [.. kinds.Order()], all, sort, group, old?.TextHeight ?? 2.5, old?.LineColour ?? "#000000", old?.Font)
+        SortKey[] sort = [.. (old?.Sort ?? []).Select(k => k with { Column = NowAt(k.Column, all) }).Where(k => k.Column >= 0)];
+        return new TableStyle(Name, [.. kinds.Order()], all, sort, group, old?.TextHeight ?? 2.5, old?.LineColour ?? "#000000", old?.Font, old?.AnnotationStyle)
         {
             Attributes = old?.Attributes,
         };
+    }
+
+    /// <summary>Where a column of the old style is now, or -1. One with a new title is known by its place.</summary>
+    private int NowAt(int was, TableColumn[] all)
+    {
+        if (old is null || was >= old.Columns.Length)
+        {
+            return -1;
+        }
+        int same = Array.FindIndex(all, c => c.Title == old.Columns[was].Title);
+        bool isRenamed = same < 0 && all.Length == old.Columns.Length && !old.Columns.Any(c => c.Title == all[was].Title);
+        return isRenamed ? was : same;
     }
 
     private string? Problem(int at) => at switch

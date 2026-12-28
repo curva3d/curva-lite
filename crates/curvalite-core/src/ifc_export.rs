@@ -282,12 +282,12 @@ fn ifc_walls<'a>(
 /// identity stays when others come, go or change places.
 pub(crate) fn info_of(name: &str, description: &str, tag: &str, id: Id) -> Info {
     let some = |t: &str| (!t.trim().is_empty()).then(|| t.trim().to_string());
-    Info {
-        name: some(name),
-        description: some(description),
-        tag: some(tag),
-        key: Some(id.to_string()),
-    }
+    let mut info = Info::new();
+    info.name = some(name);
+    info.description = some(description);
+    info.tag = some(tag);
+    info.key = Some(id.to_string());
+    info
 }
 
 /// The rooms and the furniture, which no file has yet.

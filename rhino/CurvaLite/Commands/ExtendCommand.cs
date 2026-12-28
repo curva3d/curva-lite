@@ -101,14 +101,14 @@ public abstract class ExtendCommand : Command
         }
         RhinoObject[] items = [.. get.Objects().Select(o => o.Object()).OfType<RhinoObject>()];
         doc.Objects.UnselectAll();
-        Guid[] slabs = [.. items.Where(o => ObjectRecord.Read(o)?.Kind == ObjectKind.Slab).Select(o => o.Id)];
+        Guid[] slabs = [.. items.Where(o => ObjectRecord.Read(o)?.Kind is ObjectKind.Slab or ObjectKind.Stair).Select(o => o.Id)];
         ReachFace[] faces = [.. items.Where(ReachFaces.IsPlain).SelectMany(o => ReachFaces.Of(o, side, model.Units, doc.ModelAbsoluteTolerance))];
         Guid[] picked = orAll ? [.. items.Select(o => o.Id)] : [];
         if (!orAll && slabs.Length + faces.Length == 0)
         {
             bool isOurs = items.Any(o => ObjectRecord.Read(o) is not null);
             RhinoApp.WriteLine(isOurs
-                ? "Only slabs, surfaces and solids can be reached for now. Walls, stairs and roofs wait on OPO."
+                ? "Only slabs, stairs, surfaces and solids can be reached for now. Walls and roofs wait on OPO."
                 : "Nothing level to reach: a face that slopes or is curved waits on OPO.");
             return null;
         }

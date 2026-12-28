@@ -86,6 +86,10 @@ pub struct WindowStyle {
     pub bar_columns: u32,
     /// Width of the glazing bars.
     pub bar_width: f64,
+    /// Whether its glazing bars are on the leaf, as the casement of 0.1.5 has them. Set for a style with bars that is made
+    /// or changed in 0.1.5; an older style has none, so it keeps the old casement. See `casement_bars`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub bars_on_leaf: bool,
     /// Whether it has a sill on the side it opens to.
     pub interior_sill: bool,
     /// Whether it has one on the other side.
@@ -98,12 +102,16 @@ pub struct WindowStyle {
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
-    /// The definition that makes the shape, for a window made from a Grasshopper file.
+    /// A Grasshopper definition in a file of 0.1.5 or older. A style that has one is refused.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub grasshopper: Option<crate::grasshopper::GrasshopperStyle>,
+    pub grasshopper: Option<crate::removed::Definition>,
     /// Whether the leaves that open have a handle.
     #[serde(default, skip_serializing_if = "is_false")]
     pub handle: bool,
+    /// The angle the sash of a casement opens by in 3D, in degrees. 0 is closed, and the shipped casement is made. A style
+    /// with an angle uses the newer casement object beside it.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub sash_angle: f64,
     /// What the height of the handle is counted from: the bottom of the leaf as before, or its middle or its top.
     #[serde(default, skip_serializing_if = "HandleFrom::is_floor")]
     pub handle_from: HandleFrom,
@@ -150,6 +158,10 @@ fn is_false(b: &bool) -> bool {
     !*b
 }
 
+fn is_zero(v: &f64) -> bool {
+    *v == 0.0
+}
+
 fn is_true(b: &bool) -> bool {
     *b
 }
@@ -158,14 +170,11 @@ fn yes() -> bool {
     true
 }
 
-fn is_zero(v: &f64) -> bool {
-    *v == 0.0
-}
-
 /// What a new file starts with: frame 50 x 100 mm, leaf 50 mm, glass 4 mm, a lever in the middle.
 fn starting(name: &str, leaves: &[Leaf]) -> WindowStyle {
     WindowStyle {
         name: name.into(),
+        sash_angle: 0.0,
         width: 1.2,
         height: 1.35,
         leaves: leaves.to_vec(),
@@ -179,6 +188,7 @@ fn starting(name: &str, leaves: &[Leaf]) -> WindowStyle {
         bar_rows: 0,
         bar_columns: 0,
         bar_width: 0.025,
+        bars_on_leaf: false,
         interior_sill: true,
         exterior_sill: true,
         sill_projection: 0.04,
@@ -235,6 +245,13 @@ pub fn starting_window_styles() -> &'static [WindowStyle] {
     &*STARTING
 }
 
+impl WindowStyle {
+    /// Whether the window is made from the newer casement: only a swing window has a sash that opens by an angle.
+    pub fn uses_casement_sash(&self) -> bool {
+        self.sash_angle != 0.0 && self.opening.is_swing()
+    }
+}
+
 impl Style for WindowStyle {
     const VERSION: u32 = 2;
     const LATEST: u32 = 3;
@@ -255,13 +272,16 @@ impl Style for WindowStyle {
         !self.opening.is_swing()
     }
 
+    fn needs_016(&self) -> bool {
+        self.bars_on_leaf || self.uses_casement_sash()
+    }
+
     fn needs_latest(&self) -> bool {
         self.look.is_round() || !self.handle_from.is_floor() || !self.sizes.is_empty()
     }
 
     fn needs_next(&self) -> bool {
         self.goes_into != GoesInto::default()
-            || self.grasshopper.is_some()
             || !self.leaf_place.is_interior()
             || !self.glass
             || !self.glass_frame
@@ -299,6 +319,7 @@ impl Style for WindowStyle {
 
     /// OPO says whether the sizes fit together. That needs its objects, so it is asked later.
     fn check(&self) -> Result<()> {
+        crate::removed::refuse_removed(self.grasshopper.as_ref())?;
         check_name(&self.name)?;
         attributes::check(self)?;
         check_size("The window's width", Some(self.width))?;
@@ -312,9 +333,6 @@ impl Style for WindowStyle {
         }
         if !self.sizes.is_empty() {
             check_sizes(&self.all_sizes())?;
-        }
-        if let Some(gh) = &self.grasshopper {
-            gh.check()?;
         }
         if self.handle_from == HandleFrom::Middle && self.handle_height.is_finite() {
             return Ok(());
@@ -341,13 +359,7 @@ impl Styled for Door {
 
     fn set_style(&mut self, style: &WindowStyle) {
         self.settings.style.clone_from(&style.name);
-        // As for a door: what Rhino got from a definition holds as long as the style is the same.
-        if self.style.as_ref() != Some(style) {
-            self.hole_box = None;
-            self.hole_shape = None;
-        }
         self.style = Some(style.clone());
-        crate::grasshopper::keep_values(self);
     }
 }
 
@@ -358,12 +370,6 @@ impl Door {
 
     /// Its width and height: its own, or those of its style.
     pub fn size(&self) -> (f64, f64) {
-        // The hole of a door made from a definition is as large as what Rhino made.
-        if let Some([width, height]) = self.hole_box
-            && self.uses_grasshopper()
-        {
-            return (width, height);
-        }
         let of_style = self.style.as_ref().map(|s| (s.width, s.height));
         size_of(&self.settings, of_style.unwrap_or_default(), self.scale)
     }
@@ -371,11 +377,6 @@ impl Door {
     /// The corners of its shape when that is not a rectangle, at the size it has now.
     pub(crate) fn outline(&self) -> Option<Shape> {
         let size = self.size();
-        // The hole of a door made from a definition is what Rhino gave from the shape, and nothing of the style or its own.
-        if self.uses_grasshopper() {
-            let shape = self.hole_shape.as_ref()?;
-            return Some(hole::scaled(shape, hole::size_of(shape), size));
-        }
         if let Some(own) = &self.shape {
             return Some(hole::scaled(own, hole::size_of(own), size));
         }
@@ -490,6 +491,7 @@ pub(crate) fn stand_by_curve(model: &Model, door: &mut Door, curve: &hole::FromC
 /// A style with a shape is as large as its shape.
 fn fitted(style: &WindowStyle) -> WindowStyle {
     let mut style = style.clone();
+    style.bars_on_leaf = crate::casement_bars::has_bars(&style);
     if let Some(shape) = &style.shape
         && shape.len() >= 3
         && let Ok(shape) = hole::normalised(shape)

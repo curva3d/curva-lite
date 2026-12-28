@@ -4,15 +4,15 @@ Source: docs/parity/production-list.md (lines marked missing or waiting on OPO).
 
 Lines: 54
 
-- [ ] `08-common.md:89` (missing) New style from a Grasshopper definition: choose the file, general values, geometry, parameters — done for columns and beams (the *Grasshopper styles (agents/style-parts), not confirmed by a running thread*
+- [ ] `08-common.md:89` (missing) New style from a Grasshopper definition: choose the file, general values, geometry, parameters — done for columns and beams (the *Left out by the owner's rule (plan decision 10)*
 - [ ] `13-curtain-walls.md:156` (missing) Parts of a style in a tree, with arrows to move them up and down. One page of values. Not in description *no OPO part named*
 - [ ] `15-spaces.md:125` (missing) Attributes: model scale of the text. Not in description *Spaces, guides, tags and tables thread (new)*
 - [ ] `16-tags.md:107` (missing) Parameters of Grasshopper styles. Not in description. Rechecked at ec3c69e: no Grasshopper reference in tag*.rs, Tag*.c *Spaces, guides, tags and tables thread (new)*
-- [ ] `19-not-started.md:114` (missing) Style made from a Grasshopper definition, which can have parts. Ours: Grasshopper styles exist for columns and beams on *Grasshopper styles (agents/style-parts), not confirmed by a running thread*
-- [ ] `19-not-started.md:157` (missing) Style made from a Grasshopper definition, with text that follows the model. Ours: Grasshopper styles exist for columns  *Grasshopper styles (agents/style-parts), not confirmed by a running thread*
-- [ ] `19-not-started.md:178` (missing) New style from a Grasshopper file, with the wizard of 4 steps. GrasshopperStyleTests.TheWizardGoesTh *Grasshopper styles (agents/style-parts), not confirmed by a running thread*
-- [ ] `19-not-started.md:183` (missing) Inputs that read the text height, alignment and font of the style. Annotations have no Grasshopper style yet *Grasshopper styles (agents/style-parts), not confirmed by a running thread*
-- [ ] `19-not-started.md:184` (missing) Profile on Auto: the box around a door or window cuts the wall. Doors and windows have no Grasshopper style yet *Grasshopper styles (agents/style-parts), not confirmed by a running thread*
+- [ ] `19-not-started.md:114` (missing) Style made from a Grasshopper definition, which can have parts. Ours: Grasshopper styles exist for columns and beams on *Left out by the owner's rule (plan decision 10)*
+- [ ] `19-not-started.md:157` (missing) Style made from a Grasshopper definition, with text that follows the model. Ours: Grasshopper styles exist for columns  *Left out by the owner's rule (plan decision 10)*
+- [ ] `19-not-started.md:178` (missing) New style from a Grasshopper file, with the wizard of 4 steps. GrasshopperStyleTests.TheWizardGoesTh *Left out by the owner's rule (plan decision 10)*
+- [ ] `19-not-started.md:183` (missing) Inputs that read the text height, alignment and font of the style. Annotations have no Grasshopper style yet *Left out by the owner's rule (plan decision 10)*
+- [ ] `19-not-started.md:184` (missing) Profile on Auto: the box around a door or window cuts the wall. Doors and windows have no Grasshopper style yet *Left out by the owner's rule (plan decision 10)*
 - [ ] `19-not-started.md:185` (missing) Named groups in the file sort the parameters in the wizard. 20-grasshopper-styles.md: no groups in this version *no OPO part named*
 - [ ] `00-toolbar-and-menu.md:85` (waits on OPO) Spiral stair  nothing: Stair has no such option, and the engine has no spiral stair. A request for OPO (re-read on 21 December 20 *OPO part not named*
 - [ ] `00-toolbar-and-menu.md:111` (waits on OPO) From curve  nothing: OPO's roof is a rectangle  waits on OPO (14-roofs.md) *OPO part not named*

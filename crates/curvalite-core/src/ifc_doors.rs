@@ -81,7 +81,7 @@ pub(crate) fn gather(
             .or_else(|| door.roof.as_ref().map(|h| h.roof))
             .is_some_and(|id| all.owners.iter().any(|(_, o)| *o == id));
         match wall {
-            Some(i) if door.kind != DoorKind::Opening && !door.uses_grasshopper() => {
+            Some(i) if door.kind != DoorKind::Opening => {
                 all.note(door.id, &door.fields, !door.solids.is_empty());
                 let n = doors.made.len();
                 let thickness = hosts[i].wall.thickness().ok();
@@ -110,20 +110,13 @@ pub(crate) fn gather(
 }
 
 fn why_out(door: &Door, in_wall: bool, in_hole_of: bool) -> &'static str {
-    match (door.uses_grasshopper(), in_wall, in_hole_of) {
-        (true, true, _) => {
-            "made from a Grasshopper file, which OPO's writer cannot take; the wall is written without its hole"
-        }
-        (true, false, true) => {
-            "made from a Grasshopper file, which OPO's writer cannot take; the slab or roof has its hole"
-        }
-        (true, false, false) => "made from a Grasshopper file, which OPO's writer cannot take",
-        (false, _, true) => {
+    match (in_wall, in_hole_of) {
+        (_, true) => {
             "in a slab or roof, which is written with the hole only, as OPO's writer puts these only in walls"
         }
-        (false, true, false) => "OPO's writer takes none, so the wall is written without the hole",
-        (false, false, false) if door.kind == DoorKind::Opening => "openings are not written yet",
-        (false, false, false) => "free, or in a wall that is not in the file",
+        (true, false) => "OPO's writer takes none, so the wall is written without the hole",
+        (false, false) if door.kind == DoorKind::Opening => "openings are not written yet",
+        (false, false) => "free, or in a wall that is not in the file",
     }
 }
 

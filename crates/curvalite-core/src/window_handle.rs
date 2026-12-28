@@ -5,6 +5,7 @@ use opo_engine::{Body, Loop, Part};
 use serde::{Deserialize, Serialize};
 
 use crate::opo::HIDDEN_PART;
+use crate::part_body::PartBody;
 use crate::preview::bounds;
 
 /// What the handle looks like.
@@ -166,10 +167,7 @@ pub(crate) fn made_at(
             };
             let face = if out > 0.0 { b[0][1] } else { b[1][1] };
             let at = |depth: f64| range(face, face + out * depth);
-            let own = |body: Body| Part {
-                body,
-                ..part.clone()
-            };
+            let own = |body: Body| part.clone().with_body(body);
             let handle = match look.kind {
                 HandleKind::Lever => part.clone(),
                 HandleKind::Knob => own(block(

@@ -1,7 +1,5 @@
 //! What is put in a wall: doors, openings and windows, with the starting values of every setting.
 
-use std::collections::BTreeMap;
-
 use crate::attached::Attachments;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value as Json;
@@ -303,16 +301,6 @@ pub struct Door {
     /// Solids that belong to it besides its own shape.
     #[serde(default, skip_serializing_if = "Attachments::is_empty")]
     pub solids: Attachments,
-    /// Values of its own for the inputs of a Grasshopper style. Empty for any other style.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub values: BTreeMap<String, crate::grasshopper::Value>,
-    /// The width and height of the box of the shape that Rhino made from the definition, or of the curve chosen as the hole, in metres.
-    /// That is the size of its hole. `None` until Rhino has made the shape.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub hole_box: Option<[f64; 2]>,
-    /// The shape of its hole, when the output chosen as the hole is a closed flat curve. `None` for the box.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub hole_shape: Option<Shape>,
 }
 
 impl Serialize for Door {
@@ -386,9 +374,6 @@ impl Door {
             opening_style: None,
             shape: None,
             solids: Attachments::default(),
-            values: BTreeMap::new(),
-            hole_box: None,
-            hole_shape: None,
         }
     }
 
@@ -412,8 +397,7 @@ impl Door {
         if self.is_window() {
             self.own_style()?.check()?;
         }
-        crate::grasshopper::check_values(self)?;
-        for shape in [&self.shape, &self.hole_shape].into_iter().flatten() {
+        if let Some(shape) = &self.shape {
             crate::hole::check(shape)?;
         }
         check_scale(self.scale)?;
@@ -440,50 +424,6 @@ impl Door {
     /// Its insertion point in plan.
     pub fn place(&self) -> Point {
         flat(self.point)
-    }
-}
-
-impl Door {
-    /// The Grasshopper definition of its style, when it has one. An opening has none: VisualARQ has no Grasshopper style for openings.
-    fn definition_of(&self) -> Option<&crate::grasshopper::GrasshopperStyle> {
-        match self.kind {
-            DoorKind::Door => self.door_style.as_ref()?.grasshopper.as_ref(),
-            DoorKind::Window => self.style.as_ref()?.grasshopper.as_ref(),
-            DoorKind::Opening => None,
-        }
-    }
-
-    /// Whether its style is made from a Grasshopper file.
-    pub(crate) fn uses_grasshopper(&self) -> bool {
-        self.definition_of().is_some()
-    }
-
-    /// How to run its definition, for the wall it stands in, or `None` for a door that Rhino does not make.
-    pub fn run(&self, model: &crate::model::Model) -> Option<crate::grasshopper::Run> {
-        let wall = self.host.as_ref().and_then(|h| model.walls.get(&h.wall));
-        let host = crate::grasshopper::HostValues {
-            thickness: wall.and_then(|w| w.thickness().ok()),
-            height: wall.and_then(|w| w.height().ok()),
-            opening_side: Some(match self.settings.opens_to {
-                Side::Left => 0.0,
-                Side::Right => 1.0,
-            }),
-        };
-        crate::grasshopper::run_in(self, host)
-    }
-}
-
-impl crate::grasshopper::Programmed for Door {
-    fn definition(&self) -> Option<&crate::grasshopper::GrasshopperStyle> {
-        self.definition_of()
-    }
-
-    fn own_values(&self) -> &BTreeMap<String, crate::grasshopper::Value> {
-        &self.values
-    }
-
-    fn own_values_mut(&mut self) -> &mut BTreeMap<String, crate::grasshopper::Value> {
-        &mut self.values
     }
 }
 

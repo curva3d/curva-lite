@@ -170,3 +170,53 @@ fn a_sloped_slab_refuses_a_window_and_takes_an_opening() {
     let c = s.shapes(&[id(SLAB)]).unwrap();
     assert!(c.problems.is_empty(), "{:?}", c.problems);
 }
+
+/// The volume of the slab, as shown.
+fn volume_of(s: &Session) -> f64 {
+    s.shapes(&[id(SLAB)]).unwrap().slabs[0].volume
+}
+
+#[test]
+fn the_edge_cut_can_be_changed_on_a_sloped_slab() {
+    // Plumb is the start. Square and level tilt the outer edges (docs/behaviour/47, description 7).
+    let plumb = volume_of(&made(&json!({})));
+    let mut volumes = Vec::new();
+    for edge in ["square", "level"] {
+        let mut t = made(&json!({}));
+        let slope = json!({ "angle": 26.565, "direction": 0.0, "edge": edge });
+        t.apply(&[edit(json!({ "do": "change_slabs", "ids": [id(SLAB)],
+            "settings": { "slope": slope } }))])
+            .unwrap();
+        volumes.push((edge, volume_of(&t)));
+    }
+    assert!(
+        volumes.iter().all(|(_, v)| v.is_finite() && *v > 0.0),
+        "{volumes:?}"
+    );
+    assert!(
+        volumes.iter().any(|(_, v)| (v - plumb).abs() > 1e-3),
+        "the edge cut changes nothing: {plumb} against {volumes:?}"
+    );
+}
+
+#[test]
+fn the_edge_can_be_chosen_on_the_slab_or_taken_from_its_style() {
+    // The choice is made in Properties as "slope_edge": plumb, square, level, or by style.
+    let plumb = volume_of(&made(&json!({})));
+    let choose = |choice: &str| {
+        let mut t = made(&json!({}));
+        t.apply(&[edit(json!({ "do": "change_slabs", "ids": [id(SLAB)],
+            "settings": { "slope_edge": choice } }))])
+            .unwrap();
+        volume_of(&t)
+    };
+    let changed = ["square", "level"]
+        .iter()
+        .any(|c| (choose(c) - plumb).abs() > 1e-3);
+    assert!(changed, "no edge choice changes the slab: {plumb}");
+    // Its style is plumb, so by style is plumb too.
+    assert!(
+        (choose("style") - plumb).abs() < 1e-6,
+        "by style with a plumb style is not plumb"
+    );
+}

@@ -3,6 +3,8 @@
 
 use opo_engine::Part;
 
+use crate::part_body::PartBody;
+
 use crate::door_style::DoorStyle;
 use crate::leaf_place::LeafPlace;
 use crate::preview::bounds;
@@ -47,7 +49,7 @@ fn moved_stop(part: Part, place: LeafPlace, across: f64, middle: f64) -> Part {
         let by = 2.0 * middle - low - high;
         part.body.mapped(&|[x, y, z]: [f64; 3]| [x, y + by, z])
     };
-    Part { body, ..part }
+    part.with_body(body)
 }
 
 /// The parts as the style wants them, when the leaf has moved by `across` over the frame. The stop gets its own name

@@ -178,6 +178,5 @@ impl Member {
     pub(crate) fn choose_style(&mut self, style: &ProfileStyle) {
         self.settings.style = style.name.clone();
         self.style = style.clone();
-        self.keep_values();
     }
 }

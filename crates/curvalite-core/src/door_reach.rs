@@ -3,7 +3,7 @@
 
 use crate::hosting::edges_of;
 use crate::model::{Door, Model, Wall};
-use crate::plan::{cross, dot, offset, sub};
+use crate::plan::{cross, dot, sub};
 use crate::rules;
 
 const SAME_LINE: f64 = 1e-6;
@@ -11,7 +11,7 @@ const SAME_LINE: f64 = 1e-6;
 /// The middle of a wall, at its start.
 fn middle_start(wall: &Wall) -> Option<[f64; 2]> {
     let aside = rules::middle_of_wall(&wall.settings, wall.thickness().ok()?);
-    Some(offset(wall.start, wall.direction(), 0.0, aside))
+    Some(wall.point_on(0.0, aside))
 }
 
 /// The walls beside the wall of a door that the door reaches, each with how far its start is along the wall of the door.

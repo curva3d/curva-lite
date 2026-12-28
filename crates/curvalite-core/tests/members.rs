@@ -745,7 +745,7 @@ fn a_saved_model_comes_back_the_same() {
     third.load_all(&file).unwrap();
     assert_eq!(third.model(), s.model());
     let mut newer = json!(members[0]);
-    newer["version"] = json!(4);
+    newer["version"] = json!(curvalite_core::versions::reads::MEMBER + 1);
     let file = edit(json!({ "do": "restore", "members": [newer] }));
     assert!(
         third

@@ -151,16 +151,17 @@ fn a_tag_with_a_long_text_is_clear_of_its_object_and_its_other_tags() {
         add(53, 3, &long),
     ])
     .unwrap();
-    let mut free = 20.15;
+    // The wall's tags stand on its left, so they stack towards x smaller.
+    let mut free = 19.85;
     for n in [51, 52, 53] {
         // A letter is at least half as wide as it is high.
         let half = says(&s, n)[0].len() as f64 * 0.15 * 0.5 / 2.0;
         let x = at(&s, n)[0];
         assert!(
-            x - half > free,
-            "{n} at {x}, half as wide as {half}, after {free}"
+            x + half < free,
+            "{n} at {x}, half as wide as {half}, before {free}"
         );
-        free = x + half;
+        free = x - half;
     }
 }
 
@@ -212,7 +213,10 @@ fn a_new_tag_keeps_clear_of_the_tags_of_other_objects() {
         letters(&s, 52)
     );
     let [x, y, _] = at(&s, 52);
-    assert!(x > 5.15 && x < 6.0, "still beside the wall: {x}");
+    assert!(
+        x > 4.0 && x < 4.85,
+        "still beside the wall, on its left: {x}"
+    );
     assert!((0.0..=6.0).contains(&y), "along the wall: {y}");
     // Where there is room, it stays in the middle.
     s.apply(&[add(53, 3, &along)]).unwrap();
@@ -741,4 +745,120 @@ fn a_tag_style_can_name_a_rhino_annotation_style() {
     let plain = json!({ "name": "Plain", "text": "%<tag>%", "text_height": 0.2, "frame": "none" });
     let style: curvalite_core::tag::TagStyle = serde_json::from_value(plain).unwrap();
     assert!(json!(style).get("annotation_style").is_none());
+}
+
+#[test]
+fn a_tag_of_a_wall_stands_in_its_middle_500_out_from_its_left_face() {
+    // The trial of 23 December 2026: a wall from 0,0 to 6000,0 has its tag on the +y side, and the same wall drawn back has it on -y.
+    let mut s = session();
+    s.apply(&[add_wall(1, [0.0, 0.0], [6.0, 0.0]), add(TAG, 1, &json!({}))])
+        .unwrap();
+    let half = s.model().walls[&id(1)].thickness().unwrap() / 2.0;
+    assert_at(at(&s, TAG), [3.0, half + 0.5, 0.0]);
+    let mut back = session();
+    back.apply(&[add_wall(1, [6.0, 4.0], [0.0, 4.0]), add(TAG, 1, &json!({}))])
+        .unwrap();
+    let half = back.model().walls[&id(1)].thickness().unwrap() / 2.0;
+    assert_at(at(&back, TAG), [3.0, 4.0 - half - 0.5, 0.0]);
+}
+
+#[test]
+fn a_tag_of_a_door_stands_in_its_middle_500_out_from_its_wall_away_from_its_swing() {
+    // The trial: a door in a wall has its tag in the middle of the door, 500 out from the face, on the side away from where it opens.
+    let s = tagged();
+    let half = s.model().walls[&id(1)].thickness().unwrap() / 2.0;
+    assert_at(at(&s, TAG), [3.0, -(half + 0.5), 0.0]);
+}
+
+#[test]
+fn a_tag_of_a_window_stands_in_its_middle_500_out_from_its_wall_on_the_side_away_from_its_opening()
+{
+    // The window opens to the left, so its tag is on the right, 500 out from the face of its wall.
+    let mut s = session();
+    let window = json!({ "do": "add_door", "id": id(2), "kind": "window", "at": [3.0, 0.0, 0.0], "settings": { "style": "One leaf", "elevation": 0.9, "aperture": 25.0 } });
+    s.apply(&[
+        add_wall(1, [0.0, 0.0], [6.0, 0.0]),
+        edit(window),
+        add(TAG, 2, &json!({})),
+    ])
+    .unwrap();
+    let half = s.model().walls[&id(1)].thickness().unwrap() / 2.0;
+    let [x, y, _] = at(&s, TAG);
+    assert!((x - 3.0).abs() < 1e-9, "{x}");
+    assert!((y + (half + 0.5)).abs() < 1e-9, "{y}");
+}
+
+#[test]
+fn a_tag_of_a_beam_stands_in_its_middle_500_out_from_its_axis_on_its_left() {
+    // The trial of 23 December 2026: a beam from 20000,3000 to 25000,3000 has its tag at 22500, 3500, on the left.
+    let mut s = session();
+    let beam = json!({ "do": "add_member", "id": id(12), "kind": "beam", "start": [2.0, 0.0, 3.0], "end": [6.0, 0.0, 3.0] });
+    s.apply(&[edit(beam), add(TAG, 12, &json!({}))]).unwrap();
+    assert_at(at(&s, TAG), [4.0, 0.5, 3.0]);
+}
+
+#[test]
+fn a_tag_of_a_column_stands_outside_its_face_on_its_own_right() {
+    // The trial: a column at 20000,0 has its tag at 20000, -750, so half the column plus 500 mm on the right of its direction.
+    let mut s = session();
+    let column =
+        json!({ "do": "add_member", "id": id(12), "kind": "column", "start": [5.0, 0.0, 0.0] });
+    s.apply(&[edit(column), add(TAG, 12, &json!({}))]).unwrap();
+    let [x, y, z] = at(&s, TAG);
+    assert!((x - 5.0).abs() < 1e-9 && z.abs() < 1e-9, "{x}, {z}");
+    assert!(
+        y < -0.5 && y > -1.0,
+        "500 mm out from the column's face on its right: {y}"
+    );
+}
+
+#[test]
+fn a_tag_of_a_slab_stands_500_beyond_its_low_edge_in_the_middle_of_its_box() {
+    // The trial: a slab from 30000,0 to 34000,3000 has its tag at 32000, -500.
+    let mut s = session();
+    let boundary = [[30.0, 0.0], [34.0, 0.0], [34.0, 3.0], [30.0, 3.0]];
+    let slab = json!({ "do": "add_slab", "id": id(12), "outline": { "kind": "area", "area": { "boundary": boundary, "holes": [] } }, "settings": {} });
+    s.apply(&[edit(slab), add(TAG, 12, &json!({}))]).unwrap();
+    assert_at(at(&s, TAG), [32.0, -0.5, 0.0]);
+}
+
+#[test]
+fn a_tag_of_a_roof_stands_500_beyond_its_low_edge_at_its_top() {
+    // As the slab: a roof from 30000,0 to 34000,3000 at elevation 3000 has its tag at 32000, -500, at the top of the roof.
+    let mut s = session();
+    let boundary = [[30.0, 0.0], [34.0, 0.0], [34.0, 3.0], [30.0, 3.0]];
+    let roof = json!({ "do": "add_roof", "id": id(12), "settings": { "elevation": 3.0 }, "outline": { "kind": "area", "area": { "boundary": boundary, "holes": [] } } });
+    s.apply(&[edit(roof), add(TAG, 12, &json!({}))]).unwrap();
+    assert_at(at(&s, TAG), [32.0, -0.5, 3.0]);
+}
+
+#[test]
+fn a_tag_of_a_space_stands_in_the_middle_of_it_clear_of_its_label() {
+    // The trial: a space's tag is in the middle of the space, not at the origin as VisualARQ puts it. Its label is set just under the anchor, so the tag goes under the label.
+    let mut s = session();
+    s.apply(&walls(1, [0.0, 0.0], [4.0, 4.0])).unwrap();
+    let space = json!({ "do": "add_space", "id": id(12), "place": room([2.0, 2.0]), "z": 0.0, "settings": {} });
+    s.apply(&[edit(space), add(TAG, 12, &json!({}))]).unwrap();
+    let label = s.model().spaces[&id(12)].label;
+    let [x, y, _] = at(&s, TAG);
+    assert!((x - 2.0).abs() < 1e-9, "{x}");
+    assert!(y < label[1], "under the label at {}: {y}", label[1]);
+}
+
+#[test]
+fn a_tag_of_a_stair_stands_500_before_its_start_on_its_axis() {
+    // The trial: a stair from 50000,0 to 54000,0 has its tag at 49500, 0.
+    let mut s = session();
+    let stair = json!({ "do": "add_stair", "id": id(12), "start": [5.0, 0.0, 0.0], "towards": [9.0, 0.0], "settings": {} });
+    s.apply(&[edit(stair), add(TAG, 12, &json!({}))]).unwrap();
+    assert_at(at(&s, TAG), [4.5, 0.0, 0.0]);
+}
+
+#[test]
+fn a_tag_of_a_railing_stands_at_its_first_point() {
+    // The trial: a railing from 50000,10000 has its tag at exactly that point.
+    let mut s = session();
+    let railing = json!({ "do": "add_railing", "id": id(12), "settings": {}, "points": [[1.0, 1.0, 0.0], [5.0, 1.0, 0.0], [5.0, 3.0, 0.0]] });
+    s.apply(&[edit(railing), add(TAG, 12, &json!({}))]).unwrap();
+    assert_at(at(&s, TAG), [1.0, 1.0, 0.0]);
 }

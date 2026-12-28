@@ -22,7 +22,7 @@ internal sealed record SortKey(int Column, bool Descending);
 /// <param name="TextHeight">The height of its letters on paper, in millimetres.</param>
 /// <param name="LineColour">The colour of its lines, as <c>#rrggbb</c>.</param>
 internal sealed record TableStyle(
-    string Name, string[] Kinds, TableColumn[] Columns, SortKey[] Sort, int[] Group, double TextHeight, string LineColour, string? Font = null, string? AnnotationStyle = null) : IStyle
+    string Name, string[] Kinds, TableColumn[] Columns, SortKey[] Sort, int[] Group, double TextHeight, string LineColour, string? Font = null, string? AnnotationStyle = null, bool ShowTotal = true) : IStyle
 {
     public IStyle Named(string name) => this with { Name = name };
 

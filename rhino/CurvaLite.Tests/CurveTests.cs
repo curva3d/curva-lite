@@ -83,17 +83,24 @@ public sealed class CurveTests : RhinoTest
     }
 
     [Test]
-    public void OnlyTheArcsOfAPolycurveAreSkipped()
+    public void TheArcsOfAPolycurveBecomeCurvedWalls()
     {
         PolyCurve curve = new();
         curve.Append(new Line(new Point3d(0, 0, 0), new Point3d(4, 0, 0)));
         curve.Append(new Arc(new Point3d(4, 0, 0), new Vector3d(1, 0, 0), new Point3d(5, 1, 0)));
         curve.Append(new Line(new Point3d(5, 1, 0), new Point3d(5, 4, 0)));
-        Guid id = Add(curve);
-        Run("", id);
-        AssertRight();
-        AssertLines([0, 0, 4, 0, 0], [5, 1, 5, 4, 0]);
-        Assert.That(History, Does.Contain("Skipped: 1 curved piece, as walls are straight."));
+        Make("", Add(curve));
+        AssertLines([0, 0, 4, 0, 0], [4, 0, 5, 1, 0], [5, 1, 5, 4, 0]);
+        Assert.That(History, Does.Not.Contain("Skipped"));
+    }
+
+    [Test]
+    public void ACircleBecomesTwoJoinedCurvedWalls()
+    {
+        Make("", Add(new ArcCurve(new Circle(new Point3d(20, 0, 0), 2))));
+        Assert.That(Lines(), Has.Length.EqualTo(2));
+        Assert.That(Ids(ObjectKind.Wall).Sum(Volume), Is.EqualTo(4 * Math.PI * 0.3 * 2.7).Within(0.01));
+        Assert.That(History, Does.Not.Contain("Skipped"));
     }
 
     [Test]
@@ -103,23 +110,23 @@ public sealed class CurveTests : RhinoTest
             "",
             Add(new LineCurve(new Point3d(0, 0, 0), new Point3d(4, 0, 1))),
             Add(Through(new(0, 1, 0), new(4, 1, 0), new(4, 4, 1))),
-            Add(new ArcCurve(new Circle(new Point3d(20, 0, 0), 2))),
+            Add(Curve.CreateInterpolatedCurve([new Point3d(20, 0, 0), new Point3d(22, 1, 0), new Point3d(24, 0, 0), new Point3d(26, -1, 0)], 3)),
             Add(Through(new(0, 9, 0), new(4, 9, 0), new(4, 9.005, 0), new(8, 9.005, 0))));
         AssertRight();
         AssertLines([0, 9, 4, 9, 0], [4, 9.005, 8, 9.005, 0]);
         Assert.That(History, Does.Contain(
-            "Skipped: 2 curves that are not level; 1 curved piece, as walls are straight; 1 piece shorter than 0.010 m."));
+            "Skipped: 2 curves that are not level; 1 free curve (curved walls take arcs and circles for now); 1 piece shorter than 0.010 m."));
     }
 
     [Test]
     public void NothingChangesWhenNoCurveFits()
     {
-        Guid circle = Add(new ArcCurve(new Circle(Point3d.Origin, 2)));
+        Guid free = Add(Curve.CreateInterpolatedCurve([Point3d.Origin, new Point3d(2, 1, 0), new Point3d(4, 0, 0), new Point3d(6, -1, 0)], 3));
         string before = State();
-        Run("", circle);
+        Run("", free);
         AssertRight();
         Assert.That(State(), Is.EqualTo(before));
-        Assert.That(History, Does.Contain("Skipped: 1 curved piece"));
+        Assert.That(History, Does.Contain("Skipped: 1 free curve (curved walls take arcs and circles for now)."));
     }
 
     [Test]
@@ -175,7 +182,7 @@ public sealed class CurveTests : RhinoTest
             using PreviewConduit preview = new(Doc);
             ObjectsFromCurves picking = new(Models.For(Doc), ObjectKind.Wall, SettingField.Starting(ObjectKind.Wall), new(Doc), null, preview);
             picking.ShowSelected();
-            Assert.That(preview.Last!.Objects, Has.Length.EqualTo(2));
+            Assert.That(preview.Last!.Objects, Has.Length.EqualTo(4), "two walls of the polyline, and two halves of the circle");
             Doc.Objects.UnselectAll();
             picking.ShowSelected();
             Assert.That(preview.Last!.Objects, Is.Empty);

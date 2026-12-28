@@ -4,9 +4,9 @@ Source: docs/parity/production-list.md (lines marked missing or waiting on OPO).
 
 Lines: 30
 
-- [ ] `11-stairs.md:85` (missing) A style made by Grasshopper. Only column and beam styles. docs/parity/20-grasshopper-styles.md *Grasshopper styles (agents/style-parts), not confirmed by a running thread*
+- [ ] `11-stairs.md:85` (missing) A style made by Grasshopper. Only column and beam styles. docs/parity/20-grasshopper-styles.md *Left out by the owner's rule (plan decision 10)*
 - [ ] `11-stairs.md:170` (missing) Parts of a style in a tree, with arrows to move them up and down. One page of values. Not in description *no OPO part named*
-- [ ] `11-stairs.md:171` (missing) Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again. Only column and beam styles.  *Grasshopper styles (agents/style-parts), not confirmed by a running thread*
+- [ ] `11-stairs.md:171` (missing) Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again. Only column and beam styles.  *Left out by the owner's rule (plan decision 10)*
 - [ ] `11-stairs.md:249` (missing) A column can be extended to a stair. See 09-columns.md *no OPO part named*
 - [ ] `11-stairs.md:24` (waits on OPO) Button Spiral Stair  waits on OPO  OPO makes no spiral stair: library issue 146 *OPO: library issue 146*
 - [ ] `11-stairs.md:49` (waits on OPO) Two flights in one line with a landing between them  waits on OPO  OPO makes no landing in a straight line. Library issue 138, p *OPO part not named*

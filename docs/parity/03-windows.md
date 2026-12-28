@@ -122,7 +122,7 @@ Window `WindowStyles`. Tests: `WindowStyleTests`.
 
 - List of styles; new, duplicate, rename, delete — **done** (`WindowStyleTests.AStyleInUseCannotBeDeletedAndANewNameGoesToItsWindows`)
 - New asks in steps for the parts and sizes — **done**: kind, parts and sizes, with a picture; Edit goes through them again (`StyleWindowTests`)
-- New from a Grasshopper definition — **differs**. New, then Grasshopper style (description 46). As tried: inputs named after the host fill themselves and are in no list, the hole is chosen from the outputs, numbers show in Properties, the style window has attributes and values. Which number is which opening side is still to try; aperture and swing are not given to the definition. The Rhino tests of such doors pass; no Rhino test places such a window. `tests/grasshopper_doors.rs`
+- New from a Grasshopper definition — **left out** by the owner's rule (`docs/plan.md`, decision 10)
 - Parts are added and deleted in a tree with a right-click menu or buttons — **differs**: a list, not a tree, with the values of the chosen part beside it; Add and Leave out by button and right-click menu for the frame, the glass, the frame of the glass, the glazing bars, the handle and the sills. The parts have a fixed order (`StyleWindowTests`)
 - Preview in plan and 3D, where a part can be clicked — **differs**: drawn on an example in plan and in 3D (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`); a part cannot be clicked
 - Open it from an object — **differs**: the command and a double click with Alt, Shift or Ctrl do it (`PropertiesTests.Styled`). The right-click menu does not

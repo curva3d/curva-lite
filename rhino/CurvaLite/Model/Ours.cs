@@ -11,6 +11,9 @@ namespace CurvaLite;
 /// <param name="Style">The name of its style.</param>
 internal sealed record Ours(Guid Id, string Name, ObjectKind? Kind, string? Style)
 {
+    /// <summary>The title of the page in Rhino's Properties panel with its settings.</summary>
+    public string Page { get; private init; } = Name;
+
     /// <summary>What an object is, or null when it is not of Curva Lite.</summary>
     public static Ours? Of(DocumentModel model, RhinoObject item)
     {
@@ -33,6 +36,6 @@ internal sealed record Ours(Guid Id, string Name, ObjectKind? Kind, string? Styl
         // Only opening elevations have styles so far. Their file may name a style that is gone: the first one stands in.
         return drawing.Record.IsElevation
             ? new(item.Id, "Opening elevation", ObjectKind.OpeningElevation, drawing.Record.Settings()["style"]?.GetValue<string>() is { Length: > 0 } style ? style : "Standard")
-            : new(item.Id, "Drawing", null, null);
+            : new(item.Id, "Drawing", null, null) { Page = drawing.Record.Kind == "section" ? "Section drawing" : "Plan drawing" };
     }
 }

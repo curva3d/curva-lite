@@ -17,6 +17,23 @@ internal sealed class PlanLines
     /// <summary>The lines of each object that is cut.</summary>
     public Dictionary<Guid, Point3d[][]> Cut { get; private set; } = [];
 
+    /// <summary>The arcs of each curved object that is cut, each as its start, a point on it and its end.</summary>
+    public Dictionary<Guid, Point3d[][]> CutArcs { get; private set; } = [];
+
+    /// <summary>The lines and arcs of a cut object, the arcs as points along them, for the screen.</summary>
+    public Point3d[][] Drawn(Guid id) => [.. Cut.GetValueOrDefault(id, []), .. CutArcs.GetValueOrDefault(id, []).Select(Sampled)];
+
+    /// <summary>An arc through three points, as points along it.</summary>
+    internal static Point3d[] Sampled(Point3d[] three)
+    {
+        if (three.Length != 3)
+        {
+            return three;
+        }
+        using ArcCurve arc = new(new Arc(three[0], three[1], three[2]));
+        return arc.DivideByCount(48, true) is { } at ? [.. at.Select(t => arc.PointAt(t))] : three;
+    }
+
     /// <summary>The step numbers of each stair that is cut.</summary>
     public Dictionary<Guid, Text3d[]> Texts { get; private set; } = [];
 
@@ -44,11 +61,13 @@ internal sealed class PlanLines
         }
         last = wanted;
         (Cut, Texts, Above, Own, Holes) = ([], [], [], [], []);
+        CutArcs = [];
         if (model is not null)
         {
             Units units = model.Units;
             CutLines[] cut = model.Core.CutLines(level.CutZ, level.Z, top);
             Cut = cut.ToDictionary(c => c.Id, c => units.Lines(units.Place(c.Frame), c.Lines));
+            CutArcs = cut.Where(c => c.Arcs.Length > 0).ToDictionary(c => c.Id, c => units.Lines(units.Place(c.Frame), c.Arcs));
             Texts = cut.Where(c => c.Texts.Length > 0).ToDictionary(c => c.Id, c => c.Texts.Select(t => Text(t, units)).ToArray());
             Above = model.Core.Overhead(level.CutZ, top).ToDictionary(b => b.Id, b => units.Lines(Transform.Identity, b.Lines));
             Own = [.. model.Core.OwnCuts(level.CutZ, level.Z, top).Select(c => PlacedCut.Of(c, units))];

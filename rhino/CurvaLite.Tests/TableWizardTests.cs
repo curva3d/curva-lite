@@ -50,6 +50,27 @@ public sealed class TableWizardTests : TablesTest
     }
 
     [Test]
+    public void GoingThroughTheStepsAgainChangesNothingByItself()
+    {
+        TableColumn Column(string title, string value, string total) => new(title, value, [], true, false, total, "All", true);
+        TableStyle old = new(
+            "Doors", ["door"], [Column("Pieces", "quantity", "sum"), Column("Mark", "tag", "none"), Column("Width", "width", "average")],
+            [new SortKey(2, true), new SortKey(0, false)], [1], 3, "#ff0000", "Arial", "Notes");
+        TableStyle again = OnWizard(old, [], w => w.Made());
+        Assert.That(again.Columns, Is.EqualTo(old.Columns));
+        Assert.That((again.Sort, again.Group, again.TextHeight, again.LineColour, again.Font, again.AnnotationStyle),
+            Is.EqualTo((old.Sort, old.Group, old.TextHeight, old.LineColour, old.Font, old.AnnotationStyle)));
+        // The sort goes with its column.
+        TableStyle moved = OnWizard(old, [], w =>
+        {
+            w.MoveColumn(1, -1);
+            return w.Made();
+        });
+        Assert.That(moved.Columns.Select(c => c.Title), Is.EqualTo(new[] { "Pieces", "Width", "Mark" }));
+        Assert.That((moved.Sort, moved.Group), Is.EqualTo((new[] { new SortKey(1, true), new SortKey(0, false) }, new[] { 2 })));
+    }
+
+    [Test]
     public void WhatAColumnShowsIsChosenFromTheListAndStays()
     {
         string[] made = OnWizard(null, [], w =>

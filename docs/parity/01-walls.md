@@ -132,7 +132,7 @@ Tests for what is there: `PanelTests.EveryWallSettingCanBeChanged`, `PanelTests.
 - Height of this wall — **done**
 - Thickness of each layer of this one wall — **done** (`ReachTests.TheThicknessOfOneLayerOfOneWallCanBeTyped`, core `wall_layers.rs`)
 - Top and bottom offset of each layer of this one wall — **waits on OPO** (library 154). Tried: a positive number goes up and a negative one down, at the top and at the bottom. Not in description
-- Sort order, for joints of two or more walls — **differs** (`meetings.rs a_butt_lets_the_first_wall_run_through_and_the_order_swaps_them`, `the_sort_order_of_three_walls_at_square_angles_picks_who_runs_through`). Three walls with one at a sharp angle share a little space with a butt, whatever the order (`gap_a_butt_of_three_walls_at_a_sharp_angle_shares_a_little_space`, for OPO): one number for the corner, 1 for the rule of `docs/behaviour/03`, each next one the next order of the walls of the corner; set with `WallJoint`. Tried: one number for the joint, 1 to 2 for two walls and 1 to 6 for three. Description 26
+- Sort order, for joints of two or more walls — **differs** (`meetings.rs a_butt_lets_the_first_wall_run_through_and_the_order_swaps_them`, `the_sort_order_of_three_walls_at_square_angles_picks_who_runs_through`). Three walls with one at a sharp angle, with a butt: on engine 3b07de4 the shared space depends on the order (orders 1, 5 and 6 share 0.0225 m², orders 2 to 4 share none; the outline is the same in every order). Recorded by `gap_a_butt_of_three_walls_at_a_sharp_angle_depends_on_the_order`, for OPO, opo-format/opo-rs#452: one number for the corner, 1 for the rule of `docs/behaviour/03`, each next one the next order of the walls of the corner; set with `WallJoint`. Tried: one number for the joint, 1 to 2 for two walls and 1 to 6 for three. Description 26
 
 ### Location
 
@@ -170,7 +170,7 @@ Window `WallStyles`. Tests: `StyleTests.TheWindowMakesRenamesChangesAndDeletesSt
 - Duplicate, rename — **done**
 - Delete, only when no wall uses it — **done** (`TheWindowRefusesWhatCannotBe`)
 - New — **differs**: a copy of the first style. VisualARQ asks in steps for the name, number of layers, the layers and the height. Not in description
-- New from a Grasshopper definition — **built**: the line, height and thickness go to inputs that the style links, and doors, windows and openings cut what the definition made (`docs/behaviour/42`, section 11; our choice, to try)
+- New from a Grasshopper definition — **left out** by the owner's rule (`docs/plan.md`, decision 10)
 - Open it from a wall — **differs**: the command and a double click with Alt, Shift or Ctrl do it (`PropertiesTests.Styled`). The right-click menu does not
 - Preview in plan and 3D in the window, where a layer can be clicked — **differs**: the window draws the style on an example in plan and in 3D (`CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`), and also previews on the walls in the model (`StyleTests.ThePreviewShowsTheLayers`). A layer cannot be clicked
 - Changes go to all walls of the style, in one step — **done** (`StyleTests.ChangingAStyleChangesItsWallsInOneStep`)
@@ -304,3 +304,8 @@ In VisualARQ a style that changes between core and normal does not redo all cuts
 9. Thickness of each layer of one wall, and its top and bottom offset (library 154).
 10. Walls from solids.
 11. `Undo` and `Close` while drawing.
+
+## Curved walls: what Curva Lite has (27 December)
+
+- A curved wall through a point on its arc, with the layers of its style, doors and windows on the arc, and joins with straight walls at its ends: built in core, tested (`curved_walls`, `doors_on_arc`, `joints`).
+- The arc is read by the engine (library 8cd5c66, template `IfcWallCurved`). Its plan and section lines come out as polylines of about 1,470 pieces per wall: request opo-rs#466 (true arcs in plan and section). Until it is answered, Curva Lite draws the arcs from its own geometry.

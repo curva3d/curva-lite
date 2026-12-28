@@ -1,0 +1,63 @@
+{
+  "header": {
+    "id": "opo-format.org/library/objects/stair-walkline/layers/ruleset-stairs-us-irc.ifcx",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "0.1.1",
+    "author": "opo-format.org",
+    "timestamp": "2026-12-22"
+  },
+  "imports": [
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@openusd.org/usd@v1.ifcx"
+    },
+    {
+      "uri": "https://opo-format.org/schema/0.1/opo@v0.1.ifcx"
+    }
+  ],
+  "schemas": {},
+  "data": [
+    {
+      "path": "f87ce9fb-0f46-55f0-b582-436f90f79bfe",
+      "attributes": {
+        "opo::ruleset": {
+          "id": "stairs",
+          "label": "US International Residential Code, R311.7",
+          "uri": "https://opo-format.org/rulesets/stairs/us-irc@0.1",
+          "source": "IRC R311.7 (dwellings): riser, tread depth, width, headroom.",
+          "values": {
+            "riser_min": "null",
+            "riser_max": "inch(7.75)",
+            "going_min": "inch(10)",
+            "going_max": "null",
+            "rule_min": "null",
+            "rule_max": "null",
+            "width_min": "inch(36)"
+          }
+        },
+        "opo::provenance": {
+          "ruleset.values.riser_max": {
+            "note": "IRC 2021 R311.7.5.1: maximum riser height, 7 3/4 in (196 mm). Checked against the code text as quoted in municipal IRC handouts.",
+            "source": "us-irc",
+            "status": "norm"
+          },
+          "ruleset.values.going_min": {
+            "note": "IRC 2021 R311.7.5.2: minimum tread depth, 10 in (254 mm), measured nosing to nosing. Checked against the code text as quoted in municipal IRC handouts.",
+            "source": "us-irc",
+            "status": "norm"
+          },
+          "ruleset.values.width_min": {
+            "note": "IRC 2021 R311.7.1: minimum clear width, 36 in (914 mm), above the handrail height. Checked against the code text as quoted in municipal IRC handouts.",
+            "source": "us-irc",
+            "status": "norm"
+          }
+        }
+      }
+    }
+  ]
+}

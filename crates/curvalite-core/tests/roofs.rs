@@ -304,8 +304,8 @@ fn roofs_bring_their_style_to_another_file_and_are_saved() {
     );
     assert!(near(shape(&b, 1).thickness, 0.365));
     let mut newer = saved.clone();
-    // One above the newest version this build reads, which is the one for roofs with a slope for each edge.
-    newer["version"] = json!(curvalite_core::versions::ROOF_EDGES + 1);
+    // One above the newest version this build reads, which is the one for roofs with a square cut or a flat cut-off.
+    newer["version"] = json!(curvalite_core::versions::ROOF_CUTS + 1);
     let mut c = session();
     let e = edit(json!({ "do": "restore", "roofs": [newer] }));
     assert!(refused(&mut c, &e).contains("newer version"));

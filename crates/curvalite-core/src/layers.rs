@@ -12,7 +12,9 @@ const SAME: f64 = 2e-5;
 /// How much the ends of two such lines can differ: more, where walls meet at a sharp angle.
 const SAME_END: f64 = 1e-3;
 
-type Segment = [Point; 2];
+/// The two ends of an edge and a point between them. For a curve that is not straight, the
+/// middle point is off the chord, so its chord does not cover edges on the chord's line.
+type Segment = [Point; 3];
 
 /// The edges of layers that are not edges of the wall too, at a height.
 pub fn layer_lines(layers: &[(Profile, Option<String>)], wall: &Body, height: f64) -> Vec<Line> {
@@ -34,11 +36,15 @@ pub fn layer_lines(layers: &[(Profile, Option<String>)], wall: &Body, height: f6
         }
     }
     let at = |p: Point| [p[0], p[1], height];
-    lines.iter().map(|l| l.map(at).to_vec()).collect()
+    lines.iter().map(|l| vec![at(l[0]), at(l[1])]).collect()
 }
 
 /// Whether the second segment lies on the first one.
 fn covers(line: &Segment, edge: &Segment) -> bool {
+    // An arc covers what lies on it, from any sampling of it, not what lies on its chord.
+    if let Some(arc) = curve_of(line) {
+        return edge.iter().all(|p| arc.nearest(*p).1 <= SAME_END);
+    }
     let Some(direction) = unit(sub(line[1], line[0])) else {
         return false;
     };
@@ -48,10 +54,20 @@ fn covers(line: &Segment, edge: &Segment) -> bool {
     })
 }
 
+/// The arc through an edge's ends and its middle point, when the middle is off the chord between the ends.
+fn curve_of(s: &Segment) -> Option<crate::curve_path::Arc> {
+    let direction = unit(sub(s[1], s[0]))?;
+    if cross(direction, sub(s[2], s[0])).abs() <= SAME {
+        return None;
+    }
+    crate::curve_path::Arc::through(s[0], s[2], s[1])
+}
+
 fn loop_edges(l: &Loop, out: &mut Vec<Segment>) {
     out.extend(l.0.iter().filter_map(|c| {
         let (a, b) = (c.points.first()?, c.points.last()?);
-        Some([flat(*a), flat(*b)])
+        let middle = c.points.get(c.points.len() / 2)?;
+        Some([flat(*a), flat(*b), flat(*middle)])
     }));
 }
 
@@ -128,8 +144,100 @@ fn cut(line: Line, low: [f64; 3], high: [f64; 3]) -> Vec<Line> {
     left
 }
 
+/// An arc of a layer, as its start, a point on it, and its end.
+pub type LayerArc = [[f64; 3]; 3];
+
+/// Take away the parts of the arcs that lie in openings, as the lines are cut.
+pub fn arcs_without_openings(arcs: Vec<LayerArc>, openings: &[Body]) -> Vec<LayerArc> {
+    openings.iter().fold(arcs, |arcs, opening| {
+        let (low, high) = extent(opening);
+        arcs.into_iter()
+            .flat_map(|a| cut_arc(a, low, high))
+            .collect()
+    })
+}
+
+/// The parts of an arc that lie outside an opening's box. An arc is cut where it enters or leaves
+/// the box, found by sampling it and then halving each step until the edge is put within a tiny
+/// fraction of the arc.
+fn cut_arc(arc: LayerArc, low: [f64; 3], high: [f64; 3]) -> Vec<LayerArc> {
+    let [a, m, b] = arc;
+    let z = a[2];
+    if z <= low[2] || high[2] < z {
+        return vec![arc];
+    }
+    let Some(curve) = crate::curve_path::Arc::through(flat(a), flat(m), flat(b)) else {
+        return vec![arc];
+    };
+    let (centre, radius) = (curve.centre(), curve.radius());
+    let angle = |p: [f64; 3]| (p[1] - centre[1]).atan2(p[0] - centre[0]);
+    let (start, middle, end) = (angle(a), angle(m), angle(b));
+    let turn = std::f64::consts::TAU;
+    let sweep = if (middle - start).rem_euclid(turn) < (end - start).rem_euclid(turn) {
+        (end - start).rem_euclid(turn)
+    } else {
+        (end - start).rem_euclid(turn) - turn
+    };
+    let at = |t: f64| {
+        let theta = start + t * sweep;
+        [
+            centre[0] + radius * theta.cos(),
+            centre[1] + radius * theta.sin(),
+            z,
+        ]
+    };
+    let inside = |t: f64| {
+        let p = at(t);
+        low[0] < p[0] && p[0] < high[0] && low[1] < p[1] && p[1] < high[1]
+    };
+    const STEPS: usize = 512;
+    let flags: Vec<bool> = (0..=STEPS)
+        .map(|i| inside(i as f64 / STEPS as f64))
+        .collect();
+    if flags.iter().all(|f| !f) {
+        return vec![arc];
+    }
+    if flags.iter().all(|f| *f) {
+        return Vec::new();
+    }
+    let edge = |mut lo: f64, mut hi: f64| {
+        let state = inside(lo);
+        for _ in 0..60 {
+            let mid = (lo + hi) / 2.0;
+            if inside(mid) == state {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        (lo + hi) / 2.0
+    };
+    let mut outside = Vec::new();
+    let mut from: Option<f64> = (!flags[0]).then_some(0.0);
+    for i in 0..STEPS {
+        if flags[i] != flags[i + 1] {
+            let t = edge(i as f64 / STEPS as f64, (i + 1) as f64 / STEPS as f64);
+            if flags[i] {
+                // It was in the box and now is out: an outside piece starts here.
+                from = Some(t);
+            } else if let Some(s) = from.take() {
+                // It was out and now is in: the outside piece ends here.
+                outside.push((s, t));
+            }
+        }
+    }
+    if let Some(s) = from {
+        outside.push((s, 1.0));
+    }
+    outside
+        .into_iter()
+        .filter(|(s, e)| e - s > 1e-9)
+        .map(|(s, e)| [at(s), at((s + e) / 2.0), at(e)])
+        .collect()
+}
+
 /// The lowest and highest coordinates of a solid.
-fn extent(body: &Body) -> ([f64; 3], [f64; 3]) {
+pub(crate) fn extent(body: &Body) -> ([f64; 3], [f64; 3]) {
     let (mut edges, mut cuts) = (Vec::new(), Vec::new());
     solid_lines(body, &mut edges, &mut cuts);
     let start = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);

@@ -417,6 +417,23 @@ fn files_of_earlier_versions_look_the_same() {
                         // Up to 0.1.4 the volume was that of the whole slab or wall. Now it is what the others leave of it.
                         found.retain(|d| !is_smaller_volume(d));
                     }
+                    if ["zz_cut_openings", "zz_cut_wraps", "zz_cut_columns_beams"]
+                        .iter()
+                        .any(|case| name.contains(case))
+                    {
+                        // Up to 0.1.5 a wall lost twice what lies both in an opening and in the slab, column or beam
+                        // that cuts it. The solids are compared as well, and they are the same.
+                        found
+                            .retain(|d| !(d.contains("shapes.walls[") && d.contains("].volume: ")));
+                    }
+                    if name.contains("zz_cut_slabs_each_other") {
+                        // Since 0.1.6 level slabs of one style and height that touch have a joint, so that no line is drawn between them.
+                        found.retain(|d| !d.ends_with("joints: 0 parts are now 1"));
+                    }
+                    // The step numbers of a stair are 120 mm high since 0.1.6, whatever the tread.
+                    if name.contains("stair") {
+                        found.retain(|d| !is_step_number(d));
+                    }
                     let more = found.len().saturating_sub(6);
                     wrong.extend(found.into_iter().take(6).map(|d| format!("{name}{way}{d}")));
                     if more > 0 {
@@ -428,6 +445,14 @@ fn files_of_earlier_versions_look_the_same() {
     }
     assert!(count > 0, "no files in {}", folder().display());
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Whether a difference is the height of a step number: it followed the tread, and is 120 mm now, or 240 mm in a stair that
+/// was made twice as large.
+fn is_step_number(found: &str) -> bool {
+    found.contains(".texts[")
+        && found.contains("].height: ")
+        && (found.ends_with(" is now 0.12") || found.ends_with(" is now 0.24"))
 }
 
 /// Whether a difference is a volume of a slab or a wall that is less than it was.

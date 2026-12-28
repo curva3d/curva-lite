@@ -68,7 +68,7 @@ public sealed class StairViewTests : StairsTest
         Guid plan = Plan(-1, -1, 5, 4, 10, 0);
         for (int step = 1; step <= 7; step++)
         {
-            Assert.That(Says(plan, PartKind.Number, $"{step}", 0.35 * Tread, OnStep(step)), $"the number of step {step}");
+            Assert.That(Says(plan, PartKind.Number, $"{step}", 0.12, OnStep(step)), $"the number of step {step}");
         }
         Assert.That(Parts(plan, PartKind.Number), Has.Length.EqualTo(7), "and no other");
         Assert.That(Parts(plan, PartKind.Fill), Is.Empty, "a plan does not fill a stair");

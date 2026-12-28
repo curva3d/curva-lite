@@ -13,7 +13,7 @@ namespace CurvaLite;
 internal sealed record NestedBlock(string Name, double[] Scale);
 
 /// <summary>One solid of an object, as the core describes it.</summary>
-internal sealed record ShapePart(string Name, JsonElement Body, string? Material = null);
+internal sealed record ShapePart(string Name, JsonElement Body, string? Material = null, JsonElement? Fallback = null);
 
 /// <summary>The shape of an object. Objects with the same shape on the same layer share one block definition.</summary>
 /// <param name="Kind">What it is.</param>
@@ -27,6 +27,12 @@ internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, do
     /// a wall or slab. They are ordinary curves, so they also show where Curva Lite is not installed.
     /// </summary>
     public double[][][] Lines { get; init; } = [];
+
+    /// <summary>
+    /// Arcs through three points: the lines between the layers of a curved wall that are arcs of it. Each is its start,
+    /// a point on it and its end.
+    /// </summary>
+    public double[][][] LayerArcs { get; init; } = [];
 
     /// <summary>Closed outlines that are filled: the arrows of a section line.</summary>
     public double[][][] Fills { get; init; } = [];
@@ -63,21 +69,6 @@ internal sealed record Shape(ObjectKind Kind, IReadOnlyList<ShapePart> Parts, do
 
     /// <summary>How its parts look, by name, and without a name the rest. Null when all look as the object itself says.</summary>
     public Dictionary<string, Dictionary<string, Choice>>? Looks { get; init; }
-
-    /// <summary>Geometry that Rhino made already, in the document's unit: from a Grasshopper definition, for the block.</summary>
-    public IReadOnlyList<(string Name, GeometryBase Geometry)> Ready { get; init; } = [];
-
-    /// <summary>The same for the preview. Without Ready, it is the same geometry.</summary>
-    public IReadOnlyList<(string Name, GeometryBase Geometry)> ReadyPreview { get; init; } = [];
-
-    /// <summary>What Ready was made from, so that equal ones share a definition.</summary>
-    public string? ReadyKey { get; init; }
-
-    /// <summary>The names of the parts of Ready that show in floor plans only.</summary>
-    public IReadOnlyList<string> PlanOnly { get; init; } = [];
-
-    /// <summary>The names of the parts of Ready that no floor plan shows.</summary>
-    public IReadOnlyList<string> ModelOnly { get; init; } = [];
 }
 
 /// <summary>
@@ -228,12 +219,6 @@ internal sealed class Definitions(RhinoDoc doc)
         if (shape.Labels.Length > 0)
         {
             content.Append("labels").Append(JsonSerializer.Serialize(shape.Labels));
-        }
-        if (shape.ReadyKey is { } ready)
-        {
-            content.Append("grasshopper").Append(ready);
-            content.Append("plan_only").Append(string.Join('\n', shape.PlanOnly));
-            content.Append("model_only").Append(string.Join('\n', shape.ModelOnly));
         }
         if (shape.IsFromBlocks)
         {
@@ -503,8 +488,8 @@ internal sealed class Definitions(RhinoDoc doc)
         List<Brep> Build(ShapePart part)
         {
             List<Brep> built = shape.Carried?.OwnShape is { } own && part.Name == "Wall"
-                ? SolidsOnShape.OwnWall(own, shape.Carried, part.Body, scale)
-                : SolidBuilder.Build(part.Body, scale);
+                ? SolidsOnShape.OwnWall(own, shape.Carried, part.Body, scale, part.Fallback)
+                : SolidBuilder.Build(part.Body, part.Fallback, scale);
             built.ForEach(b => AddMeshes(b, meshes));
             return built;
         }
@@ -545,15 +530,16 @@ internal sealed class Definitions(RhinoDoc doc)
             volume = null;
         }
         SectionBlock[] placed = [.. shape.Blocks.Where(b => doc.InstanceDefinitions.Find(b.Name) is { IsDeleted: false })];
-        foreach ((string name, GeometryBase geometry) in forPreview && shape.ReadyPreview.Count > 0 ? shape.ReadyPreview : shape.Ready)
-        {
-            solids.Add(geometry);
-            names.Add(name);
-        }
         foreach (double[][] line in shape.Lines.Where(l => !placed.Any(b => IsTriangleOf(l, b))))
         {
             solids.Add(new PolylineCurve(line.Select(p => new Point3d(p[0], p[1], p[2]) * scale)));
             names.Add(shape.Kind switch { ObjectKind.Wall or ObjectKind.Slab or ObjectKind.Roof => LayerName, ObjectKind.Section or ObjectKind.Guide => "Line", _ => "Outline" });
+        }
+        foreach (double[][] arc in shape.LayerArcs)
+        {
+            Point3d[] three = [.. arc.Select(p => new Point3d(p[0], p[1], p[2]) * scale)];
+            solids.Add(new ArcCurve(new Arc(three[0], three[1], three[2])));
+            names.Add(LayerName);
         }
         foreach (SectionBlock block in placed)
         {
@@ -613,14 +599,6 @@ internal sealed class Definitions(RhinoDoc doc)
         string[] named = name.Split(OwnMaterial);
         ObjectAttributes made = AsBlock(named[0], of);
         looks.Apply(made, of.Shape, of.Layer);
-        if (of.Shape.PlanOnly.Contains(named[0]))
-        {
-            made.SetUserString(Display.PlanOnlyParts.Key, "1");
-        }
-        if (of.Shape.ModelOnly.Contains(named[0]))
-        {
-            made.SetUserString(Display.PlanOnlyParts.ModelKey, "1");
-        }
         // A material that a cell chose is more particular than what a style says.
         if (named.Length > 1)
         {

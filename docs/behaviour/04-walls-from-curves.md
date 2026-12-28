@@ -13,7 +13,9 @@ presses Enter. The walls get the settings in the command's panel.
 | Line, one or several | One wall for each. VisualARQ 3.2 refuses one single straight line, as tried. Taking it is an addition of ours, kept on purpose. |
 | Level curve above the ground | The walls start at the height of the curve, plus the elevation setting. |
 | Curve that is not level | No wall. |
-| Arc, circle, polyline with arcs | Curved walls in VisualARQ ([26-curved-walls.md](26-curved-walls.md)). Curva Lite has straight walls only, so for now: no wall for the curved pieces (opo issue 70). |
+| Arc | One curved wall, from its ends through its middle (Curva Lite). |
+| Circle, free curve, polyline with a free curve | No wall yet: Curva Lite makes curved walls from arcs only (see [26-curved-walls.md](26-curved-walls.md)). |
+| Polyline with arcs | One wall for each straight piece, and one curved wall for each arc. |
 
 - The curves stay in the model as they were, and the walls do not follow them afterwards.
 - One undo takes back all walls of the command.

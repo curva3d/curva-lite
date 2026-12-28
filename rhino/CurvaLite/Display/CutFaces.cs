@@ -84,7 +84,7 @@ internal static class CutFaces
 
     private static IEnumerable<(RhinoObject, Transform)> Solids(RhinoObject item, Transform place, bool isPlan) => item switch
     {
-        InstanceObject block => PartLooks.Shown(block).Where(p => !PlanOnlyParts.LeftOut(p, isPlan))
+        InstanceObject block => PartLooks.Shown(block)
             .SelectMany(part => Solids(part, place * block.InstanceXform, isPlan)),
         _ when item.Geometry is Brep { IsSolid: true } or Extrusion { IsSolid: true } or Mesh { IsClosed: true } or SubD { IsSolid: true }
             => [(item, place)],

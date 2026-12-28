@@ -1,0 +1,84 @@
+{
+  "header": {
+    "id": "opo-format.org/library/objects/stair-walkline/layers/ruleset-stairs-uk-adk-private.ifcx",
+    "ifcxVersion": "ifcx_alpha",
+    "dataVersion": "0.1.1",
+    "author": "opo-format.org",
+    "timestamp": "2026-12-22"
+  },
+  "imports": [
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/ifc@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@standards.buildingsmart.org/ifc/core/prop@v5a.ifcx"
+    },
+    {
+      "uri": "https://ifcx.dev/@openusd.org/usd@v1.ifcx"
+    },
+    {
+      "uri": "https://opo-format.org/schema/0.1/opo@v0.1.ifcx"
+    }
+  ],
+  "schemas": {},
+  "data": [
+    {
+      "path": "3682524c-17c5-5364-a107-1b3684522955",
+      "attributes": {
+        "opo::ruleset": {
+          "id": "stairs",
+          "label": "UK Approved Document K, private stair",
+          "uri": "https://opo-format.org/rulesets/stairs/uk-adk-private@0.1",
+          "source": "Approved Document K (England), private stair: rise, going, 2R + G, pitch.",
+          "values": {
+            "riser_min": "mm(150)",
+            "riser_max": "mm(220)",
+            "going_min": "mm(220)",
+            "going_max": "mm(300)",
+            "rule_min": "mm(550)",
+            "rule_max": "mm(700)",
+            "width_min": "null",
+            "pitch_max": "42"
+          }
+        },
+        "opo::provenance": {
+          "ruleset.values.riser_min": {
+            "note": "Approved Document K (2013 edition incorporating 2013 amendments), section 1, rise and going of a private stair: minimum rise 150 mm. Checked against published summaries of the AD K guidance (Designing Buildings Wiki, RICS); a 2026 review proposes changes for general access and utility stairs that are not yet in force.",
+            "source": "uk-approved-document-k",
+            "status": "norm"
+          },
+          "ruleset.values.riser_max": {
+            "note": "Approved Document K (2013 edition incorporating 2013 amendments), section 1, rise and going of a private stair: maximum rise 220 mm. Checked against published summaries of the AD K guidance (Designing Buildings Wiki, RICS); a 2026 review proposes changes for general access and utility stairs that are not yet in force.",
+            "source": "uk-approved-document-k",
+            "status": "norm"
+          },
+          "ruleset.values.going_min": {
+            "note": "Approved Document K (2013 edition incorporating 2013 amendments), section 1, rise and going of a private stair: minimum going 220 mm. Checked against published summaries of the AD K guidance (Designing Buildings Wiki, RICS); a 2026 review proposes changes for general access and utility stairs that are not yet in force.",
+            "source": "uk-approved-document-k",
+            "status": "norm"
+          },
+          "ruleset.values.going_max": {
+            "note": "Approved Document K (2013 edition incorporating 2013 amendments), section 1, rise and going of a private stair: maximum going 300 mm. Checked against published summaries of the AD K guidance (Designing Buildings Wiki, RICS); a 2026 review proposes changes for general access and utility stairs that are not yet in force.",
+            "source": "uk-approved-document-k",
+            "status": "norm"
+          },
+          "ruleset.values.rule_min": {
+            "note": "Approved Document K (2013 edition incorporating 2013 amendments), section 1: twice the rise plus the going between 550 and 700 mm. Checked against published summaries of the AD K guidance (Designing Buildings Wiki, RICS); a 2026 review proposes changes for general access and utility stairs that are not yet in force.",
+            "source": "uk-approved-document-k",
+            "status": "norm"
+          },
+          "ruleset.values.rule_max": {
+            "note": "Approved Document K (2013 edition incorporating 2013 amendments), section 1: twice the rise plus the going between 550 and 700 mm. Checked against published summaries of the AD K guidance (Designing Buildings Wiki, RICS); a 2026 review proposes changes for general access and utility stairs that are not yet in force.",
+            "source": "uk-approved-document-k",
+            "status": "norm"
+          },
+          "ruleset.values.pitch_max": {
+            "note": "Approved Document K (2013 edition incorporating 2013 amendments), section 1: maximum pitch of a private stair 42°. Checked against published summaries of the AD K guidance (Designing Buildings Wiki, RICS); a 2026 review proposes changes for general access and utility stairs that are not yet in force.",
+            "source": "uk-approved-document-k",
+            "status": "norm"
+          }
+        }
+      }
+    }
+  ]
+}

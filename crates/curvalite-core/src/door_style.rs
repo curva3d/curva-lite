@@ -34,6 +34,8 @@ pub enum OpeningKind {
     Awning,
     /// The sash slides down its own height and steps out of the frame by its thickness, as a hopper window does.
     Hopper,
+    /// The entrance: a door with its frame, made from OPO's entrance object at the size the user types.
+    Entrance,
 }
 
 impl OpeningKind {
@@ -99,9 +101,9 @@ pub struct DoorStyle {
     /// Blocks that draw it instead of its parts.
     #[serde(default, skip_serializing_if = "BlockSource::is_empty")]
     pub blocks: BlockSource,
-    /// The definition that makes the shape, for a door made from a Grasshopper file. Its sizes are then plain inputs of the definition.
+    /// A Grasshopper definition in a file of 0.1.5 or older. A style that has one is refused.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub grasshopper: Option<crate::grasshopper::GrasshopperStyle>,
+    pub grasshopper: Option<crate::removed::Definition>,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
@@ -189,12 +191,14 @@ impl Style for DoorStyle {
         !self.handle_from.is_floor() || self.look.is_round() || self.invert_opening
     }
 
+    /// An entrance is made from its own object, which 0.1.5 does not know, so its list takes the number of 0.1.6.
+    fn needs_016(&self) -> bool {
+        self.opening == OpeningKind::Entrance
+    }
+
     // The attributes of the stop are kept by 0.1.3, but it would not show them.
     fn needs_next(&self) -> bool {
-        self.grasshopper.is_some()
-            || !self.leaf_place.is_interior()
-            || !self.frame
-            || self.attributes.parts.contains_key("Stop")
+        !self.leaf_place.is_interior() || !self.frame || self.attributes.parts.contains_key("Stop")
     }
 
     // The stop is a part of its own when the frame is left out, and then keeps the look it had.
@@ -232,12 +236,10 @@ impl Style for DoorStyle {
 
     /// OPO says whether the sizes fit its limits. That needs its objects, so it is asked later.
     fn check(&self) -> Result<()> {
+        crate::removed::refuse_removed(self.grasshopper.as_ref())?;
         check_name(&self.name)?;
         attributes::check(self)?;
         check_sizes(&self.sizes)?;
-        if let Some(gh) = &self.grasshopper {
-            gh.check()?;
-        }
         check_size("The frame width", Some(self.frame_width))?;
         check_size("The frame depth", self.frame_depth)?;
         check_size("The leaf thickness", Some(self.leaf_thickness))?;
@@ -298,13 +300,7 @@ impl Door {
     pub(crate) fn set_door_style(&mut self, style: &DoorStyle) {
         self.settings.style.clone_from(&style.name);
         let own = (style != &*LEGACY).then(|| style.clone());
-        // What Rhino got from a definition holds as long as the style is the same, as when a file is read.
-        if own != self.door_style {
-            self.hole_box = None;
-            self.hole_shape = None;
-        }
         self.door_style = own;
-        crate::grasshopper::keep_values(self);
     }
 }
 

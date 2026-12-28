@@ -227,7 +227,7 @@ impl Model {
                 .unwrap_or(Ordering::Equal)
         });
         let titles = style.columns.iter().map(|c| c.title.clone()).collect();
-        let total = totals(&listed, &style.columns);
+        let total = totals(&listed, style);
         Ok((
             Grid {
                 titles,
@@ -499,8 +499,9 @@ fn merged<L: std::borrow::Borrow<Listed>>(objects: &[L], columns: &[TableColumn]
 }
 
 /// The last row: for each column nothing, or the sum, the average or how many different values its objects have.
-fn totals(listed: &[Listed], columns: &[TableColumn]) -> Option<Vec<Cell>> {
-    if columns.iter().all(|c| c.total == Total::None) {
+fn totals(listed: &[Listed], style: &TableStyle) -> Option<Vec<Cell>> {
+    let columns = &style.columns;
+    if !style.show_total || columns.iter().all(|c| c.total == Total::None) {
         return None;
     }
     let total = |(c, column): (usize, &TableColumn)| {
@@ -520,16 +521,13 @@ fn totals(listed: &[Listed], columns: &[TableColumn]) -> Option<Vec<Cell>> {
                 number: Some(numbers.iter().sum::<f64>() / numbers.len() as f64),
                 ..like
             },
-            Total::Count => {
-                let mut shown: Vec<String> = cells
+            // How many objects have a value, not how many different values they have.
+            Total::Count => Cell::count(
+                cells
                     .iter()
-                    .map(|c| c.shown(false, false))
-                    .filter(|t| !t.is_empty())
-                    .collect();
-                shown.sort();
-                shown.dedup();
-                Cell::count(shown.len())
-            }
+                    .filter(|c| !c.shown(false, false).is_empty())
+                    .count(),
+            ),
             _ => Cell::default(),
         };
         if column.total_text.trim().is_empty() || found == Cell::default() {
@@ -626,13 +624,22 @@ impl Session {
         self.table_content(self.model().table(id)?, view)
     }
 
-    /// What a new table with these settings would show.
+    /// What a new table with these settings would show, after these changes. The model stays as it is.
     pub fn new_table(
         &self,
         settings: &Map<String, Json>,
         view: &TableView,
+        edits: &[crate::Edit],
     ) -> Result<TableContent> {
-        self.table_content(&table::draft(self.model(), Id::nil(), settings)?, view)
+        if edits.is_empty() {
+            return self.table_content(&table::draft(self.model(), Id::nil(), settings)?, view);
+        }
+        let next = self.after(self.state(), edits, true)?;
+        let table = table::draft(&next.model, Id::nil(), settings)?;
+        let (grid, style) = next
+            .model
+            .table_grid(&next.built, &self.format(), &table, view)?;
+        Ok(grid.shown(style, &table.settings.name))
     }
 
     fn table_content(&self, table: &Table, view: &TableView) -> Result<TableContent> {

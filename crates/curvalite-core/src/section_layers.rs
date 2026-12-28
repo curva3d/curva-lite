@@ -2,11 +2,45 @@
 
 use crate::Session;
 use crate::drawing::{DrawingView, ObjectLines};
-use crate::plan::{Point, dot, sub};
+use crate::plan::{Point, dot, offset, sub, unit};
 use crate::preview::Line;
 
 /// Heights closer than this are the same.
 const SAME: f64 = 1e-6;
+
+/// Where a plane through `start` that looks in `looks` crosses an arc through three points, in plan. A
+/// crossing counts only where it is on the arc itself, not on the rest of its circle. A plane that
+/// touches the circle crosses it once; one that misses it crosses it nowhere.
+fn arc_crossings(three: [[f64; 3]; 3], start: Point, looks: Point) -> Vec<Point> {
+    let flat = |p: [f64; 3]| [p[0], p[1]];
+    let Some(arc) = crate::curve_path::Arc::through(flat(three[0]), flat(three[1]), flat(three[2]))
+    else {
+        return Vec::new();
+    };
+    let Some(n) = unit(looks) else {
+        return Vec::new();
+    };
+    let (centre, radius) = (arc.centre(), arc.radius());
+    let d = dot(sub(centre, start), n);
+    if d.abs() > radius {
+        return Vec::new();
+    }
+    let half = (radius * radius - d * d).sqrt();
+    let foot = offset(centre, n, -d, 0.0);
+    let mut found = Vec::new();
+    for left in [half, -half] {
+        let p = offset(foot, n, 0.0, left);
+        // On the arc, not on the rest of its circle: its distance from the arc is nothing.
+        if arc.nearest(p).1 <= 1e-6 * radius.max(1.0)
+            && !found
+                .iter()
+                .any(|q: &Point| (q[0] - p[0]).hypot(q[1] - p[1]) < 1e-9)
+        {
+            found.push(p);
+        }
+    }
+    found
+}
 
 impl Session {
     /// Where the planes between the layers of walls meet the plane of a section.
@@ -41,6 +75,19 @@ impl Session {
                     let t = a / (a - b);
                     let at = |i: usize| ends[0][i] + t * (ends[1][i] - ends[0][i]);
                     let (x, y) = (at(0), at(1));
+                    lines.push(vec![[x, y, low], [x, y, high]]);
+                }
+            }
+            // A curved wall's layers are arcs: each place where the plane crosses one is a line too.
+            for (range, arc) in shape
+                .layers
+                .iter()
+                .flat_map(|r| r.arcs.iter().map(move |a| (r, a)))
+            {
+                let [low, high] =
+                    [range.bottom, range.top].map(|z| wall.frame.origin[2] + z * wall.scale);
+                let three = arc.map(|p| wall.frame.in_model(p.map(|v| v * wall.scale)));
+                for [x, y] in arc_crossings(three, start, looks) {
                     lines.push(vec![[x, y, low], [x, y, high]]);
                 }
             }

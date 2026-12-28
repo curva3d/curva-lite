@@ -1,5 +1,9 @@
 # Grasshopper styles: everything VisualARQ does
 
+> **Left out by the owner's rule** (`docs/plan.md`, decision 10). Curva Lite has no styles made with Grasshopper. What was built was taken
+> out for 0.1.6. A file of 0.1.5 with such a style is refused with the reason and stays as it is: see "Styles made with Grasshopper" in
+> `docs/architecture.md`. This page is kept only as a record. Do not build from it.
+
 Read from `docs/behaviour/42-grasshopper-styles.md` (written from VisualARQ's public help). Nothing was tried by hand in VisualARQ yet.
 Status: **done** (command and test), **differs**, **missing**, **waits on OPO**. Core: `grasshopper.rs`. Rhino: `rhino/CurvaLite/Grasshopper/`.
 Tests: `tests/grasshopper.rs` and `GrasshopperStyleTests.cs`.

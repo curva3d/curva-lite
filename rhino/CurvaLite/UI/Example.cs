@@ -19,8 +19,8 @@ internal sealed record Looks((Line[] Lines, bool IsDetail)[] Lines, string? Refu
 internal static class Example
 {
     /// <summary>What an object with these settings looks like. It is never added to the model.</summary>
-    /// <param name="first">A change to make before, such as adding a style that is only shown.</param>
-    public static Looks Of(RhinoDoc doc, ObjectKind kind, JsonObject settings, JsonObject? first = null)
+    /// <param name="first">Changes to make before, such as those to the styles that are only shown yet.</param>
+    public static Looks Of(RhinoDoc doc, ObjectKind kind, JsonObject settings, IReadOnlyCollection<JsonObject>? first = null)
     {
         try
         {
@@ -32,16 +32,16 @@ internal static class Example
         }
     }
 
-    private static (Line[] Lines, bool IsDetail)[] Lines(RhinoDoc doc, ObjectKind kind, JsonObject settings, JsonObject? first)
+    private static (Line[] Lines, bool IsDetail)[] Lines(RhinoDoc doc, ObjectKind kind, JsonObject settings, IReadOnlyCollection<JsonObject>? first)
     {
         if (kind == ObjectKind.Table)
         {
-            return [(Table(doc, settings), false)];
+            return [(Table(doc, settings, first), false)];
         }
         Guid id = Guid.NewGuid();
         Units units = Units.Of(doc);
         JsonObject[] edits = Edit(doc, id, kind, settings);
-        Preview preview = Models.For(doc).Core.Example(first is null ? edits : [first, .. edits]);
+        Preview preview = Models.For(doc).Core.Example([.. first ?? [], .. edits]);
         return
         [
             .. preview.Objects.Where(o => o.Id == id).SelectMany(o =>
@@ -53,10 +53,10 @@ internal static class Example
     }
 
     /// <summary>The cells of a table that lists everything.</summary>
-    private static Line[] Table(RhinoDoc doc, JsonObject settings)
+    private static Line[] Table(RhinoDoc doc, JsonObject settings, IReadOnlyCollection<JsonObject>? first)
     {
-        TableContent content = Models.For(doc).Core.NewTable(new JsonObject { ["style"] = settings["style"]!.DeepClone(), ["dynamic"] = true }, []);
-        return TableBlocks.Shown(doc, content, TableBlocks.Millimetre(doc, false, settings["scale"]!.GetValue<double>())).Lines;
+        TableContent content = Models.For(doc).Core.NewTable(new JsonObject { ["style"] = settings["style"]!.DeepClone(), ["dynamic"] = true }, [], first);
+        return TableBlocks.Shown(doc, content, TableBlocks.Millimetre(doc, false, settings["scale"]?.GetValue<double>() ?? 1)).Lines;
     }
 
     private static Line[] Pieces(IEnumerable<Point3d[]> lines) =>

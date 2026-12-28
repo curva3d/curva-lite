@@ -35,8 +35,6 @@ Every two buttons must differ enough at 16, 24 and 32 pixels, in light and dark
 | Beam styles | Beam styles | `beam` | `styles` |
 | Column | Place columns | `column` |  |
 | Column styles | Column styles | `column` | `styles` |
-| Column Grasshopper style | Make a column style from a Grasshopper file | `column` | `grasshopper` |
-| Beam Grasshopper style | Make a beam style from a Grasshopper file | `beam` | `grasshopper` |
 | Door | Place doors | `door` |  |
 | Window | Place windows | `window` |  |
 | Window styles | Window styles | `window` | `styles` |

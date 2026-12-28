@@ -16,27 +16,37 @@ pub(crate) const HUNG_WINDOW: &str = "library/objects/window-hung";
 /// The object for a top and bottom hung window, below the same folder.
 pub(crate) const TOP_BOTTOM_HUNG_WINDOW: &str = "library/objects/window-top-bottom-hung";
 
-/// The values the object takes for a double hung window of this size.
-pub(crate) fn values(width: f64, height: f64) -> Map<String, Json> {
+/// The values the object takes for a hung window of this size, with one sash or with two.
+pub(crate) fn values_of(width: f64, height: f64, hung: &str) -> Map<String, Json> {
     let mut values = Map::new();
     values.insert("nominal_reference".into(), json!("opening"));
     values.insert("width".into(), json!(width));
     values.insert("height".into(), json!(height));
     // The window stands at its elevation, so OPO's own height above the floor must not come on top.
     values.insert("sill_height".into(), json!(0.0));
-    values.insert("hung".into(), json!("double"));
+    values.insert("hung".into(), json!(hung));
     values
 }
 
+/// The values the object takes for a double hung window of this size.
+pub(crate) fn values(width: f64, height: f64) -> Map<String, Json> {
+    values_of(width, height, "double")
+}
+
 impl Engine {
-    /// Make a double hung window of this size from the hung object.
+    /// Make a hung window of this size from the hung object, with its one sash slid up by the plan's aperture.
+    /// VisualARQ's starting hung window has one sash that slides up (trial 3, 22 December).
     pub(crate) fn make_hung_window(
         &self,
         width: f64,
         height: f64,
         plan: &WindowPlan,
     ) -> Result<DoorShape> {
-        self.make_window_object(&self.hung_window, &values(width, height), plan)
+        let mut shape =
+            self.make_window_object(&self.hung_window, &values_of(width, height, "single"), plan)?;
+        shape.parts =
+            crate::window_open::hung_lift(shape.parts, crate::window_open::share(plan.aperture));
+        Ok(shape)
     }
 
     /// Make a top and bottom hung window of this size from its object.

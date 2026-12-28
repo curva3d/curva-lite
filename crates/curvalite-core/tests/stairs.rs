@@ -263,6 +263,81 @@ fn two_flights_meet_at_a_landing() {
 }
 
 #[test]
+fn a_turn_of_120_degrees_or_more_is_one_landing() {
+    // The second flight turns 130° to the left at its landing, so the stair takes the newer walkline.
+    let turn = 130f64.to_radians();
+    let towards = [2.5 + turn.cos(), turn.sin()];
+    let s = made(&[stair(1, &[[2.5, 0.0]], towards, &json!({}))]);
+    assert_eq!(record(&s, 1).stops.len(), 1, "one landing at the turn");
+    let c = shape(&s, 1);
+    assert!(c.points.len() >= 2, "the stair has its points");
+}
+
+#[test]
+fn a_boards_stair_has_solid_treads_and_risers_and_plan_keeps_its_step_lines() {
+    // Parity row 258: the boards show in 3D, elevation and section as solid parts; the plan shows
+    // the step lines and the dashed part above the cut, not the boards' own outlines.
+    let mut boards = style("Boards", 0.15);
+    boards["boards"] = json!({ "tread_thickness": 0.025, "nosing": 0.03, "riser_thickness": 0.02 });
+    let mut s = made(&[edit(json!({ "do": "add_stair_style", "style": boards }))]);
+    s.apply(&[two_flights(1, &json!({ "style": "Boards" }))])
+        .unwrap();
+    // Thirteen steps, each with a tread and a riser.
+    let shape = s.shapes(&[id(1)]).unwrap().stairs.remove(0);
+    let Some(Body::Union { of }) = &shape.solid else {
+        panic!("{:?}", shape.solid)
+    };
+    assert!(of.len() >= 26, "{}", of.len());
+    // In plan at the cut height: lines at that height only, and the numbers of the steps below it.
+    let cut = s.cut_lines(1.1);
+    assert!(!cut.is_empty());
+    assert!(
+        cut.iter()
+            .flat_map(|c| c.lines.iter().flatten())
+            .all(|p| near(p[2], 1.1))
+    );
+    assert!(!cut[0].texts.is_empty(), "the step numbers stay in plan");
+}
+
+#[test]
+fn a_click_in_line_is_kept_and_changes_no_step() {
+    // A click that lies in line with the flight before it is kept in the record, and the steps run
+    // through it exactly as if it had not been drawn.
+    let plain = made(&[stair(1, &[[2.5, 0.0]], [2.5, 3.0], &json!({}))]);
+    let inline = made(&[stair(1, &[[1.0, 0.0], [2.5, 0.0]], [2.5, 3.0], &json!({}))]);
+    assert_eq!(record(&inline, 1).stops, record(&plain, 1).stops);
+    assert_eq!(record(&inline, 1).directions, record(&plain, 1).directions);
+    assert_eq!(record(&inline, 1).in_line, vec![[2.5, 0.0]]);
+    assert!(record(&plain, 1).in_line.is_empty());
+    // It needs the newest version, so 0.1.3 does not lose it.
+    assert!(record(&inline, 1).version > record(&plain, 1).version);
+}
+
+#[test]
+fn a_balanced_style_turns_its_steps_at_the_corner_with_no_landing() {
+    let balanced = json!({
+        "name": "Balanced", "slab_thickness": 0.15, "shows_arrow": true, "shows_numbers": true,
+        "comfort_rule": true, "balanced": true
+    });
+    let mut s = made(&[edit(json!({ "do": "add_stair_style", "style": balanced }))]);
+    s.apply(&[stair(
+        1,
+        &[[2.5, 0.0]],
+        [2.5, 2.5],
+        &json!({ "style": "Balanced" }),
+    )])
+    .unwrap();
+    assert_eq!(record(&s, 1).stops.len(), 1, "the turn is kept");
+    assert!(shape(&s, 1).points.len() >= 2, "the stair is made");
+    let style = s
+        .model()
+        .stair_styles
+        .iter()
+        .find(|st| st.name == "Balanced");
+    assert!(style.is_some_and(|st| st.balanced));
+}
+
+#[test]
 fn three_flights_turn_back() {
     let s = made(&[three_flights(1)]);
     let c = shape(&s, 1);
@@ -472,6 +547,10 @@ fn drawing_says_what_follows_and_when_the_stair_is_full() {
     // A landing and one more tread must fit after a stop.
     assert!(!facts(json!({}), &[[12.0 * 0.28, 0.0]]).is_full);
     assert!(facts(json!({}), &[[13.0 * 0.28, 0.0]]).is_full);
+    // A click at the end is a normal finish; a click far past the steps says where they ran out.
+    assert!(facts(json!({}), &[[13.0 * 0.28, 0.0]]).ends_at.is_none());
+    let past = facts(json!({}), &[[30.0, 0.0]]);
+    assert!(past.is_full && past.ends_at.is_some());
     let s = made(&[stair(1, &[[20.0, 0.0]], [20.0, 5.0], &json!({}))]);
     assert!(record(&s, 1).stops.is_empty(), "one flight to its end");
     // Straight ahead, or nearly, is the same flight.
@@ -509,7 +588,7 @@ fn what_cannot_be_made_is_refused_with_the_reason() {
     let message = refused(&mut s, &thick);
     assert!(message.contains("between 40 and 500 mm"), "{message}");
     // Back on itself at one landing, and hardly a turn at all.
-    let message = refused(&mut s, &stair(2, &[[2.5, 0.0]], [0.0, 0.1], &json!({})));
+    let message = refused(&mut s, &stair(2, &[[2.5, 0.0]], [0.0, 0.0], &json!({})));
     assert!(message.contains("two landings"), "{message}");
     let message = refused(&mut s, &drag(1, 2, [9.0, 0.5]));
     assert!(message.contains("at least 15°"), "{message}");
@@ -669,6 +748,30 @@ fn a_preview_is_the_stair_that_will_be_there() {
     let lines = &preview.objects[0].lines;
     let top = lines.iter().flatten().map(|p| p[2]).fold(0.0, f64::max);
     assert!(near(top, 14.0 * 0.2), "{top}");
+}
+
+#[test]
+fn step_numbers_are_120_mm_high_whatever_the_tread() {
+    let mut s = made(&[two_flights(1, &json!({}))]);
+    let small = s.cut_lines(1.1)[0]
+        .texts
+        .iter()
+        .map(|t| t.height)
+        .collect::<Vec<_>>();
+    assert!(
+        !small.is_empty() && small.iter().all(|h| near(*h, 0.12)),
+        "{small:?}"
+    );
+    s.apply(&[change(1, &json!({ "tread": 0.4 }))]).unwrap();
+    let wide = s.cut_lines(1.1)[0]
+        .texts
+        .iter()
+        .map(|t| t.height)
+        .collect::<Vec<_>>();
+    assert!(
+        !wide.is_empty() && wide.iter().all(|h| near(*h, 0.12)),
+        "{wide:?}"
+    );
 }
 
 #[test]
@@ -919,4 +1022,153 @@ fn the_clearance_contour_is_the_hole_that_a_stair_needs() {
     );
     assert!(s.model().stair_clearance(id(1), -1.0, 0.2).is_err());
     assert!(s.model().stair_clearance(id(1), 2.0, f64::NAN).is_err());
+}
+
+#[test]
+fn a_style_with_a_material_for_a_part_saves_its_stairs_as_version_nine() {
+    let mut parts = style("Parts", 0.15);
+    parts["part_materials"] = json!({ "Treads": "timber" });
+    let mut s = made(&[edit(json!({ "do": "add_stair_style", "style": parts }))]);
+    s.apply(&[two_flights(1, &json!({ "style": "Parts" }))])
+        .unwrap();
+    assert_eq!(
+        record(&s, 1).version,
+        curvalite_core::versions::STAIR_PART_LOOKS
+    );
+    // A plain style keeps the number it had before.
+    let mut plain = made(&[edit(
+        json!({ "do": "add_stair_style", "style": style("Plain", 0.15) }),
+    )]);
+    plain
+        .apply(&[two_flights(1, &json!({ "style": "Plain" }))])
+        .unwrap();
+    assert!(record(&plain, 1).version < curvalite_core::versions::STAIR_PART_LOOKS);
+}
+
+#[test]
+fn a_style_material_for_a_part_is_the_material_of_that_part() {
+    let mut parts = style("Parts", 0.15);
+    // A stair without boards has flights and corner steps, not treads.
+    parts["part_materials"] = json!({ "Flights": "timber" });
+    let mut s = made(&[edit(json!({ "do": "add_stair_style", "style": parts }))]);
+    s.apply(&[two_flights(1, &json!({ "style": "Parts" }))])
+        .unwrap();
+    let shape = s.shapes(&[id(1)]).unwrap().stairs.remove(0);
+    let flights: Vec<_> = shape.parts.iter().filter(|p| p.name == "Flights").collect();
+    assert!(!flights.is_empty());
+    assert!(
+        flights
+            .iter()
+            .all(|p| p.material.as_deref() == Some("timber"))
+    );
+}
+
+#[test]
+fn a_style_with_curved_landings_saves_as_version_ten_and_still_builds() {
+    let mut curved = style("Curved", 0.15);
+    curved["curved_landings"] = json!(true);
+    let mut s = made(&[edit(json!({ "do": "add_stair_style", "style": curved }))]);
+    s.apply(&[two_flights(1, &json!({ "style": "Curved" }))])
+        .unwrap();
+    assert_eq!(
+        record(&s, 1).version,
+        curvalite_core::versions::STAIR_CURVED_LANDINGS
+    );
+    let shape = s.shapes(&[id(1)]).unwrap().stairs.remove(0);
+    assert!(shape.solid.is_some(), "the curved landings are made");
+}
+
+#[test]
+fn a_stair_keeps_its_parts_named_as_opo_gives_them() {
+    let plain = made(&[stair(1, &[[2.5, 0.0]], [2.5, 3.0], &json!({}))]);
+    let parts = shape(&plain, 1).parts;
+    assert!(!parts.is_empty());
+    assert!(parts.iter().all(|p| !p.name.is_empty()));
+    // A flat flight is a part of its own, named Landings, and so is the landing before it.
+    let mut flat = made(&[stair(1, &[[2.5, 0.0]], [2.5, 3.0], &json!({}))]);
+    flat.apply(&[change(1, &json!({ "flat_flights": "2" }))])
+        .unwrap();
+    let flat_parts = shape(&flat, 1).parts;
+    assert_eq!(
+        flat_parts.iter().filter(|p| p.name == "Landings").count(),
+        2
+    );
+}
+
+#[test]
+fn the_panel_names_flat_flights_by_number() {
+    let mut s = made(&[stair(1, &[[2.5, 0.0]], [2.5, 3.0], &json!({}))]);
+    // Text from the panel, and a list, both make flight 2 flat.
+    s.apply(&[change(1, &json!({ "flat_flights": "2" }))])
+        .unwrap();
+    assert!(record(&s, 1).flat[1] > 0.0 && record(&s, 1).flat[0] == 0.0);
+    // The panel shows the flat flights from the stair, and keeps them through another change.
+    assert_eq!(record(&s, 1).settings.flat_flights, "2");
+    s.apply(&[change(1, &json!({ "name": "Main" }))]).unwrap();
+    assert_eq!(record(&s, 1).settings.flat_flights, "2");
+    s.apply(&[change(1, &json!({ "flat_flights": [] }))])
+        .unwrap();
+    assert!(record(&s, 1).flat.iter().all(|l| *l == 0.0));
+    assert_eq!(record(&s, 1).settings.flat_flights, "");
+    // A flat first flight would lie below the floor by its slab, so it is refused, and nothing changes.
+    let error = s
+        .apply(&[change(1, &json!({ "flat_flights": "1" }))])
+        .unwrap_err();
+    assert!(error.0.contains("lower than the slab"), "{}", error.0);
+    assert_eq!(record(&s, 1).settings.flat_flights, "");
+    // A flight that the stair does not have is refused, and nothing changes.
+    let before = record(&s, 1).flat.clone();
+    assert!(
+        s.apply(&[change(1, &json!({ "flat_flights": "3" }))])
+            .is_err()
+    );
+    assert_eq!(record(&s, 1).flat, before);
+}
+
+#[test]
+fn a_flat_flight_keeps_its_length_and_its_steps_go_to_the_flight_before() {
+    let plain = made(&[stair(1, &[[2.5, 0.0]], [2.5, 3.0], &json!({}))]);
+    let mut flat = made(&[stair(1, &[[2.5, 0.0]], [2.5, 3.0], &json!({}))]);
+    flat.apply(&[change(1, &json!({ "flat": [false, true] }))])
+        .unwrap();
+    let p = record(&plain, 1).points().unwrap();
+    let f = record(&flat, 1).points().unwrap();
+    let dist = |a: [f64; 3], b: [f64; 3]| ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)).sqrt();
+    let length = record(&flat, 1).flat[1];
+    assert!(length > 0.0);
+    assert_eq!(record(&flat, 1).flat[0], 0.0);
+    // The flat flight keeps the length it was drawn over.
+    assert!((dist(f[1], f[2]) - dist(p[1], p[2])).abs() < 1e-6);
+    // Its steps go to the flight before it, so that flight is longer by exactly that length.
+    assert!((dist(f[0], f[1]) - dist(p[0], p[1]) - length).abs() < 1e-6);
+    // The rise and the steps are the same: the foot and the top stay level, as before.
+    assert_eq!(f[0][2], p[0][2]);
+    assert!(record(&flat, 1).version > record(&plain, 1).version);
+}
+
+#[test]
+fn a_flat_flight_in_the_middle_stays_where_it_was_clicked() {
+    // Flight, flat, flight: the steps of the flat flight go to the last flight, at the end of the
+    // stair. The flight before the flat one does not grow, so the flat part stays where it was drawn.
+    let plain = made(&[three_flights(1)]);
+    let mut flat = made(&[three_flights(1)]);
+    flat.apply(&[change(1, &json!({ "flat": [false, true, false] }))])
+        .unwrap();
+    let p = record(&plain, 1).points().unwrap();
+    let f = record(&flat, 1).points().unwrap();
+    let dist = |a: [f64; 3], b: [f64; 3]| ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)).sqrt();
+    // The first flight and the point where the flat part starts are where they were.
+    assert!((dist(f[0], f[1]) - dist(p[0], p[1])).abs() < 1e-6);
+    assert!(dist(f[1], p[1]) < 1e-6);
+    // The flat part is as long as the flight it was drawn as.
+    assert!((dist(f[1], f[2]) - dist(p[1], p[2])).abs() < 1e-6);
+    // The last flight takes the flat length and the landing that the flat part replaces: a flat part is
+    // the landing at its level, so the stop after it is not a step of its own.
+    let length = record(&flat, 1).flat[1];
+    let tread = record(&flat, 1).settings.tread;
+    assert!((dist(f[2], f[3]) - dist(p[2], p[3]) - length - tread).abs() < 1e-6);
+    // The same number of steps, so the same rise.
+    assert_eq!(shape(&flat, 1).steps, shape(&plain, 1).steps);
+    // The flat part adds volume to the stair.
+    assert!(shape(&flat, 1).volume > shape(&plain, 1).volume);
 }

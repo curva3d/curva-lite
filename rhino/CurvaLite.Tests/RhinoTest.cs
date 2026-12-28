@@ -219,7 +219,7 @@ public abstract class RhinoTest
                 {
                     Assert.That(part.Geometry, part.Attributes.Name == "Place" ? Is.InstanceOf<Rhino.Geometry.Point>() : Is.InstanceOf<Curve>().Or.InstanceOf<Hatch>());
                 }
-                else if (known.GhKey is null && known.Kind is ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation)
+                else if (known.Kind is ObjectKind.Furniture or ObjectKind.Element or ObjectKind.Annotation)
                 {
                     // The block of the file, its marker when it has none, or its outline when the file lost it.
                     Assert.That(part.Geometry, Is.InstanceOf<InstanceReferenceGeometry>().Or.InstanceOf<Rhino.Geometry.Point>().Or.InstanceOf<Curve>());
@@ -243,11 +243,6 @@ public abstract class RhinoTest
                 else if (known.Kind == ObjectKind.Slab && part.Attributes.Name == "Layer")
                 {
                     Assert.That(part.Geometry, Is.InstanceOf<Curve>().With.Property("IsClosed").True);
-                }
-                else if (known.GhKey is not null)
-                {
-                    // What a Grasshopper definition made: solids, meshes and curves.
-                    Assert.That(part.Geometry, Is.InstanceOf<Brep>().Or.InstanceOf<Mesh>().Or.InstanceOf<Curve>());
                 }
                 else
                 {
@@ -285,6 +280,10 @@ public abstract class RhinoTest
         using DocumentModel read = new(Doc);
         Assert.That(read.Changes.Any, Is.False, "the blocks are not where their records say");
         static string[] Styles(DocumentModel m) => [.. m.AllStyles.Select(s => CurvaLite.Core.Edits.Json(s.Styles.Cast<object>().ToArray()).ToJsonString())];
+        // Diagnostic: both lists go to files in the test folder, one style per line.
+        string dump = System.Environment.GetEnvironmentVariable("CURVALITE_PROBE_FOLDER") ?? System.IO.Path.GetTempPath();
+        System.IO.File.WriteAllLines(System.IO.Path.Combine(dump, "styles-model.txt"), Styles(model));
+        System.IO.File.WriteAllLines(System.IO.Path.Combine(dump, "styles-read.txt"), Styles(read));
         Assert.That(Styles(read), Is.EqualTo(Styles(model)), "the styles");
         foreach (InstanceObject block in blocks)
         {
@@ -296,10 +295,6 @@ public abstract class RhinoTest
         Definitions definitions = new(Doc);
         foreach (CurvaLite.Core.ChangedWall wall in now.Walls)
         {
-            if (wall.Grasshopper is not null)
-            {
-                continue;
-            }
             Guid id = wall.Record.GetProperty("id").GetGuid();
             Assert.That(wall.Solid.GetRawText(), Is.EqualTo(solids[id]), "the core's solid");
             InstanceObject block = blocks.First(b => b.Id == id);
@@ -308,28 +303,21 @@ public abstract class RhinoTest
         }
         foreach (CurvaLite.Core.ChangedDoor door in all.Doors)
         {
-            if (door.Grasshopper is not null)
-            {
-                // As for columns and beams below.
-                continue;
-            }
             InstanceObject block = blocks.First(b => b.Id == door.Record.GetProperty("id").GetGuid());
             string name = definitions.Name(BlockWriter.ShapeOf(door), block.Attributes.LayerIndex);
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "door");
         }
-        foreach (CurvaLite.Core.ChangedSlab slab in all.Slabs)
+        Dictionary<Guid, string> slabSolids = all.Slabs.ToDictionary(s => s.Record.GetProperty("id").GetGuid(), s => s.Solid.GetRawText());
+        foreach (CurvaLite.Core.ChangedSlab slab in now.Slabs)
         {
-            InstanceObject block = blocks.First(b => b.Id == slab.Record.GetProperty("id").GetGuid());
+            Guid slabId = slab.Record.GetProperty("id").GetGuid();
+            Assert.That(slab.Solid.GetRawText(), Is.EqualTo(slabSolids[slabId]), "the core's slab solid");
+            InstanceObject block = blocks.First(b => b.Id == slabId);
             string name = definitions.Name(BlockWriter.ShapeOf(slab), block.Attributes.LayerIndex);
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "slab");
         }
         foreach (CurvaLite.Core.ChangedMember member in all.Members)
         {
-            if (member.Grasshopper is not null)
-            {
-                // Its name holds the key of the run; the tests of Grasshopper styles look at that.
-                continue;
-            }
             InstanceObject block = blocks.First(b => b.Id == member.Record.GetProperty("id").GetGuid());
             string name = definitions.Name(BlockWriter.ShapeOf(member), block.Attributes.LayerIndex);
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "column or beam");
@@ -342,20 +330,12 @@ public abstract class RhinoTest
         }
         foreach (CurvaLite.Core.ChangedRailing railing in all.Railings)
         {
-            if (railing.Grasshopper is not null)
-            {
-                continue;
-            }
             InstanceObject block = blocks.First(b => b.Id == railing.Record.GetProperty("id").GetGuid());
             string name = definitions.Name(BlockWriter.ShapeOf(railing), block.Attributes.LayerIndex);
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "railing");
         }
         foreach (CurvaLite.Core.ChangedCurtainWall wall in all.CurtainWalls)
         {
-            if (wall.Grasshopper is not null)
-            {
-                continue;
-            }
             InstanceObject block = blocks.First(b => b.Id == wall.Record.GetProperty("id").GetGuid());
             string name = definitions.Name(BlockWriter.ShapeOf(wall), block.Attributes.LayerIndex);
             Assert.That(block.InstanceDefinition.Name, Is.EqualTo(name), "curtain wall");

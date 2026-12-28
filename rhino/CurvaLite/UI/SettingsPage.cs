@@ -18,9 +18,6 @@ internal sealed class SettingsPage : ObjectPropertiesPage
     private readonly SlabLayers? layers;
     private readonly Fold? layersPart;
 
-    /// <summary>The parameters of a Grasshopper style, for columns, beams, doors and windows. They share the part of the page that slabs use for layers.</summary>
-    private readonly Gh.GhValuesPanel? ghValues;
-
     private RhinoDoc? doc;
     private Guid[] ids = [];
 
@@ -36,29 +33,7 @@ internal sealed class SettingsPage : ObjectPropertiesPage
                 ObjectKind.Roof => Edits.SetRoofLayer(ids, layer, thickness),
                 _ => Edits.SetSlabLayer(ids, layer, thickness),
             });
-            Control content = layers;
-            if (kind == ObjectKind.Wall)
-            {
-                // A wall has layers, and the parameters of its style when that is from Grasshopper.
-                ghValues = new Gh.GhValuesPanel();
-                ghValues.Changed += (name, value) => Change("Grasshopper value", _ => Edits.SetWallValues(ids, new JsonObject { [name] = value }));
-                content = new StackLayout { HorizontalContentAlignment = HorizontalAlignment.Stretch, Spacing = 6, Items = { layers, ghValues } };
-            }
-            layersPart = new Fold("Layers", content);
-        }
-        else if (Gh.GhStyleDialogs.Supports(kind))
-        {
-            ghValues = new Gh.GhValuesPanel();
-            ghValues.Changed += (name, value) => Change("Grasshopper value", _ => Gh.GhStyleDialogs.IsFromBlocks(kind)
-                ? Edits.SetFurnitureValues(ids, new JsonObject { [name] = value })
-                : kind == ObjectKind.CurtainWall
-                ? Edits.SetCurtainWallValues(ids, new JsonObject { [name] = value })
-                : kind == ObjectKind.Railing
-                ? Edits.SetRailingValues(ids, new JsonObject { [name] = value })
-                : Gh.GhStyleDialogs.IsHosted(kind)
-                ? Edits.SetDoorValues(ids, new JsonObject { [name] = value })
-                : Edits.SetMemberValues(ids, new JsonObject { [name] = value }));
-            layersPart = new Fold("Grasshopper", ghValues);
+            layersPart = new Fold("Layers", layers);
         }
         control = new SettingsControl(SettingField.OfDrawn(kind), layersPart);
         control.Changed += Change;
@@ -84,6 +59,16 @@ internal sealed class SettingsPage : ObjectPropertiesPage
     /// <inheritdoc/>
     public override System.Drawing.Icon PageIcon(System.Drawing.Size sizeInPixels) => Icons.Make(kind, sizeInPixels);
 
+    /// <summary>The kind of the page that is on top in the panel, for tests.</summary>
+    internal static ObjectKind? OnTop { get; private set; }
+
+    /// <inheritdoc/>
+    public override bool OnActivate(bool active)
+    {
+        OnTop = active ? kind : null;
+        return base.OnActivate(active);
+    }
+
     /// <inheritdoc/>
     public override bool ShouldDisplay(ObjectPropertiesPageEventArgs e) => Selected(e).Length > 0;
 
@@ -107,9 +92,6 @@ internal sealed class SettingsPage : ObjectPropertiesPage
 
     /// <summary>The layers of slabs, for tests.</summary>
     internal SlabLayers? Layers => layers;
-
-    /// <summary>The parameters of a Grasshopper style, for tests.</summary>
-    internal Gh.GhValuesPanel? GhValues => ghValues;
 
     /// <summary>Whether the layers are shown, for tests.</summary>
     internal bool HasLayers => layersPart is { Visible: true };
@@ -177,13 +159,7 @@ internal sealed class SettingsPage : ObjectPropertiesPage
             control.Show(doc, [.. shown.Select(t => WithStyle(Shown(t, model.Doc), t))], scales.Length == 1 ? scales[0] : null);
             if (layersPart is not null)
             {
-                bool hasLayers = layers?.Show(doc, [.. shown.Select(t => t.SlabLayers)]) ?? false;
-                bool hasValues = ghValues?.Show(doc, shown) ?? false;
-                if (layers is not null && ghValues is not null)
-                {
-                    (layers.Visible, ghValues.Visible) = (hasLayers, hasValues);
-                }
-                layersPart.Visible = hasLayers || hasValues;
+                layersPart.Visible = layers?.Show(doc, [.. shown.Select(t => t.SlabLayers)]) ?? false;
             }
             page.Fit();
         }

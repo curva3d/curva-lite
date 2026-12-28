@@ -86,6 +86,20 @@ pub enum RoofEdit {
         /// The areas.
         areas: Vec<crate::area::Area>,
     },
+    /// Subtract a closed boundary from roofs: what it covers becomes a courtyard, or cuts the outline (VisualARQ's Subtract Boundary).
+    SubtractBoundary {
+        /// The roofs.
+        ids: Vec<Id>,
+        /// The corners of the boundary, in plan.
+        boundary: Vec<Point>,
+    },
+    /// Add a closed boundary to roofs: a courtyard that it covers is filled (VisualARQ's Add Boundary).
+    AddBoundary {
+        /// The roofs.
+        ids: Vec<Id>,
+        /// The corners of the boundary, in plan.
+        boundary: Vec<Point>,
+    },
     /// Give a layer of roofs its own thickness.
     SetRoofLayer {
         /// The roofs.
@@ -135,6 +149,16 @@ pub(crate) fn apply(model: &mut Model, edit: &RoofEdit) -> Result<()> {
         RoofEdit::SubtractFromRoofs { ids, areas } => {
             for id in ids {
                 crate::roof_area::change(model, *id, areas, false)?;
+            }
+        }
+        RoofEdit::SubtractBoundary { ids, boundary } => {
+            for id in ids {
+                crate::roof_area::boundary(model, *id, boundary, false)?;
+            }
+        }
+        RoofEdit::AddBoundary { ids, boundary } => {
+            for id in ids {
+                crate::roof_area::boundary(model, *id, boundary, true)?;
             }
         }
         RoofEdit::SetRoofLayer {

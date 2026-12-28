@@ -68,7 +68,10 @@ Not in the order you gave, but also possible now. They follow after step 34:
 | 39 | Furniture and elements, in plans, tables and tags too. Uses step 19 | P19 "Furniture", "Elements" | B21 |
 | 40 | Annotations | P19 "Annotations" | B24 "Annotations" |
 
-Left out, as nobody has described them: styles made with Grasshopper, clashes, other languages, templates.
+Left out by the owner's rule (plan decision 10): styles made with Grasshopper, and Grasshopper components.
+
+Clashes, templates and the language were left out of this list as nobody had described them. They are described now:
+`docs/behaviour/40-clashes.md` and `docs/behaviour/41-small-commands.md`.
 
 ## Left for the mouse in VisualARQ
 

@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using CurvaLite.Core;
 using Eto.Forms;
 using Rhino;
@@ -27,8 +29,8 @@ internal sealed class DoorsDialog : HoleStylesDialog<DoorStyle>
         AddLength("handle_edge", "Handle from the edge", s => s.HandleEdge ?? 0.055, (s, v) => s with { HandleEdge = v });
         AddToggle("invert_opening", "Leaf opens the other way", s => s.InvertOpening == true, (s, v) => s with { InvertOpening = v ? true : null });
         AddChoice("leaf_place", "Leaf in the frame", Places, s => s.LeafPlace ?? "interior", (s, key) => s with { LeafPlace = key == "interior" ? null : key });
-        AddChoice("opening", "Opening kind", [new("swing", "Swing", []), new("sliding", "Sliding", []), new("folding", "Folding", []), new("double_swing", "Double swing", []), new("pocket", "Pocket", [])],
-            s => s.Opening ?? "swing", (s, key) => s with { Opening = key == "swing" ? null : key });
+        AddChoice("opening", "Opening kind", [new("swing", "Swing", []), new("sliding", "Sliding", []), new("folding", "Folding", []), new("double_swing", "Double swing", []), new("pocket", "Pocket", []), new("entrance", "Entrance", [])],
+            s => s.Opening ?? "swing", (s, key) => key == "entrance" ? EntranceSized(s with { Opening = key }) : s with { Opening = key == "swing" ? null : key });
         AddChoice("handle_side", "Handle side", [new("both", "Both sides", []), new("interior", "Interior", []), new("exterior", "Exterior", [])],
             s => s.HandleSide ?? "both", (s, key) => s with { HandleSide = key == "both" ? null : key });
         AddChoice("handle_kind", "Handle type", [new("lever", "Lever", []), new("knob", "Knob", []), new("embedded", "Set into the leaf", [])],
@@ -40,7 +42,7 @@ internal sealed class DoorsDialog : HoleStylesDialog<DoorStyle>
         AddChoice("model_block", "Block for the model", BlockLibrary.Choices(doc), s => s.Blocks?.Model ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, true, key) });
         AddChoice("plan_block", "Block for plans", BlockLibrary.Choices(doc), s => s.Blocks?.Plan ?? "", (s, key) => s with { Blocks = BlockLibrary.With(s.Blocks, false, key) });
         Fill(PartsAndValues(
-            new("General", ["gh_inputs", .. SizeKeys, .. HostKeys]),
+            new("General", [.. SizeKeys, .. HostKeys]),
             new("Frame", ["frame_width", "frame_follows", "frame_depth"], "frame"),
             new("Stop", ["stop_width", "stop_depth"], "stop"),
             new("Leaf", ["opening", "leaf_thickness", "leaf_place", "invert_opening"]),
@@ -65,6 +67,23 @@ internal sealed class DoorsDialog : HoleStylesDialog<DoorStyle>
         Show("stop_depth", "Stop depth", s is { FrameDepth: null });
     }
 
+    /// <summary>The narrowest entrance the entrance object makes, with its side lights; a size narrower than it moves to this.</summary>
+    /// <summary>Tells the person of a change the dialog made by itself. Tests replace it, since a box would wait for a click.</summary>
+    internal static Action<string> Notify { get; set; } = text => MessageBox.Show(text, MessageBoxType.Information);
+
+    private const double EntranceWidth = 1.6;
+    private const double EntranceHeight = 2.2;
+
+    /// <summary>An entrance cannot be made at a size narrower than its side lights allow, so its sizes move up to the least one it can make.</summary>
+    private static DoorStyle EntranceSized(DoorStyle style)
+    {
+        bool narrow = style.Sizes.Any(z => z.Width < EntranceWidth);
+        if (narrow)
+        {
+            Notify("An entrance is made at least 1.6 m wide and 2.2 m high, so its sizes have moved up to that.");
+        }
+        return style with { Sizes = [.. style.Sizes.Select(z => z.Width < EntranceWidth ? z with { Width = EntranceWidth, Height = Math.Max(z.Height, EntranceHeight) } : z)] };
+    }
     protected override NamedSize[] SizesOf(DoorStyle style) => style.Sizes;
 
     protected override DoorStyle WithSizes(DoorStyle style, NamedSize[] sizes) => style with { Sizes = sizes };

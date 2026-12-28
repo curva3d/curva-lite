@@ -2,6 +2,7 @@
 //! [`crate::stair_layout`].
 
 use crate::attached::Attachments;
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
@@ -82,9 +83,24 @@ pub struct StairStyle {
     /// the steps on it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub boards: Option<Boards>,
+    /// VisualARQ's Balanced type: no landing at a turn, the steps turn with it, and every step has
+    /// the same going on the middle line. Off, the stair has landings.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub balanced: bool,
     /// How its objects look, where that is not as the object itself says.
     #[serde(default, skip_serializing_if = "StyleAttributes::is_plain")]
     pub attributes: StyleAttributes,
+    /// The material of each part of a stair in this style, by the part's name as OPO gives it (`Treads`,
+    /// `Risers`, `Flights`, `Corner steps`, `Landings`). A part without one keeps its own look.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub part_materials: BTreeMap<String, String>,
+    /// Curved landing edges, as OPO draws them: at a corner of under 120° the inner and outer edges of the landing are
+    /// arcs around one centre. Off, the landings are square, as before.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub curved_landings: bool,
+    /// A Grasshopper definition in a file of 0.1.5 or older. A style that has one is refused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grasshopper: Option<crate::removed::Definition>,
 }
 
 /// The boards of a stair without a slab under its steps.
@@ -109,9 +125,17 @@ static STARTING: LazyLock<[StairStyle; 1]> = LazyLock::new(|| {
         comfort_lowest: COMFORTABLE[0],
         comfort_highest: COMFORTABLE[1],
         boards: None,
+        balanced: false,
         attributes: StyleAttributes::default(),
+        part_materials: BTreeMap::new(),
+        curved_landings: false,
+        grasshopper: None,
     }]
 });
+
+fn is_false(value: &bool) -> bool {
+    !*value
+}
 
 /// The stair styles that a new file has.
 pub fn starting_stair_styles() -> &'static [StairStyle] {
@@ -133,6 +157,10 @@ impl Style for StairStyle {
     fn needs_015(&self) -> bool {
         // 0.1.4 would make a slab and drop the boards without a word.
         self.boards.is_some()
+    }
+
+    fn needs_016(&self) -> bool {
+        self.balanced || self.curved_landings || !self.part_materials.is_empty()
     }
 
     fn of(&self) -> &'static str {
@@ -161,6 +189,7 @@ impl Style for StairStyle {
 
     /// OPO says how thick the slab can be. That needs its objects, so it is asked later.
     fn check(&self) -> Result<()> {
+        crate::removed::refuse_removed(self.grasshopper.as_ref())?;
         check_name(&self.name)?;
         check_size("The lowest sum", Some(self.comfort_lowest))?;
         check_size("The highest sum", Some(self.comfort_highest))?;
@@ -181,7 +210,8 @@ impl Style for StairStyle {
                 ));
             }
         }
-        check_size("The thickness of the slab", Some(self.slab_thickness))
+        check_size("The thickness of the slab", Some(self.slab_thickness))?;
+        Ok(())
     }
 }
 
@@ -214,6 +244,10 @@ pub struct StairSettings {
     pub first_step: i32,
     /// Whether it moves along with its level.
     pub link_to_level: bool,
+    /// The flights that are flat landings, by number from 1, as text such as "2 3", so that the panel
+    /// shows them. The lengths are kept with the stair; this is written from them.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub flat_flights: String,
     /// How it shows in a floor plan with its cut on.
     pub plan_visibility: PlanVisibility,
     /// The depth of the slab where the stair meets the floor above, or 0 for that of the style.
@@ -245,6 +279,7 @@ impl Default for StairSettings {
             tread: 0.25,
             elevation: 0.0,
             link_to_level: true,
+            flat_flights: String::new(),
             plan_visibility: PlanVisibility::Overhead,
             first_step: 1,
             top_thickness: 0.0,
@@ -329,6 +364,15 @@ pub struct Stair {
     /// treads that are left.
     #[serde(default)]
     pub stops: Vec<u32>,
+    /// The clicks that were in line with the flight before them. The steps run through them, so
+    /// they change nothing in the shape; they are kept for a flight that is made flat later.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub in_line: Vec<Point>,
+    /// For each flight, its length in metres when it is flat, or 0 when it has treads. Empty when
+    /// no flight is flat. A flat flight keeps the length it was drawn over; its steps are shared
+    /// out over the other flights.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub flat: Vec<f64>,
     /// How many times larger it is than its style says. It is not 1 after the file got another
     /// unit and kept its numbers.
     #[serde(default = "one")]
@@ -383,6 +427,12 @@ impl Stair {
         s.top_thickness != 0.0 || s.bottom_thickness != 0.0 || s.radius.is_some()
     }
 
+    /// Whether it has clicks in line, or a flat flight. Those need `STAIR_FLAT`, so that an older build
+    /// that reads `STAIR` does not drop them.
+    pub(crate) fn has_flats(&self) -> bool {
+        !self.in_line.is_empty() || self.flat.iter().any(|l| *l > 0.0)
+    }
+
     /// The turning angle of a spiral stair, in degrees.
     pub fn angle(&self) -> Option<f64> {
         let s = &self.settings;
@@ -410,6 +460,7 @@ impl Stair {
             self.steps(),
             [s.tread, s.width],
             s.alignment,
+            &self.flat,
         )
         .map(Course::Flights)
     }
@@ -511,6 +562,8 @@ pub struct StairFacts {
     pub angle: Option<f64>,
     /// Whether the clicks so far use all of its steps, so that the stair is finished.
     pub is_full: bool,
+    /// Where the stair ends, when its steps run out before the last click, so that it ends before that point.
+    pub ends_at: Option<[f64; 2]>,
 }
 
 impl Model {
@@ -528,7 +581,26 @@ impl Model {
         let wanted = style.comfort_rule;
         // Sizes that cannot be used are refused when the stair is drawn.
         let drawn = draw(flat(start), turns, None, &settings, style.slab_thickness).ok();
+        let ends_at = drawn.as_ref().filter(|d| d.is_full).and_then(|d| {
+            let flat_none = vec![0.0; d.directions.len()];
+            let layout = Layout::new(
+                flat(start),
+                &d.directions,
+                &d.stops,
+                steps,
+                [settings.tread, settings.width],
+                settings.alignment,
+                &flat_none,
+            )
+            .ok()?;
+            let end = *layout.points().last()?;
+            let last = *turns.last()?;
+            // Only when the last click is well past the end: a click at the end is a normal finish.
+            let gap = ((end[0] - last[0]).powi(2) + (end[1] - last[1]).powi(2)).sqrt();
+            (gap > settings.tread).then_some(end)
+        });
         Ok(StairFacts {
+            ends_at,
             height: settings.height,
             steps,
             riser: settings.height / f64::from(steps.max(1)),
@@ -637,8 +709,12 @@ fn add(model: &mut Model, edit: &Edit) -> Result<()> {
     }
     let drawn = draw(foot, turns, *towards, &settings, style.slab_thickness)?;
     let Drawn {
-        directions, stops, ..
+        directions,
+        stops,
+        in_line,
+        ..
     } = drawn;
+    let flat = Vec::new();
     let stair = Stair {
         fields: Default::default(),
         version: VERSION,
@@ -646,6 +722,8 @@ fn add(model: &mut Model, edit: &Edit) -> Result<()> {
         start: foot,
         directions,
         stops,
+        in_line,
+        flat,
         scale: 1.0,
         settings,
         style,
@@ -657,14 +735,85 @@ fn add(model: &mut Model, edit: &Edit) -> Result<()> {
 
 fn change(model: &mut Model, id: Id, settings: &Map<String, Json>) -> Result<()> {
     let stair = stair_mut(model, id)?;
-    let settings = &of_spiral(stair, settings)?;
+    let mut given = settings.clone();
+    let flags = given.remove("flat");
+    let numbers = given.remove("flat_flights");
+    let settings = &of_spiral(stair, &given)?;
     stair.settings = changed(&stair.settings, settings)?;
+    let flags = match (numbers, flags) {
+        // Flight numbers from the panel, counted from 1: "2" or "2 3" or a list.
+        (Some(numbers), _) => Some(flights_from_numbers(stair, &numbers)?),
+        (None, Some(flags)) => Some(
+            serde_json::from_value(flags)
+                .map_err(|_| Error::new("Each flight is either flat (true) or not (false)."))?,
+        ),
+        (None, None) => None,
+    };
+    if let Some(flags) = flags {
+        stair.flat = flat_lengths(stair, &flags)?;
+    }
+    // What the panel shows is written from the lengths, so it cannot disagree with the shape.
+    stair.settings.flat_flights = stair
+        .flat
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| **l > 0.0)
+        .map(|(i, _)| (i + 1).to_string())
+        .collect::<Vec<_>>()
+        .join(" ");
     let name = stair.settings.style.clone();
     if settings.contains_key("style") {
         let style = styles::find(&model.stair_styles, &name)?.clone();
         stair_mut(model, id)?.set_style(&style);
     }
     Ok(())
+}
+
+/// The flags of the flights that the panel names by number, counted from 1. Text such as "2 3" or a list
+/// of numbers both do. A number that is not a flight of this stair is refused.
+fn flights_from_numbers(stair: &Stair, value: &Json) -> Result<Vec<bool>> {
+    let count = stair.directions.len();
+    let bad = || Error::new("A flat flight is named by its number, such as 2 or 2 3.");
+    let numbers: Vec<u64> = match value {
+        Json::Null => Vec::new(),
+        Json::String(text) => text
+            .split(|c: char| c == ',' || c.is_whitespace())
+            .filter(|s| !s.is_empty())
+            .map(|s| s.parse::<u64>().map_err(|_| bad()))
+            .collect::<Result<_>>()?,
+        Json::Number(n) => vec![n.as_u64().ok_or_else(bad)?],
+        Json::Array(items) => items
+            .iter()
+            .map(|v| v.as_u64().ok_or_else(bad))
+            .collect::<Result<_>>()?,
+        _ => return Err(bad()),
+    };
+    let mut flags = vec![false; count];
+    for n in numbers {
+        if n == 0 || n > count as u64 {
+            return Err(Error::new(format!("There is no flight {n} in this stair.")));
+        }
+        flags[(n - 1) as usize] = true;
+    }
+    Ok(flags)
+}
+
+/// The flat length of each flight for the flags given. A flight that becomes flat keeps the length
+/// that it has now; one that stops being flat goes back to its treads.
+fn flat_lengths(stair: &Stair, flags: &[bool]) -> Result<Vec<f64>> {
+    if flags.len() != stair.directions.len() {
+        return Err(Error::new(
+            "Each flight is either flat (true) or not (false).",
+        ));
+    }
+    let Course::Flights(now) = stair.course()? else {
+        return Err(Error::new("A spiral stair has no flat flights."));
+    };
+    Ok(flags
+        .iter()
+        .enumerate()
+        .map(|(i, flat)| if *flat { now.run(i) } else { 0.0 })
+        .collect())
 }
 
 /// The changed values of a stair with what a spiral stair asks for: another radius keeps the angle,

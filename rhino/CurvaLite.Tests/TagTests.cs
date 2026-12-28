@@ -29,7 +29,7 @@ public sealed class TagTests : TagsTest
         {
             BoundingBox box = Box(tag);
             Assert.That(box.Max.Y, Is.LessThan(-0.15), "clear of the wall, on the side that the door does not open to");
-            Assert.That(box.Max.Y, Is.GreaterThan(-0.5), "but near it");
+            Assert.That(box.Center.Y, Is.EqualTo(-0.65).Within(1e-6), "its middle is 500 mm out from the face of the wall, as in VisualARQ");
         }
         Assert.That(OnRhino.Get(() => Doc.Layers[Doc.Objects.FindId(tags[0]).Attributes.LayerIndex].Name), Is.EqualTo("Tags"));
         // Selecting in the command, and a second tag for the same object.
@@ -225,7 +225,15 @@ public sealed class TagTests : TagsTest
             Select();
             Guid tag = Tag(element, "_Style=With_name");
             Assert.That(Words(tag).Single(), Does.EndWith("|"), $"{kind}");
-            if (kind is not (ObjectKind.Space or ObjectKind.Section))
+            if (kind == ObjectKind.Stair)
+            {
+                Assert.That(Box(tag).Center.X, Is.EqualTo(29.5).Within(1e-6), "its middle is 500 mm before the stair, as in VisualARQ, so a long text reaches it");
+            }
+            else if (kind == ObjectKind.Railing)
+            {
+                Assert.That(Box(tag).Center.X, Is.EqualTo(40).Within(1e-6), "at the first point of the railing, as in VisualARQ");
+            }
+            else if (kind is not (ObjectKind.Space or ObjectKind.Section))
             {
                 Assert.That(AreApart(Box(tag), Box(element)), $"the tag of a {kind} lies on it: {Box(tag)} and {Box(element)}");
             }

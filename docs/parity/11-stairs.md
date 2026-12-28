@@ -46,8 +46,8 @@ The length follows from the height, the tread and the number of steps, not from 
 | Click more points; each starts a new flight with its own direction | **done** | Prompt "End of flight". `ClicksSayWhereTheFlightsStopAndTurn` |
 | Any number of flights | **done** | Points after the steps are used up do nothing. `three_flights_turn_back` |
 | Flights are joined by landings | **done** | `two_flights_meet_at_a_landing` |
-| Two flights in one line with a landing between them | **waits on OPO** | OPO makes no landing in a straight line. Library issue 138, point 3 |
-| A turn of 120 degrees or more at one landing | **waits on OPO** | Refused with a message. OPO cannot make it (`docs/architecture.md`). Library issue 150 |
+| Two flights in one line with a landing between them | **done, to test** | Flat flights of a stair (0.1.6, stairs-flat-landing, merged into agents/opo-stairs): the core makes the landing, the panel names the flat flights by number. Plan and section checks and the Rhino panel run in the test Rhino queue |
+| A turn of 120 degrees or more at one landing | **done** | A turn of 120° to under 180° is one landing, on the newer walkline (`a_turn_of_120_degrees_or_more_is_one_landing`). A full turn back is still refused (`two landings`). Library issue 150 is done for this |
 | Enter finishes; the last flight takes the steps that are left | **done** | `EnterFinishesWithTheStepsThatAreLeft` |
 | The command waits for Enter, also when all steps are used | **done** | As tried. `StairCommand` |
 | Live preview of the whole stair while you click | **done** | `ThePreviewShowsTheWholeStair` |
@@ -76,13 +76,13 @@ tread is measured on the middle of the steps.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Type Balanced: no landing at a turn, the steps turn with it | **waits on OPO** | Tried: with the pinned OPO, an object with `corners=winders` fails ("winder_soffits has no exact geometry yet", the loft step), so nothing was built. OPO has simple winders now: `corners`, `winders`. Steps of equal depth on the middle line: library issue 146. `docs/behaviour/34` |
+| Type Balanced: no landing at a turn, the steps turn with it | **done** in core | A style with `balanced` on makes winders at every turn, with equal steps on the middle line, on the newer walkline (`a_balanced_style_turns_its_steps_at_the_corner_with_no_landing`). Its version is raised (`a_balanced_stair_style_needs_the_next_version_and_a_plain_one_keeps_its_own`). Not yet looked at in Rhino or set in the panel. Exact winder soffits still open (opo-rs #205). `docs/behaviour/34` |
 
 ### 4. From a Grasshopper definition
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A style made by Grasshopper | **missing** | Only column and beam styles. `docs/parity/20-grasshopper-styles.md` |
+| A style made by Grasshopper | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
 
 ## Command-line options and starting values
 
@@ -133,7 +133,7 @@ tread is measured on the middle of the steps.
 | First step number in plan; starts at 1 | **done** | `the_first_step_number_is_one_unless_it_is_set_and_can_be_zero_or_negative` |
 | Slab thickness at the top, to meet the floor there | **done** for straight flights on a slab | `the_slab_can_be_thicker_at_the_floors` |
 | Slab thickness at the bottom, to meet the floor there | **done** | The same |
-| Landing thickness | **waits on OPO** | Ours is thicker than the slab by a riser and the slope: 384 mm for a 150 mm slab. Library issue 138, point 1. The help names no such setting |
+| Landing thickness | **missing** | OPO's walkline has `landing_thickness` (library issue 138, closed), but the core does not pass it yet. Ours is thicker than the slab by a riser and the slope: 384 mm for a 150 mm slab. The help names no such setting |
 | Isocurve density | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
 | Show isocurves, on or off | **done** as an attribute of the style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesAreOffAsTheyStartAndAStyleCanTurnThemOnWithADensity`, `attributes.rs`). Not one for each object | Not in description |
 | Plan visibility: hidden, projection, or projection with what is overhead | **done** | Hidden: `PlanVisibilityTests.AHiddenCurtainWallRailingOrStairIsNotSeenWhereTheFloorPlanCuts`. The three choices on a beam and a slab: `PlanVisibilityTests` |
@@ -150,10 +150,10 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| A flight can be steps or a flat landing | **waits on OPO** | OPO makes no landing in a straight line: library issue 138, point 3 |
-| A landing can be flat or made of steps | **waits on OPO** | Winders fail in the pinned OPO: library issue 146 |
-| A landing with a straight or a curved inner edge | **waits on OPO** | Library issue 150. The description has curved landings under Later |
-| A landing with a straight or a curved outer edge | **waits on OPO** | The same |
+| A flight can be steps or a flat landing | **done, to test** | A flat flight in a straight run (stairs-flat-landing, merged). Plan, section and the panel are in the test Rhino queue |
+| A landing can be flat or made of steps | **differs** | Winders at every turn are there, with the Balanced style (row 79). Exact winder soffits are still open: opo-rs #205 |
+| A landing with a straight or a curved inner edge | **differs, to test** | Curved landing edges are a style option (`curved_landings`, saved as stair 10), made by the newer OPO stair object with `landing_edges` = arc. The inner radius is OPO's default of 0. Window test queued |
+| A landing with a straight or a curved outer edge | **differs, to test** | The same option: the outer edge is the arc of the same centre |
 
 ## Style settings
 
@@ -167,8 +167,8 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 | A change to a style changes every object that has it | **done** | OK makes one undo step. `ChangingAStyleChangesItsWallsInOneStep` |
 | New, duplicate, rename and delete also from a right-click menu and from tool buttons at the top | **done** | Right-click menu: `StyleTests.TheListOfEveryStylesWindowHasARightClickMenuWithNewDuplicateRenameAndDelete`. The buttons are at the top, above the list, in the one window that every kind uses: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle` |
 | A picture of the style in plan or 3D, which you can turn, zoom and click parts in | **differs** | The window draws the style on an example, in plan and in 3D, from the shape that the core makes, as the insert window does: `CommonGapsTests.TheStylesWindowOfEveryKindHasItsToolButtonsAboveTheListAndAPictureOfTheStyle`. It does not turn, zoom or let parts be clicked |
-| Parts of a style in a tree, with arrows to move them up and down | **missing** | One page of values. Not in description |
-| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **missing** | Only column and beam styles. `docs/parity/20-grasshopper-styles.md` |
+| Parts of a style in a tree, with arrows to move them up and down | **differs, to test** | A tree of the style's parts in its window: Boards (with the boards switch), Waist (only without boards), Landings, Plan and Comfort. No arrows yet. Window test queued |
+| Style made from a Grasshopper definition, with a wizard of 4 steps, and editing it again | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
 | Parameters tab: your own fields, with values by style | **done** | `AttributeTests.AStyleOfEveryKindHasOwnFieldsAndItsObjectsShowTheValueAndCanHaveAnotherOne` (style value, then the value of one object goes first) |
 | Attributes by style and by part: layer and visibility | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (layer and visibility, by style and by part) |
 | Attributes: render material | **done** | `AttributeTests.EachPartOfAStyleHasItsOwnLook`, `EveryChoiceInTheWindowCanBeMade`, `EveryKindOfObjectFollowsItsStyle` (render material) |
@@ -185,7 +185,7 @@ VisualARQ lets you set these only after the stair is drawn, and only in its own 
 | Show the step numbers in plan | **done** | `Step numbers in plans`. `EveryValueOfAStyleCanBeChangedInItsWindow` |
 | Comfort rule (two risers and one tread), on or off | **done** | `Comfort rule`. `the_panel_hears_about_steps_that_are_not_comfortable` |
 | Comfort rule: type the lowest and highest sum; starts at 540 and 700 mm | **done** | `the_comfort_rule_starts_on_and_its_limits_can_be_typed_in_the_style`, `the_lowest_sum_has_to_be_smaller_than_the_highest`. Ours starts with the rule on (VisualARQ off), so that files of earlier versions open unchanged |
-| Material, layer, colours and fill for the slab, treads and risers apart | **waits on OPO** | OPO makes the stair as one solid, so there are no parts to give a look. Request in `opo-missing-2.md` |
+| Material, layer, colours and fill for the slab, treads and risers apart | **partly, to test** | A material for each part in the style (Treads, Risers, Flights, Corner steps, Landings), saved as stair 9. A stair whose style sets one is drawn part by part. Layer, colours and fill per part are still open. Rhino test queued |
 | Start values of a style: slab, nosing, boards | **differs** | Ours: slab 150 mm, and stays so. VisualARQ 3.2, tried once: treads 25 mm, nosing 50 mm, risers 25 mm, arrow and step numbers on, balanced steps off with a radius of 200 mm |
 
 ## Control points and arrows
@@ -269,7 +269,7 @@ curve appears at the top of the stair, to cut a slab with by hand.
 5. A landing in a straight flight (waits on OPO, library issue 138).
 6. A landing changed into steps, and curved landings (wait on OPO, library issues 146 and 150).
 7. Material, layer, colour and fill for the slab, treads and risers apart (waits on OPO: one body, `opo-missing-2.md`).
-8. A picture and a tree of the parts in the style window, and a Grasshopper style for stairs. Not built.
+8. A picture and a tree of the parts in the style window. Not built.
 9. A column extended to a stair. Not built.
 10. The right-click menu of objects: Rhino gives a plug-in no entry there, so the commands are on the toolbar and the menu.
 

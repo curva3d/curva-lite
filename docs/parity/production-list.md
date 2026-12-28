@@ -51,7 +51,7 @@ Format: file | line | status | owner. "OPO: no issue cited" means the line names
 | 01-walls.md | 55 | waits | OPO: opo 70 |
 | 01-walls.md | 56 | waits | OPO: opo 70 |
 | 01-walls.md | 134 | waits | OPO: library 154 |
-| 01-walls.md | 173 | missing | Grasshopper styles (agents/style-parts), not confirmed by a running thread |
+| 01-walls.md | 173 | missing | Left out by the owner's rule (plan decision 10) |
 | 01-walls.md | 196 | waits | OPO: library 154 |
 | 01-walls.md | 197 | waits | OPO: library 154 |
 | 01-walls.md | 207 | waits | OPO: opo 70 |
@@ -114,7 +114,7 @@ Format: file | line | status | owner. "OPO: no issue cited" means the line names
 | 07-slabs.md | 74 | waits | OPO: library 145 |
 | 07-slabs.md | 86 | waits | OPO: library 145 |
 | 07-slabs.md | 120 | waits | OPO: library 145 |
-| 07-slabs.md | 147 | missing | Grasshopper styles (agents/style-parts), not confirmed by a running thread |
+| 07-slabs.md | 147 | missing | Left out by the owner's rule (plan decision 10) |
 | 07-slabs.md | 167 | waits | OPO: opo 65 |
 | 07-slabs.md | 181 | waits | OPO: opo 65 |
 | 07-slabs.md | 196 | waits | OPO: opo 65 |
@@ -124,7 +124,7 @@ Format: file | line | status | owner. "OPO: no issue cited" means the line names
 | 08-common.md | 23 | waits | OPO: library#207 |
 | 08-common.md | 66 | waits | OPO: opo-rs#118 |
 | 08-common.md | 68 | unsure | To watch (VisualARQ trial) |
-| 08-common.md | 89 | missing | Grasshopper styles (agents/style-parts), not confirmed by a running thread |
+| 08-common.md | 89 | missing | Left out by the owner's rule (plan decision 10) |
 | 08-common.md | 216 | waits | OPO: opo#70, opo#65 |
 | 08-common.md | 279 | unsure | To watch (VisualARQ trial) |
 | 09-columns.md | 76 | unsure | To watch (VisualARQ trial) |
@@ -166,7 +166,7 @@ Format: file | line | status | owner. "OPO: no issue cited" means the line names
 | 11-stairs.md | 69 | waits | OPO: no issue cited |
 | 11-stairs.md | 70 | waits | OPO: no issue cited |
 | 11-stairs.md | 79 | waits | OPO: library issue 146 |
-| 11-stairs.md | 85 | missing | Grasshopper styles (agents/style-parts), not confirmed by a running thread |
+| 11-stairs.md | 85 | missing | Left out by the owner's rule (plan decision 10) |
 | 11-stairs.md | 91 | waits | OPO: no issue cited |
 | 11-stairs.md | 92 | unsure | To watch (VisualARQ trial) |
 | 11-stairs.md | 93 | unsure | To watch (VisualARQ trial) |
@@ -181,7 +181,7 @@ Format: file | line | status | owner. "OPO: no issue cited" means the line names
 | 11-stairs.md | 155 | waits | OPO: no issue cited |
 | 11-stairs.md | 156 | waits | OPO: no issue cited |
 | 11-stairs.md | 170 | missing | Nobody |
-| 11-stairs.md | 171 | missing | Grasshopper styles (agents/style-parts), not confirmed by a running thread |
+| 11-stairs.md | 171 | missing | Left out by the owner's rule (plan decision 10) |
 | 11-stairs.md | 179 | waits | OPO: no issue cited |
 | 11-stairs.md | 180 | waits | OPO: library issue 146 |
 | 11-stairs.md | 181 | waits | OPO: no issue cited |
@@ -284,13 +284,13 @@ Format: file | line | status | owner. "OPO: no issue cited" means the line names
 | 19-not-started.md | 49 | unsure | To watch (VisualARQ trial) |
 | 19-not-started.md | 112 | unsure | To watch (VisualARQ trial) |
 | 19-not-started.md | 113 | unsure | To watch (VisualARQ trial) |
-| 19-not-started.md | 114 | missing | Grasshopper styles (agents/style-parts), not confirmed by a running thread |
+| 19-not-started.md | 114 | missing | Left out by the owner's rule (plan decision 10) |
 | 19-not-started.md | 116 | waits | OPO: no issue cited |
-| 19-not-started.md | 157 | missing | Grasshopper styles (agents/style-parts), not confirmed by a running thread |
+| 19-not-started.md | 157 | missing | Left out by the owner's rule (plan decision 10) |
 | 19-not-started.md | 160 | unsure | To watch (VisualARQ trial) |
-| 19-not-started.md | 178 | missing | Grasshopper styles (agents/style-parts), not confirmed by a running thread |
-| 19-not-started.md | 183 | missing | Grasshopper styles (agents/style-parts), not confirmed by a running thread |
-| 19-not-started.md | 184 | missing | Grasshopper styles (agents/style-parts), not confirmed by a running thread |
+| 19-not-started.md | 178 | missing | Left out by the owner's rule (plan decision 10) |
+| 19-not-started.md | 183 | missing | Left out by the owner's rule (plan decision 10) |
+| 19-not-started.md | 184 | missing | Left out by the owner's rule (plan decision 10) |
 | 19-not-started.md | 185 | missing | Nobody |
 | 19-not-started.md | 187 | unsure | To watch (VisualARQ trial) |
 | 19-not-started.md | 199 | waits | OPO: opo-rs 118 |
@@ -301,10 +301,10 @@ Format: file | line | status | owner. "OPO: no issue cited" means the line names
 | 19-not-started.md | 205 | waits | OPO: opo-rs 118 |
 | 19-not-started.md | 244 | waits | OPO: library#136 |
 | 19-not-started.md | 246 | unsure | To watch (VisualARQ trial) |
-| 20-grasshopper-styles.md | 19 | missing | Grasshopper styles (agents/style-parts), not confirmed by a running thread |
-| 20-grasshopper-styles.md | 22 | missing | Grasshopper styles (agents/style-parts), not confirmed by a running thread |
-| 20-grasshopper-styles.md | 23 | missing | Grasshopper styles (agents/style-parts), not confirmed by a running thread |
-| 20-grasshopper-styles.md | 34 | missing | Grasshopper styles (agents/style-parts), not confirmed by a running thread |
-| 20-grasshopper-styles.md | 35 | missing | Grasshopper styles (agents/style-parts), not confirmed by a running thread |
-| 20-grasshopper-styles.md | 38 | missing | Grasshopper styles (agents/style-parts), not confirmed by a running thread |
-| 20-grasshopper-styles.md | 42 | missing | Grasshopper styles (agents/style-parts), not confirmed by a running thread |
+| 20-grasshopper-styles.md | 19 | missing | Left out by the owner's rule (plan decision 10) |
+| 20-grasshopper-styles.md | 22 | missing | Left out by the owner's rule (plan decision 10) |
+| 20-grasshopper-styles.md | 23 | missing | Left out by the owner's rule (plan decision 10) |
+| 20-grasshopper-styles.md | 34 | missing | Left out by the owner's rule (plan decision 10) |
+| 20-grasshopper-styles.md | 35 | missing | Left out by the owner's rule (plan decision 10) |
+| 20-grasshopper-styles.md | 38 | missing | Left out by the owner's rule (plan decision 10) |
+| 20-grasshopper-styles.md | 42 | missing | Left out by the owner's rule (plan decision 10) |

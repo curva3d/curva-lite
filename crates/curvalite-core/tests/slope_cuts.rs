@@ -120,3 +120,31 @@ fn a_wall_that_goes_up_to_a_sloped_slab_takes_nothing_from_it() {
     .unwrap();
     assert!((volumes(&s).0 - alone).abs() < 1e-6);
 }
+
+/// A level slab over the same 4 m by 3 m, 2 m high, so that the ramp passes through it.
+fn flat() -> Edit {
+    edit(
+        json!({ "do": "add_slab", "id": id(3), "settings": { "elevation": 2.0 },
+        "outline": { "kind": "area", "area": { "boundary": [[0, 0], [4, 0], [4, 3], [0, 3]], "holes": [] } } }),
+    )
+}
+
+/// The volume of the slab with this id, as it is shown.
+fn shown(s: &Session, n: u128) -> f64 {
+    s.shapes(&[id(n)]).unwrap().slabs[0].volume
+}
+
+#[test]
+fn a_level_slab_and_a_sloped_slab_that_are_not_ordered_cut_the_same_in_either_order() {
+    // Slabs that are not made one over the other have no order. A core still goes before a finish, so the cut
+    // is there, but it must not depend on which slab was made first (docs/behaviour/27).
+    let ramp_whole = shown(&made(&[ramp()]), SLAB);
+    let flat_whole = shown(&made(&[flat()]), 3);
+    let [a, b] = [[ramp(), flat()], [flat(), ramp()]].map(|edits| {
+        let s = made(&edits);
+        (shown(&s, SLAB), shown(&s, 3))
+    });
+    assert!((a.0 - b.0).abs() < 1e-6, "ramp {} against {}", a.0, b.0);
+    assert!((a.1 - b.1).abs() < 1e-6, "flat {} against {}", a.1, b.1);
+    assert!(a.0 <= ramp_whole + 1e-6 && a.1 <= flat_whole + 1e-6);
+}

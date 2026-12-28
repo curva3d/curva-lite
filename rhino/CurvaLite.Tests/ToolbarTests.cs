@@ -18,6 +18,8 @@ public sealed class ToolbarTests : TagsTest
     private static readonly Dictionary<string, string> WithoutButton = new()
     {
         ["MoveObjectPoint"] = "the mouse starts it on a control point",
+        ["RoofAdd"] = "superseded by RoofAddBoundary, which takes any closed curve; kept for scripts",
+        ["RoofSubtract"] = "superseded by RoofSubtractBoundary, which takes any closed curve; kept for scripts",
     };
 
     private static readonly string[] Objects =

@@ -11,6 +11,7 @@ use geo::{Area, BooleanOps};
 fn wall(a: [f64; 2], b: [f64; 2], layers: &[(f64, curvalite_core::styles::LayerKind)]) -> WallPlan {
     WallPlan {
         line: [a, b],
+        through: None,
         layers: layers.to_vec(),
         bottom: 0.0,
         height: 2.5,
@@ -233,13 +234,22 @@ fn the_sort_order_of_three_walls_at_square_angles_picks_who_runs_through() {
     assert_eq!(triples.len(), 2, "{triples:?}");
 }
 
-/// What OPO's butt does now where it is not what we want: three walls with one at 45° share
-/// a little space, whatever the sort order. The test fails when that changes; then the gap in
-/// docs/parity/01-walls.md can go.
+/// OPO's butt of three walls with one at 45° depends on the sort order, on engine 3b07de4: orders 1, 5 and 6 share
+/// 0.0225 m² of plan, orders 2, 3 and 4 share none. The outline is the same in every order. This records what each
+/// order gives, so the test fails when OPO changes it again. The gap stays open in docs/parity/01-walls.md until then.
+/// See opo-format/opo-rs#452.
 #[test]
-fn gap_a_butt_of_three_walls_at_a_sharp_angle_shares_a_little_space() {
-    for order in 1..=6 {
-        let (_, most) = three([-3.0, -3.0], order);
-        assert!(most > 0.02, "order {order}: {most}");
-    }
+fn gap_a_butt_of_three_walls_at_a_sharp_angle_depends_on_the_order() {
+    let shared: Vec<bool> = (1..=6)
+        .map(|order| {
+            let (_, most) = three([-3.0, -3.0], order);
+            assert!(most < 0.03, "order {order}: {most}");
+            most > 1e-6
+        })
+        .collect();
+    assert_eq!(
+        shared,
+        [true, false, false, false, true, true],
+        "shared space by sort order (opo-rs#452)"
+    );
 }

@@ -85,10 +85,7 @@ pub(crate) fn together(mut of: Vec<Body>) -> Body {
 }
 
 fn part(index: usize, kind: LayerKind, body: Body) -> Part {
-    Part {
-        body,
-        material: Some(wall_material(kind).into()),
-        part: Some(layer_part(index)),
-        category: None,
-    }
+    Part::new(body)
+        .with_material(wall_material(kind))
+        .with_part(layer_part(index))
 }

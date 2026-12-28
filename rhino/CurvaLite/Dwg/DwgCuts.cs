@@ -91,6 +91,14 @@ internal static class DwgCuts
                 yield return piece;
             }
         }
+        // The arcs between the layers of a curved wall stay arcs in the drawing.
+        foreach ((Guid id, Point3d[][] arcs) in lines.CutArcs.Where(l => shown.Contains(l.Key)))
+        {
+            foreach (DwgPiece piece in ArcPieces(model.Block(id), arcs))
+            {
+                yield return piece;
+            }
+        }
         foreach ((Guid id, Point3d[][] own) in lines.Above)
         {
             string dashes = model.Get(id)?.Kind == ObjectKind.Stair ? "Dashed" : "DashDot";
@@ -103,6 +111,18 @@ internal static class DwgCuts
         IEnumerable<DwgPiece> Pieces(RhinoObject? item, Point3d[][] polylines, string? dashes) => item is null ? [] : polylines
             .SelectMany(l => DwgClip.Curve(new PolylineCurve(Flat(new Polyline(l), toFlat)), window, tolerance))
             .Select(c => new DwgPiece(c, item.Attributes, dashes));
+
+        IEnumerable<DwgPiece> ArcPieces(RhinoObject? item, Point3d[][] arcs) => item is null ? [] : arcs
+            .Where(a => a.Length == 3)
+            .SelectMany(a => DwgClip.Curve(FlatArc(a), window, tolerance))
+            .Select(c => new DwgPiece(c, item.Attributes, null));
+
+        // An arc through three points, as the view puts it, in the flat plane.
+        ArcCurve FlatArc(Point3d[] three)
+        {
+            Point3d[] flat = [.. three.Select(p => { Point3d q = p; q.Transform(toFlat); return new Point3d(q.X, q.Y, 0); })];
+            return new ArcCurve(new Arc(flat[0], flat[1], flat[2]));
+        }
     }
 
     /// <summary>A polyline as the view puts it, in the flat plane.</summary>

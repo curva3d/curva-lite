@@ -143,6 +143,8 @@ impl Engine {
             | OpeningKind::DoubleSwing
             | OpeningKind::Pocket
             | OpeningKind::Awning
+            // An entrance is a door: as a window it is made as the shipped window until a window entrance is offered.
+            | OpeningKind::Entrance
             | OpeningKind::Hopper => {}
             OpeningKind::Sliding => return self.make_sliding_window(width, height, plan),
             OpeningKind::Hung => return self.make_hung_window(width, height, plan),
@@ -179,6 +181,8 @@ impl Engine {
             (plan.style.frame || name != Some("Frame"))
                 && (plan.style.glass || !matches!(name, Some("Glazing" | "Glazing bars")))
                 && (plan.style.glass_frame || name != Some("Sash"))
+                // The handle stands on the sash, so with no sash there is none to stand on.
+                && (plan.style.glass_frame || name != Some(HIDDEN_PART))
         });
         let symbols = made.plan_symbols(Lod::High)?;
         // They go with the leaves, as far as those stand from where OPO makes them.
@@ -208,6 +212,20 @@ impl Engine {
     ) -> Result<Evaluated<'_>> {
         let host = told_faces(plan);
         let mut values = window_values(&plan.style, width, height);
+        // The newer casements start without the gap round the frame. A window keeps its frame where it is when it gets bars or an angle.
+        values.insert("fitting_gap".into(), json!(0.01));
+        if plan.style.uses_casement_sash() {
+            values.insert("sash_angle".into(), json!(plan.style.sash_angle));
+        }
+        // A window with glazing bars on the leaf uses the casement that has them; one with a sash angle the casement that turns;
+        // the others keep the shipped window.
+        let object = if plan.style.bars_on_leaf {
+            &self.casement_bars
+        } else if plan.style.uses_casement_sash() {
+            &self.casement_sash
+        } else {
+            &self.window
+        };
         let mut slots = Map::new();
         if let Some(outline) = &plan.outline {
             values.insert("outline_mode".into(), json!("custom"));
@@ -218,16 +236,20 @@ impl Engine {
             };
             slots.insert("outline".into(), json!(seen));
         }
-        check_limits(&self.window, &values)?;
+        check_limits(object, &values)?;
         self.check_material(&plan.style)?;
         let evaluate = |values: &Map<String, Json>| -> Result<Evaluated<'_>> {
-            Ok(self
-                .window
-                .evaluate(&self.library, values, &slots, Some(&host))?)
+            Ok(object.evaluate(&self.library, values, &slots, Some(&host))?)
         };
         let mut made = evaluate(&values)?;
-        check(&self.window, &made)?;
+        check(object, &made)?;
         for (rule, message) in FITS {
+            // Its bars stand on the leaf, so the rule that they stand on both sides of the glass does not apply to it.
+            if plan.style.bars_on_leaf
+                && message.starts_with("The glazing bars would not be on both sides")
+            {
+                continue;
+            }
             if made.value(rule)? != json!(true) {
                 return Err(Error::new(message));
             }

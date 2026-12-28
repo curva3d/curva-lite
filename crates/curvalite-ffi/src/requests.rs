@@ -270,6 +270,9 @@ enum Request {
         settings: Map<String, Json>,
         #[serde(default)]
         view: TableView,
+        /// Changes to the styles that are only shown yet, made before a new table.
+        #[serde(default)]
+        edits: Vec<Edit>,
     },
     /// Write what a table shows now to an Excel or CSV file, by the extension of the path.
     TableExport {
@@ -596,12 +599,13 @@ fn handle(request: Request) -> Result<String> {
             id,
             settings,
             view,
+            edits,
         } => {
             let shared = find(session)?;
             let session = lock(&shared);
             match id {
                 Some(id) => text(&session.table(&id, &view)?),
-                None => text(&session.new_table(&settings, &view)?),
+                None => text(&session.new_table(&settings, &view, &edits)?),
             }
         }
         Request::TableExport {

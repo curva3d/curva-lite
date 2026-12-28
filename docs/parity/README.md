@@ -28,7 +28,7 @@ code on 22 December; the others were counted as they stand.
 | [17-tables](17-tables.md) | 88 | 22 | 0 | 0 | 3 |
 | [18-guides](18-guides.md) | 95 | 10 | 0 | 0 | 3 |
 | [19-not-started](19-not-started.md) | 110 | 11 | 5 | 7 | 10 |
-| [20-grasshopper-styles](20-grasshopper-styles.md) | 20 | 4 | 7 | 0 | 0 |
+| [20-grasshopper-styles](20-grasshopper-styles.md) | left out by the owner's rule | | | | |
 
 ## The ten missing things that an architect would miss most
 
@@ -41,6 +41,6 @@ In this order. "OPO" says that the engine must give it first (`target/opo-roofs.
 5. **Top and bottom offsets of the layers of a wall** (`01-walls.md`, library 154), and the bottom offset of a level (`05-levels.md`).
 6. **Openings in curtain walls** (`04-openings.md`, `13-curtain-walls.md`). Ours to build.
 7. **Roofs and slabs that cut each other, and normal layers that join** (`14-roofs.md`, `07-slabs.md`, `01-walls.md`).
-8. **Styles from a Grasshopper definition for walls, slabs, stairs, railings, curtain walls, tags and tables** (`20-grasshopper-styles.md`). Columns, beams, doors and windows have them.
+8. Styles made with Grasshopper are left out by the owner's rule (`docs/plan.md`, decision 10), so nothing is missing here.
 9. **The cut depth of a door** (`02-doors.md`): the setting is saved and does nothing. OPO can do it.
 10. **The IFC tag of plain Rhino objects, and own fields in IFC** (`01-walls.md`, `33-export.md`).

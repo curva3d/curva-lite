@@ -82,7 +82,7 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 |---|---|---|
 | A panel with all settings opens when the command starts | **done** | Same window as slabs; `RoofViewTests.PicturesOfARoofItsPanelAndItsStyles` |
 | Type, style, slope angle and edge cut at hand | **differs** | Type, style, slope angle, height, ridge direction, alignment; no edge cut |
-| A picture of the chosen style, in plan and in 3D, which folds away | **unsure** | Looked at in `roof-styles.png`: the window and its buttons show, but the layer table is squeezed to one row and the picture of the style was empty; not fixed |
+| A picture of the chosen style, in plan and in 3D, which folds away | **done** | Looked at again on 27 December in `styles-roof.png` (`RoofViewTests.PicturesOfARoofItsPanelAndItsStyles`, with a picture folder): the picture shows in plan and in 3D and the layer table shows its three layers. The earlier note was out of date |
 | The settings you used last are there the next time | **done** | `RoofTests.TheSettingsOfTheLastRoofStayForTheNextOne` |
 | The panel can be docked, in groups that fold | **done** | Same page as other objects |
 
@@ -93,7 +93,7 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
 | Name, description, style, tag | **done** | `SettingsPage` for roofs; `RoofTests.ARoofThatNeedsAnotherStyleChangesWhenItsStyleChanges` for the style |
-| Isocurve density, show isocurves | **missing** | Not in description |
+| Isocurve density, show isocurves | **done** as an attribute of the roof style, in its group Display: off as it starts, or on with a density from 0 (`AttributeTests.IsocurvesOfARoofAreOffAsTheyStartAndTheStyleCanTurnThemOnWithADensity`) | Not in description |
 | Plan visibility: hidden, projection, or projection with what is overhead | **done** | Starts as projection with overhead; `RoofViewTests.ARoofAboveTheCutShowsItsOutlineInAPlanUntilItIsProjection` |
 
 ### Geometry
@@ -141,9 +141,9 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 | Number of layers and their thickness, shown | **done** | `RoofStyles` window and the panel's layers |
 | Edge cut | **waits on OPO** | Item 3 |
 | Attributes by style and by layer | **done** | `layers_that_look_different_are_a_solid_each_slope` (core); the layer and style attributes are the shared ones |
-| Style made from a Grasshopper definition | **missing** | Not in description |
+| Style made from a Grasshopper definition | **left out** | By the owner's rule: `docs/plan.md`, decision 10 |
 | Parameters tab: your own fields, with values by style | **done** | `RoofStyle` is in `style_kinds`; `field_kinds.rs` |
-| A picture of the style | **unsure** | Same as the styles window picture above |
+| A picture of the style | **done** | Same as the styles window picture above (`RoofViewTests.PicturesOfARoofItsPanelAndItsStyles`) |
 | Ready styles in a new file | **done** | "Concrete roof 365 mm" and "Concrete 200 mm" |
 
 ## Control points and arrows
@@ -172,8 +172,8 @@ Nothing here was tried on a Mac: only RhinoCommon, Eto and .NET are used.
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Add a boundary | **differs** | `RoofAdd`, where the result is one rectangle; see the last table |
-| Subtract a boundary, holes | **differs** | `RoofSubtract` for a strip along an edge; a hole is made with an opening (`Opening _FromCurves`), an object of its own that cuts straight down: `roof_openings.rs`, `RoofOpeningTests` |
+| Add a boundary | **done** | `RoofAddBoundary` (menu and toolbar), any closed curve; a courtyard it covers is filled (`RoofBoundaryTests`, `roof_boundary.rs`). `RoofAdd`, the rectangle-only command, stays typed |
+| Subtract a boundary, holes | **done** | `RoofSubtractBoundary` (menu and toolbar): a closed curve inside the roof makes a courtyard, one across the outline cuts it; each edge keeps its slope (`roof_boundary.rs`). A hole can also be made with an opening (`Opening _FromCurves`), an object of its own that cuts straight down: `roof_openings.rs`, `RoofOpeningTests` |
 | Buttons and menu | **done** | "Add boundary to roof", "Subtract boundary from roof"; `ToolbarTests.EveryButtonAndMenuEntryRunsACommandOfCurvaLite` (not run since they were added) |
 
 ### Change the slope angle
@@ -231,6 +231,6 @@ The counts are in `README.md`. A line is marked done only where it names a test 
 
 | VisualARQ | Status | Curva Lite |
 |---|---|---|
-| Add boundary: a closed curve joins the roof | **differs** | `RoofAdd`; the result is used only where it is one rectangle in the direction of the roof, else the roof stays and the user is told (`roof_area.rs`; `roof_area.rs an_area_that_makes_it_a_longer_rectangle_is_added`, `an_area_that_makes_an_l_is_refused_and_the_roof_stays`, `a_turned_roof_takes_an_area_turned_the_same_way_and_keeps_its_direction`; Rhino `RoofAreaTests`, written, not run). Other outlines wait on OPO (`target/opo-roofs.md`) |
-| Subtract boundary | **differs** | `RoofSubtract`, the same rule (`a_strip_along_an_edge_is_taken_away_and_a_hole_is_refused`, `an_area_that_changes_nothing_says_so`) |
+| Add boundary: a closed curve joins the roof | **done** for any closed curve (`RoofAddBoundary`, `roof_boundary.rs`). The old typed `RoofAdd` was the rectangle-only version, kept: the result is used only where it is one rectangle in the direction of the roof, else the roof stays and the user is told (`roof_area.rs`; `roof_area.rs an_area_that_makes_it_a_longer_rectangle_is_added`, `an_area_that_makes_an_l_is_refused_and_the_roof_stays`, `a_turned_roof_takes_an_area_turned_the_same_way_and_keeps_its_direction`; Rhino `RoofAreaTests`, written, not run). Other outlines wait on OPO (`target/opo-roofs.md`) |
+| Subtract boundary | **done** for any closed curve (`RoofSubtractBoundary`, `roof_boundary.rs`). The old typed `RoofSubtract` keeps the rectangle rule (`a_strip_along_an_edge_is_taken_away_and_a_hole_is_refused`, `an_area_that_changes_nothing_says_so`) |
 | Function of a layer, for information | **done** | A column in the styles window, starts at none (`layer_function.rs`) |

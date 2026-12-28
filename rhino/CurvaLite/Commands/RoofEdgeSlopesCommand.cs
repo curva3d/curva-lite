@@ -88,6 +88,11 @@ public sealed class RoofEdgeSlopesCommand : Command
             {
                 return slopes;
             }
+            if (!IsNearEdge(corners, pick.Point()))
+            {
+                RhinoApp.WriteLine("That point is not near an edge of the roof.");
+                continue;
+            }
             int edge = NearestEdge(corners, pick.Point()) + 1;
             using GetNumber angle = new();
             angle.SetCommandPrompt($"Slope of edge {edge} in degrees, up to 90 (90 makes a gable)");
@@ -101,6 +106,21 @@ public sealed class RoofEdgeSlopesCommand : Command
         }
     }
 
+    /// <summary>Whether a point is close enough to an edge, seen from above, to mean it: within a quarter of the size of the roof.</summary>
+    public static bool IsNearEdge(Point3d[] corners, Point3d at)
+    {
+        int edge = NearestEdge(corners, at);
+        return Distance(corners, edge, at) <= new BoundingBox(corners).Diagonal.Length / 4;
+    }
+
+    /// <summary>How far a point is from an edge, seen from above.</summary>
+    private static double Distance(Point3d[] corners, int edge, Point3d at)
+    {
+        Line line = new(corners[edge], corners[(edge + 1) % corners.Length]);
+        Point3d near = line.ClosestPoint(new Point3d(at.X, at.Y, corners[edge].Z), true);
+        return new Vector2d(near.X - at.X, near.Y - at.Y).Length;
+    }
+
     /// <summary>The index of the edge nearest to a point, seen from above: edge n+1 runs from corner n to corner n+1.</summary>
     public static int NearestEdge(Point3d[] corners, Point3d at)
     {
@@ -108,9 +128,7 @@ public sealed class RoofEdgeSlopesCommand : Command
         double bestDistance = double.MaxValue;
         for (int i = 0; i < corners.Length; i++)
         {
-            Line edge = new(corners[i], corners[(i + 1) % corners.Length]);
-            Point3d near = edge.ClosestPoint(new Point3d(at.X, at.Y, corners[i].Z), true);
-            double distance = Math.Sqrt(((near.X - at.X) * (near.X - at.X)) + ((near.Y - at.Y) * (near.Y - at.Y)));
+            double distance = Distance(corners, i, at);
             if (distance < bestDistance)
             {
                 bestDistance = distance;

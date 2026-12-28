@@ -367,6 +367,22 @@ public sealed class AttributeTests : GuidesTest
         Assert.That(Density(("isocurves", "by_object")), Is.EqualTo(off));
     }
 
+    [Test]
+    public void IsocurvesOfARoofAreOffAsTheyStartAndTheStyleCanTurnThemOnWithADensity()
+    {
+        Guid roof = Make("_-Roof 0,0 10,6 _Enter", ObjectKind.Roof);
+        int Density(params (string, string)[] typed)
+        {
+            Look(ObjectKind.Roof, "Concrete roof 365 mm", "", typed);
+            return Parts(roof).First(p => p.Shape is Brep).Look.WireDensity;
+        }
+        int off = Parts(roof).First(p => p.Shape is Brep).Look.WireDensity;
+        Assert.That(off, Is.LessThanOrEqualTo(0), "none as it starts");
+        Assert.That(Density(("isocurves", "own"), ("isocurves_own", "4")), Is.EqualTo(4));
+        Assert.That(Density(("isocurves_own", "0")), Is.Zero);
+        Assert.That(Density(("isocurves", "by_object")), Is.EqualTo(off));
+    }
+
     [TestCaseSource(nameof(Kinds))]
     public void EveryKindOfObjectFollowsItsStyle(object of)
     {

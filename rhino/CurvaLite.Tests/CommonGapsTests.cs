@@ -23,6 +23,7 @@ public sealed class CommonGapsTests : GuidesTest
         ObjectKind.Guide => new GuidesDialog(Doc, draft),
         ObjectKind.Space => new SpacesDialog(Doc, draft),
         ObjectKind.Tag => new TagsDialog(Doc, draft),
+        ObjectKind.Table => new TablesDialog(Doc, draft),
         _ => new StylesDialog(Doc, draft),
     };
 
@@ -60,6 +61,15 @@ public sealed class CommonGapsTests : GuidesTest
             w.Duplicate();
             Assert.That(w.Picture.Times, Is.GreaterThan(first));
         });
+        foreach (ObjectKind kind in new[] { ObjectKind.Wall, ObjectKind.Slab, ObjectKind.Stair, ObjectKind.Door, ObjectKind.Window, ObjectKind.Table })
+        {
+            InWindow(kind, draft => WindowOf(kind, draft), (w, _) =>
+            {
+                w.Duplicate();
+                Assert.That(w.Picture.Message, Is.Empty, $"{kind.Words()}: a style that is not saved yet");
+                Assert.That(w.Picture.Drawn.Sum(d => d.Lines.Length), Is.GreaterThan(0), kind.Words());
+            });
+        }
     }
 
     [Test]
@@ -124,6 +134,19 @@ public sealed class CommonGapsTests : GuidesTest
         });
         Assert.That(OnRhino.Get(() => ((TableStyle)StyleStore.AllOf(Doc, ObjectKind.Table).First()).AnnotationStyle), Is.EqualTo("Notes"));
     }
+
+    [Test]
+    public void ATableStyleHasOneTickToShowOrHideItsTotalRow()
+    {
+        Assert.That(OnRhino.Get(() => ((TableStyle)StyleStore.AllOf(Doc, ObjectKind.Table).First()).ShowTotal), Is.True, "shown at the start");
+        InWindow(ObjectKind.Table, draft => new TablesDialog(Doc, draft), (w, _) =>
+        {
+            w.Type("show_total", "No");
+            Assert.That(w.Message, Is.Empty);
+        });
+        Assert.That(OnRhino.Get(() => ((TableStyle)StyleStore.AllOf(Doc, ObjectKind.Table).First()).ShowTotal), Is.False);
+    }
+
 
     [Test]
     public void SpaceAndGuideStylesHaveTheSameChoiceOfAnAnnotationStyle()

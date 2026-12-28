@@ -2,6 +2,8 @@
 //! takes its height and its backset; the plate under it is made as for windows (`window_handle`).
 
 use opo_engine::Part;
+
+use crate::part_body::PartBody;
 use serde::{Deserialize, Serialize};
 
 use crate::door_style::DoorStyle;
@@ -174,10 +176,7 @@ pub(crate) fn made(parts: Vec<Part>, style: &DoorStyle) -> Vec<Part> {
             .into_iter()
             .map(|p| p.body.mapped(&|q| [q[0] + shift, q[1], q[2] + rise]))
             .collect();
-        others.push(Part {
-            body: opo_engine::Body::Union { of },
-            ..first
-        });
+        others.push(first.with_body(opo_engine::Body::Union { of }));
     }
     let edge = if lock_side > 0.0 { high } else { low };
     let across = edge - lock_side * wanted(style).unwrap_or(OPO_BACKSET);
@@ -243,10 +242,8 @@ pub(crate) fn opened(parts: Vec<Part>, degrees: f64, hinge_at_low: Option<bool>)
             let turns = is_leaf(&p)
                 || (is_hardware(&p) && !bounds(&p.body).is_some_and(|b| hinge_shape(&b)));
             if turns {
-                Part {
-                    body: p.body.mapped(&turn),
-                    ..p
-                }
+                let body = p.body.mapped(&turn);
+                p.with_body(body)
             } else {
                 p
             }

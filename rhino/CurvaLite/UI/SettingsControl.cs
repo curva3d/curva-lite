@@ -62,8 +62,7 @@ internal sealed class SettingsControl : Panel
         {
             string[] values = [.. settings.Select(s => field.Show(s[field.Key], document)).Distinct()];
             string? value = values.Length == 1 ? values[0] : null;
-            // A door of a Grasshopper style has no size of its own to set.
-            if (field.From is not null || field.Key is "profile" or "width" or "height")
+            if (field.From is not null)
             {
                 control.Visible = labels[field].Visible = field.IsUsed(document, settings);
             }
@@ -166,7 +165,7 @@ internal sealed class SettingsControl : Panel
             case FieldKind.ShownChoice or FieldKind.ShownLength or FieldKind.ShownArea or FieldKind.ShownVolume:
                 // No box, as nothing can be typed here.
                 return new Label { VerticalAlignment = VerticalAlignment.Center };
-            case FieldKind.Note:
+            case FieldKind.Note or FieldKind.EdgeSlopes:
                 return new Label { Wrap = WrapMode.Word };
             case var _ when field.IsChoice:
                 DropDown list = new();
